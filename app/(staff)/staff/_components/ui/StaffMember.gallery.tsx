@@ -21,6 +21,16 @@ export const staffMemberGallery: Example[] = [
           </StaffPage>
         ),
       },
+      {
+        label: "Whole, on one line that cuts it short, as the sidebar has your address",
+        render: () => (
+          <StaffPage as="div">
+            <p style={{ width: "8rem", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              <StaffMember email="samuel.whitlock@pauseai.uk" whole />
+            </p>
+          </StaffPage>
+        ),
+      },
     ],
   },
   {

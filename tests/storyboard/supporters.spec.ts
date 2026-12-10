@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { FORMS } from "@/lib/supporters/forms";
 import { campaigns } from "@/lib/content/email-your-mp";
@@ -178,7 +179,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   // Its name, and its day said quietly after it.
-  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"))}`;
+  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"), PAUSEAI_UK_ORGANISATION)}`;
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
   await expect(menu.getByText(staffVocabulary.filters.exceptHeading)).toBeVisible();
   await frame(page, "Except, open");
@@ -237,7 +238,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(copy.total(1), { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await expect(page).toHaveTitle(
-    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.metaTitle}`,
+    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.siteTitle("PauseAI")}`,
   );
   await frame(page, "Mo Example's constituents");
   story(

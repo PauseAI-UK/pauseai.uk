@@ -1,6 +1,7 @@
 "use client";
 
 // PoliticianDetails's example that logs its saves (PoliticianDetails.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { exampleBlock } from "../oversight/BlocksTable.examples";
 import { exampleLetter } from "../letters/LettersTable.examples";
 import { exampleNotes, exampleNotesAt, exampleNoteWriter } from "../notes/Notes.examples";
@@ -27,6 +28,7 @@ export function PoliticianDetailsExample({
     <Logged>
       {(log) => (
         <PoliticianDetails
+          organisation={DEFAULT_ORGANISATION}
           politician={
             fromAirtable ? { ...examplePolitician, emailBlocked: blocked } : { ...examplePolitician, airtableId: null }
           }
@@ -60,6 +62,7 @@ export function PoliticianDetailsExample({
                   add: loggedDone(log, "addNote"),
                   edit: loggedDone(log, "editNote"),
                   remove: loggedDone(log, "deleteNote"),
+                  organisation: DEFAULT_ORGANISATION,
                 }
           }
         />

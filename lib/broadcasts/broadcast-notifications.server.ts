@@ -65,7 +65,7 @@ async function waiting(open: Pick<OpenNotification, "mailingId">): Promise<Waiti
 export const broadcastWaiting = defineKind({
   kind: "broadcast-waiting",
   look: waiting,
-  words: (broadcast, { said }) => {
+  words: (broadcast, { said }, organisation) => {
     const href = broadcastPath(broadcast.id);
     const reason = broadcast.waitReason;
     if (broadcast.waitingSince && (reason === "civicrm" || reason === "pull" || reason === "approval")) {
@@ -78,7 +78,7 @@ export const broadcastWaiting = defineKind({
         detail: words.broadcastWaiting.detail(broadcast.title, reason),
         action: words.seeBroadcast,
         href,
-        extra: words.broadcastWaiting.extra(reason, broadcast.waitSaid, staffTime(stops)),
+        extra: words.broadcastWaiting.extra(reason, broadcast.waitSaid, staffTime(stops, organisation)),
       };
     }
     // A rolling one with no last day goes on till staff stop it, so it has no time to stop by.
@@ -88,12 +88,12 @@ export const broadcastWaiting = defineKind({
       detail: words.broadcastHeldBack.detail(
         broadcast.title,
         broadcast.channel,
-        staffTime(broadcast.heldBackSince ?? broadcast.dueAt),
+        staffTime(broadcast.heldBackSince ?? broadcast.dueAt, organisation),
         said ?? "",
       ),
       action: words.seeBroadcast,
       href,
-      extra: stopsAt ? words.broadcastHeldBack.extra(staffTime(stopsAt)) : rollingWords.heldBackNoEnd,
+      extra: stopsAt ? words.broadcastHeldBack.extra(staffTime(stopsAt, organisation)) : rollingWords.heldBackNoEnd,
     };
   },
   sweep: endWhenGone("broadcast-waiting", waiting, ({ mailingId }) => ({ mailing: mailingId! })),

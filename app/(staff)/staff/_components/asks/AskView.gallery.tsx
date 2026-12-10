@@ -1,5 +1,6 @@
 // AskView in the component gallery (app/(tools)/gallery/), in the staff politicians group
 // (app/(tools)/gallery/_examples/staff-politicians.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import AskView from "./AskView";
@@ -14,7 +15,7 @@ export const askViewGallery: Example[] = [
         label: "A letter, asked by a campaign and a mailing: those asked first, one retired, then the answers",
         render: () => (
           <StaffPage as="div">
-            <AskView ask={exampleAskPage} />
+            <AskView organisation={DEFAULT_ORGANISATION} ask={exampleAskPage} />
           </StaffPage>
         ),
       },
@@ -22,7 +23,7 @@ export const askViewGallery: Example[] = [
         label: "An event, each other answer tagged with what it was",
         render: () => (
           <StaffPage as="div">
-            <AskView ask={exampleEventAskPage} />
+            <AskView organisation={DEFAULT_ORGANISATION} ask={exampleEventAskPage} />
           </StaffPage>
         ),
       },
@@ -31,6 +32,7 @@ export const askViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <AskView
+              organisation={DEFAULT_ORGANISATION}
               ask={{
                 ...exampleEventAskPage,
                 url: "/events",

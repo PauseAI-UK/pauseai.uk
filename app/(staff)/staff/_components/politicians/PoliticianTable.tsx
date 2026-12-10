@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import AnswerWord from "../asks/AnswerWord";
 import { AskTitle } from "../asks/AskLine";
 import StaffLink from "../ui/StaffLink";
@@ -26,6 +27,7 @@ type Props = {
   asks: Ask[];
   /** The list's filters and sort as typed, for the headings' links. */
   search?: Params;
+  organisation: Organisation;
 };
 
 /** The marks on them, and whether they're ours for testing, as lozenges. */
@@ -65,7 +67,11 @@ const marks = (p: Politician) => {
  * finds more than one, so the rows differ by it. A download has the same
  * columns.
  */
-export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<Politician>[] {
+export function politicianColumns(
+  organisation: Organisation,
+  asks: Ask[],
+  search: Params = {},
+): ListColumn<Politician>[] {
   const house = firstOf(search.house);
   const [parties] = anyAndNone(valuesOf(search.party), (values) => values);
   const [nations, notNations] = anyAndNone(valuesOf(search.nation), (values) => values);
@@ -230,7 +236,7 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
       short: true,
       day: true,
       text: (p) => p.firstActivityAt,
-      cell: (p) => p.firstActivityAt && staffDate(p.firstActivityAt),
+      cell: (p) => p.firstActivityAt && staffDate(p.firstActivityAt, organisation),
     },
     {
       key: "active",
@@ -239,7 +245,7 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
       short: true,
       day: true,
       text: (p) => p.lastActivityAt,
-      cell: (p) => p.lastActivityAt && staffDate(p.lastActivityAt),
+      cell: (p) => p.lastActivityAt && staffDate(p.lastActivityAt, organisation),
     },
   ];
   return columns.filter((column) => column !== false);
@@ -297,14 +303,16 @@ export function pastedRows(lines: PastedLine[]): PastedRow[] {
  * its own, and no status, as they're all in office; and last the reason
  * each is there and the line that found them. A download has the same.
  */
-export function pastedColumns(asks: Ask[]): ListColumn<PastedRow>[] {
-  const theirs: ListColumn<PastedRow>[] = politicianColumns(asks, { status: "" }).map(({ text, cell, ...column }) => ({
-    ...column,
-    heading: undefined,
-    // Every politician column has its text.
-    text: ({ one }) => text!(one),
-    cell: ({ one }) => cell(one),
-  }));
+export function pastedColumns(asks: Ask[], organisation: Organisation): ListColumn<PastedRow>[] {
+  const theirs: ListColumn<PastedRow>[] = politicianColumns(organisation, asks, { status: "" }).map(
+    ({ text, cell, ...column }) => ({
+      ...column,
+      heading: undefined,
+      // Every politician column has its text.
+      text: ({ one }) => text!(one),
+      cell: ({ one }) => cell(one),
+    }),
+  );
   return [
     ...theirs,
     {
@@ -323,7 +331,7 @@ export function pastedColumns(asks: Ask[]): ListColumn<PastedRow>[] {
 }
 
 /** Politicians, a row each, in the list's columns; or that there are none. */
-export default function PoliticianTable({ politicians, asks, search = {} }: Props) {
+export default function PoliticianTable({ politicians, asks, search = {}, organisation }: Props) {
   if (politicians.length === 0) return <Empty>{politiciansCopy.politicians.none}</Empty>;
-  return <ListTable columns={politicianColumns(asks, search)} rows={politicians} rowKey={(p) => p.id} />;
+  return <ListTable columns={politicianColumns(organisation, asks, search)} rows={politicians} rowKey={(p) => p.id} />;
 }

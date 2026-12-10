@@ -5,7 +5,7 @@
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 import { refreshStaff } from "../ui/refresh-staff";
 import { refused, type FormResult } from "@/lib/form-result";
-import { importPath, isImportJob } from "@/lib/import-runs";
+import { importPath, isImportJob, jobsOf } from "@/lib/import-runs";
 import { startJob } from "@/lib/jobs/start-job.server";
 import { keepCaught } from "@/lib/oversight/errors-seen.server";
 import { actionRequest } from "@/lib/site-url.server";
@@ -20,11 +20,13 @@ import { requireStaff } from "@/lib/accounts/auth.server";
  * may run any job. The run's end is in the import log, shown on its page
  * like a scheduled one's. A run that won't start is kept as an error, as a
  * scheduled one's is when it's thrown, rather than crashing the page. The
- * name is the page's own, so thrown when it isn't a job's.
+ * name is the page's own, so thrown when it isn't a job's, or isn't one
+ * that runs for the organisation.
  */
 export async function runJobNow(job: string): Promise<FormResult<never>> {
-  const { email } = await requireStaff("admin/scheduled-jobs");
-  if (!isImportJob(job)) throw new Error("A job's button came with a name that isn't a job's");
+  const { email, organisation } = await requireStaff("admin/scheduled-jobs");
+  if (!isImportJob(job) || !jobsOf(organisation).includes(job))
+    throw new Error("A job's button came with a name that isn't a job's here");
   try {
     await startJob(job, email, await actionRequest());
   } catch (error) {

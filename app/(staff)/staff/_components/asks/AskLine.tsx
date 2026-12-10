@@ -1,7 +1,8 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import { askHref } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
-import { staffDate } from "@/lib/staff-time";
+import { staffDateOfDay } from "@/lib/staff-time";
 import AnswerWord from "./AnswerWord";
 import styles from "../ui/Details.module.css";
 import { asksCopy } from "@/lib/asks/copy";
@@ -24,7 +25,15 @@ type AskShown = Omit<Ask, "date"> & { date: string | null };
  * then its title, leading to its page but for a preview, whose ask may not
  * exist yet, and after the title its date, kept whole, once a preview has one.
  */
-export function AskLead({ ask, linked = true }: { ask: AskShown; linked?: boolean }) {
+export function AskLead({
+  ask,
+  linked = true,
+  organisation,
+}: {
+  ask: AskShown;
+  linked?: boolean;
+  organisation: Organisation;
+}) {
   return (
     <>
       <span className={styles.askMeta}>{askedLine(ask)}</span>
@@ -33,7 +42,7 @@ export function AskLead({ ask, linked = true }: { ask: AskShown; linked?: boolea
         {ask.date && (
           <>
             {" "}
-            <span className={`${styles.askMeta} ${styles.askWhen}`}>· {staffDate(new Date(ask.date))}</span>
+            <span className={`${styles.askMeta} ${styles.askWhen}`}>· {staffDateOfDay(ask.date, organisation)}</span>
           </>
         )}
       </span>
@@ -46,16 +55,16 @@ export function AskLead({ ask, linked = true }: { ask: AskShown; linked?: boolea
  * AskLead, and beside it, in a column of its own, their answer, ticked in
  * green, dated the ask's day once it has one.
  */
-export function AskPreview({ ask }: { ask: AskShown }) {
+export function AskPreview({ ask, organisation }: { ask: AskShown; organisation: Organisation }) {
   return (
     <div className={styles.asks}>
       <div className={styles.ask} role="group" aria-label={ask.title}>
         <div className={styles.asked}>
-          <AskLead ask={ask} linked={false} />
+          <AskLead organisation={organisation} ask={ask} linked={false} />
         </div>
         <div className={styles.answer}>
           <AnswerWord status={ask.kind === "letter" ? "signed" : "going"} />
-          {ask.date && <span className={styles.askMeta}>{staffDate(new Date(ask.date))}</span>}
+          {ask.date && <span className={styles.askMeta}>{staffDateOfDay(ask.date, organisation)}</span>}
         </div>
       </div>
     </div>

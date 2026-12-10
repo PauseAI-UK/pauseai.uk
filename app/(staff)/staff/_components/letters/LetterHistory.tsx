@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import { Fragment } from "react";
 import type { LetterDetails as Details, LetterEvent, LetterForward, ReplyHandling } from "@/lib/letters/records.server";
@@ -196,7 +197,7 @@ function EventFields({ event }: { event: LetterEvent }) {
  * What was done with a reply, a line each: forwarded to whom and when, not
  * forwarded, or a forward that failed; why, when known, under it.
  */
-function Handling({ handling }: { handling: ReplyHandling[] }) {
+function Handling({ handling, organisation }: { handling: ReplyHandling[]; organisation: Organisation }) {
   const words = copy.detail.handling;
   return (
     <dl className={styles.eventFields}>
@@ -204,7 +205,7 @@ function Handling({ handling }: { handling: ReplyHandling[] }) {
         <Fragment key={i}>
           <dt>{h.outcome === "not_forwarded" && !h.to ? words.nowhere : words[h.outcome]}</dt>
           <dd>
-            {[h.to, h.at && staffTime(new Date(h.at))].filter(Boolean).join(" · ")}
+            {[h.to, h.at && staffTime(new Date(h.at), organisation)].filter(Boolean).join(" · ")}
             {h.to && h.reason && <br />}
             {h.reason && <Muted>{copy.detail.handlingReasons[h.reason]}</Muted>}
           </dd>
@@ -215,21 +216,31 @@ function Handling({ handling }: { handling: ReplyHandling[] }) {
 }
 
 /** One entry of a letter's history, and what belongs under it (a reply's relay, Sent's copy) in a list, a size smaller. */
-function Entry({ event, id, logged }: { event: HistoryEntry; id: string; logged: boolean }) {
+function Entry({
+  event,
+  id,
+  logged,
+  organisation,
+}: {
+  event: HistoryEntry;
+  id: string;
+  logged: boolean;
+  organisation: Organisation;
+}) {
   return (
     <li>
       <p className={styles.eventHead}>
         <strong>{event.label ?? statusOf(event.status)}</strong>
         {event.tag && <Tag>{event.tag}</Tag>}
-        <span className={styles.eventWhen}>{staffTime(event.at)}</span>
+        <span className={styles.eventWhen}>{staffTime(event.at, organisation)}</span>
       </p>
       <span>{logged && Object.keys(event.details).length > 0 && <LoggedJson id={id} details={event.details} />}</span>
       <EventFields event={event} />
-      {event.handling && <Handling handling={event.handling} />}
+      {event.handling && <Handling organisation={organisation} handling={event.handling} />}
       {event.under && (
         <ol className={`${styles.events} ${styles.under}`}>
           {event.under.map((under, j) => (
-            <Entry key={j} event={under} id={`${id}-${j}`} logged={logged} />
+            <Entry organisation={organisation} key={j} event={under} id={`${id}-${j}`} logged={logged} />
           ))}
         </ol>
       )}
@@ -245,12 +256,20 @@ function Entry({ event, id, logged }: { event: HistoryEntry; id: string; logged:
  * reply its relay, and under Sent the supporter's copy. Without `logged`
  * (a broadcast's copy, whose entries record little), no {} buttons.
  */
-export function LetterHistory({ events, logged = true }: { events: HistoryEntry[]; logged?: boolean }) {
+export function LetterHistory({
+  events,
+  logged = true,
+  organisation,
+}: {
+  events: HistoryEntry[];
+  logged?: boolean;
+  organisation: Organisation;
+}) {
   if (events.length === 0) return <Empty>{copy.detail.noHistory}</Empty>;
   return (
     <ol className={`${styles.history} ${styles.events}`} aria-label={copy.detail.historyTitle}>
       {events.map((event, i) => (
-        <Entry key={i} event={event} id={`event-${i}`} logged={logged} />
+        <Entry organisation={organisation} key={i} event={event} id={`event-${i}`} logged={logged} />
       ))}
     </ol>
   );

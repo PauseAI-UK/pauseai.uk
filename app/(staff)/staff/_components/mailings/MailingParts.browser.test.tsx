@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -12,7 +13,7 @@ const copy = mailingsCopy.mailingPages;
 
 describe("FilterPills", () => {
   it("says the filter as the list's chips do, the house first", async () => {
-    await render(<FilterPills data={exampleWriterData} />);
+    await render(<FilterPills organisation={PAUSEAI_UK_ORGANISATION} data={exampleWriterData} />);
     const pills = page.getByRole("list", { name: copy.whoLabel });
     await expect.element(pills.getByText(politiciansCopy.houses.commons)).toBeVisible();
     await expect.element(pills.getByText("Example Letter to the PM", { exact: false })).toBeVisible();
@@ -23,6 +24,7 @@ describe("FilterPills", () => {
     const [letter, second] = exampleWriterData.asks;
     await render(
       <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{
           ...exampleWriterData,
           filter: {
@@ -41,18 +43,26 @@ describe("FilterPills", () => {
 
   it("puts a search in its own pill", async () => {
     await render(
-      <FilterPills data={{ ...exampleWriterData, filter: { list: "politicians", params: { q: "smith" } } }} />,
+      <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleWriterData, filter: { list: "politicians", params: { q: "smith" } } }}
+      />,
     );
     await expect.element(page.getByRole("listitem")).toHaveTextContent(copy.searchPill("smith"));
   });
 
   it("says everyone in office for a filter of nothing", async () => {
-    await render(<FilterPills data={{ ...exampleWriterData, filter: { list: "politicians", params: {} } }} />);
+    await render(
+      <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleWriterData, filter: { list: "politicians", params: {} } }}
+      />,
+    );
     await expect.element(page.getByText(copy.everyone)).toBeVisible();
   });
 
   it("says those ticked from a filter as its group on the day, with those added and taken off", async () => {
-    const { rerender } = await render(<FilterPills data={examplePickedGroup} />);
+    const { rerender } = await render(<FilterPills organisation={PAUSEAI_UK_ORGANISATION} data={examplePickedGroup} />);
     const words = () =>
       page
         .getByRole("listitem")
@@ -69,6 +79,7 @@ describe("FilterPills", () => {
     const from = { params: {}, at: "2026-11-03T10:00:00Z", found: [7] };
     await rerender(
       <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{ ...examplePickedGroup, filter: { list: "politicians", params: {}, picked: { ids: [7, 99], from } } }}
       />,
     );
@@ -76,7 +87,7 @@ describe("FilterPills", () => {
   });
 
   it("says those ticked by name, alphabetically, past the first ten as a count; or that no one is", async () => {
-    const { rerender } = await render(<FilterPills data={examplePickedList} />);
+    const { rerender } = await render(<FilterPills organisation={PAUSEAI_UK_ORGANISATION} data={examplePickedList} />);
     const words = () =>
       page
         .getByRole("listitem")
@@ -87,13 +98,17 @@ describe("FilterPills", () => {
     const names = Object.fromEntries(ids.map((id) => [id, `Person ${id}`]));
     await rerender(
       <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{ ...examplePickedList, names, filter: { list: "politicians", params: {}, picked: { ids } } }}
       />,
     );
     await expect.poll(() => words().at(-1)).toBe(copy.pickedMore(2));
     expect(words()).toHaveLength(11);
     await rerender(
-      <FilterPills data={{ ...examplePickedList, filter: { list: "politicians", params: {}, picked: { ids: [] } } }} />,
+      <FilterPills
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...examplePickedList, filter: { list: "politicians", params: {}, picked: { ids: [] } } }}
+      />,
     );
     await expect.element(page.getByText(politiciansCopy.choosing.pickedNone)).toBeVisible();
   });

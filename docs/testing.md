@@ -984,6 +984,14 @@ others:
   A step that ticks a box checks it wasn't ticked already: Playwright's
   `check()` does nothing to one that is, and sends nothing.
 
+**An organisation's own address** is asked for with `visitAs(page,
+organisation)` (`tests/storyboard/organisation-steps.ts`): from then on the
+build answers the page's requests as that address, as a visitor at
+aitreaty.now gets, its staff pages at `/staff` among them. Without it, the
+build's address serves every organisation's public pages and PauseAI UK's
+staff pages. A second organisation's rows in a flow's database name its
+`org_id` (`addStaffAccountAt`, `addSupportersAt`).
+
 **Staff pages** are reached through the fixture build's dev login
 (`logInAsStaff` in `tests/storyboard/login-steps.ts`): one request for a
 session, as logging in with Google gives. Given a staff page, it lands
@@ -1093,7 +1101,8 @@ flows: those are the tests in its spec file, each told by its title and
 story. A route handler's line names the flow that drives it, or says why
 nothing does.
 
-- `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. AI Treaty Now's 404, for an address it hasn't got.
+- `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. AI Treaty Now's 404, for an address it hasn't got, and its site at its own address: the march as its home page, with no cookie banner, and a page of PauseAI UK's its 404.
+- `organisations.spec.ts`: A second organisation's staff pages, AI Treaty Now's, at its own address: its accent and logo, the parts, jobs and permission ticks it has, a part it hasn't as a 404, and its sidebar folded to its mark; and its supporters apart from PauseAI UK's, the same person a supporter of each.
 - `campaigns.spec.ts`: Email your MP, end to end: the postcode, the letter in its editor, the preview, the sent page and the letter the MP gets; a broadcast's link to write to your MP (`/write/[token]/[slug]`); the draft kept through Edit, back and reload; a refused letter, and the pages opened out of order; each campaign, in the nav, in search and in the sitemap; the old `/campaigns-v2` links redirecting; and the special test MPs.
 - `briefings.spec.ts`: The briefings: the Campaigns menu's link to them, the index of cards, a briefing on its sheet with its calendar, budget and signatories charts, a source from its mark, and back; a briefing's diagrams, which scroll sideways on a phone, its table of what each text covers and a story set apart; a narrow diagram beside a story, which fits a phone, and a list in two columns.
 - `replies.spec.ts`: Letters through the letters inbox, with every email pictured, both ways, and the letter's history after each: the letter and the supporter's copy; replies relayed both ways, attachments too; automatic replies, and a loop of them stopped; mail from a stranger or a forger, not relayed; the MP's address bouncing, and the supporter's; a letter over the daily limit; a letter shown as only its changes; a reply to an old letter, through Postmark; and erasing a supporter whose kept mail can't be cleared.

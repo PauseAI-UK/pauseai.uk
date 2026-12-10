@@ -1,4 +1,5 @@
 // ChangesTable in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesTable from "./ChangesTable";
@@ -15,6 +16,7 @@ export const changesTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ChangesTable
+              organisation={DEFAULT_ORGANISATION}
               search={changesSearch({})}
               log={{ changes: exampleChanges, total: exampleChanges.length, pages: 1, pageSize: 100 }}
               page={1}

@@ -1,6 +1,7 @@
 // The words of asks that the server or pure code uses, as well as the staff
 // pages: the asks list, an ask's page and its form, and how an ask leads
 // into a politician's answer to it.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count, plural } from "@/lib/content/plural";
 import { isAnswer, type AskKind, type RecordedStatus } from "./asks";
 
@@ -116,7 +117,7 @@ export const asksCopy = {
       answersTitle: "Answers",
       // At the foot of a column: leads to all of them on the politicians list. With more than it shows, how many;
       // with every one shown, where it leads.
-      allOf: (n: number) => `Open all ${n.toLocaleString("en-GB")} as a list →`,
+      allOf: (n: number) => `Open all ${n.toLocaleString(STAFF_WORDS_LOCALE)} as a list →`,
       asList: "Open as a list →",
       none: "No answers yet.",
       noWay: "No mailing or campaign has put this.",

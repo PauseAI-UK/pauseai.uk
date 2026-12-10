@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { JOBS } from "@/lib/import-runs";
 import type { LumaImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -485,7 +486,7 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
 /**
  * The events whose hosts and questions are due a read, first first: our own
  * still on the calendar whose hosts or questions have never been read, which
- * reads every past one once, or whose London day hasn't ended and whose
+ * reads every past one once, or whose day in the organisation's zone hasn't ended and whose
  * hosts weren't read in the last hour. Once its day is over and both have
  * been read, they're never read again. Those still to come first, then those never read, newest
  * first; one whose last read failed goes to the back.
@@ -494,11 +495,11 @@ async function eventsDueHosts(db?: Queryable): Promise<string[]> {
   const rows = await query<{ id: string }>(
     `SELECT id FROM (
        SELECT id, start_at, hosts_synced_at, hosts_failure, questions,
-         (start_at AT TIME ZONE 'Europe/London')::date >= (now() AT TIME ZONE 'Europe/London')::date AS live
+         (start_at AT TIME ZONE $2::text)::date >= (now() AT TIME ZONE $2::text)::date AS live
        FROM luma_events WHERE access = 'manage' AND removed_at IS NULL) e
      WHERE hosts_synced_at IS NULL OR questions IS NULL OR (live AND hosts_synced_at < now() - $1::interval)
      ORDER BY hosts_failure IS NOT NULL, CASE WHEN live THEN 0 WHEN hosts_synced_at IS NULL THEN 1 ELSE 2 END, start_at DESC`,
-    [HOSTS_REREAD],
+    [HOSTS_REREAD, (await currentOrganisation()).timeZone],
     db,
   );
   return rows.map((row) => row.id);

@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import type { Ask } from "@/lib/asks/records.server";
 import { filteredName, filterWords } from "@/lib/staff-list-filters";
@@ -37,12 +38,14 @@ export default function PoliticianFilters({
   asks,
   hidden = false,
   saved,
+  organisation,
 }: {
   search: PoliticiansSearch;
   parties: string[];
   asks: Ask[];
   hidden?: boolean;
   saved?: { state: SavedFiltersState; actions: SavedFilterActions };
+  organisation: Organisation;
 }) {
   if (hidden) return null;
   return (
@@ -61,6 +64,7 @@ export default function PoliticianFilters({
           path: POLITICIANS_LIST.path,
           name: filteredName(politicianWords(search, parties, asks)),
           summary: (params) => wordsOf(params, parties, asks),
+          organisation,
         })
       }
     />

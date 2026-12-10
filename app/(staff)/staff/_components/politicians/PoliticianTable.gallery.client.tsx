@@ -1,6 +1,7 @@
 "use client";
 
 // PoliticianTable's examples (PoliticianTable.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Politician } from "@/lib/politicians/records.server";
 import PoliticianTable from "./PoliticianTable";
 import { examplePolitician } from "./PoliticianTable.examples";
@@ -8,7 +9,14 @@ import { exampleAsks } from "../asks/AsksList.examples";
 
 /** The table of politicians: one function for every example, filtered by `ask` if given. */
 function LoggedPoliticianTable({ politicians, ask }: { politicians: Politician[]; ask?: string }) {
-  return <PoliticianTable politicians={politicians} asks={exampleAsks} search={ask ? { ask } : {}} />;
+  return (
+    <PoliticianTable
+      organisation={DEFAULT_ORGANISATION}
+      politicians={politicians}
+      asks={exampleAsks}
+      search={ask ? { ask } : {}}
+    />
+  );
 }
 
 /**

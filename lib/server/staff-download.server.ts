@@ -1,7 +1,10 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import type { NextRequest } from "next/server";
 import type { DownloadAction } from "@/lib/audit-events";
 import { now } from "@/lib/now";
+import { staffNameOf } from "@/lib/organisation-names";
 import { siteUrl } from "@/lib/site-url.server";
 import {
   downloadFormat,
@@ -28,7 +31,8 @@ const BOM = "\uFEFF";
 /**
  * A staff list's rows as a file to save: CSV, with a byte-order mark; JSON;
  * or `cards`, made already, for a vCard file. Named for what it is, its
- * filters and now (downloadName), and never cached.
+ * filters and now (downloadName), its times in the organisation's zone,
+ * and never cached.
  */
 export function downloadResponse<Row>(
   format: DownloadFormat,
@@ -36,15 +40,18 @@ export function downloadResponse<Row>(
   filters: string[],
   columns: DownloadColumn<Row>[],
   rows: Row[],
+  organisation: Organisation,
   cards = "",
 ): Response {
-  const body = { csv: () => `${BOM}${toCsv(columns, rows)}`, json: () => toJson(columns, rows), vcf: () => cards }[
-    format
-  ]();
+  const body = {
+    csv: () => `${BOM}${toCsv(columns, rows, organisation)}`,
+    json: () => toJson(columns, rows),
+    vcf: () => cards,
+  }[format]();
   return new Response(body, {
     headers: {
       "Content-Type": TYPES[format],
-      "Content-Disposition": `attachment; filename="${downloadName(what, filters, now(), format)}"`,
+      "Content-Disposition": `attachment; filename="${downloadName(what, filters, now(), format, organisation)}"`,
       "Cache-Control": "no-store",
     },
   });
@@ -68,8 +75,8 @@ export type Download<Row> = {
  * (requireStaff): the rows
  * `load` finds for the URL's filters, in the URL's `format`, or a 404 for
  * any other format, or vCards from a list that isn't of people. A vCard
- * file's contacts are named with a code of its own, which its filename has
- * too. With `log`, each download goes in the audit log under that action:
+ * file's contacts are named with the organisation's name and a code of its
+ * own, which its filename has too. With `log`, each download goes in the audit log under that action:
  * its filters, format, code and how many rows, never the rows.
  */
 export async function staffDownload<Row>(
@@ -91,7 +98,11 @@ export async function staffDownload<Row>(
   const { what, filters, columns, rows, contact } = await load(params);
   if (format === "vcf" && !contact) return new Response(null, { status: 404 });
   const code = format === "vcf" ? vcardCode() : undefined;
-  const cards = contact && code ? vcardFile(rows.map(contact), code, siteUrl("/", request).origin) : "";
+  const cards =
+    contact && code
+      ? vcardFile(rows.map(contact), code, siteUrl("/", request).origin, staffNameOf(await currentOrganisation()))
+      : "";
   if (log) await logChange(email, log, { filters, format, rows: rows.length, ...(code && { code }) });
-  return downloadResponse(format, what, code ? [...filters, code] : filters, columns, rows, cards);
+  const organisation = await currentOrganisation();
+  return downloadResponse(format, what, code ? [...filters, code] : filters, columns, rows, organisation, cards);
 }

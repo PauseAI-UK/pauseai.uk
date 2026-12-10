@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { EVENTS_LIST } from "@/lib/events/list-search";
 import { eventHref } from "@/lib/staff-sections";
@@ -213,6 +214,7 @@ export function Doc({ doc }: { doc: string | null }) {
 function eventColumns(
   search: EventsSearch,
   { staff, now, save }: { staff: readonly string[]; now: Date; save: SaveEvent },
+  organisation: Organisation,
 ): ListColumn<StaffEvent>[] {
   const tab = eventTab(search);
   const sort = parseSort(EVENT_SORTS[tab], "start", search.sort, search.dir);
@@ -226,14 +228,14 @@ function eventColumns(
       {label}
     </SortHeading>
   );
-  const needed = (event: StaffEvent) => ownerNeeded(event, now);
+  const needed = (event: StaffEvent) => ownerNeeded(event, now, organisation);
   return [
     {
       key: "start",
       label: copy.columns.when,
       heading: heading("start", copy.columns.when),
       short: true,
-      cell: (event) => staffDate(event.startAt),
+      cell: (event) => staffDate(event.startAt, organisation),
     },
     {
       key: "name",
@@ -300,12 +302,14 @@ export default function EventsTable({
   staff,
   now,
   save,
+  organisation,
 }: {
   found: EventsFound;
   search: EventsSearch;
   staff: readonly string[];
   now: Date;
   save: SaveEvent;
+  organisation: Organisation;
 }) {
   const filters = eventFiltersOf(search);
   return (
@@ -318,7 +322,7 @@ export default function EventsTable({
         pageSize={EVENTS_PAGE_SIZE}
         href={(n) => filtersPath(PATH, filters, pageParam(n))}
         align="middle"
-        columns={eventColumns(search, { staff, now, save })}
+        columns={eventColumns(search, { staff, now, save }, organisation)}
         rows={found.events}
         rowKey={(event) => event.id}
         empty={copy.noneFound}

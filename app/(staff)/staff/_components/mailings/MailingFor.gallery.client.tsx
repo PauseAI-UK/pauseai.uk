@@ -1,6 +1,7 @@
 "use client";
 
 // MailingFor's examples, which log what its buttons send (MailingFor.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import MailingFor from "./MailingFor";
 import { exampleWriterData, exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing } from "./MailingsTable.examples";
@@ -15,6 +16,7 @@ export function MailingForExample({ kind }: { kind: "draft" | "written" }) {
     <Logged>
       {(log) => (
         <MailingFor
+          organisation={DEFAULT_ORGANISATION}
           data={
             kind === "draft"
               ? { kind, draft: exampleWrittenMailing, ...exampleWriterData }

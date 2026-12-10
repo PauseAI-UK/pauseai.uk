@@ -3,12 +3,23 @@ import { EVENT_IMAGE_HOSTS } from "@/lib/event-image-hosts";
 import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/redirect-addresses";
-import { CHECKOUT_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
+import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
 
 // AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
 // and none of PauseAI UK's redirects.
 const ON_TREATY = [{ type: "host" as const, value: TREATY_HOST_PATTERN }];
+
+// A build on fixture data answers as an organisation's address when a
+// request's header names it (FIXTURE_HOST_HEADER, requestHost() in
+// lib/site-hosts.ts): the same headers and redirects there. No other build
+// reads the header.
+const FIXTURES = process.env.DATA_FIXTURES === "1";
+const AS_TREATY = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
+/** The ways a request can be to AI Treaty Now's address: each a condition on its own. */
+const TREATY_REQUESTS = FIXTURES ? [ON_TREATY, AS_TREATY] : [ON_TREATY];
+/** A request that's to none of them. */
+const NOT_TREATY = TREATY_REQUESTS.flat();
 
 // Third-party origins the site actually depends on. Kept here as one list so
 // adding an embed means updating the policy in the same place.
@@ -126,6 +137,9 @@ const nextConfig: NextConfig = {
   // them (.github/workflows/ci.yml); every other build checks them.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
   env: {
+    // Whether this is a build on fixture data, for code that runs in the
+    // browser as well as on the server (lib/organisations.ts).
+    FIXTURE_BUILD: process.env.DATA_FIXTURES === "1" ? "1" : "",
     // Netlify's deploy context ("production", "deploy-preview", ...), fixed
     // at build time. Outside production, letters go only to the test MP
     // (app/api/email-your-mp/letters/mp-letters.server.ts).
@@ -166,20 +180,20 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", missing: ON_TREATY, headers: securityHeaders() },
-      { source: "/:path*", has: ON_TREATY, headers: securityHeaders(true) },
+      { source: "/:path*", missing: NOT_TREATY, headers: securityHeaders() },
+      ...TREATY_REQUESTS.map((has) => ({ source: "/:path*", has, headers: securityHeaders(true) })),
       // The QR tool reads existing codes with the camera. Listed last so it
       // overrides the site-wide camera=() for this page only.
       {
         source: "/tools/qr",
-        missing: ON_TREATY,
+        missing: NOT_TREATY,
         headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
       },
       // The home page's events band finds events near the visitor's location
       // when they ask it to, so the home page alone may ask for it.
       {
         source: "/",
-        missing: ON_TREATY,
+        missing: NOT_TREATY,
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" }],
       },
       // A storyboard build names the checkout it was built from
@@ -209,7 +223,7 @@ const nextConfig: NextConfig = {
   },
   // PauseAI UK's, none of them under AI Treaty Now's addresses.
   async redirects() {
-    return ukRedirects.map((redirect) => ({ ...redirect, missing: ON_TREATY }));
+    return ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY }));
   },
 };
 

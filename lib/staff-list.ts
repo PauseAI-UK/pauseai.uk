@@ -1,4 +1,5 @@
-import { londonDayTime } from "./staff-time";
+import type { Organisation } from "./organisations";
+import { staffDayTime } from "./staff-time";
 
 // A staff list's parts that aren't drawn: which page numbers its paging
 // offers, its rows as a download, and the download's filename.
@@ -45,12 +46,13 @@ export function pageRange(page: number, pages: number): (number | "gap")[] {
 const two = (n: number) => String(n).padStart(2, "0");
 
 /**
- * A time as a CSV has it, in London: "2026-11-18 10:23", or its `day`
- * alone, "2026-11-18". A spreadsheet reads either as a date, and sorts by it.
+ * A time as a CSV has it, in the organisation's zone: "2026-11-18 10:23",
+ * or its `day` alone, "2026-11-18". A spreadsheet reads either as a date,
+ * and sorts by it.
  */
-function csvTime(at: Date, day: boolean): string {
-  const london = londonDayTime(at);
-  return day ? london.day : `${london.day} ${two(london.hour)}:${two(london.minute)}`;
+function csvTime(at: Date, day: boolean, organisation: Organisation): string {
+  const there = staffDayTime(at, organisation);
+  return day ? there.day : `${there.day} ${two(there.hour)}:${two(there.minute)}`;
 }
 
 /**
@@ -61,18 +63,18 @@ function csvTime(at: Date, day: boolean): string {
  * ([OWASP](https://owasp.org/www-community/attacks/CSV_Injection)). A time
  * is written as csvTime does, its day alone for a column of days (`day`).
  */
-function csvField(value: DownloadValue, day = false): string {
-  const raw = value === null ? "" : value instanceof Date ? csvTime(value, day) : String(value);
+function csvField(value: DownloadValue, organisation: Organisation, day = false): string {
+  const raw = value === null ? "" : value instanceof Date ? csvTime(value, day, organisation) : String(value);
   const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-/** Rows as CSV (RFC 4180): a heading row, then a line each, CRLF between. */
-export function toCsv<Row>(all: DownloadColumn<Row>[], rows: Row[]): string {
+/** Rows as CSV (RFC 4180): a heading row, then a line each, CRLF between, its times in the organisation's zone. */
+export function toCsv<Row>(all: DownloadColumn<Row>[], rows: Row[], organisation: Organisation): string {
   const columns = downloaded(all);
   const lines = [
-    columns.map((c) => csvField(c.label)),
-    ...rows.map((row) => columns.map((c) => csvField(c.text(row), c.day))),
+    columns.map((c) => csvField(c.label, organisation)),
+    ...rows.map((row) => columns.map((c) => csvField(c.text(row), organisation, c.day))),
   ];
   return lines.map((fields) => fields.join(",")).join("\r\n") + "\r\n";
 }
@@ -99,11 +101,17 @@ function fileWords(text: string): string {
 
 /**
  * A download's filename: what it is, then each filter in words, then when,
- * in London to the minute, all lower case with underscores.
+ * in the organisation's zone to the minute, all lower case with underscores.
  * "politicians_party_labour_2026_10_27_1430.csv".
  */
-export function downloadName(what: string, filters: string[], at: Date, format: DownloadFormat): string {
-  const london = londonDayTime(at);
-  const when = `${london.day.replaceAll("-", "_")}_${two(london.hour)}${two(london.minute)}`;
+export function downloadName(
+  what: string,
+  filters: string[],
+  at: Date,
+  format: DownloadFormat,
+  organisation: Organisation,
+): string {
+  const there = staffDayTime(at, organisation);
+  const when = `${there.day.replaceAll("-", "_")}_${two(there.hour)}${two(there.minute)}`;
   return `${[what, ...filters].map(fileWords).filter(Boolean).join("_")}_${when}.${format}`;
 }

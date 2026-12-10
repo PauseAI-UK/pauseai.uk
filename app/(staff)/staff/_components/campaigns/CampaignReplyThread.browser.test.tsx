@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -75,7 +76,11 @@ describe("CampaignReplyThread", () => {
       <CampaignReplyThread {...props} letter={exampleDealtLetter} waiting={null} ask={exampleCampaignAsk} />,
     );
     await expect
-      .element(page.getByText(answers.nothingDone("sam@pauseai.uk", staffTime(new Date("2026-10-13T11:00:00Z")))))
+      .element(
+        page.getByText(
+          answers.nothingDone("sam@pauseai.uk", staffTime(new Date("2026-10-13T11:00:00Z"), PAUSEAI_UK_ORGANISATION)),
+        ),
+      )
       .toBeVisible();
     expect(page.getByRole("button", { name: answers.nothing }).elements()).toHaveLength(0);
   });

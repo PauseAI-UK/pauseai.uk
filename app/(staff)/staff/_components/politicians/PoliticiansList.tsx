@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import type { ReactNode } from "react";
@@ -216,6 +217,7 @@ function PasteTab({
   search,
   asks,
   actions,
+  organisation,
 }: {
   lines: PastedLine[];
   skipped: number;
@@ -223,6 +225,7 @@ function PasteTab({
   search: PoliticiansSearch;
   asks: Ask[];
   actions: ChoosingActions;
+  organisation: Organisation;
 }) {
   const ticked = new Set(choosing.ticked);
   const rows = pastedRows(lines);
@@ -254,7 +257,7 @@ function PasteTab({
         />
       ),
     },
-    ...pastedColumns(asks),
+    ...pastedColumns(asks, organisation),
   ];
   return (
     <section className={styles.pasted} aria-label={mailingCopy.pastedTitle}>
@@ -360,6 +363,7 @@ export default function PoliticiansList({
   pasted = [],
   skipped = 0,
   actions,
+  organisation,
 }: {
   list: PoliticiansPage;
   search: PoliticiansSearch;
@@ -373,15 +377,24 @@ export default function PoliticiansList({
   /** How many lines pasted found no one, and are left out. */
   skipped?: number;
   actions: ChoosingActions;
+  organisation: Organisation;
 }) {
   const filters = { ...search, page: "" };
   const who = storedFilter(POLITICIANS_LIST, search).params;
   const filtered = Object.keys(who).length > 0;
-  const columns = politicianColumns(asks, filters);
+  const columns = politicianColumns(organisation, asks, filters);
   if (choosing && search.tab === "pasted") {
     return (
       <>
-        <PasteTab lines={pasted} skipped={skipped} choosing={choosing} search={search} asks={asks} actions={actions} />
+        <PasteTab
+          organisation={organisation}
+          lines={pasted}
+          skipped={skipped}
+          choosing={choosing}
+          search={search}
+          asks={asks}
+          actions={actions}
+        />
         <ChoosingBar choosing={choosing} search={search} actions={actions} />
       </>
     );
@@ -402,7 +415,7 @@ export default function PoliticiansList({
               rowKey={(p) => p.id}
             />
           ) : (
-            <PoliticianTable politicians={list.closest} asks={asks} search={filters} />
+            <PoliticianTable organisation={organisation} politicians={list.closest} asks={asks} search={filters} />
           )}
         </>
       ) : (

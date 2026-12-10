@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useState, type ReactNode } from "react";
 import { Select, TextInput } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
@@ -104,6 +105,7 @@ export function RollingRows({
   events: string[];
   onChange: (changes: { afterDays?: number; afterWhat?: AfterWhat; lastDay?: string | null }) => void;
 }) {
+  const organisation = useOrganisation();
   const choices = offered.includes(afterWhat) ? offered : [afterWhat, ...offered];
   return (
     // Side by side, as a broadcast that goes once has its day and time.
@@ -129,7 +131,7 @@ export function RollingRows({
         <span className={own.keepsTrying}>
           <DatePicker
             aria-label={copy.lastDay}
-            min={today()}
+            min={today(organisation.timeZone)}
             value={lastDay ?? ""}
             clearable
             none={copy.noLastDay}
@@ -162,6 +164,7 @@ export function ChangeRollingForm({
   events: string[];
   action: (form: FormData) => Promise<FormResult<"gone" | "too-soon">>;
 }) {
+  const organisation = useOrganisation();
   return (
     <ResultForm
       action={action}
@@ -179,7 +182,7 @@ export function ChangeRollingForm({
         <DatePicker
           name="ends-on"
           aria-label={copy.lastDay}
-          min={today()}
+          min={today(organisation.timeZone)}
           defaultValue={lastDay ?? ""}
           clearable
           none={copy.noLastDay}

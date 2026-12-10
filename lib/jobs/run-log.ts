@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { type ImportJob, jobSchedule, runStatus } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 import { staffDate } from "@/lib/staff-time";
@@ -49,13 +50,13 @@ export type LogEntry =
 export type LogDay = { day: string; entries: LogEntry[] };
 
 /** A job's runs, newest first, laid out by day. While a run is going, that's the job's state, so the newest starts folded as the others do. */
-export function runLog(runs: AnyImportRun[], going: boolean): LogDay[] {
+export function runLog(runs: AnyImportRun[], going: boolean, organisation: Organisation): LogDay[] {
   const days: LogDay[] = [];
   let routine = 0;
   runs.forEach((run, i) => {
     const newest = i === 0 && !going;
     const shape = newest ? "run" : runShape(run);
-    const day = staffDate(run.at);
+    const day = staffDate(run.at, organisation);
     if (days.at(-1)?.day !== day) days.push({ day, entries: [] });
     const { entries } = days.at(-1)!;
     const kind = shape === "routine" ? (routine++ < RECENT_ROWS ? "run" : "folded") : shape;

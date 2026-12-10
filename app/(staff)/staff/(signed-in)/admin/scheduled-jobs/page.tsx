@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: jobsCopy.import.pageTitle };
  * failed or with problems.
  */
 export default async function ImportPage() {
-  await requireStaff("admin/scheduled-jobs");
+  const { organisation } = await requireStaff("admin/scheduled-jobs");
   const [newest, running] = await Promise.all([latestRuns(), runningJobs()]);
   return (
     <Page
@@ -33,7 +33,7 @@ export default async function ImportPage() {
         />
       }
     >
-      <ImportOverview newest={newest} running={running} now={now()} />
+      <ImportOverview organisation={organisation} newest={newest} running={running} now={now()} />
     </Page>
   );
 }

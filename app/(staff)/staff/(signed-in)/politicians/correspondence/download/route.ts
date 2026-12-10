@@ -14,6 +14,7 @@ import { siteUrl } from "@/lib/site-url.server";
  */
 export async function GET(request: NextRequest) {
   const staff = await requireStaff("politicians/correspondence");
+  const { organisation } = staff;
   return staffDownload(
     request,
     staff.email,
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
       return {
         what: lettersCopy.allLetters.title,
         filters: allLetterWords(values, people),
-        columns: allLetterColumns(siteUrl("/", request).origin),
+        columns: allLetterColumns(siteUrl("/", request).origin, organisation),
         rows: found.letters,
       };
     },

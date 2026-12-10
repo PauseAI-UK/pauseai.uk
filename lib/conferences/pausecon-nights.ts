@@ -5,6 +5,7 @@
 import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
 import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
 import type { Refused, RefusedFields } from "@/lib/form-result";
+import { localeOf, type Organisation } from "@/lib/organisations";
 import { nightDate } from "./conferences";
 import type { SignupAnswer } from "./signups";
 
@@ -12,14 +13,14 @@ import type { SignupAnswer } from "./signups";
 export type OfferedNight = { night: string; day: string; note: string | null };
 
 /**
- * The nights the conference offers, as the form words them: "Friday 26
- * February", the first with the note for those arriving the night before
+ * The nights the conference offers, as the form words them, the
+ * organisation's country's way: "Friday 26 February", the first with the note for those arriving the night before
  * its first day, the last with the note on how few places it has; a night
  * alone has neither.
  */
-export function offeredNights(nights: string[]): OfferedNight[] {
+export function offeredNights(nights: string[], organisation: Organisation): OfferedNight[] {
   return nights.map((night, i) => {
-    const day = nightDate(night).toLocaleDateString("en-GB", {
+    const day = nightDate(night).toLocaleDateString(localeOf(organisation), {
       weekday: "long",
       day: "numeric",
       month: "long",

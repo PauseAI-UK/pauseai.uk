@@ -39,11 +39,14 @@ export const pausefest: {
   name: string;
   path: string;
   tagline: string;
+  /** The time zone its events' times are said in, as it's in London. */
+  timeZone: string;
   days: FestDay[];
 } = {
   name: "PauseFest",
   path: "/pausefest-london-2026",
   tagline: "Four days of action in London, 20–23 November",
+  timeZone: "Europe/London",
   days: [
     {
       short: "Fri 20 Nov",

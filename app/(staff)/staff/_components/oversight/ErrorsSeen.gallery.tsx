@@ -1,4 +1,5 @@
 // ErrorsSeen in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import ErrorsSeen from "./ErrorsSeen";
 import { exampleErrorDone, exampleErrorsSeen } from "./ErrorsSeen.examples";
@@ -13,7 +14,15 @@ export const errorsSeenGallery: Example[] = [
         label: "To do: a page's error, a problem, and two from browsers",
         render: () => (
           <StaffPage as="div">
-            <ErrorsSeen done={false} errors={exampleErrorsSeen} total={4} pages={1} page={1} pageSize={100} />
+            <ErrorsSeen
+              organisation={DEFAULT_ORGANISATION}
+              done={false}
+              errors={exampleErrorsSeen}
+              total={4}
+              pages={1}
+              page={1}
+              pageSize={100}
+            />
           </StaffPage>
         ),
       },
@@ -21,7 +30,15 @@ export const errorsSeenGallery: Example[] = [
         label: "Nothing has gone wrong",
         render: () => (
           <StaffPage as="div">
-            <ErrorsSeen done={false} errors={[]} total={0} pages={1} page={1} pageSize={100} />
+            <ErrorsSeen
+              organisation={DEFAULT_ORGANISATION}
+              done={false}
+              errors={[]}
+              total={0}
+              pages={1}
+              page={1}
+              pageSize={100}
+            />
           </StaffPage>
         ),
       },
@@ -29,7 +46,15 @@ export const errorsSeenGallery: Example[] = [
         label: "Done: who marked each, and when",
         render: () => (
           <StaffPage as="div">
-            <ErrorsSeen done errors={[exampleErrorDone]} total={1} pages={1} page={1} pageSize={100} />
+            <ErrorsSeen
+              organisation={DEFAULT_ORGANISATION}
+              done
+              errors={[exampleErrorDone]}
+              total={1}
+              pages={1}
+              page={1}
+              pageSize={100}
+            />
           </StaffPage>
         ),
       },

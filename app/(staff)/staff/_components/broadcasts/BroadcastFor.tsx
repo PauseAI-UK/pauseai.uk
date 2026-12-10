@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { Watch } from "../email/Watching";
 import type { BroadcastPageData } from "@/lib/broadcasts/pages.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
@@ -35,12 +36,14 @@ export function BroadcastWho({
   params,
   choices,
   eventMessage = false,
+  organisation,
 }: {
   params: Params;
   choices: SupporterChoices;
   eventMessage?: boolean;
+  organisation: Organisation;
 }) {
-  const pills = othersThanConsent(params, choices);
+  const pills = othersThanConsent(params, choices, organisation);
   if (pills.length > 0) return <Pills pills={pills} label={mailingsCopy.mailingPages.whoLabel} />;
   return eventMessage ? null : <Muted>{broadcastsCopy.broadcastPages.everyoneOnList}</Muted>;
 }
@@ -50,6 +53,7 @@ export default function BroadcastFor({
   data,
   actions,
   watch,
+  organisation,
 }: {
   data: BroadcastPageData;
   /** Watch, at the top right of one scheduled or sent. */
@@ -60,17 +64,33 @@ export default function BroadcastFor({
     resume: BroadcastAction;
     copy?: BroadcastAction;
   };
+  organisation: Organisation;
 }) {
   if (data.kind === "draft") {
-    const who = <BroadcastWho params={data.filter.params} choices={data.choices} eventMessage={toGoing(data.draft)} />;
+    const who = (
+      <BroadcastWho
+        organisation={organisation}
+        params={data.filter.params}
+        choices={data.choices}
+        eventMessage={toGoing(data.draft)}
+      />
+    );
     // A new start on a change of channel, as an email's fields and a text's aren't the same.
     return <ChannelWriter key={data.draft.channel} data={data} draft={data.draft} who={who} actions={actions} />;
   }
   const params = data.written.filter.params;
-  const who = <BroadcastWho params={params} choices={data.choices} eventMessage={toGoing(data.written)} />;
+  const who = (
+    <BroadcastWho
+      organisation={organisation}
+      params={params}
+      choices={data.choices}
+      eventMessage={toGoing(data.written)}
+    />
+  );
   const contact = <BroadcastContact terms={data.written} />;
   return (
     <BroadcastView
+      organisation={organisation}
       data={data}
       who={who}
       contact={contact}

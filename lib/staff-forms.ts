@@ -4,7 +4,8 @@
 // form whose reading needs a feature's own values is read in that feature's
 // folder (lib/asks/forms.ts, lib/accounts/forms.ts), with these.
 import { refused, type FormResult } from "@/lib/form-result";
-import { fromLondon, SENDING } from "@/lib/staff-time";
+import type { Organisation } from "@/lib/organisations";
+import { staffMoment, SENDING } from "@/lib/staff-time";
 import { isInternational } from "@/lib/phone";
 
 /** What a form's field holds, as text without the space around it: blank for none, or for a file. */
@@ -63,15 +64,15 @@ export function ownWatch(form: FormData): boolean {
 
 /**
  * When a form says something goes: its day, as YYYY-MM-DD, hour and minute,
- * in London, a minute the sending runs at; undefined if any isn't one.
+ * in the organisation's zone, a minute the sending runs at; undefined if any isn't one.
  */
-export function dueAtFrom(form: FormData): Date | undefined {
+export function dueAtFrom(form: FormData, organisation: Organisation): Date | undefined {
   const day = form.get("day");
   const hour = Number(form.get("hour"));
   const minute = Number(form.get("minute"));
   if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !(hour >= 0 && hour < 24)) return undefined;
   if (!(SENDING.minutes as readonly number[]).includes(minute)) return undefined;
-  return fromLondon(day, hour, minute);
+  return staffMoment(day, hour, minute, organisation);
 }
 
 /** A saved filter's name, as typed: one line, or blank. */

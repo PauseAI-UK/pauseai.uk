@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useRef, type ReactNode } from "react";
 import { Select, TextArea, TextInput } from "@/components/ui/Controls";
 import Bubble from "@/components/ui/Bubble";
@@ -9,6 +10,7 @@ import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { FormResult } from "@/lib/form-result";
 import { formatCoverageDate, MEDIA, type Medium } from "@/lib/press/coverage";
+import { localeOf } from "@/lib/organisations";
 import { whyNotRead } from "@/lib/press/finds";
 import type { Tier } from "@/lib/press/sources";
 import type { Find, PressPage, RemovedPiece, ShownPiece } from "@/lib/press/finds.server";
@@ -174,19 +176,20 @@ function TierTag({ tier }: { tier: Tier | null }) {
 const pieceHref = (piece: ShownPiece): string => piece.url ?? piece.links[0].url;
 
 /** Where a find or piece is from, when, and what kind of piece it is. */
-function byline(outlet: string | null, date: string | null, medium: Medium): string {
-  return [outlet, date && formatCoverageDate(date), medium].filter(Boolean).join(" · ");
+function byline(outlet: string | null, date: string | null, medium: Medium, locale: string): string {
+  return [outlet, date && formatCoverageDate(date, locale), medium].filter(Boolean).join(" · ");
 }
 
 /** A find, as a card: the LLM's verdict, where and when, its headline, the passage that names us, and why. */
 function FindCard({ find, children }: { find: Find; children: ReactNode }) {
+  const organisation = useOrganisation();
   return (
     <li className={styles.card}>
       <div className={styles.top}>
         <div className={styles.meta}>
           <Verdict find={find} />
           <TierTag tier={find.tier} />
-          <Muted>{byline(find.outlet, find.date, find.medium)}</Muted>
+          <Muted>{byline(find.outlet, find.date, find.medium, localeOf(organisation))}</Muted>
         </div>
         <div className={styles.buttons}>{children}</div>
       </div>
@@ -202,11 +205,12 @@ function FindCard({ find, children }: { find: Find; children: ReactNode }) {
 
 /** A piece on /press, as a row: when, where, what kind, its headline, and its buttons; Edit opens its form in a bubble under it. */
 function PieceRow({ piece, actions }: { piece: ShownPiece; actions: PressActions }) {
+  const organisation = useOrganisation();
   return (
     <li className={styles.piece}>
       <div>
         <div className={styles.pieceLine}>
-          <span className={styles.date}>{formatCoverageDate(piece.date ?? undefined)}</span>
+          <span className={styles.date}>{formatCoverageDate(piece.date ?? undefined, localeOf(organisation))}</span>
           <span className={styles.outlet}>{piece.outlet}</span>
           <span className={styles.kind}>{piece.medium}</span>
           <TierTag tier={piece.tier} />
@@ -225,11 +229,12 @@ function PieceRow({ piece, actions }: { piece: ShownPiece; actions: PressActions
 
 /** A piece removed from /press, as a card like a find's, to add again. */
 function RemovedCard({ piece, children }: { piece: RemovedPiece; children: ReactNode }) {
+  const organisation = useOrganisation();
   return (
     <li className={styles.card}>
       <div className={styles.top}>
         <div className={styles.meta}>
-          <Muted>{byline(piece.outlet, piece.date, piece.medium)}</Muted>
+          <Muted>{byline(piece.outlet, piece.date, piece.medium, localeOf(organisation))}</Muted>
         </div>
         <div className={styles.buttons}>{children}</div>
       </div>

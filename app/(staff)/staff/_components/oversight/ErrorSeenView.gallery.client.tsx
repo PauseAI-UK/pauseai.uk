@@ -1,6 +1,7 @@
 "use client";
 
 // ErrorSeenView's examples, whose button is logged (ErrorSeenView.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import ErrorSeenView from "./ErrorSeenView";
 import { exampleErrorDone, exampleErrorsSeen } from "./ErrorsSeen.examples";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
@@ -12,6 +13,7 @@ export function ErrorSeenViewExample({ which }: { which: 0 | 1 | 2 | "done" }) {
     <Logged>
       {(log) => (
         <ErrorSeenView
+          organisation={DEFAULT_ORGANISATION}
           error={error}
           setDone={(form) => {
             log("setDone")(form);

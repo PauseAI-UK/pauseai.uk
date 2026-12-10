@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -11,7 +12,9 @@ import { PAUSECON_URL } from "@/lib/content/donate";
 const { openInNewWindow } = vi.hoisted(() => ({ openInNewWindow: vi.fn() }));
 vi.mock("@/lib/navigate.client", () => ({ openInNewWindow }));
 
-const OPENED: NightsOpened = { offered: offeredNights(["2027-02-26", "2027-02-27", "2027-03-02"]) };
+const OPENED: NightsOpened = {
+  offered: offeredNights(["2027-02-26", "2027-02-27", "2027-03-02"], PAUSEAI_UK_ORGANISATION),
+};
 
 /** The page for Jane's link, `opened` as given, sending to `send`. */
 const show = (send: (input: unknown) => Promise<NightsResult>, opened: NightsOpened = OPENED) =>

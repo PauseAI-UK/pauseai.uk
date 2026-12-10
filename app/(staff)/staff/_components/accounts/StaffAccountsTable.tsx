@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { type FormEvent, useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/Controls";
@@ -33,7 +34,7 @@ function accountForm(email: string): FormData {
   return form;
 }
 
-/** Why an address typed to add can't be: not at pauseai.uk, or already in the table. */
+/** Why an address typed to add can't be: not at a staff domain, or already in the table. */
 type AddProblem = "not-pauseai" | "exists";
 
 /**
@@ -41,17 +42,22 @@ type AddProblem = "not-pauseai" | "exists";
  * someone to add, and beside it Add, the box's main button, which gives
  * them an account at once, with what a new account can open, and goes to
  * their page, which ticks more.
- * While the box is open, Add staff looks pressed (Button.module.css). An address not at pauseai.uk, or
+ * While the box is open, Add staff looks pressed (Button.module.css). An address not at a staff domain, or
  * in the table already, is refused here.
  */
 export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Action }) {
   const [problem, setProblem] = useState<AddProblem>();
   const copy = accountsCopy.accounts;
+  const { staffDomains } = useOrganisation();
   const address = (form: FormData) => String(form.get("email")).trim().toLowerCase();
   // Checked before the form is sent, so a refused address stays in the field to be put right.
   const check = (event: FormEvent<HTMLFormElement>) => {
     const email = address(new FormData(event.currentTarget));
-    const found = !isStaffEmail(email) ? "not-pauseai" : accounts.some((a) => a.email === email) ? "exists" : undefined;
+    const found = !isStaffEmail(email, staffDomains)
+      ? "not-pauseai"
+      : accounts.some((a) => a.email === email)
+        ? "exists"
+        : undefined;
     setProblem(found);
     if (found) event.preventDefault();
   };
@@ -63,7 +69,13 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
       label={copy.addStaff}
       className={styles.addBubble}
     >
-      <ResultForm action={submit} says={{}} onSubmit={check} aria-label={copy.addTitle} className={styles.add}>
+      <ResultForm
+        action={submit}
+        says={{}}
+        onSubmit={check}
+        aria-label={copy.addTitle(staffDomains)}
+        className={styles.add}
+      >
         <label htmlFor="add-staff-email" className={styles.addLabel}>
           {copy.addLabel}
         </label>
@@ -73,7 +85,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
             name="email"
             type="email"
             required
-            placeholder={copy.addTitle}
+            placeholder={copy.addTitle(staffDomains)}
             aria-invalid={problem !== undefined}
           />
           <SubmitButton variant="primary" size="small" fit>
@@ -81,7 +93,9 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
           </SubmitButton>
         </div>
         {problem && (
-          <FieldError announce="alert">{problem === "exists" ? copy.alreadyThere : copy.notPauseai}</FieldError>
+          <FieldError announce="alert">
+            {problem === "exists" ? copy.alreadyThere : copy.notPauseai(staffDomains)}
+          </FieldError>
         )}
         <Refusal />
       </ResultForm>
@@ -93,7 +107,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
  * Every account, sorted by address or when last seen: its address, a link
  * to its page; the name from its Google account, if it's logged in with it; their permissions; the parts they're
  * notified about; and when they were last seen. Under the rows, everyone
- * else at pauseai.uk, who can log in and open what a new account can.
+ * else at the organisation's staff domains, who can log in.
  */
 export default function StaffAccountsTable({
   accounts,
@@ -102,7 +116,9 @@ export default function StaffAccountsTable({
   accounts: StaffAccount[];
   sort: SortSpec<AccountSort>;
 }) {
+  const organisation = useOrganisation();
   const copy = accountsCopy.accounts;
+  const { staffDomains } = useOrganisation();
   const columns = copy.columns;
   const heading = (key: AccountSort, label: string) => (
     <SortHeading sortKey={key} current={sort} href={sortHref(ACCOUNTS_LIST.path, {}, ACCOUNTS_LIST.columns, sort, key)}>
@@ -143,15 +159,15 @@ export default function StaffAccountsTable({
             <td>{account.name ?? <Muted>–</Muted>}</td>
             <td>{tags(account.permissions)}</td>
             <td>{tags(account.dealsWith, "blue")}</td>
-            <td>{account.lastSeenAt ? <When at={account.lastSeenAt} /> : copy.never}</td>
+            <td>{account.lastSeenAt ? <When organisation={organisation} at={account.lastSeenAt} /> : copy.never}</td>
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr>
-          <td>{copy.everyone}</td>
+          <td>{copy.everyone(staffDomains)}</td>
           <td colSpan={4}>
-            <Muted>{copy.everyoneNote}</Muted>
+            <Muted>{copy.everyoneNote(staffDomains)}</Muted>
           </td>
         </tr>
       </tfoot>

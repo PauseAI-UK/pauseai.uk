@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /** Thread: one supporter's message of a broadcast. */
 export default async function MessageCopyPage({ params }: Params) {
-  const { email } = await requireStaff("supporters/broadcasts");
+  const { email, organisation } = await requireStaff("supporters/broadcasts");
   const [one, signer] = await Promise.all([copyOf(params), staffFirstName(email)]);
   return (
     <Page
@@ -34,6 +34,7 @@ export default async function MessageCopyPage({ params }: Params) {
       here={broadcastsCopy.broadcastPages.copyCrumb(one.channel)}
     >
       <MessageCopyView
+        organisation={organisation}
         one={one}
         actions={{ deal: dealWithReplyNow, answer: answerReplyNow, react: reactToReplyNow }}
         signer={signer}

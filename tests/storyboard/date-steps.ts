@@ -1,3 +1,4 @@
+import { localeOf, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import type { Locator } from "@playwright/test";
 import { longDay } from "@/lib/calendar-days";
 import { DATE_PICKER_WORDS } from "@/lib/content/date-picker";
@@ -16,7 +17,9 @@ function dayOf(name: string): string {
 export async function chooseDay(picker: Locator, day: string): Promise<void> {
   await picker.click();
   const calendar = picker.page().getByRole("dialog");
-  const target = calendar.getByRole("button", { name: new RegExp(`^${longDay(day)}`) });
+  const target = calendar.getByRole("button", {
+    name: new RegExp(`^${longDay(day, localeOf(PAUSEAI_UK_ORGANISATION))}`),
+  });
   const first = calendar.getByRole("grid").getByRole("button").first();
   while (!(await target.isVisible())) {
     const shown = dayOf((await first.getAttribute("aria-label"))!);

@@ -149,6 +149,7 @@
   --pause-orange-rgb: 229 114 38;
   --accent: #e57226;
   --accent-strong: #e57226;
+  --accent-rgb: 229 114 38;
 
   --accent-light: #f0d4bc;
   --accent-bg: #ffffff;
@@ -326,12 +327,29 @@
   /* Its blue, the globe in its logo, as prominent as the red. Dark text
      doesn't read on it; white does. */
   --treaty-blue: #2119ff;
+  --treaty-blue-rgb: 33 25 255;
+  /* The blue as a light accent, as the light accent is the orange's. */
+  --treaty-blue-light: #cfcdff;
   /* A softer blue, for a band behind words: white reads on it. */
   --treaty-blue-soft: #4964ff;
 
   /* PauseFest's flyer: a lighter, yellower orange, shading lighter still. */
   --fest-orange: #f99a26;
   --fest-orange-light: #ffa336;
+}
+
+/* An organisation's staff pages take its accent and its logo
+   (lib/organisations.ts), and nothing else of its look. The staff pages'
+   layout names the organisation on the box around them
+   (app/(staff)/layout.tsx), and each one's accent is here, but PauseAI UK's,
+   which is the accent above. The focus ring is said again, as a token
+   made from the accent keeps the accent of where it was made. */
+[data-organisation="ai-treaty-now"] {
+  --accent: var(--treaty-blue);
+  --accent-strong: var(--treaty-blue);
+  --accent-rgb: var(--treaty-blue-rgb);
+  --accent-light: var(--treaty-blue-light);
+  --focus-ring: 2px solid var(--accent);
 }
 
 /* Compact density, for screens of tables and filters that people work

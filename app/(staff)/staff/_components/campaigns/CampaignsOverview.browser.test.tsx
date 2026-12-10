@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -16,7 +17,11 @@ const says = (text: string) => expect.poll(() => document.body.textContent).toCo
 describe("CampaignsOverview", () => {
   it("files each under the month of its last letter, the rest under their years, those with none first, saying who it's from and its ask", async () => {
     await render(
-      <CampaignsOverview campaigns={[exampleCampaign, exampleCampaignNoAsk, exampleCampaignEmpty]} now={NOW} />,
+      <CampaignsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
+        campaigns={[exampleCampaign, exampleCampaignNoAsk, exampleCampaignEmpty]}
+        now={NOW}
+      />,
     );
     // What needs a look, leading to its letters, and the rest folded behind how many are fine.
     expect(
@@ -47,22 +52,26 @@ describe("CampaignsOverview", () => {
   });
 
   it("says there are none", async () => {
-    await render(<CampaignsOverview campaigns={[]} now={NOW} />);
+    await render(<CampaignsOverview organisation={PAUSEAI_UK_ORGANISATION} campaigns={[]} now={NOW} />);
     await says(copy.none);
   });
 
   it("gives letters' days as a range, a year only once, and one day alone", () => {
-    expect(letterRange(new Date("2026-11-01T09:00:00Z"), new Date("2026-11-05T09:00:00Z"), "2026")).toBe(
-      "1 Nov – 5 Nov",
-    );
-    expect(letterRange(new Date("2026-11-05T09:00:00Z"), new Date("2026-11-05T10:00:00Z"), "2026")).toBe("5 Nov");
-    expect(letterRange(new Date("2025-07-23T09:00:00Z"), new Date("2025-09-30T09:00:00Z"), "2026")).toBe(
-      "23 Jul – 30 Sept 2025",
-    );
-    expect(letterRange(new Date("2025-12-01T09:00:00Z"), new Date("2026-01-05T09:00:00Z"), "2026")).toBe(
-      "1 Dec 2025 – 5 Jan",
-    );
-    expect(letterRange(new Date("2025-07-23T09:00:00Z"), new Date("2025-07-23T09:00:00Z"), "2026")).toBe("23 Jul 2025");
+    expect(
+      letterRange(new Date("2026-11-01T09:00:00Z"), new Date("2026-11-05T09:00:00Z"), "2026", PAUSEAI_UK_ORGANISATION),
+    ).toBe("1 Nov – 5 Nov");
+    expect(
+      letterRange(new Date("2026-11-05T09:00:00Z"), new Date("2026-11-05T10:00:00Z"), "2026", PAUSEAI_UK_ORGANISATION),
+    ).toBe("5 Nov");
+    expect(
+      letterRange(new Date("2025-07-23T09:00:00Z"), new Date("2025-09-30T09:00:00Z"), "2026", PAUSEAI_UK_ORGANISATION),
+    ).toBe("23 Jul – 30 Sept 2025");
+    expect(
+      letterRange(new Date("2025-12-01T09:00:00Z"), new Date("2026-01-05T09:00:00Z"), "2026", PAUSEAI_UK_ORGANISATION),
+    ).toBe("1 Dec 2025 – 5 Jan");
+    expect(
+      letterRange(new Date("2025-07-23T09:00:00Z"), new Date("2025-07-23T09:00:00Z"), "2026", PAUSEAI_UK_ORGANISATION),
+    ).toBe("23 Jul 2025");
   });
 
   it("says an ask by its kind", async () => {

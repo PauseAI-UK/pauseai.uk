@@ -1,3 +1,4 @@
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   GOOGLE_LOGIN_COOKIE,
@@ -75,7 +76,8 @@ export async function GET(request: NextRequest) {
   const account = await chosen(request, started);
   if (account === "failed") return onTo(site(`${LOGIN_PATH}?failed=1`));
   if (!account) return onTo(site(LOGIN_PATH));
-  if (!isStaffEmail(account.email)) return onTo(site(`${LOGIN_PATH}?other=1`));
+  const { staffDomains } = await currentOrganisation();
+  if (!isStaffEmail(account.email, staffDomains)) return onTo(site(`${LOGIN_PATH}?other=1`));
   const { preview } = started!;
   if (preview) return onTo(passedOn(account, { ...started!, preview }));
   return loggedIn(request, account, started!, siteUrl(started!.next, request));

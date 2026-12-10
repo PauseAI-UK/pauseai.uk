@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { staffMemberText } from "@/lib/staff-member";
 import { NEWER_RUN, NIGHTLY, runStatus, runTone } from "@/lib/import-runs";
@@ -44,6 +45,7 @@ type Props = {
   variant?: "row" | "line";
   /** The detail, folded under the row: lists or a table. None, and there's nothing to fold. */
   children?: ReactNode;
+  organisation: Organisation;
 };
 
 /**
@@ -53,7 +55,7 @@ type Props = {
  * under that, in amber, never folded; and the job's detail folded under the
  * row, opened by the arrow at its end. A held run's buttons come under it.
  */
-export default function RunBox({ run, summary, open, actions, variant = "row", children }: Props) {
+export default function RunBox({ run, summary, open, actions, variant = "row", children, organisation }: Props) {
   const failed = run.status === "failed";
   const state = <RunState tone={runTone(run)}>{jobsCopy.runs.status[runStatus(run)]}</RunState>;
   const said = failed ? jobsCopy.runs.error(run.error) : summary;
@@ -61,13 +63,13 @@ export default function RunBox({ run, summary, open, actions, variant = "row", c
     return (
       <p className={styles.line}>
         {state}
-        <span className={styles.when}>{staffTime(run.at)}</span>
+        <span className={styles.when}>{staffTime(run.at, organisation)}</span>
         <span className={styles.said}>{said}</span>
       </p>
     );
   const head = (
     <>
-      <span className={styles.time}>{staffClock(run.at)}</span>
+      <span className={styles.time}>{staffClock(run.at, organisation)}</span>
       {state}
       <span className={styles.text}>
         {said}

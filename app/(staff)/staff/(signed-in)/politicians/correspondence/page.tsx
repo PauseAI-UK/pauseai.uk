@@ -21,7 +21,7 @@ export default async function AllEmailsPage({
 }: {
   searchParams: Promise<Partial<Record<keyof AllLettersSearch, ParamValue>>>;
 }) {
-  await requireStaff("politicians/correspondence");
+  const { organisation } = await requireStaff("politicians/correspondence");
   const { filter, ...search } = allLettersSearch(await searchParams);
   const [found, people] = await Promise.all([listAllLetters(filter), emailPeople()]);
   return (
@@ -30,7 +30,7 @@ export default async function AllEmailsPage({
       head={<PageHead intro={lettersCopy.allLetters.subtitle}>{lettersCopy.allLetters.title}</PageHead>}
       strips={<PageStrips shown={stripsOnPage("politicians/correspondence", [lettersNotUnderstood, unmatchedMail])} />}
     >
-      <AllLetters found={found} people={people} search={search} inbox={oneOffInbox()} />
+      <AllLetters organisation={organisation} found={found} people={people} search={search} inbox={oneOffInbox()} />
     </Page>
   );
 }

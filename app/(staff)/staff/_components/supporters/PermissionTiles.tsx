@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -27,8 +28,8 @@ const copy = supportersCopy.supporters.detail.permissions;
  * blocked address's is what blocked it, or nothing for a cause the copy has
  * no words for.
  */
-export function permissionReason(permission: ContactPermission): string {
-  const when = permission.at ? staffDate(permission.at) : "";
+export function permissionReason(permission: ContactPermission, organisation: Organisation): string {
+  const when = permission.at ? staffDate(permission.at, organisation) : "";
   if (permission.reason === "blocked") return copy.blockedBecause[permission.source ?? ""]?.(when) ?? "";
   const source = copy.sources[permission.source ?? ""] ?? copy.otherSource;
   return copy.reasons[permission.reason](when, source, permission.topic, permission.source);
@@ -142,8 +143,8 @@ function Address({
 }
 
 /** Why an answer is what it is; after a blocked address's, the link to Blocked addresses. */
-function Reason({ permission }: { permission: ContactPermission }) {
-  const words = permissionReason(permission);
+function Reason({ permission, organisation }: { permission: ContactPermission; organisation: Organisation }) {
+  const words = permissionReason(permission, organisation);
   const blocked = permission.reason === "blocked";
   return (
     <span className={styles.reason}>
@@ -203,7 +204,15 @@ function listAnswers(list: List, permissions: ContactPermission[]): ContactPermi
  * where from and when. A number that can be texted and called alike, or
  * neither, for the same reason, has one line for both, a lozenge each.
  */
-function ListRow({ list, permissions }: { list: List; permissions: ContactPermission[] }) {
+function ListRow({
+  list,
+  permissions,
+  organisation,
+}: {
+  list: List;
+  permissions: ContactPermission[];
+  organisation: Organisation;
+}) {
   const id = `why-${list}`;
   return (
     <li className={styles.item}>
@@ -230,7 +239,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
               ))}
             </span>
           </span>
-          <Reason permission={permission} />
+          <Reason organisation={organisation} permission={permission} />
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
@@ -247,7 +256,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
  * since when, or what took it off and when. The address isn't a link, as
  * it's Luma that writes to it.
  */
-function LumaRow({ answers }: { answers: ContactPermission[] }) {
+function LumaRow({ answers, organisation }: { answers: ContactPermission[]; organisation: Organisation }) {
   const id = "why-luma";
   return (
     <li className={styles.item}>
@@ -267,7 +276,7 @@ function LumaRow({ answers }: { answers: ContactPermission[] }) {
               </Tag>
             </span>
           </span>
-          <Reason permission={answer} />
+          <Reason organisation={organisation} permission={answer} />
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
@@ -291,21 +300,23 @@ export default function PermissionTiles({
   permissions,
   luma = [],
   none,
+  organisation,
 }: {
   permissions: ContactPermission[];
   luma?: ContactPermission[];
   none?: ReactNode;
+  organisation: Organisation;
 }) {
   const byWay = (a: ContactPermission, b: ContactPermission) => WAYS.indexOf(a.way) - WAYS.indexOf(b.way);
   const rows = LISTS.flatMap((list) => {
     const own = listAnswers(list, permissions).sort(byWay);
-    return own.length > 0 ? [<ListRow key={list} list={list} permissions={own} />] : [];
+    return own.length > 0 ? [<ListRow organisation={organisation} key={list} list={list} permissions={own} />] : [];
   });
   if (rows.length === 0 && luma.length === 0) return none;
   return (
     <ul className={styles.list}>
       {rows}
-      {luma.length > 0 && <LumaRow answers={luma} />}
+      {luma.length > 0 && <LumaRow organisation={organisation} answers={luma} />}
     </ul>
   );
 }

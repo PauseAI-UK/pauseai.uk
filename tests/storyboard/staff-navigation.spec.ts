@@ -26,7 +26,7 @@ test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabas
   story("The sidebar lists the staff pages, each with its icon. A round button on its edge folds it.");
   await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/politicians/people`);
-  const nav = page.getByRole("navigation", { name: shellCopy.nav.title });
+  const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle("PauseAI") });
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toBeVisible();
   await frame(page, "The sidebar");
   story("Folded, it's a strip of icons, each at the height it was, and the page is wider.");
@@ -109,7 +109,7 @@ test("Following a sidebar link", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}/staff/politicians/people`);
   // In the sidebar; on a phone, behind the bar's menu.
   const asks = page
-    .getByRole("navigation", { name: shellCopy.nav.title })
+    .getByRole("navigation", { name: staffVocabulary.siteTitle("PauseAI") })
     .getByRole("link", { name: shellCopy.nav.parts["politicians/asks"] });
   if (!(await asks.first().isVisible())) await page.locator("nav details > summary").click();
 
@@ -376,7 +376,7 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
     `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page IN ('supporters/campaigns', 'admin/sent-emails')`,
   );
   await page.goto(`${BASE}/staff`);
-  const nav = page.getByRole("navigation", { name: shellCopy.nav.title }).first();
+  const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle("PauseAI") }).first();
   await expect(
     nav.getByRole("link", { name: `${shellCopy.nav.parts["supporters/campaigns"]} ${shellCopy.nav.newTag}` }).first(),
   ).toBeVisible();

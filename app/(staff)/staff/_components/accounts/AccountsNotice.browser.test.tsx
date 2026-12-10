@@ -12,7 +12,7 @@ describe("AccountsNotice", () => {
     expect(error.element().firstElementChild!.tagName.toLowerCase()).toBe("svg");
     expect(error.element().className).toMatch(/red/);
     await rerender(<AccountsNotice notice="not-pauseai" />);
-    await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.notPauseai);
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Only addresses @pauseai.uk can have an account.");
     await rerender(<AccountsNotice notice="last" />);
     await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.lastOnAll);
     await rerender(<AccountsNotice notice="" />);

@@ -529,6 +529,17 @@ briefings", "The march sign-up").
   blue (`--treaty-blue`).
 - **PauseFest's page** has its flyer's orange (`--fest-orange`) and its
   title in Montserrat.
+- **Each organisation's staff pages** take its accent and its logo, and
+  nothing else of its look: the design is the same for every organisation,
+  on PauseAI UK's warm backgrounds. The accent's tokens (`--accent`,
+  `--accent-strong`, `--accent-rgb`, `--accent-light`) are set for each
+  organisation in `styles/tokens.css`, and the logo is its entry's
+  `staffTitle` (`lib/organisations.ts`). AI Treaty Now's accent is the blue
+  of its logo (`--treaty-blue`), and at the top of its sidebar is the
+  picture of its name, with the blue "AI" alone when the sidebar is
+  folded. So a component on the staff pages says "the accent"
+  (`var(--accent)`), never the orange by its own name
+  (`--pause-orange`), which is PauseAI UK's public pages'.
 
 ## Interface text
 
@@ -537,9 +548,9 @@ briefings", "The march sign-up").
 - **No full stops** on labels, buttons, headings, or a word or two of status: "Your email", "Preview", "Sending".
 - **No colon to set something up**: not "sends its own emails: mainly Critical Alerts…", but a plain sentence, "may email you Critical Alerts when something urgent happens, and other news now and then". The colon version reads as machine-written. A tag's colon before its why ("Not sent: no consent"; "Status colours", below) stays.
 - **WhatsApp approves the template**: "the template is waiting for WhatsApp to approve it", "WhatsApp rejected the template", never "its words" or "these words", though the code calls a template's text its words.
-- **Dates as people say them**: "23 Oct 2026", and with a time, "23 Oct 2026, 10:34", never "2026-10-23".
-- **London's time.** Every date and time on the staff pages, and in the emails staff get, is London's, summer time included (`staffDate`, `staffTime`, `staffClock` and `staffDay` in `lib/staff-time.ts`). So is the day anything is put under, counted as today, or dated. A time is never cut to its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL).
-- **Dates in a download** are for a spreadsheet to read and sort. A CSV's times are "2026-10-23 10:34", in London, or "2026-10-23" in a column the list shows as days (`day` on its column, `lib/staff-list.ts`). JSON has each in full, as ISO 8601.
+- **Dates as people say them**, the way the organisation's country writes them (`localeOf()` in `lib/organisations.ts`): in the UK "23 Oct 2026", and with a time, "23 Oct 2026, 10:34"; in the US "Oct 23, 2026" and "Oct 23, 2026, 10:34 AM PT". Never "2026-10-23". A time says its zone where the country has more than one.
+- **The organisation's time.** Every date and time on the staff pages, and in the emails staff get, is in the organisation's time zone, summer time included: London's for PauseAI UK (`staffDate`, `staffTime`, `staffClock` and `staffDay` in `lib/staff-time.ts`, each given the organisation). So is the day anything is put under, counted as today, or dated. A time is never cut to its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL), and a day alone, such as an ask's date, is written as the day it names whatever the zone (`staffDateOfDay`). A server component has the organisation from `requireStaff()` or `currentOrganisation()`, a `"use client"` one from `useOrganisation()` (`components/layout/Organisation.tsx`), and a function from its caller. No staff code names a time zone or a locale: `tests/checks/organisation-times.test.ts` fails on one that does. A number, a list or an order of words in one of the staff pages' sentences is in the language the words are written in (`STAFF_WORDS_LOCALE` in `lib/staff-vocabulary.ts`).
+- **Dates in a download** are for a spreadsheet to read and sort. A CSV's times are "2026-10-23 10:34", in the organisation's time zone, or "2026-10-23" in a column the list shows as days (`day` on its column, `lib/staff-list.ts`). JSON has each in full, as ISO 8601.
 
 ## Staff pages
 

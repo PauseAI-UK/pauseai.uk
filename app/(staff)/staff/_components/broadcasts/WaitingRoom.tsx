@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -34,8 +35,8 @@ export type WaitingRoomActions = WaitingAnswerActions & {
 const whoOf = (person: WaitingPerson) => person.profileName || phoneWords(person.number);
 
 /** Who decided, and when: a staff member, or the check. */
-function Decided({ person }: { person: WaitingPerson }) {
-  const when = staffTime(person.decidedAt!);
+function Decided({ person, organisation }: { person: WaitingPerson; organisation: Organisation }) {
+  const when = staffTime(person.decidedAt!, organisation);
   if (!person.decidedBy) return <p className={styles.quiet}>{copy.letInByCheck(when)}</p>;
   const words = person.state === "dismissed" ? copy.dismissedBy : copy.letInBy;
   return (
@@ -97,11 +98,19 @@ const REPLY_LINE = 140;
  * the buttons to answer them, the answer under the chat. Rows of those to
  * check start open; not those held whom staff have answered, gone quiet.
  */
-function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
+function Person({
+  person,
+  actions,
+  organisation,
+}: {
+  person: WaitingPerson;
+  actions: WaitingRoomActions;
+  organisation: Organisation;
+}) {
   const facts = [
     phoneWords(person.number),
     person.cameFrom && cameFromWords(person.cameFrom),
-    staffTime(person.askedAt),
+    staffTime(person.askedAt, organisation),
   ];
   return (
     <FoldRow
@@ -116,7 +125,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
         )
       }
       second={replyLine(person)}
-      end={staffTime(person.decidedAt ?? person.askedAt)}
+      end={staffTime(person.decidedAt ?? person.askedAt, organisation)}
     >
       <Card>
         <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
@@ -133,7 +142,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
             </p>
           )}
           {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
-          {person.decidedAt && <Decided person={person} />}
+          {person.decidedAt && <Decided organisation={organisation} person={person} />}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
         </WaitingAnswer>
       </Card>
@@ -158,9 +167,11 @@ function CommunityAddress({ link }: { link: string }) {
 export function CommunityLinkButton({
   link,
   setLink,
+  organisation,
 }: {
   link?: CommunityLink;
   setLink: WaitingRoomActions["setLink"];
+  organisation: Organisation;
 }) {
   return (
     <Bubble
@@ -176,7 +187,10 @@ export function CommunityLinkButton({
               <CommunityAddress link={link.link.replace(/^https:\/\//, "")} />
             </p>
             <p className={styles.quiet}>
-              <StaffSentence words={(who) => copy.link.setBy(who, staffTime(link.setAt))} email={link.setBy} />
+              <StaffSentence
+                words={(who) => copy.link.setBy(who, staffTime(link.setAt, organisation))}
+                email={link.setBy}
+              />
             </p>
           </>
         )}
@@ -200,6 +214,7 @@ export default function WaitingRoom({
   counts,
   waiting,
   actions,
+  organisation,
 }: {
   state: WaitingState;
   people: WaitingPerson[];
@@ -211,6 +226,7 @@ export default function WaitingRoom({
    */
   waiting?: Waiting;
   actions: WaitingRoomActions;
+  organisation: Organisation;
 }) {
   const tabs = WAITING_STATES.map((key) => ({
     key,
@@ -230,7 +246,7 @@ export default function WaitingRoom({
           <Column span={6}>
             <Rows label={copy.tabs[state]} onPage>
               {people.map((person) => (
-                <Person key={person.id} person={person} actions={actions} />
+                <Person organisation={organisation} key={person.id} person={person} actions={actions} />
               ))}
             </Rows>
           </Column>

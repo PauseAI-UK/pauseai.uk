@@ -1,4 +1,5 @@
 // LettersTable in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import LettersTable from "./LettersTable";
 import { exampleLetter } from "./LettersTable.examples";
@@ -15,6 +16,7 @@ export const lettersTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <LettersTable
+              organisation={DEFAULT_ORGANISATION}
               letters={[
                 exampleLetter,
                 {
@@ -67,7 +69,7 @@ export const lettersTableGallery: Example[] = [
         label: "None",
         render: () => (
           <StaffPage as="div">
-            <LettersTable letters={[]} />
+            <LettersTable organisation={DEFAULT_ORGANISATION} letters={[]} />
           </StaffPage>
         ),
       },

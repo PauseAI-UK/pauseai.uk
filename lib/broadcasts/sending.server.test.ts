@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
@@ -602,7 +603,7 @@ describeWithDatabase("sending broadcasts", () => {
       broadcastsCopy.notifications.broadcastGaveUp.title("See you there", "pull"),
     ]);
     // It says when it stops: three days from when it began to wait.
-    expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-05T10:18:00Z")));
+    expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-05T10:18:00Z"), PAUSEAI_UK_ORGANISATION));
     // It never started, so who it didn't reach is everyone it would go to.
     expect(sent[1].TextBody).toContain(gaveUpText("See you there", "pull", 1, "email"));
     expect(await query("SELECT details FROM audit_log WHERE action = 'stop broadcast'")).toEqual([
@@ -770,7 +771,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(sent.map((email) => email.Subject)).toEqual([
       broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
     ]);
-    expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-08T10:18:00Z")));
+    expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-08T10:18:00Z"), PAUSEAI_UK_ORGANISATION));
     // Three days of that stops it.
     vi.setSystemTime(new Date("2026-11-08T10:18:00Z"));
     await inRun(() => sendDueBroadcasts(LATER, 0));
@@ -1000,7 +1001,7 @@ describeWithDatabase("sending broadcasts", () => {
     await rested();
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(heldBack()).toHaveLength(1);
-    expect(heldBack()[0].TextBody).toContain(staffTime(new Date("2026-11-02T10:18:00Z")));
+    expect(heldBack()[0].TextBody).toContain(staffTime(new Date("2026-11-02T10:18:00Z"), PAUSEAI_UK_ORGANISATION));
     // Gmail's limit lifts: it goes on, to both, held back no more.
     limited = false;
     await rested();
@@ -1258,7 +1259,7 @@ describeWithDatabase("sending broadcasts", () => {
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "sending", waiting: true, reason: "civicrm", gaveUp: false });
     // The email says it stops when its seven days are up, as that's before its three days of waiting are.
-    expect(sent.at(-1)!.TextBody).toContain(staffTime(new Date("2026-11-09T09:00:00Z")));
+    expect(sent.at(-1)!.TextBody).toContain(staffTime(new Date("2026-11-09T09:00:00Z"), PAUSEAI_UK_ORGANISATION));
     // Its seven days are up: it stops then, though it hasn't waited three, and CiviCRM is why.
     vi.setSystemTime(new Date("2026-11-09T09:00:00Z"));
     await inRun(() => sendDueBroadcasts(LATER, 0));
@@ -1625,7 +1626,7 @@ describeWithDatabase("sending texts", () => {
       [
         words.detail("March day", "approval"),
         "",
-        ...words.extra("approval", null, staffTime(new Date("2026-11-09T09:00:00Z"))),
+        ...words.extra("approval", null, staffTime(new Date("2026-11-09T09:00:00Z"), PAUSEAI_UK_ORGANISATION)),
         "",
         `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/supporters/broadcasts/${id}`,
       ].join("\n"),

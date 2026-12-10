@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -25,7 +26,16 @@ const noAction: SaveEvent = async () => ({ ok: true, emailed: [], owner: null })
 /** The events table on a tab, with filters as typed (`params`), saving with `save`. */
 function renderTable(params: Parameters<typeof exampleEventsTab>[0] = {}, save: SaveEvent = noAction) {
   const { search, found } = exampleEventsTab(params);
-  return render(<EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={save} />);
+  return render(
+    <EventsTable
+      organisation={PAUSEAI_UK_ORGANISATION}
+      found={found}
+      search={search}
+      staff={exampleStaff}
+      now={exampleEventsNow}
+      save={save}
+    />,
+  );
 }
 
 const row = (name: string) => page.getByRole("row").filter({ hasText: name });
@@ -157,7 +167,14 @@ describe("EventsTable", () => {
     const found = { events: [{ ...soon, owner: null, removed: true }], total: 1, pages: 1, removed: 0 };
     const { search } = exampleEventsTab({ mark: "removed" });
     await render(
-      <EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
+      <EventsTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        found={found}
+        search={search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
     );
     await expect.element(row("Protest").getByRole("cell").nth(6).getByText(copy.noOwner)).not.toHaveClass(/missing/);
     await expect.element(row("Protest").getByText(copy.removed)).toBeVisible();
@@ -168,6 +185,7 @@ describe("EventsTable", () => {
     const today = { ...soon, owner: null, startAt: new Date("2026-11-02T09:00:00.000Z") };
     await render(
       <EventsTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         found={{ events: [today], total: 1, pages: 1, removed: 0 }}
         search={exampleEventsTab().search}
         staff={exampleStaff}
@@ -200,7 +218,14 @@ describe("EventsTable", () => {
     const { search } = exampleEventsTab({ when: "past", tag: "London" });
     const found = { events: exampleEvents, total: 150, pages: 2, removed: 0 };
     await render(
-      <EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
+      <EventsTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        found={found}
+        search={search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
@@ -321,6 +346,7 @@ describe("EventColumns", () => {
   const renderColumns = (grouping: "owner" | "tag", save: SaveEvent = noAction) =>
     render(
       <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={exampleEventsToCome}
         grouping={grouping}
         staff={exampleStaff}
@@ -400,6 +426,7 @@ describe("EventColumns", () => {
   it("has no fold on a list of five or fewer", async () => {
     await render(
       <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={exampleEventsToCome.slice(0, 5)}
         grouping="owner"
         staff={exampleStaff}
@@ -412,7 +439,14 @@ describe("EventColumns", () => {
 
   it("says so when there are none", async () => {
     await render(
-      <EventColumns events={[]} grouping="tag" staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
+      <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
+        events={[]}
+        grouping="tag"
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
     );
     await expect.element(page.getByText(copy.noneFound)).toBeVisible();
   });
@@ -420,6 +454,7 @@ describe("EventColumns", () => {
   it("says how many over the lists", async () => {
     await render(
       <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={exampleEventsToCome}
         grouping="tag"
         staff={exampleStaff}
@@ -433,12 +468,26 @@ describe("EventColumns", () => {
   it("leaves No owner plain once its events have been held, as they no longer need one", async () => {
     const after = new Date("2027-01-01T12:00:00.000Z");
     await render(
-      <EventColumns events={exampleEventsToCome} grouping="owner" staff={exampleStaff} now={after} save={noAction} />,
+      <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
+        events={exampleEventsToCome}
+        grouping="owner"
+        staff={exampleStaff}
+        now={after}
+        save={noAction}
+      />,
     );
     expect(list("No owner").querySelector("h2 svg")).toBeNull();
     document.body.innerHTML = "";
     await render(
-      <EventColumns events={exampleEventsToCome} grouping="tag" staff={exampleStaff} now={after} save={noAction} />,
+      <EventColumns
+        organisation={PAUSEAI_UK_ORGANISATION}
+        events={exampleEventsToCome}
+        grouping="tag"
+        staff={exampleStaff}
+        now={after}
+        save={noAction}
+      />,
     );
     expect(lineIn("Oxford", "AI risk talk").textContent).toContain(copy.noOwner);
     expect(lineIn("Oxford", "AI risk talk").querySelector("svg")).toBeNull();
@@ -449,7 +498,14 @@ describe("EventsList", () => {
   const renderList = (params: Parameters<typeof exampleEventsTab>[0]) => {
     const { search, found } = exampleEventsTab(params);
     return render(
-      <EventsList found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
+      <EventsList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        found={found}
+        search={search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
     );
   };
 
@@ -536,7 +592,7 @@ describe("EventFilters", () => {
       tag: ["London", "!Online"],
       owner: "none",
     });
-    await render(<EventFilters search={search} choices={choices} />);
+    await render(<EventFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     await expect.element(page.getByRole("searchbox", { name: copy.filters.search })).toBeVisible();
     // A chip each, by its words.
     const bar = document.querySelector("[class*=bar]")!.textContent;

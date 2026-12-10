@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -26,11 +27,14 @@ const stateWords = lettersCopy.copyStates;
 describe("MessageCopyView", () => {
   it("says over one that never reached them why: refused as it was sent, by what, never sent, or not yet; nothing over one that went", async () => {
     const strip = () => document.querySelector("[data-strip]")?.textContent;
-    const { rerender } = await render(<MessageCopyView one={exampleMessageCopy} />);
+    const { rerender } = await render(
+      <MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={exampleMessageCopy} />,
+    );
     expect(strip()).toBeUndefined();
     // Refused by what sends it: WhatsApp for a text, an email's by its own.
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, channel: "email", sendBy: "postmark", status: "failed", sentAt: null }}
       />,
     );
@@ -41,12 +45,18 @@ describe("MessageCopyView", () => {
       ["scheduled", copy.notReached.notYet],
       ["sending", copy.notReached.notYet],
     ] as const) {
-      await rerender(<MessageCopyView one={{ ...exampleMessageCopy, status, sentAt: null }} />);
+      await rerender(
+        <MessageCopyView
+          organisation={PAUSEAI_UK_ORGANISATION}
+          one={{ ...exampleMessageCopy, status, sentAt: null }}
+        />,
+      );
       expect(strip()).toBe(words);
     }
     // Cancelled as its broadcast stopped by itself, an error: why.
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, status: "cancelled", state: "error", why: "civicrm", sentAt: null }}
       />,
     );
@@ -54,23 +64,31 @@ describe("MessageCopyView", () => {
     // Every way a broadcast stops by itself has its own words, on the copy and its lozenge.
     for (const why of ["late", "failing"]) {
       await rerender(
-        <MessageCopyView one={{ ...exampleMessageCopy, status: "cancelled", state: "error", why, sentAt: null }} />,
+        <MessageCopyView
+          organisation={PAUSEAI_UK_ORGANISATION}
+          one={{ ...exampleMessageCopy, status: "cancelled", state: "error", why, sentAt: null }}
+        />,
       );
       expect(strip()).toBe(copy.notReached.never(copy.notReached.why[why]!));
       expect(stateWords.tags[`error:${why}`]).toBeDefined();
     }
     // Skipped, why, as its lozenge says.
     await rerender(
-      <MessageCopyView one={{ ...exampleMessageCopy, status: "skipped", skipReason: "blocked", sentAt: null }} />,
+      <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        one={{ ...exampleMessageCopy, status: "skipped", skipReason: "blocked", sentAt: null }}
+      />,
     );
     expect(strip()).toBe(copy.notReached.never(copy.notReached.why.blocked));
   });
 
   it("shows a text as they got it, titled as a letter is, with what its provider reported", async () => {
-    const { rerender } = await render(<MessageCopyView one={{ ...exampleMessageCopy, footer: null }} />);
+    const { rerender } = await render(
+      <MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={{ ...exampleMessageCopy, footer: null }} />,
+    );
     // A footer we don't know, as for a template made in WhatsApp Manager: none shown.
     await expect.element(page.getByText(/Reply STOP/)).not.toBeInTheDocument();
-    await rerender(<MessageCopyView one={exampleMessageCopy} />);
+    await rerender(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={exampleMessageCopy} />);
     // Its footer, as its template went to WhatsApp.
     await expect.element(page.getByText(exampleMessageCopy.footer!, { exact: true })).toBeVisible();
     await expect
@@ -82,7 +100,9 @@ describe("MessageCopyView", () => {
       .toHaveAttribute("href", "/staff/supporters/people/7");
     expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe("Jane Example · Leeds");
     await expect
-      .element(page.getByLabelText(copy.threadTitle).getByText(staffTime(exampleMessageCopy.sentAt!)))
+      .element(
+        page.getByLabelText(copy.threadTitle).getByText(staffTime(exampleMessageCopy.sentAt!, PAUSEAI_UK_ORGANISATION)),
+      )
       .toBeVisible();
     const history = page.getByRole("list", { name: lettersCopy.letters.detail.historyTitle });
     await expect.element(history.getByText(copy.events.read)).toBeVisible();
@@ -115,7 +135,7 @@ describe("MessageCopyView", () => {
   const thread = () => page.getByLabelText(copy.threadTitle);
 
   it("shows a text with its broadcast's map and buttons, the version for everyone else to one who didn't meet its condition", async () => {
-    await render(<MessageCopyView one={withVersion} />);
+    await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={withVersion} />);
     await expect.element(thread().getByText(/the march meets/)).toBeVisible();
     await expect.element(thread().getByText(examplePlace.name, { exact: true })).toBeVisible();
     await expect.element(thread().getByText("I'm coming")).toBeVisible();
@@ -126,6 +146,7 @@ describe("MessageCopyView", () => {
   it("shows one who met the version's condition the version, with its picture and buttons", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...withVersion,
           merge: { values: { firstName: "Jane" }, meets: ["has:firstName", "wrote:regulate-ai"] },
@@ -140,7 +161,7 @@ describe("MessageCopyView", () => {
   });
 
   it("shows a text whose broadcast as written is gone as it was sent, with no top or buttons", async () => {
-    await render(<MessageCopyView one={{ ...withVersion, written: null }} />);
+    await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={{ ...withVersion, written: null }} />);
     await expect.element(thread().getByText(/the march meets/)).toBeVisible();
     await expect.element(thread().getByText(examplePlace.name, { exact: true })).not.toBeInTheDocument();
     expect(thread().element().querySelector("ul")).toBeNull();
@@ -160,6 +181,7 @@ describe("MessageCopyView", () => {
   it("nests what WhatsApp said under Sent, and under each of our replies; the rest on lines of their own", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           events: [
@@ -254,6 +276,7 @@ describe("MessageCopyView", () => {
   it("lists what was done about a reply above it, newest first, when both have the same moment", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           events: [],
@@ -276,6 +299,7 @@ describe("MessageCopyView", () => {
   it("keeps what its provider said on lines of their own when no Sent was recorded, with WhatsApp's why", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           // With no names, the numbers alone.
@@ -309,6 +333,7 @@ describe("MessageCopyView", () => {
   it("tags an email's Sent with what sent it", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, channel: "email", sendBy: "postmark", address: "jane@example.com" }}
       />,
     );
@@ -332,7 +357,7 @@ describe("MessageCopyView", () => {
       events: [],
       written: null,
     };
-    await render(<MessageCopyView one={one} />);
+    await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={one} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(copy.copyTitle("email", "Jane Example"));
@@ -354,7 +379,7 @@ describe("MessageCopyView", () => {
       sentAt: null,
       events: [],
     };
-    await render(<MessageCopyView one={one} />);
+    await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={one} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(copy.copyTitle("text", copy.erased));
@@ -363,7 +388,12 @@ describe("MessageCopyView", () => {
   });
 
   it("names someone with none", async () => {
-    await render(<MessageCopyView one={{ ...exampleMessageCopy, name: null, channel: "email", address: null }} />);
+    await render(
+      <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        one={{ ...exampleMessageCopy, name: null, channel: "email", address: null }}
+      />,
+    );
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(copy.copyTitle("email", supportersCopy.supporters.noName));
@@ -391,7 +421,12 @@ describe("MessageCopyView's example in the gallery", () => {
   });
 
   it("puts WhatsApp's failure of our emoji under it in the history", async () => {
-    await render(<MessageCopyView one={{ ...exampleMessageCopy, reactions: [exampleUndeliveredReaction] }} />);
+    await render(
+      <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        one={{ ...exampleMessageCopy, reactions: [exampleUndeliveredReaction] }}
+      />,
+    );
     const history = page.getByRole("list", { name: lettersCopy.letters.detail.historyTitle });
     await expect.element(history.getByText(copy.replies.historyReacted("🙏"))).toBeVisible();
     await expect.element(history.getByText(copy.replies.historyOurs.failed!)).toBeVisible();

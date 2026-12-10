@@ -1,5 +1,6 @@
 // Run in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
 import type { Example, Variant } from "@/app/(tools)/gallery/_components/types";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import Run from "./Run";
 import {
   exampleControlAiResult,
@@ -30,6 +31,7 @@ const importRun = (job: PoliticianImportJob, label: string): Variant => ({
   render: () => (
     <StaffPage as="div">
       <Run
+        organisation={DEFAULT_ORGANISATION}
         run={exampleRun(job, {
           ...exampleImportResult,
           changes: { ...exampleHeldImport.result.changes, renamed: [], unofficial: [] },
@@ -59,7 +61,10 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A read of ControlAI's statement",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("import-controlai-statement", exampleControlAiStatementResult)} />
+        <Run
+          organisation={DEFAULT_ORGANISATION}
+          run={exampleRun("import-controlai-statement", exampleControlAiStatementResult)}
+        />
       </StaffPage>
     ),
   },
@@ -67,7 +72,7 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A call of the press survey, with finds left to read",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("import-press", examplePressResult)} />
+        <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("import-press", examplePressResult)} />
       </StaffPage>
     ),
   },
@@ -75,7 +80,7 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A read of the EDM's signers",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("import-edm", exampleEdmResult)} />
+        <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("import-edm", exampleEdmResult)} />
       </StaffPage>
     ),
   },
@@ -84,6 +89,7 @@ const RUNS: Record<ImportJob, Variant> = {
     render: () => (
       <StaffPage as="div">
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun("import-controlai", {
             ...exampleControlAiResult,
             problems: [
@@ -100,8 +106,12 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A Luma import cut short by its time, and one that changed hosts and looked up places",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("import-luma", { ...exampleLumaResult, eventsLeft: 4, stoppedBy: "time" })} />
         <Run
+          organisation={DEFAULT_ORGANISATION}
+          run={exampleRun("import-luma", { ...exampleLumaResult, eventsLeft: 4, stoppedBy: "time" })}
+        />
+        <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun(
             "import-luma",
             {
@@ -120,8 +130,9 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A pull from CiviCRM, and one too short to mark anyone gone",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("import-civicrm", exampleCivicrmResult)} />
+        <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("import-civicrm", exampleCivicrmResult)} />
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun(
             "import-civicrm",
             { ...exampleCivicrmResult, contacts: 120, gone: 0, held: true },
@@ -140,6 +151,7 @@ const RUNS: Record<ImportJob, Variant> = {
     render: () => (
       <StaffPage as="div">
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun("read-gmail", exampleGmailResult, {
             problems: [
               {
@@ -151,6 +163,7 @@ const RUNS: Record<ImportJob, Variant> = {
           open
         />
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun(
             "read-gmail",
             { accounts: [exampleLettersInboxRead] },
@@ -159,6 +172,7 @@ const RUNS: Record<ImportJob, Variant> = {
           open
         />
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun(
             "read-gmail",
             { accounts: [exampleGmailResult.accounts[0], exampleDisconnectedGmail] },
@@ -176,6 +190,7 @@ const RUNS: Record<ImportJob, Variant> = {
           open
         />
         <Run
+          organisation={DEFAULT_ORGANISATION}
           run={exampleRun(
             "read-gmail",
             { accounts: [{ ...exampleGmailResult.accounts[0], restarted: true }] },
@@ -189,7 +204,7 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "An hour's sending",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("send-mailings", exampleSendingResult)} open />
+        <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("send-mailings", exampleSendingResult)} open />
       </StaffPage>
     ),
   },
@@ -197,7 +212,7 @@ const RUNS: Record<ImportJob, Variant> = {
     label: "A night's tidying",
     render: () => (
       <StaffPage as="div">
-        <Run run={exampleRun("tidy-logs", exampleTidyingResult)} open />
+        <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("tidy-logs", exampleTidyingResult)} open />
       </StaffPage>
     ),
   },
@@ -213,7 +228,10 @@ export const runGallery: Example[] = [
         label: "A run that failed",
         render: () => (
           <StaffPage as="div">
-            <Run run={exampleFailedRun("tidy-logs", "An example error", { id: 4 })} />
+            <Run
+              organisation={DEFAULT_ORGANISATION}
+              run={exampleFailedRun("tidy-logs", "An example error", { id: 4 })}
+            />
           </StaffPage>
         ),
       },

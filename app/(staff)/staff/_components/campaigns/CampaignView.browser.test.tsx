@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { campaigns } from "@/lib/content/email-your-mp";
 import type { CampaignSummary } from "@/lib/campaigns/campaigns.server";
 import type { UnpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
@@ -28,6 +29,7 @@ const says = (text: string) => expect.poll(() => document.body.textContent).toCo
 describe("CampaignView's public page", () => {
   const view = (campaign: CampaignSummary) => (
     <CampaignView
+      organisation={PAUSEAI_UK_ORGANISATION}
       campaign={campaign}
       versions={exampleVersions}
       changed={0}
@@ -61,6 +63,7 @@ describe("CampaignView's letter", () => {
   const DRAFT: UnpublishedDraft = { id: 9, updatedAt: new Date("2026-11-27T10:00:00Z"), updatedBy: "jo@pauseai.uk" };
   const view = (draft?: UnpublishedDraft | null) => (
     <CampaignView
+      organisation={PAUSEAI_UK_ORGANISATION}
       campaign={{ ...exampleCampaign, slug: campaigns[0].slug }}
       versions={exampleVersions}
       changed={0}
@@ -104,6 +107,7 @@ describe("CampaignView", () => {
   ];
   const view = (campaign = exampleCampaign, search = emptyLettersSearch) => (
     <CampaignView
+      organisation={PAUSEAI_UK_ORGANISATION}
       campaign={campaign}
       versions={exampleVersions}
       changed={exampleChanged}

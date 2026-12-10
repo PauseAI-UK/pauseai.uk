@@ -4,8 +4,6 @@ import type { StaffPartId, StaffSectionId } from "@/lib/staff-sections";
 
 export const shellCopy = {
   nav: {
-    // At the left of the bar, and the way to the home page.
-    title: "PauseAI Staff",
     // The round button on the sidebar's edge, by its title, that folds it to a strip, and back, for a screen reader.
     fold: "Fold the menu",
     unfold: "Unfold the menu",

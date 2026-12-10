@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
@@ -86,8 +87,10 @@ function contactsFound(states: ContactState[], channel: Channel, s: SupporterRow
  * Why each answer the Consent filter finds (`states`) is what it is, an
  * address's before a number's, in the order their columns list them.
  */
-function reasonsFound(states: ContactState[], s: SupporterRow): string[] {
-  return CHANNELS.flatMap((channel) => answersFound(states, channel, s)).map(permissionReason);
+function reasonsFound(states: ContactState[], s: SupporterRow, organisation: Organisation): string[] {
+  return CHANNELS.flatMap((channel) => answersFound(states, channel, s)).map((permission) =>
+    permissionReason(permission, organisation),
+  );
 }
 
 /** The nation a supporter's place is in, in words, or null where we don't know it. */
@@ -130,7 +133,7 @@ function Reasons({ reasons }: { reasons: string[] }) {
  * event; the Campaign filter, finding those who wrote, when they first
  * wrote in it. A download has the same columns.
  */
-export function supporterColumns(search: SupportersSearch): ListColumn<SupporterRow>[] {
+export function supporterColumns(search: SupportersSearch, organisation: Organisation): ListColumn<SupporterRow>[] {
   const [events] = anyAndNone(valuesOf(search.event), (values) => values);
   const [nations, notNations] = anyAndNone(valuesOf(search.nation), (values) => values);
   const states = contactStates(search);
@@ -205,8 +208,8 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
       key: "consentReason",
       label: copy.columns.consentReason,
       words: "line",
-      text: (s) => reasonsFound(states, s).join("; "),
-      cell: (s) => <Reasons reasons={reasonsFound(states, s)} />,
+      text: (s) => reasonsFound(states, s, organisation).join("; "),
+      cell: (s) => <Reasons reasons={reasonsFound(states, s, organisation)} />,
     },
     {
       key: "events",
@@ -276,7 +279,7 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
       short: true,
       day: true,
       text: (s) => s.wroteAt ?? null,
-      cell: (s) => s.wroteAt && staffDate(s.wroteAt),
+      cell: (s) => s.wroteAt && staffDate(s.wroteAt, organisation),
     },
     {
       key: "first",
@@ -285,7 +288,7 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
       short: true,
       day: true,
       text: (s) => s.firstSeenAt,
-      cell: (s) => s.firstSeenAt && staffDate(s.firstSeenAt),
+      cell: (s) => s.firstSeenAt && staffDate(s.firstSeenAt, organisation),
     },
     {
       key: "active",
@@ -294,7 +297,7 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
       short: true,
       day: true,
       text: (s) => s.lastActiveAt,
-      cell: (s) => s.lastActiveAt && staffDate(s.lastActiveAt),
+      cell: (s) => s.lastActiveAt && staffDate(s.lastActiveAt, organisation),
     },
   ];
   return columns.filter((column) => column !== false);
@@ -307,19 +310,19 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
  * what they are to us, what we'd email them about, when we first and last
  * saw them, and how many events and letters.
  */
-export function supporterContact(search: Pick<SupportersSearch, "contact">) {
+export function supporterContact(search: Pick<SupportersSearch, "contact">, organisation: Organisation) {
   const states = contactStates(search);
-  return (s: SupporterRow): Contact => contactCard(states, s);
+  return (s: SupporterRow): Contact => contactCard(states, s, organisation);
 }
 
 /** A supporter's card, with the addresses and numbers the Consent filter finds (`states`), as the columns. */
-function contactCard(states: ContactState[], s: SupporterRow): Contact {
+function contactCard(states: ContactState[], s: SupporterRow, organisation: Organisation): Contact {
   const emails = contactsFound(states, "email", s);
   const note = [
     supporterBadgeWords(s) && `${copy.columns.badges}: ${supporterBadgeWords(s)}`,
     subscriptionWords(s.permissions) && `${copy.columns.subscriptions}: ${subscriptionWords(s.permissions)}`,
-    s.firstSeenAt && `${copy.columns.firstSeen}: ${staffDate(s.firstSeenAt)}`,
-    s.lastActiveAt && `${copy.columns.lastActive}: ${staffDate(s.lastActiveAt)}`,
+    s.firstSeenAt && `${copy.columns.firstSeen}: ${staffDate(s.firstSeenAt, organisation)}`,
+    s.lastActiveAt && `${copy.columns.lastActive}: ${staffDate(s.lastActiveAt, organisation)}`,
     `${copy.columns.events}: ${s.events}`,
     `${copy.columns.letters}: ${s.letters}`,
   ].filter((line): line is string => Boolean(line));
@@ -342,11 +345,13 @@ export default function SupportersTable({
   page,
   search,
   actions,
+  organisation,
 }: {
   page: SupportersPage;
   search: SupportersSearch;
   /** Buttons for what can be done with everyone the filters find, before Download. */
   actions?: ReactNode;
+  organisation: Organisation;
 }) {
   const filters = supporterFiltersOf(search);
   return (
@@ -360,7 +365,7 @@ export default function SupportersTable({
       download={(format) => filtersPath(`${PATH}/download`, filters, { format })}
       actions={actions}
       formats={["csv", "json", "vcf"]}
-      columns={supporterColumns(search)}
+      columns={supporterColumns(search, organisation)}
       rows={page.supporters}
       rowKey={(s) => s.id}
       empty={copy.none}

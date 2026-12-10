@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import type { SearchedEvent } from "./staff-events-list.server";
 import {
@@ -68,7 +69,7 @@ const future = (more: Partial<EventFilter> = {}): EventFilter => ({
   ...more,
 });
 
-const ids = (filter: EventFilter) => findEvents(events, filter, NOW).events.map((e) => e.id);
+const ids = (filter: EventFilter) => findEvents(events, filter, NOW, PAUSEAI_UK_ORGANISATION).events.map((e) => e.id);
 
 describe("findEvents", () => {
   it("finds those started in the last so many days", () => {
@@ -79,7 +80,8 @@ describe("findEvents", () => {
       event("to-come", { startAt: new Date("2026-11-20T18:00:00.000Z") }),
     ];
     const past = { ...future(), tab: "past" as const, sort: { key: "start" as const, dir: "desc" as const } };
-    const found = (heldDays: number) => findEvents(held, { ...past, heldDays }, NOW).events.map((e) => e.id);
+    const found = (heldDays: number) =>
+      findEvents(held, { ...past, heldDays }, NOW, PAUSEAI_UK_ORGANISATION).events.map((e) => e.id);
     expect(found(7)).toEqual(["this-week"]);
     expect(found(30)).toEqual(["this-week", "this-month"]);
     vi.unstubAllEnvs();
@@ -91,7 +93,11 @@ describe("findEvents", () => {
       "recent",
       "old",
     ]);
-    expect(findEvents(events, future(), NOW)).toMatchObject({ total: 3, pages: 1, removed: 0 });
+    expect(findEvents(events, future(), NOW, PAUSEAI_UK_ORGANISATION)).toMatchObject({
+      total: 3,
+      pages: 1,
+      removed: 0,
+    });
   });
 
   it("searches names, whatever their case, and hosts' names and emails, and owners' emails", () => {
@@ -107,15 +113,20 @@ describe("findEvents", () => {
   });
 
   it("counts, for a search that finds none, those it would find taken off Luma", () => {
-    expect(findEvents(events, future({ search: "picnic" }), NOW)).toMatchObject({ total: 0, removed: 1 });
-    // Not when it finds some, nor when it's of those taken off Luma, nor with no search.
-    expect(findEvents(events, future({ search: "alpha" }), NOW).removed).toBe(0);
-    expect(findEvents(events, future({ search: "picnic", removed: true }), NOW)).toMatchObject({
-      total: 1,
-      removed: 0,
+    expect(findEvents(events, future({ search: "picnic" }), NOW, PAUSEAI_UK_ORGANISATION)).toMatchObject({
+      total: 0,
+      removed: 1,
     });
-    expect(findEvents(events, future({ search: "nothing" }), NOW).removed).toBe(0);
-    expect(findEvents(events, future({ owner: ["nobody@pauseai.uk"] }), NOW).removed).toBe(0);
+    // Not when it finds some, nor when it's of those taken off Luma, nor with no search.
+    expect(findEvents(events, future({ search: "alpha" }), NOW, PAUSEAI_UK_ORGANISATION).removed).toBe(0);
+    expect(findEvents(events, future({ search: "picnic", removed: true }), NOW, PAUSEAI_UK_ORGANISATION)).toMatchObject(
+      {
+        total: 1,
+        removed: 0,
+      },
+    );
+    expect(findEvents(events, future({ search: "nothing" }), NOW, PAUSEAI_UK_ORGANISATION).removed).toBe(0);
+    expect(findEvents(events, future({ owner: ["nobody@pauseai.uk"] }), NOW, PAUSEAI_UK_ORGANISATION).removed).toBe(0);
   });
 
   it("finds those with any of an owner, a tag or a mark; and leaves out those with any", () => {
@@ -130,30 +141,47 @@ describe("findEvents", () => {
     const asks = event("q", { customQuestions: true });
     const open = event("o");
     const marked = [membersOnly, approved, guestsOnly, asks, open];
-    expect(findEvents(marked, future({ mark: ["members-only", "approval"] }), NOW).events).toEqual([
-      membersOnly,
-      approved,
+    expect(
+      findEvents(marked, future({ mark: ["members-only", "approval"] }), NOW, PAUSEAI_UK_ORGANISATION).events,
+    ).toEqual([membersOnly, approved]);
+    expect(findEvents(marked, future({ mark: ["guests-only"] }), NOW, PAUSEAI_UK_ORGANISATION).events).toEqual([
+      guestsOnly,
     ]);
-    expect(findEvents(marked, future({ mark: ["guests-only"] }), NOW).events).toEqual([guestsOnly]);
-    expect(findEvents(marked, future({ mark: ["questions"] }), NOW).events).toEqual([asks]);
-    expect(findEvents(marked, future({ not: { mark: ["approval", "guests-only", "questions"] } }), NOW).events).toEqual(
-      [membersOnly, open],
-    );
+    expect(findEvents(marked, future({ mark: ["questions"] }), NOW, PAUSEAI_UK_ORGANISATION).events).toEqual([asks]);
+    expect(
+      findEvents(
+        marked,
+        future({ not: { mark: ["approval", "guests-only", "questions"] } }),
+        NOW,
+        PAUSEAI_UK_ORGANISATION,
+      ).events,
+    ).toEqual([membersOnly, open]);
     expect(ids(future({ not: { owner: ["none"], tag: ["Oxford"] } }))).toEqual(["b"]);
   });
 
   it("finds an event by its venue or its city, as by its name", () => {
     const quakers = event("q", { name: "Short film and discussion", venue: "Quakers", city: "Guildford" });
     const online = event("n", { city: null });
-    expect(findEvents([quakers, online], future({ search: "guildford" }), NOW).events).toEqual([quakers]);
-    expect(findEvents([quakers, online], future({ search: "quakers" }), NOW).events).toEqual([quakers]);
-    expect(findEvents([quakers, online], future({ search: "film" }), NOW).events).toEqual([quakers]);
+    expect(findEvents([quakers, online], future({ search: "guildford" }), NOW, PAUSEAI_UK_ORGANISATION).events).toEqual(
+      [quakers],
+    );
+    expect(findEvents([quakers, online], future({ search: "quakers" }), NOW, PAUSEAI_UK_ORGANISATION).events).toEqual([
+      quakers,
+    ]);
+    expect(findEvents([quakers, online], future({ search: "film" }), NOW, PAUSEAI_UK_ORGANISATION).events).toEqual([
+      quakers,
+    ]);
   });
 
   it("sorts by the venue as the column says it, one with nothing to say first", () => {
     const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
     const blue = event("v", { venue: "The Oxford Blue", city: "Oxford" });
-    const sorted = findEvents([blue, noAddress], future({ sort: { key: "venue", dir: "asc" } }), NOW).events;
+    const sorted = findEvents(
+      [blue, noAddress],
+      future({ sort: { key: "venue", dir: "asc" } }),
+      NOW,
+      PAUSEAI_UK_ORGANISATION,
+    ).events;
     expect(sorted.map((e) => e.id)).toEqual(["e", "v"]);
   });
 
@@ -170,32 +198,40 @@ describe("findEvents", () => {
     expect(by("doc", "asc")).toEqual(["b", "a", "c"]);
     expect(by("doc", "desc")).toEqual(["c", "b", "a"]);
     expect(
-      findEvents(events, { tab: "past", removed: false, sort: { key: "going", dir: "desc" }, page: 1 }, NOW).events.map(
-        (e) => e.id,
-      ),
+      findEvents(
+        events,
+        { tab: "past", removed: false, sort: { key: "going", dir: "desc" }, page: 1 },
+        NOW,
+        PAUSEAI_UK_ORGANISATION,
+      ).events.map((e) => e.id),
     ).toEqual(["recent", "old"]);
   });
 
   it("sorts names in English order, accented letters among the plain ones", () => {
     const named = ["Zine fair", "Éire meetup", "Ealing walk"].map((name) => event(name, { name }));
-    expect(findEvents(named, future({ sort: { key: "name", dir: "asc" } }), NOW).events.map((e) => e.name)).toEqual([
-      "Ealing walk",
-      "Éire meetup",
-      "Zine fair",
-    ]);
+    expect(
+      findEvents(named, future({ sort: { key: "name", dir: "asc" } }), NOW, PAUSEAI_UK_ORGANISATION).events.map(
+        (e) => e.name,
+      ),
+    ).toEqual(["Ealing walk", "Éire meetup", "Zine fair"]);
   });
 
   it("gives a page at a time", () => {
     const many = Array.from({ length: EVENTS_PAGE_SIZE + 2 }, (_, i) => event(`e${String(i).padStart(3, "0")}`));
-    const second = findEvents(many, future({ page: 2 }), NOW);
+    const second = findEvents(many, future({ page: 2 }), NOW, PAUSEAI_UK_ORGANISATION);
     expect(second).toMatchObject({ total: EVENTS_PAGE_SIZE + 2, pages: 2 });
     expect(second.events.map((e) => e.id)).toEqual(["e100", "e101"]);
-    expect(findEvents([], future(), NOW)).toEqual({ events: [], total: 0, pages: 1, removed: 0 });
+    expect(findEvents([], future(), NOW, PAUSEAI_UK_ORGANISATION)).toEqual({
+      events: [],
+      total: 0,
+      pages: 1,
+      removed: 0,
+    });
   });
 
   it("gives every one it finds, on one page, for lists by a grouping, whatever page the URL says", () => {
     const many = Array.from({ length: EVENTS_PAGE_SIZE + 2 }, (_, i) => event(`e${String(i).padStart(3, "0")}`));
-    const grouped = findEvents(many, future({ group: "owner", page: 2 }), NOW);
+    const grouped = findEvents(many, future({ group: "owner", page: 2 }), NOW, PAUSEAI_UK_ORGANISATION);
     expect(grouped).toMatchObject({ total: EVENTS_PAGE_SIZE + 2, pages: 1 });
     expect(grouped.events).toHaveLength(EVENTS_PAGE_SIZE + 2);
   });
@@ -203,30 +239,58 @@ describe("findEvents", () => {
 
 describe("stillToCome", () => {
   it("is so until the end of its day in London, and not after", () => {
-    expect(stillToCome(new Date("2026-11-02T09:00:00.000Z"), new Date("2026-11-02T23:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-11-02T09:00:00.000Z"), new Date("2026-11-03T00:00:00.000Z"))).toBe(false);
-    expect(stillToCome(new Date("2026-11-03T09:00:00.000Z"), new Date("2026-11-02T12:00:00.000Z"))).toBe(true);
+    expect(
+      stillToCome(new Date("2026-11-02T09:00:00.000Z"), new Date("2026-11-02T23:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-11-02T09:00:00.000Z"), new Date("2026-11-03T00:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
+    expect(
+      stillToCome(new Date("2026-11-03T09:00:00.000Z"), new Date("2026-11-02T12:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
   });
 
   it("ends at midnight by the clocks in summer, an hour before midnight UTC", () => {
-    expect(stillToCome(new Date("2026-07-01T09:00:00.000Z"), new Date("2026-07-01T22:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-07-01T09:00:00.000Z"), new Date("2026-07-01T23:00:00.000Z"))).toBe(false);
+    expect(
+      stillToCome(new Date("2026-07-01T09:00:00.000Z"), new Date("2026-07-01T22:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-07-01T09:00:00.000Z"), new Date("2026-07-01T23:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
     // 00:30 on 2 July in London, though still 1 July in UTC, is that day's.
-    expect(stillToCome(new Date("2026-07-01T23:30:00.000Z"), new Date("2026-07-02T22:59:59.000Z"))).toBe(true);
+    expect(
+      stillToCome(new Date("2026-07-01T23:30:00.000Z"), new Date("2026-07-02T22:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
   });
 
   it("holds across the clocks going forward, on the day of 23 hours", () => {
-    expect(stillToCome(new Date("2026-03-28T23:30:00.000Z"), new Date("2026-03-28T23:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-03-28T23:30:00.000Z"), new Date("2026-03-29T00:00:00.000Z"))).toBe(false);
-    expect(stillToCome(new Date("2026-03-29T22:30:00.000Z"), new Date("2026-03-29T22:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-03-29T22:30:00.000Z"), new Date("2026-03-29T23:00:00.000Z"))).toBe(false);
+    expect(
+      stillToCome(new Date("2026-03-28T23:30:00.000Z"), new Date("2026-03-28T23:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-03-28T23:30:00.000Z"), new Date("2026-03-29T00:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
+    expect(
+      stillToCome(new Date("2026-03-29T22:30:00.000Z"), new Date("2026-03-29T22:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-03-29T22:30:00.000Z"), new Date("2026-03-29T23:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
   });
 
   it("holds across the clocks going back, on the day of 25 hours", () => {
-    expect(stillToCome(new Date("2026-10-24T22:30:00.000Z"), new Date("2026-10-24T22:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-10-24T22:30:00.000Z"), new Date("2026-10-24T23:00:00.000Z"))).toBe(false);
-    expect(stillToCome(new Date("2026-10-25T00:30:00.000Z"), new Date("2026-10-25T23:59:59.000Z"))).toBe(true);
-    expect(stillToCome(new Date("2026-10-25T00:30:00.000Z"), new Date("2026-10-26T00:00:00.000Z"))).toBe(false);
+    expect(
+      stillToCome(new Date("2026-10-24T22:30:00.000Z"), new Date("2026-10-24T22:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-10-24T22:30:00.000Z"), new Date("2026-10-24T23:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
+    expect(
+      stillToCome(new Date("2026-10-25T00:30:00.000Z"), new Date("2026-10-25T23:59:59.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(true);
+    expect(
+      stillToCome(new Date("2026-10-25T00:30:00.000Z"), new Date("2026-10-26T00:00:00.000Z"), PAUSEAI_UK_ORGANISATION),
+    ).toBe(false);
   });
 });
 
@@ -236,7 +300,8 @@ describe("findEvents around today", () => {
   const past = { ...future(), tab: "past" as const, sort: { key: "start" as const, dir: "desc" as const } };
 
   it("keeps an event earlier today on Future, and yesterday's on Past", () => {
-    const found = (filter: EventFilter) => findEvents([today, yesterday], filter, NOW).events.map((e) => e.id);
+    const found = (filter: EventFilter) =>
+      findEvents([today, yesterday], filter, NOW, PAUSEAI_UK_ORGANISATION).events.map((e) => e.id);
     expect(found(future())).toEqual(["earlier-today"]);
     expect(found(past)).toEqual(["yesterday"]);
   });
@@ -244,7 +309,12 @@ describe("findEvents around today", () => {
   it("counts it among those held, as the dashboard's tile does, once it's begun", () => {
     vi.stubEnv("FIXTURE_NOW", NOW.toISOString());
     const later = event("later-today", { startAt: new Date("2026-11-02T18:00:00.000Z") });
-    const found = findEvents([today, later, yesterday], { ...past, heldDays: 7 }, NOW).events.map((e) => e.id);
+    const found = findEvents(
+      [today, later, yesterday],
+      { ...past, heldDays: 7 },
+      NOW,
+      PAUSEAI_UK_ORGANISATION,
+    ).events.map((e) => e.id);
     expect(found).toEqual(["earlier-today", "yesterday"]);
     vi.unstubAllEnvs();
   });

@@ -4,6 +4,7 @@ import {
   networkAddress,
   parseArgs,
   servedEnv,
+  organisationPort,
   servePorts,
   towardsNext,
   TURNSTILE_TEST_SITE_KEY,
@@ -116,6 +117,18 @@ describe("towardsNext", () => {
 
   it("adds no Origin or Referer a request didn't have", () => {
     expect(towardsNext({ host: "192.168.215.3:5200" }, "localhost:5201")).toEqual({ host: "localhost:5201" });
+  });
+
+  it("asks it to answer as an organisation's address, on that organisation's own port", () => {
+    const as = { header: "x-fixture-host", host: "aitreaty.now" };
+    expect(towardsNext({ host: "192.168.215.3:7200" }, "localhost:5201", as)).toEqual({
+      host: "localhost:5201",
+      "x-fixture-host": "aitreaty.now",
+    });
+    expect(organisationPort(5200, 0)).toBe(7200);
+    expect(organisationPort(5200, 1)).toBe(9200);
+    // 6000 is one browsers refuse.
+    expect(organisationPort(4000, 0)).toBe(6002);
   });
 });
 

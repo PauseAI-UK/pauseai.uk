@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -13,7 +14,15 @@ const gmail = emailCopy.gmail;
 describe("MyGmail", () => {
   it("connected: saying so in its heading, since when, today's sends, and Disconnect", async () => {
     const disconnect = vi.fn(async () => ({ ok: true as const }));
-    await render(<MyGmail me="jo@pauseai.uk" account={exampleGmailAccount} outcome="" disconnect={disconnect} />);
+    await render(
+      <MyGmail
+        organisation={PAUSEAI_UK_ORGANISATION}
+        me="jo@pauseai.uk"
+        account={exampleGmailAccount}
+        outcome=""
+        disconnect={disconnect}
+      />,
+    );
     await expect.element(page.getByRole("heading", { level: 2, name: gmail.connectedTitle })).toBeVisible();
     await expect
       .element(page.getByText(gmail.connected("1 Oct 2026"), { exact: false }))
@@ -26,13 +35,29 @@ describe("MyGmail", () => {
   it("says under Disconnect when it fails", async () => {
     // As the server throws: an error with a digest, which the server has kept, so the browser tells no one.
     const disconnect = vi.fn().mockRejectedValue(Object.assign(new Error("The server threw"), { digest: "1" }));
-    await render(<MyGmail me="jo@pauseai.uk" account={exampleGmailAccount} outcome="" disconnect={disconnect} />);
+    await render(
+      <MyGmail
+        organisation={PAUSEAI_UK_ORGANISATION}
+        me="jo@pauseai.uk"
+        account={exampleGmailAccount}
+        outcome=""
+        disconnect={disconnect}
+      />,
+    );
     await page.getByRole("button", { name: gmail.disconnect }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(staffVocabulary.notDone);
   });
 
   it("not connected: what connecting means, and the button, coming back here", async () => {
-    await render(<MyGmail me="jo@pauseai.uk" account={undefined} outcome="failed" disconnect={vi.fn()} />);
+    await render(
+      <MyGmail
+        organisation={PAUSEAI_UK_ORGANISATION}
+        me="jo@pauseai.uk"
+        account={undefined}
+        outcome="failed"
+        disconnect={vi.fn()}
+      />,
+    );
     await expect.element(page.getByRole("heading", { level: 2, name: gmail.title })).toBeVisible();
     await expect.element(page.getByRole("alert")).toHaveTextContent(gmail.outcomes.failed);
     await expect
@@ -42,11 +67,19 @@ describe("MyGmail", () => {
 
   it("the letters inbox's: headed as sending supporters' letters, connected or not, told so when it connects", async () => {
     const { rerender } = await render(
-      <MyGmail me="letters@pauseai.uk" lettersInbox account={undefined} outcome="" disconnect={vi.fn()} />,
+      <MyGmail
+        organisation={PAUSEAI_UK_ORGANISATION}
+        me="letters@pauseai.uk"
+        lettersInbox
+        account={undefined}
+        outcome=""
+        disconnect={vi.fn()}
+      />,
     );
     await expect.element(page.getByRole("heading", { level: 2, name: gmail.lettersInboxTitle })).toBeVisible();
     await rerender(
       <MyGmail
+        organisation={PAUSEAI_UK_ORGANISATION}
         me="letters@pauseai.uk"
         lettersInbox
         account={exampleGmailAccount}
@@ -68,24 +101,24 @@ describe("MyGmail, on what's kept from your Gmail", () => {
   it("says when threads with politicians are kept from your Gmail", async () => {
     const account = { email: "jo@pauseai.uk", name: "Jo", connectedAt: new Date(NOW), sentToday: 0, remaining: 1800 };
     const props = { me: "jo@pauseai.uk", account, outcome: "", disconnect: vi.fn() };
-    const { rerender } = await render(<MyGmail {...props} keepsThreads />);
+    const { rerender } = await render(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} keepsThreads />);
     await says(emailCopy.gmail.kept.before);
     await expect
       .element(link(emailCopy.gmail.oneOffEmails))
       .toHaveAttribute("href", "/staff/politicians/correspondence?type=one-off");
-    await rerender(<MyGmail {...props} />);
+    await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
     expect(link(emailCopy.gmail.oneOffEmails).query()).toBeNull();
     await says(emailCopy.gmail.notKept.before);
     await expect
       .element(link(shellCopy.nav.parts["politicians/mailings"]))
       .toHaveAttribute("href", "/staff/politicians/mailings");
     // hello@'s sends the broadcasts too.
-    await rerender(<MyGmail {...props} me="hello@pauseai.uk" sendsBroadcasts />);
+    await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} me="hello@pauseai.uk" sendsBroadcasts />);
     await says(emailCopy.gmail.notKeptBroadcasts.before);
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
-    await rerender(<MyGmail {...props} lettersInbox />);
+    await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} lettersInbox />);
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
   });
 });

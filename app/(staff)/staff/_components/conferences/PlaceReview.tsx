@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Fragment } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
@@ -22,8 +23,8 @@ const copy = conferencesCopy.review;
 const supporter = supportersCopy.supporters.detail;
 
 /** What someone asks for, in a word or two, and when they applied: a line under their name in the queue. */
-function asksFor(person: WaitingPerson): string {
-  return copy.queueLine(person.places.length, person.bed, staffDate(person.since));
+function asksFor(person: WaitingPerson, organisation: Organisation): string {
+  return copy.queueLine(person.places.length, person.bed, staffDate(person.since, organisation));
 }
 
 /**
@@ -31,7 +32,7 @@ function asksFor(person: WaitingPerson): string {
  * marked: a list beside them where the page is wide; on a phone, a line of
  * where they are in it, which opens the list.
  */
-function Queue({ id, review }: { id: number; review: Review }) {
+function Queue({ id, review, organisation }: { id: number; review: Review; organisation: Organisation }) {
   const list = (
     <ul className={styles.queue}>
       {review.queue.map((one) => (
@@ -42,7 +43,7 @@ function Queue({ id, review }: { id: number; review: Review }) {
             aria-current={one.key === review.person!.key ? "page" : undefined}
           >
             <strong>{one.name}</strong>
-            <Muted>{asksFor(one)}</Muted>
+            <Muted>{asksFor(one, organisation)}</Muted>
           </StaffLink>
         </li>
       ))}
@@ -103,6 +104,7 @@ export default function PlaceReview({
   review,
   decide,
   nightsForm,
+  organisation,
 }: {
   /** The conference: its ID, for the review's links, and its slug, which Approve and Decline send. */
   conference: { id: number; slug: string };
@@ -112,11 +114,18 @@ export default function PlaceReview({
   decide: { place: DecideAction; bed: DecideAction };
   /** Whether the conference has a nights form, for the email approving a bed to link to (hasNightsForm). */
   nightsForm: boolean;
+  organisation: Organisation;
 }) {
   return (
     <Decisions>
       {review.person ? (
-        <Person conference={conference} review={review} decide={decide} nightsForm={nightsForm} />
+        <Person
+          organisation={organisation}
+          conference={conference}
+          review={review}
+          decide={decide}
+          nightsForm={nightsForm}
+        />
       ) : (
         <Nobody />
       )}
@@ -140,18 +149,20 @@ function Person({
   review,
   decide,
   nightsForm,
+  organisation,
 }: {
   conference: { id: number; slug: string };
   review: Review;
   decide: { place: DecideAction; bed: DecideAction };
   nightsForm: boolean;
+  organisation: Organisation;
 }) {
   const person = review.person!;
-  const active = staffDateSpan(person.firstSeen, person.lastActive);
+  const active = staffDateSpan(person.firstSeen, person.lastActive, organisation);
   return (
     <Grid>
       <Column span={2}>
-        <Queue id={conference.id} review={review} />
+        <Queue organisation={organisation} id={conference.id} review={review} />
       </Column>
       <Column span={4}>
         <Band
@@ -165,7 +176,7 @@ function Person({
           corner={<Steps id={conference.id} review={review} />}
         >
           <BandFact label={conferencesCopy.conference.signups.email}>{person.email}</BandFact>
-          <BandFact label={copy.applied}>{staffDate(person.since)}</BandFact>
+          <BandFact label={copy.applied}>{staffDate(person.since, organisation)}</BandFact>
           <BandFact label={supporter.active} detail={person.firstSource && supporter.firstCame[person.firstSource]}>
             {active}
           </BandFact>
@@ -179,7 +190,7 @@ function Person({
             {person.places.map((place) => (
               <Row
                 key={place.guest}
-                second={copy.place(staffTime(place.startAt))}
+                second={copy.place(staffTime(place.startAt, organisation))}
                 wideEnd
                 end={
                   <Decide
@@ -234,7 +245,7 @@ function Person({
               {person.bigEvents.map((place) => (
                 <Row
                   key={place.event}
-                  second={staffTime(place.startAt)}
+                  second={staffTime(place.startAt, organisation)}
                   end={
                     // Not registered is grey, as declined is: nothing amiss, just not going.
                     place.status ? (

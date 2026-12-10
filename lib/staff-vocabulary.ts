@@ -6,15 +6,32 @@
 // politicians. Each feature's own words are in its copy object.
 
 import { count, plural } from "@/lib/content/plural";
+import { staffNameOf } from "./organisation-names";
+import type { Organisation } from "./organisations";
 
-const META_TITLE = "PauseAI Staff";
+/**
+ * The language the staff pages' words are written in, British English,
+ * whichever organisation's they are: for a number, a list or an order of
+ * words in one of their sentences. A date or a time is written the
+ * organisation's country's way instead (lib/staff-time.ts).
+ */
+export const STAFF_WORDS_LOCALE = "en-GB";
+
+/** That these are an organisation's staff pages, after its name. */
+const STAFF = "Staff";
+
+/** The staff pages' own title, after the organisation's name as they say it (staffNameOf()): "PauseAI Staff". */
+const siteTitle = (name: string) => `${name} ${STAFF}`;
 
 export const staffVocabulary = {
-  metaTitle: META_TITLE,
+  siteTitle,
+  // The same beside a picture of the organisation's name, which says the name (StaffNav).
+  staff: STAFF,
   // A choice of an MP in a filter, the supporters' and the correspondence's: the MP and their constituency.
   mpChoice: (name: string, constituency: string) => `${name}, ${constituency}`,
-  // A staff page's title in the window's tab: its own, then the interface's.
-  tabTitle: (title: string) => `${title} - ${META_TITLE}`,
+  // A staff page's title in the window's tab: its own, then the interface's, with the organisation's name as its
+  // staff pages say it.
+  tabTitle: (title: string, name: string) => `${title} - ${siteTitle(name)}`,
   // How long from now till something, as dueIn() reckons it: within the hour in minutes, within two days in hours,
   // then in days; or that it's due, its time come.
   dueIn: {
@@ -179,3 +196,12 @@ export const staffVocabulary = {
     } as Record<string, string>,
   },
 };
+
+/**
+ * What the window's tab says on an organisation's staff pages, for their
+ * layout's metadata: the interface's title alone, and around a page's own.
+ */
+export function staffTabTitles(organisation: Organisation): { default: string; template: string } {
+  const name = staffNameOf(organisation);
+  return { default: siteTitle(name), template: staffVocabulary.tabTitle("%s", name) };
+}

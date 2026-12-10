@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { organisationFor, requestHost, siteFor, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_PATH } from "./site-hosts";
-import { DEFAULT_ORGANISATION, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
+import { DEFAULT_ORGANISATION, ORGANISATIONS, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
+import { FIXTURE_HOSTS } from "./server/fixtures/fixture-env.mjs";
 
 const at = (host?: string) => new Headers(host === undefined ? {} : { host });
 
@@ -25,6 +26,19 @@ describe("siteFor", () => {
   it("goes by the Host alone, never a forwarded host someone could send", () => {
     expect(siteFor(new Headers({ host: "pauseai.uk", "x-forwarded-host": "aitreaty.now" }))).toBe("pauseai-uk");
     expect(requestHost(at("Localhost:3000"))).toBe("localhost");
+  });
+
+  it("has a fixture build's other addresses be each organisation's own but the one any address works as", () => {
+    const others = ORGANISATIONS.filter((organisation) => organisation !== DEFAULT_ORGANISATION);
+    expect(FIXTURE_HOSTS).toEqual(others.map((organisation) => new URL(organisation.origin).host));
+  });
+
+  it("goes by the header that names an organisation's address in a build on fixture data, and in no other", () => {
+    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": "aitreaty.now" });
+    expect(requestHost(asked, true)).toBe("aitreaty.now");
+    expect(requestHost(asked)).toBe("localhost");
+    expect(siteFor(asked)).toBe("both");
+    expect(requestHost(at("localhost:4278"), true)).toBe("localhost");
   });
 
   it("gives next.config.ts a pattern that matches each of AI Treaty Now's hosts and nothing around them", () => {

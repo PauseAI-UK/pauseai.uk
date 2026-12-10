@@ -1,4 +1,5 @@
 // StaffHome in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffHome from "./StaffHome";
 import { exampleDashboard } from "./StaffDashboard.examples";
@@ -13,7 +14,7 @@ export const staffHomeGallery: Example[] = [
         label: "The dashboard",
         render: () => (
           <StaffPage as="div">
-            <StaffHome dashboard={exampleDashboard} />
+            <StaffHome organisation={DEFAULT_ORGANISATION} dashboard={exampleDashboard} />
           </StaffPage>
         ),
       },

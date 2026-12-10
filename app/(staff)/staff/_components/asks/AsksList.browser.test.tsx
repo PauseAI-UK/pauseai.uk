@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -10,7 +11,12 @@ describe("AsksList", () => {
 
   it("picks out the ask a link led to: its row, by its slug, tinted and current", async () => {
     await render(
-      <AsksList now={new Date("2026-11-06T12:00:00Z")} asks={exampleAsksWithCounts} picked={exampleAsks[1].slug} />,
+      <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now={new Date("2026-11-06T12:00:00Z")}
+        asks={exampleAsksWithCounts}
+        picked={exampleAsks[1].slug}
+      />,
     );
     const current = document.querySelectorAll("li[aria-current=true]");
     expect([...current].map((row) => row.id)).toEqual([exampleAsks[1].slug]);
@@ -19,7 +25,13 @@ describe("AsksList", () => {
 
   it("lists each ask: what they were asked to do, how many replied, title linked to its page, each answer's count, and the campaigns and mailings linked", async () => {
     const copy = asksCopy.asks;
-    await render(<AsksList now={new Date("2026-11-06T12:00:00Z")} asks={exampleAsksWithCounts} />);
+    await render(
+      <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now={new Date("2026-11-06T12:00:00Z")}
+        asks={exampleAsksWithCounts}
+      />,
+    );
     const row = (title: string) => page.getByRole("listitem").filter({ hasText: title }).first();
     const text = (title: string) => row(title).element().textContent;
     // Its date, what they were asked to do, those invited then its answers in the kind's order, as its page's
@@ -82,6 +94,7 @@ describe("AsksList", () => {
     const copy = asksCopy.asks;
     await render(
       <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
         now={new Date("2026-10-01T12:00:00Z")}
         asks={[...exampleAsksWithCounts.slice(0, 2), exampleAsksWithCounts[3]]}
       />,
@@ -98,18 +111,37 @@ describe("AsksList", () => {
     const copy = asksCopy.asks;
     const row = () => page.getByRole("listitem").filter({ hasText: "Winter reception" }).first();
     const { rerender } = await render(
-      <AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[added]} notice="deleted" />,
+      <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now={new Date("2026-11-06T12:00:00Z")}
+        asks={[added]}
+        notice="deleted"
+      />,
     );
     await expect.element(page.getByRole("status")).toHaveTextContent(copy.notices.deleted);
     await expect.element(row()).not.toHaveAttribute("aria-current");
     await rerender(
-      <AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[added]} notice="nonsense" picked={added.slug} />,
+      <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now={new Date("2026-11-06T12:00:00Z")}
+        asks={[added]}
+        notice="nonsense"
+        picked={added.slug}
+      />,
     );
     expect(page.getByRole("status").query()).toBeNull();
     await expect.element(row()).toHaveAttribute("aria-current", "true");
-    await rerender(<AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[{ ...added, counts: {}, invited: 0 }]} />);
+    await rerender(
+      <AsksList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now={new Date("2026-11-06T12:00:00Z")}
+        asks={[{ ...added, counts: {}, invited: 0 }]}
+      />,
+    );
     await expect.element(row().getByText(copy.noAnswers)).toBeVisible();
-    await rerender(<AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[]} />);
+    await rerender(
+      <AsksList organisation={PAUSEAI_UK_ORGANISATION} now={new Date("2026-11-06T12:00:00Z")} asks={[]} />,
+    );
     await expect.element(page.getByText(copy.none)).toBeVisible();
   });
 });

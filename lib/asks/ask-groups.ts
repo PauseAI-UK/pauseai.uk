@@ -1,28 +1,33 @@
 import { monthsAndYears, type DatedGroup } from "@/lib/dated-groups";
 import type { AskWithCounts } from "./summaries.server";
-import { londonDayTime, staffDate } from "@/lib/staff-time";
+import { localeOf, type Organisation } from "@/lib/organisations";
+import { staffDateOfDay, staffDayTime } from "@/lib/staff-time";
 import { asksCopy } from "./copy";
 
-const month = (day: string, year: boolean) =>
-  new Date(day).toLocaleDateString("en-GB", { month: "short", year: year ? "numeric" : undefined, timeZone: "UTC" });
+const month = (day: string, year: boolean, organisation: Organisation) =>
+  new Date(day).toLocaleDateString(localeOf(organisation), {
+    month: "short",
+    year: year ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
 
 /**
  * When an ask is or ran, in words. An event's day, a real date people need. A
  * letter runs over a time, so its months: from its first letter to its last, or
  * with none on record the month typed for it.
  */
-export function askPeriod(ask: AskWithCounts): string {
-  if (ask.kind === "event") return staffDate(new Date(ask.date));
+export function askPeriod(ask: AskWithCounts, organisation: Organisation): string {
+  if (ask.kind === "event") return staffDateOfDay(ask.date, organisation);
   const { firstLetter: first, lastLetter: last } = ask;
-  if (!first || !last) return month(ask.date, true);
-  if (first.slice(0, 7) === last.slice(0, 7)) return month(first, true);
+  if (!first || !last) return month(ask.date, true, organisation);
+  if (first.slice(0, 7) === last.slice(0, 7)) return month(first, true, organisation);
   const sameYear = first.slice(0, 4) === last.slice(0, 4);
-  return `${month(first, !sameYear)}–${month(last, true)}`;
+  return `${month(first, !sameYear, organisation)}–${month(last, true, organisation)}`;
 }
 
 /** What they were asked to do, then when, as the list of asks has it over a title. */
-export function askedWhen(ask: AskWithCounts): string {
-  return `${asksCopy.asks.askedTo[ask.kind]} · ${askPeriod(ask)}`;
+export function askedWhen(ask: AskWithCounts, organisation: Organisation): string {
+  return `${asksCopy.asks.askedTo[ask.kind]} · ${askPeriod(ask, organisation)}`;
 }
 
 /** The day an ask last moved, for ordering: a letter's last letter, or else the day typed for it. */
@@ -30,12 +35,12 @@ const lastDay = (ask: AskWithCounts) => (ask.kind === "letter" && ask.lastLetter
 
 /**
  * The asks list's groups, as their dates mean different things: Coming up, of
- * events today in London or later, a day to work towards, soonest first;
+ * events today in the organisation's zone or later, a day to work towards, soonest first;
  * then the rest, a day going by, under their months and years
  * (monthsAndYears).
  */
-export function askGroups(asks: AskWithCounts[], now: Date): DatedGroup<AskWithCounts>[] {
-  const today = londonDayTime(now).day;
+export function askGroups(asks: AskWithCounts[], now: Date, organisation: Organisation): DatedGroup<AskWithCounts>[] {
+  const today = staffDayTime(now, organisation).day;
   const isComing = (ask: AskWithCounts) => ask.kind === "event" && ask.date >= today;
   const coming = asks.filter(isComing).sort((a, b) => a.date.localeCompare(b.date));
   return [
@@ -44,6 +49,7 @@ export function askGroups(asks: AskWithCounts[], now: Date): DatedGroup<AskWithC
       asks.filter((ask) => !isComing(ask)),
       lastDay,
       now,
+      organisation,
     ),
   ];
 }

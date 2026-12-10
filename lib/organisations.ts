@@ -1,4 +1,12 @@
-import type { Permission, StaffPartId } from "./staff-sections";
+import type { ImportJob } from "./import-runs";
+import {
+  canOpen,
+  STAFF_PARTS,
+  STAFF_TREE,
+  type Permission,
+  type StaffPartId,
+  type StaffSection,
+} from "./staff-sections";
 
 // The organisations the site serves, each with its own public site, staff
 // pages and data (plans/organisations.md). Every row in the database belongs
@@ -10,52 +18,133 @@ import type { Permission, StaffPartId } from "./staff-sections";
 // here. tests/checks/organisations.test.ts fails on code elsewhere that
 // compares an organisation's id or name.
 
+/**
+ * What differs by country (plans/organisations.md, "What differs by
+ * country"): how its dates, times and numbers are written, whether it has
+ * more than one time zone, so a time has to say which it's in, and whether
+ * a site has to ask before it sets a cookie.
+ */
+const COUNTRIES = {
+  GB: { locale: "en-GB", timeZones: "one", cookieConsent: true },
+  US: { locale: "en-US", timeZones: "several", cookieConsent: false },
+} as const satisfies Record<string, { locale: string; timeZones: "one" | "several"; cookieConsent: boolean }>;
+
+export type Country = keyof typeof COUNTRIES;
+
+/** A picture in `public/`, with its size, as next/image needs it. */
+export type Picture = { src: string; width: number; height: number };
+
 export type Organisation = {
   /** Its id in the database, which never changes, so it can be renamed. */
   id: number;
   name: string;
+  /** Its name in an address: its theme's (styles/themes/), and its folders of pages, content and pictures. */
+  slug: string;
   /** Its primary address. */
   origin: string;
   /** Its other addresses, such as with www. */
   otherHosts: readonly string[];
+  /** The country it works in, which decides what COUNTRIES holds. */
+  country: Country;
+  /** The time zone its staff pages' times are in, as the IANA database names it. */
+  timeZone: string;
+  /** The email domains whose accounts can log in to its staff pages. */
+  staffDomains: readonly string[];
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
+  /**
+   * The scheduled jobs that run for it (lib/import-runs.ts): "all", or a
+   * list. Named one by one, as a job reads an outside service with the
+   * organisation's own account there, which a part of the staff pages
+   * doesn't say it has.
+   */
+  jobs: "all" | readonly ImportJob[];
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
+  /**
+   * What's at the top of its staff pages: its `mark`, a small square
+   * picture, which a folded sidebar shows alone, and either its `name`
+   * beside the mark, in words, or its `wordmark`, a picture of its name,
+   * in place of both.
+   */
+  staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
 };
 
-const PAUSEAI_UK: Organisation = {
-  id: 1,
-  name: "PauseAI UK",
-  origin: "https://pauseai.uk",
-  otherHosts: ["www.pauseai.uk"],
-  parts: "all",
-  newStaff: ["outreach/press", "politicians/asks"],
-};
+/**
+ * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
+ * its parts and its jobs only in a build on fixture data (`fixtures`),
+ * where the storyboard pictures them.
+ */
+export function organisations(fixtures: boolean): readonly [Organisation, Organisation] {
+  return [
+    {
+      id: 1,
+      name: "PauseAI UK",
+      slug: "pauseai-uk",
+      origin: "https://pauseai.uk",
+      otherHosts: ["www.pauseai.uk"],
+      country: "GB",
+      timeZone: "Europe/London",
+      staffDomains: ["pauseai.uk"],
+      parts: "all",
+      jobs: "all",
+      newStaff: ["outreach/press", "politicians/asks"],
+      staffTitle: { mark: { src: "/images/logos/Pause-Symbol.svg", width: 616, height: 616 }, name: "PauseAI" },
+    },
+    {
+      id: 2,
+      name: "AI Treaty Now",
+      slug: "ai-treaty-now",
+      origin: "https://aitreaty.now",
+      otherHosts: ["www.aitreaty.now"],
+      country: "US",
+      timeZone: "America/Los_Angeles",
+      staffDomains: ["pauseai.uk"],
+      parts: fixtures ? ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] : [],
+      // Not the import from CiviCRM, which reads the UK chapter's contacts.
+      jobs: fixtures ? ["tidy-logs"] : [],
+      newStaff: [],
+      staffTitle: {
+        mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
+        wordmark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+      },
+    },
+  ];
+}
 
-const AI_TREATY_NOW: Organisation = {
-  id: 2,
-  name: "AI Treaty Now",
-  origin: "https://aitreaty.now",
-  otherHosts: ["www.aitreaty.now"],
-  parts: [],
-  newStaff: [],
-};
+/** Whether this is a build on fixture data, as the build itself says (FIXTURE_BUILD, next.config.ts), in the browser's code too. */
+export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 
-export const ORGANISATIONS: readonly Organisation[] = [PAUSEAI_UK, AI_TREATY_NOW];
+/** The organisations, in the order of their ids. */
+export const ORGANISATIONS = organisations(FIXTURE_BUILD);
 
-/** PauseAI UK, whose pages the app's (site) folders hold (lib/site-hosts.ts). */
-export const PAUSEAI_UK_ORGANISATION = PAUSEAI_UK;
+/**
+ * Each by name: PauseAI UK, whose pages the app's (site) folders hold, and
+ * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
+ */
+export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
 
-/** AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts). */
-export const TREATY_ORGANISATION = AI_TREATY_NOW;
-
-/** The organisation an address that's no organisation's own works as, such as a deploy preview's or a local server's. */
-export const DEFAULT_ORGANISATION = PAUSEAI_UK;
+/**
+ * The organisation an address that's no organisation's own works as, such
+ * as a deploy preview's or a local server's: the first.
+ */
+export const DEFAULT_ORGANISATION = ORGANISATIONS[0];
 
 /** An organisation's addresses: its origin's host, then its others. */
 export function hostsOf(organisation: Organisation): string[] {
   return [new URL(organisation.origin).host, ...organisation.otherHosts];
+}
+
+/**
+ * Where an organisation's pages are on a build whose own address is
+ * `build`, its origin (SITE_ORIGIN, next.config.ts). The organisation any
+ * address works as is at the build's own. Another is at its own origin on
+ * the live site (`live`), and on any other build, such as a deploy preview
+ * or one on fixture data, at the build's own, which serves every
+ * organisation's pages.
+ */
+export function addressOn(organisation: Organisation, build: string, live: boolean): string {
+  return live && organisation !== DEFAULT_ORGANISATION ? organisation.origin : build;
 }
 
 /** The organisation whose address `host` is, or none. */
@@ -70,8 +159,46 @@ export function organisationById(id: number): Organisation {
   return found;
 }
 
+/** How an organisation's country writes dates, times and numbers, as Intl names it: "en-GB". */
+export function localeOf(organisation: Organisation): string {
+  return COUNTRIES[organisation.country].locale;
+}
+
+/** Whether an organisation's country has more than one time zone, so its times say which they're in. */
+export function hasSeveralTimeZones(organisation: Organisation): boolean {
+  return COUNTRIES[organisation.country].timeZones === "several";
+}
+
+/** Whether an organisation's site has to ask before it sets a cookie that isn't needed, as its country's law has it. */
+export function asksCookieConsent(organisation: Organisation): boolean {
+  return COUNTRIES[organisation.country].cookieConsent;
+}
+
+/** Whether an organisation has any staff pages: a part of them. */
+export function hasStaffPages(organisation: Organisation): boolean {
+  return organisation.parts === "all" || organisation.parts.length > 0;
+}
+
 /** Whether an organisation has a part, itself or by having its section. */
 export function hasPart(organisation: Organisation, part: StaffPartId): boolean {
   if (organisation.parts === "all") return true;
   return organisation.parts.some((each) => each === part || each === part.split("/")[0]);
+}
+
+/**
+ * What a person's ticks, `permissions`, open at an organisation: as ticked,
+ * where it has every part; else each part it has that they open, so a
+ * ticked section opens only the organisation's parts of it.
+ */
+export function permissionsAt(organisation: Organisation, permissions: readonly Permission[]): Permission[] {
+  if (organisation.parts === "all") return [...permissions];
+  return STAFF_PARTS.filter((part) => hasPart(organisation, part) && canOpen(permissions, part));
+}
+
+/** The staff pages' tree as an organisation has it: each section with the parts it has, and no section it has none of. */
+export function treeOf(organisation: Organisation): StaffSection[] {
+  return STAFF_TREE.map((section) => ({
+    ...section,
+    parts: section.parts.filter((part) => hasPart(organisation, part.id)),
+  })).filter((section) => section.parts.length > 0);
 }

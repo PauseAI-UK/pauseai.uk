@@ -627,6 +627,16 @@ there because the session cookie is `Secure`, and a browser drops such a
 cookie over plain http from anywhere but localhost. The proxy strips
 `Secure`, and tells `next dev` each request came to localhost.
 
+The first link it prints serves every organisation's public pages and
+PauseAI UK's staff pages, as a deploy preview does. Each other
+organisation has a link of its own, on a port of its own, printed as "As
+aitreaty.now, at …": a second proxy that asks `next dev` to answer as that
+organisation's address (`FIXTURE_HOST_HEADER`, `docs/code-structure.md`,
+"Organisations"). So AI Treaty Now's link has the march as its home page,
+and its staff pages at `/staff`, where the dev login's admin@pauseai.uk
+opens every part it has. The links share their cookies, as they differ
+only by port, so a login at one is a login at the other.
+
 Once the site is up, the script opens the link in Playwright's Firefox
 (`npm run browsers`), logs in with the dev login, then prints
 the link. It keeps running until stopped.

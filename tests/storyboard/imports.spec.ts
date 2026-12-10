@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { exampleCivicrmResult, exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { type ImportJob, importPath } from "@/lib/import-runs";
@@ -306,7 +307,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
   await run.click();
   await expect(unchanged).toHaveCount(3);
   // One day's heading over every run: the fixture clock's day.
-  const day = page.getByRole("heading", { level: 2, name: staffDate(new Date(FIXTURE_NOW)) });
+  const day = page.getByRole("heading", { level: 2, name: staffDate(new Date(FIXTURE_NOW), PAUSEAI_UK_ORGANISATION) });
   await expect(day).toHaveCount(1);
   // Where the second run leaves the window depends on when its result arrives, so the frame starts at the day.
   await inView(day, { at: "start" });

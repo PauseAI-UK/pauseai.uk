@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: accountsCopy.me.title };
  * in, with the way to log out of them all.
  */
 export default async function MePage({ searchParams }: { searchParams: Promise<Record<string, ParamValue>> }) {
-  const { email, token, permissions } = await requireStaff("me");
+  const { email, token, permissions, organisation } = await requireStaff("me");
   const [account, sessions, choices] = await Promise.all([
     gmailAccount(email),
     listSessions(email, token),
@@ -37,6 +37,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
         <NotificationsCard {...choices} save={setMyNotifications} />
         <Column span={2}>
           <MyGmail
+            organisation={organisation}
             me={email}
             lettersInbox={isLettersInboxAddress(email)}
             account={account}
@@ -45,7 +46,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
             keepsThreads={keepsPoliticianThreads(email)}
             sendsBroadcasts={email === BROADCAST_SENDER.email}
           />
-          <StaffSessions sessions={sessions} />
+          <StaffSessions organisation={organisation} sessions={sessions} />
         </Column>
       </Grid>
     </Page>

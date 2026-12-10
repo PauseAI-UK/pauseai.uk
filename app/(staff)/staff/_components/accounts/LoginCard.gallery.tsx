@@ -16,7 +16,7 @@ export const loginCardGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <LoginCard title={accountsCopy.login.title}>
-              <LoginForm />
+              <LoginForm domains={["pauseai.uk"]} />
             </LoginCard>
           </StaffPage>
         ),

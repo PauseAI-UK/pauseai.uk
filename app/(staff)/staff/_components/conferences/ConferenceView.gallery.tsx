@@ -1,5 +1,6 @@
 // ConferenceView, under its band, in the component gallery (app/(tools)/gallery/), in the staff mailings
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
@@ -38,6 +39,7 @@ export const conferenceViewGallery: Example[] = [
           "Its events, one needing approval, with the button to email everyone going, a strip for the people waiting for a place, and its sign-ups, each waiting with Review",
         render: () => (
           <Example
+            organisation={DEFAULT_ORGANISATION}
             conference={exampleConference}
             counts={exampleSignupCounts}
             signups={exampleSignupsPage}
@@ -51,6 +53,7 @@ export const conferenceViewGallery: Example[] = [
         label: "Just made: no events, no beds, and nobody signed up",
         render: () => (
           <Example
+            organisation={DEFAULT_ORGANISATION}
             conference={exampleConferenceEmpty}
             counts={exampleSignupCounts}
             signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
@@ -69,7 +72,12 @@ export const conferenceViewGallery: Example[] = [
         label: "Those waiting for a place and for a bed counted, each leading to the review",
         render: () => (
           <StaffPage as="div">
-            <ConferenceBand conference={exampleConference} counts={exampleSignupCounts} placesWaiting={2} />
+            <ConferenceBand
+              organisation={DEFAULT_ORGANISATION}
+              conference={exampleConference}
+              counts={exampleSignupCounts}
+              placesWaiting={2}
+            />
           </StaffPage>
         ),
       },

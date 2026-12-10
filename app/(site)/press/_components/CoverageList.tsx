@@ -36,7 +36,7 @@ export default function CoverageList({ coverage }: { coverage: CoverageItem[] })
         return item.links ? (
           <li key={item.id} {...row}>
             <div className={`${styles.coverageLink} ${styles.coverageLinkStatic}`}>
-              <span className={styles.coverageDate}>{formatCoverageDate(item.date)}</span>
+              <span className={styles.coverageDate}>{formatCoverageDate(item.date, "en-GB")}</span>
               <span className={styles.coverageOutlet}>{item.outlet}</span>
               <span className={styles.coveragePlatforms}>
                 {item.links.map((link, i) => (
@@ -54,7 +54,7 @@ export default function CoverageList({ coverage }: { coverage: CoverageItem[] })
         ) : (
           <li key={item.id} {...row}>
             <a className={styles.coverageLink} href={item.url} target="_blank" rel="noreferrer">
-              <span className={styles.coverageDate}>{formatCoverageDate(item.date)}</span>
+              <span className={styles.coverageDate}>{formatCoverageDate(item.date, "en-GB")}</span>
               <span className={styles.coverageOutlet}>{item.outlet}</span>
               <span className={styles.coverageMedium}>{item.medium}</span>
               <span className={styles.coverageTitle}>{item.title}</span>

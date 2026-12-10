@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
   afterChoices,
@@ -40,13 +41,13 @@ describe("what a rolling broadcast counts from", () => {
 
 describe("a rolling broadcast's end", () => {
   it("is the start of the next day in London, in winter and in summer", () => {
-    expect(endOfDay("2027-02-24")).toEqual(new Date("2027-02-25T00:00:00Z"));
-    expect(endOfDay("2027-06-30")).toEqual(new Date("2027-06-30T23:00:00Z"));
+    expect(endOfDay("2027-02-24", PAUSEAI_UK_ORGANISATION)).toEqual(new Date("2027-02-25T00:00:00Z"));
+    expect(endOfDay("2027-06-30", PAUSEAI_UK_ORGANISATION)).toEqual(new Date("2027-06-30T23:00:00Z"));
   });
 
   it("reads back as the day it's the end of", () => {
-    expect(lastDay(endOfDay("2027-02-24"))).toBe("2027-02-24");
-    expect(lastDay(endOfDay("2027-06-30"))).toBe("2027-06-30");
+    expect(lastDay(endOfDay("2027-02-24", PAUSEAI_UK_ORGANISATION), PAUSEAI_UK_ORGANISATION)).toBe("2027-02-24");
+    expect(lastDay(endOfDay("2027-06-30", PAUSEAI_UK_ORGANISATION), PAUSEAI_UK_ORGANISATION)).toBe("2027-06-30");
   });
 });
 
@@ -70,9 +71,9 @@ describe("eventsLastDay", () => {
       // Late on 1 April by UTC, 2 April in London's summer time.
       { startAt: new Date("2027-04-01T23:30:00Z") },
     ];
-    expect(eventsLastDay(events, "2027-01-01")).toBe("2027-04-02");
-    expect(eventsLastDay(events, "2027-04-02")).toBe("2027-04-02");
-    expect(eventsLastDay(events, "2027-04-03")).toBeNull();
-    expect(eventsLastDay([], "2027-01-01")).toBeNull();
+    expect(eventsLastDay(events, "2027-01-01", PAUSEAI_UK_ORGANISATION)).toBe("2027-04-02");
+    expect(eventsLastDay(events, "2027-04-02", PAUSEAI_UK_ORGANISATION)).toBe("2027-04-02");
+    expect(eventsLastDay(events, "2027-04-03", PAUSEAI_UK_ORGANISATION)).toBeNull();
+    expect(eventsLastDay([], "2027-01-01", PAUSEAI_UK_ORGANISATION)).toBeNull();
   });
 });

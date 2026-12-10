@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { campaigns } from "@/lib/content/email-your-mp";
+import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
 
 const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
 
 // next.config.ts reads the environment once, when it's loaded, to decide
 // where CSP reports go. Each test loads a fresh copy under a given environment.
-async function loadConfig(env: { URL?: string; NODE_ENV?: string }) {
+async function loadConfig(env: { URL?: string; NODE_ENV?: string; DATA_FIXTURES?: string }) {
   vi.resetModules();
+  vi.stubEnv("DATA_FIXTURES", env.DATA_FIXTURES ?? "");
   vi.stubEnv("URL", env.URL ?? "");
   if (env.URL === undefined) delete process.env.URL;
   vi.stubEnv("NODE_ENV", env.NODE_ENV ?? "test");
@@ -57,6 +59,19 @@ describe("AI Treaty Now's headers", () => {
       expect.objectContaining({ missing: ON_TREATY }),
       expect.objectContaining({ missing: ON_TREATY }),
     ]);
+  });
+
+  it("are on a request a header names as its address too, in a build on fixture data alone", async () => {
+    const AS_TREATY = [{ type: "header", key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
+    const config = await loadConfig({ DATA_FIXTURES: "1" });
+    const rules = await config.headers!();
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_TREATY, ...AS_TREATY] });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
+    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_TREATY });
+    expect(rules[2].headers).toEqual(rules[1].headers);
+    for (const redirect of await config.redirects!()) expect(redirect.missing).toEqual([...ON_TREATY, ...AS_TREATY]);
+    expect(config.env).toMatchObject({ FIXTURE_BUILD: "1" });
+    expect((await loadConfig({})).env).toMatchObject({ FIXTURE_BUILD: "" });
   });
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {

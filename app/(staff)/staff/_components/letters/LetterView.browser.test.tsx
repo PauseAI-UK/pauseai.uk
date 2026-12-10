@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -29,7 +30,14 @@ describe("LetterView", () => {
   const politician = { ...examplePolitician, airtableId: null };
   const view = (props: Partial<Parameters<typeof LetterView>[0]>) =>
     render(
-      <LetterView letter={letter} politician={politician} asks={exampleAsks} answer={answerBox(politician)} {...props}>
+      <LetterView
+        letter={letter}
+        politician={politician}
+        asks={exampleAsks}
+        answer={answerBox(politician)}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...props}
+      >
         <p>the thread</p>
       </LetterView>,
     );
@@ -57,6 +65,7 @@ describe("LetterView", () => {
     const shows = (one: Partial<typeof letter>) =>
       rerender(
         <LetterView
+          organisation={PAUSEAI_UK_ORGANISATION}
           letter={{ ...letter, ...one }}
           politician={{ ...politician, statuses: {} }}
           asks={exampleAsks}

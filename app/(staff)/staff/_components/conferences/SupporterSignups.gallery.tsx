@@ -1,5 +1,6 @@
 // SupporterSignups in the component gallery (app/(tools)/gallery/), in the staff mailings
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import SupporterSignups, {
@@ -24,7 +25,7 @@ export const supporterSignupsGallery: Example[] = [
         label: "A supporter's sign-ups: a bed approved with nights sent, and one with no bed asked for",
         render: () => (
           <StaffPage as="div">
-            <SupporterSignups signups={exampleSupporterSignups} />
+            <SupporterSignups organisation={DEFAULT_ORGANISATION} signups={exampleSupporterSignups} />
           </StaffPage>
         ),
       },
@@ -95,13 +96,18 @@ export const supporterSignupsGallery: Example[] = [
           <StaffPage as="div">
             <div style={{ display: "grid", gap: "var(--space-2)" }}>
               <span>
-                <SignupNights bed="approved" nights={OFFERS} offers={OFFERS} />
+                <SignupNights organisation={DEFAULT_ORGANISATION} bed="approved" nights={OFFERS} offers={OFFERS} />
               </span>
               <span>
-                <SignupNights bed="approved" nights={[OFFERS[0], OFFERS[2]]} offers={OFFERS} />
+                <SignupNights
+                  organisation={DEFAULT_ORGANISATION}
+                  bed="approved"
+                  nights={[OFFERS[0], OFFERS[2]]}
+                  offers={OFFERS}
+                />
               </span>
               <span>
-                <SignupNights bed="approved" nights={null} offers={OFFERS} />
+                <SignupNights organisation={DEFAULT_ORGANISATION} bed="approved" nights={null} offers={OFFERS} />
               </span>
             </div>
           </StaffPage>
@@ -120,7 +126,7 @@ export const supporterSignupsGallery: Example[] = [
             <table>
               <thead>
                 <tr>
-                  <NightsHeading offers={OFFERS} />
+                  <NightsHeading organisation={DEFAULT_ORGANISATION} offers={OFFERS} />
                 </tr>
               </thead>
             </table>

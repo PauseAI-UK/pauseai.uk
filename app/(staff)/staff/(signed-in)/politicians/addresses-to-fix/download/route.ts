@@ -10,13 +10,13 @@ import { politiciansCopy } from "../../../../_components/politicians/copy";
 
 /** Every politician's blocked address the page's filters find, every page, in its columns, named for its filters. */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff("politicians/addresses-to-fix");
+  const { email, organisation } = await requireStaff("politicians/addresses-to-fix");
   return staffDownload(request, email, async (params) => {
     const { search, filter } = emailsSearch(params);
     return {
       what: politiciansCopy.addressesToFix.title,
       filters: filterWords(emailBlockFilters(false), search, "q"),
-      columns: blockColumns(),
+      columns: blockColumns(organisation),
       rows: (await listBlocks("politicians", filter, "all")).blocks,
     };
   });

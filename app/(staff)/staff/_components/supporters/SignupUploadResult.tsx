@@ -1,8 +1,9 @@
+import type { Organisation } from "@/lib/organisations";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@/lib/supporters/signup-uploads.server";
 import { signupUploadPath } from "@/lib/supporters/signup-csv";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDateOfDay, staffTime } from "@/lib/staff-time";
 import { Muted } from "@/components/ui/Text";
 import { monthsAndYears } from "@/lib/dated-groups";
 import Counts from "../ui/Counts";
@@ -49,7 +50,13 @@ function Happened({ person, whatsapp }: { person: SignupUploadPerson; whatsapp: 
  * did it, and what it was: when and where the forms were collected and their
  * event, or the WhatsApp group and its town.
  */
-export function SignupUploadHead({ upload }: { upload: SignupUploadSummary }) {
+export function SignupUploadHead({
+  upload,
+  organisation,
+}: {
+  upload: SignupUploadSummary;
+  organisation: Organisation;
+}) {
   const whatsapp = upload.kind === "whatsapp";
   return (
     <PageHead
@@ -57,10 +64,10 @@ export function SignupUploadHead({ upload }: { upload: SignupUploadSummary }) {
         words.summary(upload.imported, upload.heldBack),
         <StaffSentence
           key="by"
-          words={(who) => words.by(who, staffTime(upload.uploadedAt))}
+          words={(who) => words.by(who, staffTime(upload.uploadedAt, organisation))}
           email={upload.uploadedBy}
         />,
-        !whatsapp && words.signedOn(staffDate(new Date(upload.signedOn))),
+        !whatsapp && words.signedOn(staffDateOfDay(upload.signedOn, organisation)),
         upload.eventName && (
           <>
             {words.event} <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
@@ -128,9 +135,8 @@ export default function SignupUploadResult({
 }
 
 /** An upload's date: the day and month, and the year too if it isn't this one's. */
-function UploadDay({ day, year }: { day: string; year: string }) {
-  const said = staffDate(new Date(day));
-  return <>{said.endsWith(year) ? said.slice(0, -5) : said}</>;
+function UploadDay({ day, year, organisation }: { day: string; year: string; organisation: Organisation }) {
+  return <>{staffDateOfDay(day, organisation, year)}</>;
 }
 
 /**
@@ -139,14 +145,22 @@ function UploadDay({ day, year }: { day: string; year: string }) {
  * note leading to what it did over its file, event and who uploaded it, and
  * how many it imported and held back. Or that there are none yet.
  */
-export function SignupUploadsList({ uploads, now }: { uploads: SignupUploadSummary[]; now: string }) {
+export function SignupUploadsList({
+  uploads,
+  now,
+  organisation,
+}: {
+  uploads: SignupUploadSummary[];
+  now: string;
+  organisation: Organisation;
+}) {
   const heads = copy.uploads;
   if (uploads.length === 0) return <Empty>{heads.none}</Empty>;
   const year = now.slice(0, 4);
   return (
     <Grid>
       <div className={spanClass(6)}>
-        {monthsAndYears(uploads, (upload) => upload.signedOn, new Date(now)).map((group) => (
+        {monthsAndYears(uploads, (upload) => upload.signedOn, new Date(now), organisation).map((group) => (
           <section key={group.key} aria-labelledby={`uploads-${group.key}`}>
             <h2 id={`uploads-${group.key}`}>{group.heading}</h2>
             <ul className={styles.rows}>
@@ -155,7 +169,7 @@ export function SignupUploadsList({ uploads, now }: { uploads: SignupUploadSumma
                 return (
                   <li key={upload.id} className={styles.row}>
                     <span className={styles.when}>
-                      <UploadDay day={upload.signedOn} year={year} />
+                      <UploadDay organisation={organisation} day={upload.signedOn} year={year} />
                     </span>
                     <span className={styles.what}>
                       <StaffLink href={href} className={styles.rowTitle}>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Organisation } from "@/lib/organisations";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import {
   sweepBroadcastNotifications,
@@ -288,7 +289,11 @@ export type BroadcastChanges = MailingChanges & {
  * (`endsOn`), kept as that day's end, the three together, all null for one
  * that goes once; a rolling one has no finish.
  */
-export function broadcastChangesFrom(value: unknown, channel: BroadcastChannel): BroadcastChanges | undefined {
+export function broadcastChangesFrom(
+  value: unknown,
+  channel: BroadcastChannel,
+  organisation: Organisation,
+): BroadcastChanges | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const {
     templateId,
@@ -313,7 +318,7 @@ export function broadcastChangesFrom(value: unknown, channel: BroadcastChannel):
   ) {
     return undefined;
   }
-  const rolling = rollingFrom(afterDays, afterWhat, endsOn);
+  const rolling = rollingFrom(afterDays, afterWhat, endsOn, organisation);
   if (rolling === undefined) return undefined;
   if (rolling?.afterDays != null && finishMinutes != null) return undefined;
   const changes: BroadcastChanges = {
@@ -358,6 +363,7 @@ function rollingFrom(
   afterDays: unknown,
   afterWhat: unknown,
   endsOn: unknown,
+  organisation: Organisation,
 ): Pick<BroadcastChanges, "afterDays" | "afterWhat" | "endsAt"> | null | undefined {
   if (afterDays === undefined && afterWhat === undefined && endsOn === undefined) return null;
   if (afterDays === null && afterWhat === null && endsOn === null) return { afterDays, afterWhat, endsAt: null };
@@ -367,7 +373,7 @@ function rollingFrom(
     !(endsOn === null || (typeof endsOn === "string" && isDay(endsOn)))
   )
     return undefined;
-  return { afterDays, afterWhat, endsAt: endsOn === null ? null : endOfDay(endsOn as string) };
+  return { afterDays, afterWhat, endsAt: endsOn === null ? null : endOfDay(endsOn as string, organisation) };
 }
 
 /** A variant's words, header kind and buttons. */

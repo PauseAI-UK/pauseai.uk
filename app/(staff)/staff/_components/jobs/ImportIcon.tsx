@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { STAFF_IMAGES } from "@/lib/site-hosts";
 import type { ReactNode } from "react";
 import styles from "./ImportIcon.module.css";
 import { Tip } from "@/components/ui/Bubble";
@@ -34,9 +35,9 @@ const MARKS: Record<ImportSource, ReactNode> = {
       <path fill="var(--brand-gmail-dark-red)" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2" />
     </svg>
   ),
-  luma: <Image src="/images/logos/luma.png" alt="" width={36} height={36} />,
-  civicrm: <Image src="/images/logos/civicrm.png" alt="" width={36} height={35} />,
-  controlai: <Image src="/images/logos/controlai.png" alt="" width={36} height={36} />,
+  luma: <Image src={`${STAFF_IMAGES}/luma.png`} alt="" width={36} height={36} />,
+  civicrm: <Image src={`${STAFF_IMAGES}/civicrm.png`} alt="" width={36} height={35} />,
+  controlai: <Image src={`${STAFF_IMAGES}/controlai.png`} alt="" width={36} height={36} />,
   // Each body by its building, plainly, in one colour: Parliament by the
   // Elizabeth Tower, its clock cut out; the Scottish Parliament by Holyrood's
   // leaf-shaped roofs over its front; the Senedd by its wavy roof over its

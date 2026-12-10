@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -47,6 +48,7 @@ const view = (more: Partial<Props> = {}) => {
       action: async () => ({ ok: true }),
     },
     broadcast: <button>Email them</button>,
+    organisation: PAUSEAI_UK_ORGANISATION,
     ...more,
   };
   return (

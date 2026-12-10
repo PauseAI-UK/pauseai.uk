@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOrganisation } from "@/components/layout/Organisation";
 import Alert from "../ui/Alert";
 import Notice from "../ui/Notice";
 import { accountsCopy } from "./copy";
@@ -12,8 +13,9 @@ import { accountsCopy } from "./copy";
  */
 export default function AccountsNotice({ notice }: { notice: string }) {
   const [open, setOpen] = useState(true);
+  const { staffDomains } = useOrganisation();
   if (notice === "last-admin") return <Alert>{accountsCopy.accounts.lastAdmin}</Alert>;
-  if (notice === "not-pauseai") return <Alert>{accountsCopy.accounts.notPauseai}</Alert>;
+  if (notice === "not-pauseai") return <Alert>{accountsCopy.accounts.notPauseai(staffDomains)}</Alert>;
   if (notice === "last") return <Alert>{accountsCopy.accounts.lastOnAll}</Alert>;
   return (
     <span role="status">

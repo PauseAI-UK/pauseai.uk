@@ -1,9 +1,10 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { WhatsAppTemplate, WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/written.server";
-import { londonWhen, staffTime } from "@/lib/staff-time";
+import { staffWhen, staffTime } from "@/lib/staff-time";
 import { HAS_MP, textCost } from "@/lib/broadcasts/broadcasts";
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
@@ -759,7 +760,8 @@ describe("BroadcastWriter, by email", () => {
   it("says how long it keeps trying, seven days at first, until when, and saves another, which moves with its time", async () => {
     const actions = await renderWriter();
     const when = page.getByRole("region", { name: copy.sections.when });
-    const until = (iso: string) => when.getByText(copy.untilWhen(londonWhen(new Date(iso), "short")));
+    const until = (iso: string) =>
+      when.getByText(copy.untilWhen(staffWhen(new Date(iso), PAUSEAI_UK_ORGANISATION, "short")));
     // Seven days after Thu 12 Nov 2099 at 09:18.
     await expect.element(until("2099-11-19T09:18:00Z")).toBeVisible();
     await when.getByRole("combobox", { name: copy.keepsTryingFor }).selectOptions(copy.finishChoice(720));
@@ -885,17 +887,23 @@ describe("BroadcastWriter, by text", () => {
     const said = ({ tag, facts }: ReturnType<typeof templateOption>) => [tag, ...facts!].filter(Boolean).join(" ");
     await expect
       .element(page.getByRole("button", { name: march, exact: true }))
-      .toHaveAccessibleDescription(said(templateOption(exampleTemplates[0], exampleTemplates[0].uses)));
+      .toHaveAccessibleDescription(
+        said(templateOption(exampleTemplates[0], exampleTemplates[0].uses, PAUSEAI_UK_ORGANISATION)),
+      );
     await expect
       .element(page.getByRole("button", { name: manager, exact: true }))
-      .toHaveAccessibleDescription(said(templateOption(exampleTemplates[1], exampleTemplates[1].uses)));
+      .toHaveAccessibleDescription(
+        said(templateOption(exampleTemplates[1], exampleTemplates[1].uses, PAUSEAI_UK_ORGANISATION)),
+      );
     await page.getByRole("button", { name: march, exact: true }).click();
     await expect.element(page.getByRole("heading", { name: march, level: 1 })).toBeVisible();
     await expect.element(words()).toHaveAccessibleName(`${copy.templateLabel}: ${march}`);
     // In the dropdown's box too, as in the menu: its facts under its name.
     await expect
       .poll(() => words().element().textContent)
-      .toContain(templateOption(exampleTemplates[0], exampleTemplates[0].uses).facts!.join(" · "));
+      .toContain(
+        templateOption(exampleTemplates[0], exampleTemplates[0].uses, PAUSEAI_UK_ORGANISATION).facts!.join(" · "),
+      );
     await vi.waitFor(() => expect(actions.save.mock.calls[0][2]).toMatchObject({ templateId: 1 }), WAIT);
     await pick(exampleTemplates[2].name);
     await expect.element(page.getByRole("heading", { name: "Our next event is on Saturday.", level: 1 })).toBeVisible();
@@ -923,23 +931,23 @@ describe("BroadcastWriter, by text", () => {
   it("gives each template in the dropdown its words and facts: who made it, when last sent, scheduled for or approved, and what has it", () => {
     const [used, manager] = exampleTemplates;
     // Sent, so approved before: only when it was last sent.
-    expect(templateOption(used, used.uses)).toEqual({
+    expect(templateOption(used, used.uses, PAUSEAI_UK_ORGANISATION)).toEqual({
       facts: ["jo@pauseai.uk", copy.templateFacts.used("2 Nov 2026", 318), copy.templateFacts.drafts(1)],
     });
     // Never sent, but scheduled: when it's scheduled for.
     const scheduled = { ...manager, nextScheduledAt: new Date("2026-11-20T10:00:00Z") };
-    expect(templateOption(scheduled, { sent: 0, scheduled: 1, drafts: 0 }).facts).toEqual([
+    expect(templateOption(scheduled, { sent: 0, scheduled: 1, drafts: 0 }, PAUSEAI_UK_ORGANISATION).facts).toEqual([
       copy.templateMadeIn,
       copy.templateFacts.scheduled("20 Nov 2026"),
     ]);
     expect(copy.templateFacts.drafts(3)).toBe("In 3 drafts");
     // Never had by anything: a tag, and no facts about its use.
-    expect(templateOption(manager, manager.uses)).toEqual({
+    expect(templateOption(manager, manager.uses, PAUSEAI_UK_ORGANISATION)).toEqual({
       tag: copy.templateFacts.unused,
       facts: [copy.templateMadeIn, copy.templateFacts.approved("20 Oct 2026")],
     });
     // Never sent nor scheduled, but in a draft: when it was approved, and no tag.
-    expect(templateOption(manager, { sent: 0, scheduled: 0, drafts: 3 }).facts).toEqual([
+    expect(templateOption(manager, { sent: 0, scheduled: 0, drafts: 3 }, PAUSEAI_UK_ORGANISATION).facts).toEqual([
       copy.templateMadeIn,
       copy.templateFacts.approved("20 Oct 2026"),
       copy.templateFacts.drafts(3),
@@ -1237,7 +1245,7 @@ describe("BroadcastWriter, by text", () => {
         .toBeVisible();
       await vi.waitFor(() => expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ afterDays: 0 }), WAIT);
       // A day a few weeks off, near enough that the calendar reaches it in a few steps.
-      const lastDay = addDays(today(), 21);
+      const lastDay = addDays(today("Europe/London"), 21);
       await chooseDay(when().getByRole("button", { name: copy.rolling.lastDay }), lastDay);
       await vi.waitFor(
         () =>
@@ -1248,7 +1256,7 @@ describe("BroadcastWriter, by text", () => {
           }),
         WAIT,
       );
-      await expect.element(send().getByText(copy.rolling.untilDay(shortDay(lastDay)))).toBeVisible();
+      await expect.element(send().getByText(copy.rolling.untilDay(shortDay(lastDay, "en-GB")))).toBeVisible();
       await when().getByRole("tab", { name: copy.rolling.once }).click();
       await vi.waitFor(
         () => expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({ afterDays: null, afterWhat: null, endsOn: null }),
@@ -1286,7 +1294,7 @@ describe("BroadcastWriter, by text", () => {
     });
 
     it("starts an event message's last day on its event's day, so it adds no one after", async () => {
-      const day = addDays(today(), 30);
+      const day = addDays(today("Europe/London"), 30);
       const lobby = { id: "evt-lobby", name: "Parliament Lobby", startAt: new Date(`${day}T10:00:00Z`) };
       const filter = { list: "supporters" as const, params: { event: lobby.id } };
       const actions = await renderWriter({
@@ -1304,7 +1312,9 @@ describe("BroadcastWriter, by text", () => {
           }),
         WAIT,
       );
-      await expect.element(when().getByRole("button", { name: copy.rolling.lastDay })).toHaveTextContent(shortDay(day));
+      await expect
+        .element(when().getByRole("button", { name: copy.rolling.lastDay }))
+        .toHaveTextContent(shortDay(day, "en-GB"));
       expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
     });
 
@@ -1404,7 +1414,11 @@ describe("BroadcastWriter, by text", () => {
     await expect.element(page.getByText(copy.templatePending("jo@pauseai.uk", "19 Oct 2026"))).toBeVisible();
     // And at the top, in amber, as the words are locked till WhatsApp decides.
     await expect
-      .element(page.getByText(copy.awaitingApproval("jo@pauseai.uk", staffTime(sentTemplate.default.requestedAt))))
+      .element(
+        page.getByText(
+          copy.awaitingApproval("jo@pauseai.uk", staffTime(sentTemplate.default.requestedAt, PAUSEAI_UK_ORGANISATION)),
+        ),
+      )
       .toBeVisible();
     await expect.element(page.getByText(copy.templateName, { exact: true })).toBeVisible();
     await expect
@@ -1537,7 +1551,9 @@ describe("BroadcastWriter, by text", () => {
     await expect.element(page.getByText(TEMPLATE_FOOTER, { exact: true })).toBeVisible();
     await expect.element(page.getByText(/Hi Jane, the march meets/)).toBeVisible();
     // What they'll cost, and the rate, as it may have changed.
-    await expect.element(page.getByText(textCost(exampleBroadcastData.count).rate)).toBeVisible();
+    await expect
+      .element(page.getByText(textCost(exampleBroadcastData.count, PAUSEAI_UK_ORGANISATION).rate))
+      .toBeVisible();
     // What will go names the WhatsApp number it's from, the name under it.
     const send = page.getByLabelText("6Send", { exact: false });
     await expect.element(send.getByText("07700 900000", { exact: true })).toBeVisible();
@@ -2030,7 +2046,9 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     // The top of the page says it's waiting, as for the text's own words.
     const sent = version("pending").variant;
     await expect
-      .element(page.getByText(copy.awaitingApproval("jo@pauseai.uk", staffTime(sent.requestedAt))))
+      .element(
+        page.getByText(copy.awaitingApproval("jo@pauseai.uk", staffTime(sent.requestedAt, PAUSEAI_UK_ORGANISATION))),
+      )
       .toBeVisible();
     // What its header shows is the broadcast's own: taken away, it's saved with the variant.
     await button(places.remove).click();

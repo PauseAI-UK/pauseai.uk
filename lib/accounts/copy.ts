@@ -5,6 +5,16 @@
 
 import { defineProblems } from "@/lib/problems";
 
+/**
+ * The domains whose accounts can log in to an organisation's staff pages
+ * (its `staffDomains`), in a sentence, each with `before` it: "pauseai.uk",
+ * or "@pauseai.uk".
+ */
+export function staffDomainsInWords(domains: readonly string[], before = ""): string {
+  const each = domains.map((domain) => `${before}${domain}`);
+  return each.join(" or ");
+}
+
 export const accountsCopy = {
   // The dev login's box under the login card, in a fixture build only.
   devLogin: {
@@ -23,10 +33,11 @@ export const accountsCopy = {
     title: "Staff accounts",
     // Under the title.
     intro: "Who can log in, their permissions, and what they're notified about",
-    // The table's last row: everyone else at pauseai.uk, who can log in and gets what a new account can open; and
+    // The table's last row: everyone else at the organisation's staff domains (`domains`), who can log in; and
     // across the rest of the row, in grey, what that means.
-    everyone: "*@pauseai.uk",
-    everyoneNote: "Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
+    everyone: (domains: readonly string[]) => domains.map((domain) => `*@${domain}`).join(", "),
+    everyoneNote: (domains: readonly string[]) =>
+      `Anyone with a ${staffDomainsInWords(domains, "@")} address can log in, and can see only general pages by default.`,
     columns: {
       who: "Account",
       name: "Name",
@@ -44,14 +55,15 @@ export const accountsCopy = {
     addStaff: "Add staff",
     // The field's label, then what's in it until something is typed.
     addLabel: "Email:",
-    addTitle: "@pauseai.uk email address",
+    addTitle: (domains: readonly string[]) => `${staffDomainsInWords(domains, "@")} email address`,
     add: "Add",
     save: "Save",
     // Just after an account is removed, over the table till its × closes it, what it leaves them.
     removeNote: "They will still be able to log in with basic permissions, unless their Gmail is disabled too.",
     closeRemoved: "Close",
-    // Beside Add, or above the table after a Save, when the address isn't at pauseai.uk.
-    notPauseai: "Only addresses @pauseai.uk can have an account.",
+    // Beside Add, or above the table after a Save, when the address isn't at one of the organisation's staff domains.
+    notPauseai: (domains: readonly string[]) =>
+      `Only addresses ${staffDomainsInWords(domains, "@")} can have an account.`,
     // Beside Add, when the address is in the table already.
     alreadyThere: "They're in the table already.",
     // When a change would leave a part of the site with nobody notified about all of it: someone's permissions, their

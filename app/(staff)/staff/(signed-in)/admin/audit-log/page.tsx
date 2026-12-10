@@ -22,7 +22,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 /** The log, filtered, for admins, who see every entry. */
 export default async function ChangesPage({ searchParams }: Props) {
-  await requireStaff("admin/audit-log");
+  const { organisation } = await requireStaff("admin/audit-log");
   const {
     saved,
     search: { filter, ...search },
@@ -32,12 +32,13 @@ export default async function ChangesPage({ searchParams }: Props) {
     <Page kind="list">
       <PageHead intro={oversightCopy.changes.intro}>{oversightCopy.changes.title}</PageHead>
       <ChangesFilters
+        organisation={organisation}
         search={search}
         choices={choices}
         saved={saved}
         actions={{ save: saveFilter, update: updateFilter, rename: renameFilter, remove: deleteFilter }}
       />
-      <ChangesTable log={log} search={search} page={filter.page!} />
+      <ChangesTable organisation={organisation} log={log} search={search} page={filter.page!} />
     </Page>
   );
 }

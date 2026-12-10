@@ -1,5 +1,6 @@
 // AskLine in the component gallery (app/(tools)/gallery/), in the staff politicians group
 // (app/(tools)/gallery/_examples/staff-politicians.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { AskLead, AskPreview, AskTitle } from "./AskLine";
@@ -14,7 +15,7 @@ export const askLineGallery: Example[] = [
         label: "An event, with a date and a link, before it's answered",
         render: () => (
           <StaffPage as="div">
-            <AskPreview ask={exampleAsks[0]} />
+            <AskPreview organisation={DEFAULT_ORGANISATION} ask={exampleAsks[0]} />
           </StaffPage>
         ),
       },
@@ -22,7 +23,7 @@ export const askLineGallery: Example[] = [
         label: "A letter with no link",
         render: () => (
           <StaffPage as="div">
-            <AskPreview ask={{ ...exampleAsks[2], url: null, date: null }} />
+            <AskPreview organisation={DEFAULT_ORGANISATION} ask={{ ...exampleAsks[2], url: null, date: null }} />
           </StaffPage>
         ),
       },
@@ -36,7 +37,7 @@ export const askLineGallery: Example[] = [
         label: "Who asked them to do what, and when, leading into the ask's title",
         render: () => (
           <StaffPage as="div">
-            <AskLead ask={exampleAsks[0]} />
+            <AskLead organisation={DEFAULT_ORGANISATION} ask={exampleAsks[0]} />
           </StaffPage>
         ),
       },

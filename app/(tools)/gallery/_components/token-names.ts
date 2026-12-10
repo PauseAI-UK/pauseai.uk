@@ -79,6 +79,7 @@ export const COLOUR_TOKENS = [
   "--treaty-red-accent",
   "--treaty-red-light",
   "--treaty-blue",
+  "--treaty-blue-light",
   "--treaty-blue-soft",
 ];
 

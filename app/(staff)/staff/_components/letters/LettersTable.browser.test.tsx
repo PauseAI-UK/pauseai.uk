@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -16,6 +17,7 @@ describe("LettersTable", () => {
   it("lists letters with their status, each leading to its page", async () => {
     await render(
       <LettersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         letters={[
           letter,
           {
@@ -62,7 +64,9 @@ describe("LettersTable", () => {
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.theLetter }).first())
       .toHaveAttribute("href", "/staff/supporters/campaigns/letters/1");
-    await expect.element(page.getByRole("cell", { name: staffTime(letter.sentAt!), exact: true })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("cell", { name: staffTime(letter.sentAt!, PAUSEAI_UK_ORGANISATION), exact: true }))
+      .toBeInTheDocument();
     await expect.element(page.getByRole("cell", { name: "–", exact: true })).toBeInTheDocument();
     expect(page.getByText(staffVocabulary.politicianFlags.test).all()).toHaveLength(1);
     await expect.element(page.getByRole("cell", { name: "13 Oct 2026, 10:00", exact: true })).toBeInTheDocument();
@@ -71,21 +75,31 @@ describe("LettersTable", () => {
   });
 
   it("says when only an automatic reply came, greyed, with when", async () => {
-    await render(<LettersTable letters={[{ ...letter, autoRepliedAt: new Date("2026-10-12T11:00:00Z") }]} />);
+    await render(
+      <LettersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        letters={[{ ...letter, autoRepliedAt: new Date("2026-10-12T11:00:00Z") }]}
+      />,
+    );
     const muted = document.querySelector("tbody tr td:last-child span")!;
     expect(muted.textContent).toBe(`${lettersCopy.letters.status.auto_reply}12 Oct 2026, 12:00`);
     expect(muted.querySelector("br")).not.toBeNull();
   });
 
   it("says when there are none", async () => {
-    await render(<LettersTable letters={[]} />);
+    await render(<LettersTable organisation={PAUSEAI_UK_ORGANISATION} letters={[]} />);
     await expect.element(page.getByText(lettersCopy.letters.none)).toBeVisible();
   });
 });
 
 describe("LettersTable, a letter nothing has sent yet", () => {
   it("shows a dash for its backend, as for when it was sent", async () => {
-    await render(<LettersTable letters={[{ ...exampleLetter, status: "queued", backend: null, sentAt: null }]} />);
+    await render(
+      <LettersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        letters={[{ ...exampleLetter, status: "queued", backend: null, sentAt: null }]}
+      />,
+    );
     const row = page.getByRole("row").nth(1);
     expect(row.getByText("–").all()).toHaveLength(2);
   });
@@ -93,7 +107,9 @@ describe("LettersTable, a letter nothing has sent yet", () => {
 
 describe("LettersTable, a letter with no draft", () => {
   it("has a dash for its own words", async () => {
-    await render(<LettersTable letters={[{ ...exampleLetter, ownWords: null }]} />);
+    await render(
+      <LettersTable organisation={PAUSEAI_UK_ORGANISATION} letters={[{ ...exampleLetter, ownWords: null }]} />,
+    );
     const ownWords = [...document.querySelectorAll("thead th")].findIndex(
       (th) => th.textContent === lettersCopy.letters.columns.ownWords,
     );
@@ -103,7 +119,9 @@ describe("LettersTable, a letter with no draft", () => {
 
 describe("LettersTable, a sender not yet a supporter", () => {
   it("shows the name without a link", async () => {
-    await render(<LettersTable letters={[{ ...exampleLetter, supporterId: null }]} />);
+    await render(
+      <LettersTable organisation={PAUSEAI_UK_ORGANISATION} letters={[{ ...exampleLetter, supporterId: null }]} />,
+    );
     await expect.element(page.getByText(exampleLetter.senderName, { exact: false })).toBeVisible();
     expect(page.getByRole("link", { name: exampleLetter.senderName }).all()).toHaveLength(0);
   });

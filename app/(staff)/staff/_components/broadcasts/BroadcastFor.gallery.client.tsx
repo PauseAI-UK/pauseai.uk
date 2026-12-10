@@ -1,6 +1,7 @@
 "use client";
 
 // BroadcastFor's example (BroadcastFor.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 import BroadcastFor from "./BroadcastFor";
 import { exampleBroadcastSent } from "./BroadcastWriter.examples";
@@ -13,6 +14,7 @@ export function BroadcastForExample() {
     <Logged>
       {(log) => (
         <BroadcastFor
+          organisation={DEFAULT_ORGANISATION}
           data={exampleBroadcastSent}
           actions={{ ...broadcastActions(log), stop: nothing, reschedule: nothing, resume: nothing }}
         />

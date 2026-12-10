@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * out of it all, and their account, with Remove.
  */
 export default async function AccountPage({ params, searchParams }: Params) {
-  await requireStaff("admin/accounts");
+  const { organisation } = await requireStaff("admin/accounts");
   const account = found(await staffAccount(accountFromPath((await params).email)));
   const [choices, sessions] = await Promise.all([
     notificationChoices(account.email, account.permissions),
@@ -44,14 +44,18 @@ export default async function AccountPage({ params, searchParams }: Params) {
   ]);
   return (
     <Page kind="board" under="admin/accounts" here={account.email}>
-      <AccountHead account={account} />
+      <AccountHead organisation={organisation} account={account} />
       <AccountsNotice notice={accountsSearch(await searchParams).notice} />
       <Grid>
         <NotificationsCard {...choices} of={account.email} save={setNotificationsNow} />
         <Column span={2}>
           <AccountPermissions email={account.email} permissions={account.permissions} save={setPermissionsNow} />
-          <StaffSessions sessions={sessions} of={{ email: account.email, end: endStaffSessionsNow }} />
-          <AccountFacts account={account} remove={removeStaffAccountNow} />
+          <StaffSessions
+            organisation={organisation}
+            sessions={sessions}
+            of={{ email: account.email, end: endStaffSessionsNow }}
+          />
+          <AccountFacts organisation={organisation} account={account} remove={removeStaffAccountNow} />
         </Column>
       </Grid>
     </Page>

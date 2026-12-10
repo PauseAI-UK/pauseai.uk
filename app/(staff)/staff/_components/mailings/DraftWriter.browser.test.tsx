@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { OrganisationProvider } from "@/components/layout/Organisation";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { DraftTitle, TestSent } from "./DraftWriter";
 import { DraftFootExample, DraftTitleExample } from "./DraftWriter.gallery.client";
 
@@ -27,9 +28,16 @@ describe("DraftWriter's examples in the gallery", () => {
 describe("DraftTitle", () => {
   it("puts the title in the window's tab too, as it changes", async () => {
     const { rerender } = await render(<DraftTitle title="Our March" />);
-    expect(document.title).toBe(staffVocabulary.tabTitle("Our March"));
+    expect(document.title).toBe("Our March - PauseAI Staff");
     await rerender(<DraftTitle title="Our March in London" />);
-    expect(document.title).toBe(staffVocabulary.tabTitle("Our March in London"));
+    expect(document.title).toBe("Our March in London - PauseAI Staff");
+    // On another organisation's staff pages, its name.
+    await rerender(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <DraftTitle title="Our March" />
+      </OrganisationProvider>,
+    );
+    expect(document.title).toBe("Our March - AI Treaty Now Staff");
   });
 
   it("shows the bar once the title has scrolled off the top, not while it's still below the window", async () => {

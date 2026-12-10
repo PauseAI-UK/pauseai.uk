@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { chooseDay } from "@/tests/browser/date-picker";
@@ -38,6 +39,7 @@ describe("MailingView", () => {
         asks={exampleAsks}
         stop={noAction}
         reschedule={noAction}
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...props}
       />,
     );
@@ -287,6 +289,7 @@ describe("MailingView", () => {
     await expect.element(page.getByText(copy.by(""))).not.toBeInTheDocument();
     await rerender(
       <MailingView
+        organisation={PAUSEAI_UK_ORGANISATION}
         mailing={mailing}
         written={{ ...written, fromName: "", state: "scheduled" }}
         asks={exampleAsks}
@@ -310,7 +313,15 @@ describe("MailingView", () => {
 describe("MailingView, for a mailing imported from Airtable", () => {
   const mailings = mailingsCopy.mailings;
   const imported = (props: Partial<Mailing> = {}) =>
-    render(<MailingView mailing={{ ...exampleMailing, ...props }} asks={[]} stop={noAction} reschedule={noAction} />);
+    render(
+      <MailingView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        mailing={{ ...exampleMailing, ...props }}
+        asks={[]}
+        stop={noAction}
+        reschedule={noAction}
+      />,
+    );
 
   it("says who it's from isn't recorded for one the import of old letters made", async () => {
     await imported({ sentFrom: null, fromName: null, oldLetters: true });
@@ -360,7 +371,13 @@ describe("an imported mailing's text", () => {
     content: [{ type: "paragraph", content: [{ type: "field", attrs: { field: "own" } }] }],
   };
   const imported = (props: Partial<Mailing>) => (
-    <MailingView mailing={{ ...exampleMailing, ...props }} asks={[]} stop={noAction} reschedule={noAction} />
+    <MailingView
+      organisation={PAUSEAI_UK_ORGANISATION}
+      mailing={{ ...exampleMailing, ...props }}
+      asks={[]}
+      stop={noAction}
+      reschedule={noAction}
+    />
   );
 
   it("shows its template, with its fields as chips, saying so if it's approximate", async () => {

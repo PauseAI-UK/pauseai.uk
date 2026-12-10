@@ -1,5 +1,7 @@
 "use client";
 
+import type { Organisation } from "@/lib/organisations";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BubbleBox } from "@/components/ui/Bubble";
 import { Button } from "@/components/ui/Button";
@@ -172,9 +174,9 @@ export function SalutationBubble({ politician, action }: { politician: Politicia
  * Where their email came from, in words: why, then who set it and when, as an
  * ask's answer says; their body's list, by their `house`; or Airtable.
  */
-function sourceLine(source: NonNullable<EmailSource>, house?: string): string {
+function sourceLine(source: NonNullable<EmailSource>, organisation: Organisation, house?: string): string {
   if (source.by === "staff") {
-    const setBy = politiciansCopy.politician.setBy(staffMemberText(source.staff), staffDate(source.at));
+    const setBy = politiciansCopy.politician.setBy(staffMemberText(source.staff), staffDate(source.at, organisation));
     return source.note ? `${source.note} · ${setBy}` : setBy;
   }
   return source.by === "body" ? words.sources.parliament(house) : copy.fromAirtable;
@@ -219,6 +221,7 @@ export function AddressesBubble({
   setEmail?: EditAction;
   open?: boolean;
 }) {
+  const organisation = useOrganisation();
   const id = `addresses-${politician.id}`;
   const bubble = useRef<HTMLDivElement>(null);
   // The address just added, which pulses once at the foot of the list.
@@ -268,8 +271,8 @@ export function AddressesBubble({
         address,
         // Why, then who and when, as their main address says it.
         from: note
-          ? `${note} · ${words.addedBy(staffMemberText(addedBy), staffDate(at))}`
-          : words.addedBy(staffMemberText(addedBy), staffDate(at)),
+          ? `${note} · ${words.addedBy(staffMemberText(addedBy), staffDate(at, organisation))}`
+          : words.addedBy(staffMemberText(addedBy), staffDate(at, organisation)),
         removable: true,
       })),
   ];
@@ -301,7 +304,9 @@ export function AddressesBubble({
                 <span className={styles.address}>
                   {politician.email}
                   {aliases.emailSource && (
-                    <span className={styles.from}>{sourceLine(aliases.emailSource, politician.house)}</span>
+                    <span className={styles.from}>
+                      {sourceLine(aliases.emailSource, organisation, politician.house)}
+                    </span>
                   )}
                 </span>
                 {setEmail && (

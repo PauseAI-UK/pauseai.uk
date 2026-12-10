@@ -1,7 +1,8 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { ruleOwner } from "./owners";
 import { listEvents } from "./staff-events-list.server";
-import { londonStart } from "@/lib/staff-time";
+import { staffStart } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
@@ -37,6 +38,7 @@ async function tellOwner(
   const to = owner;
   const cc = previous && previous !== owner ? previous : null;
   const events = await listEvents(ids);
+  const organisation = await currentOrganisation();
   const copy = eventEmailsCopy.ownerEmail;
   const filter = events.length === 1 ? ["q", events[0].name] : ["owner", owner];
   const link = staffLink(`/staff/outreach/events?${new URLSearchParams([filter])}`, undefined);
@@ -49,7 +51,11 @@ async function tellOwner(
       ...(ccLine ? { Cc: ccLine, ReplyTo: replyToAll(toLine, ccLine) } : {}),
       Subject: copy.subject(events.length, events[0].name, owner),
       TextBody: copy.body({
-        events: events.map((event) => ({ name: event.name, when: londonStart(event.startAt), url: event.url })),
+        events: events.map((event) => ({
+          name: event.name,
+          when: staffStart(event.startAt, organisation),
+          url: event.url,
+        })),
         owner,
         previous,
         by,

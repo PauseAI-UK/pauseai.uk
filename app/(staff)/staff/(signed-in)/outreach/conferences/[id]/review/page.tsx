@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
  * place and bed they wait for.
  */
 export default async function ReviewPage({ params, searchParams }: Params) {
-  await requireStaff("outreach/conferences");
+  const { organisation } = await requireStaff("outreach/conferences");
   const conference = found(await conferencePage(await staffConferenceId((await params).id, reviewHref)));
   const review = await reviewOf(conference.id, firstOf((await searchParams).who));
   return (
@@ -41,6 +41,7 @@ export default async function ReviewPage({ params, searchParams }: Params) {
       here={copy.title}
     >
       <PlaceReview
+        organisation={organisation}
         conference={conference}
         review={review}
         decide={{ place: decidePlaceNow, bed: decideBedNow }}

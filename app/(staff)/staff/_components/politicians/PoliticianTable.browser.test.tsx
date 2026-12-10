@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -23,7 +24,12 @@ const ask = (slug: string) => exampleAsks.find((a) => a.slug === slug)!;
 describe("PoliticianTable headings", () => {
   it("sort the list, the current one marked, reversing on a second click", async () => {
     await render(
-      <PoliticianTable politicians={[MP]} asks={exampleAsks} search={{ q: "x", sort: "party", dir: "asc" }} />,
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={[MP]}
+        asks={exampleAsks}
+        search={{ q: "x", sort: "party", dir: "asc" }}
+      />,
     );
     const party = page.getByRole("link", { name: politiciansCopy.fields.party });
     await expect.element(party).toHaveAttribute("href", "/staff/politicians/people?q=x&sort=party&dir=desc");
@@ -34,7 +40,14 @@ describe("PoliticianTable headings", () => {
   });
 
   it.each(["letters", "replies"])("show the list by name, A to Z, for a sort it doesn't have (%s)", async (sort) => {
-    await render(<PoliticianTable politicians={[MP]} asks={exampleAsks} search={{ sort, dir: "desc" }} />);
+    await render(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={[MP]}
+        asks={exampleAsks}
+        search={{ sort, dir: "desc" }}
+      />,
+    );
     const name = page.getByRole("link", { name: politiciansCopy.fields.name });
     expect(name.element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
     expect(document.querySelectorAll("[aria-sort]")).toHaveLength(1);
@@ -60,6 +73,7 @@ describe("PoliticianTable", () => {
     };
     await render(
       <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         asks={exampleAsks}
         politicians={[
           MP,
@@ -181,12 +195,21 @@ describe("PoliticianTable", () => {
         .getByRole("listitem")
         .all()
         .map((li) => li.element().textContent);
-    const { rerender } = await render(<PoliticianTable politicians={rows} asks={exampleAsks} />);
+    const { rerender } = await render(
+      <PoliticianTable organisation={PAUSEAI_UK_ORGANISATION} politicians={rows} asks={exampleAsks} />,
+    );
     // With no ask chosen, being asked isn't an answer, by a letter or by staff's mark.
     expect(answers("Wendy Written")).toEqual([]);
     expect(answers("Neil Never")).toEqual([]);
     // Filtered by an ask, the column is headed with its title, unsorted, and says only how each stands on it.
-    await rerender(<PoliticianTable politicians={rows} asks={exampleAsks} search={{ ask: edinburgh.slug }} />);
+    await rerender(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={exampleAsks}
+        search={{ ask: edinburgh.slug }}
+      />,
+    );
     const th = [...document.querySelectorAll("th")].find((one) => one.textContent === edinburgh.title)!;
     expect(th.querySelector("a")).toBeNull();
     const cell = (name: string) =>
@@ -198,24 +221,33 @@ describe("PoliticianTable", () => {
     // Nothing in bold.
     expect(cell("Dee Declined").querySelector("strong")).toBeNull();
     // A download says the same, and a card has only answers.
-    const column = politicianColumns(exampleAsks, { ask: "frontier-ai-letter" }).find(
+    const column = politicianColumns(PAUSEAI_UK_ORGANISATION, exampleAsks, { ask: "frontier-ai-letter" }).find(
       (c) => c.key === "ask-frontier-ai-letter",
     )!;
     expect(column.label).toBe(ask("frontier-ai-letter").title);
     expect(column.text!(rows[0])).toBe(asksCopy.invited.letter);
     expect(politicianContact(exampleAsks)(rows[0]).note!.join()).not.toContain(asksCopy.invited.letter);
     // Filtered by several asks, a column for each, in the order chosen, the same ask chosen twice once.
-    const keys = politicianColumns(exampleAsks, { ask: [edinburgh.slug, "frontier-ai-letter", edinburgh.slug] })
+    const keys = politicianColumns(PAUSEAI_UK_ORGANISATION, exampleAsks, {
+      ask: [edinburgh.slug, "frontier-ai-letter", edinburgh.slug],
+    })
       .map((c) => c.key)
       .filter((key) => key.startsWith("ask"));
     expect(keys).toEqual([`ask-${edinburgh.slug}`, "ask-frontier-ai-letter"]);
     // An ask that doesn't exist leaves the Asks column as it is.
-    await rerender(<PoliticianTable politicians={rows} asks={exampleAsks} search={{ ask: "gone" }} />);
+    await rerender(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={exampleAsks}
+        search={{ ask: "gone" }}
+      />,
+    );
     await expect.element(page.getByRole("link", { name: politiciansCopy.politicians.columns.asks })).toBeVisible();
   });
 
   it("says when nobody matches", async () => {
-    await render(<PoliticianTable politicians={[]} asks={exampleAsks} />);
+    await render(<PoliticianTable organisation={PAUSEAI_UK_ORGANISATION} politicians={[]} asks={exampleAsks} />);
     await expect.element(page.getByText(politiciansCopy.politicians.none)).toBeVisible();
   });
 
@@ -233,7 +265,14 @@ describe("PoliticianTable", () => {
     ];
     // Rows that agree on everything still show every column, with no filter fixing one.
     const rows = [plain, { ...plain, id: 8, name: "Other" }];
-    const { rerender } = await render(<PoliticianTable politicians={rows} asks={[]} search={{ status: "any" }} />);
+    const { rerender } = await render(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={[]}
+        search={{ status: "any" }}
+      />,
+    );
     const { fields } = politiciansCopy;
     expect(headings()).toEqual([
       fields.name,
@@ -246,6 +285,7 @@ describe("PoliticianTable", () => {
     // A house, one party found, and one status (those in office, with none chosen) are fixed.
     await rerender(
       <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         politicians={rows}
         asks={[]}
         search={{ house: "commons", party: "Labour (Co-op)", status: "" }}
@@ -253,9 +293,23 @@ describe("PoliticianTable", () => {
     );
     expect(headings()).toEqual([fields.name, fields.constituency, ...after]);
     // Peers have no constituency. A party left out, or two found, fix nothing.
-    await rerender(<PoliticianTable politicians={rows} asks={[]} search={{ house: "lords", party: "!Reform UK" }} />);
+    await rerender(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={[]}
+        search={{ house: "lords", party: "!Reform UK" }}
+      />,
+    );
     expect(headings()).toEqual([fields.name, fields.party, columns.status, ...after]);
-    await rerender(<PoliticianTable politicians={rows} asks={[]} search={{ party: ["Labour", "Green"] }} />);
+    await rerender(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={[]}
+        search={{ party: ["Labour", "Green"] }}
+      />,
+    );
     expect(headings()).toEqual([
       fields.name,
       fields.house,
@@ -309,14 +363,14 @@ describe("the politicians list in words: its downloads, cards and filters", () =
       },
     ];
     // The Nation filter leaving one out adds their nation, after the constituency.
-    const byNation = politicianColumns(exampleAsks, { status: "any", nation: ["!scotland"] });
+    const byNation = politicianColumns(PAUSEAI_UK_ORGANISATION, exampleAsks, { status: "any", nation: ["!scotland"] });
     const keys = byNation.map((c) => c.key);
     expect(keys.indexOf("country")).toBe(keys.indexOf("constituency") + 1);
     const nation = byNation.find((c) => c.key === "country")!;
     expect(nation.text!(rows[0])).toBe(politiciansCopy.countries[examplePolitician.country!]);
     expect(nation.cell(rows[0])).toBe(politiciansCopy.countries[examplePolitician.country!]);
     expect(nation.text!(rows[1])).toBeNull();
-    const columns = politicianColumns(exampleAsks, { status: "any" });
+    const columns = politicianColumns(PAUSEAI_UK_ORGANISATION, exampleAsks, { status: "any" });
     expect(values(columns, rows[0])).toMatchObject({
       house: politiciansCopy.houses.commons,
       party: examplePolitician.party,
@@ -338,7 +392,14 @@ describe("the politicians list in words: its downloads, cards and filters", () =
     expect(values(columns, marked).marked).toBe(`${flags.important}; ${flags.connection}; ${flags.test}`);
     expect(values(columns, { ...rows[0], importantTarget: false }).marked).toBe("");
     // On the page, the days of their first and last activity; none for one without.
-    await render(<PoliticianTable politicians={rows} asks={exampleAsks} search={{ status: "any" }} />);
+    await render(
+      <PoliticianTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politicians={rows}
+        asks={exampleAsks}
+        search={{ status: "any" }}
+      />,
+    );
     await expect.element(page.getByRole("cell", { name: "1 Sept 2026" })).toBeVisible();
     await expect.element(page.getByRole("cell", { name: "1 Oct 2026" })).toBeVisible();
     expect(String(values(columns, rows[0]).asks)).toContain(": ");

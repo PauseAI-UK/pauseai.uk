@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -10,6 +11,7 @@ describe("SupporterBroadcasts", () => {
   it("lists those they were sent, leading to each", async () => {
     await render(
       <SupporterBroadcasts
+        organisation={PAUSEAI_UK_ORGANISATION}
         broadcasts={[
           {
             copyId: 21,
@@ -59,7 +61,7 @@ describe("SupporterBroadcasts", () => {
   });
 
   it("says when there are none", async () => {
-    await render(<SupporterBroadcasts broadcasts={[]} />);
+    await render(<SupporterBroadcasts organisation={PAUSEAI_UK_ORGANISATION} broadcasts={[]} />);
     await expect.element(page.getByText(copy.supporterNone)).toBeVisible();
   });
 });

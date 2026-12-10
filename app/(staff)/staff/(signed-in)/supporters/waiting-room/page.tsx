@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: shellCopy.nav.parts["supporters/waiti
 
 /** The WhatsApp waiting room: its link, and who's in it, a tab for each state (`show`), held by default. */
 export default async function WaitingRoomPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const { email } = await requireStaff("supporters/waiting-room");
+  const { email, organisation } = await requireStaff("supporters/waiting-room");
   const state = waitingStateOf((await searchParams).show);
   const [{ people, counts }, link, waiting] = await Promise.all([
     waitingRoom(state),
@@ -29,10 +29,14 @@ export default async function WaitingRoomPage({ searchParams }: { searchParams: 
   ]);
   return (
     <Page kind="list">
-      <PageHead intro={waitingRoomCopy.page.intro} action={<CommunityLinkButton link={link} setLink={setLinkNow} />}>
+      <PageHead
+        intro={waitingRoomCopy.page.intro}
+        action={<CommunityLinkButton organisation={organisation} link={link} setLink={setLinkNow} />}
+      >
         {shellCopy.nav.parts["supporters/waiting-room"]}
       </PageHead>
       <WaitingRoom
+        organisation={organisation}
         state={state}
         people={people}
         counts={counts}

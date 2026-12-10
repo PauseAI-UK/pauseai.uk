@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { CONTROLAI_STATEMENT_ASK } from "@/lib/asks/asks";
 import { CONTROLAI } from "@/lib/server/outside-services/controlai-letter";
 import {
@@ -14,8 +15,7 @@ import { asRun } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { fetchStatement } from "@/lib/server/outside-services/controlai.server";
 import { problem } from "@/lib/server/problems.server";
-import { now } from "@/lib/now";
-import { londonDayTime } from "@/lib/staff-time";
+import { staffToday } from "@/lib/staff-time";
 import { jobProblems } from "./copy";
 import { publicText } from "@/lib/problems";
 
@@ -78,7 +78,7 @@ export async function importControlAiStatement(startedBy: string): Promise<Contr
          SELECT id, $2, 'letter', 'signed', $4::date, $3 FROM unnest($1::bigint[]) AS id
          ON CONFLICT (notable_person_id, ask) DO NOTHING
          RETURNING notable_person_id::int AS "politicianId", to_char(status_date, 'YYYY-MM-DD') AS date`,
-        [[...ids], CONTROLAI_STATEMENT_ASK, CONTROLAI, londonDayTime(now()).day],
+        [[...ids], CONTROLAI_STATEMENT_ASK, CONTROLAI, staffToday(await currentOrganisation())],
         db,
       );
       const removed = await query<{ politicianId: number }>(

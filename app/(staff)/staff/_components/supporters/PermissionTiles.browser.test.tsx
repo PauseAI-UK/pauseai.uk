@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -18,7 +19,9 @@ describe("PermissionTiles", () => {
   const reasons = (row: Element) => [...row.querySelectorAll("[class*=reason]")].map((r) => r.textContent);
 
   it("is a row a list: its name and ?, each way and address with its answer and why, and what the list is", async () => {
-    await render(<PermissionTiles permissions={exampleSupporterDetails.permissions} />);
+    await render(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={exampleSupporterDetails.permissions} />,
+    );
     const [updates, lumaOnly] = rows();
     // She has answers through Luma but isn't on the calendar, so no row of Luma's own messages.
     expect(rows()).toHaveLength(2);
@@ -58,7 +61,9 @@ describe("PermissionTiles", () => {
     const [newsletter] = exampleSupporterDetails.permissions;
     const no = { ...newsletter, send: "no" as const, reason: "declined" as const };
     const following = { ...newsletter, topic: "events" as const, reason: "following" as const, source: "luma" };
-    const { rerender } = await render(<PermissionTiles permissions={[no, following]} luma={[following]} />);
+    const { rerender } = await render(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[no, following]} luma={[following]} />,
+    );
     const [updates, lumaOnly, luma] = rows();
     expect(lines(updates)).toEqual([`jane@example.com${copy.answers.email.no}`]);
     expect(lines(lumaOnly)).toEqual([`jane@example.com${copy.answers.email.yes}`]);
@@ -72,11 +77,17 @@ describe("PermissionTiles", () => {
     expect(luma.querySelector("[popover] strong")!.textContent).toBe(copy.topicTitle(copy.luma.name));
     expect([...luma.querySelectorAll("[popover] p")].map((p) => p.textContent)).toEqual(copy.luma.about);
     // Where Updates says yes too, events' yes says no more, so it has no row.
-    await rerender(<PermissionTiles permissions={[newsletter, following]} luma={[following]} />);
+    await rerender(
+      <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
+        permissions={[newsletter, following]}
+        luma={[following]}
+      />,
+    );
     expect(rows().map(head)).toEqual([`${lists.updates}?`, `${copy.luma.name}?`]);
     // Off the calendar, the row stays, plain, with what took the address off and when.
     const off = { ...following, send: "no" as const, reason: "unsubscribed" as const, source: "staff" };
-    await rerender(<PermissionTiles permissions={[newsletter]} luma={[off]} />);
+    await rerender(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[newsletter]} luma={[off]} />);
     const [, gone] = rows();
     expect(lines(gone)).toEqual([`jane@example.com${copy.luma.off}`]);
     expect(reasons(gone)).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff)]);
@@ -88,6 +99,7 @@ describe("PermissionTiles", () => {
     const events = { ...newsletter, topic: "events" as const, send: "no" as const };
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           { ...events, reason: "unsubscribed", source: "staff" },
           { ...events, address: "b@example.com", reason: "not-following", source: "luma", at: null },
@@ -125,6 +137,7 @@ describe("PermissionTiles", () => {
     });
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           forms("march-2026-11"),
           forms("email-your-mp", "declined"),
@@ -147,7 +160,9 @@ describe("PermissionTiles", () => {
   });
 
   it("puts a member's CiviCRM answers beside the rest, and a volunteer's number by text and by call", async () => {
-    await render(<PermissionTiles permissions={exampleMemberDetails.permissions} />);
+    await render(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={exampleMemberDetails.permissions} />,
+    );
     const [updates, volunteering] = rows();
     expect(lines(updates)).toEqual([`rhea@example.com${copy.answers.email.yes}`]);
     expect(reasons(updates)).toEqual([copy.reasons.member("10 Nov 2026", copy.sources.civicrm)]);
@@ -167,6 +182,7 @@ describe("PermissionTiles", () => {
     const [, , , text, call] = exampleMemberDetails.permissions;
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           text,
           { ...call, send: "no", reason: "do-not-phone" },
@@ -188,6 +204,7 @@ describe("PermissionTiles", () => {
     const [newsletter] = exampleMemberDetails.permissions;
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           { ...newsletter, send: "no", reason: "left", source: "civicrm" },
           { ...newsletter, address: "b@example.com", send: "no", reason: "left", source: "somewhere" },
@@ -201,7 +218,7 @@ describe("PermissionTiles", () => {
   });
 
   it("says no for a blocked address on each of its lists, with what blocked it and the link to the blocked emails", async () => {
-    await render(<PermissionTiles permissions={exampleBlockedPermissions} />);
+    await render(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={exampleBlockedPermissions} />);
     expect(rows().map(head)).toEqual([`${lists.updates}?`]);
     for (const row of rows()) {
       expect(lines(row)).toEqual([`gus@example.com${copy.answers.email.no}`]);
@@ -223,7 +240,7 @@ describe("PermissionTiles", () => {
       at: new Date("2026-09-12T10:00:00Z"),
       source: "civicrm",
     }));
-    await render(<PermissionTiles permissions={permissions} />);
+    await render(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={permissions} />);
     for (const reason of REASONS)
       expect(document.body.textContent, reason).toContain(copy.reasons[reason]("12 Sept 2026", copy.sources.civicrm));
   });
@@ -232,6 +249,7 @@ describe("PermissionTiles", () => {
     const [newsletter] = exampleMemberDetails.permissions;
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           { ...newsletter, reason: "volunteered" },
           { ...newsletter, topic: "volunteering", reason: "volunteered", source: "preferences" },
@@ -248,11 +266,17 @@ describe("PermissionTiles", () => {
 
   it("says what blocked an address: a bounce, a hold, or only the link for a block it has no words for", async () => {
     const [blocked] = exampleBlockedPermissions;
-    const { rerender } = await render(<PermissionTiles permissions={[{ ...blocked, source: "hard" }]} />);
+    const { rerender } = await render(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: "hard" }]} />,
+    );
     expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hard("5 Oct 2026")} · ${copy.seeBlocked}`]);
-    await rerender(<PermissionTiles permissions={[{ ...blocked, source: "hold" }]} />);
+    await rerender(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: "hold" }]} />,
+    );
     expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hold("5 Oct 2026")} · ${copy.seeBlocked}`]);
-    await rerender(<PermissionTiles permissions={[{ ...blocked, source: null }]} />);
+    await rerender(
+      <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: null }]} />,
+    );
     expect(reasons(rows()[0])).toEqual([copy.seeBlocked]);
   });
 
@@ -260,6 +284,7 @@ describe("PermissionTiles", () => {
     const [jane] = exampleSupporterDetails.permissions;
     await render(
       <PermissionTiles
+        organisation={PAUSEAI_UK_ORGANISATION}
         permissions={[
           { ...jane, at: null },
           { ...jane, address: "b@example.com", source: null },

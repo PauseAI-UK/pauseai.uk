@@ -1,5 +1,6 @@
 // EventFilters in the component gallery (app/(tools)/gallery/), in the staff mailings
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import EventFilters from "./EventFilters";
@@ -15,6 +16,7 @@ export const eventFiltersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventFilters
+              organisation={DEFAULT_ORGANISATION}
               search={
                 exampleEventsTab({ q: "social", tag: ["Big events", "!Online"], owner: "none", mark: "removed" }).search
               }

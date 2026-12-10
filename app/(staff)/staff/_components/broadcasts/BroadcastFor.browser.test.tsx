@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -53,6 +54,7 @@ describe("BroadcastFor", () => {
   it("shows a draft to write", async () => {
     await render(
       <BroadcastFor
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{ kind: "draft", draft: exampleBroadcastEmail, ...exampleBroadcastData }}
         actions={actions}
       />,
@@ -64,7 +66,7 @@ describe("BroadcastFor", () => {
   const to = () => page.getByText(copy.facts.to(exampleBroadcastSent.summary.to)).element().parentElement!;
 
   it("shows one sent to so many, the rest of its filters as pills, what they said yes to under them", async () => {
-    await render(<BroadcastFor data={exampleBroadcastSent} actions={actions} />);
+    await render(<BroadcastFor organisation={PAUSEAI_UK_ORGANISATION} data={exampleBroadcastSent} actions={actions} />);
     await expect.element(page.getByText(copy.recipientsTitle)).toBeVisible();
     expect(to().querySelector("ul")).not.toBeNull();
     expect(to().textContent).toContain(copy.onList(lists.updates, "email"));
@@ -75,7 +77,13 @@ describe("BroadcastFor", () => {
       ...exampleBroadcastSent.written,
       filter: { list: "supporters" as const, params: { contact: "email:events:yes" } },
     };
-    await render(<BroadcastFor data={{ ...exampleBroadcastSent, written }} actions={actions} />);
+    await render(
+      <BroadcastFor
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, written }}
+        actions={actions}
+      />,
+    );
     expect(to().textContent).toContain(copy.everyoneOnList);
     expect(to().querySelector("ul")).toBeNull();
   });
@@ -92,9 +100,18 @@ describe("BroadcastFor", () => {
         <p>
           <BroadcastContact terms={{ channel: "email", topics: [] }} />
         </p>
-        <BroadcastWho params={{ contact: "email:newsletter:yes", near: "LS1" }} choices={exampleSupporterChoices} />
+        <BroadcastWho
+          organisation={PAUSEAI_UK_ORGANISATION}
+          params={{ contact: "email:newsletter:yes", near: "LS1" }}
+          choices={exampleSupporterChoices}
+        />
         <div data-testid="no-event">
-          <BroadcastWho params={{}} choices={exampleSupporterChoices} eventMessage />
+          <BroadcastWho
+            organisation={PAUSEAI_UK_ORGANISATION}
+            params={{}}
+            choices={exampleSupporterChoices}
+            eventMessage
+          />
         </div>
       </>,
     );
@@ -110,7 +127,13 @@ describe("BroadcastFor", () => {
     await expect.element(pills.first()).toBeVisible();
     expect(pills.all()).toHaveLength(1);
     await view.unmount();
-    await render(<BroadcastWho params={{ contact: "text:events:yes" }} choices={exampleSupporterChoices} />);
+    await render(
+      <BroadcastWho
+        organisation={PAUSEAI_UK_ORGANISATION}
+        params={{ contact: "text:events:yes" }}
+        choices={exampleSupporterChoices}
+      />,
+    );
     await expect.element(page.getByText(copy.everyoneOnList)).toBeVisible();
   });
 });

@@ -32,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
  * and Google Doc, and its hosts.
  */
 export default async function EventsPage({ searchParams }: Props) {
-  await requireStaff("outreach/events");
+  const { organisation } = await requireStaff("outreach/events");
   const {
     saved,
     search: { filter, ...search },
@@ -46,6 +46,7 @@ export default async function EventsPage({ searchParams }: Props) {
     >
       <EventTabs search={search} />
       <EventFilters
+        organisation={organisation}
         search={search}
         choices={{ staff, tags }}
         saved={{
@@ -54,6 +55,7 @@ export default async function EventsPage({ searchParams }: Props) {
         }}
       />
       <EventsList
+        organisation={organisation}
         found={{ events, total, pages, removed }}
         search={search}
         staff={staff}

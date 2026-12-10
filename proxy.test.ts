@@ -3,8 +3,20 @@ import { NextRequest, type NextResponse } from "next/server";
 // Next 16.3.2 still exports this under its Middleware name, though its docs
 // call it unstable_doesProxyMatch.
 import { getRewrittenUrl, isRewrite, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
+import { STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import type { Organisation } from "@/lib/organisations";
 import { config, proxy } from "./proxy";
+
+// Whether every organisation has staff pages, as AI Treaty Now has only in a build on fixture data.
+const staffPages = vi.hoisted(() => ({ everywhere: false }));
+vi.mock("@/lib/organisations", async (importActual) => {
+  const actual = await importActual<typeof import("@/lib/organisations")>();
+  return {
+    ...actual,
+    hasStaffPages: (organisation: Organisation) => staffPages.everywhere || actual.hasStaffPages(organisation),
+  };
+});
 
 /** A request with no Host, as a test's or a local server's that isn't either site's: both sites' pages. */
 function visit(path: string, cookie?: string) {
@@ -24,7 +36,10 @@ function rewrittenTo(res: NextResponse): string | null {
 }
 
 beforeEach(() => vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk"));
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  staffPages.everywhere = false;
+});
 
 describe("proxy", () => {
   it("runs on /staff, the treaty's page and pictures, and every address of AI Treaty Now's, and nowhere else", () => {
@@ -46,11 +61,20 @@ describe("proxy", () => {
     expect(matches("/staffing")).toBe(false);
     expect(matches("/images/march-signup/hero-march.jpg")).toBe(false);
     expect(matches("/", "notaitreaty.now")).toBe(false);
+    // A request that says which organisation's address a fixture build should answer it as.
+    expect(
+      unstable_doesMiddlewareMatch({
+        config,
+        url: "/",
+        headers: { host: "localhost", [FIXTURE_HOST_HEADER]: "aitreaty.now" },
+      }),
+    ).toBe(true);
   });
 
   it("matches AI Treaty Now's hosts with the pattern lib/site-hosts.ts gives next.config.ts, and its paths with its constants", () => {
-    const [, page, images, treaty] = config.matcher;
+    const [, page, images, treaty, fixture] = config.matcher;
     expect(treaty).toEqual({ source: "/:path*", has: [{ type: "host", value: TREATY_HOST_PATTERN }] });
+    expect(fixture).toEqual({ source: "/:path*", has: [{ type: "header", key: FIXTURE_HOST_HEADER }] });
     expect(page).toBe(`${TREATY_PATH}/:path*`);
     expect(images).toBe(`${TREATY_IMAGES}/:path*`);
   });
@@ -134,11 +158,31 @@ describe("proxy, by the site a request is for", () => {
       "/_next/image",
       `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
       "/favicon/favicon.svg",
+      `${STAFF_IMAGES}/luma.png`,
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,
     ]) {
       expect(rewrittenTo(visitAt("aitreaty.now", path))?.split("?")[0]).toBe(`${TREATY_PATH}/missing`);
     }
+  });
+
+  it("gives an organisation's address the staff check once it has staff pages, sending the login to its own address", () => {
+    staffPages.everywhere = true;
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    const res = visitAt("aitreaty.now", "/staff/supporters/people");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://aitreaty.now/staff/login?next=%2Fstaff%2Fsupporters%2Fpeople");
+    // The pictures every organisation's staff pages show, as they are and resized, and no other resized.
+    expect(rewrittenTo(visitAt("aitreaty.now", `${STAFF_IMAGES}/luma.png`))).toBeNull();
+    const resized = (picture: string) => `/_next/image?url=${encodeURIComponent(picture)}&w=48&q=75`;
+    expect(rewrittenTo(visitAt("aitreaty.now", resized(`${STAFF_IMAGES}/luma.png`)))).toBeNull();
+    expect(rewrittenTo(visitAt("aitreaty.now", resized("/images/march-signup/hero-march.jpg")))?.split("?")[0]).toBe(
+      `${TREATY_PATH}/missing`,
+    );
+    expect(rewrittenTo(visitAt("aitreaty.now", "/_next/image"))).toBe(`${TREATY_PATH}/missing`);
+    // Its other pages are as they were.
+    expect(rewrittenTo(visitAt("aitreaty.now", "/donate"))).toBe(`${TREATY_PATH}/missing`);
+    expect(rewrittenTo(visitAt("aitreaty.now", "/"))).toBe(TREATY_PATH);
   });
 
   it("answers the treaty's page, files and pictures under PauseAI UK's address with its 404, not a redirect", () => {

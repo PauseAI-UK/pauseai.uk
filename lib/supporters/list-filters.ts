@@ -1,4 +1,5 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -35,6 +36,8 @@ function nearWords(text: string, found: SupportersPage["near"]): string {
  */
 export type SupporterBarChoices = SupporterChoices & {
   near: string;
+  /** Whose list it is, for its choices' dates. */
+  organisation: Organisation;
   found?: SupportersPage["near"];
   channelIcon?: (way: Way) => ReactNode;
   /** What a Consent filter's list means, after it in a menu. */
@@ -57,7 +60,7 @@ export type SupporterBarChoices = SupporterChoices & {
  */
 export const SUPPORTER_FILTERS = listFilters(
   SUPPORTERS_LIST,
-  ({ events, campaigns, mps, near, found, channelIcon, listHelp }: SupporterBarChoices) => {
+  ({ events, campaigns, mps, near, found, channelIcon, listHelp, organisation }: SupporterBarChoices) => {
     const copy = supportersCopy.supporters.filters;
     const { columns } = supportersCopy.supporters;
     return {
@@ -84,7 +87,7 @@ export const SUPPORTER_FILTERS = listFilters(
         options: events.map((event) => ({
           value: event.id,
           label: event.name,
-          detail: staffDate(event.startAt),
+          detail: staffDate(event.startAt, organisation),
         })),
       },
       campaign: {
@@ -92,7 +95,7 @@ export const SUPPORTER_FILTERS = listFilters(
         options: campaigns.map((campaign) => ({
           value: campaign.slug,
           label: campaign.title,
-          ...(campaign.lastLetterAt && { detail: staffDate(campaign.lastLetterAt) }),
+          ...(campaign.lastLetterAt && { detail: staffDate(campaign.lastLetterAt, organisation) }),
         })),
       },
       wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },

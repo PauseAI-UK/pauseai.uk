@@ -1,9 +1,10 @@
+import type { Organisation } from "@/lib/organisations";
 import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import { askPeriod } from "@/lib/asks/ask-groups";
 import { askAnswersHref, INVITED, type AskKind } from "@/lib/asks/asks";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { staffVocabulary, STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { AskAnswerGroup, AskPageData } from "@/lib/asks/summaries.server";
 import { answeredOf, ANSWER_TONES, askCounts } from "./AsksList";
 import Band, { BandFact } from "../ui/Band";
@@ -51,7 +52,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
   const all = askAnswersHref(slug, group.key, group.outOfOffice > 0);
   const heading = (
     <>
-      <span>{groupName(group.key, kind)}</span> <strong>{group.total.toLocaleString("en-GB")}</strong>
+      <span>{groupName(group.key, kind)}</span> <strong>{group.total.toLocaleString(STAFF_WORDS_LOCALE)}</strong>
     </>
   );
   return (
@@ -99,7 +100,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
  * who replied at its top right, and each campaign and mailing under its kind.
  * It has no letters of its own.
  */
-export default function AskView({ ask }: { ask: AskPageData }) {
+export default function AskView({ ask, organisation }: { ask: AskPageData; organisation: Organisation }) {
   const path = `/staff/politicians/asks/${ask.slug}`;
   const answered = answeredOf(ask);
   const linkText = ask.url && whereItIs(ask.url);
@@ -120,7 +121,7 @@ export default function AskView({ ask }: { ask: AskPageData }) {
           </CornerActions>
         }
       >
-        <BandFact label={copy.toDoWhen[ask.kind]}>{askPeriod(ask)}</BandFact>
+        <BandFact label={copy.toDoWhen[ask.kind]}>{askPeriod(ask, organisation)}</BandFact>
         <BandFact label={page.readIt[ask.kind]}>
           {ask.url &&
             (ask.url.startsWith("/") ? (

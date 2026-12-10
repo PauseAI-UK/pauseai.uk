@@ -10,12 +10,13 @@ import { oversightCopy } from "@/lib/oversight/copy";
 /** What the log's filters find, for an admin, in the order chosen and its columns, the details as logged, named for its filters. */
 export async function GET(request: NextRequest) {
   const staff = await requireStaff("admin/audit-log");
+  const { organisation } = staff;
   return staffDownload(request, staff.email, async (params) => {
     const { filter, ...search } = changesSearch(params);
     return {
       what: oversightCopy.changes.title,
       filters: changeWords(search),
-      columns: changeColumns(),
+      columns: changeColumns(organisation),
       rows: (await recentChanges({ ...filter, page: 1 }, null)).changes,
     };
   });

@@ -1,4 +1,5 @@
 import "server-only";
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import constituencies from "./constituencies.json";
 import { NEWER_RUN, type PoliticianImportJob } from "@/lib/import-runs";
 import type { PoliticianImportResult } from "@/lib/import-run-types";
@@ -341,7 +342,7 @@ async function checkSeats(): Promise<string[]> {
   if (doubled.length > 0) problem(politicianProblems.twoMps({ constituencies: doubled.map(publicText) }));
   return Object.values(constituencies)
     .filter((name) => !held.has(name))
-    .sort((a, b) => a.localeCompare(b, "en-GB"));
+    .sort((a, b) => a.localeCompare(b, STAFF_WORDS_LOCALE));
 }
 
 export type PoliticianImportOutcome = { status: "applied" | "held" | "unchanged"; result: PoliticianImportResult };

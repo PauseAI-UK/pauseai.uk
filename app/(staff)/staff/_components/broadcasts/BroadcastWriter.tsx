@@ -1,5 +1,7 @@
 "use client";
 
+import { localeOf, type Organisation } from "@/lib/organisations";
+import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -49,7 +51,7 @@ import type {
 import { staffMemberText } from "@/lib/staff-member";
 import type { BroadcastWriterData } from "@/lib/broadcasts/pages.server";
 import { filtersPath } from "@/lib/list-params";
-import { earliestRun, londonWhen, sendsAt, staffClock, staffDate, staffTime } from "@/lib/staff-time";
+import { earliestRun, staffWhen, sendsAt, staffClock, staffDate, staffTime } from "@/lib/staff-time";
 import type { Channel } from "@/lib/supporters/contact-permissions";
 import {
   approvalProblems,
@@ -218,20 +220,24 @@ export type BroadcastWriterActions = DraftActions & {
  * sent or scheduled says it was; and how many other drafts have it (`uses`),
  * if any do; or a tag saying nothing ever has.
  */
-export function templateOption(template: WhatsAppTemplate, uses: TemplateUses): Pick<MenuOption, "tag" | "facts"> {
+export function templateOption(
+  template: WhatsAppTemplate,
+  uses: TemplateUses,
+  organisation: Organisation,
+): Pick<MenuOption, "tag" | "facts"> {
   const facts = copy.templateFacts;
   const by = template.createdBy ? staffMemberText(template.createdBy) : copy.templateMadeIn;
   if (!template.lastUsedAt && uses.sent + uses.scheduled + uses.drafts === 0) {
-    return { tag: facts.unused, facts: [by, facts.approved(staffDate(template.approvedAt!))] };
+    return { tag: facts.unused, facts: [by, facts.approved(staffDate(template.approvedAt!, organisation))] };
   }
   return {
     facts: [
       by,
       template.lastUsedAt
-        ? facts.used(staffDate(template.lastUsedAt), template.lastUsedTo)
+        ? facts.used(staffDate(template.lastUsedAt, organisation), template.lastUsedTo)
         : template.nextScheduledAt
-          ? facts.scheduled(staffDate(template.nextScheduledAt))
-          : facts.approved(staffDate(template.approvedAt!)),
+          ? facts.scheduled(staffDate(template.nextScheduledAt, organisation))
+          : facts.approved(staffDate(template.approvedAt!, organisation)),
       ...(uses.drafts ? [facts.drafts(uses.drafts)] : []),
     ],
   };
@@ -298,13 +304,14 @@ function PressTwice({
  * throws, or never arrives, it says so under the button, in the kit's words.
  */
 function TemplateWithdraw({ template, withdraw }: { template: WhatsAppVariant; withdraw: () => Promise<void> }) {
+  const organisation = useOrganisation();
   const [take, withdrawing, broke] = useSave(withdraw);
   return (
     <>
       {/* Who asked, and when, as an approved template's line says who made it; always someone, as they're sent from here. */}
       <Muted>
         <StaffSentence
-          words={(who) => copy.templatePending(who, staffDate(template.requestedAt))}
+          words={(who) => copy.templatePending(who, staffDate(template.requestedAt, organisation))}
           email={template.createdBy!}
         />
       </Muted>
@@ -480,6 +487,7 @@ function BroadcastPreview({
   approval?: ReactNode;
   linkCard: BroadcastWriterActions["linkCard"];
 }) {
+  const organisation = useOrganisation();
   const email = draft.channel === "email";
   const testId = useId();
   const findLabel = useId();
@@ -574,7 +582,7 @@ function BroadcastPreview({
         <TextPreview
           words={letterFor(theirs.body, recipient)}
           footer={theirs.footer}
-          time={staffClock(sendsAt(dueAt ?? earliestRun()))}
+          time={staffClock(sendsAt(dueAt ?? earliestRun()), organisation)}
           linkCard={linkCard}
           place={theirs.place}
           picture={theirs.picture}
@@ -639,6 +647,7 @@ export default function BroadcastWriter({
   onChannel?: (channel: Channel) => void;
   actions: BroadcastWriterActions;
 }) {
+  const organisation = useOrganisation();
   const router = useRouter();
   const label = useId();
   const email = draft.channel === "email";
@@ -680,7 +689,7 @@ export default function BroadcastWriter({
       finishMinutes: draft.finishMinutes,
       afterDays: draft.afterDays,
       afterWhat: draft.afterWhat,
-      endsOn: draft.endsAt && lastDay(draft.endsAt),
+      endsOn: draft.endsAt && lastDay(draft.endsAt, organisation),
       title: draft.title,
       header: draft.header,
       place: draft.place,
@@ -979,7 +988,7 @@ export default function BroadcastWriter({
   const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
   const eventNames = eventChoices.map((event) => event.name);
   // An event message, made rolling, adds no one after its events: its last day starts as their last day.
-  const eventsEnd = eventMessage ? eventsLastDay(eventChoices, today()) : null;
+  const eventsEnd = eventMessage ? eventsLastDay(eventChoices, today(organisation.timeZone), organisation) : null;
   // A change to whether it keeps adding people says all three of its parts, as the save takes them together.
   const changeRolling = (changes: Partial<Pick<Changes, "afterDays" | "afterWhat" | "endsOn">>) =>
     change({ afterDays: values.afterDays, afterWhat: values.afterWhat, endsOn: values.endsOn, ...changes });
@@ -990,7 +999,7 @@ export default function BroadcastWriter({
     body: written ? body : EMPTY_MAILING_DOC,
     dueAt: values.dueAt,
     finishMinutes: values.finishMinutes,
-    rolling: rolling && { ...rolling, endsAt: values.endsOn ? endOfDay(values.endsOn) : null },
+    rolling: rolling && { ...rolling, endsAt: values.endsOn ? endOfDay(values.endsOn, organisation) : null },
     afterOffered: !rolling || offered.includes(rolling.afterWhat),
     recipients: atOnce,
     noEvents,
@@ -1283,7 +1292,7 @@ export default function BroadcastWriter({
       {reviewing && (
         <Strip tone="blue" waiting>
           <StaffSentence
-            words={(who) => copy.awaitingApproval(who, staffTime(reviewing.requestedAt))}
+            words={(who) => copy.awaitingApproval(who, staffTime(reviewing.requestedAt, organisation))}
             email={reviewing.createdBy!}
           />
         </Strip>
@@ -1322,7 +1331,7 @@ export default function BroadcastWriter({
                 >
                   {noEvents
                     ? copy.chooseEvents
-                    : othersThanConsent(data.filter.params, data.choices).length > 0
+                    : othersThanConsent(data.filter.params, data.choices, organisation).length > 0
                       ? mailingsCopy.mailingPages.changeWho
                       : copy.narrowDown}
                 </ButtonAnchor>
@@ -1455,7 +1464,7 @@ export default function BroadcastWriter({
                         options={data.templates.map((one) => ({
                           value: String(one.id),
                           label: one.name,
-                          ...templateOption(one, others(one)),
+                          ...templateOption(one, others(one), organisation),
                           ...(one.condition !== null && { mark: <TwoVariants who={conditionWords(one.condition)} /> }),
                         }))}
                         last={{ value: "new", label: copy.newTemplate }}
@@ -1683,7 +1692,9 @@ export default function BroadcastWriter({
                     <BandFact
                       label={copy.rolling.afterThat}
                       detail={
-                        values.endsOn ? copy.rolling.untilDay(shortDay(values.endsOn)) : copy.rolling.untilStopped
+                        values.endsOn
+                          ? copy.rolling.untilDay(shortDay(values.endsOn, localeOf(organisation)))
+                          : copy.rolling.untilStopped
                       }
                     >
                       {rollingThen}
@@ -1691,12 +1702,17 @@ export default function BroadcastWriter({
                   </>
                 ) : (
                   <BandFact label={mailingsCopy.mailingPages.sendFacts.when}>
-                    {values.dueAt ? londonWhen(values.dueAt, "short") : mailingsCopy.mailingPages.sendFacts.noTime}
+                    {values.dueAt
+                      ? staffWhen(values.dueAt, organisation, "short")
+                      : mailingsCopy.mailingPages.sendFacts.noTime}
                   </BandFact>
                 )}
                 {!email && (
-                  <BandFact label={mailingsCopy.mailingPages.sendFacts.cost} detail={textCost(atOnce).rate}>
-                    {textCost(atOnce).about}
+                  <BandFact
+                    label={mailingsCopy.mailingPages.sendFacts.cost}
+                    detail={textCost(atOnce, organisation).rate}
+                  >
+                    {textCost(atOnce, organisation).about}
                   </BandFact>
                 )}
                 {/* Last, as Sent from above has chosen them already. */}

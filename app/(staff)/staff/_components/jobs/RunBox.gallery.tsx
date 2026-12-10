@@ -1,4 +1,5 @@
 // RunBox in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import RunBox, { RunState } from "./RunBox";
 import { exampleImportResult, exampleFailedRun, exampleLumaResult, exampleRun } from "./RunList.examples";
@@ -17,6 +18,7 @@ export const runBoxGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <RunBox
+              organisation={DEFAULT_ORGANISATION}
               run={exampleRun("import-parliament", exampleImportResult, {
                 status: "applied",
                 decidedBy: "jo@pauseai.uk",
@@ -27,6 +29,7 @@ export const runBoxGallery: Example[] = [
               <p>Detail</p>
             </RunBox>
             <RunBox
+              organisation={DEFAULT_ORGANISATION}
               run={exampleRun(
                 "import-luma",
                 { ...exampleLumaResult, stoppedBy: "time" },
@@ -34,7 +37,11 @@ export const runBoxGallery: Example[] = [
               )}
               summary="an example summary"
             />
-            <RunBox run={exampleFailedRun("import-parliament", "An example error", { id: 5 })} summary={null} />
+            <RunBox
+              organisation={DEFAULT_ORGANISATION}
+              run={exampleFailedRun("import-parliament", "An example error", { id: 5 })}
+              summary={null}
+            />
           </StaffPage>
         ),
       },
@@ -42,8 +49,14 @@ export const runBoxGallery: Example[] = [
         label: "On one line, as a job's card has its newest",
         render: () => (
           <StaffPage as="div">
-            <RunBox run={exampleRun("import-luma", exampleLumaResult)} summary="an example summary" variant="line" />
             <RunBox
+              organisation={DEFAULT_ORGANISATION}
+              run={exampleRun("import-luma", exampleLumaResult)}
+              summary="an example summary"
+              variant="line"
+            />
+            <RunBox
+              organisation={DEFAULT_ORGANISATION}
               run={exampleFailedRun("import-parliament", "An example error", { id: 5 })}
               summary={null}
               variant="line"

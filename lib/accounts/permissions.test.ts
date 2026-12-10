@@ -11,8 +11,15 @@ describe("permissions", () => {
     expect(kept([])).toEqual([]);
   });
 
-  it("knows an address at pauseai.uk and nothing else", () => {
-    expect(isStaffEmail("jo@pauseai.uk")).toBe(true);
-    expect(isStaffEmail("jo@sub.pauseai.uk")).toBe(false);
+  it("takes an address at one of an organisation's staff domains, exactly, and nothing else", () => {
+    const domains = ["pauseai.uk", "aitreaty.now"];
+    expect(isStaffEmail("jo@pauseai.uk", domains)).toBe(true);
+    expect(isStaffEmail("Jo@AITreaty.Now", domains)).toBe(true);
+    expect(isStaffEmail("jo@sub.pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("jo@pauseai.uk", ["aitreaty.now"])).toBe(false);
+    expect(isStaffEmail("jo@pauseai.uk@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("jo bloggs@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("pauseai.uk", domains)).toBe(false);
   });
 });

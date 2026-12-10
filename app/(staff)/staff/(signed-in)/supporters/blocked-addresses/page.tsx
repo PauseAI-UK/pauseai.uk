@@ -20,7 +20,7 @@ export default async function SupporterEmailsPage({
 }: {
   searchParams: Promise<Partial<Record<string, ParamValue>>>;
 }) {
-  await requireStaff("supporters/blocked-addresses");
+  const { organisation } = await requireStaff("supporters/blocked-addresses");
   const { search, page, filter } = emailsSearch(await searchParams);
   const list = await listBlocks("others", filter, page);
   return (
@@ -29,7 +29,14 @@ export default async function SupporterEmailsPage({
         {shellCopy.nav.parts["supporters/blocked-addresses"]}
       </PageHead>
       <EmailBlockFilters search={search} numbers action={BLOCKED_ADDRESSES_LIST.path} />
-      <BlocksTable list={list} of={BLOCKED_ADDRESSES_LIST} search={search} page={page} unblock={unblockAddress} />
+      <BlocksTable
+        organisation={organisation}
+        list={list}
+        of={BLOCKED_ADDRESSES_LIST}
+        search={search}
+        page={page}
+        unblock={unblockAddress}
+      />
     </Page>
   );
 }

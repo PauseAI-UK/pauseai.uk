@@ -1,4 +1,5 @@
 // LetterHistory in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import {
   exampleOlderRepliedLetterDetails,
@@ -17,7 +18,7 @@ export const letterHistoryGallery: Example[] = [
         label: "Nothing recorded yet",
         render: () => (
           <StaffPage as="div">
-            <LetterHistory events={[]} />
+            <LetterHistory organisation={DEFAULT_ORGANISATION} events={[]} />
           </StaffPage>
         ),
       },
@@ -26,6 +27,7 @@ export const letterHistoryGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <LetterHistory
+              organisation={DEFAULT_ORGANISATION}
               events={historyOf({
                 ...exampleSupporterLetterDetails,
                 backend: "airtable",
@@ -42,7 +44,7 @@ export const letterHistoryGallery: Example[] = [
           "Replies: who each was to, and what was done with it; an automatic reply to the bounce address, and the sender's follow-up",
         render: () => (
           <StaffPage as="div">
-            <LetterHistory events={historyOf(exampleRepliedLetterDetails)} />
+            <LetterHistory organisation={DEFAULT_ORGANISATION} events={historyOf(exampleRepliedLetterDetails)} />
           </StaffPage>
         ),
       },
@@ -50,7 +52,7 @@ export const letterHistoryGallery: Example[] = [
         label: "Replies recorded before what was done with them was: the forwards logged, one refused",
         render: () => (
           <StaffPage as="div">
-            <LetterHistory events={historyOf(exampleOlderRepliedLetterDetails)} />
+            <LetterHistory organisation={DEFAULT_ORGANISATION} events={historyOf(exampleOlderRepliedLetterDetails)} />
           </StaffPage>
         ),
       },

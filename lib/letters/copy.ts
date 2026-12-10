@@ -4,6 +4,7 @@
 // something sent to many went, and the problems and notifications of
 // sending letters. The staff pages' own are in
 // app/(staff)/staff/_components/letters/copy.ts.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
@@ -253,7 +254,9 @@ export const lettersCopy = {
     thread: "The thread",
     // A thread's page's title: who wrote in it, "with" the one when only one did.
     between: (who: string[]) =>
-      who.length === 1 ? `Thread with ${who[0]}` : `Thread between ${new Intl.ListFormat("en-GB").format(who)}`,
+      who.length === 1
+        ? `Thread with ${who[0]}`
+        : `Thread between ${new Intl.ListFormat(STAFF_WORDS_LOCALE).format(who)}`,
     // A thread's own step of the trail above its page: the title's first word.
     crumb: "Thread",
     unreadable: "This message couldn't be read.",
@@ -319,8 +322,8 @@ export const lettersCopy = {
     // On its page, its counts in groups, each under its total: those that went, those still to go, and those that didn't.
     groups: { went: "went", toGo: "still to go", gone: "didn't go" },
     // In a list, after the counts that need a look, the rest folded behind how many are fine; or all.
-    andFine: (n: number) => `and ${n.toLocaleString("en-GB")} fine`,
-    allFine: (n: number) => `all ${n.toLocaleString("en-GB")} fine`,
+    andFine: (n: number) => `and ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
+    allFine: (n: number) => `all ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
     // A recipient's one tag: its state, and why, by state and why (state:why), or its state alone.
     tags: {
       queued: "Queued",

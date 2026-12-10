@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -31,6 +32,7 @@ describe("BroadcastsOverview", () => {
     });
     await render(
       <BroadcastsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
         groups={mailingGroups<BroadcastSummary>(
           {
             scheduled: [],
@@ -44,6 +46,7 @@ describe("BroadcastsOverview", () => {
             done: [],
           },
           new Date(now),
+          PAUSEAI_UK_ORGANISATION,
         )}
         now={now}
       />,
@@ -78,6 +81,7 @@ describe("BroadcastsOverview", () => {
     const until = new Date("2026-11-06T10:07:00Z");
     await render(
       <BroadcastsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
         groups={mailingGroups<BroadcastSummary>(
           {
             // Scheduled, past its time, waiting for CiviCRM: it has no bar.
@@ -99,6 +103,7 @@ describe("BroadcastsOverview", () => {
             done: [],
           },
           new Date(now),
+          PAUSEAI_UK_ORGANISATION,
         )}
         now={now}
       />,
@@ -138,6 +143,7 @@ describe("BroadcastsOverview", () => {
     });
     await render(
       <BroadcastsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
         groups={mailingGroups<BroadcastSummary>(
           {
             scheduled: [rolling(1, "scheduled")],
@@ -159,6 +165,7 @@ describe("BroadcastsOverview", () => {
             ],
           },
           new Date(now),
+          PAUSEAI_UK_ORGANISATION,
         )}
         now={now}
       />,
@@ -217,6 +224,7 @@ describe("BroadcastsOverview", () => {
     };
     await render(
       <BroadcastsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
         groups={mailingGroups<BroadcastSummary>(
           {
             scheduled: [waiting, plain],
@@ -233,6 +241,7 @@ describe("BroadcastsOverview", () => {
             ],
           },
           new Date(now),
+          PAUSEAI_UK_ORGANISATION,
         )}
         now={now}
       />,
@@ -279,6 +288,7 @@ describe("BroadcastsOverview", () => {
     const gaveUp = (waitReason: string) => ({ state: "cancelled" as const, gaveUp: true, waitReason });
     await render(
       <BroadcastsOverview
+        organisation={PAUSEAI_UK_ORGANISATION}
         groups={mailingGroups<BroadcastSummary>(
           {
             scheduled: [],
@@ -297,6 +307,7 @@ describe("BroadcastsOverview", () => {
             ],
           },
           new Date(now),
+          PAUSEAI_UK_ORGANISATION,
         )}
         now={now}
       />,
@@ -328,8 +339,9 @@ describe("BroadcastsOverview", () => {
     const groups = mailingGroups<BroadcastSummary>(
       { scheduled: [], drafts: [], sending: [], done: [two, one] },
       new Date(now),
+      PAUSEAI_UK_ORGANISATION,
     );
-    await render(<BroadcastsOverview groups={groups} now={now} />);
+    await render(<BroadcastsOverview organisation={PAUSEAI_UK_ORGANISATION} groups={groups} now={now} />);
     const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
     const mark = row("Flyering").getByText(copy.twoVariants);
     await expect.element(mark).toBeVisible();
@@ -338,7 +350,7 @@ describe("BroadcastsOverview", () => {
   });
 
   it("says when there are none", async () => {
-    await render(<BroadcastsOverview groups={[]} now={now} />);
+    await render(<BroadcastsOverview organisation={PAUSEAI_UK_ORGANISATION} groups={[]} now={now} />);
     await expect.element(page.getByText(copy.none)).toBeVisible();
   });
 });

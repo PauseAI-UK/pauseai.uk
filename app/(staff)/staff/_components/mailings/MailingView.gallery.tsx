@@ -1,5 +1,6 @@
 // MailingView in the component gallery (app/(tools)/gallery/), in the staff mailings and events
 // group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { MailingWhen } from "./MailingView";
@@ -68,7 +69,11 @@ export const mailingViewGallery: Example[] = [
         label: "When it went",
         render: () => (
           <dl>
-            <MailingWhen mailing={exampleMailings[0]} written={{ ...exampleWrittenMailing, state: "sent" }} />
+            <MailingWhen
+              organisation={DEFAULT_ORGANISATION}
+              mailing={exampleMailings[0]}
+              written={{ ...exampleWrittenMailing, state: "sent" }}
+            />
           </dl>
         ),
       },

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import Tag from "@/components/ui/Tag";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -1098,8 +1099,8 @@ describe("When", () => {
     const at = new Date("2026-10-16T10:34:00Z");
     await render(
       <div style={{ width: 30 }}>
-        <When at={at} />
-        <When at={at} day />
+        <When organisation={PAUSEAI_UK_ORGANISATION} at={at} />
+        <When organisation={PAUSEAI_UK_ORGANISATION} at={at} day />
       </div>,
     );
     const [time, day] = [...document.querySelectorAll("time")];

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import type { AskWithCounts } from "./summaries.server";
 import { askedWhen, askGroups, askPeriod } from "./ask-groups";
@@ -9,12 +10,12 @@ const ask = (fields: Partial<AskWithCounts>) =>
 describe("askPeriod", () => {
   it("gives an event its own day, whatever its letters", () => {
     const event = { kind: "event", firstLetter: "2026-10-12", lastLetter: "2026-10-14" } as const;
-    expect(askPeriod(ask({ ...event, date: "2026-11-01" }))).toBe("1 Nov 2026");
+    expect(askPeriod(ask({ ...event, date: "2026-11-01" }), PAUSEAI_UK_ORGANISATION)).toBe("1 Nov 2026");
   });
 
   it("gives a letter the months of its letters", () => {
     const letters = (firstLetter: string, lastLetter: string) =>
-      askPeriod(ask({ date: "2020-01-01", firstLetter, lastLetter }));
+      askPeriod(ask({ date: "2020-01-01", firstLetter, lastLetter }), PAUSEAI_UK_ORGANISATION);
     expect(letters("2026-06-18", "2026-11-04")).toBe("Jun–Nov 2026");
     expect(letters("2025-06-02", "2026-02-01")).toBe("Jun 2025–Feb 2026");
     expect(letters("2026-06-01", "2026-06-20")).toBe("Jun 2026");
@@ -22,21 +23,25 @@ describe("askPeriod", () => {
   });
 
   it("gives a letter with no letters the month typed for it", () => {
-    expect(askPeriod(ask({ date: "2025-02-06" }))).toBe("Feb 2025");
+    expect(askPeriod(ask({ date: "2025-02-06" }), PAUSEAI_UK_ORGANISATION)).toBe("Feb 2025");
   });
 });
 
 describe("askedWhen", () => {
   it("says what they were asked to do, then its date", () => {
-    expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }))).toBe(`${asksCopy.asks.askedTo.event} · 1 Nov 2026`);
-    expect(askedWhen(ask({ date: "2025-02-06" }))).toBe(`${asksCopy.asks.askedTo.letter} · Feb 2025`);
+    expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }), PAUSEAI_UK_ORGANISATION)).toBe(
+      `${asksCopy.asks.askedTo.event} · 1 Nov 2026`,
+    );
+    expect(askedWhen(ask({ date: "2025-02-06" }), PAUSEAI_UK_ORGANISATION)).toBe(
+      `${asksCopy.asks.askedTo.letter} · Feb 2025`,
+    );
   });
 });
 
 describe("askGroups", () => {
   const now = new Date("2026-11-06T12:00:00Z");
   const shape = (asks: AskWithCounts[]) =>
-    askGroups(asks, now).map((group) => [group.heading, group.items.map((a) => a.slug)]);
+    askGroups(asks, now, PAUSEAI_UK_ORGANISATION).map((group) => [group.heading, group.items.map((a) => a.slug)]);
 
   it("puts events still to come first, soonest first, today's among them", () => {
     expect(
@@ -54,6 +59,7 @@ describe("askGroups", () => {
         ask({ slug: "today", kind: "event", date: "2026-07-02" }),
       ],
       new Date("2026-07-01T23:30:00Z"),
+      PAUSEAI_UK_ORGANISATION,
     );
     expect(groups.map((group) => [group.heading, group.items.map((a) => a.slug)])).toEqual([
       [asksCopy.asks.comingUp, ["today"]],

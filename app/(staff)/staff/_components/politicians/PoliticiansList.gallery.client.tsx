@@ -1,6 +1,7 @@
 "use client";
 
 // PoliticiansList's examples that log what choosing who a mailing is for does (PoliticiansList.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
 import {
   emptyPoliticiansSearch,
@@ -43,6 +44,7 @@ export function PoliticiansListExample(props: Omit<Parameters<typeof Politicians
 export function ChoosingListExample({ pasted = false }: { pasted?: boolean }) {
   return (
     <PoliticiansListExample
+      organisation={DEFAULT_ORGANISATION}
       list={examplePoliticiansPage}
       search={{
         ...emptyPoliticiansSearch,

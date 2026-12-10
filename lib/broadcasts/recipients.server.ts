@@ -1,4 +1,6 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import { standingConditions, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { askChoices } from "@/lib/mailings/recipients.server";
@@ -99,7 +101,8 @@ export async function siteCampaigns(): Promise<LinkCampaign[]> {
 export async function broadcastParts(): Promise<BroadcastPart[]> {
   const conditions = copy.conditions;
   const [choices, asks] = await Promise.all([supporterChoices(), listAsks()]);
-  const filters = SUPPORTER_FILTERS({ ...choices, near: "" });
+  const organisation = await currentOrganisation();
+  const filters = SUPPORTER_FILTERS({ ...choices, near: "", organisation });
   const options = (name: string) => filters.find((filter) => filter.name === name)!.options;
   return [
     { id: HAS_MP, label: conditions.hasMp, group: conditions.mpGroup, option: conditions.hasMpOption },
@@ -379,7 +382,7 @@ export async function supporterAudience(filter: StoredFilter, terms: BroadcastTe
   return {
     recipients,
     offLists: found.filter((one) => !onAList(one)).length,
-    ...broadcastChoices(recipients, parts, campaigns),
+    ...broadcastChoices(recipients, parts, campaigns, await currentOrganisation()),
   };
 }
 
@@ -394,6 +397,7 @@ export function broadcastChoices(
   recipients: Pick<SupporterRecipient, "meets">[],
   parts: BroadcastPart[],
   campaigns: readonly LinkCampaign[],
+  organisation: Organisation,
 ): Pick<SupporterAudience, "fields" | "conditions"> {
   const covering = (id: string) => recipients.filter((recipient) => recipient.meets.includes(id)).length;
   const words = fieldWords(campaigns);
@@ -417,7 +421,7 @@ export function broadcastChoices(
         onlyInPart: true,
         group: copy.mpFieldWords.linkGroup,
         option: campaign.title,
-        ...(campaign.lastLetterAt && { optionDetail: staffDate(campaign.lastLetterAt) }),
+        ...(campaign.lastLetterAt && { optionDetail: staffDate(campaign.lastLetterAt, organisation) }),
       })),
     ],
     conditions: parts.map((part) => ({

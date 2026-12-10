@@ -1,6 +1,8 @@
 // StaffNav in the component gallery (app/(tools)/gallery/), in the staff kit
 // group (app/(tools)/gallery/_examples/staff-kit.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
+import { OrganisationPages } from "@/components/layout/StaffShell";
+import { permissionsAt, TREATY_ORGANISATION } from "@/lib/organisations";
 import StaffPage from "../ui/StaffPage";
 import StaffNav, { type StaffPage as StaffPageName } from "./StaffNav";
 
@@ -60,6 +62,31 @@ export const staffNavGallery: Example[] = [
           <StaffPage as="div">
             <StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="supporters/campaigns" />
           </StaffPage>
+        ),
+      },
+      {
+        label: "An organisation with a picture of its name and few parts: AI Treaty Now's, in its accent",
+        render: () => (
+          <OrganisationPages organisation={TREATY_ORGANISATION}>
+            <StaffPage as="div">
+              <StaffNav
+                email="jo@pauseai.uk"
+                permissions={permissionsAt(TREATY_ORGANISATION, ["supporters", "admin"])}
+                current="supporters/people"
+                waiting={{ "admin/scheduled-jobs": { yours: 2, others: 0 } }}
+              />
+            </StaffPage>
+          </OrganisationPages>
+        ),
+      },
+      {
+        label: "Its login page: the picture of its name, then Staff",
+        render: () => (
+          <OrganisationPages organisation={TREATY_ORGANISATION}>
+            <StaffPage as="div">
+              <StaffNav />
+            </StaffPage>
+          </OrganisationPages>
         ),
       },
       {

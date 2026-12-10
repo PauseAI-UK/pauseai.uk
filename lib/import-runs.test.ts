@@ -4,12 +4,16 @@ import {
   IMPORT_JOBS,
   importPath,
   isImportJob,
+  jobAt,
   jobBySlug,
+  jobsOf,
   jobSchedule,
   nextRun,
+  organisationsRunning,
   runStatus,
   runTone,
 } from "./import-runs";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "./organisations";
 import {
   exampleFailedRun,
   exampleImportResult,
@@ -49,6 +53,16 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(importPath("import-parliament")).toBe("/staff/admin/scheduled-jobs/parliament");
   for (const job of IMPORT_JOBS) expect(jobBySlug(importPath(job).split("/").pop()!)).toBe(job);
   expect(jobBySlug("history")).toBeUndefined();
+  // An organisation has the jobs its entry lists, in the jobs' order, and only their pages.
+  const some: Organisation = { ...TREATY_ORGANISATION, jobs: ["tidy-logs", "import-civicrm"] };
+  expect(organisationsRunning("import-civicrm", [some, TREATY_ORGANISATION])).toEqual([some]);
+  expect(organisationsRunning("import-luma", [some, PAUSEAI_UK_ORGANISATION])).toEqual([PAUSEAI_UK_ORGANISATION]);
+  expect(jobsOf(some)).toEqual(["import-civicrm", "tidy-logs"]);
+  expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS);
+  expect(jobsOf(TREATY_ORGANISATION)).toEqual([]);
+  expect(jobAt("civicrm", some)).toBe("import-civicrm");
+  expect(jobAt("luma", some)).toBeUndefined();
+  expect(jobAt("history", some)).toBeUndefined();
 });
 
 it("says a run that left work for a later one is incomplete, in place of done or unchanged, but not failed", () => {

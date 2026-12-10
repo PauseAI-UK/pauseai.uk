@@ -1,5 +1,6 @@
 // SignupUploadResult in the component gallery (app/(tools)/gallery/), in the staff supporters group
 // (app/(tools)/gallery/_examples/staff-supporters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { exampleSignupUpload, exampleSignupUploadPeople, exampleWhatsappUpload } from "./SignupUpload.examples";
@@ -40,7 +41,7 @@ export const signupUploadResultGallery: Example[] = [
         label: "An upload's file, and under it what came of it, with its event and where it was collected",
         render: () => (
           <StaffPage as="div">
-            <SignupUploadHead upload={exampleSignupUpload} />
+            <SignupUploadHead organisation={DEFAULT_ORGANISATION} upload={exampleSignupUpload} />
           </StaffPage>
         ),
       },
@@ -48,7 +49,10 @@ export const signupUploadResultGallery: Example[] = [
         label: "With no event or note",
         render: () => (
           <StaffPage as="div">
-            <SignupUploadHead upload={{ ...exampleSignupUpload, eventName: null, note: null }} />
+            <SignupUploadHead
+              organisation={DEFAULT_ORGANISATION}
+              upload={{ ...exampleSignupUpload, eventName: null, note: null }}
+            />
           </StaffPage>
         ),
       },
@@ -56,7 +60,7 @@ export const signupUploadResultGallery: Example[] = [
         label: "A local WhatsApp group, with its town",
         render: () => (
           <StaffPage as="div">
-            <SignupUploadHead upload={exampleWhatsappUpload} />
+            <SignupUploadHead organisation={DEFAULT_ORGANISATION} upload={exampleWhatsappUpload} />
           </StaffPage>
         ),
       },
@@ -70,6 +74,7 @@ export const signupUploadResultGallery: Example[] = [
         label: "This year's and last year's, by the date on the forms",
         render: () => (
           <SignupUploadsList
+            organisation={DEFAULT_ORGANISATION}
             now="2026-11-07T12:00:00Z"
             uploads={[
               exampleWhatsappUpload,
@@ -79,7 +84,10 @@ export const signupUploadResultGallery: Example[] = [
           />
         ),
       },
-      { label: "None yet", render: () => <SignupUploadsList now="2026-11-07T12:00:00Z" uploads={[]} /> },
+      {
+        label: "None yet",
+        render: () => <SignupUploadsList organisation={DEFAULT_ORGANISATION} now="2026-11-07T12:00:00Z" uploads={[]} />,
+      },
     ],
   },
 ];

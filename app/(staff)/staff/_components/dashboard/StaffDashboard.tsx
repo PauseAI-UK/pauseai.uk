@@ -1,3 +1,4 @@
+import { treeOf, type Organisation } from "@/lib/organisations";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import {
   type CampaignMetric,
@@ -70,7 +71,15 @@ function CampaignBar({ counts }: { counts: Record<string, number> }) {
 }
 
 /** New supporters in bars by the window, each counted once and split by their earliest source. */
-function SourceBars({ dashboard, label }: { dashboard: Dashboard; label: string }) {
+function SourceBars({
+  dashboard,
+  label,
+  organisation,
+}: {
+  dashboard: Dashboard;
+  label: string;
+  organisation: Organisation;
+}) {
   const sources = supportersCopy.supporters.sources;
   const labels: Record<SourceGroup, string> = {
     luma: sources.luma,
@@ -85,16 +94,24 @@ function SourceBars({ dashboard, label }: { dashboard: Dashboard; label: string 
       parts={(Object.keys(SOURCE_GROUPS) as SourceGroup[]).map((key) => ({ key, label: labels[key] }))}
       bars={points.map((point) => ({
         counts: countsByGroup(point.sources),
-        title: copy.seriesPoint(dashboard.days, staffDate(point.from), point.count),
+        title: copy.seriesPoint(dashboard.days, staffDate(point.from, organisation), point.count),
       }))}
-      from={staffDate(points[0].from)}
-      to={staffDate(dashboard.asOf)}
+      from={staffDate(points[0].from, organisation)}
+      to={staffDate(dashboard.asOf, organisation)}
     />
   );
 }
 
 /** A tile: the window's number, what it counts, a bar or a line where the metric has one, and how it moved. The whole tile is a link to its page. */
-function Tile({ metric, dashboard }: { metric: DashboardMetric; dashboard: Dashboard }) {
+function Tile({
+  metric,
+  dashboard,
+  organisation,
+}: {
+  metric: DashboardMetric;
+  dashboard: Dashboard;
+  organisation: Organisation;
+}) {
   const { worse } = METRIC_LINKS[metric];
   const href = metric === "politiciansAgreed" ? agreedHref(dashboard) : METRIC_LINKS[metric].href(dashboard.days);
   const count = dashboard.counts[metric];
@@ -113,12 +130,14 @@ function Tile({ metric, dashboard }: { metric: DashboardMetric; dashboard: Dashb
         <Sparkline
           name={copy.series(label, dashboard.days, SERIES_POINTS)}
           values={series.map((point) => point.count)}
-          labels={series.map((point) => copy.seriesPoint(dashboard.days, staffDate(point.from), point.count))}
-          from={staffDate(series[0].from)}
-          to={staffDate(dashboard.asOf)}
+          labels={series.map((point) =>
+            copy.seriesPoint(dashboard.days, staffDate(point.from, organisation), point.count),
+          )}
+          from={staffDate(series[0].from, organisation)}
+          to={staffDate(dashboard.asOf, organisation)}
         />
       )}
-      {bySource && <SourceBars dashboard={dashboard} label={label} />}
+      {bySource && <SourceBars organisation={organisation} dashboard={dashboard} label={label} />}
       <Change count={count} worse={worse === true} days={dashboard.days} />
     </>
   );
@@ -132,14 +151,22 @@ function Tile({ metric, dashboard }: { metric: DashboardMetric; dashboard: Dashb
 }
 
 /** One group of tiles under its heading. */
-function Tiles({ section, dashboard }: { section: DashboardSection; dashboard: Dashboard }) {
+function Tiles({
+  section,
+  dashboard,
+  organisation,
+}: {
+  section: DashboardSection;
+  dashboard: Dashboard;
+  organisation: Organisation;
+}) {
   const metrics: readonly DashboardMetric[] = DASHBOARD_SECTIONS[section];
   return (
     <>
       <h2 className={styles.heading}>{shellCopy.nav.sections[section]}</h2>
       <Grid as="ul" label={shellCopy.nav.sections[section]} even>
         {metrics.map((metric) => (
-          <Tile key={metric} metric={metric} dashboard={dashboard} />
+          <Tile organisation={organisation} key={metric} metric={metric} dashboard={dashboard} />
         ))}
       </Grid>
     </>
@@ -148,9 +175,18 @@ function Tiles({ section, dashboard }: { section: DashboardSection; dashboard: D
 
 /**
  * The home page's dashboard: the windows as tabs; the window's numbers in
- * three groups, each against the window before.
+ * a group for each section the organisation has a part of (treeOf()), each
+ * against the window before.
  */
-export default function StaffDashboard({ dashboard }: { dashboard: Dashboard }) {
+export default function StaffDashboard({
+  dashboard,
+  organisation,
+}: {
+  dashboard: Dashboard;
+  organisation: Organisation;
+}) {
+  const has = treeOf(organisation).map((section) => section.id as string);
+  const sections = (Object.keys(DASHBOARD_SECTIONS) as DashboardSection[]).filter((section) => has.includes(section));
   return (
     <>
       <Tabs
@@ -162,8 +198,8 @@ export default function StaffDashboard({ dashboard }: { dashboard: Dashboard }) 
           href: days === DASHBOARD_WINDOWS[0] ? "/staff" : `/staff?days=${days}`,
         }))}
       />
-      {(Object.keys(DASHBOARD_SECTIONS) as DashboardSection[]).map((section) => (
-        <Tiles key={section} section={section} dashboard={dashboard} />
+      {sections.map((section) => (
+        <Tiles organisation={organisation} key={section} section={section} dashboard={dashboard} />
       ))}
     </>
   );

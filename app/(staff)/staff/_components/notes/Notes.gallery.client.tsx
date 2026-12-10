@@ -1,6 +1,7 @@
 "use client";
 
 // Notes's examples, whose forms are logged (Notes.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import Notes, { NoteEntry, NoteText } from "./Notes";
 import { exampleNoteAdmin, exampleNotes, exampleNotesAt, exampleNoteWriter } from "./Notes.examples";
 import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
@@ -14,6 +15,7 @@ export function NotesExample({ as = "writer" }: { as?: "writer" | "admin" | "emp
     <Logged>
       {(log) => (
         <Notes
+          organisation={DEFAULT_ORGANISATION}
           supporterId={1}
           notes={as === "empty" ? [] : exampleNotes}
           reader={as === "admin" ? exampleNoteAdmin : exampleNoteWriter}
@@ -33,6 +35,7 @@ export function NoteEntryExample({ own = true }: { own?: boolean }) {
     <Logged>
       {(log) => (
         <NoteEntry
+          organisation={DEFAULT_ORGANISATION}
           note={exampleNotes[own ? 0 : 1]}
           reader={exampleNoteWriter}
           at={exampleNotesAt}

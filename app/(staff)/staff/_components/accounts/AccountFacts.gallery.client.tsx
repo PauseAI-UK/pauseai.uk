@@ -1,6 +1,7 @@
 "use client";
 
 // AccountFacts' examples that log what Remove does (AccountFacts.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import AccountFacts from "./AccountFacts";
@@ -34,7 +35,11 @@ export function AccountFactsExample({ added }: { added: "by an admin" | "by logi
   return (
     <Logged>
       {(log) => (
-        <AccountFacts account={added === "by an admin" ? ALEX : NEW} remove={loggedDone(log, "removeStaffAccount")} />
+        <AccountFacts
+          organisation={DEFAULT_ORGANISATION}
+          account={added === "by an admin" ? ALEX : NEW}
+          remove={loggedDone(log, "removeStaffAccount")}
+        />
       )}
     </Logged>
   );
