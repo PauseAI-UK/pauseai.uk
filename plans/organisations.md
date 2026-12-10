@@ -236,7 +236,7 @@ Before it starts:
 
 ### Phase 3. The march's form
 
-The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries, and adds each person to the march's event on AI Treaty Now's own Luma calendar. It's the same code as PauseAI UK's march form, which keeps the sign-up and tries Luma again if it fails. The form asks for state and ZIP code, both required, as people in the US write a ZIP code with its state. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login, the existing Supporters list and supporter pages, its Accounts page and its keys page. Every other staff page is a 404 there. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
+The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries, and adds each person to the march's event on AI Treaty Now's own Luma calendar. It's the same code as PauseAI UK's march form, which keeps the sign-up and tries Luma again if it fails. Like it, the form is checked by Turnstile alone, with no confirmation email of our own. The form asks for state and ZIP code, both required, as people in the US write a ZIP code with its state. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login, the existing Supporters list and supporter pages, its Accounts page and its keys page. Every other staff page is a 404 there. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
@@ -253,7 +253,7 @@ Before it starts:
 - `ORG_KEYS_KEY` set in Netlify.
 - `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
-- California's and other states' privacy laws are checked (Q3).
+- California's and other states' privacy laws are checked (Q2).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -317,7 +317,7 @@ Phase 3, with the form and the login:
 Phase 4, with imports and emails:
 
 - Postcodes and towns are looked up at postcodes.io, which only knows the UK. AI Treaty Now uses ZIP codes (phase 4, above).
-- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q2).
+- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q1).
 - Who an email is from: "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk by default, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id. Each becomes the organisation's. AI Treaty Now's emails are from hello@aitreaty.now.
 - The CiviCRM import is written for the UK chapter's key and the UK's two lists. AI Treaty Now's uses the US chapter's. It also tells CiviCRM a sign-up came from `pauseai.uk:…`.
 - The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles.
@@ -360,10 +360,8 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 
 Where there are majorly different ways to do something, the plan gives them as options, with the one it recommends.
 
-Q1. When someone signs up on the march's form, is Turnstile enough to check the sign-up is real, or do they get a confirmation email too? The plan assumes Turnstile alone.
+Q1. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
 
-Q2. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+Q2. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
 
-Q3. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
-
-Q4. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
+Q3. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
