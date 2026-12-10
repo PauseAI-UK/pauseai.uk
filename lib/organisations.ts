@@ -97,7 +97,10 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
   ];
 }
 
-const [PAUSEAI_UK, AI_TREATY_NOW] = organisations(process.env.FIXTURE_BUILD === "1");
+/** Whether this is a build on fixture data, as the build itself says (FIXTURE_BUILD, next.config.ts), in the browser's code too. */
+export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
+
+const [PAUSEAI_UK, AI_TREATY_NOW] = organisations(FIXTURE_BUILD);
 
 export const ORGANISATIONS: readonly Organisation[] = [PAUSEAI_UK, AI_TREATY_NOW];
 
@@ -113,6 +116,18 @@ export const DEFAULT_ORGANISATION = PAUSEAI_UK;
 /** An organisation's addresses: its origin's host, then its others. */
 export function hostsOf(organisation: Organisation): string[] {
   return [new URL(organisation.origin).host, ...organisation.otherHosts];
+}
+
+/**
+ * Where an organisation's pages are on a build whose own address is
+ * `build`, its origin (SITE_ORIGIN, next.config.ts). The organisation any
+ * address works as is at the build's own. Another is at its own origin on
+ * the live site (`live`), and on any other build, such as a deploy preview
+ * or one on fixture data, at the build's own, which serves every
+ * organisation's pages.
+ */
+export function addressOn(organisation: Organisation, build: string, live: boolean): string {
+  return live && organisation !== DEFAULT_ORGANISATION ? organisation.origin : build;
 }
 
 /** The organisation whose address `host` is, or none. */

@@ -437,3 +437,5 @@ Q1. Do California's or other states' privacy laws ask anything of AI Treaty Now'
 - Colorado's, New Jersey's, Maryland's and Minnesota's privacy laws do cover non-profits, but only above a size: 100,000 of the state's residents a year, or 35,000 in Maryland. AI Treaty Now is far below that.
 
 So nothing found requires a privacy policy, a cookie notice or a way to ask for deletion at AI Treaty Now's size. CalOPPA is the one to ask a lawyer or Nightingale Action about.
+
+Q2. What do the health checks ask for a second organisation? UptimeRobot asks `/api/health` at pauseai.uk, so each check reads PauseAI UK's rows alone (`lib/oversight/health.server.ts`, `docs/operations.md`, "The health checks"). Nothing checks AI Treaty Now's jobs, sending or sign-ups once it has them. The checks also expect every job and every product, such as letters to politicians, which an organisation with only some parts hasn't. To look at before AI Treaty Now's first job runs (phase 3).

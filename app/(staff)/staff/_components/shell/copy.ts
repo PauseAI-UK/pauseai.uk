@@ -2,10 +2,15 @@
 import { count } from "@/lib/content/plural";
 import type { StaffPartId, StaffSectionId } from "@/lib/staff-sections";
 
+/** That these are an organisation's staff pages, after its name. */
+const STAFF = "Staff";
+
 export const shellCopy = {
   nav: {
-    // At the left of the bar, and the way to the home page.
-    title: "PauseAI Staff",
+    // At the left of the bar, and the way to the home page: the organisation's name, then that these are its
+    // staff pages. Beside a picture of its name, `staff` alone.
+    title: (name: string) => `${name} ${STAFF}`,
+    staff: STAFF,
     // The round button on the sidebar's edge, by its title, that folds it to a strip, and back, for a screen reader.
     fold: "Fold the menu",
     unfold: "Unfold the menu",

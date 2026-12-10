@@ -1,5 +1,7 @@
+import { FIXTURE_HOST_HEADER } from "./server/fixtures/fixture-env.mjs";
 import {
   DEFAULT_ORGANISATION,
+  FIXTURE_BUILD,
   hostsOf,
   organisationOfHost,
   PAUSEAI_UK_ORGANISATION,
@@ -37,10 +39,14 @@ export const TREATY_IMAGES = "/images/ai-treaty-now";
  * The address a request was made to, without its port: its Host, which the
  * CDN routes and caches by. Never a header such as X-Forwarded-Host, which
  * anyone can send: a pauseai.uk address answered as the treaty's could be
- * cached as that address's page.
+ * cached as that address's page. Only a build on fixture data (`fixtures`),
+ * which has one address of its own and no real organisation's, goes by
+ * FIXTURE_HOST_HEADER where a request has it, so the storyboard and a
+ * served branch can ask as any organisation's address.
  */
-export function requestHost(headers: Headers): string {
-  return (headers.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
+export function requestHost(headers: Headers, fixtures = FIXTURE_BUILD): string {
+  const host = (fixtures && headers.get(FIXTURE_HOST_HEADER)) || (headers.get("host") ?? "");
+  return host.replace(/:\d+$/, "").toLowerCase();
 }
 
 /** Which site a request is for, by the address it was made to. */

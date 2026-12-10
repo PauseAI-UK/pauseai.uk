@@ -27,6 +27,14 @@ describe("siteFor", () => {
     expect(requestHost(at("Localhost:3000"))).toBe("localhost");
   });
 
+  it("goes by the header that names an organisation's address in a build on fixture data, and in no other", () => {
+    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": "aitreaty.now" });
+    expect(requestHost(asked, true)).toBe("aitreaty.now");
+    expect(requestHost(asked)).toBe("localhost");
+    expect(siteFor(asked)).toBe("both");
+    expect(requestHost(at("localhost:4278"), true)).toBe("localhost");
+  });
+
   it("gives next.config.ts a pattern that matches each of AI Treaty Now's hosts and nothing around them", () => {
     const pattern = new RegExp(`^${TREATY_HOST_PATTERN}$`);
     for (const host of TREATY_HOSTS) expect(pattern.test(host)).toBe(true);

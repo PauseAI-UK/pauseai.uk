@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useFormLeaving } from "@/components/ui/useLeaving";
 import type { Permission } from "@/lib/accounts/permissions";
 import type { NotificationPart, Waiting } from "@/lib/email/notification-kinds";
@@ -75,21 +76,30 @@ function WaitingCounts({ waiting: { yours, others } }: { waiting: Waiting }) {
  * only to those with its permission (lib/staff-sections.ts); one they first
  * saw in the last few days has a "new" tag, a dot on the folded rail. Beside
  * a page with notifications waiting, how many (WaitingCounts), and in the
- * phone's bar, how many are theirs. The pause symbol and name at the top are the
- * way to the home page. It's drawn once, by the signed-in pages' layout, and
+ * phone's bar, how many are theirs. The organisation's mark and name at the top
+ * (its `staffTitle`, lib/organisations.ts) are the way to the home page. It's drawn once, by the signed-in pages' layout, and
  * stays as they change, marking the page the URL is; the phone's dropdown
  * closes when it does.
  */
 export default function StaffNav({ email, permissions = [], current: shown, fresh = [], waiting = {} }: Props) {
   const path = usePathname();
   const current = shown ?? staffPageAt(path);
-  // The pause symbol and the name: the way home, except at home.
-  const mark = (
-    <>
-      <Image src="/images/logos/Pause-Symbol.svg" alt="" width={616} height={616} className={styles.mark} priority />
-      <span className={styles.name}>{shellCopy.nav.title}</span>
-    </>
-  );
+  const { name, staffTitle } = useOrganisation();
+  // The organisation's mark and its name, or a picture of its name, then "Staff": the way home, except at home.
+  const mark =
+    "wordmark" in staffTitle ? (
+      <>
+        <Image {...staffTitle.wordmark} alt={name} className={styles.wordmark} priority />
+        <Image {...staffTitle.mark} alt={name} className={`${styles.mark} ${styles.folded}`} priority />
+        <span className={`${styles.name} ${styles.beside}`}>{shellCopy.nav.staff}</span>
+      </>
+    ) : (
+      <>
+        <Image {...staffTitle.mark} alt="" className={styles.mark} priority />
+        <span className={styles.name}>{shellCopy.nav.title(staffTitle.name)}</span>
+      </>
+    );
+  const label = shellCopy.nav.title("wordmark" in staffTitle ? name : staffTitle.name);
   const title =
     current === "home" ? (
       <span className={styles.title}>{mark}</span>
@@ -169,7 +179,7 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
     </section>
   );
   return (
-    <nav className={styles.nav} aria-label={shellCopy.nav.title}>
+    <nav className={styles.nav} aria-label={label}>
       {title}
       {/* On wider screens, on the sidebar's edge, level with the title. */}
       <NavFold />

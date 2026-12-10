@@ -8,7 +8,8 @@ import {
   sessionCookie,
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
-import { siteFor, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import { hasStaffPages } from "@/lib/organisations";
+import { organisationFor, requestHost, siteFor, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
 
 /** An address no page can have, as a folder whose name starts with an underscore is never a route: rewritten to it, a request gets PauseAI UK's 404. */
@@ -87,25 +88,31 @@ function staffRoute(request: NextRequest): NextResponse {
 
 // Each site gets its own pages and nothing of the other's (lib/site-hosts.ts):
 // AI Treaty Now only the treaty's, and PauseAI UK none of them. Any other
-// address, such as a deploy preview's, has both. Then the staff check.
+// address, such as a deploy preview's, has both. The staff pages are at the
+// address of each organisation that has any (hasStaffPages()), after the
+// staff check.
 export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
   const site = siteFor(request.headers);
+  const staff = pathname === "/staff" || pathname.startsWith("/staff/");
+  if (staff && hasStaffPages(organisationFor(requestHost(request.headers), pathname))) return staffRoute(request);
   if (site === "treaty") return treatyRoute(request);
-  if (site === "pauseai-uk" && isTreatyOnly(request.nextUrl.pathname)) return rewrite(request, NO_PAGE);
-  if (request.nextUrl.pathname === "/staff" || request.nextUrl.pathname.startsWith("/staff/"))
-    return staffRoute(request);
+  if (site === "pauseai-uk" && isTreatyOnly(pathname)) return rewrite(request, NO_PAGE);
   return NextResponse.next();
 }
 
 // Literals, as Next reads them before the build runs anything; proxy.test.ts
 // checks them against lib/site-hosts.ts. Every address of AI Treaty Now's, to
-// keep it to its own; under any other, only /staff and the treaty's page and
-// pictures, so a PauseAI UK page or picture never waits on this.
+// keep it to its own, and every request that says which organisation's
+// address a fixture build should answer it as (FIXTURE_HOST_HEADER); under
+// any other, only /staff and the treaty's page and pictures, so a PauseAI UK
+// page or picture never waits on this.
 export const config = {
   matcher: [
     "/staff/:path*",
     "/march-for-an-ai-treaty/:path*",
     "/images/ai-treaty-now/:path*",
     { source: "/:path*", has: [{ type: "host", value: "(www\\.)?aitreaty\\.now" }] },
+    { source: "/:path*", has: [{ type: "header", key: "x-fixture-host" }] },
   ],
 };

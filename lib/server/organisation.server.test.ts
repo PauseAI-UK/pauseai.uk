@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ORGANISATION, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { newRequest } from "@/tests/request-cache";
 import { query, transaction } from "./db.server";
 import {
   currentOrganisation,
@@ -19,8 +20,15 @@ vi.mock("next/headers", async (importActual) => ({
   },
 }));
 
+// React's cache() as a page or a Server Action has it: one answer a request, until newRequest().
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  cache: (await import("@/tests/request-cache")).cache,
+}));
+
 afterEach(() => {
   request.host = undefined;
+  newRequest();
   setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
 });
 
@@ -53,5 +61,21 @@ describe("the organisation the work in hand is for", () => {
     await expect(currentOrganisation()).rejects.toThrow("No organisation");
     await expect(query("SELECT 1")).rejects.toThrow("No organisation");
     await expect(transaction(() => Promise.resolve())).rejects.toThrow("No organisation");
+  });
+
+  it("is known without waiting once it was given, or once the page or action in hand has asked", async () => {
+    // Loaded afresh, as the tests' setup loaded the module before React's cache() was stood in for: so the
+    // organisations are its own copies, equal to these.
+    vi.resetModules();
+    const fresh = await import("./organisation.server");
+    request.host = "aitreaty.now";
+    expect(fresh.knownOrganisation()).toBeUndefined();
+    await fresh.currentOrganisation();
+    expect(fresh.knownOrganisation()).toEqual(TREATY_ORGANISATION);
+    // The next page asks afresh.
+    newRequest();
+    expect(fresh.knownOrganisation()).toBeUndefined();
+    const given = await fresh.inOrganisation(PAUSEAI_UK_ORGANISATION, async () => fresh.knownOrganisation());
+    expect(given).toEqual(PAUSEAI_UK_ORGANISATION);
   });
 });

@@ -10,7 +10,7 @@ import { tipOf } from "@/tests/browser/tip";
 describe("StaffNav", () => {
   it("is just the title on the login page", async () => {
     await render(<StaffNav />);
-    await expect.element(page.getByText(shellCopy.nav.title)).toBeVisible();
+    await expect.element(page.getByText(shellCopy.nav.title("PauseAI"))).toBeVisible();
     await expect.element(page.getByRole("navigation")).not.toBeInTheDocument();
     await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
   });
@@ -24,7 +24,9 @@ describe("StaffNav", () => {
       />,
     );
     // The title is the way home, except at home.
-    await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).toHaveAttribute("href", "/staff");
+    await expect
+      .element(page.getByRole("link", { name: shellCopy.nav.title("PauseAI") }))
+      .toHaveAttribute("href", "/staff");
     // The sidebar is for wider screens than the test's, so it's read from the DOM.
     const nav = document.querySelector("nav")!;
     expect(nav.querySelector(`a[href="/staff/me"]`)!.textContent).toBe("jo@pauseai.uk");
@@ -79,7 +81,7 @@ describe("StaffNav", () => {
         current="home"
       />,
     );
-    await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("link", { name: shellCopy.nav.title("PauseAI") })).not.toBeInTheDocument();
     const nav = document.querySelector("nav")!;
     expect(nav.querySelector('a[href="/staff/admin/accounts"]')).toBeNull();
     expect(nav.querySelector('a[href="/staff/admin/audit-log"]')).toBeNull();
