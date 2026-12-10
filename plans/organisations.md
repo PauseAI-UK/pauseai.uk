@@ -32,7 +32,7 @@ An organisation owns its data, sends its messages and has its staff. The list is
 
 ```ts
 { id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomains: ["pauseai.uk"], parts: "all" }
-{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys"] }
+{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys", "admin/scheduled-jobs"] }
 ```
 
 - `id` never changes, so an organisation can be renamed without touching the database.
@@ -112,7 +112,7 @@ Migrations run as the database's owner, which the policies don't apply to. A per
 
 There is one set of staff accounts. A person logs in with the same Google account at pauseai.uk/staff and at aitreaty.now/staff, and the address decides which organisation they're working in. Being logged in at one address doesn't log them in at the other, because the session's cookie belongs to the address.
 
-`staff_accounts` and `staff_sessions` hold the person, their login and their Gmail connection, and have no `org_id`. What a person can open moves out of `staff_accounts.permissions` into a table that belongs to an organisation:
+`staff_accounts` and `staff_sessions` hold the person and their login, and have no `org_id`. What a person can open moves out of `staff_accounts.permissions` into a table that belongs to an organisation:
 
 ```sql
 CREATE TABLE staff_permissions (
@@ -133,6 +133,7 @@ CREATE TABLE staff_permissions (
 - **With nothing ticked,** a person gets the organisation's default. At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts.
 - **At the start,** a migration gives AI Treaty Now everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
+- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
 
 ### Each organisation's keys
@@ -198,7 +199,7 @@ An organisation lists what it has the way an admin ticks what a person can open.
 Every date and time on the staff pages is London's today (`lib/staff-time.ts`). So are the day a thing is filed under and the time a broadcast is scheduled for. `Europe/London` is written into about 18 files and `en-GB` into about 36.
 
 - Each becomes the organisation's own time zone. AI Treaty Now's is Pacific time, as its first march is on the west coast.
-- Dates are written the country's way: "9 Dec 2026" in the UK, "Dec 9, 2026" in the US.
+- Dates and times are written the country's way: "9 Dec 2026, 14:30" in the UK, and "Dec 9, 2026, 2:30 PM" in the US, where the 24-hour clock is little used.
 - In a country with more than one time zone, every time has its zone beside it: "Feb 13, 2027, 11:00 AM PT". PauseAI UK's times stay without one.
 - An event keeps its own time zone, as it has today.
 
@@ -281,7 +282,7 @@ The form's tick box becomes one for texts alone.
 
 AI Treaty Now's staff pages open at aitreaty.now/staff.
 
-- They have a login, the existing Supporters list and supporter pages, the Accounts page and the Keys page. Every other staff page is a 404.
+- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those of the parts it has.
 - Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`).
 - Its supporters have no place on a map yet.
 - Luma's key and webhook secret move into `organisation_keys`, for both organisations.
@@ -309,7 +310,7 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's other parts.
 - Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
 - Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
-- The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail.
+- The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
 
 **Consent.** Who may be sent what is worked out in the database, by the views `consent_answers`, `consent_stops` and `contact_permissions`. With `org_id` they keep to one organisation's rows, but their rules are PauseAI UK's, written into the SQL:
 
