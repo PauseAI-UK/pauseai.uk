@@ -213,14 +213,18 @@ function untilNext(job: ImportJob, now: Date): string {
 const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
 
 /**
- * Every job, a card each, under a heading for how often it runs: every 5
- * minutes, every 15, hourly, then nightly; under the page's head.
+ * Every job that runs for the organisation, a card each, under a
+ * heading for how often it runs: every 5 minutes, every 15, hourly, then
+ * nightly; under the page's head.
  */
 export function ImportOverview({
+  jobs,
   newest,
   running,
   now,
 }: {
+  /** The jobs that run for the organisation (jobsOf()). */
+  jobs: readonly ImportJob[];
   /** Each job's newest run, in IMPORT_JOBS order; undefined for one that has never run. */
   newest: (AnyImportRun | undefined)[];
   /** Each job's run going now, in the same order. */
@@ -230,12 +234,12 @@ export function ImportOverview({
 }) {
   return (
     <>
-      {SCHEDULES.map((schedule) => (
+      {SCHEDULES.filter((schedule) => jobs.some((job) => jobSchedule(job) === schedule)).map((schedule) => (
         <Fragment key={schedule}>
           <h2>{words[schedule]}</h2>
           <ImportCards>
             {IMPORT_JOBS.map((job, i) =>
-              jobSchedule(job) === schedule ? (
+              jobSchedule(job) === schedule && jobs.includes(job) ? (
                 <ImportCard
                   key={job}
                   title={importRunsCopy.jobTitles[job]}

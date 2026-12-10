@@ -1117,3 +1117,28 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recDummy'))) WHERE action = 'set status' AND details->>'note' = '' AND actor = 'samuel.whitlock@pauseai.uk';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZH'))) WHERE action = 'set status' AND details->>'note' = 'Confirmed by their office';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'))) WHERE action = 'set status' AND actor = 'airtable';
+
+-- -------------------------------------------------------- AI Treaty Now
+
+-- The second organisation (lib/organisations.ts), whose rows name it, as
+-- every row above is PauseAI UK's. The admin opens every part it has, and
+-- Jo its supporters. Its own supporters are CiviCRM contacts in the US:
+-- Dana and Luis on its list, Priya with a number, and Jane Fixture, by the
+-- same address as PauseAI UK's Jane, who is another supporter there.
+INSERT INTO staff_permissions (email, permissions, org_id) VALUES
+  ('admin@pauseai.uk', '{supporters,admin}', 2),
+  ('jo@pauseai.uk', '{supporters}', 2);
+
+INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
+  intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
+  do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
+  newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, first_seen_at, org_id)
+SELECT c.id, c.email, c.first_name, c.last_name, c.city, c.postal_code, c.joined_date::date, c.intent,
+  c.phone, false, f, false, f, false, f, false, f, false, f, 'subscribed', f, 'not_on_list', f, f, 2
+FROM (VALUES
+  (9101, 'dana.treaty@example.com', 'Dana', 'Treaty', 'San Francisco', '94103', '2026-09-20', 'act_now', NULL),
+  (9102, 'luis.treaty@example.com', 'Luis', 'Treaty', 'Oakland', '94612', '2026-10-02', 'keep_informed', NULL),
+  (9103, 'priya.treaty@example.com', 'Priya', 'Treaty', 'Sacramento', '95816', '2026-10-11', 'volunteer', '+14155550100'),
+  (9104, 'jane.fixture@example.com', 'Jane', 'Fixture', 'Portland', '97204', '2026-10-14', 'act_now', NULL)
+) AS c(id, email, first_name, last_name, city, postal_code, joined_date, intent, phone),
+  (SELECT now() - interval '2 days' AS f) AS first;

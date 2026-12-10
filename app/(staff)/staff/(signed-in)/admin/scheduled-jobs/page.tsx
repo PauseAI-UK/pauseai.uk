@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jobsOf } from "@/lib/import-runs";
 import { latestRuns, runningJobs } from "@/lib/server/import-run-lists.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: jobsCopy.import.pageTitle };
  * failed or with problems.
  */
 export default async function ImportPage() {
-  await requireStaff("admin/scheduled-jobs");
+  const { organisation } = await requireStaff("admin/scheduled-jobs");
   const [newest, running] = await Promise.all([latestRuns(), runningJobs()]);
   return (
     <Page
@@ -33,7 +34,7 @@ export default async function ImportPage() {
         />
       }
     >
-      <ImportOverview newest={newest} running={running} now={now()} />
+      <ImportOverview jobs={jobsOf(organisation)} newest={newest} running={running} now={now()} />
     </Page>
   );
 }

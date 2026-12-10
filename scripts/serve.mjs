@@ -82,12 +82,29 @@ export function networkAddress(interfaces = networkInterfaces()) {
   return all.find((address) => address?.family === "IPv4" && !address.internal)?.address ?? "localhost";
 }
 
-/** A request's headers, as `next dev` on `local` (host:port) should see them: sent to it, from it. */
-export function towardsNext(headers, local) {
+/**
+ * A request's headers, as `next dev` on `local` (host:port) should see them:
+ * sent to it, from it. With `as`, a header and an organisation's address,
+ * it's also asked to answer as that address (FIXTURE_HOST_HEADER,
+ * lib/server/fixtures/fixture-env.mjs).
+ */
+export function towardsNext(headers, local, as) {
   const sent = { ...headers, host: local };
   if (sent.origin) sent.origin = `http://${local}`;
   if (sent.referer) sent.referer = sent.referer.replace(/^https?:\/\/[^/]+/, `http://${local}`);
+  if (as) sent[as.header] = as.host;
   return sent;
+}
+
+/**
+ * The port the proxy that answers as the `nth` other organisation's address
+ * listens on (FIXTURE_HOSTS): 2000 above the last, so no checkout's ports
+ * meet another's, passing over a port browsers refuse.
+ */
+export function organisationPort(proxy, nth) {
+  let port = proxy + 2000 * (nth + 1);
+  while (BLOCKED_PORTS.includes(port)) port += 2;
+  return port;
 }
 
 /** Cloudflare's test site key, whose widget loads anywhere and passes everyone. */
@@ -115,18 +132,19 @@ export function withoutSecure(cookies) {
 
 /**
  * The proxy: every request, WebSocket upgrades too (`next dev` reloads the
- * page over one), passed to `next dev` on localhost's `nextPort`.
+ * page over one), passed to `next dev` on localhost's `nextPort`, to answer
+ * as the organisation's address `as` names, if given (towardsNext).
  */
-function startProxy(port, nextPort) {
+function startProxy(port, nextPort, as) {
   const local = `localhost:${nextPort}`;
   const server = createServer((req, res) => {
     const upstream = httpRequest(
       {
-        host: "127.0.0.1",
+        host: "localhost",
         port: nextPort,
         method: req.method,
         path: req.url,
-        headers: towardsNext(req.headers, local),
+        headers: towardsNext(req.headers, local, as),
       },
       (answer) => {
         const headers = { ...answer.headers, "set-cookie": withoutSecure(answer.headers["set-cookie"]) };
@@ -142,8 +160,8 @@ function startProxy(port, nextPort) {
     req.pipe(upstream);
   });
   server.on("upgrade", (req, socket, head) => {
-    const upstream = connect(nextPort, "127.0.0.1", () => {
-      const headers = towardsNext(req.headers, local);
+    const upstream = connect(nextPort, "localhost", () => {
+      const headers = towardsNext(req.headers, local, as);
       const lines = Object.entries(headers).flatMap(([name, value]) =>
         (Array.isArray(value) ? value : [value]).map((one) => `${name}: ${one}`),
       );
@@ -273,7 +291,13 @@ async function main(args) {
   const hash = createHash("sha256").update(dir).digest("hex").slice(0, 8);
   const outbox = join(tmpdir(), `pauseai-serve-outbox-${hash}`);
   // Read in the worktree, so it's that branch's.
-  const { fixtureEnv, TEST_MP_EMAIL } = await import(join(dir, "lib", "server", "fixtures", "fixture-env.mjs"));
+  // A branch from before organisations had addresses of their own here has no others.
+  const {
+    fixtureEnv,
+    TEST_MP_EMAIL,
+    FIXTURE_HOSTS: others = [],
+    FIXTURE_HOST_HEADER: header,
+  } = await import(join(dir, "lib", "server", "fixtures", "fixture-env.mjs"));
   const env = servedEnv({ ...process.env, ...fixtureEnv({ outboxDir: outbox, origin: link.slice(0, -1) }) });
   // The services asked for for real, with any key of theirs from this shell rather than the fixture's.
   if (asked.real) {
@@ -286,7 +310,9 @@ async function main(args) {
   // In its own process group, so stopping it stops what it starts.
   const server = spawn(
     join(dir, "node_modules", ".bin", "next"),
-    ["dev", "--turbopack", "--hostname", "127.0.0.1", "--port", String(next)],
+    // As localhost, the name Next gives the proxy for a request's address: under any other, it takes a page
+    // proxy.ts answers with another of its own to be another site's, and asks itself for it.
+    ["dev", "--turbopack", "--hostname", "localhost", "--port", String(next)],
     {
       cwd: dir,
       env,
@@ -313,10 +339,13 @@ async function main(args) {
   writeFileSync(pidFile(dir), JSON.stringify({ pid: process.pid, link }));
 
   startProxy(proxy, next);
-  await waitFor(`http://127.0.0.1:${next}/`, 300);
+  const as = others.map((host, nth) => ({ host, link: `http://${networkAddress()}:${organisationPort(proxy, nth)}/` }));
+  for (const [nth, { host }] of as.entries()) startProxy(organisationPort(proxy, nth), next, { header, host });
+  await waitFor(`http://localhost:${next}/`, 300);
   await checkInFirefox(link);
 
   console.log(`\nServing ${dir} at ${link}`);
+  for (const { host, link: its } of as) console.log(`As ${host}, at ${its}`);
   console.log(`Log in at ${link}staff/login with the dev login's ${ADMIN}, who can open every staff page.`);
   console.log(`The emails the site sends are in ${outbox}. Stop with Ctrl-C, or npm run serve -- --stop.`);
 }

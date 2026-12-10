@@ -35,6 +35,9 @@ export const TREATY_PATH = "/march-for-an-ai-treaty";
 /** The folder of every picture and icon AI Treaty Now's page loads, which no PauseAI UK page uses. */
 export const TREATY_IMAGES = "/images/ai-treaty-now";
 
+/** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
+export const STAFF_IMAGES = "/images/staff";
+
 /**
  * The address a request was made to, without its port: its Host, which the
  * CDN routes and caches by. Never a header such as X-Forwarded-Host, which

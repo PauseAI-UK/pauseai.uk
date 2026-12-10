@@ -9,7 +9,7 @@ import {
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
 import { hasStaffPages } from "@/lib/organisations";
-import { organisationFor, requestHost, siteFor, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import { organisationFor, requestHost, siteFor, STAFF_IMAGES, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
 
 /** An address no page can have, as a folder whose name starts with an underscore is never a route: rewritten to it, a request gets PauseAI UK's 404. */
@@ -86,16 +86,28 @@ function staffRoute(request: NextRequest): NextResponse {
   return NextResponse.redirect(siteUrl(loginPath(pathname + search), request));
 }
 
+/** Whether `pathname` is a staff page's, or a staff route's. */
+const isStaffPath = (pathname: string) => pathname === "/staff" || pathname.startsWith("/staff/");
+
+/** Whether a request is for one of the pictures every organisation's staff pages show, as it is or resized (next/image). */
+function isStaffPicture(request: NextRequest): boolean {
+  const { pathname, searchParams } = request.nextUrl;
+  const picture = pathname === "/_next/image" ? (searchParams.get("url") ?? "") : pathname;
+  return picture.startsWith(`${STAFF_IMAGES}/`);
+}
+
 // Each site gets its own pages and nothing of the other's (lib/site-hosts.ts):
 // AI Treaty Now only the treaty's, and PauseAI UK none of them. Any other
-// address, such as a deploy preview's, has both. The staff pages are at the
-// address of each organisation that has any (hasStaffPages()), after the
-// staff check.
+// address, such as a deploy preview's, has both. The staff pages, after the
+// staff check, and their pictures are at the address of each organisation
+// that has any (hasStaffPages()).
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const site = siteFor(request.headers);
-  const staff = pathname === "/staff" || pathname.startsWith("/staff/");
-  if (staff && hasStaffPages(organisationFor(requestHost(request.headers), pathname))) return staffRoute(request);
+  if (hasStaffPages(organisationFor(requestHost(request.headers), pathname))) {
+    if (isStaffPath(pathname)) return staffRoute(request);
+    if (isStaffPicture(request)) return NextResponse.next();
+  }
   if (site === "treaty") return treatyRoute(request);
   if (site === "pauseai-uk" && isTreatyOnly(pathname)) return rewrite(request, NO_PAGE);
   return NextResponse.next();

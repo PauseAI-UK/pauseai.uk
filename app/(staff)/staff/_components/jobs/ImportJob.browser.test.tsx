@@ -33,6 +33,14 @@ const failed = exampleFailedRun;
 const NOW = new Date("2026-10-21T11:50:00Z");
 
 describe("ImportOverview", () => {
+  it("shows only the jobs that run for the organisation, under the headings they have", async () => {
+    await render(<ImportOverview jobs={["import-civicrm", "tidy-logs"]} newest={[]} running={[]} now={NOW} />);
+    const headings = page.getByRole("heading", { level: 2 }).all();
+    expect(headings.map((h) => h.element().textContent)).toEqual([jobsCopy.import.hourly, jobsCopy.import.nightly]);
+    expect(page.getByRole("link").all()).toHaveLength(2);
+    await expect.element(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toBeVisible();
+  });
+
   it("is a card per job, each a link to its page, with how its newest run ended, or that it never ran", async () => {
     // In the order of IMPORT_JOBS.
     const newest: (AnyImportRun | undefined)[] = [
@@ -51,7 +59,7 @@ describe("ImportOverview", () => {
       undefined,
       undefined,
     ];
-    await render(<ImportOverview newest={newest} running={[]} now={NOW} />);
+    await render(<ImportOverview jobs={IMPORT_JOBS} newest={newest} running={[]} now={NOW} />);
     // A heading for each schedule, its jobs' cards under it.
     expect(
       page
@@ -125,18 +133,29 @@ describe("ImportOverview", () => {
     const discarded = ran("import-parliament", exampleImportResult, { status: "discarded" });
     const unchanged = ran("import-luma", exampleLumaResult, { status: "unchanged" });
     const { rerender } = await render(
-      <ImportOverview running={[]} newest={[unchanged, undefined, undefined, undefined, applied]} now={NOW} />,
+      <ImportOverview
+        jobs={IMPORT_JOBS}
+        running={[]}
+        newest={[unchanged, undefined, undefined, undefined, applied]}
+        now={NOW}
+      />,
     );
     const tone = (i: number) =>
       document.querySelectorAll("section")[i].querySelector("[data-tone], [class*=state]")!.getAttribute("data-tone");
     expect(tone(0)).toBe("green");
     expect(tone(4)).toBe("green");
     await rerender(
-      <ImportOverview running={[]} newest={[undefined, undefined, undefined, undefined, discarded]} now={NOW} />,
+      <ImportOverview
+        jobs={IMPORT_JOBS}
+        running={[]}
+        newest={[undefined, undefined, undefined, undefined, discarded]}
+        now={NOW}
+      />,
     );
     expect(tone(4)).toBeNull();
     await rerender(
       <ImportOverview
+        jobs={IMPORT_JOBS}
         now={NOW}
         newest={[undefined, undefined, undefined, undefined, applied]}
         running={[undefined, undefined, undefined, undefined, press]}

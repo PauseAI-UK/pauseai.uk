@@ -1,4 +1,11 @@
-import { canOpen, STAFF_PARTS, type Permission, type StaffPartId } from "./staff-sections";
+import {
+  canOpen,
+  STAFF_PARTS,
+  STAFF_TREE,
+  type Permission,
+  type StaffPartId,
+  type StaffSection,
+} from "./staff-sections";
 
 // The organisations the site serves, each with its own public site, staff
 // pages and data (plans/organisations.md). Every row in the database belongs
@@ -176,4 +183,12 @@ export function hasPart(organisation: Organisation, part: StaffPartId): boolean 
 export function permissionsAt(organisation: Organisation, permissions: readonly Permission[]): Permission[] {
   if (organisation.parts === "all") return [...permissions];
   return STAFF_PARTS.filter((part) => hasPart(organisation, part) && canOpen(permissions, part));
+}
+
+/** The staff pages' tree as an organisation has it: each section with the parts it has, and no section it has none of. */
+export function treeOf(organisation: Organisation): StaffSection[] {
+  return STAFF_TREE.map((section) => ({
+    ...section,
+    parts: section.parts.filter((part) => hasPart(organisation, part.id)),
+  })).filter((section) => section.parts.length > 0);
 }

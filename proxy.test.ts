@@ -4,7 +4,7 @@ import { NextRequest, type NextResponse } from "next/server";
 // call it unstable_doesProxyMatch.
 import { getRewrittenUrl, isRewrite, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import { STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
 import type { Organisation } from "@/lib/organisations";
 import { config, proxy } from "./proxy";
 
@@ -158,6 +158,7 @@ describe("proxy, by the site a request is for", () => {
       "/_next/image",
       `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
       "/favicon/favicon.svg",
+      `${STAFF_IMAGES}/luma.png`,
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,
     ]) {
@@ -171,6 +172,14 @@ describe("proxy, by the site a request is for", () => {
     const res = visitAt("aitreaty.now", "/staff/supporters/people");
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://aitreaty.now/staff/login?next=%2Fstaff%2Fsupporters%2Fpeople");
+    // The pictures every organisation's staff pages show, as they are and resized, and no other resized.
+    expect(rewrittenTo(visitAt("aitreaty.now", `${STAFF_IMAGES}/luma.png`))).toBeNull();
+    const resized = (picture: string) => `/_next/image?url=${encodeURIComponent(picture)}&w=48&q=75`;
+    expect(rewrittenTo(visitAt("aitreaty.now", resized(`${STAFF_IMAGES}/luma.png`)))).toBeNull();
+    expect(rewrittenTo(visitAt("aitreaty.now", resized("/images/march-signup/hero-march.jpg")))?.split("?")[0]).toBe(
+      `${TREATY_PATH}/missing`,
+    );
+    expect(rewrittenTo(visitAt("aitreaty.now", "/_next/image"))).toBe(`${TREATY_PATH}/missing`);
     // Its other pages are as they were.
     expect(rewrittenTo(visitAt("aitreaty.now", "/donate"))).toBe(`${TREATY_PATH}/missing`);
     expect(rewrittenTo(visitAt("aitreaty.now", "/"))).toBe(TREATY_PATH);

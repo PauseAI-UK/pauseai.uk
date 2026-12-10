@@ -159,3 +159,13 @@ export function organisationsRunning(job: ImportJob, among: readonly Organisatio
     (JOBS[job].parts as readonly StaffPartId[]).some((part) => hasPart(organisation, part)),
   );
 }
+
+/** The jobs that run for `organisation`, in IMPORT_JOBS order: those whose work is a part it has. */
+export function jobsOf(organisation: Organisation): ImportJob[] {
+  return IMPORT_JOBS.filter((job) => organisationsRunning(job, [organisation]).length > 0);
+}
+
+/** The job a page's slug names, if it's one that runs for `organisation`. */
+export function jobAt(slug: string, organisation: Organisation): ImportJob | undefined {
+  return jobsOf(organisation).find((job) => JOBS[job].slug === slug);
+}

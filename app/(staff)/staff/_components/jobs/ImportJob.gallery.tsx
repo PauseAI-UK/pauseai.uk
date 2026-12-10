@@ -12,7 +12,7 @@ import {
   exampleRun,
 } from "./RunList.examples";
 import StaffPage from "../ui/StaffPage";
-import { NIGHTLY } from "@/lib/import-runs";
+import { IMPORT_JOBS, NIGHTLY } from "@/lib/import-runs";
 import { ImportJobPageExample } from "./ImportJob.gallery.client";
 
 export const importJobGallery: Example[] = [
@@ -25,6 +25,7 @@ export const importJobGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ImportOverview
+              jobs={IMPORT_JOBS}
               now={new Date("2026-10-21T11:50:00Z")}
               running={[undefined, { startedBy: "jo@pauseai.uk", startedAt: new Date("2026-10-21T11:47:00Z") }]}
               newest={[
@@ -48,6 +49,19 @@ export const importJobGallery: Example[] = [
                 }),
                 undefined,
               ]}
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "For an organisation with few parts: only the jobs that run for it, and only their headings",
+        render: () => (
+          <StaffPage as="div">
+            <ImportOverview
+              jobs={["import-civicrm", "tidy-logs"]}
+              now={new Date("2026-10-21T11:50:00Z")}
+              running={[]}
+              newest={[undefined, exampleRun("import-civicrm", exampleCivicrmResult)]}
             />
           </StaffPage>
         ),
