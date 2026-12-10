@@ -253,7 +253,7 @@ Before it starts:
 - `ORG_KEYS_KEY` set in Netlify.
 - `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
-- California's and other states' privacy laws are checked (Q2).
+- California's and other states' privacy laws are checked (Q1).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -317,7 +317,7 @@ Phase 3, with the form and the login:
 Phase 4, with imports and emails:
 
 - Postcodes and towns are looked up at postcodes.io, which only knows the UK. AI Treaty Now uses ZIP codes (phase 4, above).
-- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q1).
+- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map until later ("Later", in the phases).
 - Who an email is from: "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk by default, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id. Each becomes the organisation's. AI Treaty Now's emails are from hello@aitreaty.now.
 - The CiviCRM import is written for the UK chapter's key and the UK's two lists. AI Treaty Now's uses the US chapter's. It also tells CiviCRM a sign-up came from `pauseai.uk:…`.
 - The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles.
@@ -333,6 +333,10 @@ Only when an organisation outside the UK gets the part:
 - Politicians: the bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) in about 40 files, each with its import, constituencies in about 71, the four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports.
 - Press: the survey searches Google News's British edition and sorts coverage as PauseAI UK's, Global's or the US's.
 - Events: one Luma calendar, and each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
+
+### Later. A map of US supporters
+
+AI Treaty Now's supporters page shows its supporters on a map of the US, as PauseAI UK's does on one of the UK, placed by ZIP code. No phase depends on it.
 
 ## Personal data
 
@@ -360,8 +364,6 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 
 Where there are majorly different ways to do something, the plan gives them as options, with the one it recommends.
 
-Q1. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+Q1. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
 
-Q2. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
-
-Q3. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
+Q2. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
