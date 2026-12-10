@@ -726,6 +726,20 @@ export type Insert = {
     notable_person_id?: number | null;
     created_at?: string | Date;
   };
+  rehearsal_later: {
+    id?: number;
+  };
+  rehearsal_results: {
+    step?: number;
+    what: string;
+    ok: boolean;
+    said?: string | null;
+  };
+  rehearsal_rows: {
+    id: number;
+    org_id?: number;
+    note: string;
+  };
   saved_filters: {
     id?: number;
     list: string;

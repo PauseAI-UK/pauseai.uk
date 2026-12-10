@@ -153,3 +153,79 @@ export async function closeDb(): Promise<void> {
   flowPools.clear();
   await Promise.all(ending.map((each) => each?.end()));
 }
+
+/** A rehearsal on a deploy preview, never merged: the organisation and role sent with a query in one trip, through the site's own connection. */
+export async function rehearsal(): Promise<Record<string, unknown>> {
+  const db = await getPool();
+  const opening = (org: number) =>
+    db.unsafe("SELECT set_config('app.org', $1, true), set_config('role', 'site_queries', true)", [String(org)], {
+      prepare: true,
+    });
+  const COUNT =
+    "SELECT count(*)::int AS rows, current_user AS who, current_setting('app.org', true) AS org FROM rehearsal_rows WHERE id < $1";
+  const count = () => db.unsafe(COUNT, ["100"], { prepare: true });
+  const said: Record<string, unknown> = {};
+  const step = async (name: string, work: () => Promise<unknown>) => {
+    const start = performance.now();
+    const ms = () => Math.round(performance.now() - start);
+    said[name] = await work().then(
+      (result) => ({ result, ms: ms() }),
+      (refused: unknown) => ({ failed: String(refused), ms: ms() }),
+    );
+  };
+  await step("results", async () => [
+    ...(await db.unsafe("SELECT step, ok, what, said FROM rehearsal_results ORDER BY step")),
+  ]);
+  await step("pooled", async () => new URL(process.env.NETLIFY_DB_URL ?? "").hostname.includes("pooler"));
+  await step("server", async () => [...(await db.unsafe("SELECT version(), current_user"))]);
+  await step("as the owner", async () => [...(await count())]);
+  for (const org of [1, 2, 1, 2]) {
+    await step(`as organisation ${org}, in one trip`, async () => [...(await db.batch([opening(org), count()]))[1]]);
+  }
+  await step("as the owner again", async () => [...(await count())]);
+  for (let i = 0; i < 3; i++) await step(`plain query ${i}`, async () => (await count()).length);
+  for (let i = 0; i < 3; i++)
+    await step(`batched query ${i}`, async () => (await db.batch([opening(1), count()])).length);
+  await step("24 at once, organisations alternating", async () =>
+    (await Promise.all(Array.from({ length: 24 }, (_, i) => db.batch([opening((i % 2) + 1), count()]))))
+      .map(([, rows]) => `${rows[0].org}:${rows[0].rows}:${rows[0].who}`)
+      .join(" "),
+  );
+  await step("24 owner queries at once, after", async () =>
+    (await Promise.all(Array.from({ length: 24 }, () => count())))
+      .map((rows) => `${rows[0].rows}:${rows[0].who}`)
+      .join(" "),
+  );
+  await step("a transaction, its opening sent with its first query", async () =>
+    db.begin(async (tx) => {
+      const [, first] = await tx.batch([
+        tx.unsafe("SELECT set_config('app.org', $1, true), set_config('role', 'site_queries', true)", ["2"], {
+          prepare: true,
+        }),
+        tx.unsafe(COUNT, ["100"], { prepare: true }),
+      ]);
+      const later = await tx.unsafe(COUNT, ["100"], { prepare: true });
+      return [first[0], later[0]];
+    }),
+  );
+  await step("after the transaction", async () => [...(await count())]);
+  await step("a failing query in a batch", async () => db.batch([opening(1), db.unsafe("SELECT 1/0")]));
+  await step("after the failure", async () => [...(await count())]);
+  await step("another organisation's row refused", async () =>
+    db.batch([opening(2), db.unsafe("INSERT INTO rehearsal_rows (id, org_id, note) VALUES (50, 1, 'no')")]),
+  );
+  await step(
+    "refresh through the owner's function, as the site's role",
+    async () => (await db.batch([opening(1), db.unsafe("SELECT rehearsal_refresh()")])).length,
+  );
+  await step("a temporary table, as the site's role", async () =>
+    db.begin(async (tx) => {
+      await tx.batch([
+        tx.unsafe("SELECT set_config('app.org', '1', true), set_config('role', 'site_queries', true)"),
+        tx.unsafe("CREATE TEMP TABLE rehearsal_temp ON COMMIT DROP AS SELECT id FROM rehearsal_rows"),
+      ]);
+      return [...(await tx.unsafe("SELECT count(*)::int AS rows FROM rehearsal_temp"))];
+    }),
+  );
+  return said;
+}

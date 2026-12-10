@@ -155,6 +155,15 @@ BEGIN
 END
 $$;
 
+--
+-- Name: rehearsal_refresh(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rehearsal_refresh() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$ BEGIN EXECUTE 'REFRESH MATERIALIZED VIEW CONCURR' || 'ENTLY supporters_list'; END $$;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -2943,6 +2952,83 @@ ALTER TABLE public.proxies ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: rehearsal_later; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rehearsal_later (
+    id bigint NOT NULL
+);
+
+--
+-- Name: rehearsal_later_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.rehearsal_later ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.rehearsal_later_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: rehearsal_results; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rehearsal_results (
+    step integer NOT NULL,
+    what text NOT NULL,
+    ok boolean NOT NULL,
+    said text
+);
+
+--
+-- Name: rehearsal_results_step_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.rehearsal_results ALTER COLUMN step ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.rehearsal_results_step_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: rehearsal_rows; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rehearsal_rows (
+    id integer NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    note text NOT NULL
+);
+
+ALTER TABLE ONLY public.rehearsal_rows FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: rehearsal_view_invoker; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.rehearsal_view_invoker WITH (security_invoker='true') AS
+ SELECT id,
+    org_id,
+    note
+   FROM public.rehearsal_rows;
+
+--
+-- Name: rehearsal_view_owner; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.rehearsal_view_owner AS
+ SELECT id,
+    org_id,
+    note
+   FROM public.rehearsal_rows;
+
+--
 -- Name: saved_filters; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4195,6 +4281,27 @@ ALTER TABLE ONLY public.proxies
 
 ALTER TABLE ONLY public.proxies
     ADD CONSTRAINT proxies_tag_key UNIQUE (tag);
+
+--
+-- Name: rehearsal_later rehearsal_later_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rehearsal_later
+    ADD CONSTRAINT rehearsal_later_pkey PRIMARY KEY (id);
+
+--
+-- Name: rehearsal_results rehearsal_results_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rehearsal_results
+    ADD CONSTRAINT rehearsal_results_pkey PRIMARY KEY (step);
+
+--
+-- Name: rehearsal_rows rehearsal_rows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rehearsal_rows
+    ADD CONSTRAINT rehearsal_rows_pkey PRIMARY KEY (id);
 
 --
 -- Name: saved_filters saved_filters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -5643,6 +5750,18 @@ ALTER TABLE ONLY public.whatsapp_templates
 
 ALTER TABLE ONLY public.whatsapp_unreachable
     ADD CONSTRAINT whatsapp_unreachable_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
+
+--
+-- Name: rehearsal_rows own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.rehearsal_rows USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: rehearsal_rows; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.rehearsal_rows ENABLE ROW LEVEL SECURITY;
 
 --
 -- PostgreSQL database dump complete
