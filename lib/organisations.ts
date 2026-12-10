@@ -70,12 +70,6 @@ export type Organisation = {
   staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
 };
 
-/** AI Treaty Now's parts, once its staff pages open. */
-const TREATY_PARTS: readonly Permission[] = ["supporters/people", "admin/scheduled-jobs", "admin/accounts"];
-
-/** Its jobs then. Not the import from CiviCRM, which reads the UK chapter's contacts. */
-const TREATY_JOBS: readonly ImportJob[] = ["tidy-logs"];
-
 /**
  * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
  * its parts and its jobs only in a build on fixture data (`fixtures`),
@@ -106,8 +100,9 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       country: "US",
       timeZone: "America/Los_Angeles",
       staffDomains: ["pauseai.uk"],
-      parts: fixtures ? TREATY_PARTS : [],
-      jobs: fixtures ? TREATY_JOBS : [],
+      parts: fixtures ? ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] : [],
+      // Not the import from CiviCRM, which reads the UK chapter's contacts.
+      jobs: fixtures ? ["tidy-logs"] : [],
       newStaff: [],
       staffTitle: {
         mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
