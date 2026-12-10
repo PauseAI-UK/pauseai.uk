@@ -115,18 +115,17 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
 /** Whether this is a build on fixture data, as the build itself says (FIXTURE_BUILD, next.config.ts), in the browser's code too. */
 export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 
-const [PAUSEAI_UK, AI_TREATY_NOW] = organisations(FIXTURE_BUILD);
+/** The organisations, in the order of their ids. */
+export const ORGANISATIONS = organisations(FIXTURE_BUILD);
 
-export const ORGANISATIONS: readonly Organisation[] = [PAUSEAI_UK, AI_TREATY_NOW];
-
-/** PauseAI UK, whose pages the app's (site) folders hold (lib/site-hosts.ts). */
-export const PAUSEAI_UK_ORGANISATION = PAUSEAI_UK;
-
-/** AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts). */
-export const TREATY_ORGANISATION = AI_TREATY_NOW;
+/**
+ * Each by name: PauseAI UK, whose pages the app's (site) folders hold, and
+ * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
+ */
+export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
 
 /** The organisation an address that's no organisation's own works as, such as a deploy preview's or a local server's. */
-export const DEFAULT_ORGANISATION = PAUSEAI_UK;
+export const DEFAULT_ORGANISATION = PAUSEAI_UK_ORGANISATION;
 
 /** An organisation's addresses: its origin's host, then its others. */
 export function hostsOf(organisation: Organisation): string[] {
