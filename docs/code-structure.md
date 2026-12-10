@@ -48,7 +48,7 @@ public/                   files served as they are
 data/                     the survey figures and signatories lib/content/ imports
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
-proxy.ts                  turns away /staff requests without a session cookie, and keeps AI Treaty Now's address to its own pages
+proxy.ts                  turns away /staff requests without a session cookie, and keeps each organisation's address to its own pages
 instrumentation.ts        keeps each error the server throws (docs/domain-concepts.md, "Errors")
 instrumentation-client.ts runs in the browser before the site: lets React carry on past nodes an extension or Google Translate moved
 tests/                    the storyboard, the checks of the whole repo, test helpers
@@ -771,12 +771,14 @@ comment that turns one off for a line
   gives each environment variable one shape: an address trimmed and
   lowercased, unset and empty both undefined. Nothing else reads
   `process.env` (`PROCESS_ENV_RULE` in `oxlint.config.mts`), but
-  `lib/server/db.server.ts`, `lib/now.ts` and the fakes in
-  `lib/server/fixtures/`.
+  `lib/server/db.server.ts`, `lib/now.ts`, `lib/organisations.ts` and the
+  fakes in `lib/server/fixtures/`.
 - **Links to the site** in emails and redirects are built with
   `siteUrl(path, request)` (`lib/site-url.server.ts`) on the deploy's own
   address, never from a request's URL or Host, which on Netlify are
-  another host or anyone's to set (Oxlint). Links in pages are relative.
+  another host or anyone's to set (Oxlint). The link is at the address of
+  the organisation the work is for ("Organisations", below). Links in pages
+  are relative.
 - **Scheduled jobs** all run in one Netlify background function,
   `netlify/functions/run-job-background/`, which POSTs to `/api/cron/<job>`
   with `CRON_SECRET`, saying who started the run, and again while the job
@@ -789,6 +791,64 @@ comment that turns one off for a line
   `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run of
   the import log (`tests/checks/cron-runs.test.ts`). Each is a job on
   `/staff/admin/scheduled-jobs` (`docs/domain-concepts.md`, "Imports").
+
+### Organisations
+
+The site serves more than one organisation, each with its own public site,
+staff pages and data (`lib/organisations.ts`). The staff pages are one set
+of pages, which every organisation that has any shares. What each has, and
+how its pages differ, is in its entry there: its address, country, time
+zone, staff domains, the parts of the staff pages it has, and what's at
+the top of them. "Each organisation's rows", under "SQL" below, is how its
+data is kept apart.
+
+- **No code asks which organisation it is.** It reads a setting of the
+  organisation's, or asks whether it has a part (`hasPart()`), so a new
+  organisation needs only its entry. `tests/checks/organisations.test.ts`
+  fails on code outside `lib/organisations.ts` that compares an
+  organisation, its id or its name.
+- **Which organisation is always handed in**, never found from a global.
+  On the server it's `staff.organisation`, from `requireStaff()`, or
+  `await currentOrganisation()` (`lib/server/organisation.server.ts`): the
+  one whose address the request was made to, or the one a job's run or a
+  webhook's call was given with `inOrganisation()`. A `"use client"`
+  component asks `useOrganisation()` (`components/layout/Organisation.tsx`),
+  which the staff pages' layout fills (`StaffShell`). Outside it, as in the
+  component gallery, it gives PauseAI UK. Pure code, such as a copy file or
+  a formatter of dates, takes the organisation, or the setting it needs,
+  as an argument.
+- **Its parts decide what its staff pages have.** `requireStaff(part)`
+  answers 404 for a part the organisation hasn't. A person's ticks open
+  only the parts it has (`permissionsAt()`), which is what `Staff.permissions`
+  holds, so the sidebar, the dashboard and every `canOpen()` follow. The
+  Accounts page offers its tree alone (`treeOf()`), and the Scheduled jobs
+  page its jobs (`jobsOf()` in `lib/import-runs.ts`). Code that reads
+  `staff_permissions` itself, as who deals with what does, passes the
+  ticks through `permissionsAt()` first.
+- **Its look on the staff pages is its accent and its logo.** The layout
+  names the organisation on the box around the pages (`StaffShell`,
+  `data-organisation`), and `styles/tokens.css` has each one's accent
+  tokens. The sidebar draws its `staffTitle`: a mark and its name in
+  words, or a picture of its name, with the mark for the folded sidebar
+  (`StaffNav`). The staff pages' design is otherwise the same for every
+  organisation. A picture every organisation's staff pages show, such as a
+  job's icon, is in `public/images/staff/`, which the proxy serves at each
+  one's address.
+- **Its address.** `proxy.ts` gives each organisation's address its own
+  pages and nothing of another's (`lib/site-hosts.ts`), and the staff
+  pages where it has any (`hasStaffPages()`). An address that is no
+  organisation's, such as a deploy preview's or a local server's, serves
+  every organisation's public pages, and PauseAI UK's staff pages.
+- **A build on fixture data** has one address, so a request says which
+  organisation's address to answer it as in a header (`FIXTURE_HOST_HEADER`
+  in `lib/server/fixtures/fixture-env.mjs`, read by `requestHost()`). No
+  other build reads it. The storyboard's flows set it with `visitAs()`
+  (`tests/storyboard/organisation-steps.ts`), and `npm run serve` gives each
+  organisation a link of its own that adds it.
+- **AI Treaty Now's staff pages aren't open yet.** Its entry has parts only
+  in a build on fixture data (`organisations(fixtures)`), where the
+  storyboard pictures them, so on the live site it has none: its address
+  answers 404 for `/staff`, and no job runs for it.
 
 ### Naming and data
 
@@ -910,10 +970,6 @@ row-level security limits each query to its organisation's rows.
 - **`queryAsOwner()`** sees every organisation's rows, for tests' and
   scripts' housekeeping. `tests/checks/database.test.ts` fails on it in
   the site's code.
-- **No code asks which organisation it is.** It asks whether the
-  organisation has a part (`hasPart()`), or reads one of its settings.
-  `tests/checks/organisations.test.ts` fails on code outside
-  `lib/organisations.ts` that compares an organisation, its id or its name.
 
 ### How fast a query has to be
 

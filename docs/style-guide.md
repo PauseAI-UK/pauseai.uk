@@ -529,6 +529,17 @@ briefings", "The march sign-up").
   blue (`--treaty-blue`).
 - **PauseFest's page** has its flyer's orange (`--fest-orange`) and its
   title in Montserrat.
+- **Each organisation's staff pages** take its accent and its logo, and
+  nothing else of its look: the design is the same for every organisation,
+  on PauseAI UK's warm backgrounds. The accent's tokens (`--accent`,
+  `--accent-strong`, `--accent-rgb`, `--accent-light`) are set for each
+  organisation in `styles/tokens.css`, and the logo is its entry's
+  `staffTitle` (`lib/organisations.ts`). AI Treaty Now's accent is the blue
+  of its logo (`--treaty-blue`), and at the top of its sidebar is the
+  picture of its name, with the blue "AI" alone when the sidebar is
+  folded. So a component on the staff pages says "the accent"
+  (`var(--accent)`), never the orange by its own name
+  (`--pause-orange`), which is PauseAI UK's public pages'.
 
 ## Interface text
 
