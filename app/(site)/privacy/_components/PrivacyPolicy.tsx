@@ -42,13 +42,19 @@ export default function PrivacyPolicy() {
         .
       </p>
 
-      <h2>Website analytics</h2>
+      <h2>Cookies</h2>
       <p>
         This site uses <strong>Google Analytics</strong>. It sets cookies that collect the pages you visit, your
         approximate location, and your device and browser type. We only set these cookies if you accept them in the
         cookie banner (legal basis: consent). You can change your mind at any time with &ldquo;Cookie settings&rdquo; in
         the footer.
       </p>
+      <p>This site keeps a few things in your browser:</p>
+      <ul>
+        <li>⁂ Google Analytics and Google Ads cookies, only if you accept them.</li>
+        <li>Stichting PauseAI&apos;s Google Analytics cookies, from the join form we show from pauseai.info.</li>
+        <li>Your letter to your MP while you write it, until you close the tab.</li>
+      </ul>
 
       <h2>Email your MP</h2>
       <p>
@@ -150,17 +156,6 @@ export default function PrivacyPolicy() {
         </a>
         .
       </p>
-
-      <h2>Cookies</h2>
-      <p>This site keeps a few things in your browser:</p>
-      <ul>
-        <li>
-          ⁂ Google Analytics and Google Ads cookies, only if you accept them. Change your choice with &ldquo;Cookie
-          settings&rdquo; in the footer.
-        </li>
-        <li>Stichting PauseAI&apos;s Google Analytics cookies, from the join form we show from pauseai.info.</li>
-        <li>Your letter to your MP while you write it, until you close the tab.</li>
-      </ul>
 
       <p>When we change this policy, we change the date at the top.</p>
     </ProsePage>
