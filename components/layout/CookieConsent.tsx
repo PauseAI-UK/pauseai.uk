@@ -215,10 +215,11 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
 }
 
 /** The footer's link that opens the cookie banner. It goes inside CookieConsent. */
-export function CookieSettingsLink() {
+export function CookieSettingsLink({ className }: { className?: string }) {
   const openBanner = useContext(CookieSettings)!;
   return (
     <a
+      className={className}
       href="#"
       onClick={(e) => {
         e.preventDefault();

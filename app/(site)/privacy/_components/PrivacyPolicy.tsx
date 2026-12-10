@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/layout/CookieConsent";
 import ProsePage, { ProseMeta } from "@/components/ui/ProsePage";
 
 // The privacy policy for PauseAI UK (Safe AI Alliance Ltd).
@@ -44,14 +45,14 @@ export default function PrivacyPolicy() {
 
       <h2>Website analytics</h2>
       <p>
-        ⁂ If you accept cookies in the banner, <strong>Google Analytics</strong> and <strong>Google Ads</strong> set
+        If you accept cookies in the banner, <strong>Google Analytics</strong> and <strong>Google Ads</strong> set
         cookies that record the pages you visit, your approximate location, your device and browser, and which of our
         ads brought you here (legal basis: consent). If you don&apos;t, we set none. You can change your mind at any
-        time with &ldquo;Cookie settings&rdquo; in the footer.
+        time with <CookieSettingsLink className="inline-link" /> in the footer.
       </p>
       <p>
-        ⁂ The join form we show from pauseai.info sets Stichting PauseAI&apos;s own Google Analytics cookies, under
-        their privacy policy.
+        The join form we show from pauseai.info sets Stichting PauseAI&apos;s own Google Analytics cookies, under their
+        privacy policy.
       </p>
 
       <h2>Email your MP</h2>
