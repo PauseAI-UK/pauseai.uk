@@ -300,6 +300,10 @@ Before it starts:
 
 One component shows every time on the staff pages. It shows the time in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. Staff times already go through the helpers in `lib/staff-time.ts`. It's built when an organisation works across zones, and no phase depends on it.
 
+### Later. A map of US supporters
+
+AI Treaty Now's supporters page shows its supporters on a map of the US, as PauseAI UK's does on one of the UK, placed by ZIP code. No phase depends on it.
+
 ## What's written for the UK today
 
 Found by searching the code. Each is fixed in the phase named, and nothing here changes for PauseAI UK.
@@ -333,10 +337,6 @@ Only when an organisation outside the UK gets the part:
 - Politicians: the bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) in about 40 files, each with its import, constituencies in about 71, the four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports.
 - Press: the survey searches Google News's British edition and sorts coverage as PauseAI UK's, Global's or the US's.
 - Events: one Luma calendar, and each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
-
-### Later. A map of US supporters
-
-AI Treaty Now's supporters page shows its supporters on a map of the US, as PauseAI UK's does on one of the UK, placed by ZIP code. No phase depends on it.
 
 ## Personal data
 
