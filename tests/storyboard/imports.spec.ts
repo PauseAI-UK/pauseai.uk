@@ -536,8 +536,11 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   expect(report.TextBody).toContain("https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/0b02");
   await emailFrame(page, report, "The email staff get");
 
-  story("Correspondence shows it too, with a button to open policy@ in Gmail, till someone dismisses it.");
+  story("Correspondence shows it too, listing each message with its link in Gmail, till someone dismisses it.");
   await page.goto(`${BASE}/staff/politicians/correspondence`);
-  await expect(page.getByText(lettersCopy.oneOff.unmatchedAlert.title)).toBeVisible();
+  const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.oneOff.unmatchedAlert.title });
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText("Are you hiring?");
+  await expect(strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(1);
   await frame(page, "The news on Correspondence");
 });

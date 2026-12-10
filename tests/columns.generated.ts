@@ -815,6 +815,8 @@ export type Insert = {
     found_at?: string | Date;
     reported_at?: string | Date | null;
     tried_at?: string | Date | null;
+    sender?: string | null;
+    subject?: string | null;
   };
   waiting_room: {
     id?: number;

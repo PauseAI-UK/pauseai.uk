@@ -279,8 +279,8 @@ async function keepWholeThread(
  * What the site's regular read does with a message in a keeping account that
  * isn't a letter's: keeps it and the rest of its thread if its headers count,
  * or if it's shared mail (policy@, or the group's), the addresses it quotes
- * do; or it joins a thread already kept. Other shared mail is noted, to report
- * by its Gmail ID once. The rest of a mailbox like Joseph's is left unread.
+ * do; or it joins a thread already kept. Other shared mail is noted, by its
+ * Gmail ID, sender and subject, to report once. The rest of a mailbox like Joseph's is left unread.
  * `shared` is whether the whole account is shared.
  */
 export async function keepIfPoliticianThread(
@@ -309,10 +309,10 @@ export async function keepIfPoliticianThread(
   const raw = await gmailRawMessage(token, id);
   const quoted = politiciansIn(book, quotedAddresses(wholeTextOf(parseMime(raw.toString("latin1")))));
   if (quoted.counts) return keep(raw, quoted.people);
-  await query("INSERT INTO unmatched_mail (account, gmail_message_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    account,
-    id,
-  ]);
+  await query(
+    "INSERT INTO unmatched_mail (account, gmail_message_id, sender, subject) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+    [account, id, from, headerText(message.headers, "subject")],
+  );
   return "unmatched";
 }
 

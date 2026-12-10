@@ -99,12 +99,14 @@ export type NotificationMessage = { words: string; account: string; gmailMessage
  * of detail (what it is, or how it clears), and either its button, by its
  * label and where it goes, a staff page's path or a page elsewhere, such as
  * an event on Luma, or the emails it's about, each with its link in Gmail,
- * which no page lists, so its strip lists them as its email does. `extra`
+ * which no page lists, so its strip lists them as its email does, and
+ * `more` after them when there are more than it lists. `extra`
  * is lines only the email carries, as the button's page shows them anyway:
  * an error's text, a list of finds, a second link on a line of its own.
  */
 export type NotificationWords = { title: string; detail: string; extra?: string[] } & (
-  { action: string; href: string; messages?: never } | { messages: NotificationMessage[]; action?: never; href?: never }
+  | { action: string; href: string; messages?: never; more?: never }
+  | { messages: NotificationMessage[]; more?: string; action?: never; href?: never }
 );
 
 /**
@@ -118,8 +120,6 @@ export type OpenKind<Thing = unknown, Name extends NotificationKindName = Notifi
   look(open: OpenNotification): Promise<Thing | null | undefined>;
   /** Its words, or null for one no longer true. */
   words(thing: Thing, facts: Facts): NotificationWords | null;
-  /** Lines only the email carries that are worked out as it's sent, such as each message's sender read from Gmail. */
-  emailLines?(thing: Thing, open: OpenNotification): Promise<string[]>;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
 };
@@ -142,20 +142,10 @@ export const endWhenGone =
     }
   };
 
-/**
- * The words of `notification`, of `open`'s kind, or null for one no longer
- * true; with `email`, any lines its kind works out as it's sent after the
- * rest of its extra lines.
- */
-async function wordsOf(
-  open: OpenKind,
-  notification: OpenNotification,
-  email = false,
-): Promise<NotificationWords | null> {
+/** The words of `notification`, of `open`'s kind, or null for one no longer true. */
+async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<NotificationWords | null> {
   const thing = await open.look(notification);
-  const words = thing ? open.words(thing, notification.facts) : null;
-  if (!words || !email || !open.emailLines) return words;
-  return { ...words, extra: [...(words.extra ?? []), ...(await open.emailLines(thing, notification))] };
+  return thing ? open.words(thing, notification.facts) : null;
 }
 
 /**
@@ -180,6 +170,7 @@ function emailOf(
     ...(words.messages ?? []).map((m) =>
       emailCopy.notificationMessage(m.words, gmailMessageLink(m.account, m.gmailMessageId)),
     ),
+    ...(words.more ? [words.more] : []),
   ];
   const extra = lines.length ? ["", ...lines] : [];
   return {
@@ -406,7 +397,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
     [notification.id],
   );
   if (!rows.length) return;
-  const words = await wordsOf(open, notification, true);
+  const words = await wordsOf(open, notification);
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
   const to = rows.map((row) => row.recipient);
@@ -477,6 +468,8 @@ export type NotificationStrip = {
   href?: string;
   /** The emails it's about, for one without. */
   messages?: NotificationMessage[];
+  /** After them, when there are more than it lists: how many more. */
+  more?: string;
   /** Its kind's colour: red for something broken or stopped, amber to decide or look into, blue to check. */
   tone: NotificationKind["tone"];
   /** Whether it's the viewer's. */
@@ -568,7 +561,9 @@ export async function stripsOf({ kinds, about }: StripsShown, email: string): Pr
           id: row.id,
           title: words.title,
           detail: words.detail,
-          ...(words.messages ? { messages: words.messages } : { action: words.action, href: words.href }),
+          ...(words.messages
+            ? { messages: words.messages, ...(words.more && { more: words.more }) }
+            : { action: words.action, href: words.href }),
           tone: declared.tone,
           yours: row.yours,
           count: countOf(row.kind, row.facts) ?? 1,

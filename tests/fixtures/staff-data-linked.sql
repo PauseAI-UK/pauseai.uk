@@ -164,9 +164,9 @@ INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread
   (2, 'policy@pauseai.uk', 'gmail-one-off-3', 't-forward', 'fixture-one-off-vera@example.com', '{}', 'vera.volunteer@example.com', 'Vera Volunteer', 'PauseAI UK <policy@pauseai.uk>', '', '{vera.volunteer@example.com,policy@pauseai.uk}', 'Fwd: My MP''s answer', now() - interval '20 days', false, 'fixture/one-off-volunteer.eml.gz', 300),
   (3, 'joseph@pauseai.uk', 'gmail-one-off-4', 't-room', 'fixture-one-off-office@parliament.uk', '{}', 'sam.office@parliament.uk', 'Sam Office', 'Joseph Example <joseph@pauseai.uk>', '', '{sam.office@parliament.uk,joseph@pauseai.uk}', 'Room booking request', now() - interval '25 days', false, 'fixture/one-off-office.eml.gz', 300);
 -- Mail that matched nothing: one reported, one waiting for today's report.
-INSERT INTO unmatched_mail (account, gmail_message_id, found_at, reported_at) VALUES
-  ('policy@pauseai.uk', 'seed-unmatched-1', now() - interval '3 days', now() - interval '2 days'),
-  ('policy@pauseai.uk', 'seed-unmatched-2', now() - interval '1 hour', NULL);
+INSERT INTO unmatched_mail (account, gmail_message_id, found_at, reported_at, sender, subject) VALUES
+  ('policy@pauseai.uk', 'seed-unmatched-1', now() - interval '3 days', now() - interval '2 days', 'jane.smith@example.com', 'Question about your report'),
+  ('policy@pauseai.uk', 'seed-unmatched-2', now() - interval '1 hour', NULL, 'news@example.org', 'This week in AI policy');
 -- A politician's own domain.
 INSERT INTO politician_domains (domain, notable_person_id)
 SELECT 'pollyplaceholder.example', id FROM notable_people WHERE airtable_id = 'recPlaceholder';

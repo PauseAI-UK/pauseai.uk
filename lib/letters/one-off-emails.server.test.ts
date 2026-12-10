@@ -520,7 +520,7 @@ describeWithDatabase("one-off emails", () => {
       expect(await josephs("m1")).toBe("unmatched");
     });
 
-    it("notes mail that matches nothing, leaving out what it recognises and what's PauseAI's", async () => {
+    it("notes mail that matches nothing, with its sender and subject, leaving out what it recognises and what's PauseAI's", async () => {
       await connectTestGmail("policy@pauseai.uk");
       mailbox(
         { id: "m1", from: "sue@example.com", subject: "Hiring?" },
@@ -533,7 +533,9 @@ describeWithDatabase("one-off emails", () => {
       expect(await shared("m2")).toBe("ignored");
       expect(await shared("m3")).toBe("ignored");
       expect(await shared("m4")).toBe("ignored");
-      expect(await query("SELECT gmail_message_id AS id FROM unmatched_mail")).toEqual([{ id: "m1" }]);
+      expect(await query("SELECT gmail_message_id AS id, sender, subject FROM unmatched_mail")).toEqual([
+        { id: "m1", sender: "sue@example.com", subject: "Hiring?" },
+      ]);
     });
 
     it("runs in readGmail only for a mailbox whose threads are kept", async () => {

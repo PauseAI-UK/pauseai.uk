@@ -122,8 +122,8 @@ describe("NotificationStrips", () => {
     await render(<NotificationStrips strips={[emails]} dismiss={async () => ({ ok: true })} />);
     const strip = page.getByRole("list", { name: copy.label }).getByRole("listitem").first();
     const [first, second] = emails.messages!;
-    expect(strip.element().textContent).toContain(`${first.words}.`);
-    expect(strip.element().textContent).toContain(`${second.words}.`);
+    expect(strip.element().textContent).toContain(first.words);
+    expect(strip.element().textContent).toContain(second.words);
     const links = strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail });
     expect(links.all()).toHaveLength(2);
     await expect

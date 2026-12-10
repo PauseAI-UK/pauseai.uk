@@ -40,12 +40,13 @@ export const exampleStrips: NotificationStrip[] = [
     detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
     messages: [
       {
-        words: 'jane.smith@example.com, "Re: Please could we meet?": from neither the supporter nor their MP\'s office',
+        words:
+          'jane.smith@example.com, "Re: Please could we meet?": from neither the supporter nor their MP\'s office.',
         account: "letters@pauseai.uk",
         gmailMessageId: "1a25add89727680a",
       },
       {
-        words: 'office@example.org, "Out of office": a bounce of nothing we sent',
+        words: 'office@example.org, "Out of office": a bounce of nothing we sent.',
         account: "letters@pauseai.uk",
         gmailMessageId: "1a25add89727680b",
       },
