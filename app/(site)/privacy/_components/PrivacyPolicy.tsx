@@ -80,12 +80,12 @@ export default function PrivacyPolicy() {
         chat, with any postcode and email you give in it.
       </p>
 
-      <h2>⁂ Saved in your browser</h2>
+      <h2>Saved in your browser</h2>
       <p>This site keeps a few things in your browser:</p>
       <ul>
         <li>Your letter to your MP while you write it, until you close the tab.</li>
-        <li>⁂ Your PauseCon sign-up while you fill it in, until you close the tab.</li>
-        <li>⁂ Your designs in the collateral maker, until you clear your browser&apos;s data.</li>
+        <li>Your PauseCon sign-up while you fill it in, until you close the tab.</li>
+        <li>Your designs in the collateral maker, until you clear your browser&apos;s data.</li>
       </ul>
 
       <h2>Events and Luma</h2>
