@@ -269,7 +269,9 @@ The form is the same code as PauseAI UK's march form.
 - It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter.
 - It adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again.
 - It's checked by Turnstile alone. We send no confirmation email.
-- It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state. The form refuses one that isn't a real ZIP code, so the list of them is loaded in this phase: GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked.
+- It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state.
+- It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits.
+- A new job, "Import ZIP codes", loads the list. It downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for organisations whose country is the US. Someone runs it once when this phase is deployed.
 - A phone number typed with no country code is read as a US one, so ten digits become `+1…`. Today `lib/phone.ts` reads one as a UK number.
 - It links to no privacy policy, as today.
 
@@ -296,13 +298,13 @@ Before it starts:
 - `ORG_KEYS_KEY` set in Netlify.
 - aitreaty.now's address to return to, added to Google's login.
 - `www.aitreaty.now` added in Netlify. Its certificate doesn't cover it today.
-- Turnstile's key accepting aitreaty.now.
+- aitreaty.now and www.aitreaty.now added to the existing Turnstile widget's hostnames, in Cloudflare. The key stays the same.
 - The states' privacy laws checked (Q1).
 
 ### Phase 4. States, ZIP codes and the map
 
 - A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- A US ZIP code is looked up in the list loaded in phase 3. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks, and can be loaded again as new ZIP codes are made.
+- A US ZIP code is looked up in the list loaded in phase 3. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
 - The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
