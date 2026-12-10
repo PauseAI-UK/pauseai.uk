@@ -104,7 +104,7 @@ export const broadcastsCopy = {
       const sent = channel === "email" ? "emailed" : "texted";
       const ours = channel === "email" ? "email" : "text";
       const going = rolling
-        ? `${count(n, "supporter", "supporters")} will be ${sent} immediately, and others later.`
+        ? `${count(n, "person", "people")} going to the ${about} will be ${sent} immediately, and others later.`
         : `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
       if (offLists === 0) return going;
       return `${going} ${offLists} of them ${offLists === 1 ? "isn't" : "aren't"} on any of our ${ours} lists, so keep this about the ${about}.`;
