@@ -27,19 +27,25 @@ const copy = accountsCopy.sessions;
  */
 export default function StaffSessions({
   sessions,
-  of,
-}: {
-  sessions: StaffSession[];
-  /** The staff member whose sessions they are, and what ends them all. */
-  of?: { email: string; end: (form: FormData) => Promise<FormResult<never>> };
-}) {
+  ...whose
+}: { sessions: StaffSession[] } & (
+  | {
+      /** The staff member whose sessions they are, and what ends them all. */
+      of: { email: string; end: (form: FormData) => Promise<FormResult<never>> };
+    }
+  | {
+      /** For your own: the organisation's name as its staff pages say it (staffNameOf()), which the card names. */
+      staffName: string;
+    }
+)) {
+  const of = "of" in whose ? whose.of : undefined;
   const title = of ? accountsCopy.account.sessionsTitle : accountsCopy.me.sessionsTitle;
   return (
     <Card title={title} id="sessions">
-      {of ? (
+      {"of" in whose ? (
         sessions.length === 0 && <Muted>{accountsCopy.account.noSessions}</Muted>
       ) : (
-        <p className={styles.intro}>{copy.intro}</p>
+        <p className={styles.intro}>{copy.intro(whose.staffName)}</p>
       )}
       <Rows label={title}>
         {sessions.map((session) => (

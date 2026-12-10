@@ -17,7 +17,7 @@ export const devLoginGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <LoginCard title={accountsCopy.login.title}>
-              <LoginForm />
+              <LoginForm domains={["pauseai.uk"]} />
             </LoginCard>
             <DevLogin
               accounts={[

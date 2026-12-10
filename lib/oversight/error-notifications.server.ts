@@ -1,6 +1,8 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import { defineKind, ended } from "@/lib/email/notify.server";
+import { addressOf } from "@/lib/organisation-names";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type ErrorKind, isBrowserKind } from "./error-key";
 import { ERRORS_LIST } from "./list-search";
 import { oversightCopy } from "./copy";
@@ -11,13 +13,16 @@ import { oversightCopy } from "./copy";
 
 const words = oversightCopy.errorsSeen.notification;
 
-/** An error seen, as its words need it. Null once it's marked done, or deleted. */
+/**
+ * An error seen, as its words need it, with the address of the organisation
+ * whose staff are told of it. Null once it's marked done, or deleted.
+ */
 async function errorOf({ errorId }: { errorId: number | null }) {
   const [error] = await query<{ id: number; kind: ErrorKind; route: string; words: string; count: number }>(
     "SELECT id::int AS id, kind, route, words, count FROM errors_seen WHERE id = $1 AND done_at IS NULL",
     [errorId],
   );
-  return error;
+  return error && { ...error, site: addressOf(await currentOrganisation()) };
 }
 
 /**
@@ -30,10 +35,17 @@ export const errorSeenKind = defineKind({
   look: errorOf,
   words: (error, { happenings }) => {
     const where = [oversightCopy.errorsSeen.kinds[error.kind], error.route].filter(Boolean).join(" ");
-    const said = isBrowserKind(error.kind) ? words.browser : words.server;
+    const browser = isBrowserKind(error.kind);
+    const again = happenings !== undefined;
     return {
-      title: isBrowserKind(error.kind) ? words.browser.title(error.route) : words.server.title(error.words),
-      detail: happenings === undefined ? said.first : said.again(happenings, error.count),
+      title: browser ? words.browser.title(error.site, error.route) : words.server.title(error.site, error.words),
+      detail: browser
+        ? again
+          ? words.browser.again(happenings, error.count)
+          : words.browser.first
+        : again
+          ? words.server.again(error.site, happenings, error.count)
+          : words.server.first(error.site),
       action: words.action,
       href: `${ERRORS_LIST.path}/${error.id}`,
       extra: isBrowserKind(error.kind) ? [where] : [where, error.words],

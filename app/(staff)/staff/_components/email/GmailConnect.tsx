@@ -3,6 +3,7 @@
 import { ButtonAnchor } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { useLeaving } from "@/components/ui/useLeaving";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { connectPath, GMAIL_DAILY_LIMIT, LETTERS_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import Strip from "../ui/Strip";
 import { staffMemberText } from "@/lib/staff-member";
@@ -66,9 +67,10 @@ export function GmailOutcome({
   /** You're logged in as the letters inbox, whose Gmail sends no mailings. */
   lettersInbox?: boolean;
 }) {
+  const { name } = useOrganisation();
   const words =
     outcome === "other-account"
-      ? copy.otherAccount(staffMemberText(me))
+      ? copy.otherAccount(staffMemberText(me), name)
       : outcome === "connected" && lettersInbox
         ? copy.outcomes.connectedLettersInbox
         : copy.outcomes[outcome];

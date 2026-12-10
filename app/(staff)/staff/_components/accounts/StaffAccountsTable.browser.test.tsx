@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { OrganisationProvider } from "@/components/layout/Organisation";
+import { TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { type StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import StaffAccountsTable, { AddStaff } from "./StaffAccountsTable";
 import { AddStaffExample } from "./StaffAccountsTable.gallery.client";
@@ -106,7 +108,26 @@ describe("StaffAccountsTable", () => {
     expect(getComputedStyle(cell.element()).verticalAlign).toBe("middle");
     // The last row: everyone else at pauseai.uk, who can log in and open what a new account does.
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual([copy.everyone, copy.everyoneNote]);
+    expect(last).toEqual([
+      "*@pauseai.uk",
+      "Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
+    ]);
+  });
+
+  it("gives each of an organisation's staff domains a last row, saying what its new accounts open, or that they open no part", async () => {
+    const some: Organisation = { ...TREATY_ORGANISATION, staffDomains: ["pauseai.uk", "aitreaty.now"] };
+    await render(
+      <OrganisationProvider organisation={some}>
+        <StaffAccountsTable accounts={[]} sort={{ key: "email", dir: "asc" }} />
+      </OrganisationProvider>,
+    );
+    const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
+    expect(last).toEqual([
+      "*@pauseai.uk",
+      copy.everyoneNote("pauseai.uk", []),
+      "*@aitreaty.now",
+      copy.everyoneNote("aitreaty.now", []),
+    ]);
   });
 });
 
@@ -117,7 +138,7 @@ describe("AddStaff", () => {
     await page.getByRole("button", { name: accountsCopy.accounts.addStaff }).click();
     const field = page.getByRole("textbox", { name: accountsCopy.accounts.addLabel });
     await expect.element(field).toBeVisible();
-    await expect.element(field).toHaveAttribute("placeholder", accountsCopy.accounts.addTitle);
+    await expect.element(field).toHaveAttribute("placeholder", "@pauseai.uk email address");
     const addButton = page.getByRole("button", { name: accountsCopy.accounts.add, exact: true });
     // While its box is open, Add staff is pressed, not orange: Add is the one to press.
     const opener = page.getByRole("button", { name: accountsCopy.accounts.addStaff }).element();
@@ -125,7 +146,7 @@ describe("AddStaff", () => {
 
     await field.fill("sam@example.com");
     await addButton.click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.notPauseai);
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Only addresses @pauseai.uk can have an account.");
     await expect.element(field).toHaveAttribute("aria-invalid", "true");
     await expect.element(field).toHaveValue("sam@example.com");
     await field.fill("JO@pauseai.uk");

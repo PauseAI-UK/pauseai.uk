@@ -16,14 +16,17 @@ const copy = accountsCopy.login;
  * passed on with the button. On a local build without fixtures (`local`),
  * which Google can't sign in to, an address to print a link for instead
  * (lib/accounts/local-login.server.ts), and once it's `printed`, word of it.
+ * Its words name `domains`, the organisation's staff domains.
  */
 export default function LoginForm({
+  domains,
   failed,
   other,
   printed,
   next,
   local = false,
 }: {
+  domains: readonly string[];
   failed?: string;
   other?: string;
   printed?: string;
@@ -32,10 +35,10 @@ export default function LoginForm({
 }) {
   return (
     <>
-      <p>{local ? copy.local.intro : copy.intro}</p>
+      <p>{local ? copy.local.intro(domains) : copy.intro(domains)}</p>
       {failed && <FieldError>{copy.failed}</FieldError>}
-      {other && <FieldError>{copy.other}</FieldError>}
-      {printed && <p role="status">{copy.local.printed}</p>}
+      {other && <FieldError>{copy.other(domains)}</FieldError>}
+      {printed && <p role="status">{copy.local.printed(domains)}</p>}
       <FormStack
         method={local ? "post" : "get"}
         action={local ? LOCAL_LOGIN_PATH : GOOGLE_START_PATH}

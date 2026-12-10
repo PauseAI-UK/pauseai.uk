@@ -14,6 +14,7 @@ export const staffSessionsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <StaffSessions
+              staffName="PauseAI"
               sessions={[
                 {
                   id: "session-1",

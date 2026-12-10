@@ -4,6 +4,7 @@ import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import { listSessions, requireStaff } from "@/lib/accounts/auth.server";
 import { firstOf, type ParamValue } from "@/lib/list-params";
+import { staffNameOf } from "@/lib/organisation-names";
 import { BROADCAST_SENDER } from "@/lib/broadcasts/broadcasts";
 import { notificationChoices } from "@/lib/accounts/deals-with.server";
 import { disconnectMyGmail, setMyNotifications } from "../../_components/accounts/actions";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: accountsCopy.me.title };
  * in, with the way to log out of them all.
  */
 export default async function MePage({ searchParams }: { searchParams: Promise<Record<string, ParamValue>> }) {
-  const { email, token, permissions } = await requireStaff("me");
+  const { email, token, permissions, organisation } = await requireStaff("me");
   const [account, sessions, choices] = await Promise.all([
     gmailAccount(email),
     listSessions(email, token),
@@ -45,7 +46,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
             keepsThreads={keepsPoliticianThreads(email)}
             sendsBroadcasts={email === BROADCAST_SENDER.email}
           />
-          <StaffSessions sessions={sessions} />
+          <StaffSessions sessions={sessions} staffName={staffNameOf(organisation)} />
         </Column>
       </Grid>
     </Page>

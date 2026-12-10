@@ -307,6 +307,15 @@ text may be written in the page.
   problems of the server's routes, `serverProblems` (`lib/server/copy.ts`),
   each outside service's beside its binding (`luma-copy.ts` in
   `lib/server/outside-services/`).
+- **The organisation's name and address** are never written into the staff
+  pages' words, as the pages are every organisation's
+  (`lib/organisations.ts`). A sentence that names it is a function of its
+  name, its address or its staff domains, which the caller takes from the
+  organisation (`lib/organisation-names.ts`): `staff.organisation` or
+  `currentOrganisation()` on the server, `useOrganisation()` in a
+  `"use client"` component. `tests/checks/organisation-names.test.ts` fails
+  on "PauseAI UK" or "pauseai.uk" in a copy file or a staff component, but
+  for the files it lists as PauseAI UK's own.
 - **A number in words** goes through `plural()` or `count()`
   (`lib/content/plural.ts`).
 - **Words not written yet** are placeholders, starting with the asterism

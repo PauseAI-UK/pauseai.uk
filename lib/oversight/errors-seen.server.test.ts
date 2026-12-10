@@ -39,6 +39,8 @@ vi.mock("next/headers", async (importActual) => ({
 
 const copy = oversightCopy.errorsSeen;
 const notice = copy.notification;
+/** PauseAI UK's address, whose staff these tests tell. */
+const SITE = "pauseai.uk";
 
 /** An error's email, as its notification makes it: the line saying what it is, then where and what, then the link. */
 const body = (detail: string, extra: string[], link: string) =>
@@ -190,8 +192,8 @@ describeWithDatabase("errors the server throws", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: ADMIN,
-        Subject: notice.server.title("No politician <n>"),
-        TextBody: body(notice.server.first, [place, "No politician <n>"], link),
+        Subject: notice.server.title(SITE, "No politician <n>"),
+        TextBody: body(notice.server.first(SITE), [place, "No politician <n>"], link),
       }),
     ]);
     expect(sent[0].TextBody).not.toContain("4127");
@@ -210,7 +212,7 @@ describeWithDatabase("errors the server throws", () => {
     expect(sent.map((email) => email.TextBody)).toEqual([
       expect.any(String),
       body(
-        notice.server.again(2, 3),
+        notice.server.again(SITE, 2, 3),
         [`${copy.kinds.render} /staff/politicians/people/[id]`, "It broke"],
         `https://pauseai.uk/staff/admin/errors/${id}`,
       ),
@@ -234,13 +236,15 @@ describeWithDatabase("errors the server throws", () => {
     const sent = await notifications();
     for (let n = 0; n < SERVER_EMAILS_AN_HOUR + 3; n++) await thrown(new Error(`Broke in way ${"x".repeat(n + 1)}`));
     expect(sent.map((email) => email.Subject)).toEqual(
-      Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) => notice.server.title(`Broke in way ${"x".repeat(n + 1)}`)),
+      Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) =>
+        notice.server.title(SITE, `Broke in way ${"x".repeat(n + 1)}`),
+      ),
     );
     expect(await open()).toHaveLength(SERVER_EMAILS_AN_HOUR + 3);
     // An hour on, the next new one is emailed about.
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '61 minutes'");
     await thrown(new Error("Broke later"));
-    expect(sent.at(-1)?.Subject).toBe(notice.server.title("Broke later"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title(SITE, "Broke later"));
   });
 
   it("keeps nothing in development, where the error is on the screen", async () => {
@@ -290,8 +294,8 @@ describeWithDatabase("problems reported outside a run", () => {
       expect.objectContaining({ code: "letters.unread", count: 1 }),
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      notice.server.title("Gmail wouldn't give message abc"),
-      notice.server.title("Gmail wouldn't give message abc"),
+      notice.server.title(SITE, "Gmail wouldn't give message abc"),
+      notice.server.title(SITE, "Gmail wouldn't give message abc"),
     ]);
   });
 
@@ -405,7 +409,7 @@ describeWithDatabase("errors from browsers", () => {
     const link = `https://pauseai.uk/staff/admin/errors/${id}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: notice.browser.title("/staff/politicians/people/<n>"),
+        Subject: notice.browser.title(SITE, "/staff/politicians/people/<n>"),
         TextBody: body(notice.browser.first, [place], link),
       }),
     ]);
@@ -423,7 +427,7 @@ describeWithDatabase("errors from browsers", () => {
       await keepBrowserError(report(`Fell over ${"x".repeat(n + 1)}`), null);
     expect(sent).toHaveLength(BROWSER_EMAILS_AN_HOUR);
     await thrown(new Error("The server's own"));
-    expect(sent.at(-1)?.Subject).toBe(notice.server.title("The server's own"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title(SITE, "The server's own"));
   });
 
   it("keeps only so many new ones an hour, but still counts those it has", async () => {

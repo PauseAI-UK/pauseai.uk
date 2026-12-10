@@ -17,6 +17,8 @@ import TickIcon from "../ui/TickIcon";
 import styles from "./MailingWriter.module.css";
 import { mailingsCopy } from "./copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { staffNameOf } from "@/lib/organisation-names";
+import { useOrganisation } from "@/components/layout/Organisation";
 
 // What a draft mailing's page and a draft message's page share: saving as
 // you type, its files, and its title with whether it's saved.
@@ -54,9 +56,10 @@ export type DraftActions = {
 export function DraftTitle({ title, saveState }: { title: string; saveState?: SaveState | "calculating" }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [titleGone, setTitleGone] = useState(false);
+  const staffName = staffNameOf(useOrganisation());
   useEffect(() => {
-    document.title = staffVocabulary.tabTitle(title);
-  }, [title]);
+    document.title = staffVocabulary.tabTitle(title, staffName);
+  }, [title, staffName]);
   useEffect(() => {
     // A browser with IntersectionObserver turned off never shows the bar.
     if (typeof IntersectionObserver === "undefined") return;

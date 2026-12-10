@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { broadcastsPage } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { staffNameOf } from "@/lib/organisation-names";
 import { stripsOnPage } from "@/lib/email/notify.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
@@ -21,14 +22,14 @@ export const metadata: Metadata = { title: broadcastsCopy.broadcastPages.title }
  * which Consent it goes under, as that says how it goes and what it's about.
  */
 export default async function BroadcastsPage() {
-  await requireStaff("supporters/broadcasts");
+  const { organisation } = await requireStaff("supporters/broadcasts");
   const overview = await broadcastsPage();
   return (
     <Page
       kind="month-list"
       head={
         <PageHead
-          intro={broadcastsCopy.broadcastPages.intro}
+          intro={broadcastsCopy.broadcastPages.intro(staffNameOf(organisation))}
           action={
             <ButtonLink variant="primary" fit href="/staff/supporters/broadcasts/new">
               {broadcastsCopy.broadcastPages.newBroadcast}

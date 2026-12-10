@@ -112,18 +112,19 @@ export const oversightCopy = {
     // The notification of an error, emailed to staff: its title, then a line saying whether it's new or how often
     // it's happened since the last email, then `where` (the kind and the route) and, for the server's, its
     // `words`, with what varies taken out, on lines of their own. Its strip isn't shown, as the Errors page lists
-    // them.
+    // them. `site` is the address of the organisation whose staff it tells (addressOf()).
     notification: {
       // An error on the server, or a problem.
       server: {
-        title: (words: string) => `Error on pauseai.uk server: ${words}`,
-        first: "Something new went wrong on pauseai.uk. You'll be emailed about it again at most once a day.",
-        again: (since: number, total: number) =>
-          `This is still going wrong on pauseai.uk. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.`,
+        title: (site: string, words: string) => `Error on ${site} server: ${words}`,
+        first: (site: string) =>
+          `Something new went wrong on ${site}. You'll be emailed about it again at most once a day.`,
+        again: (site: string, since: number, total: number) =>
+          `This is still going wrong on ${site}. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.`,
       },
       // An error in a visitor's browser that lost them the page. Its words aren't quoted, as anyone can post them.
       browser: {
-        title: (page: string) => `Browser error on pauseai.uk: ${page}`,
+        title: (site: string, page: string) => `Browser error on ${site}: ${page}`,
         first:
           "A page fell over in someone's browser, in a way that hasn't been seen in the last month. You'll be emailed about it again at most once a day.",
         again: (since: number, total: number) =>

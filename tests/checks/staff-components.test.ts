@@ -68,6 +68,8 @@ const STAYS: Record<string, string[]> = {
     "site-hosts",
     // The organisations the site serves, which every query is limited to one of.
     "organisations",
+    // What an organisation is called in the staff pages' words: its address, and its name as they say it.
+    "organisation-names",
     "slugs",
     "staff-time",
     "time-range",

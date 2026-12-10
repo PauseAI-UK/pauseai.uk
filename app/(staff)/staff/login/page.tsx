@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { devLoginAccounts } from "@/lib/accounts/dev-login.server";
 import { localLogin } from "@/lib/accounts/local-login.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import DevLogin from "../_components/accounts/DevLogin";
 import LoginCard from "../_components/accounts/LoginCard";
 import LoginForm from "../_components/accounts/LoginForm";
@@ -21,11 +22,12 @@ export default async function LoginPage({
   searchParams: Promise<{ failed?: string; other?: string; printed?: string; next?: string }>;
 }) {
   const params = await searchParams;
+  const { staffDomains } = await currentOrganisation();
   return (
     <StaffPage>
       <StaffNav />
       <LoginCard title={accountsCopy.login.title}>
-        <LoginForm {...params} local={localLogin()} />
+        <LoginForm {...params} domains={staffDomains} local={localLogin()} />
       </LoginCard>
       <DevLogin accounts={await devLoginAccounts()} next={params.next} />
     </StaffPage>

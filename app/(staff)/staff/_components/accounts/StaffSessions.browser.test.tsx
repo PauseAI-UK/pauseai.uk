@@ -10,6 +10,7 @@ describe("StaffSessions", () => {
   it("lists each session, marks this browser's, and logs out of all of them with a POST", async () => {
     await render(
       <StaffSessions
+        staffName="PauseAI"
         sessions={[
           {
             id: "session-1",
@@ -33,7 +34,7 @@ describe("StaffSessions", () => {
     const copy = accountsCopy.sessions;
     // A card, with what the sessions are over them.
     const card = page.getByRole("region", { name: accountsCopy.me.sessionsTitle });
-    await expect.element(card.getByText(copy.intro)).toBeVisible();
+    await expect.element(card.getByText("You're logged into the PauseAI Staff pages on these devices.")).toBeVisible();
     // A row each: its browser and system, or that they're not known; when it began and ends; and only one that's kept says so.
     const rows = card.getByRole("list", { name: accountsCopy.me.sessionsTitle }).getByRole("listitem").all();
     expect(rows.map((row) => row.element().textContent)).toEqual([
@@ -72,7 +73,7 @@ describe("StaffSessions", () => {
     const copy = accountsCopy.account;
     const card = page.getByRole("region", { name: copy.sessionsTitle });
     await expect.element(card).toBeVisible();
-    expect(card.element().textContent).not.toContain(accountsCopy.sessions.intro);
+    expect(card.element().textContent).not.toContain(accountsCopy.sessions.intro("PauseAI"));
     expect(card.element().textContent).not.toContain(copy.noSessions);
     expect(page.getByRole("button", { name: shellCopy.nav.logout, exact: true }).all()).toHaveLength(0);
     await page.getByRole("button", { name: copy.logOutEverywhere }).click();

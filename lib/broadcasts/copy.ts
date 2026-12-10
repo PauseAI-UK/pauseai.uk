@@ -23,7 +23,8 @@ export const broadcastsCopy = {
     title: "Broadcasts",
     // At the top right of a broadcast's page: a new draft that copies it.
     copyBroadcast: "Copy broadcast",
-    intro: "Bulk emails and texts PauseAI sends to supporters",
+    // Under the list's title, with the organisation's name as its staff pages say it (staffNameOf()).
+    intro: (name: string) => `Bulk emails and texts ${name} sends to supporters`,
     none: "No broadcasts yet.",
     untitled: "Untitled draft",
     // A draft's step of the trail above its page, as its title changes while it's written.

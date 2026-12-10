@@ -39,6 +39,7 @@ describe("vcardFile", () => {
       ],
       "AB3D",
       "https://pauseai.uk",
+      "PauseAI",
     );
     expect(file.split("\r\n")).toEqual([
       "BEGIN:VCARD",
@@ -77,7 +78,12 @@ describe("vcardFile", () => {
 
   it("folds a long line at 75 bytes, each further line starting with a space, and escapes backslashes", () => {
     const note = `${"é".repeat(60)}\\`;
-    const file = vcardFile([{ name: "A", emails: [], phones: [], note: [note] }], "AAAA", "https://pauseai.uk");
+    const file = vcardFile(
+      [{ name: "A", emails: [], phones: [], note: [note] }],
+      "AAAA",
+      "https://pauseai.uk",
+      "PauseAI",
+    );
     const lines = file.split("\r\n");
     const start = lines.findIndex((line) => line.startsWith("NOTE:"));
     expect(new TextEncoder().encode(lines[start]).length).toBeLessThanOrEqual(75);
