@@ -106,6 +106,12 @@ CREATE TABLE staff_permissions (
 
 Each organisation's keys to outside services are rows of `organisation_keys`. An admin pastes a key into a page of the organisation's staff pages, a new part under Admin, and the site encrypts and saves it. A key can be replaced there but never read back.
 
+The page lists each service the organisation's parts need, and for each says:
+
+- whether its key is set, when and by whom;
+- whether the key works, by asking the service something harmless with it, such as Luma for the calendar's name, when the page is opened and after a key is saved;
+- which part needs it, and that the part is off until it's set.
+
 They're encrypted as each staff member's Gmail token is today (`lib/email/gmail-tokens.server.ts`: AES-256-GCM), with a secret of their own in Netlify's environment, `ORG_KEYS_KEY`, which is 32 random bytes. It's separate from `GMAIL_TOKEN_KEY`, so either can be changed without the other.
 
 A service's keys move from the environment into the table in the phase where it starts working for more than one organisation, PauseAI UK's too, so the code finds every key one way:
