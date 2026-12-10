@@ -21,7 +21,10 @@ The repo is one Next.js app with three faces, each a route group in
   ("Feature folders", below).
 
 Route handlers are in `app/api/`, only for what needs a URL (webhooks, the
-scheduled jobs' calls, the public forms' posts). Under the routes:
+scheduled jobs' calls, the public forms' posts). The staff login's and the
+Gmail connection's are in `app/(staff)/staff/api/`, and a feed or a link
+that has a page's kind of address is beside the pages
+(`app/(site)/blog/feed.xml/`). Under the routes:
 
 ```
 app/                      routes; each route's own components in its _components/
@@ -45,7 +48,7 @@ public/                   files served as they are
 data/                     the survey figures and signatories lib/content/ imports
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
-proxy.ts                  turns away /staff requests without a session cookie
+proxy.ts                  turns away /staff requests without a session cookie, and keeps AI Treaty Now's address to its own pages
 instrumentation.ts        keeps each error the server throws (docs/domain-concepts.md, "Errors")
 instrumentation-client.ts runs in the browser before the site: lets React carry on past nodes an extension or Google Translate moved
 tests/                    the storyboard, the checks of the whole repo, test helpers
@@ -106,7 +109,7 @@ uses only rows below it:
 jobs          every feature whose work a job does
 oversight     asks, supporters, politicians, letters, broadcasts
 broadcasts    asks, supporters, politicians, letters, mailings, campaigns
-conferences   events, supporters
+conferences   events, supporters, mailings
 events        supporters
 erasure       supporters, letters
 dashboard     asks, supporters, letters
@@ -115,7 +118,8 @@ campaigns     asks, politicians, letters, mailings
 mailings      asks, politicians, letters
 politicians   asks, notes, letters
 letters       asks
-asks, notes   (accounts only)
+asks, notes   no others
+press         no others
 accounts      email
 email         nothing
 ```
@@ -148,13 +152,14 @@ it.
   feature writes to the audit log (`lib/server/audit.server.ts`,
   `lib/audit-events.ts`, `lib/field-changes.ts`), and events' and
   politicians' imports keep their runs in the import log
-  (`lib/import-runs.ts`, `lib/server/import-runs.server.ts`). In
-  `oversight` or `jobs`, the features they log would have to use those.
-  Reading them back for their pages is oversight's and jobs'. They use no
-  feature's code: the import log is handed what emails staff about a
-  failed run (`RunAlert`, which each caller of `asRun()` gives it, the
-  sending layer's `alertStaffOfRun`), and the audit log's entries name
-  features' types, which cost nothing at run time.
+  (`lib/import-runs.ts`, `lib/server/import-runs.server.ts`). If they
+  were in `oversight` or `jobs`, every feature that logs would have to use
+  those two, which are at the top. Reading the logs back for their pages
+  is oversight's and jobs'. The logs use no feature's code. The import log
+  is handed what emails staff about a failed run (`RunAlert`, which each
+  caller of `asRun()` gives it, the sending layer's `alertStaffOfRun`),
+  and the audit log's entries name features' types, which cost nothing at
+  run time.
 - **Asks stand alone.** An ask needs nothing of politicians, while a
   politician's record, list and page all show answers to asks. So
   politicians, mailings and letters use asks.
@@ -175,17 +180,16 @@ it.
   page hands it in: `LetterThread` takes `showLetter` (a mailing's letter,
   `MailingLetter`), and `LetterView` takes `answer` (politicians' `AskRow`).
 - **Erasure is its own feature.** It erases from every table, so it uses
-  supporters and letters. In supporters, it would make supporters and
-  letters use each other.
+  supporters and letters. If it were in supporters, supporters and letters
+  would use each other.
 - **Notes are their own feature.** Supporters' and politicians' pages both
   show them, and they need only accounts.
 - **The dashboard's tiles load their own numbers** (`lib/dashboard/`), and
   the page puts them together, so each group of tiles reaches only what it
   counts.
 - **`lib/server/` is infrastructure only**: what any code stands on,
-  whatever the feature (the database, `sql`, settings, problems, runs, the
-  outside services' bindings, the fixtures, MIME, the lists' search,
-  downloads and saved filters). A feature's server code is in its own
+  whatever the feature, such as the database, settings, problems and the
+  outside services' bindings. A feature's server code is in its own
   folder. A binding fetches, and gives back what its service answered; the
   feature that asked knows the service's paths and reads the answer, as
   politicians' does each body's list of members
@@ -196,7 +200,7 @@ it.
   pages all read them, and they need nothing of a feature.
 - **`CampaignName` is at the top of `_components/`.** Supporters',
   politicians', letters' and the audit log's pages show a campaign's link.
-  In campaigns, it would make politicians use campaigns, which use
+  If it were in campaigns, politicians would use campaigns, which use
   politicians.
 - **The public site may use a feature's logic**: Email your MP finds an MP
   with politicians' (`lib/politicians/mp-lookup.ts`), chooses a campaign
@@ -306,9 +310,10 @@ text may be written in the page.
 - **A number in words** goes through `plural()` or `count()`
   (`lib/content/plural.ts`).
 - **Words not written yet** are placeholders, starting with the asterism
-  (U+2042). `npm run placeholders` fails while one is left, in CI and in
-  Netlify's build, so none is deployed (AGENTS.md, "Never write final
-  copy").
+  (U+2042). `npm run placeholders` fails while one is left, in CI and the
+  gate, so none is merged. Netlify's build doesn't run it, so a branch
+  with placeholders still gets a deploy preview (AGENTS.md, "Never write
+  final copy").
 
 ## Where code runs
 
@@ -337,6 +342,13 @@ The two packages are Next's markers
 (`node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`,
 "Preventing environment poisoning"). Vitest gives the tests `server-only`'s
 empty module, as they run server code directly.
+
+A file without `"use client"` takes only components and hooks from a
+`"use client"` file, never data or a plain function. Next hands the server
+a reference to a client module, not its values, so a constant read there
+is undefined, and nothing fails until a build renders the page. Data both
+sides need goes in a file of its own, such as a gallery example's
+`Component.examples.ts` (`tests/checks/client-exports.test.ts`).
 
 ## Rules
 
@@ -427,7 +439,8 @@ comment that turns one off for a line
   page calls `requireStaff()`, then `openSavedList()`
   (`lib/server/saved-lists.server.ts`) with its feature's own definition of
   the list (`app/(staff)/staff/_components/<feature>/saved-list.server.ts`),
-  so it imports no other list's feature.
+  so it imports no other list's feature. `tests/checks/staff-lists.test.ts`
+  fails on a list whose path isn't in a part of the staff site.
 - **Notifications' strips are the frame's.** A staff page shows the
   notifications waiting on it only through `Page`: it gives its head
   (`head`) and `strips`, a `PageStrips` of the kinds it names with
@@ -448,11 +461,15 @@ comment that turns one off for a line
   effect that finds elements and edits them (`querySelector`, `classList`,
   `setAttribute`, `innerHTML`), which React can render over. Use a ref only
   for an element an effect measures or observes. Oxlint fails on the DOM
-  calls in `app/` and `components/`. The files written before the rule
-  are `UNCONVERTED_DOM_EDITS` in `oxlint.config.mts`, to be converted, not
-  added to.
+  calls in `app/` and `components/`. The few files that still edit the
+  page directly are `UNCONVERTED_DOM_EDITS` in `oxlint.config.mts`, to be
+  converted, not added to.
 - **No scripts in `public/`.** Browser behaviour is a typed `"use client"`
   component.
+- **A path to a file in `public/` leads to one.** Nothing in the build
+  fails when a picture or PDF the code links to isn't there, and the
+  visitor gets a 404, so `tests/checks/public-assets.test.ts` checks each
+  path the code names.
 - **Write it once.** Pages that share a shape share a component: each
   group's page is `GroupPage` and its content in
   `lib/content/group-pages.ts`.
@@ -527,10 +544,10 @@ comment that turns one off for a line
     code. So what reads the column asks the kind, and never reads the
     words to tell a rate limit from an outage. The column is JSON:
     `import_runs.failure`, `luma_events.guests_failure` and
-    `hosts_failure`, `mailings.wait_failure`. Each stands beside the text
-    column that held the words alone (`error`, `guests_error`,
-    `hosts_error`, `wait_said`), which nothing writes, and which is read
-    only for the rows from before. Oxlint keeps `describeError()` to the
+    `hosts_failure`, `mailings.wait_failure`. Each stands beside a text
+    column with the words alone (`error`, `guests_error`, `hosts_error`,
+    `wait_said`), which older rows have in its place. Nothing writes
+    words there. Oxlint keeps `describeError()` to the
     few files that put an error's words somewhere a person reads them
     (`DESCRIBE_ERROR_IMPORT` in `oxlint.config.mts`); `note()` takes the
     error itself.
@@ -550,16 +567,16 @@ comment that turns one off for a line
   the server outside a form's own action. It says when the save has
   failed, for the component to say so where the person is looking, and
   tells the site of what the browser threw. Without it the failure
-  replaces the page, or shows nothing. What happens to what was changed
+  replaces the page, or shows nothing. Oxlint refuses an async function
+  written in place as an event's handler or handed to a transition
+  (`SAVE_RULES` in `oxlint.config.mts`). What happens to what was changed
   depends on what it is:
   - **A choice that saves as it's made**, a tick box or a switch, shows
     the choice at once and goes back if its save fails, so it always ends
     up showing what's saved, and trying again is one click. It uses
     `useSavedChoice`, beside `useSave`, which does that.
   - **Something typed and then sent**, a note or a reply, keeps what was
-    typed and stays open, saying it wasn't sent. Oxlint refuses an async function
-    written in place as an event's handler or handed to a transition
-    (`SAVE_RULES` in `oxlint.config.mts`).
+    typed and stays open, saying it wasn't sent.
 - **A form's server code answers one shape** (`lib/form-result.ts`),
   whether it's a route or a Server Action: `{ ok: true, … }` with what the
   form needs next, or `{ ok: false, reason }`. The reason is a code, one
@@ -683,9 +700,8 @@ comment that turns one off for a line
 
 ### Server code
 
-- **Outside services** (Airtable, Luma, Postmark, Gmail, Netlify Blobs,
-  postcodes.io, Stripe, Turnstile, the bodies' lists of members, Wikidata,
-  ControlAI, WhatsApp, CiviCRM, Photon, Google Maps' short links) are each called from one binding in
+- **Outside services** (Luma, Postmark, Gmail, WhatsApp, CiviCRM, Stripe
+  and the rest) are each called from one binding in
   `lib/server/outside-services/`, through `outsideFetch`
   (`outside-fetch.server.ts` there), so tests and fixture builds can answer
   instead (`docs/testing.md`, "Mocking"). The binding hands `outsideFetch`
@@ -830,8 +846,8 @@ to clean up after bad rows.
   each and `CHECK (num_nonnulls(…) = 1)`, not a `(source, source_id)` pair
   of text. A `CHECK` depends only on the row's own columns, never `now()`
   or another table.
-- **Addresses are lowercased in the row** (`CHECK (address =
-lower(address))`) when our own code writes them, so equality is plain `=`.
+- **Addresses are lowercased in the row** when our own code writes them
+  (`CHECK (address = lower(address))`), so equality is plain `=`.
 - **History tables are insert-only** (`audit_log`, `email_problems`,
   `letter_events`). The current state is derived from them, or kept in a
   second table written in the same transaction (`email_blocks`).
@@ -996,11 +1012,17 @@ component or CSS: the piece may exist, or need only a variant.
   the whole repo, not only `app/` and `components/`, before deleting a
   class as unused.
 
+## Parts with rules of their own
+
+Two parts of the public site are built to a design of their own, the
+weekly briefings and the marches' pages. Each follows every rule above
+except where its section says otherwise.
+
 ### The weekly briefings
 
 `/campaigns/briefings` follows its designer's A4 layout, which comes as an
 HTML page each week (`docs/style-guide.md`, "The briefings and the march").
-It follows the rules above, with these particulars:
+Its particulars:
 
 - **A briefing is data and its kit.** Each briefing's file,
   `lib/content/briefings/<slug>.tsx`, gives its week and key stories as
@@ -1096,20 +1118,19 @@ The marches' pages (`app/(march)/(pauseai-uk)/demonstrations/`) are a
 sub-site in the site's style, with a few looks of its own
 (`docs/style-guide.md`, "The briefings and the march"). Its components are
 in `app/(march)/_components/`, above the two groups of pages that share
-the look: PauseAI UK's, in `(pauseai-uk)/`, whose layout is the site's
-header and footer around the sub-site's frame, and the March for an AI
-Treaty's, in `(treaty)/` (below).
-Each march has a page, named for its month: the
-next march's is the sign-up, and a past march's a record of it, the same
-sections with how many registered in the end, and without the day's
-details or the form. Each march's
-facts are in `lib/content/march.ts`, where `march` is the next one, which
-`/march` leads to. The sub-site follows the rules above, with these
-exceptions:
+the look. PauseAI UK's are in `(pauseai-uk)/`, whose layout is the site's
+header and footer around the sub-site's frame. The March for an AI
+Treaty's are in `(treaty)/` (below).
 
-- **One stylesheet for the sub-site.** Its components, which the marches'
-  pages share, are in `app/(march)/_components/`, and share
-  `march.module.css` there, written in the order its rules cascade,
+Each march has a page, named for its month. The next march's is the
+sign-up. A past march's is a record of it: the same sections with how
+many registered in the end, and without the day's details or the form.
+Each march's facts are in `lib/content/march.ts`, where `march` is the
+next one, which `/march` leads to. The sub-site's exceptions to the rules
+above:
+
+- **One stylesheet for the sub-site.** Its components share
+  `march.module.css`, beside them, written in the order its rules cascade,
   and take their classes through `m()` (`_components/classes.ts`). Its
   element styles sit inside `:where(.frame)`, and every page of the
   sub-site is in that frame (`MarchSignupFrame`), so they reach nothing
@@ -1124,14 +1145,17 @@ exceptions:
   fields are the kit's.
 - **A skip link.** PauseAI UK's layout renders the site's `<Nav>` and
   `<Footer>`, with a skip link before the header.
-- **The March for an AI Treaty.** A site of its own, for a march in San
-  Francisco, in its own route group (`app/(march)/(treaty)/`), whose
-  layout has the frame and a skip link but none of the site's header or
-  footer. Its page
-  is the marches' sections, given its words through their props
-  (`lib/content/treaty-march.tsx`), and its layout turns the orange and the
-  accent to its red (`--treaty-red` in `styles/tokens.css`). Its form
-  registers no one: it says registering isn't open yet.
+- **The March for an AI Treaty.** AI Treaty Now's site, for a march in San
+  Francisco, is served at its own address (`proxy.ts`,
+  `lib/site-hosts.ts`) from its own route group (`app/(march)/(treaty)/`).
+  Its layout has its own bar across the top, the frame and a skip link,
+  and none of the site's header or footer. Its page is mostly the marches'
+  sections, given its words through their props
+  (`lib/content/treaty-march.tsx`), with a hero and a few pieces of its
+  own in the group's `_components/`. Its stylesheet, `treaty.module.css`
+  there, turns the orange and the accent to its red and the buttons to its
+  blue (`--treaty-red` and `--treaty-blue` in `styles/tokens.css`). Its
+  form registers no one, and says registering isn't open yet.
 - **Marker pen.** `Marker` draws a hand-drawn underline, circle or
   highlight in the orange with rough-notation. An underline is there from
   the start; a circle or highlight draws in once its words are a third of
