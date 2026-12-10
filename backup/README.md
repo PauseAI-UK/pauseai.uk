@@ -38,40 +38,44 @@ the backup before:
 
 - the dump hasn't shrunk by more than 20%
 - letters and letter events have no fewer rows than last time. They're
-  deleted only when a scheduled mailing is stopped or a supporter is
-  erased, so fewer usually means data was lost.
+  deleted only when a scheduled mailing is stopped, a letter to an MP fails
+  to send, or a supporter is erased, so fewer usually means data was lost.
 - `import_runs` has a row from the last 36 hours. The nightly MP sync records
   a run every night, even when nothing changed, so this shows the backup
   has last night's data.
 - `politicians` has at least 600 rows
 
-Then the container archives the messages the site keeps whole, gzipped,
-in Netlify Blobs: the replies to letters, one-off emails, and replies to
-broadcasts by email. That's outside the database, so the dump doesn't hold
-them. It writes every one into one tar file, each named by its key, which
-the Worker stores beside the dump. A key's message never changes, so it
-copies each message last night's archive has, which the Worker sends it,
-and fetches the rest through the site's read-only route
-(`app/api/backup/messages`), with the site's `BACKUP_SECRET`. It also
-fetches again a seventh of them each night, by key, so every message is
-checked against the site once a week, and a copy spoilt in one archive
-isn't carried on for long; if the site fails one of those, last night's
-copy is kept. So a night fetches a few hundred messages, not all of them,
-as a quick burst of a thousand or so made the site stop answering. It asks
-two at a time, with a half-second pause after, and tries a request that
-gets no answer, or a 5xx or 429, again after 1, 2, 4, 8, 16, 32, 60 and
-120 seconds. A message it still can't get is left out of that night's
-archive, which is stored all the same, and the next night tries it again:
-the run reports it as a problem, naming it and the reason ("fetch failed:
-UND_ERR_CONNECT_TIMEOUT, 9 times"). So a first archive, or one after a bad
-night, fills in over a night or two rather than failing whole. If last
-night's archive is missing or can't be read, it fetches them all, and the
-manifest says why (`previousUnused`). The manifest records the archive:
-how many messages, how many fetched, which the site listed but had none
-for, and which it couldn't fetch. The checks say so if any are missing or
-couldn't be fetched, or the archive has more than 20% fewer messages than
-the night before. If the archive can't be made at all, the dump is still
-kept, and the problem emailed. Each message is gzipped already, so the tar isn't compressed again.
+Then the container archives the messages the site keeps whole in Netlify
+Blobs: the replies to letters, one-off emails, and replies to broadcasts by
+email. They're outside the database, so the dump doesn't hold them. It
+writes every one into one tar file, each gzipped as the site keeps it and
+named by its key, and the Worker stores the file beside the dump
+(`container/messages.ts`).
+
+A key's message never changes, so most come from last night's archive,
+which the Worker sends the container. The rest it fetches through the
+site's read-only route (`app/api/backup/messages`), with the site's
+`BACKUP_SECRET`. It also fetches a seventh of the messages again each
+night, so every message is checked against the site once a week, and a
+copy spoilt in one archive isn't carried on for long. If the site fails
+one of those, last night's copy is kept. It asks the site for
+a few messages a second at most, as the site stops answering a quick burst
+of a thousand or so.
+
+A message it still can't fetch after several tries is left out of that
+night's archive, which is stored all the same, and the next night tries it
+again. The run reports it as a problem, naming it and the reason ("fetch
+failed: UND_ERR_CONNECT_TIMEOUT, 9 times"). So a first archive, or one
+after a bad night, fills in over a night or two rather than failing whole.
+If last night's archive is missing or can't be read, it fetches every
+message, and the manifest says why (`previousUnused`). If the archive
+can't be made at all, the dump is still kept, and the problem emailed.
+
+The manifest records the archive: how many messages it has, how many were
+fetched, which the site listed but had none for, and which couldn't be
+fetched. The checks report a problem if any are missing or couldn't be
+fetched, or if the archive has more than 20% fewer messages than the night
+before.
 
 Any problem, or a backup that fails outright, is emailed through Postmark.
 If a Healthchecks.io ping URL is set (`HEALTHCHECK_URL`), every run pings it
@@ -79,7 +83,7 @@ once, at the end, with its report as the ping's body: the URL itself for a
 run with no problems, which Healthchecks.io marks up; the URL with `/fail`
 added for a run with any, which it marks down and emails about
 (https://healthchecks.io/docs/http_api/). It emails too when a night's
-backup never pings at all. Cloudflare never shows a secret again: a ping
+backup never pings at all. Cloudflare never shows a secret again, so a ping
 arriving on the check's page is how to know the URL is right.
 
 The bucket holds:
@@ -90,6 +94,8 @@ The bucket holds:
 | `manifests/<time>.json` | its manifest, kept for good: a history of the counts          |
 | `latest.json`           | the newest manifest, which the next run compares itself with  |
 | `messages/<time>.tar`   | the site's kept messages, kept for 30 days (a lifecycle rule) |
+
+The dumps and archives expire so that a person erased on the site leaves the backups too (`docs/data-protection.md`).
 
 ## Set it up
 
@@ -104,7 +110,7 @@ It needs:
 - a **Postmark server token** that can send from `ALERT_FROM` in
   `wrangler.jsonc`, and the address to send problems to
 - the site's **`BACKUP_SECRET`**, from its Netlify settings, for archiving
-  the messages it keeps
+  the messages it keeps. The Worker holds it as `SITE_BACKUP_SECRET`.
 - optionally, a **Healthchecks.io** check (https://healthchecks.io/docs/):
   a period of 1 day, and a few hours' grace
 
@@ -129,7 +135,9 @@ make before; Enter keeps each secret as it is.
 
 ## Deploy a change
 
-From an up-to-date `main`:
+Nothing deploys the Worker by itself: merging a change to `backup/` leaves
+Cloudflare running the old code until someone deploys it. From an
+up-to-date `main`:
 
 ```bash
 git pull

@@ -1225,11 +1225,16 @@ describe("BroadcastWriter, by text", () => {
       await expect
         .element(send().getByText(mailingsCopy.mailingPages.sendFacts.count(1, "email"), { exact: true }))
         .toBeVisible();
+      // It sends to more as people come, so has no count of everyone it finds now, there or over the list.
+      expect(send().getByText(mailingsCopy.mailingPages.sendFacts.what, { exact: true }).query()).toBeNull();
+      await expect.element(page.getByText(copy.willGet(1, "email", true))).toBeVisible();
       // With no last day, it can go: it goes on till it's stopped.
-      await expect.element(button(copy.rolling.schedule(1, "email"))).toBeEnabled();
+      await expect.element(button(copy.rolling.schedule)).toBeEnabled();
       // With no days, everyone it finds now.
       await when().getByRole("textbox", { name: copy.rolling.days }).fill("0");
-      await expect.element(button(copy.rolling.schedule(2, "email"))).toBeVisible();
+      await expect
+        .element(send().getByText(mailingsCopy.mailingPages.sendFacts.count(2, "email"), { exact: true }))
+        .toBeVisible();
       await vi.waitFor(() => expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ afterDays: 0 }), WAIT);
       // A day a few weeks off, near enough that the calendar reaches it in a few steps.
       const lastDay = addDays(today(), 21);
@@ -1271,7 +1276,11 @@ describe("BroadcastWriter, by text", () => {
       await expect
         .element(when().getByRole("button", { name: copy.rolling.lastDay }))
         .toHaveTextContent("Tue 24 Feb 2099");
-      await expect.element(button(copy.rolling.schedule(0, "email"))).toBeVisible();
+      await expect
+        .element(send().getByText(mailingsCopy.mailingPages.sendFacts.count(0, "email"), { exact: true }))
+        .toBeVisible();
+      await expect.element(button(copy.rolling.schedule)).toBeVisible();
+      await expect.element(page.getByText(copy.willGetGoing(0, 0, "email", 2, true))).toBeVisible();
       // With a last day, it isn't warned of going on after its event.
       expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
     });

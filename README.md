@@ -1,19 +1,27 @@
 # PauseAI UK website
 
-The [pauseai.uk](https://pauseai.uk) website: Next.js 16 and React 19, deployed to Netlify.
+The [pauseai.uk](https://pauseai.uk) website. It's built with Next.js 16 and React 19, keeps its data in Postgres, and is deployed to Netlify.
 
 ## Features
 
 - **Public site:** who we are, people's stories, local groups and affinity groups (parents, teachers), blog (each post a file in `lib/content/blog/`, with an Atom feed, `/blog/feed.xml`), press, jobs, governance, donations, research.
 - **Events:** from our Luma calendar, on `/events`, the home page and each group's page.
-- **March sign-up:** `/demonstrations/march-against-ai-extinction-apr-27` (and `/march`, which redirects there), for the next March Against AI Extinction. The hero and the form show how many have registered, a count that comes from Luma. Registering adds the person to the march's Luma event, and the form then turns into a card asking them to share it. The march before it keeps its page, `/demonstrations/march-against-ai-extinction-nov-26`, as a record, without the form. Plain `/demonstrations` goes to the track record, which tells of it.
+- **March sign-up:** `/march` redirects to the page of the next March Against AI Extinction, `/demonstrations/march-against-ai-extinction-apr-27`. Registering there adds the person to the march's Luma event, and the page shows how many have registered. The march before it keeps its page as a record, without the form.
+- **PauseCon UK 2027:** `/pausecon-uk-2027`, the conference's page and its sign-up, which registers a person on Luma for each day they choose and takes their request for a bed.
+- **AI Treaty Now:** the March for an AI Treaty's site, [aitreaty.now](https://aitreaty.now). This app serves it too, as a site of its own (`lib/site-hosts.ts`).
 - **Briefings:** `/campaigns/briefings`, from the Campaigns menu. Weekly AI news briefings, each a file in `lib/content/briefings/` and laid out as its designer's A4 briefing (`docs/code-structure.md`, "The weekly briefings"). They have an Atom feed of their own, `/campaigns/briefings/feed.xml`.
 - **Email your MP:** `/campaigns`. A person finds their MP by postcode, then edits and sends a campaign letter. The letter goes from the letters inbox, a Gmail account of ours, under a proxy address, so the MP never sees the sender's own address. The MP's replies are relayed to the sender, and the sender's answers are relayed back. Staff see the whole thread.
+- **Contact preferences:** `/contact-preferences`, where anyone sees and changes what we send them. Each copy of a broadcast links to it.
+- **WhatsApp community:** `/whatsapp`, where a person asks to join, in a chat with our WhatsApp number.
 - **Volunteer tools:** collateral maker and QR codes (`/tools`); live results of activity days (`/trackers`).
-- **Staff interface:** `/staff`. Supporters, campaigns and their letters and replies, broadcasts to supporters, politicians and what they've signed, asks, mailings, one-off emails with politicians, our events and who on staff owns each, conferences, imports, blocked email addresses, sent emails, the audit log, errors on the site and staff accounts.
+- **Staff interface:** `/staff`, in four sections:
+  - Supporters: the supporters, campaigns and their letters and replies, broadcasts by email and WhatsApp, blocked email addresses, imports of sign-ups, and the WhatsApp waiting room.
+  - Politicians: the politicians and what they've signed, asks, mailings, one-off emails with them, and addresses to fix.
+  - Outreach: our events and who on staff owns each, conferences, and press coverage.
+  - Admin: the scheduled jobs, sent emails, the audit log, errors on the site and staff accounts.
 - **Component gallery:** `/gallery`, fixture builds only.
 
-How they're built is in [docs/domain-concepts.md](docs/domain-concepts.md).
+What each is made of is in [docs/domain-concepts.md](docs/domain-concepts.md).
 
 ## Run it locally
 
@@ -33,17 +41,18 @@ Try Email your MP with postcode ZZ99ZZ; the letter lands in `tmp/outbox/`. The r
 
 - [docs/domain-concepts.md](docs/domain-concepts.md): the concepts the features are built from, and how to extend them
 - [docs/development.md](docs/development.md): setting up local development in full
-- [docs/code-structure.md](docs/code-structure.md): how the code is laid out, the staff features and which uses which, where new code goes, and the rules that hold it, including comments
-- [docs/testing.md](docs/testing.md): how it's tested
+- [docs/operations.md](docs/operations.md): deploying, what's set up outside the code, the scheduled jobs and the health checks
+- [docs/code-structure.md](docs/code-structure.md): how the code is laid out, where new code goes, and the rules for it
+- [docs/testing.md](docs/testing.md): how it's tested, the storyboard that pictures every flow, and the checks a change has to pass
 - [docs/data-protection.md](docs/data-protection.md): what personal data the site holds, why, and how it's erased
 - [docs/style-guide.md](docs/style-guide.md): design, and where to find every component
 - [docs/march-links.md](docs/march-links.md): the tracked links to the march sign-up, and its analytics events
 - [scripts/README.md](scripts/README.md): what each script does
 - [backup/README.md](backup/README.md): the nightly database backup to Cloudflare, and restoring one
 - [plans/](plans/): plans for work in progress, deleted when done
-- [investments/](investments/README.md): what would make working here faster or safer, ranked, with the friction logged against each
-- [AGENTS.md](AGENTS.md): notes for coding agents
+- [investments/](investments/README.md): the work that would make the code easier to change or the site safer to run, with the friction logged against each item
+- [AGENTS.md](AGENTS.md): the rules for working here, written for coding agents
 
 ## Deployment
 
-Netlify: pushing to `main` deploys the live site, and pull requests get previews. The database is backed up nightly to Cloudflare ([backup/README.md](backup/README.md)). What has to be set up outside the code is in [docs/development.md](docs/development.md), "Deploying".
+The site is on Netlify. Pushing to `main` deploys the live site, and each pull request gets a preview. The database is backed up nightly to Cloudflare ([backup/README.md](backup/README.md)). What has to be set up outside the code is in [docs/operations.md](docs/operations.md), "Deploying".

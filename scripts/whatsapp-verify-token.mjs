@@ -1,6 +1,6 @@
 // Prints the verify token for WhatsApp's webhook, worked out from the Meta
 // app's secret, to paste beside the callback URL in the App Dashboard's
-// "Configure Webhooks" (docs/development.md, "WhatsApp"):
+// "Configure Webhooks" (docs/operations.md, "WhatsApp"):
 //
 //   WHATSAPP_APP_SECRET=... npm run whatsapp:verify-token
 import { verifyToken } from "../lib/broadcasts/whatsapp-verify-token.mjs";
