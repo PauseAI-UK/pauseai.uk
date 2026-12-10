@@ -41,6 +41,7 @@ An organisation owns its data, sends its messages and has its staff. The list is
 - `timeZone` is the zone its staff pages' times are in ("Dates and times").
 - `staffDomains` are the email domains whose Google accounts can log in to its staff pages.
 - `parts` are the sections and parts of the staff pages it has ("Parts").
+- `jobs` are the scheduled jobs that run for it, named one by one. Its entry in the code has them, as it has `newStaff` and its logo.
 - `slug` names its accent in the stylesheet, and its folders of pages, content and pictures ("Code layout").
 
 A request's organisation comes from the address it was made to, which `lib/site-hosts.ts` already works out. A scheduled job's run and a webhook's call each carry their organisation's id.
@@ -192,7 +193,6 @@ An organisation lists what it has the way an admin ticks what a person can open.
 - which sections and parts an admin can tick for its staff;
 - which notifications its staff can get, as each kind of notification belongs to a part;
 - which tiles its dashboard shows;
-- which scheduled jobs run for it;
 - which webhooks it accepts;
 - which keys its Keys page asks for.
 
@@ -253,7 +253,7 @@ What it builds:
 - The `site_queries` role, with rights to every table, sequence, view and function the site uses, and to those made later (`ALTER DEFAULT PRIVILEGES`). `db.server.ts` starts every transaction with the opening statements.
 - Unique keys, foreign keys and upserts gain `org_id`. The views are set to `security_invoker`. `supporters_list` goes behind a view ("What else changes").
 - `staff_permissions`, filled from `staff_accounts.permissions`, which then goes. The Accounts page reads and writes it for PauseAI UK. The default for someone with no row is in the organisation's entry.
-- A job's schedule makes a separate call for each organisation that has the job's part, all at once. Each call is a run of its own, with its own row in the job history and its own time limit, so one failing doesn't stop another. Only PauseAI UK has parts yet, so each job still runs once.
+- A job's schedule makes a separate call for each organisation whose entry lists the job, all at once. Each call is a run of its own, with its own row in the job history and its own time limit, so one failing doesn't stop another. Only PauseAI UK has parts yet, so each job still runs once.
 - The checks in CI ("Checks in CI"), and a test that the same email in two organisations stays two supporters.
 - Query times in production, compared before and after, from the timing the site already keeps (`lib/server/request-timing.server.ts`).
 
@@ -279,8 +279,8 @@ Each folder is named by the organisation's `slug`, as its accent is in `styles/t
 What phase 2 leaves for phase 3, found while building it:
 
 - **AI Treaty Now's parts.** Its entry has its parts only in a build on fixture data (`organisations(fixtures)` in `lib/organisations.ts`), where the storyboard pictures its staff pages. Phase 3 gives it them on the live site, and takes that switch out.
-- **The CiviCRM import.** It's Supporters' job, so it runs for any organisation with `supporters/people`, and reads the environment's key, which is the UK chapter's. Before AI Treaty Now has that part for real, the job has to read the organisation's own key, or not run without one. Otherwise it would copy PauseAI UK's contacts in as AI Treaty Now's.
-- **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), the job's name ("UK chapter contacts in CiviCRM"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
+- **Its jobs.** Each organisation's entry lists the jobs that run for it (`jobs`), as it does its parts. AI Treaty Now's is the nightly tidying alone, in a build on fixture data. The import from CiviCRM isn't on it: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
+- **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
 - **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
 - **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
 - **The dashboard's bars** draw one of their parts in the accent, beside another in the tags' blue. In AI Treaty Now's blue the two are hard to tell apart.
@@ -309,7 +309,7 @@ The form's tick box becomes one for texts alone.
 
 AI Treaty Now's staff pages open at aitreaty.now/staff.
 
-- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those of the parts it has.
+- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those its entry lists.
 - Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`).
 - Its supporters have no place on a map yet.
 - `organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.

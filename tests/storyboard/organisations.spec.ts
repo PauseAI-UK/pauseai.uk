@@ -4,7 +4,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
-import { addStaffAccountAt, importCivicrmFor, visitAs } from "./organisation-steps";
+import { addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -36,17 +36,18 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("dialog", { name: "Cookie consent" })).toHaveCount(0);
   await frame(page, "Its dashboard");
 
-  story("Its scheduled jobs are those of the parts it has: its supporters, its jobs and its staff accounts.");
+  story("Its scheduled jobs are its own: only the tidying runs for it, and none of PauseAI UK's imports or sending.");
   await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] })).toBeVisible();
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["send-mailings"] })).toHaveCount(0);
-  await frame(page, "Its scheduled jobs: those of its parts");
+  await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toHaveCount(0);
+  await frame(page, "Its scheduled jobs");
 
   story("Its staff accounts are its own: who works there, and who else can log in.");
   await page.goto(`${BASE}/staff/admin/accounts`);
   // In the table, as the sidebar has their address too.
   await expect(page.getByRole("table").getByRole("link", { name: staffEmail() })).toBeVisible();
-  await expect(page.getByText(accountsCopy.accounts.everyone(treaty.staffDomains[0]))).toBeVisible();
+  await expect(page.getByText(accountsCopy.accounts.everyone(treaty.staffDomains))).toBeVisible();
   await frame(page, "Its staff accounts");
 
   story("An admin there ticks what each person opens, of those parts alone.");
@@ -59,7 +60,7 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await frame(page, "A person's page, with its parts to tick");
 
-  story("A part it hasn't got, such as Broadcasts or a job that isn't its own, is no page at its address.");
+  story("A job that isn't its own, or a part it hasn't got, such as Broadcasts, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
   expect((await page.goto(`${BASE}${importPath("send-mailings")}`))?.status()).toBe(404);
@@ -91,7 +92,10 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
     "Jane Fixture has come to PauseAI UK's events, and is on AI Treaty Now's list. Each keeps her as its own supporter. Someone who works at both opens her page at PauseAI UK and writes a note.",
   );
   await importLuma(request, BASE);
-  await importCivicrmFor(request, BASE, treaty);
+  addSupportersAt(flowDatabase, treaty, [
+    { first: "Jane", last: "Fixture", email: "jane.fixture@example.com" },
+    { first: "Dana", last: "Treaty", email: "dana.treaty@example.com" },
+  ]);
   addStaffAccount(flowDatabase, staffEmail(), WITH_SUPPORTERS);
   addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
@@ -108,7 +112,7 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await visitAs(page, treaty);
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Owen Member" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dana Treaty" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Alex Fixture" })).toHaveCount(0);
   await frame(page, "AI Treaty Now's supporters");
 

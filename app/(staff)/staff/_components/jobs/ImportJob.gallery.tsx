@@ -55,11 +55,11 @@ export const importJobGallery: Example[] = [
         ),
       },
       {
-        label: "For an organisation with few parts: only the jobs that run for it, and only their headings",
+        label: "For an organisation with two jobs: those alone, and only their headings",
         render: () => (
           <StaffPage as="div">
             <ImportOverview
-              organisation={{ ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/scheduled-jobs"] }}
+              organisation={{ ...TREATY_ORGANISATION, jobs: ["import-civicrm", "tidy-logs"] }}
               now={new Date("2026-10-21T11:50:00Z")}
               running={[]}
               newest={[undefined, exampleRun("import-civicrm", exampleCivicrmResult)]}

@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 import { OrganisationProvider } from "@/components/layout/Organisation";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
 import StaffNav, { staffPageAt } from "./StaffNav";
+import StaffPage from "../ui/StaffPage";
 import { navigation } from "@/tests/browser/navigation";
 import { accountsCopy } from "../accounts/copy";
 import { shellCopy } from "./copy";
@@ -110,6 +111,21 @@ describe("StaffNav", () => {
     expect(nav.querySelector('a[href="/staff/admin/audit-log"]')).toBeNull();
     expect(nav.querySelector('a[href="/staff/admin/scheduled-jobs"]')).not.toBeNull();
     expect(nav.querySelector("summary")!.textContent).toBe(shellCopy.nav.home);
+  });
+
+  it("keeps a long address on one line in the sidebar, cut short, with the whole of it in its tip", async () => {
+    await page.viewport(1280, 800);
+    await render(
+      <StaffPage nav={<StaffNav email="samuel.whitlock@pauseai.uk" permissions={["outreach"]} current="home" />}>
+        <p>The page</p>
+      </StaffPage>,
+    );
+    const link = document.querySelector<HTMLElement>('nav a[href="/staff/me"]')!;
+    const label = link.querySelector<HTMLElement>("span")!;
+    // One line of the sidebar's text, where a break at the @ would make two.
+    expect(label.getBoundingClientRect().height).toBeLessThan(30);
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    expect(tipOf(link)).toBe("samuel.whitlock@pauseai.uk");
   });
 
   it("links your address to your own page, marked when you're on it, there and in the phone's menu", async () => {

@@ -83,21 +83,20 @@ describe("the scheduled functions", () => {
     }
   });
 
-  it("start a job for each organisation with one of its parts, all at once, failing loudly for any that won't", async () => {
-    const organisation = (id: number, parts: Organisation["parts"]): Organisation => ({
+  it("start a job for each organisation whose entry lists it, all at once, failing loudly for any that won't", async () => {
+    const organisation = (id: number, jobs: Organisation["jobs"]): Organisation => ({
       ...PAUSEAI_UK_ORGANISATION,
       id,
       name: `Organisation ${id}`,
       origin: `https://${id}.example.org`,
       otherHosts: [],
-      parts,
-      newStaff: [],
+      jobs,
     });
     const among = [
       organisation(1, "all"),
-      organisation(2, ["politicians"]),
-      organisation(3, ["supporters/broadcasts"]),
-      organisation(4, ["outreach/events"]),
+      organisation(2, ["import-parliament", "send-mailings"]),
+      organisation(3, ["send-mailings"]),
+      organisation(4, ["import-luma"]),
     ];
     const started: unknown[] = [];
     server.use(

@@ -33,12 +33,12 @@ const failed = exampleFailedRun;
 /** The time the overview is shown at. */
 const NOW = new Date("2026-10-21T11:50:00Z");
 
-/** An organisation with Supporters and Scheduled jobs alone, which has two of the jobs. */
-const FEW_PARTS: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/scheduled-jobs"] };
+/** An organisation whose entry lists two of the jobs. */
+const FEW_JOBS: Organisation = { ...TREATY_ORGANISATION, jobs: ["import-civicrm", "tidy-logs"] };
 
 describe("ImportOverview", () => {
   it("shows only the jobs that run for the organisation, under the headings they have", async () => {
-    await render(<ImportOverview organisation={FEW_PARTS} newest={[]} running={[]} now={NOW} />);
+    await render(<ImportOverview organisation={FEW_JOBS} newest={[]} running={[]} now={NOW} />);
     const headings = page.getByRole("heading", { level: 2 }).all();
     expect(headings.map((h) => h.element().textContent)).toEqual([jobsCopy.import.hourly, jobsCopy.import.nightly]);
     expect(page.getByRole("link").all()).toHaveLength(2);

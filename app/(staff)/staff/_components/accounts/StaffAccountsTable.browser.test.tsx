@@ -106,15 +106,12 @@ describe("StaffAccountsTable", () => {
       .toHaveAttribute("href", "/staff/admin/accounts/jo%40pauseai.uk");
     const cell = page.getByRole("cell", { name: "22 Oct 2026, 10:15", exact: true });
     expect(getComputedStyle(cell.element()).verticalAlign).toBe("middle");
-    // The last row: everyone else at pauseai.uk, who can log in and open what a new account does.
+    // The last row: everyone else at pauseai.uk, who can log in.
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual([
-      "*@pauseai.uk",
-      "Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
-    ]);
+    expect(last).toEqual(["*@pauseai.uk", copy.everyoneNote(["pauseai.uk"])]);
   });
 
-  it("gives each of an organisation's staff domains a last row, saying what its new accounts open, or that they open no part", async () => {
+  it("names each of an organisation's staff domains in the last row", async () => {
     const some: Organisation = { ...TREATY_ORGANISATION, staffDomains: ["pauseai.uk", "aitreaty.now"] };
     await render(
       <OrganisationProvider organisation={some}>
@@ -122,12 +119,7 @@ describe("StaffAccountsTable", () => {
       </OrganisationProvider>,
     );
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual([
-      "*@pauseai.uk",
-      copy.everyoneNote("pauseai.uk", []),
-      "*@aitreaty.now",
-      copy.everyoneNote("aitreaty.now", []),
-    ]);
+    expect(last).toEqual(["*@pauseai.uk, *@aitreaty.now", copy.everyoneNote(["pauseai.uk", "aitreaty.now"])]);
   });
 });
 

@@ -49,6 +49,10 @@ describe("the organisations", () => {
     expect(hasStaffPages(treaty)).toBe(true);
     expect(hasPart(treaty, "supporters/people")).toBe(true);
     expect(hasPart(treaty, "supporters/broadcasts")).toBe(false);
+    // Its jobs are listed one by one, the same way: tidying, and not the import from CiviCRM.
+    expect(treaty.jobs).toEqual(["tidy-logs"]);
+    expect(TREATY_ORGANISATION.jobs).toEqual([]);
+    expect(PAUSEAI_UK_ORGANISATION.jobs).toBe("all");
     expect(organisations(false)).toEqual(ORGANISATIONS);
   });
 

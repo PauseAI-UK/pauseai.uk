@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { isCronRequest } from "@/lib/jobs/cron.server";
-import { NIGHTLY, type ImportJob } from "@/lib/import-runs";
+import { NIGHTLY, organisationsRunning, type ImportJob } from "@/lib/import-runs";
 import { parseJsonIfAny } from "@/lib/server/json.server";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
@@ -30,7 +30,8 @@ async function startOf(request: Request): Promise<Start | undefined> {
  * `run`. The background function that runs every job
  * (netlify/functions/run-job-background) calls it, with who started the
  * run, the schedule or a staff member (lib/jobs/start-job.server.ts), and
- * for which organisation. It answers with what the run did.
+ * for which organisation, which has to be one the job runs for (its
+ * `jobs`, lib/organisations.ts). It answers with what the run did.
  *
  * Each job has a route of its own, importing only that job's code, so a
  * storyboard flow that runs one job reaches only that job's modules
@@ -42,6 +43,8 @@ export function jobRoute(job: ImportJob, run: RunJob): (request: Request) => Pro
     if (!isCronRequest(request)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
     const start = await startOf(request);
     if (!start) return NextResponse.json({ error: "Not a job's start" }, { status: 400 });
+    if (organisationsRunning(job, [start.organisation]).length === 0)
+      return NextResponse.json({ error: "Not a job that runs for this organisation" }, { status: 400 });
     return NextResponse.json(
       await inOrganisation(start.organisation, () => runOnce(job, run, start.startedBy, request, start)),
     );

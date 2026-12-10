@@ -1,3 +1,4 @@
+import type { ImportJob } from "./import-runs";
 import {
   canOpen,
   STAFF_PARTS,
@@ -51,6 +52,13 @@ export type Organisation = {
   staffDomains: readonly string[];
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
+  /**
+   * The scheduled jobs that run for it (lib/import-runs.ts): "all", or a
+   * list. Named one by one, as a job reads an outside service with the
+   * organisation's own account there, which a part of the staff pages
+   * doesn't say it has.
+   */
+  jobs: "all" | readonly ImportJob[];
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
   /**
@@ -65,10 +73,13 @@ export type Organisation = {
 /** AI Treaty Now's parts, once its staff pages open. */
 const TREATY_PARTS: readonly Permission[] = ["supporters/people", "admin/scheduled-jobs", "admin/accounts"];
 
+/** Its jobs then. Not the import from CiviCRM, which reads the UK chapter's contacts. */
+const TREATY_JOBS: readonly ImportJob[] = ["tidy-logs"];
+
 /**
  * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
- * its parts only in a build on fixture data (`fixtures`), where the
- * storyboard pictures them.
+ * its parts and its jobs only in a build on fixture data (`fixtures`),
+ * where the storyboard pictures them.
  */
 export function organisations(fixtures: boolean): readonly [Organisation, Organisation] {
   return [
@@ -82,6 +93,7 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       timeZone: "Europe/London",
       staffDomains: ["pauseai.uk"],
       parts: "all",
+      jobs: "all",
       newStaff: ["outreach/press", "politicians/asks"],
       staffTitle: { mark: { src: "/images/logos/Pause-Symbol.svg", width: 616, height: 616 }, name: "PauseAI" },
     },
@@ -95,6 +107,7 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       timeZone: "America/Los_Angeles",
       staffDomains: ["pauseai.uk"],
       parts: fixtures ? TREATY_PARTS : [],
+      jobs: fixtures ? TREATY_JOBS : [],
       newStaff: [],
       staffTitle: {
         mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },

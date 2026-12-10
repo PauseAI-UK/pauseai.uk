@@ -12,12 +12,7 @@ import { defineProblems } from "@/lib/problems";
  */
 export function staffDomainsInWords(domains: readonly string[], before = ""): string {
   const each = domains.map((domain) => `${before}${domain}`);
-  return each.length === 1 ? each[0] : `⁂ ${each.join(" or ")}`;
-}
-
-/** Names in a sentence: "Press", "Press and Asks", "Press, Asks and Events". */
-function listed(names: readonly string[]): string {
-  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return each.join(" or ");
 }
 
 export const accountsCopy = {
@@ -38,14 +33,11 @@ export const accountsCopy = {
     title: "Staff accounts",
     // Under the title.
     intro: "Who can log in, their permissions, and what they're notified about",
-    // The table's last rows, one for each of the organisation's staff domains: everyone else there, who can log in
-    // and gets what a new account can open; and across the rest of the row, in grey, what that means, naming the
-    // parts a new account opens (`opens`), or for an organisation whose new accounts open no part, that they don't.
-    everyone: (domain: string) => `*@${domain}`,
-    everyoneNote: (domain: string, opens: readonly string[]) =>
-      opens.length
-        ? `Anyone with a @${domain} address can log in, and can then open ${listed(opens)}.`
-        : `⁂ Anyone with a @${domain} address can log in, and then sees the dashboard and their own account.`,
+    // The table's last row: everyone else at the organisation's staff domains (`domains`), who can log in; and
+    // across the rest of the row, in grey, what that means.
+    everyone: (domains: readonly string[]) => domains.map((domain) => `*@${domain}`).join(", "),
+    everyoneNote: (domains: readonly string[]) =>
+      `Anyone with a ${staffDomainsInWords(domains, "@")} address can log in, and can see only general pages by default.`,
     columns: {
       who: "Account",
       name: "Name",

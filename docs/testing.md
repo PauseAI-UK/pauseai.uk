@@ -990,8 +990,7 @@ build answers the page's requests as that address, as a visitor at
 aitreaty.now gets, its staff pages at `/staff` among them. Without it, the
 build's address serves every organisation's public pages and PauseAI UK's
 staff pages. A second organisation's rows in a flow's database name its
-`org_id` (`addStaffAccountAt`), and a job runs for it when its route is
-told so (`importCivicrmFor`).
+`org_id` (`addStaffAccountAt`, `addSupportersAt`).
 
 **Staff pages** are reached through the fixture build's dev login
 (`logInAsStaff` in `tests/storyboard/login-steps.ts`): one request for a

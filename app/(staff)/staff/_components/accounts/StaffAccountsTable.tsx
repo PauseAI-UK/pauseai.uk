@@ -107,8 +107,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
  * Every account, sorted by address or when last seen: its address, a link
  * to its page; the name from its Google account, if it's logged in with it; their permissions; the parts they're
  * notified about; and when they were last seen. Under the rows, everyone
- * else at each of the organisation's staff domains, who can log in and open
- * what a new account can.
+ * else at the organisation's staff domains, who can log in.
  */
 export default function StaffAccountsTable({
   accounts,
@@ -119,7 +118,7 @@ export default function StaffAccountsTable({
 }) {
   const organisation = useOrganisation();
   const copy = accountsCopy.accounts;
-  const { staffDomains, newStaff } = useOrganisation();
+  const { staffDomains } = useOrganisation();
   const columns = copy.columns;
   const heading = (key: AccountSort, label: string) => (
     <SortHeading sortKey={key} current={sort} href={sortHref(ACCOUNTS_LIST.path, {}, ACCOUNTS_LIST.columns, sort, key)}>
@@ -165,14 +164,12 @@ export default function StaffAccountsTable({
         ))}
       </tbody>
       <tfoot>
-        {staffDomains.map((domain) => (
-          <tr key={domain}>
-            <td>{copy.everyone(domain)}</td>
-            <td colSpan={4}>
-              <Muted>{copy.everyoneNote(domain, newStaff.map(permissionName))}</Muted>
-            </td>
-          </tr>
-        ))}
+        <tr>
+          <td>{copy.everyone(staffDomains)}</td>
+          <td colSpan={4}>
+            <Muted>{copy.everyoneNote(staffDomains)}</Muted>
+          </td>
+        </tr>
       </tfoot>
     </Table>
   );

@@ -821,10 +821,15 @@ data is kept apart.
   answers 404 for a part the organisation hasn't. A person's ticks open
   only the parts it has (`permissionsAt()`), which is what `Staff.permissions`
   holds, so the sidebar, the dashboard and every `canOpen()` follow. The
-  Accounts page offers its tree alone (`treeOf()`), and the Scheduled jobs
-  page its jobs (`jobsOf()` in `lib/import-runs.ts`). Code that reads
+  Accounts page offers its tree alone (`treeOf()`). Code that reads
   `staff_permissions` itself, as who deals with what does, passes the
   ticks through `permissionsAt()` first.
+- **Its jobs are listed in its entry** (`jobs`), one by one: a job reads an
+  outside service with the organisation's own account there, which having
+  a part of the staff pages doesn't say. The schedule starts a job for each
+  organisation that lists it (`organisationsRunning()` in
+  `lib/import-runs.ts`), its route refuses any other, and the Scheduled
+  jobs page shows those alone (`jobsOf()`).
 - **Its look on the staff pages is its accent and its logo.** The layout
   names the organisation on the box around the pages (`StaffShell`,
   `data-organisation`), and `styles/tokens.css` has each one's accent
