@@ -85,7 +85,6 @@ export default function PrivacyPolicy() {
       <ul>
         <li>Your letter to your MP while you write it, until you close the tab.</li>
         <li>⁂ Your PauseCon sign-up while you fill it in, until you send it or close the tab.</li>
-        <li>⁂ Whether you accepted or declined cookies.</li>
         <li>⁂ Your designs in the collateral maker, until you clear your browser&apos;s data.</li>
       </ul>
 
