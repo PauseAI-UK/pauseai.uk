@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, footed, notifications } from "@/tests/notifications";
-import { query } from "@/lib/server/db.server";
+import { query, queryAsOwner } from "@/lib/server/db.server";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import {
   BROWSER_EMAILS_AN_HOUR,
   keepBrowserError,
@@ -22,6 +24,16 @@ vi.mock("next/server", async (importActual) => ({
   after: (work: () => unknown) => {
     if (held.outside) throw new Error("`after` was called outside a request scope");
     held.work.push(work());
+  },
+}));
+
+// The address of the request in hand, as Next's headers() gives it; outside one, it throws as Next does.
+const request = vi.hoisted(() => ({ host: undefined as string | undefined }));
+vi.mock("next/headers", async (importActual) => ({
+  ...(await importActual<typeof import("next/headers")>()),
+  headers: async () => {
+    if (request.host === undefined) throw new Error("`headers` was called outside a request scope");
+    return new Headers({ host: request.host });
   },
 }));
 
@@ -70,6 +82,7 @@ const rows = () =>
 beforeEach(() => {
   held.work = [];
   held.outside = false;
+  request.host = undefined;
 });
 
 afterEach(() => {
@@ -292,6 +305,61 @@ describeWithDatabase("problems reported outside a run", () => {
         latest: "Turnstile couldn't be reached: fetch failed",
       }),
     ]);
+  });
+});
+
+describeWithDatabase("whose an error is", () => {
+  useTestDatabase();
+
+  /** Each error's words and the id of the organisation it's filed under, null for none, whoever's rows they are. */
+  const filed = () =>
+    queryAsOwner<{ words: string; org: number | null }>("SELECT words, org_id AS org FROM errors_seen ORDER BY id");
+  const browser = (path: string) => ({
+    kind: "browser-page" as const,
+    name: "Error",
+    words: `On ${path}`,
+    stack: "",
+    path,
+  });
+
+  it("is the organisation's whose address it happened at, when it has an errors page", async () => {
+    await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "www.pauseai.uk" } }, PAGE);
+    request.host = "pauseai.uk";
+    await keepBrowserError(browser("/donate"), null);
+    expect(await filed()).toEqual([
+      { words: "At pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
+    ]);
+  });
+
+  it("is no organisation's when its own has no errors page, nor when there's no request, and each organisation with one is told", async () => {
+    const sent = await notifications();
+    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    // An address that serves both sites, as a deploy preview's does: the treaty's page is AI Treaty Now's.
+    request.host = "deploy-preview-1--pauseai-uk.netlify.app";
+    await keepBrowserError(browser("/march-for-an-ai-treaty"), null);
+    await keepBrowserError(browser("/donate"), null);
+    request.host = undefined;
+    held.outside = true;
+    keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached" });
+    await vi.waitFor(async () => expect(await filed()).toHaveLength(4));
+    expect(await filed()).toEqual([
+      { words: "At aitreaty.now", org: null },
+      { words: "On /march-for-an-ai-treaty", org: null },
+      { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "Turnstile couldn't be reached", org: null },
+    ]);
+    // PauseAI UK has an errors page, so its staff are told of each.
+    expect(sent).toHaveLength(4);
+    expect(await query("SELECT count(*)::int AS n FROM notifications WHERE kind = 'error-seen'")).toEqual([{ n: 4 }]);
+  });
+
+  it("is seen by its own organisation's staff, and one that's no organisation's by every organisation's", async () => {
+    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "pauseai.uk" } }, PAGE);
+    const seen = () => query<{ words: string }>("SELECT words FROM errors_seen ORDER BY id");
+    expect(await seen()).toEqual([{ words: "At aitreaty.now" }, { words: "At pauseai.uk" }]);
+    expect(await inOrganisation(TREATY_ORGANISATION, seen)).toEqual([{ words: "At aitreaty.now" }]);
   });
 });
 

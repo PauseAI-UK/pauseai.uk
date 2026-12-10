@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { query } from "@/lib/server/db.server";
+import { query, queryAsOwner } from "@/lib/server/db.server";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -38,6 +39,16 @@ it("has a route for each job, and none for anything else", () => {
 
 describeWithDatabase("POST /api/cron/<job>", () => {
   useTestDatabase();
+
+  it("runs a job for the organisation the call names, or its address's when it names none, and refuses one there isn't", async () => {
+    expect((await tidy(JSON.stringify({ org: 99 }))).status).toBe(400);
+    expect((await tidy(JSON.stringify({ org: TREATY_ORGANISATION.id }))).status).toBe(200);
+    expect((await tidy("")).status).toBe(200);
+    expect(await queryAsOwner("SELECT org_id AS org, job FROM import_runs ORDER BY id")).toEqual([
+      { org: TREATY_ORGANISATION.id, job: "tidy-logs" },
+      { org: PAUSEAI_UK_ORGANISATION.id, job: "tidy-logs" },
+    ]);
+  });
 
   it("fails when an import does, keeping the run", async () => {
     server.use(http.get("https://business.senedd.wales/*", () => new HttpResponse(null, { status: 500 })));

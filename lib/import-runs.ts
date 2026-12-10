@@ -3,6 +3,8 @@
 // each job's name, schedule and page, and how a run's ending reads. The runs'
 // types are in ./import-run-types.ts.
 import { nextCronRun } from "./cron";
+import { hasPart, ORGANISATIONS, type Organisation } from "./organisations";
+import type { StaffPartId } from "./staff-sections";
 import type { AnyImportRun } from "./import-run-types";
 
 /**
@@ -17,7 +19,8 @@ export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
  * /staff/admin/scheduled-jobs/<slug>, how often it runs, its cron (the same as its
  * scheduled function's, which Netlify reads without running the code, so
  * it's written out there too; netlify/scheduled.test.ts checks they agree),
- * and, for one with more to
+ * the parts of the staff pages whose work it does, as it runs for each
+ * organisation that has one of them, and, for one with more to
  * do than a run can, how long a run works before it stops taking on more,
  * leaving the rest for the next. Every run is a request to the site, which
  * a Netlify function stops at 30 seconds, so a budget leaves room for the
@@ -26,20 +29,56 @@ export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
  * overview lists them in this order.
  */
 export const JOBS = {
-  "import-luma": { slug: "luma", schedule: "frequent", cron: "2-59/5 * * * *", budgetMs: 20_000 },
-  "import-civicrm": { slug: "civicrm", schedule: "hourly", cron: "49 * * * *" },
-  "read-gmail": { slug: "gmail", schedule: "frequent", cron: "*/5 * * * *" },
-  "send-mailings": { slug: "sending", schedule: "quarter-hour", cron: "3,18,33,48 * * * *", budgetMs: 8_000 },
-  "import-parliament": { slug: "parliament", schedule: "nightly", cron: "21 6 * * *" },
-  "import-scottish-parliament": { slug: "scottish-parliament", schedule: "nightly", cron: "22 6 * * *" },
-  "import-senedd": { slug: "senedd", schedule: "nightly", cron: "23 6 * * *" },
-  "import-ni-assembly": { slug: "ni-assembly", schedule: "nightly", cron: "24 6 * * *" },
-  "import-controlai": { slug: "controlai", schedule: "nightly", cron: "25 6 * * *" },
-  "import-controlai-statement": { slug: "controlai-statement", schedule: "nightly", cron: "26 6 * * *" },
-  "import-edm": { slug: "edm", schedule: "nightly", cron: "28 6 * * *" },
-  "import-press": { slug: "press", schedule: "nightly", cron: "29 6 * * *", budgetMs: 22_000 },
-  "tidy-logs": { slug: "tidying", schedule: "nightly", cron: "27 6 * * *" },
-} as const satisfies Record<string, { slug: string; schedule: JobSchedule; cron: string; budgetMs?: number }>;
+  "import-luma": {
+    slug: "luma",
+    schedule: "frequent",
+    cron: "2-59/5 * * * *",
+    parts: ["outreach/events"],
+    budgetMs: 20_000,
+  },
+  "import-civicrm": { slug: "civicrm", schedule: "hourly", cron: "49 * * * *", parts: ["supporters/people"] },
+  "read-gmail": {
+    slug: "gmail",
+    schedule: "frequent",
+    cron: "*/5 * * * *",
+    parts: ["politicians/correspondence", "supporters/broadcasts"],
+  },
+  "send-mailings": {
+    slug: "sending",
+    schedule: "quarter-hour",
+    cron: "3,18,33,48 * * * *",
+    parts: ["politicians/mailings", "supporters/broadcasts"],
+    budgetMs: 8_000,
+  },
+  "import-parliament": { slug: "parliament", schedule: "nightly", cron: "21 6 * * *", parts: ["politicians/people"] },
+  "import-scottish-parliament": {
+    slug: "scottish-parliament",
+    schedule: "nightly",
+    cron: "22 6 * * *",
+    parts: ["politicians/people"],
+  },
+  "import-senedd": { slug: "senedd", schedule: "nightly", cron: "23 6 * * *", parts: ["politicians/people"] },
+  "import-ni-assembly": { slug: "ni-assembly", schedule: "nightly", cron: "24 6 * * *", parts: ["politicians/people"] },
+  "import-controlai": { slug: "controlai", schedule: "nightly", cron: "25 6 * * *", parts: ["politicians/asks"] },
+  "import-controlai-statement": {
+    slug: "controlai-statement",
+    schedule: "nightly",
+    cron: "26 6 * * *",
+    parts: ["politicians/asks"],
+  },
+  "import-edm": { slug: "edm", schedule: "nightly", cron: "28 6 * * *", parts: ["politicians/asks"] },
+  "import-press": {
+    slug: "press",
+    schedule: "nightly",
+    cron: "29 6 * * *",
+    parts: ["outreach/press"],
+    budgetMs: 22_000,
+  },
+  "tidy-logs": { slug: "tidying", schedule: "nightly", cron: "27 6 * * *", parts: ["admin/scheduled-jobs"] },
+} as const satisfies Record<
+  string,
+  { slug: string; schedule: JobSchedule; cron: string; parts: readonly StaffPartId[]; budgetMs?: number }
+>;
 
 export type ImportJob = keyof typeof JOBS;
 export const IMPORT_JOBS = Object.keys(JOBS) as ImportJob[];
@@ -112,4 +151,11 @@ export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red
   if (status === "failed") return "red";
   if (status === "held" || status === "incomplete" || status === "problems") return "amber";
   return run.status === "discarded" ? undefined : "green";
+}
+
+/** The organisations a job runs for: those with one of its parts, of `among`. */
+export function organisationsRunning(job: ImportJob, among: readonly Organisation[] = ORGANISATIONS): Organisation[] {
+  return among.filter((organisation) =>
+    (JOBS[job].parts as readonly StaffPartId[]).some((part) => hasPart(organisation, part)),
+  );
 }
