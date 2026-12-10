@@ -258,7 +258,7 @@ What it builds:
 
 What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
 
-It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after, and some of its writes fail. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
+It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after. Some of its writes fail, and so do staff pages and logins, as `staff_accounts.permissions` has gone. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
 
 Before it starts: nothing.
 

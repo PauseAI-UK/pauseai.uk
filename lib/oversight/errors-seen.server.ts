@@ -208,10 +208,12 @@ async function keep(happening: Happening, request?: ErrorRequest, path?: string)
   const filedUnder = organisation && hasPart(organisation, "admin/errors") ? organisation : undefined;
   const told = filedUnder ? [filedUnder] : ORGANISATIONS.filter((each) => hasPart(each, "admin/errors"));
   // Named once, as Next may end the request's scope while the error is kept.
+  // An error that's no organisation's is kept with a null org_id, which any
+  // organisation's transaction may write.
   await inFlowDatabase(
     () =>
       keeping.run(true, () =>
-        inOrganisation(told[0] ?? DEFAULT_ORGANISATION, async () => {
+        inOrganisation(filedUnder ?? DEFAULT_ORGANISATION, async () => {
           try {
             const id = await count(happening, filedUnder);
             if (id !== undefined) await tell(id, happening, told);
