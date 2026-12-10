@@ -162,7 +162,7 @@ Keys are encrypted as each staff member's Gmail token is today (`lib/email/gmail
 A service's keys move from the environment into the table in the phase where the service starts working for more than one organisation. PauseAI UK's move too, so the code finds every key one way.
 
 - Phase 3: Luma's key and webhook secret.
-- Phase 4: CiviCRM's.
+- Phase 5: CiviCRM's.
 - Phase 6: Postmark's.
 - Phase 7: WhatsApp's.
 
@@ -299,7 +299,19 @@ Before it starts:
 - Turnstile's key accepting aitreaty.now.
 - The states' privacy laws checked (Q1).
 
-### Phase 4. AI Treaty Now's supporters from CiviCRM
+### Phase 4. States, ZIP codes and the map
+
+- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
+- US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
+- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
+- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
+- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
+
+- A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
+
+Before it starts: nothing.
+
+### Phase 5. AI Treaty Now's supporters from CiviCRM
 
 Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. That's over 1,000 people who have agreed to hear from it. Today the import is written for the UK chapter's key and the UK's two lists, and tells CiviCRM a sign-up came from `pauseai.uk:…`.
 
@@ -311,18 +323,6 @@ Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. Th
 Before it starts:
 
 - The US chapter's CiviCRM key.
-
-### Phase 5. States, ZIP codes and the map
-
-- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
-- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
-- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
-- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
-
-- A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
-
-Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
 
