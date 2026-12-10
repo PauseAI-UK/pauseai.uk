@@ -405,9 +405,8 @@ export const broadcastsCopy = {
       // Send's facts, and its page's: who it goes to as it starts, and who after.
       atOnce: "Immediately",
       eachPerson: "Each person",
-      // On the draft, after Immediately: then each person, when thenWho says.
-      afterThat: "⁂ After that",
-      eachPersonThen: (then: string) => `⁂ each person ${then}`,
+      // On the draft, after Immediately, over when each person after gets it (thenWho).
+      afterThat: "After that, each person",
       thenWho: (what: AfterWhat, days: number) =>
         `${days === 0 ? "as soon as" : `${dayWords(days)} after`} ${what === "first-seen" ? "we first see them" : "they sign up"}`,
       untilDay: (day: string) => `until ${day}`,

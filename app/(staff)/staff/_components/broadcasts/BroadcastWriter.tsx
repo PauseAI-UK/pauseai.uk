@@ -1674,14 +1674,6 @@ export default function BroadcastWriter({
                     {mailingsCopy.mailingPages.sendFacts.count(data.count, draft.channel)}
                   </BandFact>
                 )}
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.from} detail={fromAddress ? fromName : undefined}>
-                  {fromAddress || fromName}
-                </BandFact>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.via}>
-                  {email
-                    ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
-                    : mailingsCopy.mailingPages.sendFacts.whatsApp}
-                </BandFact>
                 {rolling ? (
                   <>
                     {/* In the order they go: those past their days as it starts, then each person after. */}
@@ -1694,7 +1686,7 @@ export default function BroadcastWriter({
                         values.endsOn ? copy.rolling.untilDay(shortDay(values.endsOn)) : copy.rolling.untilStopped
                       }
                     >
-                      {copy.rolling.eachPersonThen(rollingThen!)}
+                      {rollingThen}
                     </BandFact>
                   </>
                 ) : (
@@ -1707,6 +1699,15 @@ export default function BroadcastWriter({
                     {textCost(atOnce).about}
                   </BandFact>
                 )}
+                {/* Last, as Sent from above has chosen them already. */}
+                <BandFact label={mailingsCopy.mailingPages.sendFacts.from} detail={fromAddress ? fromName : undefined}>
+                  {fromAddress || fromName}
+                </BandFact>
+                <BandFact label={mailingsCopy.mailingPages.sendFacts.via}>
+                  {email
+                    ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
+                    : mailingsCopy.mailingPages.sendFacts.whatsApp}
+                </BandFact>
               </Facts>
               <div className={styles.send}>
                 <ScheduleButton
