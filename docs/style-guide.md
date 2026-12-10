@@ -391,6 +391,9 @@ shadow, and a ghost button's border and words turn orange.
   for a link to another site. It isn't for a file of our own, or for a
   link inside a letter's preview, which shows the letter as it's sent.
   Links within the site, `mailto:` and `#anchor` links open in place.
+  `tests/checks/new-tabs.test.ts` fails on a `target="_blank"` written
+  anywhere else in the staff pages, and lists the few files that open a
+  new tab of their own, with why.
 
 ## Forms
 
@@ -497,7 +500,7 @@ Words with an action beside them (a button, a photo) inside a section are
 A page of plain prose, a reading column wide, such as the privacy policy,
 is `ProsePage`.
 
-## The briefings and the march
+## Parts with a look of their own
 
 Some parts of the site have a look of their own. How the first two's
 styles are organised is in `docs/code-structure.md` ("The weekly

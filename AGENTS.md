@@ -114,7 +114,7 @@ npm run storyboard:changed        # the latest run's changed frames, and every f
 npm run test:storyboard           # every flow, without pictures
 ```
 
-- Every new interactive behaviour goes in a flow, existing or new, with a frame after each thing a person would see. A PR without it isn't done. A flow is told in words anyone who has used the site would follow, and stays small (`docs/testing.md`, "How a flow is told").
+- Every new interactive behaviour goes in a flow, existing or new, with a frame after each thing a person would see. A PR without it isn't done. A flow is told in words anyone who has used the site would follow (`docs/testing.md`, "How a flow is told"), and stays small ("Rules for flows", in the same doc).
 - A new spec file or route handler needs a line in `docs/testing.md`, "What the storyboard covers".
 - Before saying a change is done, run the review and look at every changed frame on both viewports. List them with `npm run storyboard:changed` and open each one's PNGs with the Read tool, rather than reading `storyboard.json` with a script of your own. Say in the commit or PR what changed.
 - An icon, badge or number put beside words: look at its frame zoomed in, its middle level with the words', before saying it's done (`docs/style-guide.md`, "Lining something up with words"). The review never fails on a difference, so it proves nothing until you've looked.

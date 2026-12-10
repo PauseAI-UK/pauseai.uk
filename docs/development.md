@@ -10,6 +10,8 @@ Deploying the live site and keeping it running is in `docs/operations.md`.
 - **Node 24**, at 24.22.1 or later. It's the version in `.nvmrc`, which
   Netlify and CI use too. `npm install` refuses anything else (`engines` in
   `package.json`, with `engine-strict` in `.npmrc`).
+  `tests/checks/node-version.test.ts` fails if the two name different
+  versions.
 - **Docker**, to run Postgres 18 from `docker-compose.yml`. That matches
   production: Netlify Database runs PostgreSQL 18, and CI uses 18 too. You
   can use a Postgres 18 installed natively instead (below).

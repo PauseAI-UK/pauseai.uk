@@ -1021,7 +1021,7 @@ except where its section says otherwise.
 ### The weekly briefings
 
 `/campaigns/briefings` follows its designer's A4 layout, which comes as an
-HTML page each week (`docs/style-guide.md`, "The briefings and the march").
+HTML page each week (`docs/style-guide.md`, "Parts with a look of their own").
 Its particulars:
 
 - **A briefing is data and its kit.** Each briefing's file,
@@ -1116,7 +1116,7 @@ written the same way, so the briefings stay alike:
 
 The marches' pages (`app/(march)/(pauseai-uk)/demonstrations/`) are a
 sub-site in the site's style, with a few looks of its own
-(`docs/style-guide.md`, "The briefings and the march"). Its components are
+(`docs/style-guide.md`, "Parts with a look of their own"). Its components are
 in `app/(march)/_components/`, above the two groups of pages that share
 the look. PauseAI UK's are in `(pauseai-uk)/`, whose layout is the site's
 header and footer around the sub-site's frame. The March for an AI

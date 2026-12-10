@@ -952,7 +952,11 @@ others:
     fixed to the same moment in each flow's database;
   - every page's: its clock is set to that moment with `page.clock`.
 
-  Nothing date-shaped is masked.
+  Nothing date-shaped is masked. Every date in the outside services'
+  canned answers (`lib/server/fixtures/`) is before that moment, except
+  those meant to be to come, such as Luma's upcoming events: a fixture
+  dated after the clock would beat anything a flow does "now"
+  (`tests/checks/fixture-dates.test.ts`).
 
 - **A seeded hero.** `lib/shuffle.server.ts` shuffles the same way every time in a
   fixture build, so the home page's hero is compared too.
@@ -1032,7 +1036,7 @@ the account its cookie names (`logInWithGoogle`).
   `storyboard-checks.spec.ts` does to check that each is caught.
 - No fixed waits. A flow waits for the thing it's waiting for. Oxlint
   refuses `waitForTimeout`, and a timer with a delay, outside `settle.ts`
-  and `frame.ts`: a wait long enough on a quiet machine is too short under
+  and `frame.ts` (`tests/checks/storyboard-waits.test.ts` tests the rule): a wait long enough on a quiet machine is too short under
   a full review's load. A timer with no delay waits only for the tasks
   already queued, so it's allowed. One that outlasts a delay of the site's
   own on purpose says why in an
