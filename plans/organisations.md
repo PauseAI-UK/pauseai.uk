@@ -237,7 +237,7 @@ Nobody sees a change. PauseAI UK is the only organisation with data.
 - `lib/organisations.ts` and the `organisations` table.
 - The column, default and policy on every table, the role, the opening statements in `db.server.ts`, and the CI checks.
 - Staff's permissions move to `staff_permissions`.
-- Each scheduled job's run and each webhook's call carries an organisation.
+- Each scheduled job's run and each webhook's call carries an organisation. When a job's schedule fires, it makes a separate call for each organisation that has the job's part, all at once. Each call is a run of its own, with its own row in the job history, its own keys and its own time limit, so one failing doesn't stop another.
 - Query times in production are measured before and after.
 
 Before it starts: nothing.
