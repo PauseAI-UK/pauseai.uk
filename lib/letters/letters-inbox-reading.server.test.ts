@@ -39,6 +39,9 @@ import { letterReply } from "@/lib/server/outside-services/blobs.server";
 import { RELAY_CAP } from "./relays.server";
 import { lettersCopy } from "./copy";
 import { jobProblems } from "@/lib/jobs/copy";
+import { lettersNotUnderstood, notifyNotUnderstood, readAgain } from "@/lib/jobs/inbox-notifications.server";
+import { stripsOf } from "@/lib/email/notify.server";
+import { recordRun } from "@/lib/server/import-runs.server";
 
 const REQUEST = new Request("https://pauseai.uk/api/cron/read-gmail", { method: "POST" });
 const MP = '"Testy McTestface MP" <test-mp@parliament.example>';
@@ -724,5 +727,71 @@ describeWithDatabase("reading the letters inbox", () => {
     bounceOf(letter.letter, []);
     expect(await read()).toMatchObject({ bounces: 1, notUnderstood: [] });
     expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "test-mp@parliament.example" }]);
+  });
+
+  describe("reading an email again", () => {
+    const CASEWORK = "testy.mctestface.mp@casework.example";
+    /** The emails the news of those not understood lists now, by Gmail ID; none once it's ended. */
+    const listed = async () =>
+      ((await stripsOf({ kinds: [lettersNotUnderstood] }, ADMIN))[0]?.messages ?? []).map((m) => m.gmailMessageId);
+    const counted = async () =>
+      query<{ messages: number }>(
+        "SELECT (facts->>'messages')::int AS messages FROM notifications WHERE ended_at IS NULL",
+      );
+
+    it("relays the office's emails from an address staff have added since, each line going, then the news", async () => {
+      const letter = await write();
+      deliver({ from: `"Testy McTestface MP" <${CASEWORK}>`, to: JANES_PROXY, subject: "Re: Please back a pause" });
+      deliver({ from: `"Testy McTestface MP" <${CASEWORK}>`, to: JANES_PROXY, subject: "Re: Please back a pause" });
+      await read();
+      const [first, second] = await listed();
+      expect(await readAgain(first)).toBe("stranger");
+      const [{ mp }] = await query<{ mp: number }>("SELECT notable_person_id::int AS mp FROM letters WHERE id = $1", [
+        letter.id,
+      ]);
+      await addRow("politician_addresses", { address: CASEWORK, notable_person_id: mp });
+      const sent = recordGmail();
+      expect(await readAgain(first)).toBe("relayed");
+      expect(sent.map((m) => [m.headers.get("to"), m.headers.get("in-reply-to")])).toEqual([
+        [JANE_LINE, `<${letter.copy}>`],
+      ]);
+      expect(await listed()).toEqual([second]);
+      expect(await counted()).toEqual([{ messages: 1 }]);
+      // Pressed twice, or after it's gone from the page.
+      expect(await readAgain(first)).toBe("gone");
+      expect(await readAgain(second)).toBe("relayed");
+      expect(await listed()).toEqual([]);
+      expect(await query("SELECT ended_how FROM notifications")).toEqual([{ ended_how: "done" }]);
+      expect(await readAgain(second)).toBe("gone");
+    });
+
+    it("says what it made of one it doesn't relay: ours, so noted, or spam", async () => {
+      deliver({ from: testProxy("jane.smith"), to: LETTERS_INBOX, subject: "Ours" });
+      deliver({ from: "someone@example.com", to: JANES_PROXY, subject: "Hello" }, true);
+      const [ours, spam] = lettersMailbox().messages.map((m) => m.id);
+      // A read that listed both, as one before they were ours or in spam might have.
+      await recordRun("read-gmail", NIGHTLY, "ok", {
+        accounts: [
+          {
+            account: LETTERS_INBOX,
+            replies: 0,
+            autoReplies: 0,
+            bounces: 0,
+            notUnderstood: [ours, spam].map((gmailMessageId) => ({
+              gmailMessageId,
+              from: "someone@example.com",
+              subject: "Hello",
+              reason: "stranger",
+            })),
+          },
+        ],
+      });
+      await notifyNotUnderstood(undefined);
+      expect(await readAgain(ours)).toBe("noted");
+      expect(await readAgain(spam)).toBe("spam");
+      // Neither relayed, both still listed, for someone to deal with by hand.
+      expect(await listed()).toEqual([ours, spam]);
+      expect(await counted()).toEqual([{ messages: 2 }]);
+    });
   });
 });

@@ -93,8 +93,12 @@ export type OpenNotification = { id: number } & {
   [Column in AboutColumn as Column["read"]]: ValueOf<Column["type"]> | null;
 } & { facts: Facts };
 
-/** An email a notification is about, in a shared mailbox: what it is, in words, and where it is in Gmail. */
-export type NotificationMessage = { words: string; account: string; gmailMessageId: string };
+/**
+ * An email a notification is about, in a shared mailbox: what it is, in
+ * words, and where it is in Gmail; with `readAgain`, one of the letters
+ * inbox that its strip offers to read again.
+ */
+export type NotificationMessage = { words: string; account: string; gmailMessageId: string; readAgain?: boolean };
 
 /**
  * A notification's words, the same wherever it shows: its title, one line

@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
-import type { NotificationStrip, StripWatched } from "@/lib/email/notify.server";
+import type { NotificationMessage, NotificationStrip, StripWatched } from "@/lib/email/notify.server";
 import { staffMemberText } from "@/lib/staff-member";
 import ExternalLink from "../ui/ExternalLink";
 import OpenInGmail from "../ui/OpenInGmail";
@@ -18,6 +19,9 @@ import WatcherList from "./WatcherList";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.notificationStrips;
+
+/** What follows the link in Gmail of an email its strip offers to read again: the page's own button for it. */
+export type ReadAgainButton = (message: NotificationMessage) => ReactNode;
 
 /** Each strip's button's look, whether it goes to a staff page or leaves the site. */
 const BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
@@ -93,15 +97,18 @@ function StripButton({ href, action }: { href: string; action: string }) {
 /**
  * One notification's strip: its pill and title, its line of detail, and
  * its button, or the emails it's about, a line each with its link in
- * Gmail; for news, Dismiss too.
+ * Gmail, and the page's Read again (`readAgain`) after those it can read
+ * again; for news, Dismiss too.
  */
 function OneStrip({
   strip,
   dismiss,
+  readAgain,
   watch,
 }: {
   strip: NotificationStrip;
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
+  readAgain?: ReadAgainButton;
   watch?: StripWatch;
 }) {
   return (
@@ -141,6 +148,7 @@ function OneStrip({
             {strip.messages.map((m) => (
               <li key={m.gmailMessageId}>
                 {m.words} <OpenInGmail href={gmailMessageLink(m.account, m.gmailMessageId)} account={m.account} />
+                {m.readAgain && readAgain?.(m)}
               </li>
             ))}
           </ul>
@@ -156,7 +164,8 @@ function OneStrip({
  * to check, with no icon, as the title says what it is. Each has a pill of
  * how many things it counts (Whose), then what it is and how it clears,
  * with its button; news has Dismiss too (`dismiss`), which ends it for
- * everyone. With `watch`, the page's own Server Actions, a strip about
+ * everyone; and with `readAgain`, the page's button, an email the letters
+ * inbox can read again has it. With `watch`, the page's own Server Actions, a strip about
  * something watched has Watch or Stop watching in its pill's bubble. Yours show, and so do those nobody watches, so nothing is
  * hidden from everyone; others' fold away under a strip of their own that
  * opens them, for whoever covers for a colleague: a plain strip of
@@ -166,10 +175,12 @@ function OneStrip({
 export default function NotificationStrips({
   strips,
   dismiss,
+  readAgain,
   watch,
 }: {
   strips: NotificationStrip[];
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
+  readAgain?: ReadAgainButton;
   watch?: StripWatch;
 }) {
   if (strips.length === 0) return null;
@@ -182,7 +193,7 @@ export default function NotificationStrips({
       {yours.length > 0 && (
         <ul className={styles.list} aria-label={copy.label}>
           {yours.map((strip) => (
-            <OneStrip key={strip.id} strip={strip} dismiss={dismiss} watch={watch} />
+            <OneStrip key={strip.id} strip={strip} dismiss={dismiss} readAgain={readAgain} watch={watch} />
           ))}
         </ul>
       )}
@@ -204,7 +215,7 @@ export default function NotificationStrips({
           </Strip>
           <ul className={styles.list} aria-label={copy.others.label}>
             {others.map((strip) => (
-              <OneStrip key={strip.id} strip={strip} dismiss={dismiss} watch={watch} />
+              <OneStrip key={strip.id} strip={strip} dismiss={dismiss} readAgain={readAgain} watch={watch} />
             ))}
           </ul>
         </details>

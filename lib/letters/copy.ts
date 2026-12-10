@@ -232,8 +232,25 @@ export const lettersCopy = {
     // Gmail.
     alert: {
       title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
-      detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      detail:
+        "⁂ Open each in Gmail. If it's from an MP's office at an address we don't know, add the address to the politician's page, then press Read again on the Correspondence page and it will be relayed. Otherwise deal with it by hand: forward it, answer it, or leave it.",
       line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}.`,
+    },
+    // After Open in Gmail on each line of the strip: reads the email again, as if it had just arrived. Relayed, its
+    // line goes; otherwise what reading it made of it, beside the button.
+    readAgain: {
+      button: "⁂ Read again",
+      refusals: {
+        gone: "⁂ This email has been relayed or dismissed since the page loaded.",
+        noted: "⁂ Read again, and filed as Noted rather than relayed.",
+        spam: "⁂ Read again, and filed as spam.",
+        unknown_proxy: "⁂ Still not understood: it's to a proxy we don't have.",
+        no_proxy: "⁂ Still not understood: it's to none of our proxies.",
+        stranger: "⁂ Still not understood: it's from neither the supporter nor their MP's office.",
+        not_verified: "⁂ Still not understood: it failed authentication.",
+        over_cap: "⁂ Still not understood: its letter is over its limit on relays.",
+        bounce: "⁂ Still not understood: it's a bounce of nothing we sent.",
+      },
     },
   },
   oneOff: {

@@ -1,0 +1,8 @@
+/* After the link in Gmail on the email's line, a little apart, with what reading made of it beside the button. */
+.form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-left: var(--space-2);
+}
