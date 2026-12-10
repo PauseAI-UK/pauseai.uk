@@ -29,7 +29,7 @@ The list of organisations is in code, in `lib/organisations.ts`. Each entry has 
 
 ```ts
 { id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomains: ["pauseai.uk"], parts: "all" }
-{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts"] }
+{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys"] }
 ```
 
 `origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address, as Netlify only does that for pauseai.uk.
@@ -104,10 +104,17 @@ CREATE TABLE staff_permissions (
 
 ### Each organisation's keys
 
-AI Treaty Now needs keys of its own: Luma's in phase 3, then Postmark's and CiviCRM's in phase 4. Two ways to keep them:
+Each organisation's keys to outside services are rows of `organisation_keys`. An admin pastes a key into a page of the organisation's staff pages, a new part under Admin, and the site encrypts and saves it. A key can be replaced there but never read back.
 
-- **O1. A table, from phase 3** (recommended). Keys are rows of `organisation_keys`, encrypted with one key from the environment, as each staff member's Gmail token is today. Until the settings page exists (phase 4), a script puts AI Treaty Now's Luma key in. PauseAI UK's keys stay in the environment until they're moved.
-- O2. Environment variables named by organisation, such as `AI_TREATY_LUMA_API_KEY`. Nothing to build for the first key, but each new organisation and service adds variables in Netlify, and it's redone as O1 later.
+They're encrypted as each staff member's Gmail token is today (`lib/email/gmail-tokens.server.ts`: AES-256-GCM), with a secret of their own in Netlify's environment, `ORG_KEYS_KEY`, which is 32 random bytes. It's separate from `GMAIL_TOKEN_KEY`, so either can be changed without the other.
+
+A service's keys move from the environment into the table in the phase where it starts working for more than one organisation, PauseAI UK's too, so the code finds every key one way:
+
+- phase 3: Luma's key and webhook secret;
+- phase 4: Postmark's and CiviCRM's;
+- phase 5: WhatsApp's.
+
+For each, PauseAI UK's key is pasted in first, then the code that reads the table is deployed, then the variable is deleted from Netlify once the service is seen working. On a developer's machine a key can still come from the environment, and fixture builds keep their fake keys.
 
 ```sql
 CREATE TABLE organisation_keys (
@@ -223,7 +230,7 @@ Before it starts:
 
 ### Phase 3. The march's form
 
-The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries, and adds each person to the march's event on AI Treaty Now's own Luma calendar. It's the same code as PauseAI UK's march form, which keeps the sign-up and tries Luma again if it fails. The form asks for state and ZIP code, both required, as people in the US write a ZIP code with its state. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login, the existing Supporters list and supporter pages, and its Accounts page. Every other staff page is a 404 there. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
+The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries, and adds each person to the march's event on AI Treaty Now's own Luma calendar. It's the same code as PauseAI UK's march form, which keeps the sign-up and tries Luma again if it fails. The form asks for state and ZIP code, both required, as people in the US write a ZIP code with its state. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login, the existing Supporters list and supporter pages, its Accounts page and its keys page. Every other staff page is a 404 there. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
@@ -237,13 +244,14 @@ Before it starts:
 
 - Google's login has aitreaty.now's address to return to.
 - AI Treaty Now's Luma calendar, its key, and the march's event on it.
+- `ORG_KEYS_KEY` set in Netlify.
 - `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
-- California's and other states' privacy laws are checked (Q4).
+- California's and other states' privacy laws are checked (Q3).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
-Its own Admin pages. Its keys and settings page. The import of its supporters from PauseAI Global's CiviCRM, with the US chapter's key: over 1,000 people who have agreed to hear from it. Email broadcasts through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account. Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816 (US law asks for "a valid physical postal address of the sender" in a commercial email, 15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704), which is part of its entry in `lib/organisations.ts`. The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look, with its one topic. Postcodes and towns are looked up in the way chosen for the organisation's country. US ZIP codes come from GeoNames' file of them (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. The form asks for the state as well as the ZIP code. A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
+Its own Admin pages. The import of its supporters from PauseAI Global's CiviCRM, with the US chapter's key: over 1,000 people who have agreed to hear from it. Email broadcasts through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account. Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816 (US law asks for "a valid physical postal address of the sender" in a commercial email, 15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704), which is part of its entry in `lib/organisations.ts`. The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look, with its one topic. Postcodes and towns are looked up in the way chosen for the organisation's country. US ZIP codes come from GeoNames' file of them (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. The form asks for the state as well as the ZIP code. A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
 
 A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from. The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode. `postcode_places` and `named_places` have a `country` column that holds the UK nation today. It's renamed `region`, and holds the state for a US organisation. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
 
@@ -303,7 +311,7 @@ Phase 3, with the form and the login:
 Phase 4, with imports and emails:
 
 - Postcodes and towns are looked up at postcodes.io, which only knows the UK. AI Treaty Now uses ZIP codes (phase 4, above).
-- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q3).
+- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q2).
 - Who an email is from: "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk by default, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id. Each becomes the organisation's. AI Treaty Now's emails are from hello@aitreaty.now.
 - The CiviCRM import is written for the UK chapter's key and the UK's two lists. AI Treaty Now's uses the US chapter's. It also tells CiviCRM a sign-up came from `pauseai.uk:…`.
 - The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles.
@@ -346,12 +354,10 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 
 Where there are majorly different ways to do something, the plan gives them as options, with the one it recommends.
 
-Q1. Which way are an organisation's keys kept from phase 3, O1 or O2 ("Each organisation's keys")?
+Q1. When someone signs up on the march's form, is Turnstile enough to check the sign-up is real, or do they get a confirmation email too? The plan assumes Turnstile alone.
 
-Q2. When someone signs up on the march's form, is Turnstile enough to check the sign-up is real, or do they get a confirmation email too? The plan assumes Turnstile alone.
+Q2. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
 
-Q3. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+Q3. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
 
-Q4. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
-
-Q5. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
+Q4. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
