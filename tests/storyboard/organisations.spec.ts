@@ -42,6 +42,13 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["send-mailings"] })).toHaveCount(0);
   await frame(page, "Its scheduled jobs: those of its parts");
 
+  story("Its staff accounts are its own: who works there, and who else can log in.");
+  await page.goto(`${BASE}/staff/admin/accounts`);
+  // In the table, as the sidebar has their address too.
+  await expect(page.getByRole("table").getByRole("link", { name: staffEmail() })).toBeVisible();
+  await expect(page.getByText(accountsCopy.accounts.everyone(treaty.staffDomains[0]))).toBeVisible();
+  await frame(page, "Its staff accounts");
+
   story("An admin there ticks what each person opens, of those parts alone.");
   await page.goto(`${BASE}/staff/admin/accounts/${encodeURIComponent(staffEmail())}`);
   const ticks = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
