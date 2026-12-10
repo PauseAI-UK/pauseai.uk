@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { backUp, RESTORE_SEQUENCES, run } from "./backup.ts";
+import { backUp, RESTORE_GRANTS, RESTORE_SEQUENCES, run } from "./backup.ts";
 import { testDatabase } from "./test-database.ts";
 
 // A user like Netlify's read-only one: it can read the site's tables, and
@@ -125,6 +125,63 @@ describe("restore-sequences.sql", () => {
         `INSERT INTO letters (body) VALUES ('new') RETURNING id; INSERT INTO "Odd Name" DEFAULT VALUES RETURNING "Odd Id";`,
       ]);
       expect(ids.split("\n").filter((line) => /^\d+$/.test(line))).toEqual(["42", "1"]);
+    } finally {
+      await db.drop();
+    }
+  });
+});
+
+describe("restore-grants.sql", () => {
+  /** Runs `sql` in `url` as the site does: in a transaction, as site_queries, for organisation 1. Its output, or its error. */
+  const asSite = (url: string, sql: string) =>
+    run("psql", [
+      url,
+      "--no-psqlrc",
+      "--tuples-only",
+      "--no-align",
+      "--set=ON_ERROR_STOP=1",
+      "--command",
+      `BEGIN; SELECT set_config('app.org', '1', true), set_config('role', 'site_queries', true); ${sql}; COMMIT;`,
+    ]).catch((error: Error) => error.message);
+
+  it("lets the site's role query a restored database for its organisation, but not read the kept list's every row", async () => {
+    // As a restore without privileges leaves it: the site's tables, a policy and the kept list, and no grants.
+    const db = await testDatabase(`
+      CREATE TABLE supporters (id bigint GENERATED ALWAYS AS IDENTITY, org_id smallint NOT NULL DEFAULT 1);
+      ALTER TABLE supporters ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+      CREATE POLICY own_organisation ON supporters USING (org_id = current_setting('app.org')::smallint);
+      INSERT INTO supporters (org_id) VALUES (1), (2);
+      CREATE MATERIALIZED VIEW supporters_list_all AS SELECT * FROM supporters;
+      CREATE FUNCTION refresh_supporters_list() RETURNS void LANGUAGE sql SECURITY DEFINER
+        AS 'REFRESH MATERIALIZED VIEW supporters_list_all';
+    `);
+    try {
+      await run("psql", [db.url, "--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", `--file=${RESTORE_GRANTS}`]);
+      expect(await asSite(db.url, "INSERT INTO supporters DEFAULT VALUES; SELECT count(*) FROM supporters")).toMatch(
+        /^2$/m,
+      );
+      expect(await asSite(db.url, "SELECT refresh_supporters_list()")).not.toMatch(/ERROR/);
+      expect(await asSite(db.url, "SELECT count(*) FROM supporters_list_all")).toMatch(/permission denied/);
+      // Anyone else can't rebuild the list.
+      const nobody = await run("psql", [
+        db.url,
+        "--no-psqlrc",
+        "--tuples-only",
+        "--no-align",
+        "--command",
+        "SELECT has_function_privilege('public', 'refresh_supporters_list()', 'EXECUTE')",
+      ]);
+      expect(nobody.trim()).toBe("f");
+    } finally {
+      await db.drop();
+    }
+  });
+
+  it("runs on a database without the kept list, as the nightly restore of a test's database has", async () => {
+    const db = await testDatabase("CREATE TABLE letters (id int)");
+    try {
+      await run("psql", [db.url, "--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", `--file=${RESTORE_GRANTS}`]);
+      expect(await asSite(db.url, "SELECT count(*) FROM letters")).toMatch(/^0$/m);
     } finally {
       await db.drop();
     }
