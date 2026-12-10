@@ -15,7 +15,9 @@ import StaffLink from "../ui/StaffLink";
 import styles from "./StaffNav.module.css";
 import { Tip } from "@/components/ui/Bubble";
 import StaffMember from "../ui/StaffMember";
+import { staffNameOf } from "@/lib/organisation-names";
 import { staffMemberText } from "@/lib/staff-member";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { accountsCopy } from "../accounts/copy";
 import { shellCopy } from "./copy";
 
@@ -84,22 +86,23 @@ function WaitingCounts({ waiting: { yours, others } }: { waiting: Waiting }) {
 export default function StaffNav({ email, permissions = [], current: shown, fresh = [], waiting = {} }: Props) {
   const path = usePathname();
   const current = shown ?? staffPageAt(path);
-  const { name, staffTitle } = useOrganisation();
+  const organisation = useOrganisation();
+  const { name, staffTitle } = organisation;
+  const label = staffVocabulary.siteTitle(staffNameOf(organisation));
   // The organisation's mark and its name, or a picture of its name, then "Staff": the way home, except at home.
   const mark =
     "wordmark" in staffTitle ? (
       <>
         <Image {...staffTitle.wordmark} alt={name} className={styles.wordmark} priority />
         <Image {...staffTitle.mark} alt={name} className={`${styles.mark} ${styles.folded}`} priority />
-        <span className={`${styles.name} ${styles.beside}`}>{shellCopy.nav.staff}</span>
+        <span className={`${styles.name} ${styles.beside}`}>{staffVocabulary.staff}</span>
       </>
     ) : (
       <>
         <Image {...staffTitle.mark} alt="" className={styles.mark} priority />
-        <span className={styles.name}>{shellCopy.nav.title(staffTitle.name)}</span>
+        <span className={styles.name}>{label}</span>
       </>
     );
-  const label = shellCopy.nav.title("wordmark" in staffTitle ? name : staffTitle.name);
   const title =
     current === "home" ? (
       <span className={styles.title}>{mark}</span>

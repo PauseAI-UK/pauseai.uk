@@ -140,7 +140,7 @@ function startProxy(port, nextPort, as) {
   const server = createServer((req, res) => {
     const upstream = httpRequest(
       {
-        host: "localhost",
+        host: "127.0.0.1",
         port: nextPort,
         method: req.method,
         path: req.url,
@@ -160,7 +160,7 @@ function startProxy(port, nextPort, as) {
     req.pipe(upstream);
   });
   server.on("upgrade", (req, socket, head) => {
-    const upstream = connect(nextPort, "localhost", () => {
+    const upstream = connect(nextPort, "127.0.0.1", () => {
       const headers = towardsNext(req.headers, local, as);
       const lines = Object.entries(headers).flatMap(([name, value]) =>
         (Array.isArray(value) ? value : [value]).map((one) => `${name}: ${one}`),
@@ -310,9 +310,10 @@ async function main(args) {
   // In its own process group, so stopping it stops what it starts.
   const server = spawn(
     join(dir, "node_modules", ".bin", "next"),
-    // As localhost, the name Next gives the proxy for a request's address: under any other, it takes a page
-    // proxy.ts answers with another of its own to be another site's, and asks itself for it.
-    ["dev", "--turbopack", "--hostname", "localhost", "--port", String(next)],
+    // With no --hostname, so Next takes its own address to be localhost, the name it gives proxy.ts for a
+    // request's: under any other, it takes a page proxy.ts answers with another of its own to be another
+    // site's, and asks itself for it.
+    ["dev", "--turbopack", "--port", String(next)],
     {
       cwd: dir,
       env,
@@ -341,7 +342,7 @@ async function main(args) {
   startProxy(proxy, next);
   const as = others.map((host, nth) => ({ host, link: `http://${networkAddress()}:${organisationPort(proxy, nth)}/` }));
   for (const [nth, { host }] of as.entries()) startProxy(organisationPort(proxy, nth), next, { header, host });
-  await waitFor(`http://localhost:${next}/`, 300);
+  await waitFor(`http://127.0.0.1:${next}/`, 300);
   await checkInFirefox(link);
 
   console.log(`\nServing ${dir} at ${link}`);

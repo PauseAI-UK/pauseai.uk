@@ -237,7 +237,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(copy.total(1), { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await expect(page).toHaveTitle(
-    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.metaTitle}`,
+    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.siteTitle("PauseAI")}`,
   );
   await frame(page, "Mo Example's constituents");
   story(

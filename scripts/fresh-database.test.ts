@@ -521,9 +521,10 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         expect(changes).toContain(-1);
         // A local database's admin opens every section, is on All for every part, and has seen no page yet.
         adminAsNew(url);
-        expect(runSql(name, "SELECT permissions FROM staff_permissions WHERE email = 'admin@pauseai.uk'")).toEqual([
-          "{admin,outreach,politicians,supporters}",
-        ]);
+        // At AI Treaty Now, what the fake data ticks for it there.
+        expect(
+          runSql(name, "SELECT permissions FROM staff_permissions WHERE email = 'admin@pauseai.uk' ORDER BY org_id"),
+        ).toEqual(["{admin,outreach,politicians,supporters}", "{supporters,admin}"]);
         expect(
           runSql(
             name,

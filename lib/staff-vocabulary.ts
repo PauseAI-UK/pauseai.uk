@@ -9,11 +9,16 @@ import { count, plural } from "@/lib/content/plural";
 import { staffNameOf } from "./organisation-names";
 import type { Organisation } from "./organisations";
 
+/** That these are an organisation's staff pages, after its name. */
+const STAFF = "Staff";
+
 /** The staff pages' own title, after the organisation's name as they say it (staffNameOf()): "PauseAI Staff". */
-const siteTitle = (name: string) => `${name} Staff`;
+const siteTitle = (name: string) => `${name} ${STAFF}`;
 
 export const staffVocabulary = {
   siteTitle,
+  // The same beside a picture of the organisation's name, which says the name (StaffNav).
+  staff: STAFF,
   // A choice of an MP in a filter, the supporters' and the correspondence's: the MP and their constituency.
   mpChoice: (name: string, constituency: string) => `${name}, ${constituency}`,
   // A staff page's title in the window's tab: its own, then the interface's, with the organisation's name as its

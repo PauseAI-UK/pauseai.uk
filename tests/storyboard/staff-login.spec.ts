@@ -90,7 +90,7 @@ test("A Google account outside pauseai.uk", { tag: "@phone" }, async ({ page }) 
   await frame(page, "The login page");
   await logInWithGoogle(page, BASE, "someone@gmail.com");
   await expect(page).toHaveURL(`${BASE}/staff/login?other=1`);
-  await expect(page.getByText(accountsCopy.login.other)).toBeVisible();
+  await expect(page.getByText(accountsCopy.login.other(["pauseai.uk"]))).toBeVisible();
   await frame(page, "Back from Google, not let in");
   story("They're back on the login page, which says only pauseai.uk accounts can sign in.");
 });
@@ -244,7 +244,7 @@ test("Connecting your Gmail", async ({ page, flowDatabase }) => {
 
   // Google sending you back having chosen another account, as the callback does.
   await page.goto(`${BASE}/staff/me?gmail=other-account`);
-  await expect(page.getByText(emailCopy.gmail.otherAccount(staffEmail()))).toBeVisible();
+  await expect(page.getByText(emailCopy.gmail.otherAccount(staffEmail(), "PauseAI"))).toBeVisible();
   await frame(page, "The wrong Google account");
 });
 

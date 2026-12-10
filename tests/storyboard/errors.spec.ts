@@ -65,14 +65,14 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
     "The admin is emailed, as they're on All for technical things and it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
   );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.notification.server.title(words));
+  const email = await notified(errors.notification.server.title("pauseai.uk", words));
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/politicians/people/[id]`);
   await emailFrame(page, email, "The email to the admins");
 
   story("They press Try again, and it fails again. That's counted, and no second email goes.");
   await page.getByRole("button", { name: shellCopy.error.retry }).click();
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
-  expect((await notified(errors.notification.server.title(words))).MessageId).toBe(email.MessageId);
+  expect((await notified(errors.notification.server.title("pauseai.uk", words))).MessageId).toBe(email.MessageId);
 
   story(
     "An admin opens Errors. The error is first, as it's the one seen most recently, and the menu counts it beside Errors till it's marked done.",
@@ -104,7 +104,7 @@ test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
   await frame(page, "The page in place of the one that broke");
 
   story("The admins are emailed. The email says which page, but quotes nothing of the error, as anyone can post one.");
-  const email = await notified(errors.notification.browser.title("/broken"));
+  const email = await notified(errors.notification.browser.title("pauseai.uk", "/broken"));
   expect(email.TextBody).toContain(`${errors.kinds["browser-page"]} /broken`);
   expect(email.TextBody).not.toContain("Asked to break");
   await emailFrame(page, email, "The email to the admins");
@@ -233,7 +233,7 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
 
   story("The admins are emailed about it, once.");
   const words = turnstileProblems.turnstileDown().what;
-  const email = await notified(errors.notification.server.title(words));
+  const email = await notified(errors.notification.server.title("pauseai.uk", words));
   await emailFrame(page, email, "The email to the admins");
 
   story("An admin opens it from Errors: what went wrong in our words, then the error behind it.");

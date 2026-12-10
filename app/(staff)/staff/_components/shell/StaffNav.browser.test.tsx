@@ -1,6 +1,9 @@
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { OrganisationProvider } from "@/components/layout/Organisation";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import StaffNav, { staffPageAt } from "./StaffNav";
 import { navigation } from "@/tests/browser/navigation";
 import { accountsCopy } from "../accounts/copy";
@@ -10,9 +13,27 @@ import { tipOf } from "@/tests/browser/tip";
 describe("StaffNav", () => {
   it("is just the title on the login page", async () => {
     await render(<StaffNav />);
-    await expect.element(page.getByText(shellCopy.nav.title("PauseAI"))).toBeVisible();
+    await expect.element(page.getByText(staffVocabulary.siteTitle("PauseAI"))).toBeVisible();
     await expect.element(page.getByRole("navigation")).not.toBeInTheDocument();
     await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("shows a picture of the organisation's name where it has one, then Staff, the mark standing by for a folded sidebar", async () => {
+    await render(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <StaffNav email="jo@pauseai.uk" permissions={["supporters/people"]} current="supporters/people" />
+      </OrganisationProvider>,
+    );
+    await expect
+      .element(page.getByRole("navigation", { name: staffVocabulary.siteTitle("AI Treaty Now") }))
+      .toBeVisible();
+    const home = page.getByRole("link", { name: `AI Treaty Now ${staffVocabulary.staff}` });
+    await expect.element(home).toHaveAttribute("href", "/staff");
+    const [wordmark, mark] = [...home.element().querySelectorAll("img")];
+    expect(wordmark.getAttribute("src")).toContain("AI-Treaty-Now-Wordmark.svg");
+    expect(getComputedStyle(wordmark).display).not.toBe("none");
+    expect(mark.getAttribute("src")).toContain("AI-Treaty-Now-Mark.svg");
+    expect(getComputedStyle(mark).display).toBe("none");
   });
 
   it("groups the parts by section, marks the current one but keeps it a link, says who's logged in, and logs out with a POST", async () => {
@@ -25,7 +46,7 @@ describe("StaffNav", () => {
     );
     // The title is the way home, except at home.
     await expect
-      .element(page.getByRole("link", { name: shellCopy.nav.title("PauseAI") }))
+      .element(page.getByRole("link", { name: staffVocabulary.siteTitle("PauseAI") }))
       .toHaveAttribute("href", "/staff");
     // The sidebar is for wider screens than the test's, so it's read from the DOM.
     const nav = document.querySelector("nav")!;
@@ -81,7 +102,9 @@ describe("StaffNav", () => {
         current="home"
       />,
     );
-    await expect.element(page.getByRole("link", { name: shellCopy.nav.title("PauseAI") })).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("link", { name: staffVocabulary.siteTitle("PauseAI") }))
+      .not.toBeInTheDocument();
     const nav = document.querySelector("nav")!;
     expect(nav.querySelector('a[href="/staff/admin/accounts"]')).toBeNull();
     expect(nav.querySelector('a[href="/staff/admin/audit-log"]')).toBeNull();

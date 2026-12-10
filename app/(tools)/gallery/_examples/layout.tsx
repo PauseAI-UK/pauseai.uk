@@ -11,11 +11,14 @@ import TagManagerNoscript from "@/components/layout/TagManagerNoscript";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
 import NotFoundMain from "@/components/layout/NotFoundMain";
+import { OrganisationProvider } from "@/components/layout/Organisation";
 import SiteChrome from "@/components/layout/SiteChrome";
 import SiteFrame from "@/components/layout/SiteFrame";
+import StaffShell, { OrganisationPages } from "@/components/layout/StaffShell";
 import { groups } from "@/lib/content/groups";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import type { Group } from "../_components/types";
-import { ErrorMainExample } from "./layout.client";
+import { ErrorMainExample, OrganisationName } from "./layout.client";
 import styles from "../_components/Gallery.module.css";
 
 // A group with its own logo, and one without.
@@ -207,6 +210,73 @@ export const layout: Group = {
               <NoAnalytics />
               <p className={styles.note}>Marks the page as having no analytics, so none load.</p>
             </>
+          ),
+        },
+      ],
+    },
+    {
+      name: "OrganisationProvider",
+      file: "components/layout/Organisation.tsx",
+      variants: [
+        {
+          label: "Renders nothing visible: says whose pages these are, here AI Treaty Now's",
+          render: () => (
+            <OrganisationProvider organisation={TREATY_ORGANISATION}>
+              <p className={styles.note}>
+                A component inside it is on the pages of <OrganisationName />.
+              </p>
+            </OrganisationProvider>
+          ),
+        },
+        {
+          label: "Outside one: PauseAI UK's",
+          render: () => (
+            <p className={styles.note}>
+              A component outside one is on the pages of <OrganisationName />.
+            </p>
+          ),
+        },
+      ],
+    },
+    {
+      name: "OrganisationPages",
+      file: "components/layout/StaffShell.tsx",
+      variants: [
+        {
+          label: "AI Treaty Now's staff pages: its accent on a link and a button's ring, and its name",
+          render: () => (
+            <OrganisationPages organisation={TREATY_ORGANISATION}>
+              <p className={styles.note}>
+                <a href="#accent">A link in the accent</a> on the staff pages of <OrganisationName />.
+              </p>
+            </OrganisationPages>
+          ),
+        },
+        {
+          label: "PauseAI UK's",
+          render: () => (
+            <OrganisationPages organisation={PAUSEAI_UK_ORGANISATION}>
+              <p className={styles.note}>
+                <a href="#accent">A link in the accent</a> on the staff pages of <OrganisationName />.
+              </p>
+            </OrganisationPages>
+          ),
+        },
+      ],
+    },
+    {
+      name: "StaffShell",
+      file: "components/layout/StaffShell.tsx",
+      variants: [
+        {
+          label: "Renders nothing visible of its own: around every staff page of an organisation",
+          render: () => (
+            <StaffShell organisation={TREATY_ORGANISATION} analytics={false}>
+              <p className={styles.note}>
+                Turns analytics off, and names the organisation around its staff pages, here those of{" "}
+                <OrganisationName />, which has no cookie consent.
+              </p>
+            </StaffShell>
           ),
         },
       ],
