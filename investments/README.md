@@ -1,12 +1,12 @@
 # Investments
 
-Technical investment: work that makes the site easier to change, safer to run, or quicker to work on. It isn't a list of features or bugs: for work on what the site does for people, including a bug in it, tell the person you're working with instead. Each file here is one piece of it. They come in three kinds:
+This folder holds technical investment, the work that would make the site easier to change, safer to run, or quicker to work on. Each file here is one piece of it. It isn't a list of features or bugs: for work on what the site does for people, including a bug in it, tell the person you're working with instead. The items come in five kinds:
 
-- **Architecture:** large refactors that change how a whole area is built, so that a kind of change that now touches ten files touches one. Examples: copy beside its feature, row types made from the schema, modules by domain. They take a week or more, and are done a step at a time.
+- **Architecture:** refactors that change how a whole area is built, so that a kind of change that touches ten files touches one. Examples: row types made from the schema, notifications in a feature of their own. The large ones are done a step at a time.
 - **Operations:** what keeps the live site working and tells us when it isn't. Examples: error reporting, alerts when a job stops, checks that stop a bad deploy.
-- **Small fixes:** a wrong type, a list kept by hand, a helper that's missing. Each takes an hour or two, and is easiest done in passing by whoever is working nearby.
-
-Two more kinds sit alongside them: the tools agents keep rebuilding for themselves, and changes to how we work.
+- **Small fixes:** a wrong type, a list kept by hand, a helper that's missing. Each is easiest done in passing by whoever is working nearby.
+- **Tools:** what agents keep rebuilding for themselves, such as a script written in `tmp/` in session after session.
+- **Ways of working:** changes to how we work, such as who reviews a PR and when.
 
 ## Logging a hit
 
@@ -35,15 +35,15 @@ The repo is public. A hit names no one and quotes no data, and says nothing abou
 
 A file says only what's still wrong. Whenever your work fixes part of an item, or finds its cause, rewrite the file in the same PR, without being asked:
 
-- Problem and Fix say how things stand now: what's left to do, not what was done.
-- Hits for what's now fixed come out. Hits are how the next item is picked, so a fixed one left in ranks its file too high.
+- Problem and Fix say how things stand: what's left to do, not what was done.
+- Hits for what's fixed come out. Hits are how the next item is picked, so a fixed one left in ranks its file too high.
 - The title and the file's name change if what's left is something else.
 
-Don't add a hit saying you fixed something: that's in the commit. If nothing is left to do, the item is finished: delete its file ("Picking the next one", below).
+Don't add a hit saying you fixed something, as that's in the commit. If nothing is left to do, the item is finished, so delete its file.
 
 ## Picking the next one
 
-`npm run investments` lists every item, most hits first, with its size and kind. It writes the same list to `investments/ranked.txt`, which isn't committed, and ends by naming that file. Each line starts with the item's file name, so an editor can open it (`gf` in Vim). The Git hooks write it again after each checkout or merge (`docs/development.md`). There's no list kept by hand: the files are the list.
+`npm run investments` lists every item, most hits first, with its size and kind. It writes the same list to `investments/ranked.txt`, which isn't committed, and ends by naming that file. Each line starts with the item's file name, so an editor can open it (`gf` in Vim). The Git hooks write it again after each checkout or merge (`docs/development.md`). No list is kept by hand, as the files are the list.
 
 Hits are a guide, not the answer, as each kind collects them differently:
 

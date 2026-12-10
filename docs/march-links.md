@@ -5,15 +5,12 @@ pauseai.uk/march redirects there and keeps the tags, so it's the one to give out
 does the same. Both go to whichever march is next (`MARCH_PATH` in `lib/content/redirect-addresses.ts`), so a link
 given out for one march leads to the one after it once it's over. A past march keeps its own page, without the form.
 
-Every tracked link to the sign-up has one tag and nothing else: utm_source,
-a short code saying where the link came from. Google Analytics counts
+Every tracked link to the sign-up has one tag and nothing else, utm_source,
+a short code saying where the link came from. Google Analytics (GA) counts
 visits and registrations by that code, and this page is the key to the
 codes. GA reads the code from the page's address. The sign-up keeps it too,
 on the person's form entry (`form_entries.utm_source`), and doesn't pass it
 to Luma.
-
-With only a source, GA puts these visits in its Unassigned channel: find
-them by Session source.
 
 | utm_source | Whose links                                    |
 | ---------- | ---------------------------------------------- |
@@ -22,7 +19,7 @@ them by Session source.
 | The rest   | PauseAI UK's own channels, below               |
 
 The share link is `shareUrl` in `lib/content/march-signup.ts`. The link doesn't say
-which app a share went to: the `march_share` event's `share_method` does (below).
+which app a share went to. The `march_share` event's `share_method` does (below).
 
 ## Our own channels
 
@@ -56,7 +53,7 @@ aloud, the tag is lost. So:
 - say "link in bio" in a caption;
 - print plain pauseai.uk/march as the words.
 
-Links from pauseai.uk's own pages to the sign-up have no tag: GA would
+Links from pauseai.uk's own pages to the sign-up have no tag, as GA would
 start a new visit at them.
 
 ## Influencer outreach
@@ -72,17 +69,17 @@ The sign-up sends two events straight to Google Analytics through gtag
 GA gets page views the same way, set up by `gtag("config", "G-DLLRWZCYD7")`
 in `components/layout/CookieConsent.tsx`. The events:
 
-| Event          | When                                                                                     | Data                                                                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `march_signup` | Someone registered: Luma took them                                                       | None                                                                                                                                  |
-| `march_share`  | Someone shared: pressed an app, copied the message, or shared from a phone's share sheet | `share_method`: `whatsapp`, `telegram`, `x`, `bluesky`, `facebook`, `threads`, `linkedin`, `reddit`, `email`, `copy` or `share_sheet` |
+| Event          | When                                                                                           | Data                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `march_signup` | Someone registered, once Luma took them                                                        | None                                                                                                                                  |
+| `march_share`  | Someone shared, by pressing an app, copying the message, or sharing from a phone's share sheet | `share_method`: `whatsapp`, `telegram`, `x`, `bluesky`, `facebook`, `threads`, `linkedin`, `reddit`, `email`, `copy` or `share_sheet` |
 
 They don't go through Google Tag Manager (container GTM-K7P36Q7F), so
-nothing in GTM needs setting up. Don't add a GA4 event tag for them there:
-GA would count each one twice.
+nothing in GTM needs setting up. Don't add a GA4 event tag for them there,
+as GA would count each one twice.
 
-They're sent only where GA is loaded: on the live site, for someone who
-hasn't declined analytics.
+They're sent only where GA is loaded, which is on the live site, for
+someone who hasn't declined analytics.
 
 In GA:
 
@@ -91,6 +88,9 @@ In GA:
   `share_method`.
 
 ## Seeing it in Google Analytics
+
+With only a source on a link, GA puts its visits in the Unassigned channel,
+so look by Session source.
 
 - Registrations by where they came from: Explore, a free-form exploration,
   the event count of `march_signup` by Session source, read with the
