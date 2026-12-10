@@ -405,6 +405,8 @@ export const broadcastsCopy = {
       // draft and after when it started on its page.
       atOnce: "Immediately",
       afterThat: "After that, each person",
+      // When's field of the days, on the draft and in Change the times.
+      eachPerson: "Each person",
       thenWho: (what: AfterWhat, days: number) =>
         `${days === 0 ? "as soon as" : `${dayWords(days)} after`} ${what === "first-seen" ? "we first see them" : "they sign up"}`,
       untilDay: (day: string) => `until ${day}`,
