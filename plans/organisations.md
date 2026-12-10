@@ -78,6 +78,7 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 
 - A table that belongs to another has the column too, and its foreign key covers both columns (`org_id, mailing_id`). A message can't point at another organisation's broadcast.
 - A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (org_id, email)`.
+- `postcode_places` needs no column for the country. An organisation's rows are its own country's codes, so a German 10115 and a US 10115 are different organisations' rows.
 - A migration that inserts rows has no organisation set, so it names one.
 - Each view is set to `security_invoker`, so the policies apply through it.
 - `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view, and is granted `MAINTAIN` on it, so the site can still refresh it after an import. Tested on Netlify: a refresh run for one organisation keeps the others' rows.
@@ -270,8 +271,8 @@ The form is the same code as PauseAI UK's march form.
 - It adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again.
 - It's checked by Turnstile alone. We send no confirmation email.
 - It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state.
-- It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits.
-- A new job, "Import ZIP codes", loads the list. It downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for organisations whose country is the US. Someone runs it once when this phase is deployed.
+- It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits. So the form is for people in the US only.
+- A new job, "Import postal codes", loads the list for the organisation's country. GeoNames has such a file for about a hundred countries. For the US it downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for every organisation but those in the UK, whose postcodes are looked up one at a time at postcodes.io. Someone runs it once when this phase is deployed.
 - A phone number typed with no country code is read as a US one, so ten digits become `+1…`. Today `lib/phone.ts` reads one as a UK number.
 - It links to no privacy policy, as today.
 
