@@ -1,7 +1,7 @@
 // A Postgres database for each test file that needs one, a copy of the
 // migrated template (tests/vitest.global-setup.node.ts). See docs/testing.md.
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
-import { closeDb, query } from "@/lib/server/db.server";
+import { closeDb, query, queryAsOwner } from "@/lib/server/db.server";
 import { insertSql, type Added, type Row, type Table } from "./build";
 import { addToLuma, giveLuma, type FlowLuma } from "@/lib/server/fixtures/flow-luma";
 import { encryptToken } from "@/lib/email/gmail-tokens.server";
@@ -32,7 +32,7 @@ const DATABASE_HOOK = 60_000;
 
 /**
  * The tables not truncated before each test: those whose rows the migrations
- * seed, which tests read and leave alone (the asks and campaigns, and their
+ * seed, which tests read and leave alone (the organisations, the asks and campaigns, and their
  * statuses, and the forms), and those emptied by a DELETE instead: the mailings, and the
  * campaigns' letters, of only those a test wrote, and the WhatsApp templates and their variants, as
  * truncating them would take the imported mailings that refer to them. Every
@@ -41,6 +41,7 @@ const DATABASE_HOOK = 60_000;
  * it.
  */
 const SEEDED = [
+  "organisations",
   "ask_kind_statuses",
   "asks",
   "campaigns",
@@ -75,7 +76,7 @@ export function useTestDatabase(): { url: string } {
   beforeAll(async () => {
     copyDatabase(name, inject("templateDatabase"));
     db.url = process.env.NETLIFY_DB_URL = databaseUrl(name);
-    const rows = await query<{ name: string }>(
+    const rows = await queryAsOwner<{ name: string }>(
       "SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public' AND NOT tablename = ANY($1) ORDER BY 1",
       [[...SEEDED, ...MAILINGS_REFER_TO]],
     );
@@ -84,21 +85,21 @@ export function useTestDatabase(): { url: string } {
   beforeEach(async () => {
     // A template filled to a year's size (`npm run query-costs -- --full-size`) keeps its rows, for its queries to be planned on.
     if (process.env.QUERY_COSTS_TEMPLATE) return;
-    await query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+    await queryAsOwner(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
     // The mailings written here; the imported ones come with the migrations.
-    await query("DELETE FROM mailings WHERE body IS NOT NULL");
+    await queryAsOwner("DELETE FROM mailings WHERE body IS NOT NULL");
     // The campaigns made here, with their letters: the migrations' were made by no one.
-    await query("DELETE FROM campaigns WHERE created_by IS NOT NULL");
+    await queryAsOwner("DELETE FROM campaigns WHERE created_by IS NOT NULL");
     // The campaigns' letters written here: the migrations' are published by no one.
-    await query("DELETE FROM campaign_letters WHERE published_at IS NULL OR published_by IS NOT NULL");
+    await queryAsOwner("DELETE FROM campaign_letters WHERE published_at IS NULL OR published_by IS NOT NULL");
     // A mailing left, as one a test took its words from, lets go of its template, which goes next.
-    await query("UPDATE mailings SET template_id = NULL WHERE template_id IS NOT NULL");
-    await query("DELETE FROM whatsapp_templates");
-    await query("DELETE FROM whatsapp_template_variants");
-    for (const table of MAILINGS_REFER_TO) await query(`DELETE FROM ${table}`);
-    await query("UPDATE press_search SET searched_to = '2026-09-30'");
+    await queryAsOwner("UPDATE mailings SET template_id = NULL WHERE template_id IS NOT NULL");
+    await queryAsOwner("DELETE FROM whatsapp_templates");
+    await queryAsOwner("DELETE FROM whatsapp_template_variants");
+    for (const table of MAILINGS_REFER_TO) await queryAsOwner(`DELETE FROM ${table}`);
+    await queryAsOwner("UPDATE press_search SET searched_to = '2026-09-30'");
     // The kept supporters list, emptied with the tables it's made from.
-    await query("REFRESH MATERIALIZED VIEW supporters_list");
+    await queryAsOwner("REFRESH MATERIALIZED VIEW supporters_list_all");
   });
   afterAll(async () => {
     await closeDb();
@@ -112,6 +113,9 @@ export function useTestDatabase(): { url: string } {
  * Gives this test file a database with only the migrations up to `upTo`
  * ("0012") applied, so a test can fill the old tables, then apply the next
  * migration with migrate() and see what it did. Returns the database's URL.
+ * The site's role (site_queries) is given what 0197_organisations.sql gives
+ * it, there before that migration, so query() works on the old tables, and
+ * on those a later migration makes.
  */
 export function useDatabaseUpTo(upTo: string): { url: string } {
   const name = `test_${process.pid}_upto_${upTo}`;
@@ -120,6 +124,7 @@ export function useDatabaseUpTo(upTo: string): { url: string } {
   beforeAll(async () => {
     await closeDb();
     db.url = process.env.NETLIFY_DB_URL = freshDatabase(name, { upTo });
+    for (const statement of SITE_ROLE_GRANTS) await queryAsOwner(statement);
   }, DATABASE_HOOK);
   afterAll(async () => {
     await closeDb();
@@ -128,6 +133,15 @@ export function useDatabaseUpTo(upTo: string): { url: string } {
   }, DATABASE_HOOK);
   return db;
 }
+
+/** What the site's role can do, as 0197_organisations.sql grants it, for a database migrated part way. */
+const SITE_ROLE_GRANTS = [
+  "GRANT USAGE ON SCHEMA public TO site_queries",
+  "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO site_queries",
+  "GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO site_queries",
+  "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO site_queries",
+  "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO site_queries",
+];
 
 /** Adds a row of `table` (tests/build.ts), its defaults filling what `row` leaves out, and returns it as added. */
 export async function addRow<T extends Table>(table: T, row: Row<T>): Promise<Added<T>> {
@@ -438,13 +452,13 @@ let refusals = 0;
  */
 export async function refuseWrites(table: string, when: string, write: "UPDATE" | "INSERT" = "UPDATE"): Promise<void> {
   const name = `refuse_write_${++refusals}`;
-  await query(`CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$
+  await queryAsOwner(`CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN RAISE EXCEPTION 'the database went away'; END $$`);
-  await query(
+  await queryAsOwner(
     `CREATE TRIGGER ${name} BEFORE ${write} ON ${table} FOR EACH ROW WHEN (${when}) EXECUTE FUNCTION ${name}()`,
   );
   onTestFinished(async () => {
-    await query(`DROP TRIGGER ${name} ON ${table}`);
-    await query(`DROP FUNCTION ${name}`);
+    await queryAsOwner(`DROP TRIGGER ${name} ON ${table}`);
+    await queryAsOwner(`DROP FUNCTION ${name}`);
   });
 }

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { query, transaction } from "@/lib/server/db.server";
+import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
 import {
@@ -152,9 +152,13 @@ describeWithDatabase("linkSupporters", () => {
     expect(rows.find((r) => r.luma_user_id === "usr-3")).toBeUndefined();
     expect(await query("SELECT count(*)::int AS n FROM supporters")).toEqual([{ n: 3 }]);
     // Each is first seen by their earliest record; Jane L by none, with neither a contact date nor a registration.
+    // Each supporter's records grouped once, as refreshSupporterFacts() does for everyone, which is priced under JIT's threshold.
     expect(
       await query(
-        "SELECT s.first_seen_at AS at FROM supporters s JOIN supporter_first_seen f ON f.supporter_id = s.id WHERE s.first_seen_at IS DISTINCT FROM f.first_seen_at",
+        `SELECT s.first_seen_at AS at FROM supporters s
+         LEFT JOIN (SELECT supporter_id, min(seen_at) AS first_seen_at FROM supporter_identity GROUP BY supporter_id) f
+           ON f.supporter_id = s.id
+         WHERE s.first_seen_at IS DISTINCT FROM f.first_seen_at`,
       ),
     ).toEqual([]);
     expect(await query("SELECT count(first_seen_at)::int AS n FROM supporters")).toEqual([{ n: 2 }]);
@@ -898,7 +902,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       party: "Labour (Co-op)",
     });
     // The MP filter finds her by her MP, and leaves her out; the test MP the letter went to is no choice.
-    await query("REFRESH MATERIALIZED VIEW supporters_list");
+    await query("SELECT refresh_supporters_list()");
     expect((await supporterChoices()).mps).toEqual([
       { id: mp, name: "Mo Manchester", constituency: "Manchester Central" },
     ]);
@@ -1090,7 +1094,7 @@ describeWithDatabase("migration 0058_supporters_merged_by_phone", MAKES_DATABASE
          (1, 'usr-1', 'email', 'jane@example.com'), (2, 'usr-2', 'email', 'jane.work@example.com'),
          (3, 'usr-3', 'email', 'sam@example.com')`,
     );
-    await query("REFRESH MATERIALIZED VIEW supporters_list");
+    await queryAsOwner("REFRESH MATERIALIZED VIEW supporters_list");
 
     expect(migrate(db.url, { appliedUpTo: "0057" })).toContain("0058_supporters_merged_by_phone");
 

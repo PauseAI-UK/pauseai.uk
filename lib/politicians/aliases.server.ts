@@ -91,7 +91,7 @@ export async function politicianAliases(politician: {
     // their email, Airtable's sync's, or an import's.
     query<{ actor: string; at: Date; note: string | null }>(
       `SELECT actor, at, details->>'note' AS note FROM audit_log
-       WHERE action IN (${auditActions("edit politician", "add politician")}) AND (details->>'id')::bigint = $1
+       WHERE action IN (${auditActions("edit politician", "add politician")}) AND politician_id = $1
          AND lower(coalesce(details->'changed'->'email'->>1, details->>'email')) = lower($2)
        ORDER BY id DESC LIMIT 1`,
       [politician.id, politician.email],
@@ -103,7 +103,7 @@ export async function politicianAliases(politician: {
     query<{ address: string }>(
       `SELECT DISTINCT address FROM (
          SELECT lower(jsonb_array_elements_text(details->'changed'->'email')) AS address
-         FROM audit_log WHERE action = ${auditActions("edit politician")} AND (details->>'id')::bigint = $1
+         FROM audit_log WHERE action = ${auditActions("edit politician")} AND politician_id = $1
            AND details->'changed' ? 'email'
        ) emails WHERE address IS NOT NULL ORDER BY address`,
       [politician.id],
@@ -113,7 +113,7 @@ export async function politicianAliases(politician: {
       `SELECT a.address, a.source, a.added_by AS "addedBy", a.created_at AS at,
          (SELECT l.details->>'note' FROM audit_log l
           WHERE l.action = ${auditActions("add politician address")}
-            AND (l.details->>'politicianId')::bigint = a.notable_person_id AND l.details->>'address' = a.address
+            AND l.politician_id = a.notable_person_id AND l.details->>'address' = a.address
           ORDER BY l.id DESC LIMIT 1) AS note
        FROM politician_addresses a WHERE a.notable_person_id = $1 ORDER BY a.address`,
       [politician.id],

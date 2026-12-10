@@ -78,7 +78,7 @@ const SORT_COLUMNS: Record<SentEmailSort, string> = {
 const ONE_POLITICIAN = (
   column: string,
 ) => `(SELECT CASE WHEN count(*) = 1 THEN json_build_object('name', min(n.name), 'href', '/staff/politicians/people/' || min(n.id)) END
-    FROM notable_people n WHERE lower(n.email) = ${column})`;
+    FROM notable_people n WHERE n.email_lower = ${column})`;
 const ONE_SUPPORTER = (column: string) => `(SELECT CASE WHEN count(DISTINCT k.supporter_id) = 1 THEN json_build_object(
       'name', (SELECT i.name FROM supporter_identity i WHERE i.supporter_id = min(k.supporter_id) AND i.name IS NOT NULL ORDER BY i.seen_at DESC LIMIT 1),
       'href', '/staff/supporters/people/' || min(k.supporter_id)) END
@@ -120,11 +120,11 @@ export async function listSentEmails({
          CASE WHEN l.kind = 'pauseai' THEN '/staff/politicians/mailings/' || p.mailing_id END AS "mailingHref",
          -- The letter's own people where the address is theirs, else whoever has the address alone.
          coalesce(
-           CASE WHEN lower(n.email) = e.address OR e.purpose IN ('letter', 'mailing') THEN json_build_object('name', n.name, 'href', '/staff/politicians/people/' || n.id) END,
-           CASE WHEN lower(trim(f.email)) = e.address THEN json_build_object('name', f.name, 'href', (SELECT '/staff/supporters/people/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id)) END,
+           CASE WHEN n.email_lower = e.address OR e.purpose IN ('letter', 'mailing') THEN json_build_object('name', n.name, 'href', '/staff/politicians/people/' || n.id) END,
+           CASE WHEN f.email_lower = e.address THEN json_build_object('name', f.name, 'href', (SELECT '/staff/supporters/people/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id)) END,
            ${ONE_POLITICIAN("e.address")}, ${ONE_SUPPORTER("e.address")}) AS "to",
          CASE WHEN l.kind = 'supporter' AND e.purpose IN ('letter', 'office-notice') THEN json_build_object('name', f.name, 'href', (SELECT '/staff/supporters/people/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id))
-              WHEN l.kind = 'supporter' AND e.purpose = 'relay' AND lower(trim(f.email)) = e.address THEN json_build_object('name', n.name, 'href', '/staff/politicians/people/' || n.id) END AS "from"
+              WHEN l.kind = 'supporter' AND e.purpose = 'relay' AND f.email_lower = e.address THEN json_build_object('name', n.name, 'href', '/staff/politicians/people/' || n.id) END AS "from"
        FROM email_sends e LEFT JOIN letters l ON l.id = e.letter_id LEFT JOIN notable_people n ON n.id = l.notable_person_id
          LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN form_entries f ON f.id = s.entry_id`)}
        ${where} ORDER BY ${sql.raw(`${SORT_COLUMNS[sort.key]} ${sort.dir === "asc" ? "ASC" : "DESC"}`)} NULLS LAST, e.at DESC, e.id DESC

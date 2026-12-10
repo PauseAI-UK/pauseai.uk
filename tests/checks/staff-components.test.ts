@@ -66,6 +66,8 @@ const STAYS: Record<string, string[]> = {
     "site-url",
     // Which of the two sites a request is for, PauseAI UK or AI Treaty Now, by its host: the proxy, next.config.ts and AI Treaty Now's pages read it.
     "site-hosts",
+    // The organisations the site serves, which every query is limited to one of.
+    "organisations",
     "slugs",
     "staff-time",
     "time-range",
@@ -109,6 +111,8 @@ const STAYS: Record<string, string[]> = {
     "import-runs",
     "import-run-lists",
     "migrations-check",
+    // Which organisation the work in hand is for, which db.server.ts limits each query to.
+    "organisation",
     "page-loaders",
     "problems",
     "random-id",

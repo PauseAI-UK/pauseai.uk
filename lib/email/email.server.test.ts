@@ -673,7 +673,7 @@ describeWithDatabase("emailBlocks and blockOn", () => {
     const { id: olly } = await addRow("supporters", {});
     await addRow("supporter_links", { supporter_id: olly, civicrm_contact_id: 1, matched_value: "other@example.org" });
     // Linked, as the imports link: the kept supporters list made again.
-    await query("REFRESH MATERIALIZED VIEW supporters_list");
+    await query("SELECT refresh_supporters_list()");
     expect((await emailBlocks(["other@example.org"], true))[0].supporters).toEqual([{ id: olly, name: "Olly Other" }]);
     expect((await emailBlocks(["other@example.org"], false))[0].supporters).toEqual([]);
 

@@ -259,10 +259,8 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     const jane = await addFollower("usr-1", "zed@example.com", "Jane Smith");
     await addFollower("usr-2", "abe@example.com", "Jane Smith");
     // The first address alphabetically, from before the other.
-    await query(
-      `UPDATE luma_people SET contact_since = '2026-08-01T00:00:00Z' WHERE user_id = 'usr-2';
-       UPDATE supporter_links SET supporter_id = ${jane} WHERE luma_user_id = 'usr-2'`,
-    );
+    await query("UPDATE luma_people SET contact_since = '2026-08-01T00:00:00Z' WHERE user_id = 'usr-2'");
+    await query("UPDATE supporter_links SET supporter_id = $1 WHERE luma_user_id = 'usr-2'", [jane]);
     await refreshSupportersList();
     const { recipients } = await supporterAudience(FILTER, EMAIL);
     expect(recipients.map((one) => [one.id, one.address])).toEqual([[jane, "zed@example.com"]]);
@@ -355,9 +353,9 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     await addFollower("usr-2", "new@example.com", "Jane Smith");
     await addRow("luma_events", { id: "evt-2", name: "evt-2", url: "evt-2", start_at: "2026-10-02T18:00:00Z" });
     await query(
-      `UPDATE luma_guests SET event_id = 'evt-2', registered_at = '2026-09-25T10:00:00Z' WHERE user_id = 'usr-2';
-       UPDATE supporter_links SET supporter_id = ${jane} WHERE luma_user_id = 'usr-2'`,
+      "UPDATE luma_guests SET event_id = 'evt-2', registered_at = '2026-09-25T10:00:00Z' WHERE user_id = 'usr-2'",
     );
+    await query("UPDATE supporter_links SET supporter_id = $1 WHERE luma_user_id = 'usr-2'", [jane]);
     await refreshSupportersList();
     const both = { list: "supporters" as const, params: { event: ["evt-1", "evt-2"] } };
     expect((await supporterAudience(both, GOING)).recipients.map((one) => [one.id, one.address])).toEqual([

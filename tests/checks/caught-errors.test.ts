@@ -21,6 +21,11 @@ const REPORTERS = ["problem", "keepCaught"];
 const EXCEPTIONS = new Map([
   // Asking Next for the request's cookies throws outside a request: the catch is the question.
   ["lib/server/flow-database.server.ts  flowDatabase", "outside a request there's no cookie, and nothing to report"],
+  // Asking Next for the request's host throws outside a request: the unit tests have an organisation there.
+  [
+    "lib/server/organisation.server.ts  currentOrganisation",
+    "outside a request it's thrown on, but in the unit tests, which are an organisation's",
+  ],
   // A development-only warning about migrations: the query after it reports the database being down.
   ["lib/server/db.server.ts  warnIfBehind", "the query that follows reports the database being unreachable"],
   // "Not JSON" and "not a form" are answers, not failures: the one place that swallows the parse error.
@@ -136,6 +141,8 @@ const OWN_CATCHES = [
   "lib/server/fixtures/whatsapp-outbox.ts",
   // Asking Next for the request's cookies throws outside a request: the catch is the question.
   "lib/server/flow-database.server.ts",
+  // Asking Next for the request's host throws outside a request, thrown on but in the unit tests.
+  "lib/server/organisation.server.ts",
   // Asking Next to log after the response throws outside a request, where there's nothing to log: no helper asks.
   "lib/server/request-timing.server.ts",
   // Keeps a run that failed, with its error, and throws it on.

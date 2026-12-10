@@ -17,8 +17,11 @@ const jiti = createJiti(import.meta.url, {
 
 const { linkSupporters } = await jiti.import("@/lib/supporters/records.server.ts");
 const { closeDb } = await jiti.import("@/lib/server/db.server.ts");
+const { inOrganisation } = await jiti.import("@/lib/server/organisation.server.ts");
+const { DEFAULT_ORGANISATION } = await jiti.import("@/lib/organisations.ts");
 try {
-  await linkSupporters(undefined, true);
+  // The fake data is PauseAI UK's, the organisation a local server works as.
+  await inOrganisation(DEFAULT_ORGANISATION, () => linkSupporters(undefined, true));
 } finally {
   await closeDb();
 }

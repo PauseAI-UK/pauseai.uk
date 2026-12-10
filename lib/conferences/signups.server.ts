@@ -59,7 +59,7 @@ export async function conferenceForSignup(slug: string): Promise<SignupConferenc
 async function signedUp(id: number, email: string, db?: Queryable): Promise<boolean> {
   const rows = await query(
     `SELECT 1 FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
-     WHERE s.conference_id = $1 AND lower(trim(f.email)) = lower(trim($2)) LIMIT 1`,
+     WHERE s.conference_id = $1 AND f.email_lower = lower(trim($2)) LIMIT 1`,
     [id, email],
     db,
   );

@@ -221,7 +221,7 @@ const aboutParameters = (first: number, typed = false): string[] => [
  * the notification `n`: waiting for it to work, refused, or bounced from it.
  */
 const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_people np ON np.id = l.notable_person_id
-  WHERE lower(np.email) = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
+  WHERE np.email_lower = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
 
 /**
  * Each kind, as a table `k`: the part it belongs to, "me" for one only ever

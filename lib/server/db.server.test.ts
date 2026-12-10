@@ -1,7 +1,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, inject, it, vi } from "vitest";
-import { closeDb, query, transaction, verifyFullUrl } from "./db.server";
+import { closeDb, query, queryAsOwner, transaction, verifyFullUrl } from "./db.server";
 import { describeWithDatabase, MAKES_DATABASES, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
@@ -71,8 +71,8 @@ describeWithDatabase("the database", () => {
       expect(error).toHaveBeenCalledOnce();
 
       // Up to date: nothing to say.
-      await query("CREATE TABLE schema_migrations (name text PRIMARY KEY)");
-      await query("INSERT INTO schema_migrations SELECT unnest($1::text[])", [
+      await queryAsOwner("CREATE TABLE schema_migrations (name text PRIMARY KEY)");
+      await queryAsOwner("INSERT INTO schema_migrations SELECT unnest($1::text[])", [
         (await import("./migrations-check.server")).migrationNames(),
       ]);
       await closeDb();
@@ -86,7 +86,7 @@ describeWithDatabase("the database", () => {
 
       // Not the dev server: no check.
       vi.stubEnv("NODE_ENV", "production");
-      await query("DROP TABLE schema_migrations");
+      await queryAsOwner("DROP TABLE schema_migrations");
       await closeDb();
       await query("SELECT 1");
       await new Promise((resolve) => setTimeout(resolve, 100));

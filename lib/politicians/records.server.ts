@@ -81,7 +81,7 @@ export type FoundMp = Mp & { id: number; isTest: boolean };
 const POLITICIANS = "notable_people n JOIN politicians p ON p.id = n.id";
 
 const MP_COLUMNS = `n.id::int AS id, n.name, n.salutation, p.constituency, n.email, p.is_test AS "isTest",
-  EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email)) AS unreachable`;
+  EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower) AS unreachable`;
 
 /** The MP in office for a constituency. */
 export async function findMpInOffice(constituency: string): Promise<FoundMp | undefined> {
@@ -138,7 +138,7 @@ const SELECT_POLITICIANS = `
     p.official_id AS "officialId", p.photo_url AS "photoUrl", n.name, n.salutation, n.salutation_to_check AS "salutationToCheck", p.constituency, p.party, p.country, n.email, n.status,
     n.important_target AS "importantTarget", n.personal_connection AS "personalConnection",
     p.is_test AS "isTest",
-    EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email)) AS "emailBlocked",
+    EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower) AS "emailBlocked",
     ${EMAIL_COUNTS.toThem} AS "emailsToThem", ${EMAIL_COUNTS.fromThem} AS "emailsFromThem",
     ${POLITICIAN_ACTIVITY("first")} AS "firstActivityAt", ${POLITICIAN_ACTIVITY("last")} AS "lastActivityAt",
     json_object_agg(s.ask, json_build_object(
@@ -228,7 +228,7 @@ const POLITICIAN_COLUMNS: Record<PoliticianSort, string> = {
 };
 
 /** When we can write to a politician, or not. */
-const BLOCKED = "EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email))";
+const BLOCKED = "EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower)";
 const EMAIL_CONDITIONS: Record<EmailState, string> = {
   yes: `(coalesce(n.email, '') <> '' AND NOT ${BLOCKED})`,
   none: "coalesce(n.email, '') = ''",
@@ -512,7 +512,7 @@ async function namedIn(lines: string[]): Promise<Politician[][]> {
           SELECT i::int AS i, ${asWords(sql`line`)} AS words, ${asCasedWords(sql`line`)} AS cased
           FROM unnest(${lines}::text[]) WITH ORDINALITY AS t(line, i)
         ), them AS MATERIALIZED (
-          SELECT n.id::int AS id, ${asWords(sql`n.name`)} AS words, lower(n.email) AS email,
+          SELECT n.id::int AS id, ${asWords(sql`n.name`)} AS words, n.email_lower AS email,
             CASE WHEN p.constituency <> '' THEN ${asCasedWords(sql`p.constituency`)} END AS place
           FROM ${sql.raw(POLITICIANS)} ${politicianWhere(PASTE_AMONG)}
         )
@@ -691,9 +691,9 @@ export type PoliticianChange = AuditEntry;
 export async function politicianHistory(id: number, email: string | null): Promise<PoliticianChange[]> {
   return query<PoliticianChange>(
     `SELECT id::int AS id, at, actor, action, details FROM audit_log
-     WHERE (action IN (${auditActions("add politician", "edit politician", "remove politician")}) AND (details->>'id')::bigint = $1)
-        OR (action IN (${auditActions("set status", ...ADDRESS_ACTIONS)}) AND (details->>'politicianId')::bigint = $1)
-        OR (action IN (${auditActions("block address", "unblock address")}) AND $2::text IS NOT NULL AND details->>'address' = lower($2))
+     WHERE (politician_id = $1
+          AND action IN (${auditActions("add politician", "edit politician", "remove politician", "set status", ...ADDRESS_ACTIONS)}))
+        OR ($2::text IS NOT NULL AND email_address = lower($2))
      ORDER BY at DESC, id DESC`,
     [id, email],
   );

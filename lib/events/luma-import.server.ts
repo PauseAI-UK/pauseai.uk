@@ -346,7 +346,7 @@ async function retryRegistrations(budget: Budget): Promise<number> {
        AND e.start_at > now() AND e.removed_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM signup_upload_entries u WHERE u.entry_id = l.entry_id)
        AND NOT EXISTS (SELECT 1 FROM luma_guests g JOIN luma_people p USING (user_id)
-         WHERE g.event_id = l.event_id AND g.removed_at IS NULL AND p.email = lower(trim(f.email)))
+         WHERE g.event_id = l.event_id AND g.removed_at IS NULL AND p.email = f.email_lower)
      ORDER BY l.event_id, l.entry_id`,
     [RETRY_REGISTERING_FOR],
   );

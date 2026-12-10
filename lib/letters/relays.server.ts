@@ -220,8 +220,8 @@ export async function relayBounced(relayId: number, letterId: number): Promise<v
  */
 export async function resendAfterFix(fix: { address?: string; politicianId?: number }): Promise<void> {
   const params = [fix.address?.toLowerCase() ?? null, fix.politicianId ?? null];
-  const toMp = "(lower(n.email) = $1 OR n.id = $2)";
-  const toSupporter = "lower(btrim(f.email)) = $1";
+  const toMp = "(n.email_lower = $1 OR n.id = $2)";
+  const toSupporter = "f.email_lower = $1";
   const RESEND_SINCE = `now() - interval '${RESEND_DAYS} days'`;
   const FROM = `letters l JOIN letters_from_supporters s USING (id) JOIN notable_people n ON n.id = l.notable_person_id
     JOIN form_entries f ON f.id = s.entry_id`;

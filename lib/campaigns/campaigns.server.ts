@@ -44,7 +44,7 @@ const SELECT_CAMPAIGNS = `
     json_build_object(${LETTER_STATES.map((one) => `'${one}', count(l.id) FILTER (WHERE ls.state = '${one}')`).join(", ")}) AS states,
     count(DISTINCT l.notable_person_id) FILTER (WHERE ${CAMPAIGN_ANSWERED})::int AS answered,
     count(DISTINCT l.notable_person_id)::int AS politicians,
-    count(DISTINCT lower(trim(f.email)))::int AS supporters,
+    count(DISTINCT f.email_lower)::int AS supporters,
     min(l.created_at) AS "firstAt", max(l.created_at) AS "lastAt"
   FROM campaigns c LEFT JOIN asks a ON a.slug = c.ask LEFT JOIN letters_from_supporters s ON s.campaign = c.slug
     LEFT JOIN letters l ON l.id = s.id LEFT JOIN form_entries f ON f.id = s.entry_id

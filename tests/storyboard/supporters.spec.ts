@@ -488,7 +488,10 @@ test("Merged by phone number", async ({ page, request, flowDatabase }) => {
      WHERE k.supporter_id > ${jane} ORDER BY k.supporter_id DESC LIMIT 1`,
   )[0].split("\t");
   runSql(flowDatabase, `UPDATE luma_guests SET phone = '+447700900001' WHERE user_id = '${guest}'`);
-  runSql(flowDatabase, "SELECT count(*) FROM merge_supporters_by_phone(); REFRESH MATERIALIZED VIEW supporters_list");
+  runSql(
+    flowDatabase,
+    "SELECT count(*) FROM merge_supporters_by_phone(); REFRESH MATERIALIZED VIEW supporters_list_all",
+  );
   story("The other supporter's page now goes to Jane's, which has both email addresses.");
   await logInWithSupporters(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/people/${other}`);

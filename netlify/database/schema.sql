@@ -155,6 +155,23 @@ BEGIN
 END
 $$;
 
+--
+-- Name: refresh_supporters_list(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refresh_supporters_list() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF (SELECT relispopulated FROM pg_class WHERE oid = 'supporters_list_all'::regclass) THEN
+    REFRESH MATERIALIZED VIEW CONCURRENTLY supporters_list_all;
+  ELSE
+    REFRESH MATERIALIZED VIEW supporters_list_all;
+  END IF;
+END
+$$;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -190,12 +207,15 @@ CREATE TABLE public.civicrm_contacts (
     joined_date date,
     intent text,
     phone text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT civicrm_contacts_email_check CHECK ((email = lower(email))),
     CONSTRAINT civicrm_contacts_intent_check CHECK ((intent = ANY (ARRAY['act_now'::text, 'volunteer'::text, 'lead'::text, 'none'::text, 'keep_informed'::text]))),
     CONSTRAINT civicrm_contacts_newsletter_check CHECK ((newsletter = ANY (ARRAY['subscribed'::text, 'unsubscribed'::text, 'not_opted_in'::text, 'not_on_list'::text]))),
     CONSTRAINT civicrm_contacts_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone))),
     CONSTRAINT civicrm_contacts_volunteer_updates_check CHECK ((volunteer_updates = ANY (ARRAY['subscribed'::text, 'unsubscribed'::text, 'not_opted_in'::text, 'not_on_list'::text])))
 );
+
+ALTER TABLE ONLY public.civicrm_contacts FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: form_entries; Type: TABLE; Schema: public; Owner: -
@@ -214,9 +234,13 @@ CREATE TABLE public.form_entries (
     utm_source text,
     bulk_notice_at timestamp with time zone,
     address_first_line text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    email_lower text GENERATED ALWAYS AS (lower(TRIM(BOTH FROM email))) STORED,
     CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR (phone IS NOT NULL))),
     CONSTRAINT form_entries_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
+
+ALTER TABLE ONLY public.form_entries FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: form_entry_luma; Type: TABLE; Schema: public; Owner: -
@@ -226,8 +250,11 @@ CREATE TABLE public.form_entry_luma (
     entry_id bigint NOT NULL,
     event_id text NOT NULL,
     status text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT form_entry_luma_status_check CHECK ((status = ANY (ARRAY['added'::text, 'skipped'::text, 'not-configured'::text, 'failed'::text])))
 );
+
+ALTER TABLE ONLY public.form_entry_luma FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letters; Type: TABLE; Schema: public; Owner: -
@@ -242,9 +269,12 @@ CREATE TABLE public.letters (
     replied_at timestamp with time zone,
     kind text NOT NULL,
     taken_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letters_kind_check CHECK ((kind = ANY (ARRAY['supporter'::text, 'pauseai'::text]))),
     CONSTRAINT letters_status_check CHECK (((status = ANY (ARRAY['sending'::text, 'sent'::text, 'not_sent'::text, 'bounced'::text, 'spam_complaint'::text, 'uncertain'::text])) OR ((kind = 'pauseai'::text) AND (status = ANY (ARRAY['scheduled'::text, 'cancelled'::text, 'skipped'::text]))) OR ((kind = 'supporter'::text) AND (status = 'queued'::text))))
 );
+
+ALTER TABLE ONLY public.letters FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letters_from_supporters; Type: TABLE; Schema: public; Owner: -
@@ -266,6 +296,7 @@ CREATE TABLE public.letters_from_supporters (
     copy_state text,
     copy_taken_at timestamp with time zone,
     campaign_letter_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letters_from_supporters_copy_state_check CHECK ((copy_state = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'held'::text, 'uncertain'::text]))),
     CONSTRAINT letters_from_supporters_draft CHECK ((((draft IS NULL) = (draft_approximate IS NULL)) AND ((draft IS NULL) = (own_words IS NULL)))),
     CONSTRAINT letters_from_supporters_kind_check CHECK ((kind = 'supporter'::text)),
@@ -274,6 +305,8 @@ CREATE TABLE public.letters_from_supporters (
     CONSTRAINT letters_from_supporters_sent_by CHECK ((num_nonnulls(postmark_mailbox, airtable_id, proxy_id) = 1))
 );
 
+ALTER TABLE ONLY public.letters_from_supporters FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: luma_event_hosts; Type: TABLE; Schema: public; Owner: -
 --
@@ -281,8 +314,11 @@ CREATE TABLE public.letters_from_supporters (
 CREATE TABLE public.luma_event_hosts (
     event_id text NOT NULL,
     user_id text NOT NULL,
-    added_at timestamp with time zone
+    added_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.luma_event_hosts FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: luma_events; Type: TABLE; Schema: public; Owner: -
@@ -316,12 +352,15 @@ CREATE TABLE public.luma_events (
     city text GENERATED ALWAYS AS ((location ->> 'city'::text)) STORED,
     region text GENERATED ALWAYS AS ((location ->> 'region'::text)) STORED,
     questions text[],
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT luma_events_access_check CHECK ((access = ANY (ARRAY['manage'::text, 'view'::text]))),
     CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
     CONSTRAINT luma_events_location_check CHECK ((jsonb_typeof(location) = 'object'::text)),
     CONSTRAINT luma_events_location_visibility_check CHECK ((location_visibility = ANY (ARRAY['public'::text, 'guests-only'::text]))),
     CONSTRAINT luma_events_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members-only'::text, 'private'::text])))
 );
+
+ALTER TABLE ONLY public.luma_events FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: luma_guests; Type: TABLE; Schema: public; Owner: -
@@ -339,9 +378,12 @@ CREATE TABLE public.luma_guests (
     removed_at timestamp with time zone,
     changed_at timestamp with time zone DEFAULT now() NOT NULL,
     address_first_line text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT luma_guests_approval_status_check CHECK ((approval_status = ANY (ARRAY['approved'::text, 'pending_approval'::text, 'waitlist'::text, 'declined'::text]))),
     CONSTRAINT luma_guests_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
+
+ALTER TABLE ONLY public.luma_guests FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: luma_people; Type: TABLE; Schema: public; Owner: -
@@ -354,8 +396,11 @@ CREATE TABLE public.luma_people (
     contact_since timestamp with time zone,
     changed_at timestamp with time zone DEFAULT now() NOT NULL,
     contact_seen_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT luma_people_email_check CHECK ((email = lower(email)))
 );
+
+ALTER TABLE ONLY public.luma_people FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: named_places; Type: TABLE; Schema: public; Owner: -
@@ -368,9 +413,12 @@ CREATE TABLE public.named_places (
     place text,
     country text,
     looked_up_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT named_places_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
     CONSTRAINT named_places_name_check CHECK ((name = lower(TRIM(BOTH FROM name))))
 );
+
+ALTER TABLE ONLY public.named_places FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: notable_people; Type: TABLE; Schema: public; Owner: -
@@ -389,10 +437,14 @@ CREATE TABLE public.notable_people (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     salutation_to_check boolean DEFAULT false NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    email_lower text GENERATED ALWAYS AS (lower(email)) STORED,
     CONSTRAINT notable_people_kind_check CHECK ((kind = 'politician'::text)),
     CONSTRAINT notable_people_not_shared_inbox CHECK ((lower(email) <> 'contactholmember@parliament.uk'::text)),
     CONSTRAINT notable_people_status_check CHECK ((status = ANY (ARRAY['in_office'::text, 'died'::text, 'retired'::text, 'left_office'::text])))
 );
+
+ALTER TABLE ONLY public.notable_people FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: opt_outs; Type: TABLE; Schema: public; Owner: -
@@ -410,6 +462,7 @@ CREATE TABLE public.opt_outs (
     recorded_by text,
     how text,
     message_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT opt_outs_address_check CHECK ((address = lower(address))),
     CONSTRAINT opt_outs_bulk_email CHECK (((list <> 'bulk'::text) OR (way = 'email'::text))),
     CONSTRAINT opt_outs_how CHECK (((source = 'staff'::text) = ((how IS NOT NULL) AND (how <> ''::text)))),
@@ -420,6 +473,8 @@ CREATE TABLE public.opt_outs (
     CONSTRAINT opt_outs_source_check CHECK ((source = ANY (ARRAY['luma-webhook'::text, 'luma-contacts'::text, 'civicrm'::text, 'link'::text, 'list-unsubscribe'::text, 'postmark-complaint'::text, 'reply'::text, 'staff'::text, 'preferences'::text, 'civicrm-check'::text, 'whatsapp'::text]))),
     CONSTRAINT opt_outs_way_check CHECK ((way = ANY (ARRAY['email'::text, 'text'::text, 'call'::text])))
 );
+
+ALTER TABLE ONLY public.opt_outs FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: postcode_places; Type: TABLE; Schema: public; Owner: -
@@ -434,9 +489,12 @@ CREATE TABLE public.postcode_places (
     looked_up_at timestamp with time zone DEFAULT now() NOT NULL,
     constituency text,
     constituency_checked boolean DEFAULT false NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT postcode_places_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
     CONSTRAINT postcode_places_postcode_check CHECK ((postcode = upper(replace(postcode, ' '::text, ''::text))))
 );
+
+ALTER TABLE ONLY public.postcode_places FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: signup_upload_entries; Type: TABLE; Schema: public; Owner: -
@@ -448,9 +506,12 @@ CREATE TABLE public.signup_upload_entries (
     new_entry boolean NOT NULL,
     known text,
     luma text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT signup_upload_entries_known_check CHECK ((known = ANY (ARRAY['email'::text, 'mobile'::text]))),
     CONSTRAINT signup_upload_entries_luma_check CHECK ((luma = ANY (ARRAY['going'::text, 'added'::text, 'skipped'::text, 'failed'::text, 'not-configured'::text])))
 );
+
+ALTER TABLE ONLY public.signup_upload_entries FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: signup_uploads; Type: TABLE; Schema: public; Owner: -
@@ -468,6 +529,7 @@ CREATE TABLE public.signup_uploads (
     uploaded_at timestamp with time zone NOT NULL,
     kind text DEFAULT 'paper'::text NOT NULL,
     town text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT signup_uploads_held_back_check CHECK ((held_back >= 0)),
     CONSTRAINT signup_uploads_imported_check CHECK ((imported >= 0)),
     CONSTRAINT signup_uploads_kind_check CHECK ((kind = ANY (ARRAY['paper'::text, 'whatsapp'::text]))),
@@ -475,18 +537,21 @@ CREATE TABLE public.signup_uploads (
     CONSTRAINT signup_uploads_town_check CHECK ((btrim(town) <> ''::text))
 );
 
+ALTER TABLE ONLY public.signup_uploads FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: supporter_activity_civicrm; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_activity_civicrm AS
+CREATE VIEW public.supporter_activity_civicrm WITH (security_invoker='true') AS
  SELECT c.contact_id AS source_id,
     public.civicrm_joined_at(c.joined_date, c.first_seen_at) AS at,
     'member-joined'::text AS kind,
     c.intent AS title,
     NULL::text AS detail,
     NULL::text AS href,
-    NULL::text AS status
+    NULL::text AS status,
+    c.org_id
    FROM public.civicrm_contacts c
   WHERE (c.gone_at IS NULL)
 UNION ALL
@@ -496,7 +561,8 @@ UNION ALL
     NULL::text AS title,
     NULL::text AS detail,
     NULL::text AS href,
-    NULL::text AS status
+    NULL::text AS status,
+    c.org_id
    FROM public.civicrm_contacts c
   WHERE (c.gone_at IS NOT NULL);
 
@@ -504,7 +570,7 @@ UNION ALL
 -- Name: supporter_activity_form; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_activity_form AS
+CREATE VIEW public.supporter_activity_form WITH (security_invoker='true') AS
  SELECT s.entry_id AS source_id,
     l.created_at AS at,
     'letter'::text AS kind,
@@ -512,7 +578,8 @@ CREATE VIEW public.supporter_activity_form AS
     p.name AS detail,
     ('/staff/politicians/people/'::text || p.id) AS href,
     l.status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    s.org_id
    FROM ((public.letters_from_supporters s
      JOIN public.letters l ON ((l.id = s.id)))
      JOIN public.notable_people p ON ((p.id = l.notable_person_id)))
@@ -524,7 +591,8 @@ UNION ALL
     p.name AS detail,
     ('/staff/politicians/people/'::text || p.id) AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    s.org_id
    FROM ((public.letters_from_supporters s
      JOIN public.letters l ON ((l.id = s.id)))
      JOIN public.notable_people p ON ((p.id = l.notable_person_id)))
@@ -542,8 +610,9 @@ UNION ALL
     NULL::text AS status,
     ( SELECT jsonb_agg(jsonb_build_object('event', COALESCE(v.name, g.event_id), 'status', g.status) ORDER BY v.start_at, g.event_id) AS jsonb_agg
            FROM (public.form_entry_luma g
-             LEFT JOIN public.luma_events v ON ((v.id = g.event_id)))
-          WHERE (g.entry_id = f.id)) AS luma
+             LEFT JOIN public.luma_events v ON (((v.id = g.event_id) AND (v.org_id = g.org_id))))
+          WHERE (g.entry_id = f.id)) AS luma,
+    f.org_id
    FROM ((public.form_entries f
      LEFT JOIN public.signup_upload_entries e ON ((e.entry_id = f.id)))
      LEFT JOIN public.signup_uploads u ON ((u.id = e.upload_id)))
@@ -564,17 +633,20 @@ CREATE TABLE public.supporter_links (
     linked_at timestamp with time zone DEFAULT now() NOT NULL,
     form_entry_id bigint,
     civicrm_contact_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT supporter_links_check CHECK ((num_nonnulls(luma_user_id, form_entry_id, civicrm_contact_id) = 1)),
     CONSTRAINT supporter_links_matched_by_check CHECK ((matched_by = ANY (ARRAY['email'::text, 'phone'::text]))),
     CONSTRAINT supporter_links_matched_value_check CHECK ((matched_value = lower(matched_value))),
     CONSTRAINT supporter_links_number_check CHECK (((matched_by <> 'phone'::text) OR (NOT (((matched_value)::public.phone)::text IS DISTINCT FROM matched_value))))
 );
 
+ALTER TABLE ONLY public.supporter_links FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: supporter_activity; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_activity AS
+CREATE VIEW public.supporter_activity WITH (security_invoker='true') AS
  SELECT k.supporter_id,
     'luma'::text AS source,
     p.contact_since AS at,
@@ -583,9 +655,10 @@ CREATE VIEW public.supporter_activity AS
     NULL::text AS detail,
     NULL::text AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM (public.luma_people p
-     JOIN public.supporter_links k ON ((k.luma_user_id = p.user_id)))
+     JOIN public.supporter_links k ON (((k.luma_user_id = p.user_id) AND (k.org_id = p.org_id))))
   WHERE (p.contact_since IS NOT NULL)
 UNION ALL
  SELECT k.supporter_id,
@@ -596,10 +669,11 @@ UNION ALL
     g.approval_status AS detail,
     ('https://luma.com/'::text || e.url) AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM ((public.luma_guests g
-     JOIN public.luma_events e ON ((e.id = g.event_id)))
-     JOIN public.supporter_links k ON ((k.luma_user_id = g.user_id)))
+     JOIN public.luma_events e ON (((e.id = g.event_id) AND (e.org_id = g.org_id))))
+     JOIN public.supporter_links k ON (((k.luma_user_id = g.user_id) AND (k.org_id = g.org_id))))
   WHERE (g.removed_at IS NULL)
 UNION ALL
  SELECT k.supporter_id,
@@ -610,7 +684,8 @@ UNION ALL
     a.detail,
     a.href,
     a.status,
-    a.luma
+    a.luma,
+    k.org_id
    FROM ((public.supporter_activity_form a
      JOIN public.supporter_links k ON ((k.form_entry_id = a.source_id)))
      JOIN public.form_entries f ON ((f.id = a.source_id)))
@@ -623,11 +698,13 @@ UNION ALL
     o.address AS detail,
     NULL::text AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM (public.opt_outs o
      JOIN ( SELECT DISTINCT supporter_links.supporter_id,
-            supporter_links.matched_value
-           FROM public.supporter_links) k ON ((k.matched_value = o.address)))
+            supporter_links.matched_value,
+            supporter_links.org_id
+           FROM public.supporter_links) k ON (((k.matched_value = o.address) AND (k.org_id = o.org_id))))
 UNION ALL
  SELECT k.supporter_id,
     o.source,
@@ -637,11 +714,13 @@ UNION ALL
     o.address AS detail,
     NULL::text AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM (public.opt_outs o
      JOIN ( SELECT DISTINCT supporter_links.supporter_id,
-            supporter_links.matched_value
-           FROM public.supporter_links) k ON ((k.matched_value = o.address)))
+            supporter_links.matched_value,
+            supporter_links.org_id
+           FROM public.supporter_links) k ON (((k.matched_value = o.address) AND (k.org_id = o.org_id))))
   WHERE (o.resubscribed_at IS NOT NULL)
 UNION ALL
  SELECT k.supporter_id,
@@ -652,10 +731,11 @@ UNION ALL
     NULL::text AS detail,
     ('https://luma.com/'::text || e.url) AS href,
     NULL::text AS status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM ((public.luma_event_hosts h
-     JOIN public.luma_events e ON ((e.id = h.event_id)))
-     JOIN public.supporter_links k ON ((k.luma_user_id = h.user_id)))
+     JOIN public.luma_events e ON (((e.id = h.event_id) AND (e.org_id = h.org_id))))
+     JOIN public.supporter_links k ON (((k.luma_user_id = h.user_id) AND (k.org_id = h.org_id))))
 UNION ALL
  SELECT k.supporter_id,
     'civicrm'::text AS source,
@@ -665,19 +745,20 @@ UNION ALL
     a.detail,
     a.href,
     a.status,
-    NULL::jsonb AS luma
+    NULL::jsonb AS luma,
+    k.org_id
    FROM (public.supporter_activity_civicrm a
-     JOIN public.supporter_links k ON ((k.civicrm_contact_id = a.source_id)))
+     JOIN public.supporter_links k ON (((k.civicrm_contact_id = a.source_id) AND (k.org_id = a.org_id))))
   WHERE ((a.kind <> 'member-left'::text) OR (NOT (EXISTS ( SELECT 1
            FROM (public.supporter_links o
-             JOIN public.civicrm_contacts c ON ((c.contact_id = o.civicrm_contact_id)))
+             JOIN public.civicrm_contacts c ON (((c.contact_id = o.civicrm_contact_id) AND (c.org_id = o.org_id))))
           WHERE ((o.supporter_id = k.supporter_id) AND (c.gone_at IS NULL))))));
 
 --
 -- Name: supporter_contact_civicrm; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_contact_civicrm AS
+CREATE VIEW public.supporter_contact_civicrm WITH (security_invoker='true') AS
  SELECT contact_id AS source_id,
     public.civicrm_joined_at(joined_date, first_seen_at) AS at,
     phone,
@@ -685,7 +766,8 @@ CREATE VIEW public.supporter_contact_civicrm AS
     NULL::double precision AS latitude,
     NULL::double precision AS longitude,
     city,
-    NULL::text AS address_first_line
+    NULL::text AS address_first_line,
+    org_id
    FROM public.civicrm_contacts c
   WHERE (gone_at IS NULL);
 
@@ -693,7 +775,7 @@ CREATE VIEW public.supporter_contact_civicrm AS
 -- Name: supporter_contact_form; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_contact_form AS
+CREATE VIEW public.supporter_contact_form WITH (security_invoker='true') AS
  SELECT id AS source_id,
     created_at AS at,
     phone,
@@ -701,14 +783,15 @@ CREATE VIEW public.supporter_contact_form AS
     NULL::double precision AS latitude,
     NULL::double precision AS longitude,
     city,
-    address_first_line
+    address_first_line,
+    org_id
    FROM public.form_entries f;
 
 --
 -- Name: supporter_contact_luma; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_contact_luma AS
+CREATE VIEW public.supporter_contact_luma WITH (security_invoker='true') AS
  SELECT g.user_id AS source_id,
     g.registered_at AS at,
     g.phone,
@@ -716,15 +799,16 @@ CREATE VIEW public.supporter_contact_luma AS
     e.latitude,
     e.longitude,
     (e.location ->> 'city'::text) AS city,
-    g.address_first_line
+    g.address_first_line,
+    g.org_id
    FROM (public.luma_guests g
-     JOIN public.luma_events e ON ((e.id = g.event_id)));
+     JOIN public.luma_events e ON (((e.id = g.event_id) AND (e.org_id = g.org_id))));
 
 --
 -- Name: supporter_contact; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_contact AS
+CREATE VIEW public.supporter_contact WITH (security_invoker='true') AS
  SELECT k.supporter_id,
     'luma'::text AS source,
     c.at,
@@ -733,9 +817,10 @@ CREATE VIEW public.supporter_contact AS
     c.latitude,
     c.longitude,
     c.city,
-    c.address_first_line
+    c.address_first_line,
+    k.org_id
    FROM (public.supporter_contact_luma c
-     JOIN public.supporter_links k ON ((k.luma_user_id = c.source_id)))
+     JOIN public.supporter_links k ON (((k.luma_user_id = c.source_id) AND (k.org_id = c.org_id))))
 UNION ALL
  SELECT k.supporter_id,
     f.form AS source,
@@ -745,7 +830,8 @@ UNION ALL
     c.latitude,
     c.longitude,
     c.city,
-    c.address_first_line
+    c.address_first_line,
+    k.org_id
    FROM ((public.supporter_contact_form c
      JOIN public.supporter_links k ON ((k.form_entry_id = c.source_id)))
      JOIN public.form_entries f ON ((f.id = c.source_id)))
@@ -758,66 +844,72 @@ UNION ALL
     c.latitude,
     c.longitude,
     c.city,
-    c.address_first_line
+    c.address_first_line,
+    k.org_id
    FROM (public.supporter_contact_civicrm c
-     JOIN public.supporter_links k ON ((k.civicrm_contact_id = c.source_id)));
+     JOIN public.supporter_links k ON (((k.civicrm_contact_id = c.source_id) AND (k.org_id = c.org_id))));
 
 --
 -- Name: supporter_source_civicrm; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_source_civicrm AS
+CREATE VIEW public.supporter_source_civicrm WITH (security_invoker='true') AS
  SELECT contact_id AS source_id,
     email,
         CASE
             WHEN (gone_at IS NULL) THEN concat_ws(' '::text, NULLIF(btrim(first_name), ''::text), NULLIF(btrim(last_name), ''::text))
             ELSE ''::text
         END AS name,
-    public.civicrm_joined_at(joined_date, first_seen_at) AS seen_at
+    public.civicrm_joined_at(joined_date, first_seen_at) AS seen_at,
+    org_id
    FROM public.civicrm_contacts c;
 
 --
 -- Name: supporter_source_form; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_source_form AS
+CREATE VIEW public.supporter_source_form WITH (security_invoker='true') AS
  SELECT id AS source_id,
-    lower(TRIM(BOTH FROM email)) AS email,
+    email_lower AS email,
     name,
-    created_at AS seen_at
+    created_at AS seen_at,
+    org_id
    FROM public.form_entries f;
 
 --
 -- Name: supporter_source_luma; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_source_luma AS
+CREATE VIEW public.supporter_source_luma WITH (security_invoker='true') AS
  SELECT user_id AS source_id,
     email,
     name,
     LEAST(contact_since, ( SELECT min(g.registered_at) AS min
            FROM public.luma_guests g
-          WHERE (g.user_id = p.user_id))) AS seen_at
+          WHERE ((g.user_id = p.user_id) AND (g.org_id = p.org_id)))) AS seen_at,
+    org_id
    FROM public.luma_people p;
 
 --
 -- Name: supporter_identity; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_identity AS
+CREATE VIEW public.supporter_identity WITH (security_invoker='true') AS
  SELECT k.supporter_id,
     'luma'::text AS source,
     s.email,
     s.name,
-    s.seen_at
+    s.seen_at,
+    k.org_id
    FROM (public.supporter_source_luma s
-     JOIN public.supporter_links k ON ((k.luma_user_id = s.source_id)))
+     JOIN public.supporter_links k ON (((k.luma_user_id = s.source_id) AND (k.org_id = s.org_id))))
 UNION ALL
  SELECT k.supporter_id,
     f.form AS source,
     s.email,
     s.name,
-    s.seen_at
+    s.seen_at,
+    k.org_id
    FROM ((public.supporter_source_form s
      JOIN public.supporter_links k ON ((k.form_entry_id = s.source_id)))
      JOIN public.form_entries f ON ((f.id = s.source_id)))
@@ -826,15 +918,16 @@ UNION ALL
     'civicrm'::text AS source,
     s.email,
     s.name,
-    s.seen_at
+    s.seen_at,
+    k.org_id
    FROM (public.supporter_source_civicrm s
-     JOIN public.supporter_links k ON ((k.civicrm_contact_id = s.source_id)));
+     JOIN public.supporter_links k ON (((k.civicrm_contact_id = s.source_id) AND (k.org_id = s.org_id))));
 
 --
 -- Name: supporter_place; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_place AS
+CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
  WITH candidates AS (
          SELECT c.supporter_id,
             1 AS rank,
@@ -846,7 +939,7 @@ CREATE VIEW public.supporter_place AS
             'postcode'::text AS basis,
             c.postcode AS given
            FROM (public.supporter_contact c
-             JOIN public.postcode_places p ON ((p.postcode = upper(replace(c.postcode, ' '::text, ''::text)))))
+             JOIN public.postcode_places p ON (((p.postcode = upper(replace(c.postcode, ' '::text, ''::text))) AND (p.org_id = c.org_id))))
           WHERE (p.latitude IS NOT NULL)
         UNION ALL
          SELECT c.supporter_id,
@@ -859,7 +952,7 @@ CREATE VIEW public.supporter_place AS
             'city'::text AS text,
             c.city
            FROM (public.supporter_contact c
-             JOIN public.named_places n ON ((n.name = lower(TRIM(BOTH FROM c.city)))))
+             JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM c.city))) AND (n.org_id = c.org_id))))
           WHERE ((c.source <> 'luma'::text) AND (n.latitude IS NOT NULL))
         UNION ALL
          SELECT k.supporter_id,
@@ -872,9 +965,9 @@ CREATE VIEW public.supporter_place AS
             'event'::text AS text,
             e.name
            FROM (((public.luma_guests g
-             JOIN public.supporter_links k ON ((k.luma_user_id = g.user_id)))
-             JOIN public.luma_events e ON ((e.id = g.event_id)))
-             LEFT JOIN public.named_places n ON ((n.name = lower(TRIM(BOTH FROM (e.location ->> 'city'::text))))))
+             JOIN public.supporter_links k ON (((k.luma_user_id = g.user_id) AND (k.org_id = g.org_id))))
+             JOIN public.luma_events e ON (((e.id = g.event_id) AND (e.org_id = g.org_id))))
+             LEFT JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM (e.location ->> 'city'::text)))) AND (n.org_id = e.org_id))))
           WHERE ((e.latitude IS NOT NULL) AND (g.approval_status <> 'declined'::text) AND (NOT (e.tags && ARRAY['Big events'::text, 'Online'::text])))
         UNION ALL
          SELECT k.supporter_id,
@@ -890,7 +983,7 @@ CREATE VIEW public.supporter_place AS
              JOIN public.supporter_links k ON ((k.form_entry_id = f.id)))
              JOIN public.signup_upload_entries e ON ((e.entry_id = f.id)))
              JOIN public.signup_uploads u ON ((u.id = e.upload_id)))
-             JOIN public.named_places n ON ((n.name = lower(TRIM(BOTH FROM u.town)))))
+             JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM u.town))) AND (n.org_id = u.org_id))))
           WHERE (n.latitude IS NOT NULL)
         )
  SELECT DISTINCT ON (supporter_id) supporter_id,
@@ -911,14 +1004,17 @@ CREATE VIEW public.supporter_place AS
 CREATE TABLE public.supporters (
     id bigint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    first_seen_at timestamp with time zone
+    first_seen_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.supporters FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: supporters_summary; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporters_summary AS
+CREATE VIEW public.supporters_summary WITH (security_invoker='true') AS
  WITH ident AS (
          SELECT supporter_identity.supporter_id,
             (array_agg(supporter_identity.name ORDER BY (supporter_identity.source = ANY (ARRAY['whatsapp-community'::text, 'whatsapp-join'::text])), supporter_identity.seen_at DESC NULLS LAST, supporter_identity.name) FILTER (WHERE (supporter_identity.name <> ''::text)))[1] AS name,
@@ -943,7 +1039,7 @@ CREATE VIEW public.supporters_summary AS
         ), mem AS (
          SELECT DISTINCT k.supporter_id
            FROM (public.supporter_links k
-             JOIN public.civicrm_contacts c ON ((c.contact_id = k.civicrm_contact_id)))
+             JOIN public.civicrm_contacts c ON (((c.contact_id = k.civicrm_contact_id) AND (c.org_id = k.org_id))))
           WHERE (c.gone_at IS NULL)
         ), ph AS (
          SELECT n.supporter_id,
@@ -964,14 +1060,15 @@ CREATE VIEW public.supporters_summary AS
     ident.sources,
     (COALESCE(act.luma_contact, false) AND (NOT (EXISTS ( SELECT 1
            FROM public.opt_outs o
-          WHERE ((o.list = 'events'::text) AND (o.way = 'email'::text) AND (o.resubscribed_at IS NULL) AND (o.address = ANY (ident.emails))))))) AS luma_contact,
+          WHERE ((o.list = 'events'::text) AND (o.way = 'email'::text) AND (o.resubscribed_at IS NULL) AND (o.address = ANY (ident.emails)) AND (o.org_id = s.org_id)))))) AS luma_contact,
     s.first_seen_at,
     act.last_active_at,
     COALESCE(act.events, 0) AS events,
     COALESCE(act.letters, 0) AS letters,
     (mem.supporter_id IS NOT NULL) AS member,
     COALESCE(act.luma_contact, false) AS luma_follows,
-    COALESCE(ph.phones, '{}'::text[]) AS phones
+    COALESCE(ph.phones, '{}'::text[]) AS phones,
+    s.org_id
    FROM (((((public.supporters s
      LEFT JOIN ident ON ((ident.supporter_id = s.id)))
      LEFT JOIN act ON ((act.supporter_id = s.id)))
@@ -980,10 +1077,10 @@ CREATE VIEW public.supporters_summary AS
      LEFT JOIN ph ON ((ph.supporter_id = s.id)));
 
 --
--- Name: supporters_list; Type: MATERIALIZED VIEW; Schema: public; Owner: -
+-- Name: supporters_list_all; Type: MATERIALIZED VIEW; Schema: public; Owner: -
 --
 
-CREATE MATERIALIZED VIEW public.supporters_list AS
+CREATE MATERIALIZED VIEW public.supporters_list_all AS
  SELECT s.id,
     s.name,
     s.emails,
@@ -1003,7 +1100,8 @@ CREATE MATERIALIZED VIEW public.supporters_list AS
     sp.country,
     sp.latitude,
     sp.longitude,
-    s.phones
+    s.phones,
+    s.org_id
    FROM ((public.supporters_summary s
      LEFT JOIN public.supporter_place sp ON ((sp.supporter_id = s.id)))
      LEFT JOIN ( SELECT DISTINCT ON (i.supporter_id) i.supporter_id,
@@ -1012,6 +1110,34 @@ CREATE MATERIALIZED VIEW public.supporters_list AS
           WHERE (i.email IS NOT NULL)
           ORDER BY i.supporter_id, i.seen_at DESC NULLS LAST, i.email) newest ON ((newest.supporter_id = s.id)))
   WITH NO DATA;
+
+--
+-- Name: supporters_list; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.supporters_list AS
+ SELECT id,
+    name,
+    emails,
+    email,
+    phone,
+    postcode,
+    sources,
+    luma_follows,
+    first_seen_at,
+    last_active_at,
+    events,
+    letters,
+    member,
+    place,
+    basis,
+    given,
+    country,
+    latitude,
+    longitude,
+    phones
+   FROM public.supporters_list_all
+  WHERE (org_id = (current_setting('app.org'::text))::smallint);
 
 --
 -- Name: supporters_added(); Type: FUNCTION; Schema: public; Owner: -
@@ -1052,8 +1178,11 @@ CREATE FUNCTION public.whatsapp_number_hash(number text) RETURNS text
 CREATE TABLE public.ask_kind_statuses (
     kind text NOT NULL,
     status text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT ask_kind_statuses_kind_check CHECK ((kind = ANY (ARRAY['letter'::text, 'event'::text])))
 );
+
+ALTER TABLE ONLY public.ask_kind_statuses FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: ask_statuses; Type: TABLE; Schema: public; Owner: -
@@ -1067,8 +1196,11 @@ CREATE TABLE public.ask_statuses (
     status_date date,
     note text DEFAULT ''::text NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_by text NOT NULL
+    updated_by text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.ask_statuses FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: asks; Type: TABLE; Schema: public; Owner: -
@@ -1080,10 +1212,13 @@ CREATE TABLE public.asks (
     kind text NOT NULL,
     date date NOT NULL,
     url text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT asks_kind_check CHECK ((kind = ANY (ARRAY['letter'::text, 'event'::text]))),
     CONSTRAINT asks_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)),
     CONSTRAINT asks_url_check CHECK ((url ~ '^(https://|/)'::text))
 );
+
+ALTER TABLE ONLY public.asks FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: audit_log; Type: TABLE; Schema: public; Owner: -
@@ -1094,8 +1229,41 @@ CREATE TABLE public.audit_log (
     at timestamp with time zone DEFAULT now() NOT NULL,
     actor text NOT NULL,
     action text NOT NULL,
-    details jsonb DEFAULT '{}'::jsonb NOT NULL
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    politician_id bigint GENERATED ALWAYS AS (
+CASE
+    WHEN (
+    CASE
+        WHEN (action = ANY (ARRAY['add politician'::text, 'edit politician'::text, 'remove politician'::text, 'delete politician'::text])) THEN (details ->> 'id'::text)
+        ELSE (details ->> 'politicianId'::text)
+    END ~ '^[0-9]{1,18}$'::text) THEN (
+    CASE
+        WHEN (action = ANY (ARRAY['add politician'::text, 'edit politician'::text, 'remove politician'::text, 'delete politician'::text])) THEN (details ->> 'id'::text)
+        ELSE (details ->> 'politicianId'::text)
+    END)::bigint
+    ELSE NULL::bigint
+END) STORED,
+    email_address text GENERATED ALWAYS AS (
+CASE
+    WHEN (action = ANY (ARRAY['block address'::text, 'unblock address'::text])) THEN (details ->> 'address'::text)
+    ELSE NULL::text
+END) STORED
 );
+
+ALTER TABLE ONLY public.audit_log FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: COLUMN audit_log.politician_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.audit_log.politician_id IS 'A stopgap: the politician the entry is about, while their history is kept in the audit log (investments/politician-history.md).';
+
+--
+-- Name: COLUMN audit_log.email_address; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.audit_log.email_address IS 'A stopgap: the address, an email address or a phone number, the entry blocks or unblocks, while a politician''s history is kept in the audit log (investments/politician-history.md).';
 
 --
 -- Name: audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1129,12 +1297,15 @@ CREATE TABLE public.broadcast_answers (
     from_gmail boolean DEFAULT false NOT NULL,
     emoji text,
     removed_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT broadcast_answers_check CHECK (((status = 'sent'::text) = (sent_at IS NOT NULL))),
     CONSTRAINT broadcast_answers_removed_reaction CHECK (((removed_at IS NULL) OR (emoji IS NOT NULL))),
     CONSTRAINT broadcast_answers_sent_by_check CHECK ((sent_by = lower(sent_by))),
     CONSTRAINT broadcast_answers_status_check CHECK ((status = ANY (ARRAY['sending'::text, 'sent'::text]))),
     CONSTRAINT broadcast_answers_words_or_emoji CHECK (((emoji IS NULL) = (body IS NOT NULL)))
 );
+
+ALTER TABLE ONLY public.broadcast_answers FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: broadcast_answers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1158,8 +1329,11 @@ CREATE TABLE public.broadcast_headers (
     variant text NOT NULL,
     place jsonb,
     picture_id uuid,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT broadcast_headers_variant_check CHECK ((variant = ANY (ARRAY['default'::text, 'conditional'::text])))
 );
+
+ALTER TABLE ONLY public.broadcast_headers FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: broadcast_message_events; Type: TABLE; Schema: public; Owner: -
@@ -1172,9 +1346,12 @@ CREATE TABLE public.broadcast_message_events (
     kind text NOT NULL,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
     answer_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT broadcast_message_events_copy_or_answer CHECK ((num_nonnulls(message_id, answer_id) = 1)),
     CONSTRAINT broadcast_message_events_kind_check CHECK ((kind = ANY (ARRAY['sent'::text, 'delivered'::text, 'read'::text, 'failed'::text, 'bounced'::text, 'soft-bounced'::text, 'opted-out'::text, 'replied'::text])))
 );
+
+ALTER TABLE ONLY public.broadcast_message_events FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: broadcast_message_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1209,12 +1386,15 @@ CREATE TABLE public.broadcast_messages (
     sending_since timestamp with time zone,
     not_before timestamp with time zone,
     handed_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT broadcast_messages_check CHECK (((status = 'skipped'::text) = (skip_reason IS NOT NULL))),
     CONSTRAINT broadcast_messages_check1 CHECK (((supporter_id IS NOT NULL) OR ((address IS NULL) AND (merge_values IS NULL)))),
     CONSTRAINT broadcast_messages_check2 CHECK (((status = 'sending'::text) = (sending_since IS NOT NULL))),
     CONSTRAINT broadcast_messages_skip_reason_check CHECK ((skip_reason = ANY (ARRAY['blocked'::text, 'unsubscribed'::text, 'no-permission'::text, 'not-on-whatsapp'::text, 'suppressed'::text, 'bad-number'::text, 'not-going'::text]))),
     CONSTRAINT broadcast_messages_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'sending'::text, 'sent'::text, 'delivered'::text, 'failed'::text, 'skipped'::text, 'cancelled'::text])))
 );
+
+ALTER TABLE ONLY public.broadcast_messages FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: broadcast_messages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1254,6 +1434,7 @@ CREATE TABLE public.broadcast_replies (
     reaction_to text,
     removed_at timestamp with time zone,
     alerted_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT broadcast_replies_check CHECK (((outcome IS NULL) = (dealt_by IS NULL))),
     CONSTRAINT broadcast_replies_check1 CHECK (((outcome IS NULL) = (dealt_at IS NULL))),
     CONSTRAINT broadcast_replies_check2 CHECK ((NOT (automatic AND (outcome IS NOT NULL)))),
@@ -1266,6 +1447,8 @@ CREATE TABLE public.broadcast_replies (
     CONSTRAINT broadcast_replies_reaction CHECK (((NOT (kind IS DISTINCT FROM 'reaction'::text)) OR (num_nonnulls(reaction_to, removed_at) = 0))),
     CONSTRAINT broadcast_replies_whatsapp CHECK (((provider_message_id IS NULL) = (num_nonnulls(body, kind) = 0)))
 );
+
+ALTER TABLE ONLY public.broadcast_replies FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: broadcast_replies_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1294,9 +1477,12 @@ CREATE TABLE public.campaign_letters (
     updated_by text,
     published_at timestamp with time zone,
     published_by text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT campaign_letters_body_check CHECK ((jsonb_typeof(body) = 'object'::text)),
     CONSTRAINT campaign_letters_check CHECK (((published_by IS NULL) OR (published_at IS NOT NULL)))
 );
+
+ALTER TABLE ONLY public.campaign_letters FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: campaign_letters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1326,10 +1512,13 @@ CREATE TABLE public.campaigns (
     url text,
     created_by text,
     created_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT campaigns_check CHECK (((created_by IS NULL) = (created_at IS NULL))),
     CONSTRAINT campaigns_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)),
     CONSTRAINT campaigns_url_check CHECK ((url ~ '^https://'::text))
 );
+
+ALTER TABLE ONLY public.campaigns FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: civicrm_erased; Type: TABLE; Schema: public; Owner: -
@@ -1337,8 +1526,11 @@ CREATE TABLE public.campaigns (
 
 CREATE TABLE public.civicrm_erased (
     contact_id bigint NOT NULL,
-    erased_at timestamp with time zone DEFAULT now() NOT NULL
+    erased_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.civicrm_erased FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: civicrm_updates; Type: TABLE; Schema: public; Owner: -
@@ -1362,6 +1554,7 @@ CREATE TABLE public.civicrm_updates (
     reason text,
     answered_at timestamp with time zone,
     phone text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT civicrm_updates_change_check CHECK ((change = ANY (ARRAY['unsubscribe'::text, 'resubscribe'::text, 'no_bulk_email'::text, 'allow_bulk_email'::text, 'do_not_sms'::text, 'do_not_phone'::text]))),
     CONSTRAINT civicrm_updates_check CHECK ((num_nonnulls(opt_out_id, choice_id) = 1)),
     CONSTRAINT civicrm_updates_check1 CHECK (((choice_id IS NOT NULL) = (change = ANY (ARRAY['allow_bulk_email'::text, 'resubscribe'::text])))),
@@ -1375,6 +1568,8 @@ CREATE TABLE public.civicrm_updates (
     CONSTRAINT civicrm_updates_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone))),
     CONSTRAINT civicrm_updates_status_check CHECK ((status = ANY (ARRAY['accepted'::text, 'refused'::text, 'invalid'::text])))
 );
+
+ALTER TABLE ONLY public.civicrm_updates FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: civicrm_updates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1395,8 +1590,11 @@ ALTER TABLE public.civicrm_updates ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
 
 CREATE TABLE public.conference_events (
     conference_id bigint NOT NULL,
-    luma_event_id text NOT NULL
+    luma_event_id text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.conference_events FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: conference_signups; Type: TABLE; Schema: public; Owner: -
@@ -1414,6 +1612,7 @@ CREATE TABLE public.conference_signups (
     hotel_confirmed_at timestamp with time zone,
     note text,
     nights_link_hash text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT conference_signups_answers_check CHECK ((jsonb_typeof(answers) = 'array'::text)),
     CONSTRAINT conference_signups_bed_check CHECK ((bed = ANY (ARRAY['waiting'::text, 'approved'::text, 'declined'::text]))),
     CONSTRAINT conference_signups_bed_decided_by_check CHECK ((bed_decided_by = lower(bed_decided_by))),
@@ -1421,6 +1620,8 @@ CREATE TABLE public.conference_signups (
     CONSTRAINT conference_signups_check1 CHECK (((COALESCE(bed, ''::text) = ANY (ARRAY['approved'::text, 'declined'::text])) = (bed_decided_at IS NOT NULL))),
     CONSTRAINT conference_signups_note_check CHECK ((note <> ''::text))
 );
+
+ALTER TABLE ONLY public.conference_signups FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: conference_signups_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1450,10 +1651,13 @@ CREATE TABLE public.conferences (
     nights date[] DEFAULT '{}'::date[] NOT NULL,
     created_by text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT conferences_created_by_check CHECK ((created_by = lower(created_by))),
     CONSTRAINT conferences_name_check CHECK ((name <> ''::text)),
     CONSTRAINT conferences_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))
 );
+
+ALTER TABLE ONLY public.conferences FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: conferences_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1482,9 +1686,12 @@ CREATE TABLE public.forms (
     yes_text boolean NOT NULL,
     number_gives_event_texts boolean DEFAULT false NOT NULL,
     stop_always_wins boolean DEFAULT false NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT forms_check CHECK (((NOT stop_always_wins) OR (yes_text AND (NOT yes_email)))),
     CONSTRAINT forms_form_check CHECK ((form <> ''::text))
 );
+
+ALTER TABLE ONLY public.forms FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: preference_choices; Type: TABLE; Schema: public; Owner: -
@@ -1498,6 +1705,7 @@ CREATE TABLE public.preference_choices (
     wording text NOT NULL,
     chosen_at timestamp with time zone DEFAULT now() NOT NULL,
     refused_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT preference_choices_check CHECK (((way <> 'email'::text) OR (address = lower(address)))),
     CONSTRAINT preference_choices_check1 CHECK (((topic <> 'bulk'::text) OR (way = 'email'::text))),
     CONSTRAINT preference_choices_check2 CHECK (((refused_at IS NULL) OR (topic = 'bulk'::text))),
@@ -1507,11 +1715,13 @@ CREATE TABLE public.preference_choices (
     CONSTRAINT preference_choices_wording_check CHECK ((wording <> ''::text))
 );
 
+ALTER TABLE ONLY public.preference_choices FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: consent_answers; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.consent_answers AS
+CREATE VIEW public.consent_answers WITH (security_invoker='true') AS
  SELECT o.address,
     o.way,
     o.list AS topic,
@@ -1767,8 +1977,11 @@ UNION ALL
 CREATE TABLE public.email_blocks (
     address text NOT NULL,
     problem_id bigint NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT email_blocks_address_check CHECK ((address = lower(address)))
 );
+
+ALTER TABLE ONLY public.email_blocks FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: email_problems; Type: TABLE; Schema: public; Owner: -
@@ -1784,16 +1997,19 @@ CREATE TABLE public.email_problems (
     can_reset boolean NOT NULL,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
     gmail_message_id text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT email_problems_address_check CHECK ((address = lower(address))),
     CONSTRAINT email_problems_check CHECK (((kind <> 'complaint'::text) OR (NOT can_reset))),
     CONSTRAINT email_problems_kind_check CHECK ((kind = ANY (ARRAY['hard'::text, 'soft'::text, 'complaint'::text, 'hold'::text])))
 );
 
+ALTER TABLE ONLY public.email_problems FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: consent_stops; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.consent_stops AS
+CREATE VIEW public.consent_stops WITH (security_invoker='true') AS
  SELECT b.address,
     'email'::text AS way,
     1 AS rank,
@@ -1865,7 +2081,7 @@ UNION ALL
 -- Name: contact_permissions; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.contact_permissions AS
+CREATE VIEW public.contact_permissions WITH (security_invoker='true') AS
  SELECT a.topic,
     a.way,
         CASE
@@ -1954,7 +2170,7 @@ CREATE VIEW public.contact_permissions AS
 -- Name: contact_unsubscribes; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.contact_unsubscribes AS
+CREATE VIEW public.contact_unsubscribes WITH (security_invoker='true') AS
  SELECT o.way,
     o.list AS topic,
     o.address,
@@ -1972,14 +2188,17 @@ CREATE VIEW public.contact_unsubscribes AS
 
 CREATE TABLE public.deals_with (
     email text NOT NULL,
-    part text CONSTRAINT deals_with_category_not_null NOT NULL
+    part text CONSTRAINT deals_with_category_not_null NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.deals_with FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: email_permissions; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.email_permissions AS
+CREATE VIEW public.email_permissions WITH (security_invoker='true') AS
  SELECT topic,
     address,
     send,
@@ -2022,6 +2241,7 @@ CREATE TABLE public.email_sends (
     from_address text,
     imported boolean DEFAULT false NOT NULL,
     broadcast_message_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT email_sends_backend_check CHECK ((backend = ANY (ARRAY['postmark'::text, 'gmail'::text]))),
     CONSTRAINT email_sends_check CHECK (((outcome = 'sent'::text) = (message_id IS NOT NULL))),
     CONSTRAINT email_sends_from_address_check CHECK ((from_address = lower(from_address))),
@@ -2030,6 +2250,8 @@ CREATE TABLE public.email_sends (
     CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text]))),
     CONSTRAINT email_sends_sender_check CHECK ((sender = lower(sender)))
 );
+
+ALTER TABLE ONLY public.email_sends FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: email_sends_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2066,6 +2288,7 @@ CREATE TABLE public.errors_seen (
     alerted_count integer DEFAULT 0 NOT NULL,
     done_at timestamp with time zone,
     done_by text,
+    org_id smallint,
     CONSTRAINT errors_seen_check CHECK ((last_seen >= first_seen)),
     CONSTRAINT errors_seen_check1 CHECK (((alerted_count >= 0) AND (alerted_count <= count))),
     CONSTRAINT errors_seen_check2 CHECK (((alerted_at IS NULL) = (alerted_count = 0))),
@@ -2074,6 +2297,8 @@ CREATE TABLE public.errors_seen (
     CONSTRAINT errors_seen_done CHECK (((done_at IS NULL) = (done_by IS NULL))),
     CONSTRAINT errors_seen_kind_check CHECK ((kind = ANY (ARRAY['render'::text, 'route'::text, 'action'::text, 'proxy'::text, 'problem'::text, 'browser-page'::text, 'browser-other'::text])))
 );
+
+ALTER TABLE ONLY public.errors_seen FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: errors_seen_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2097,8 +2322,11 @@ CREATE TABLE public.event_docs (
     url text NOT NULL,
     set_by text NOT NULL,
     set_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT event_docs_url_check CHECK ((url ~ '^https://(docs|drive)\.google\.com/'::text))
 );
+
+ALTER TABLE ONLY public.event_docs FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: event_owners; Type: TABLE; Schema: public; Owner: -
@@ -2108,8 +2336,11 @@ CREATE TABLE public.event_owners (
     event_id text NOT NULL,
     owner text NOT NULL,
     assigned_by text NOT NULL,
-    assigned_at timestamp with time zone DEFAULT now() NOT NULL
+    assigned_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.event_owners FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: form_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2140,10 +2371,13 @@ CREATE TABLE public.import_runs (
     decided_at timestamp with time zone,
     problems jsonb DEFAULT '[]'::jsonb NOT NULL,
     failure jsonb,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT import_runs_failed CHECK (((status = 'failed'::text) = ((error IS NOT NULL) OR (failure IS NOT NULL)))),
     CONSTRAINT import_runs_job_check CHECK ((job = ANY (ARRAY['import-parliament'::text, 'import-scottish-parliament'::text, 'import-senedd'::text, 'import-ni-assembly'::text, 'import-controlai'::text, 'import-controlai-statement'::text, 'import-edm'::text, 'import-luma'::text, 'read-gmail'::text, 'send-mailings'::text, 'tidy-logs'::text, 'import-civicrm'::text, 'import-press'::text]))),
     CONSTRAINT import_runs_status_check CHECK ((status = ANY (ARRAY['ok'::text, 'failed'::text, 'unchanged'::text, 'held'::text, 'applied'::text, 'discarded'::text])))
 );
+
+ALTER TABLE ONLY public.import_runs FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: import_runs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2165,8 +2399,11 @@ ALTER TABLE public.import_runs ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY 
 CREATE TABLE public.job_presses (
     job text NOT NULL,
     started_by text NOT NULL,
-    started_at timestamp with time zone DEFAULT now() NOT NULL
+    started_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.job_presses FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letter_answers; Type: TABLE; Schema: public; Owner: -
@@ -2179,8 +2416,11 @@ CREATE TABLE public.letter_answers (
     sent_by text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     kept_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letter_answers_sent_by_check CHECK ((sent_by = lower(sent_by)))
 );
+
+ALTER TABLE ONLY public.letter_answers FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letter_answers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2205,8 +2445,11 @@ CREATE TABLE public.letter_events (
     at timestamp with time zone DEFAULT now() NOT NULL,
     status text NOT NULL,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letter_events_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sent'::text, 'uncertain'::text, 'failed'::text, 'skipped'::text, 'bounced'::text, 'spam_complaint'::text, 'copy_sent'::text, 'copy_held'::text, 'copy_uncertain'::text, 'copy_delayed'::text, 'copy_bounced'::text, 'replied'::text, 'auto_reply'::text, 'not_relayed'::text, 'relay_queued'::text, 'relay_held'::text, 'relayed'::text, 'relay_uncertain'::text, 'relay_delayed'::text, 'relay_bounced'::text, 'notice'::text, 'office_told'::text, 'sending'::text])))
 );
+
+ALTER TABLE ONLY public.letter_events FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letter_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2235,9 +2478,12 @@ CREATE TABLE public.letter_relays (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     sent_at timestamp with time zone,
     rfc_message_id text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letter_relays_check CHECK (((status <> ALL (ARRAY['sent'::text, 'bounced'::text])) OR (sent_at IS NOT NULL))),
     CONSTRAINT letter_relays_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'held'::text, 'bounced'::text, 'uncertain'::text])))
 );
+
+ALTER TABLE ONLY public.letter_relays FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letter_relays_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2273,6 +2519,7 @@ CREATE TABLE public.letter_replies (
     from_supporter boolean DEFAULT false NOT NULL,
     dealt_by text,
     dealt_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letter_replies_account_check CHECK ((account = lower(account))),
     CONSTRAINT letter_replies_dealt CHECK (((dealt_by IS NULL) = (dealt_at IS NULL))),
     CONSTRAINT letter_replies_dealt_by_check CHECK ((dealt_by = lower(dealt_by))),
@@ -2281,6 +2528,8 @@ CREATE TABLE public.letter_replies (
     CONSTRAINT letter_replies_gmail_ids CHECK (((gmail_message_id IS NULL) = (gmail_thread_id IS NULL))),
     CONSTRAINT letter_replies_size_check CHECK ((size >= 0))
 );
+
+ALTER TABLE ONLY public.letter_replies FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letter_replies_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2308,9 +2557,12 @@ CREATE TABLE public.letters_from_pauseai (
     merge_values jsonb,
     skip_reason text,
     own_text text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT letters_from_pauseai_kind_check CHECK ((kind = 'pauseai'::text)),
     CONSTRAINT letters_from_pauseai_skip_reason_check CHECK ((skip_reason = ANY (ARRAY['blocked'::text, 'left-office'::text, 'no-email'::text])))
 );
+
+ALTER TABLE ONLY public.letters_from_pauseai FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: letters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2331,8 +2583,11 @@ ALTER TABLE public.letters ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 CREATE TABLE public.luma_erased (
     user_id text NOT NULL,
-    erased_at timestamp with time zone DEFAULT now() NOT NULL
+    erased_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.luma_erased FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: luma_import_state; Type: TABLE; Schema: public; Owner: -
@@ -2343,8 +2598,11 @@ CREATE TABLE public.luma_import_state (
     full_pass_at timestamp with time zone,
     cursor text DEFAULT ''::text NOT NULL,
     pass_started_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT luma_import_state_list_check CHECK ((list = ANY (ARRAY['events'::text, 'contacts'::text])))
 );
+
+ALTER TABLE ONLY public.luma_import_state FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: mailing_attachments; Type: TABLE; Schema: public; Owner: -
@@ -2357,9 +2615,12 @@ CREATE TABLE public.mailing_attachments (
     content_type text NOT NULL,
     content bytea NOT NULL,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT mailing_attachments_content_check CHECK ((octet_length(content) <= 10485760)),
     CONSTRAINT mailing_attachments_filename_check CHECK ((filename <> ''::text))
 );
+
+ALTER TABLE ONLY public.mailing_attachments FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: mailing_attachments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2420,6 +2681,7 @@ CREATE TABLE public.mailings (
     after_days integer,
     after_what text,
     ends_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT mailings_after_days_check CHECK ((after_days >= 0)),
     CONSTRAINT mailings_after_what_check CHECK ((after_what = ANY (ARRAY['event-signup'::text, 'first-seen'::text]))),
     CONSTRAINT mailings_also_topics CHECK (((cardinality(also_topics) = 0) OR ((topic IS NOT NULL) AND (NOT (topic = ANY (also_topics)))))),
@@ -2453,6 +2715,8 @@ CREATE TABLE public.mailings (
     CONSTRAINT mailings_waiting CHECK (((waiting_since IS NULL) = (wait_reason IS NULL)))
 );
 
+ALTER TABLE ONLY public.mailings FORCE ROW LEVEL SECURITY;
+
 --
 -- Name: mailings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
@@ -2472,8 +2736,11 @@ ALTER TABLE public.mailings ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 CREATE TABLE public.not_emailed (
     email text NOT NULL,
-    part text CONSTRAINT not_emailed_category_not_null NOT NULL
+    part text CONSTRAINT not_emailed_category_not_null NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.not_emailed FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: notable_people_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2500,9 +2767,12 @@ CREATE TABLE public.notes (
     written_by text NOT NULL,
     created_at timestamp with time zone NOT NULL,
     edited_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT notes_body_check CHECK ((btrim(body) <> ''::text)),
     CONSTRAINT notes_check CHECK (((supporter_id IS NULL) <> (notable_person_id IS NULL)))
 );
+
+ALTER TABLE ONLY public.notes FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: notes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2526,8 +2796,11 @@ CREATE TABLE public.notification_sends (
     channel text NOT NULL,
     recipient text NOT NULL,
     sent_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT notification_sends_channel_check CHECK ((channel = 'email'::text))
 );
+
+ALTER TABLE ONLY public.notification_sends FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: notifications; Type: TABLE; Schema: public; Owner: -
@@ -2549,11 +2822,14 @@ CREATE TABLE public.notifications (
     error_id bigint,
     campaign_slug text,
     conference_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
     CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text]))),
     CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'campaign-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text, 'conference-waiting'::text])))
 );
+
+ALTER TABLE ONLY public.notifications FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2580,8 +2856,11 @@ CREATE TABLE public.one_off_erased (
     account text NOT NULL,
     gmail_message_id text NOT NULL,
     rfc_sha256 text,
-    erased_at timestamp with time zone DEFAULT now() NOT NULL
+    erased_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.one_off_erased FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: one_off_messages; Type: TABLE; Schema: public; Owner: -
@@ -2607,11 +2886,14 @@ CREATE TABLE public.one_off_messages (
     size integer NOT NULL,
     quoted_addresses text[],
     quoted_names text[],
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT one_off_messages_account_check CHECK ((account = lower(account))),
     CONSTRAINT one_off_messages_check CHECK (((quoted_addresses IS NULL) = (quoted_names IS NULL))),
     CONSTRAINT one_off_messages_from_address_check CHECK ((from_address = lower(from_address))),
     CONSTRAINT one_off_messages_size_check CHECK ((size >= 0))
 );
+
+ALTER TABLE ONLY public.one_off_messages FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: one_off_messages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2632,8 +2914,11 @@ ALTER TABLE public.one_off_messages ALTER COLUMN id ADD GENERATED ALWAYS AS IDEN
 
 CREATE TABLE public.one_off_thread_people (
     thread_id bigint NOT NULL,
-    notable_person_id bigint NOT NULL
+    notable_person_id bigint NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.one_off_thread_people FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: one_off_threads; Type: TABLE; Schema: public; Owner: -
@@ -2643,8 +2928,11 @@ CREATE TABLE public.one_off_threads (
     id bigint NOT NULL,
     subject text DEFAULT ''::text NOT NULL,
     someone_else boolean DEFAULT false NOT NULL,
-    latest_at timestamp with time zone NOT NULL
+    latest_at timestamp with time zone NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.one_off_threads FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: one_off_threads_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2673,10 +2961,18 @@ ALTER TABLE public.opt_outs ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: organisations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.organisations (
+    id smallint NOT NULL
+);
+
+--
 -- Name: phone_permissions; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.phone_permissions AS
+CREATE VIEW public.phone_permissions WITH (security_invoker='true') AS
  SELECT topic,
     way,
     address,
@@ -2698,12 +2994,15 @@ CREATE TABLE public.politician_addresses (
     added_by text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     searched_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT politician_addresses_address_check CHECK (((address = lower(address)) AND (address ~~ '_%@_%'::text))),
     CONSTRAINT politician_addresses_check CHECK (((source = ANY (ARRAY['staff'::text, 'rejected'::text])) = (added_by IS NOT NULL))),
     CONSTRAINT politician_addresses_check1 CHECK (((searched_at IS NULL) OR (source = 'staff'::text))),
     CONSTRAINT politician_addresses_not_shared_inbox CHECK ((address <> 'contactholmember@parliament.uk'::text)),
     CONSTRAINT politician_addresses_source_check CHECK ((source = ANY (ARRAY['parliament'::text, 'office'::text, 'staff'::text, 'rejected'::text])))
 );
+
+ALTER TABLE ONLY public.politician_addresses FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: politician_domains; Type: TABLE; Schema: public; Owner: -
@@ -2713,8 +3012,11 @@ CREATE TABLE public.politician_domains (
     domain text NOT NULL,
     notable_person_id bigint NOT NULL,
     seen_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT politician_domains_domain_check CHECK ((domain = lower(domain)))
 );
+
+ALTER TABLE ONLY public.politician_domains FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: politicians; Type: TABLE; Schema: public; Owner: -
@@ -2731,6 +3033,7 @@ CREATE TABLE public.politicians (
     country text,
     official_id integer,
     photo_url text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT politicians_country_check CHECK ((country = ANY (ARRAY['england'::text, 'scotland'::text, 'wales'::text, 'northern-ireland'::text]))),
     CONSTRAINT politicians_house_check CHECK ((house = ANY (ARRAY['commons'::text, 'lords'::text, 'scottish-parliament'::text, 'senedd'::text, 'ni-assembly'::text, 'other'::text]))),
     CONSTRAINT politicians_kind_check CHECK ((kind = 'politician'::text)),
@@ -2738,6 +3041,8 @@ CREATE TABLE public.politicians (
     CONSTRAINT politicians_photo_url_check CHECK ((photo_url ~ '^https://'::text)),
     CONSTRAINT politicians_test_postcode CHECK ((is_test = (test_postcode IS NOT NULL)))
 );
+
+ALTER TABLE ONLY public.politicians FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: preference_choices_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2761,8 +3066,11 @@ CREATE TABLE public.preference_links (
     address text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT preference_links_address_check CHECK ((address = lower(address)))
 );
+
+ALTER TABLE ONLY public.preference_links FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: press_coverage; Type: TABLE; Schema: public; Owner: -
@@ -2782,12 +3090,15 @@ CREATE TABLE public.press_coverage (
     created_by text NOT NULL,
     updated_at timestamp with time zone,
     updated_by text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT press_coverage_check CHECK ((num_nonnulls(url, links) = 1)),
     CONSTRAINT press_coverage_links_check CHECK (((jsonb_typeof(links) = 'array'::text) AND (jsonb_array_length(links) > 0))),
     CONSTRAINT press_coverage_medium_check CHECK ((medium = ANY (ARRAY['Article'::text, 'Video'::text, 'Photos'::text]))),
     CONSTRAINT press_coverage_state_check CHECK ((state = ANY (ARRAY['shown'::text, 'removed'::text]))),
     CONSTRAINT press_coverage_title_check CHECK ((btrim(title) <> ''::text))
 );
+
+ALTER TABLE ONLY public.press_coverage FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: press_coverage_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2833,6 +3144,7 @@ CREATE TABLE public.press_finds (
     edited_at timestamp with time zone,
     decided_by text,
     decided_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT press_finds_check CHECK (((state = 'added'::text) = (coverage_id IS NOT NULL))),
     CONSTRAINT press_finds_check1 CHECK ((((verdict IS NULL) = (org IS NULL)) AND ((verdict IS NULL) = (reason IS NULL)))),
     CONSTRAINT press_finds_medium_check CHECK ((medium = ANY (ARRAY['Article'::text, 'Video'::text, 'Photos'::text]))),
@@ -2840,6 +3152,8 @@ CREATE TABLE public.press_finds (
     CONSTRAINT press_finds_state_check CHECK ((state = ANY (ARRAY['unread'::text, 'known'::text, 'waiting'::text, 'not ours'::text, 'added'::text]))),
     CONSTRAINT press_finds_verdict_check CHECK ((verdict = ANY (ARRAY['ours'::text, 'not ours'::text, 'unclear'::text])))
 );
+
+ALTER TABLE ONLY public.press_finds FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: press_finds_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2867,9 +3181,12 @@ CREATE TABLE public.press_outlets (
     name text NOT NULL,
     lean text,
     note text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT press_outlets_lean_check CHECK ((lean = ANY (ARRAY['Left'::text, 'Lean Left'::text, 'Center'::text, 'Lean Right'::text, 'Right'::text]))),
     CONSTRAINT press_outlets_name_check CHECK ((btrim(name) <> ''::text))
 );
+
+ALTER TABLE ONLY public.press_outlets FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: press_outlets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2895,8 +3212,11 @@ ALTER SEQUENCE public.press_outlets_id_seq OWNED BY public.press_outlets.id;
 CREATE TABLE public.press_search (
     one boolean DEFAULT true NOT NULL,
     searched_to date NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT press_search_one_check CHECK (one)
 );
+
+ALTER TABLE ONLY public.press_search FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: press_sources; Type: TABLE; Schema: public; Owner: -
@@ -2910,9 +3230,12 @@ CREATE TABLE public.press_sources (
     outlet_id bigint,
     reason text,
     judged_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT press_sources_kind_check CHECK ((kind = ANY (ARRAY['uk-national'::text, 'international'::text, 'news-agency'::text, 'uk-regional'::text, 'local-elsewhere'::text, 'specialist'::text, 'student'::text, 'state-media'::text, 'press-release'::text, 'content-farm'::text, 'aggregator'::text, 'finance-crypto'::text, 'photo-agency'::text]))),
     CONSTRAINT press_sources_tier_check CHECK (((tier >= 1) AND (tier <= 4)))
 );
+
+ALTER TABLE ONLY public.press_sources FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: proxies; Type: TABLE; Schema: public; Owner: -
@@ -2924,10 +3247,13 @@ CREATE TABLE public.proxies (
     supporter_email text,
     notable_person_id bigint,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT proxies_check CHECK ((num_nonnulls(supporter_email, notable_person_id) = 1)),
     CONSTRAINT proxies_supporter_email_check CHECK ((supporter_email = lower(btrim(supporter_email)))),
     CONSTRAINT proxies_tag_check CHECK ((tag ~ '^[a-z0-9]+(\.[a-z0-9]+)*$'::text))
 );
+
+ALTER TABLE ONLY public.proxies FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: proxies_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2954,8 +3280,11 @@ CREATE TABLE public.saved_filters (
     created_by text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by text,
-    updated_at timestamp with time zone
+    updated_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.saved_filters FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: saved_filters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3015,8 +3344,11 @@ CREATE TABLE public.staff_accounts (
 CREATE TABLE public.staff_nav_seen (
     email text NOT NULL,
     page text NOT NULL,
-    first_seen_at timestamp with time zone DEFAULT now() NOT NULL
+    first_seen_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.staff_nav_seen FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: staff_sessions; Type: TABLE; Schema: public; Owner: -
@@ -3035,7 +3367,7 @@ CREATE TABLE public.staff_sessions (
 -- Name: supporter_first_seen; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporter_first_seen AS
+CREATE VIEW public.supporter_first_seen WITH (security_invoker='true') AS
  SELECT id AS supporter_id,
     ( SELECT min(i.seen_at) AS min
            FROM public.supporter_identity i
@@ -3062,8 +3394,11 @@ ALTER TABLE public.supporter_links ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
 CREATE TABLE public.supporter_merges (
     from_id bigint NOT NULL,
     into_id bigint NOT NULL,
-    merged_at timestamp with time zone DEFAULT now() NOT NULL
+    merged_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.supporter_merges FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: supporters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3082,7 +3417,7 @@ ALTER TABLE public.supporters ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 -- Name: supporters_listed; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.supporters_listed AS
+CREATE VIEW public.supporters_listed WITH (security_invoker='true') AS
  SELECT supporters_list.id,
     supporters_list.name,
     supporters_list.emails,
@@ -3137,8 +3472,11 @@ CREATE TABLE public.text_pictures (
     content_type text NOT NULL,
     created_by text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT text_pictures_content_type_check CHECK ((content_type = ANY (ARRAY['image/jpeg'::text, 'image/png'::text])))
 );
+
+ALTER TABLE ONLY public.text_pictures FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: unmatched_mail; Type: TABLE; Schema: public; Owner: -
@@ -3152,8 +3490,11 @@ CREATE TABLE public.unmatched_mail (
     tried_at timestamp with time zone,
     sender text,
     subject text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT unmatched_mail_account_check CHECK ((account = lower(account)))
 );
+
+ALTER TABLE ONLY public.unmatched_mail FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: waiting_room; Type: TABLE; Schema: public; Owner: -
@@ -3174,6 +3515,7 @@ CREATE TABLE public.waiting_room (
     entry_id bigint,
     dealt_by text,
     dealt_at timestamp with time zone,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT waiting_room_asked CHECK (((state = 'stray'::text) = (asked_at IS NULL))),
     CONSTRAINT waiting_room_came_from_check CHECK ((came_from ~ '^[a-z0-9-]{1,40}$'::text)),
     CONSTRAINT waiting_room_check CHECK (((state = ANY (ARRAY['let-in'::text, 'dismissed'::text])) = (decided_at IS NOT NULL))),
@@ -3181,6 +3523,8 @@ CREATE TABLE public.waiting_room (
     CONSTRAINT waiting_room_dealt_by_check CHECK ((dealt_by = lower(dealt_by))),
     CONSTRAINT waiting_room_state_check CHECK ((state = ANY (ARRAY['stray'::text, 'asked'::text, 'held'::text, 'let-in'::text, 'dismissed'::text])))
 );
+
+ALTER TABLE ONLY public.waiting_room FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: waiting_room_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3208,8 +3552,11 @@ CREATE TABLE public.waiting_room_links (
     link text NOT NULL,
     set_by text NOT NULL,
     set_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT waiting_room_links_link_check CHECK ((link ~ '^https://chat\.whatsapp\.com/[A-Za-z0-9]+$'::text))
 );
+
+ALTER TABLE ONLY public.waiting_room_links FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: waiting_room_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3239,8 +3586,11 @@ CREATE TABLE public.waiting_room_messages (
     ours boolean NOT NULL,
     kind text,
     body text,
-    provider_message_id text
+    provider_message_id text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.waiting_room_messages FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: waiting_room_messages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3270,18 +3620,24 @@ CREATE TABLE public.watchers (
     why text NOT NULL,
     since timestamp with time zone DEFAULT now() NOT NULL,
     conference_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT watchers_check CHECK ((num_nonnulls(mailing_id, campaign_slug, conference_id) = 1)),
     CONSTRAINT watchers_email_check CHECK ((email = lower(email))),
     CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'published'::text, 'pressed watch'::text, 'decided'::text])))
 );
+
+ALTER TABLE ONLY public.watchers FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: whatsapp_erased; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.whatsapp_erased (
-    number_hash text NOT NULL
+    number_hash text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.whatsapp_erased FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: whatsapp_template_variants; Type: TABLE; Schema: public; Owner: -
@@ -3306,6 +3662,7 @@ CREATE TABLE public.whatsapp_template_variants (
     deleted_by text,
     header text,
     buttons jsonb DEFAULT '[]'::jsonb NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT whatsapp_template_variants_category_check CHECK ((category = ANY (ARRAY['MARKETING'::text, 'UTILITY'::text, 'AUTHENTICATION'::text]))),
     CONSTRAINT whatsapp_template_variants_check CHECK (((status <> 'approved'::text) OR (approved_at IS NOT NULL))),
     CONSTRAINT whatsapp_template_variants_check1 CHECK (((status = 'rejected'::text) = (rejected_at IS NOT NULL))),
@@ -3320,6 +3677,8 @@ CREATE TABLE public.whatsapp_template_variants (
     CONSTRAINT whatsapp_template_variants_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'pending'::text, 'approved'::text, 'rejected'::text, 'paused'::text, 'disabled'::text, 'deleted'::text]))),
     CONSTRAINT whatsapp_template_variants_stopped CHECK (((status = ANY (ARRAY['paused'::text, 'disabled'::text])) = (stopped_at IS NOT NULL)))
 );
+
+ALTER TABLE ONLY public.whatsapp_template_variants FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: whatsapp_template_variants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3346,9 +3705,12 @@ CREATE TABLE public.whatsapp_templates (
     conditional_variant_id bigint,
     created_by text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT whatsapp_templates_conditional CHECK (((condition IS NULL) = (conditional_variant_id IS NULL))),
     CONSTRAINT whatsapp_templates_created_by_check CHECK ((created_by = lower(created_by)))
 );
+
+ALTER TABLE ONLY public.whatsapp_templates FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: whatsapp_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -3371,8 +3733,11 @@ CREATE TABLE public.whatsapp_unreachable (
     number text NOT NULL,
     at timestamp with time zone DEFAULT now() NOT NULL,
     message_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT whatsapp_unreachable_number_check CHECK ((NOT (((number)::public.phone)::text IS DISTINCT FROM number)))
 );
+
+ALTER TABLE ONLY public.whatsapp_unreachable FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: campaign_letters id; Type: DEFAULT; Schema: public; Owner: -
@@ -4064,6 +4429,13 @@ ALTER TABLE ONLY public.opt_outs
     ADD CONSTRAINT opt_outs_source_source_ref_key UNIQUE (source, source_ref);
 
 --
+-- Name: organisations organisations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.organisations
+    ADD CONSTRAINT organisations_pkey PRIMARY KEY (id);
+
+--
 -- Name: politician_addresses politician_addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4392,34 +4764,22 @@ ALTER TABLE ONLY public.whatsapp_unreachable
 CREATE INDEX ask_statuses_ask ON public.ask_statuses USING btree (ask, status);
 
 --
--- Name: audit_log_address_adds; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX audit_log_address_adds ON public.audit_log USING btree ((((details ->> 'politicianId'::text))::bigint)) WHERE (action = 'add politician address'::text);
-
---
--- Name: audit_log_address_blocks; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX audit_log_address_blocks ON public.audit_log USING btree (((details ->> 'address'::text))) WHERE (action = ANY (ARRAY['block address'::text, 'unblock address'::text]));
-
---
 -- Name: audit_log_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX audit_log_at ON public.audit_log USING btree (at DESC);
 
 --
--- Name: audit_log_politician_edits; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_log_email_address; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX audit_log_politician_edits ON public.audit_log USING btree ((((details ->> 'id'::text))::bigint)) WHERE (action = ANY (ARRAY['add politician'::text, 'edit politician'::text, 'remove politician'::text]));
+CREATE INDEX audit_log_email_address ON public.audit_log USING btree (email_address) WHERE (email_address IS NOT NULL);
 
 --
--- Name: audit_log_status_sets; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_log_politician; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX audit_log_status_sets ON public.audit_log USING btree ((((details ->> 'politicianId'::text))::bigint)) WHERE (action = 'set status'::text);
+CREATE INDEX audit_log_politician ON public.audit_log USING btree (politician_id) WHERE (politician_id IS NOT NULL);
 
 --
 -- Name: broadcast_answers_gmail_message; Type: INDEX; Schema: public; Owner: -
@@ -4605,7 +4965,7 @@ CREATE INDEX event_owners_owner ON public.event_owners USING btree (owner);
 -- Name: form_entries_email; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX form_entries_email ON public.form_entries USING btree (lower(TRIM(BOTH FROM email)));
+CREATE INDEX form_entries_email ON public.form_entries USING btree (email_lower);
 
 --
 -- Name: form_entries_phone; Type: INDEX; Schema: public; Owner: -
@@ -4725,7 +5085,7 @@ CREATE INDEX mailings_template ON public.mailings USING btree (template_id) WHER
 -- Name: notable_people_email; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX notable_people_email ON public.notable_people USING btree (lower(email));
+CREATE INDEX notable_people_email ON public.notable_people USING btree (email_lower);
 
 --
 -- Name: notes_notable_person; Type: INDEX; Schema: public; Owner: -
@@ -4804,12 +5164,6 @@ CREATE INDEX notifications_template ON public.notifications USING btree (templat
 --
 
 CREATE INDEX one_off_erased_rfc ON public.one_off_erased USING btree (rfc_sha256);
-
---
--- Name: one_off_messages_addresses; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX one_off_messages_addresses ON public.one_off_messages USING gin (addresses);
 
 --
 -- Name: one_off_messages_gmail_thread; Type: INDEX; Schema: public; Owner: -
@@ -4951,13 +5305,13 @@ CREATE INDEX supporters_first_seen ON public.supporters USING btree (first_seen_
 -- Name: supporters_list_active; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX supporters_list_active ON public.supporters_list USING btree (last_active_at DESC NULLS LAST, id DESC);
+CREATE INDEX supporters_list_active ON public.supporters_list_all USING btree (org_id, last_active_at DESC NULLS LAST, id DESC);
 
 --
 -- Name: supporters_list_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX supporters_list_id ON public.supporters_list USING btree (id);
+CREATE UNIQUE INDEX supporters_list_id ON public.supporters_list_all USING btree (id);
 
 --
 -- Name: unmatched_mail_waiting; Type: INDEX; Schema: public; Owner: -
@@ -5008,6 +5362,13 @@ CREATE INDEX whatsapp_templates_default_variant ON public.whatsapp_templates USI
 CREATE TRIGGER campaign_letters_published_fixed BEFORE UPDATE ON public.campaign_letters FOR EACH ROW WHEN (((old.published_at IS NOT NULL) AND (((new.campaign IS DISTINCT FROM old.campaign) OR (new.subject IS DISTINCT FROM old.subject)) OR (new.body IS DISTINCT FROM old.body)))) EXECUTE FUNCTION public.campaign_letters_published_fixed();
 
 --
+-- Name: ask_kind_statuses ask_kind_statuses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ask_kind_statuses
+    ADD CONSTRAINT ask_kind_statuses_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: ask_statuses ask_statuses_ask_ask_kind_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5029,6 +5390,34 @@ ALTER TABLE ONLY public.ask_statuses
     ADD CONSTRAINT ask_statuses_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
 
 --
+-- Name: ask_statuses ask_statuses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ask_statuses
+    ADD CONSTRAINT ask_statuses_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: asks asks_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.asks
+    ADD CONSTRAINT asks_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: audit_log audit_log_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_log
+    ADD CONSTRAINT audit_log_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: broadcast_answers broadcast_answers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_answers
+    ADD CONSTRAINT broadcast_answers_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: broadcast_answers broadcast_answers_reply_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5041,6 +5430,13 @@ ALTER TABLE ONLY public.broadcast_answers
 
 ALTER TABLE ONLY public.broadcast_headers
     ADD CONSTRAINT broadcast_headers_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+
+--
+-- Name: broadcast_headers broadcast_headers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_headers
+    ADD CONSTRAINT broadcast_headers_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: broadcast_headers broadcast_headers_picture_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5064,11 +5460,25 @@ ALTER TABLE ONLY public.broadcast_message_events
     ADD CONSTRAINT broadcast_message_events_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE CASCADE;
 
 --
+-- Name: broadcast_message_events broadcast_message_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_message_events
+    ADD CONSTRAINT broadcast_message_events_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: broadcast_messages broadcast_messages_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_messages
     ADD CONSTRAINT broadcast_messages_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+
+--
+-- Name: broadcast_messages broadcast_messages_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_messages
+    ADD CONSTRAINT broadcast_messages_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: broadcast_messages broadcast_messages_supporter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5085,6 +5495,13 @@ ALTER TABLE ONLY public.broadcast_replies
     ADD CONSTRAINT broadcast_replies_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE CASCADE;
 
 --
+-- Name: broadcast_replies broadcast_replies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_replies
+    ADD CONSTRAINT broadcast_replies_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: campaign_letters campaign_letters_campaign_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5092,11 +5509,39 @@ ALTER TABLE ONLY public.campaign_letters
     ADD CONSTRAINT campaign_letters_campaign_fkey FOREIGN KEY (campaign) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
 
 --
+-- Name: campaign_letters campaign_letters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaign_letters
+    ADD CONSTRAINT campaign_letters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: campaigns campaigns_ask_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.campaigns
     ADD CONSTRAINT campaigns_ask_fkey FOREIGN KEY (ask) REFERENCES public.asks(slug);
+
+--
+-- Name: campaigns campaigns_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaigns
+    ADD CONSTRAINT campaigns_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: civicrm_contacts civicrm_contacts_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.civicrm_contacts
+    ADD CONSTRAINT civicrm_contacts_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: civicrm_erased civicrm_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.civicrm_erased
+    ADD CONSTRAINT civicrm_erased_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: civicrm_updates civicrm_updates_choice_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5113,6 +5558,13 @@ ALTER TABLE ONLY public.civicrm_updates
     ADD CONSTRAINT civicrm_updates_opt_out_id_fkey FOREIGN KEY (opt_out_id) REFERENCES public.opt_outs(id) ON DELETE CASCADE;
 
 --
+-- Name: civicrm_updates civicrm_updates_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.civicrm_updates
+    ADD CONSTRAINT civicrm_updates_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: conference_events conference_events_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5125,6 +5577,13 @@ ALTER TABLE ONLY public.conference_events
 
 ALTER TABLE ONLY public.conference_events
     ADD CONSTRAINT conference_events_luma_event_id_fkey FOREIGN KEY (luma_event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+
+--
+-- Name: conference_events conference_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_events
+    ADD CONSTRAINT conference_events_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: conference_signups conference_signups_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5141,6 +5600,20 @@ ALTER TABLE ONLY public.conference_signups
     ADD CONSTRAINT conference_signups_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
 
 --
+-- Name: conference_signups conference_signups_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: conferences conferences_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conferences
+    ADD CONSTRAINT conferences_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: deals_with deals_with_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5148,11 +5621,32 @@ ALTER TABLE ONLY public.deals_with
     ADD CONSTRAINT deals_with_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
 
 --
+-- Name: deals_with deals_with_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deals_with
+    ADD CONSTRAINT deals_with_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: email_blocks email_blocks_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_blocks
+    ADD CONSTRAINT email_blocks_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: email_blocks email_blocks_problem_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.email_blocks
     ADD CONSTRAINT email_blocks_problem_id_fkey FOREIGN KEY (problem_id) REFERENCES public.email_problems(id);
+
+--
+-- Name: email_problems email_problems_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_problems
+    ADD CONSTRAINT email_problems_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: email_sends email_sends_broadcast_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5169,6 +5663,20 @@ ALTER TABLE ONLY public.email_sends
     ADD CONSTRAINT email_sends_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE SET NULL;
 
 --
+-- Name: email_sends email_sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_sends
+    ADD CONSTRAINT email_sends_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: errors_seen errors_seen_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.errors_seen
+    ADD CONSTRAINT errors_seen_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: event_docs event_docs_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5176,11 +5684,25 @@ ALTER TABLE ONLY public.event_docs
     ADD CONSTRAINT event_docs_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
 
 --
+-- Name: event_docs event_docs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.event_docs
+    ADD CONSTRAINT event_docs_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: event_owners event_owners_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.event_owners
     ADD CONSTRAINT event_owners_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+
+--
+-- Name: event_owners event_owners_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.event_owners
+    ADD CONSTRAINT event_owners_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: event_owners event_owners_owner_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5197,6 +5719,13 @@ ALTER TABLE ONLY public.form_entries
     ADD CONSTRAINT form_entries_form_fkey FOREIGN KEY (form) REFERENCES public.forms(form);
 
 --
+-- Name: form_entries form_entries_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_entries
+    ADD CONSTRAINT form_entries_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: form_entry_luma form_entry_luma_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5204,11 +5733,46 @@ ALTER TABLE ONLY public.form_entry_luma
     ADD CONSTRAINT form_entry_luma_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
 
 --
+-- Name: form_entry_luma form_entry_luma_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_entry_luma
+    ADD CONSTRAINT form_entry_luma_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: forms forms_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forms
+    ADD CONSTRAINT forms_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: import_runs import_runs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT import_runs_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: job_presses job_presses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.job_presses
+    ADD CONSTRAINT job_presses_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: letter_answers letter_answers_kept_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letter_answers
     ADD CONSTRAINT letter_answers_kept_id_fkey FOREIGN KEY (kept_id) REFERENCES public.letter_replies(id) ON DELETE SET NULL;
+
+--
+-- Name: letter_answers letter_answers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letter_answers
+    ADD CONSTRAINT letter_answers_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: letter_answers letter_answers_reply_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5225,11 +5789,25 @@ ALTER TABLE ONLY public.letter_events
     ADD CONSTRAINT letter_events_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
 
 --
+-- Name: letter_events letter_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letter_events
+    ADD CONSTRAINT letter_events_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: letter_relays letter_relays_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letter_relays
     ADD CONSTRAINT letter_relays_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
+
+--
+-- Name: letter_relays letter_relays_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letter_relays
+    ADD CONSTRAINT letter_relays_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: letter_relays letter_relays_reply_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5246,6 +5824,13 @@ ALTER TABLE ONLY public.letter_replies
     ADD CONSTRAINT letter_replies_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
 
 --
+-- Name: letter_replies letter_replies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letter_replies
+    ADD CONSTRAINT letter_replies_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: letters_from_pauseai letters_from_pauseai_id_kind_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5258,6 +5843,13 @@ ALTER TABLE ONLY public.letters_from_pauseai
 
 ALTER TABLE ONLY public.letters_from_pauseai
     ADD CONSTRAINT letters_from_pauseai_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id);
+
+--
+-- Name: letters_from_pauseai letters_from_pauseai_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters_from_pauseai
+    ADD CONSTRAINT letters_from_pauseai_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: letters_from_supporters letters_from_supporters_campaign_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5288,6 +5880,13 @@ ALTER TABLE ONLY public.letters_from_supporters
     ADD CONSTRAINT letters_from_supporters_letter_fkey FOREIGN KEY (id, kind) REFERENCES public.letters(id, kind) ON DELETE CASCADE;
 
 --
+-- Name: letters_from_supporters letters_from_supporters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters_from_supporters
+    ADD CONSTRAINT letters_from_supporters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: letters_from_supporters letters_from_supporters_proxy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5302,11 +5901,32 @@ ALTER TABLE ONLY public.letters
     ADD CONSTRAINT letters_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id);
 
 --
+-- Name: letters letters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters
+    ADD CONSTRAINT letters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: luma_erased luma_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_erased
+    ADD CONSTRAINT luma_erased_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: luma_event_hosts luma_event_hosts_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_event_hosts
     ADD CONSTRAINT luma_event_hosts_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+
+--
+-- Name: luma_event_hosts luma_event_hosts_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_event_hosts
+    ADD CONSTRAINT luma_event_hosts_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: luma_event_hosts luma_event_hosts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5316,11 +5936,25 @@ ALTER TABLE ONLY public.luma_event_hosts
     ADD CONSTRAINT luma_event_hosts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
 
 --
+-- Name: luma_events luma_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_events
+    ADD CONSTRAINT luma_events_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: luma_guests luma_guests_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_guests
     ADD CONSTRAINT luma_guests_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+
+--
+-- Name: luma_guests luma_guests_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_guests
+    ADD CONSTRAINT luma_guests_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: luma_guests luma_guests_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5330,11 +5964,32 @@ ALTER TABLE ONLY public.luma_guests
     ADD CONSTRAINT luma_guests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
 
 --
+-- Name: luma_import_state luma_import_state_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_import_state
+    ADD CONSTRAINT luma_import_state_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: luma_people luma_people_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.luma_people
+    ADD CONSTRAINT luma_people_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: mailing_attachments mailing_attachments_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.mailing_attachments
     ADD CONSTRAINT mailing_attachments_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+
+--
+-- Name: mailing_attachments mailing_attachments_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mailing_attachments
+    ADD CONSTRAINT mailing_attachments_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: mailings mailings_ask_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5344,11 +5999,25 @@ ALTER TABLE ONLY public.mailings
     ADD CONSTRAINT mailings_ask_fkey FOREIGN KEY (ask) REFERENCES public.asks(slug);
 
 --
+-- Name: mailings mailings_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mailings
+    ADD CONSTRAINT mailings_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: mailings mailings_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.mailings
     ADD CONSTRAINT mailings_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.whatsapp_templates(id);
+
+--
+-- Name: named_places named_places_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.named_places
+    ADD CONSTRAINT named_places_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: not_emailed not_emailed_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5358,11 +6027,32 @@ ALTER TABLE ONLY public.not_emailed
     ADD CONSTRAINT not_emailed_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
 
 --
+-- Name: not_emailed not_emailed_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.not_emailed
+    ADD CONSTRAINT not_emailed_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: notable_people notable_people_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notable_people
+    ADD CONSTRAINT notable_people_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: notes notes_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notes
     ADD CONSTRAINT notes_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+
+--
+-- Name: notes notes_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notes
+    ADD CONSTRAINT notes_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: notes notes_supporter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5377,6 +6067,13 @@ ALTER TABLE ONLY public.notes
 
 ALTER TABLE ONLY public.notification_sends
     ADD CONSTRAINT notification_sends_notification_id_fkey FOREIGN KEY (notification_id) REFERENCES public.notifications(id) ON DELETE CASCADE;
+
+--
+-- Name: notification_sends notification_sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_sends
+    ADD CONSTRAINT notification_sends_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: notifications notifications_blocked_address_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5435,11 +6132,32 @@ ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
 
 --
+-- Name: notifications notifications_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: notifications notifications_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.whatsapp_templates(id) ON DELETE CASCADE;
+
+--
+-- Name: one_off_erased one_off_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.one_off_erased
+    ADD CONSTRAINT one_off_erased_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: one_off_messages one_off_messages_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.one_off_messages
+    ADD CONSTRAINT one_off_messages_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: one_off_messages one_off_messages_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5456,11 +6174,25 @@ ALTER TABLE ONLY public.one_off_thread_people
     ADD CONSTRAINT one_off_thread_people_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
 
 --
+-- Name: one_off_thread_people one_off_thread_people_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.one_off_thread_people
+    ADD CONSTRAINT one_off_thread_people_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: one_off_thread_people one_off_thread_people_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.one_off_thread_people
     ADD CONSTRAINT one_off_thread_people_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.one_off_threads(id) ON DELETE CASCADE;
+
+--
+-- Name: one_off_threads one_off_threads_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.one_off_threads
+    ADD CONSTRAINT one_off_threads_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: opt_outs opt_outs_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5470,11 +6202,25 @@ ALTER TABLE ONLY public.opt_outs
     ADD CONSTRAINT opt_outs_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
 
 --
+-- Name: opt_outs opt_outs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opt_outs
+    ADD CONSTRAINT opt_outs_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: politician_addresses politician_addresses_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.politician_addresses
     ADD CONSTRAINT politician_addresses_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+
+--
+-- Name: politician_addresses politician_addresses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.politician_addresses
+    ADD CONSTRAINT politician_addresses_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: politician_domains politician_domains_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5484,11 +6230,53 @@ ALTER TABLE ONLY public.politician_domains
     ADD CONSTRAINT politician_domains_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
 
 --
+-- Name: politician_domains politician_domains_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.politician_domains
+    ADD CONSTRAINT politician_domains_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: politicians politicians_notable_person_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.politicians
     ADD CONSTRAINT politicians_notable_person_fkey FOREIGN KEY (id, kind) REFERENCES public.notable_people(id, kind) ON DELETE CASCADE;
+
+--
+-- Name: politicians politicians_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.politicians
+    ADD CONSTRAINT politicians_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: postcode_places postcode_places_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.postcode_places
+    ADD CONSTRAINT postcode_places_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: preference_choices preference_choices_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.preference_choices
+    ADD CONSTRAINT preference_choices_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: preference_links preference_links_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.preference_links
+    ADD CONSTRAINT preference_links_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: press_coverage press_coverage_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_coverage
+    ADD CONSTRAINT press_coverage_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: press_coverage press_coverage_outlet_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5505,6 +6293,34 @@ ALTER TABLE ONLY public.press_finds
     ADD CONSTRAINT press_finds_coverage_id_fkey FOREIGN KEY (coverage_id) REFERENCES public.press_coverage(id) ON DELETE RESTRICT;
 
 --
+-- Name: press_finds press_finds_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_finds
+    ADD CONSTRAINT press_finds_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: press_outlets press_outlets_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_outlets
+    ADD CONSTRAINT press_outlets_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: press_search press_search_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_search
+    ADD CONSTRAINT press_search_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: press_sources press_sources_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_sources
+    ADD CONSTRAINT press_sources_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: press_sources press_sources_outlet_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5519,11 +6335,32 @@ ALTER TABLE ONLY public.proxies
     ADD CONSTRAINT proxies_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
 
 --
+-- Name: proxies proxies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxies
+    ADD CONSTRAINT proxies_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: saved_filters saved_filters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.saved_filters
+    ADD CONSTRAINT saved_filters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: signup_upload_entries signup_upload_entries_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.signup_upload_entries
     ADD CONSTRAINT signup_upload_entries_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
+
+--
+-- Name: signup_upload_entries signup_upload_entries_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.signup_upload_entries
+    ADD CONSTRAINT signup_upload_entries_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: signup_upload_entries signup_upload_entries_upload_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5540,11 +6377,25 @@ ALTER TABLE ONLY public.signup_uploads
     ADD CONSTRAINT signup_uploads_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE SET NULL;
 
 --
+-- Name: signup_uploads signup_uploads_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.signup_uploads
+    ADD CONSTRAINT signup_uploads_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: staff_nav_seen staff_nav_seen_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_nav_seen
     ADD CONSTRAINT staff_nav_seen_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+
+--
+-- Name: staff_nav_seen staff_nav_seen_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_nav_seen
+    ADD CONSTRAINT staff_nav_seen_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: supporter_links supporter_links_civicrm_contact_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5568,6 +6419,13 @@ ALTER TABLE ONLY public.supporter_links
     ADD CONSTRAINT supporter_links_luma_user_id_fkey FOREIGN KEY (luma_user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
 
 --
+-- Name: supporter_links supporter_links_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supporter_links
+    ADD CONSTRAINT supporter_links_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: supporter_links supporter_links_supporter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5582,6 +6440,34 @@ ALTER TABLE ONLY public.supporter_merges
     ADD CONSTRAINT supporter_merges_into_id_fkey FOREIGN KEY (into_id) REFERENCES public.supporters(id) ON DELETE CASCADE;
 
 --
+-- Name: supporter_merges supporter_merges_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supporter_merges
+    ADD CONSTRAINT supporter_merges_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: supporters supporters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supporters
+    ADD CONSTRAINT supporters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: text_pictures text_pictures_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.text_pictures
+    ADD CONSTRAINT text_pictures_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: unmatched_mail unmatched_mail_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unmatched_mail
+    ADD CONSTRAINT unmatched_mail_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: waiting_room waiting_room_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5589,11 +6475,32 @@ ALTER TABLE ONLY public.waiting_room
     ADD CONSTRAINT waiting_room_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE SET NULL;
 
 --
+-- Name: waiting_room_links waiting_room_links_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.waiting_room_links
+    ADD CONSTRAINT waiting_room_links_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: waiting_room_messages waiting_room_messages_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.waiting_room_messages
+    ADD CONSTRAINT waiting_room_messages_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: waiting_room_messages waiting_room_messages_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.waiting_room_messages
     ADD CONSTRAINT waiting_room_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.waiting_room(id) ON DELETE CASCADE;
+
+--
+-- Name: waiting_room waiting_room_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.waiting_room
+    ADD CONSTRAINT waiting_room_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: watchers watchers_campaign_slug_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5624,6 +6531,27 @@ ALTER TABLE ONLY public.watchers
     ADD CONSTRAINT watchers_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
 
 --
+-- Name: watchers watchers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: whatsapp_erased whatsapp_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_erased
+    ADD CONSTRAINT whatsapp_erased_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: whatsapp_template_variants whatsapp_template_variants_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_template_variants
+    ADD CONSTRAINT whatsapp_template_variants_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: whatsapp_templates whatsapp_templates_conditional_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5638,11 +6566,1033 @@ ALTER TABLE ONLY public.whatsapp_templates
     ADD CONSTRAINT whatsapp_templates_default_variant_id_fkey FOREIGN KEY (default_variant_id) REFERENCES public.whatsapp_template_variants(id);
 
 --
+-- Name: whatsapp_templates whatsapp_templates_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_templates
+    ADD CONSTRAINT whatsapp_templates_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: whatsapp_unreachable whatsapp_unreachable_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.whatsapp_unreachable
     ADD CONSTRAINT whatsapp_unreachable_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
+
+--
+-- Name: whatsapp_unreachable whatsapp_unreachable_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_unreachable
+    ADD CONSTRAINT whatsapp_unreachable_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: ask_kind_statuses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ask_kind_statuses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ask_statuses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ask_statuses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: asks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.asks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: audit_log; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcast_answers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcast_answers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcast_headers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcast_headers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcast_message_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcast_message_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcast_messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcast_messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcast_replies; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcast_replies ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: campaign_letters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.campaign_letters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: campaigns; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: civicrm_contacts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.civicrm_contacts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: civicrm_erased; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.civicrm_erased ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: civicrm_updates; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.civicrm_updates ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conference_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conference_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conference_signups; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conference_signups ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conferences; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conferences ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: deals_with; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.deals_with ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: email_blocks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.email_blocks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: email_problems; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.email_problems ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: email_sends; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.email_sends ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: errors_seen; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.errors_seen ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: event_docs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.event_docs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: event_owners; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.event_owners ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: form_entries; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.form_entries ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: form_entry_luma; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.form_entry_luma ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: forms; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.forms ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: import_runs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.import_runs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: job_presses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.job_presses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letter_answers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letter_answers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letter_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letter_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letter_relays; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letter_relays ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letter_replies; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letter_replies ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letters_from_pauseai; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letters_from_pauseai ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: letters_from_supporters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.letters_from_supporters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_erased; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_erased ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_event_hosts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_event_hosts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_guests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_guests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_import_state; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_import_state ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: luma_people; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.luma_people ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mailing_attachments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mailing_attachments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mailings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mailings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: named_places; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.named_places ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: not_emailed; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.not_emailed ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notable_people; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notable_people ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notification_sends; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notification_sends ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notifications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: one_off_erased; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.one_off_erased ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: one_off_messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.one_off_messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: one_off_thread_people; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.one_off_thread_people ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: one_off_threads; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.one_off_threads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: opt_outs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.opt_outs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ask_kind_statuses own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.ask_kind_statuses USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: ask_statuses own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.ask_statuses USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: asks own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.asks USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: audit_log own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.audit_log USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: broadcast_answers own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.broadcast_answers USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: broadcast_headers own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.broadcast_headers USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: broadcast_message_events own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.broadcast_message_events USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: broadcast_messages own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.broadcast_messages USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: broadcast_replies own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.broadcast_replies USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: campaign_letters own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.campaign_letters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: campaigns own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.campaigns USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: civicrm_contacts own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.civicrm_contacts USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: civicrm_erased own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.civicrm_erased USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: civicrm_updates own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.civicrm_updates USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: conference_events own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.conference_events USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: conference_signups own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.conference_signups USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: conferences own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.conferences USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: deals_with own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.deals_with USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: email_blocks own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.email_blocks USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: email_problems own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.email_problems USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: email_sends own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.email_sends USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: errors_seen own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.errors_seen USING (((org_id IS NULL) OR (org_id = (current_setting('app.org'::text))::smallint))) WITH CHECK (((org_id IS NULL) OR (org_id = (current_setting('app.org'::text))::smallint)));
+
+--
+-- Name: event_docs own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.event_docs USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: event_owners own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.event_owners USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: form_entries own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.form_entries USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: form_entry_luma own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.form_entry_luma USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: forms own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.forms USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: import_runs own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.import_runs USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: job_presses own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.job_presses USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letter_answers own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letter_answers USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letter_events own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letter_events USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letter_relays own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letter_relays USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letter_replies own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letter_replies USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letters own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letters_from_pauseai own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letters_from_pauseai USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: letters_from_supporters own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.letters_from_supporters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_erased own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_erased USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_event_hosts own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_event_hosts USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_events own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_events USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_guests own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_guests USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_import_state own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_import_state USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: luma_people own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.luma_people USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: mailing_attachments own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.mailing_attachments USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: mailings own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.mailings USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: named_places own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.named_places USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: not_emailed own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.not_emailed USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: notable_people own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.notable_people USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: notes own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.notes USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: notification_sends own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.notification_sends USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: notifications own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.notifications USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: one_off_erased own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.one_off_erased USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: one_off_messages own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.one_off_messages USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: one_off_thread_people own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.one_off_thread_people USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: one_off_threads own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.one_off_threads USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: opt_outs own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.opt_outs USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: politician_addresses own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.politician_addresses USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: politician_domains own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.politician_domains USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: politicians own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.politicians USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: postcode_places own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.postcode_places USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: preference_choices own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.preference_choices USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: preference_links own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.preference_links USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: press_coverage own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.press_coverage USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: press_finds own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.press_finds USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: press_outlets own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.press_outlets USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: press_search own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.press_search USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: press_sources own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.press_sources USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: proxies own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.proxies USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: saved_filters own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.saved_filters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: signup_upload_entries own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.signup_upload_entries USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: signup_uploads own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.signup_uploads USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: staff_nav_seen own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.staff_nav_seen USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: supporter_links own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.supporter_links USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: supporter_merges own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.supporter_merges USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: supporters own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.supporters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: text_pictures own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.text_pictures USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: unmatched_mail own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.unmatched_mail USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: waiting_room own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.waiting_room USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: waiting_room_links own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.waiting_room_links USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: waiting_room_messages own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.waiting_room_messages USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: watchers own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.watchers USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: whatsapp_erased own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.whatsapp_erased USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: whatsapp_template_variants own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.whatsapp_template_variants USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: whatsapp_templates own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.whatsapp_templates USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: whatsapp_unreachable own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.whatsapp_unreachable USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: politician_addresses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.politician_addresses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: politician_domains; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.politician_domains ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: politicians; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.politicians ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: postcode_places; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.postcode_places ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: preference_choices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.preference_choices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: preference_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.preference_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: press_coverage; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.press_coverage ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: press_finds; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.press_finds ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: press_outlets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.press_outlets ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: press_search; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.press_search ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: press_sources; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.press_sources ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: proxies; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.proxies ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: saved_filters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.saved_filters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: signup_upload_entries; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.signup_upload_entries ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: signup_uploads; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.signup_uploads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_nav_seen; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.staff_nav_seen ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: supporter_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.supporter_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: supporter_merges; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.supporter_merges ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: supporters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.supporters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: text_pictures; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.text_pictures ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: unmatched_mail; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unmatched_mail ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: waiting_room; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.waiting_room ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: waiting_room_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.waiting_room_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: waiting_room_messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.waiting_room_messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: watchers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.watchers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: whatsapp_erased; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.whatsapp_erased ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: whatsapp_template_variants; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.whatsapp_template_variants ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: whatsapp_templates; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.whatsapp_templates ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: whatsapp_unreachable; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.whatsapp_unreachable ENABLE ROW LEVEL SECURITY;
 
 --
 -- PostgreSQL database dump complete

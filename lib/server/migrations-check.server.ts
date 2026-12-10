@@ -1,7 +1,6 @@
 import "server-only";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Queryable } from "./db.server";
 
 // Whether a local database has had every migration in
 // netlify/database/migrations/, going by the schema_migrations table that
@@ -22,15 +21,18 @@ export function migrationNames(dir = MIGRATIONS): string[] {
 }
 
 /** What to tell the developer if the database is behind, or nothing if it isn't. */
-export async function migrationsBehindMessage(db: Queryable, names = migrationNames()): Promise<string | undefined> {
-  const [{ ledger }] = await db.unsafe<{ ledger: boolean }[]>(
-    "SELECT to_regclass('schema_migrations') IS NOT NULL AS ledger",
-  );
+export async function migrationsBehindMessage(
+  run: (text: string) => Promise<readonly object[]>,
+  names = migrationNames(),
+): Promise<string | undefined> {
+  const [{ ledger }] = (await run("SELECT to_regclass('schema_migrations') IS NOT NULL AS ledger")) as {
+    ledger: boolean;
+  }[];
   if (!ledger) {
     const last = names.at(-1)?.slice(0, 4) ?? "0001";
     return `This database has no record of which migrations it has had. Run: npm run db:migrate -- --applied-up-to ${last}  (or npm run db:reset, which wipes it)`;
   }
-  const rows = await db.unsafe<{ name: string }[]>("SELECT name FROM schema_migrations");
+  const rows = (await run("SELECT name FROM schema_migrations")) as { name: string }[];
   const applied = new Set(rows.map((row) => row.name));
   const pending = names.filter((name) => !applied.has(name));
   if (pending.length === 0) return undefined;
