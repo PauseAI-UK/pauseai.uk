@@ -50,7 +50,7 @@ A request's organisation comes from the address it was made to, which `lib/site-
 
 ### The column and its policy
 
-Every table gains an `org_id` column, and Postgres's row-level security limits each query to one organisation's rows. The three exceptions are `organisations` itself and the two tables that hold staff's logins ("Staff accounts"). Politicians, press coverage and the looked-up places (`postcode_places`, `named_places`) all belong to an organisation.
+Every table gains an `org_id` column, and Postgres's row-level security limits each query to one organisation's rows. The three exceptions are `organisations` itself and the two tables that hold staff's logins, `staff_accounts` and `staff_sessions` ("Staff accounts"). Politicians, press coverage and the looked-up places (`postcode_places`, `named_places`) all belong to an organisation.
 
 ```sql
 CREATE TABLE organisations (id smallint PRIMARY KEY);  -- the ids in lib/organisations.ts
@@ -132,9 +132,9 @@ CREATE TABLE staff_permissions (
 
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
 - **With nothing ticked,** a person gets the organisation's default. At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts.
-- **At the start,** a migration gives AI Treaty Now everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
+- **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
-- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's.
+- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
 
 ### Each organisation's keys
@@ -166,6 +166,7 @@ A service's keys move from the environment into the table in the phase where the
 - Phase 5: CiviCRM's.
 - Phase 6: Postmark's.
 - Phase 7: WhatsApp's.
+- Phase 8: the SMS service's, which goes straight into the table.
 
 For each service, PauseAI UK's key is pasted in first. Then the code that reads the table is deployed. Once the service is seen working, the variable is deleted from Netlify. On a developer's machine a key can still come from the environment, and fixture builds keep their fake keys.
 
@@ -234,13 +235,30 @@ Each phase is one or more pull requests. The form needs phases 1 to 3.
 
 ### Phase 1. Organisations in the database
 
-Nobody sees a change. PauseAI UK is the only organisation with data.
+Nobody sees a change. Both organisations are in the list, but PauseAI UK is the only one with data, staff pages or jobs. Everything here is described under "Database".
 
-- `lib/organisations.ts` and the `organisations` table.
-- The column, default and policy on every table, the role, the opening statements in `db.server.ts`, and the CI checks.
-- Staff's permissions move to `staff_permissions`.
-- Each scheduled job's run and each webhook's call carries an organisation. When a job's schedule fires, it makes a separate call for each organisation that has the job's part, all at once. Each call is a run of its own, with its own row in the job history, its own keys and its own time limit, so one failing doesn't stop another.
-- Query times in production are measured before and after.
+What it builds:
+
+- `lib/organisations.ts`, with both organisations, and the `organisations` table with their ids.
+- The code knows the organisation of every query. A request's is the one whose address it was made to. An address that is no organisation's own, such as a deploy preview's or a local server's, counts as PauseAI UK's, except AI Treaty Now's page there. A job's run and a webhook's call are told theirs. Tests and fixture builds run as PauseAI UK unless they say otherwise.
+- `org_id`, its default and its policy on every table but `organisations`, `staff_accounts` and `staff_sessions`. Every row there today becomes PauseAI UK's.
+- The `site_queries` role, with rights to every table, sequence, view and function the site uses, and to those made later (`ALTER DEFAULT PRIVILEGES`). `db.server.ts` starts every transaction with the opening statements.
+- Unique keys, foreign keys and upserts gain `org_id`. The views are set to `security_invoker`. `supporters_list` goes behind a view ("What else changes").
+- `staff_permissions`, filled from `staff_accounts.permissions`, which then goes. The Accounts page reads and writes it for PauseAI UK. The default for someone with no row is in the organisation's entry.
+- A job's schedule makes a separate call for each organisation that has the job's part, all at once. Each call is a run of its own, with its own row in the job history and its own time limit, so one failing doesn't stop another. Only PauseAI UK has parts yet, so each job still runs once.
+- The checks in CI ("Checks in CI"), and a test that the same email in two organisations stays two supporters.
+- Query times in production, compared before and after, from the timing the site already keeps (`lib/server/request-timing.server.ts`).
+
+What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
+
+It's deployed in steps, as Netlify applies a deploy's migrations a little before its code goes live, and for those minutes the code before runs on the database after. Each step leaves that code working:
+
+1. Code that knows every query's organisation, and reports a problem where it doesn't, without yet using it. No migration.
+2. A migration: the `organisations` table, the role and its rights, `org_id` on every table with a default of 1, the policies, the new unique keys beside the old, the views, and `staff_permissions` filled. The code before still works: it runs as the owner, which the policies don't hold, and its inserts get PauseAI UK's id.
+3. Code: the opening statements, the upserts' new keys, `staff_permissions`, a run for each organisation, and the checks.
+4. A migration: the default becomes the transaction's organisation, and the old unique keys and `staff_accounts.permissions` go.
+
+Renaming `supporters_list` needs the same care, as the code before refreshes it by that name.
 
 Before it starts: nothing.
 
@@ -289,7 +307,7 @@ AI Treaty Now's staff pages open at aitreaty.now/staff.
 - They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those of the parts it has.
 - Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`).
 - Its supporters have no place on a map yet.
-- Luma's key and webhook secret move into `organisation_keys`, for both organisations.
+- `organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.
 
 A new storyboard flow shows someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
@@ -309,7 +327,6 @@ Before it starts:
 - The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
-
 - A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
 
 Before it starts: nothing.
