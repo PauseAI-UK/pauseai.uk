@@ -371,5 +371,3 @@ Q1. Do California's or other states' own privacy laws ask anything of AI Treaty 
 - Colorado's, New Jersey's, Maryland's and Minnesota's privacy laws do cover non-profits, but only past a size: 100,000 of the state's residents a year, or 35,000 in Maryland. AI Treaty Now is far below them.
 
 So nothing found requires a privacy policy, a cookie notice or a way to ask for deletion at AI Treaty Now's size. CalOPPA is the one to ask a lawyer or Nightingale Action about.
-
-Q2. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
