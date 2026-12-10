@@ -364,6 +364,12 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 
 Where there are majorly different ways to do something, the plan gives them as options, with the one it recommends.
 
-Q1. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
+Q1. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? A quick search on 10 Dec 2026, not legal advice, found:
+
+- California's main privacy law (CCPA) generally doesn't apply to non-profits, by the Attorney General's own FAQ (https://oag.ca.gov/privacy/ccpa).
+- California's law requiring a privacy policy (CalOPPA) covers sites "operated for commercial purposes". Whether a non-profit's site counts isn't settled in what the search found.
+- Colorado's, New Jersey's, Maryland's and Minnesota's privacy laws do cover non-profits, but only past a size: 100,000 of the state's residents a year, or 35,000 in Maryland. AI Treaty Now is far below them.
+
+So nothing found requires a privacy policy, a cookie notice or a way to ask for deletion at AI Treaty Now's size. CalOPPA is the one to ask a lawyer or Nightingale Action about.
 
 Q2. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
