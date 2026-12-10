@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { downloadFormat, downloadName, pageRange, toCsv, toJson, type DownloadColumn } from "./staff-list";
 
@@ -44,7 +45,7 @@ describe("toCsv", () => {
       { name: "Ann", count: 2, ok: true, note: null },
       { name: 'Bob "B", Jr', count: 0, ok: false, note: "two\nlines" },
     ];
-    expect(toCsv(columns, rows)).toBe(
+    expect(toCsv(columns, rows, PAUSEAI_UK_ORGANISATION)).toBe(
       'Name,"Letters, sent",OK,Note\r\nAnn,2,true,\r\n"Bob ""B"", Jr",0,false,"two\nlines"\r\n',
     );
   });
@@ -54,7 +55,7 @@ describe("toCsv", () => {
       { name: "=1+1", count: -1, ok: true, note: "+447700900001" },
       { name: "@sum", count: 1, ok: true, note: "-x" },
     ];
-    expect(toCsv(columns, rows)).toBe(
+    expect(toCsv(columns, rows, PAUSEAI_UK_ORGANISATION)).toBe(
       "Name,\"Letters, sent\",OK,Note\r\n'=1+1,-1,true,'+447700900001\r\n'@sum,1,true,'-x\r\n",
     );
   });
@@ -74,7 +75,7 @@ describe("toCsv, of times", () => {
       { at: new Date("2026-07-01T23:30:00Z"), first: new Date("2026-07-01T23:30:00Z") },
       { at: null, first: new Date("2026-01-02T03:04:00Z") },
     ];
-    expect(toCsv(timed, rows)).toBe(
+    expect(toCsv(timed, rows, PAUSEAI_UK_ORGANISATION)).toBe(
       "When,First seen\r\n2026-11-18 10:23,2026-11-18\r\n2026-07-02 00:30,2026-07-02\r\n,2026-01-02\r\n",
     );
   });
@@ -99,17 +100,19 @@ describe("downloadName", () => {
   const at = new Date("2026-10-27T14:30:59Z");
 
   it("says what, each filter and when, in lower case with underscores", () => {
-    expect(downloadName("Politicians", ["House of Commons", "Party: Labour (Co-op)"], at, "csv")).toBe(
-      "politicians_house_of_commons_party_labour_co_op_2026_10_27_1430.csv",
-    );
+    expect(
+      downloadName("Politicians", ["House of Commons", "Party: Labour (Co-op)"], at, "csv", PAUSEAI_UK_ORGANISATION),
+    ).toBe("politicians_house_of_commons_party_labour_co_op_2026_10_27_1430.csv");
   });
 
   it("drops accents and filters that are only punctuation", () => {
-    expect(downloadName("Supporters", ["Siân", "—"], at, "json")).toBe("supporters_sian_2026_10_27_1430.json");
+    expect(downloadName("Supporters", ["Siân", "—"], at, "json", PAUSEAI_UK_ORGANISATION)).toBe(
+      "supporters_sian_2026_10_27_1430.json",
+    );
   });
 
   it("says when in London: past midnight in summer time, the next day", () => {
-    expect(downloadName("Supporters", [], new Date("2026-07-01T23:05:00Z"), "csv")).toBe(
+    expect(downloadName("Supporters", [], new Date("2026-07-01T23:05:00Z"), "csv", PAUSEAI_UK_ORGANISATION)).toBe(
       "supporters_2026_07_02_0005.csv",
     );
   });

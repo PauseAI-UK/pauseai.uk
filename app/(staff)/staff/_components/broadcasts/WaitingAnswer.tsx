@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useState, type ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -21,10 +22,11 @@ export type WaitingAnswerActions = {
 
 /** A chat, as WhatsApp shows it: theirs at the left, ours at the right in green, each as a broadcast's replies are (MessageWords). */
 function WaitingChat({ messages }: { messages: ChatMessage[] }) {
+  const organisation = useOrganisation();
   return (
     <ChatWall>
       {messages.map((message) => (
-        <ChatBubble key={message.id} ours={message.ours} when={staffTime(message.at)}>
+        <ChatBubble key={message.id} ours={message.ours} when={staffTime(message.at, organisation)}>
           <MessageWords kind={message.kind} body={message.body} />
         </ChatBubble>
       ))}

@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { AUDIT_LOG_LIST } from "@/lib/oversight/list-search";
 import type { SavedFiltersState } from "@/lib/server/saved-filters.server";
 import { filteredName, filterWords } from "@/lib/staff-list-filters";
@@ -23,11 +24,13 @@ export default function ChangesFilters({
   choices,
   saved,
   actions,
+  organisation,
 }: {
   search: ChangesSearch;
   choices: ChangeChoices;
   saved?: SavedFiltersState;
   actions: SavedFilterActions;
+  organisation: Organisation;
 }) {
   const values = changeFiltersOf(search);
   return (
@@ -46,6 +49,7 @@ export default function ChangesFilters({
           path: PATH,
           name: filteredName(changeWords(search)),
           summary: (params: Params) => changeWords(changesSearch(params)),
+          organisation,
         })
       }
     />

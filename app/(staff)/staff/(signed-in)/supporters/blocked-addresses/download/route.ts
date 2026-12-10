@@ -14,7 +14,7 @@ import { shellCopy } from "../../../../_components/shell/copy";
  * the audit log, as the addresses and numbers are supporters'.
  */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff("supporters/blocked-addresses");
+  const { email, organisation } = await requireStaff("supporters/blocked-addresses");
   return staffDownload(
     request,
     email,
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       return {
         what: shellCopy.nav.parts["supporters/blocked-addresses"],
         filters: filterWords(emailBlockFilters(true), search, "q"),
-        columns: blockColumns(),
+        columns: blockColumns(organisation),
         rows: (await listBlocks("others", filter, "all")).blocks,
       };
     },

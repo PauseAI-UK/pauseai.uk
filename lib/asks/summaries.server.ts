@@ -3,6 +3,7 @@ import { ASK_STATUSES, INVITED, type AskStatus, type RecordedStatus } from "./as
 import { answerSql, askingLetters, standings } from "./invited";
 import { ASK_COLUMNS, type Ask } from "./records.server";
 import { query } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
 // What the asks list and an ask's own page show of each ask: its answers,
 // who it was put to and how. Apart from the asks themselves
@@ -42,9 +43,10 @@ export type AskWithCounts = Ask & {
  */
 export async function asksWithCounts(): Promise<AskWithCounts[]> {
   return query<AskWithCounts>(
-    `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${HOW_ASKED}
+    `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${howAsked("$1")}
      FROM unnest(ARRAY(SELECT slug FROM asks)) k (slug) JOIN asks a ON a.slug = k.slug ${LETTERS_BY_ASK}
      ORDER BY a.date DESC, a.title`,
+    [(await currentOrganisation()).timeZone],
   );
 }
 
@@ -88,16 +90,17 @@ const LETTERS_BY_ASK = `
   ) inv ON inv.ask = a.slug`;
 
 /**
- * One row's first and last letters' days, in London, how many people a letter put it to
+ * One row's first and last letters' days, in the time zone the parameter
+ * `zone` names ("$1"), the organisation's, how many people a letter put it to
  * (askingLetters), those written to who replied, those asked who haven't
  * answered, and the campaigns and mailings that put it: campaigns first,
  * then mailings, the latest of each first. Its counts of people leave out
  * test politicians.
  */
-const HOW_ASKED = `
+const howAsked = (zone: string) => `
   coalesce(wt.people, 0) AS "writtenTo",
-  to_char(h.first AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS "firstLetter",
-  to_char(h.last AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS "lastLetter",
+  to_char(h.first AT TIME ZONE ${zone}::text, 'YYYY-MM-DD') AS "firstLetter",
+  to_char(h.last AT TIME ZONE ${zone}::text, 'YYYY-MM-DD') AS "lastLetter",
   coalesce(h.replied, 0) AS replied,
   coalesce(inv.people, 0) AS invited,
   (SELECT count(*)::int FROM campaigns c WHERE c.ask = a.slug) AS campaigns,
@@ -175,9 +178,9 @@ function answersGiven(slug: string, answer: string) {
 /** The ask with `slug`, for its page, with the first few people of each column; or undefined for none. */
 export async function askPageData(slug: string): Promise<AskPageData | undefined> {
   const [ask] = await query<AskWithCounts>(
-    `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${HOW_ASKED}
+    `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${howAsked("$2")}
      FROM asks a ${LETTERS_BY_ASK} WHERE a.slug = $1`,
-    [slug],
+    [slug, (await currentOrganisation()).timeZone],
   );
   if (!ask) return undefined;
   // Those invited first, if there are any, as being asked comes before an answer.

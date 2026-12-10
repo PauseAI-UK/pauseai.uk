@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /** One supporter's letters, from their page, which is the way back. */
 export default async function SupporterLettersPage({ params }: Params) {
-  await requireStaff("supporters/people");
+  const { organisation } = await requireStaff("supporters/people");
   const { summary } = await supporterOf(params);
   const name = supporterTitle(summary);
   const letters = await recentLetters({ supporterId: summary.id });
@@ -36,7 +36,7 @@ export default async function SupporterLettersPage({ params }: Params) {
       here={lettersCopy.letters.title}
     >
       <PageHead>{lettersCopy.letters.fromTitle(name)}</PageHead>
-      <LettersTable letters={letters} />
+      <LettersTable organisation={organisation} letters={letters} />
     </Page>
   );
 }

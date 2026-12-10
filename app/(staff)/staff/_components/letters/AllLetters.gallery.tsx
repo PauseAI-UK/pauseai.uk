@@ -1,4 +1,5 @@
 // AllLetters in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import AllLetters from "./AllLetters";
 import StaffPage from "../ui/StaffPage";
@@ -14,6 +15,7 @@ export const allLettersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <AllLetters
+              organisation={DEFAULT_ORGANISATION}
               found={{
                 letters: [
                   {

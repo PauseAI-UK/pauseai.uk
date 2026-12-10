@@ -3,83 +3,146 @@ import {
   datesHeldTogether,
   dueIn,
   earliestRun,
-  fromLondon,
   notTooSoon,
-  londonDayTime,
-  londonStart,
-  londonWhen,
-  londonWhenShort,
   sendsAt,
   staffClock,
   staffDate,
+  staffDateOfDay,
   staffDateSpan,
   staffDay,
+  staffDayTime,
+  staffMoment,
+  staffStart,
   staffTime,
+  staffToday,
+  staffWhen,
+  staffWhenShort,
 } from "./staff-time";
+import { PAUSEAI_UK_ORGANISATION as UK, TREATY_ORGANISATION as US } from "./organisations";
 import { staffVocabulary } from "./staff-vocabulary";
 
-it("names the day, in London", () => {
-  expect(staffDate(new Date("2026-11-03T10:34:56Z"))).toBe("3 Nov 2026");
+it("names the day, in the organisation's zone, as its country writes it", () => {
+  expect(staffDate(new Date("2026-11-03T10:34:56Z"), UK)).toBe("3 Nov 2026");
   // Past midnight in London in summer time, still the day before in UTC.
-  expect(staffDate(new Date("2026-07-01T23:30:00Z"))).toBe("2 Jul 2026");
-  expect(staffDate(new Date("2026-07-01T22:59:00Z"))).toBe("1 Jul 2026");
+  expect(staffDate(new Date("2026-07-01T23:30:00Z"), UK)).toBe("2 Jul 2026");
+  expect(staffDate(new Date("2026-07-01T22:59:00Z"), UK)).toBe("1 Jul 2026");
+  expect(staffDate(new Date("2026-11-03T10:34:56Z"), US)).toBe("Nov 3, 2026");
+  // Still the day before on the west coast.
+  expect(staffDate(new Date("2026-11-03T07:59:00Z"), US)).toBe("Nov 2, 2026");
+  // Under its year's heading, the year goes unsaid.
+  expect(staffDate(new Date("2026-11-03T10:34:56Z"), UK, "2026")).toBe("3 Nov");
+  expect(staffDate(new Date("2026-11-03T10:34:56Z"), UK, "2025")).toBe("3 Nov 2026");
+  expect(staffDate(new Date("2026-11-03T10:34:56Z"), US, "2026")).toBe("Nov 3");
 });
 
-it("is the day and the time to the minute, in London", () => {
-  expect(staffTime(new Date("2026-10-16T10:34:56.789Z"))).toBe("16 Oct 2026, 11:34");
-  expect(staffTime(new Date("2026-11-16T10:34:56.789Z"))).toBe("16 Nov 2026, 10:34");
-  expect(staffTime(new Date("2026-07-01T23:30:00Z"))).toBe("2 Jul 2026, 00:30");
+it("names a day alone as the day it is, whatever the zone", () => {
+  expect(staffDateOfDay("2026-11-03", UK)).toBe("3 Nov 2026");
+  expect(staffDateOfDay("2026-11-03", US)).toBe("Nov 3, 2026");
+  expect(staffDateOfDay("2026-11-03T00:00:00.000Z", US)).toBe("Nov 3, 2026");
+  expect(staffDateOfDay("2026-11-03", UK, "2026")).toBe("3 Nov");
+  expect(staffDateOfDay("2026-11-03", US, "2025")).toBe("Nov 3, 2026");
 });
 
-it("goes into summer time at 01:00 UTC on the last Sunday of March, and out of it on the last of October", () => {
-  expect(staffTime(new Date("2026-03-29T00:59:00Z"))).toBe("29 Mar 2026, 00:59");
-  expect(staffTime(new Date("2026-03-29T01:00:00Z"))).toBe("29 Mar 2026, 02:00");
-  expect(staffTime(new Date("2026-03-28T23:30:00Z"))).toBe("28 Mar 2026, 23:30");
-  expect(staffTime(new Date("2026-03-29T23:30:00Z"))).toBe("30 Mar 2026, 00:30");
-  expect(staffTime(new Date("2026-10-25T00:59:00Z"))).toBe("25 Oct 2026, 01:59");
-  expect(staffTime(new Date("2026-10-25T01:00:00Z"))).toBe("25 Oct 2026, 01:00");
-  expect(staffTime(new Date("2026-10-24T23:30:00Z"))).toBe("25 Oct 2026, 00:30");
-  expect(staffTime(new Date("2026-10-25T23:30:00Z"))).toBe("25 Oct 2026, 23:30");
+it("is the day and the time to the minute, with its zone where the country has several", () => {
+  expect(staffTime(new Date("2026-10-16T10:34:56.789Z"), UK)).toBe("16 Oct 2026, 11:34");
+  expect(staffTime(new Date("2026-11-16T10:34:56.789Z"), UK)).toBe("16 Nov 2026, 10:34");
+  expect(staffTime(new Date("2026-07-01T23:30:00Z"), UK)).toBe("2 Jul 2026, 00:30");
+  expect(staffTime(new Date("2026-12-09T22:30:00Z"), US)).toBe("Dec 9, 2026, 2:30 PM PT");
+  expect(staffTime(new Date("2027-02-13T19:00:00Z"), US)).toBe("Feb 13, 2027, 11:00 AM PT");
+});
+
+it("goes into summer time at 01:00 UTC on the last Sunday of March, and out of it on the last of October, in London", () => {
+  expect(staffTime(new Date("2026-03-29T00:59:00Z"), UK)).toBe("29 Mar 2026, 00:59");
+  expect(staffTime(new Date("2026-03-29T01:00:00Z"), UK)).toBe("29 Mar 2026, 02:00");
+  expect(staffTime(new Date("2026-03-28T23:30:00Z"), UK)).toBe("28 Mar 2026, 23:30");
+  expect(staffTime(new Date("2026-03-29T23:30:00Z"), UK)).toBe("30 Mar 2026, 00:30");
+  expect(staffTime(new Date("2026-10-25T00:59:00Z"), UK)).toBe("25 Oct 2026, 01:59");
+  expect(staffTime(new Date("2026-10-25T01:00:00Z"), UK)).toBe("25 Oct 2026, 01:00");
+  expect(staffTime(new Date("2026-10-24T23:30:00Z"), UK)).toBe("25 Oct 2026, 00:30");
+  expect(staffTime(new Date("2026-10-25T23:30:00Z"), UK)).toBe("25 Oct 2026, 23:30");
 });
 
 it("holds each date in some words together with no-break spaces, the time with it, and leaves the rest", () => {
   expect(datesHeldTogether("Unsubscribed on 20 Sept 2026, from Luma")).toBe("Unsubscribed on 20 Sept 2026, from Luma");
   expect(datesHeldTogether("3 Nov 2026, 10:34 then 16 Oct 2026")).toBe("3 Nov 2026, 10:34 then 16 Oct 2026");
   expect(datesHeldTogether("No date here, 2026")).toBe("No date here, 2026");
+  // The other country's way, its time's AM or PM and zone with it.
+  expect(datesHeldTogether("Unsubscribed on Sep 20, 2026, from Luma")).toBe("Unsubscribed on Sep 20, 2026, from Luma");
+  expect(datesHeldTogether("Dec 9, 2026, 2:30 PM PT then Oct 16, 2026, 11:00 AM")).toBe(
+    "Dec 9, 2026, 2:30 PM PT then Oct 16, 2026, 11:00 AM",
+  );
 });
 
-it("names the weekday, day and month, in London", () => {
-  expect(staffDay(new Date("2026-10-16T12:00:00Z"))).toBe("Friday 16 October");
-  expect(staffDay(new Date("2026-07-01T23:30:00Z"))).toBe("Thursday 2 July");
-  expect(staffDay(new Date("2026-11-16T23:30:00Z"))).toBe("Monday 16 November");
+it("names the weekday, day and month", () => {
+  expect(staffDay(new Date("2026-10-16T12:00:00Z"), UK)).toBe("Friday 16 October");
+  expect(staffDay(new Date("2026-07-01T23:30:00Z"), UK)).toBe("Thursday 2 July");
+  expect(staffDay(new Date("2026-11-16T23:30:00Z"), UK)).toBe("Monday 16 November");
+  expect(staffDay(new Date("2026-10-16T12:00:00Z"), US)).toBe("Friday, October 16");
 });
 
-it("is the time of day to the minute, in London", () => {
-  expect(staffClock(new Date("2026-11-16T09:04:56.789Z"))).toBe("09:04");
-  expect(staffClock(new Date("2026-10-16T09:04:56.789Z"))).toBe("10:04");
-  expect(staffClock(new Date("2026-07-02T23:18:00Z"))).toBe("00:18");
+it("is the time of day to the minute: on a 24-hour clock, or a 12-hour one, with its zone where the country has several", () => {
+  expect(staffClock(new Date("2026-11-16T09:04:56.789Z"), UK)).toBe("09:04");
+  expect(staffClock(new Date("2026-10-16T09:04:56.789Z"), UK)).toBe("10:04");
+  expect(staffClock(new Date("2026-07-02T23:18:00Z"), UK)).toBe("00:18");
+  expect(staffClock(new Date("2026-11-16T09:04:56.789Z"), US)).toBe("1:04 AM PT");
+  expect(staffClock(new Date("2026-07-02T19:18:00Z"), US)).toBe("12:18 PM PT");
 });
 
-describe("London's time, for when a mailing goes", () => {
-  it("reads a moment as London's day, hour and minute, in winter and in summer time", () => {
-    expect(londonDayTime(new Date("2026-11-30T09:03:00Z"))).toEqual({ day: "2026-11-30", hour: 9, minute: 3 });
-    expect(londonDayTime(new Date("2026-07-01T23:30:00Z"))).toEqual({ day: "2026-07-02", hour: 0, minute: 30 });
+describe("an organisation's time, for when a mailing goes", () => {
+  it("reads a moment as its day, hour and minute, in winter and in summer time", () => {
+    expect(staffDayTime(new Date("2026-11-30T09:03:00Z"), UK)).toEqual({ day: "2026-11-30", hour: 9, minute: 3 });
+    expect(staffDayTime(new Date("2026-07-01T23:30:00Z"), UK)).toEqual({ day: "2026-07-02", hour: 0, minute: 30 });
+    expect(staffDayTime(new Date("2026-11-30T07:03:00Z"), US)).toEqual({ day: "2026-11-29", hour: 23, minute: 3 });
+    expect(staffDayTime(new Date("2026-07-01T07:00:00Z"), US)).toEqual({ day: "2026-07-01", hour: 0, minute: 0 });
   });
 
-  it("makes a moment from London's day, hour and minute, on the hour if no minute's given", () => {
-    expect(fromLondon("2026-11-30", 9)).toEqual(new Date("2026-11-30T09:00:00.000Z"));
-    expect(fromLondon("2026-11-30", 9, 33)).toEqual(new Date("2026-11-30T09:33:00.000Z"));
-    expect(fromLondon("2026-07-02", 0, 18)).toEqual(new Date("2026-07-01T23:18:00.000Z"));
+  it("says today in its zone, by the site's clock", () => {
+    vi.useFakeTimers({ now: new Date("2026-07-02T03:30:00Z"), toFake: ["Date"] });
+    try {
+      expect(staffToday(UK)).toBe("2026-07-02");
+      expect(staffToday(US)).toBe("2026-07-01");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("says when, in London", () => {
-    expect(londonWhen(new Date("2026-10-30T09:18:00Z"))).toBe("Friday 30 October at 09:18");
-    expect(londonWhen(new Date("2026-07-02T08:48:00Z"))).toBe("Thursday 2 July at 09:48");
-    expect(londonWhenShort(new Date("2026-10-30T09:03:00Z"))).toBe("Fri 30 Oct, 09:03");
-    expect(londonWhen(new Date("2026-10-30T09:33:00Z"), "short")).toBe("Fri 30 Oct at 09:33");
+  it("makes a moment from its day, hour and minute", () => {
+    expect(staffMoment("2026-11-30", 9, 0, UK)).toEqual(new Date("2026-11-30T09:00:00.000Z"));
+    expect(staffMoment("2026-11-30", 9, 33, UK)).toEqual(new Date("2026-11-30T09:33:00.000Z"));
+    expect(staffMoment("2026-07-02", 0, 18, UK)).toEqual(new Date("2026-07-01T23:18:00.000Z"));
+    expect(staffMoment("2027-02-13", 11, 0, US)).toEqual(new Date("2027-02-13T19:00:00.000Z"));
+    expect(staffMoment("2026-07-01", 23, 48, US)).toEqual(new Date("2026-07-02T06:48:00.000Z"));
+    // A zone ahead of UTC.
+    const tokyo = { ...UK, timeZone: "Asia/Tokyo" };
+    expect(staffMoment("2026-07-02", 0, 18, tokyo)).toEqual(new Date("2026-07-01T15:18:00.000Z"));
+  });
+
+  it("makes the right moment on the day the clocks change, a time they skip being that long before the change", () => {
+    // London, into summer time at 01:00 UTC and out of it at 01:00 UTC.
+    expect(staffMoment("2026-03-29", 0, 30, UK)).toEqual(new Date("2026-03-29T00:30:00.000Z"));
+    expect(staffMoment("2026-03-29", 1, 30, UK)).toEqual(new Date("2026-03-29T00:30:00.000Z"));
+    expect(staffMoment("2026-03-29", 2, 30, UK)).toEqual(new Date("2026-03-29T01:30:00.000Z"));
+    expect(staffMoment("2026-10-25", 0, 30, UK)).toEqual(new Date("2026-10-24T23:30:00.000Z"));
+    expect(staffMoment("2026-10-25", 1, 30, UK)).toEqual(new Date("2026-10-25T01:30:00.000Z"));
+    // The west coast, into summer time at 10:00 UTC, hours after the same time of day in UTC.
+    expect(staffMoment("2026-03-08", 1, 30, US)).toEqual(new Date("2026-03-08T09:30:00.000Z"));
+    expect(staffMoment("2026-03-08", 3, 30, US)).toEqual(new Date("2026-03-08T10:30:00.000Z"));
+    expect(staffMoment("2026-03-08", 12, 0, US)).toEqual(new Date("2026-03-08T19:00:00.000Z"));
+    expect(staffMoment("2026-11-01", 12, 0, US)).toEqual(new Date("2026-11-01T20:00:00.000Z"));
+    expect(staffMoment("2026-11-01", 0, 30, US)).toEqual(new Date("2026-11-01T07:30:00.000Z"));
+  });
+
+  it("says when, in its zone", () => {
+    expect(staffWhen(new Date("2026-10-30T09:18:00Z"), UK)).toBe("Friday 30 October at 09:18");
+    expect(staffWhen(new Date("2026-07-02T08:48:00Z"), UK)).toBe("Thursday 2 July at 09:48");
+    expect(staffWhenShort(new Date("2026-10-30T09:03:00Z"), UK)).toBe("Fri 30 Oct, 09:03");
+    expect(staffWhen(new Date("2026-10-30T09:33:00Z"), UK, "short")).toBe("Fri 30 Oct at 09:33");
     // Overnight, at the hour it is, as the sending runs all night.
-    expect(londonWhen(new Date("2026-10-30T03:03:00Z"))).toBe("Friday 30 October at 03:03");
-    expect(londonWhen(new Date("2026-07-02T01:03:00Z"))).toBe("Thursday 2 July at 02:03");
+    expect(staffWhen(new Date("2026-10-30T03:03:00Z"), UK)).toBe("Friday 30 October at 03:03");
+    expect(staffWhen(new Date("2026-07-02T01:03:00Z"), UK)).toBe("Thursday 2 July at 02:03");
+    expect(staffWhen(new Date("2026-10-30T16:18:00Z"), US)).toBe("Friday, October 30 at 9:18 AM PT");
+    expect(staffWhen(new Date("2026-10-30T16:18:00Z"), US, "short")).toBe("Fri, Oct 30 at 9:18 AM PT");
+    expect(staffWhenShort(new Date("2026-10-30T16:03:00Z"), US)).toBe("Fri, Oct 30, 9:03 AM PT");
   });
 });
 
@@ -125,9 +188,10 @@ describe("the first time a mailing can go", () => {
   });
 });
 
-it("says when something starts, in London, with its year", () => {
-  expect(londonStart(new Date("2026-11-10T18:00:00Z"))).toBe("Tue 10 Nov 2026, 18:00");
-  expect(londonStart(new Date("2026-07-02T18:00:00Z"))).toBe("Thu 2 Jul 2026, 19:00");
+it("says when something starts, in its zone, with its year", () => {
+  expect(staffStart(new Date("2026-11-10T18:00:00Z"), UK)).toBe("Tue 10 Nov 2026, 18:00");
+  expect(staffStart(new Date("2026-07-02T18:00:00Z"), UK)).toBe("Thu 2 Jul 2026, 19:00");
+  expect(staffStart(new Date("2027-02-13T19:00:00Z"), US)).toBe("Sat Feb 13, 2027, 11:00 AM PT");
 });
 
 it("says how long till something: minutes within the hour, hours within two days, then days; or that it's due", () => {
@@ -148,10 +212,19 @@ describe("staffDateSpan", () => {
   it("gives from one day to another, the year said once if both are in it, one day if they're the same, or none", () => {
     const march = new Date("2026-03-04T12:00:00Z");
     const december = new Date("2026-12-02T12:00:00Z");
-    expect(staffDateSpan(march, december)).toBe("4 Mar – 2 Dec 2026");
-    expect(staffDateSpan(new Date("2025-11-01T12:00:00Z"), december)).toBe("1 Nov 2025 – 2 Dec 2026");
-    expect(staffDateSpan(march, march)).toBe("4 Mar 2026");
-    expect(staffDateSpan(march, null)).toBe("4 Mar 2026");
-    expect(staffDateSpan(null, null)).toBeUndefined();
+    expect(staffDateSpan(march, december, UK)).toBe("4 Mar – 2 Dec 2026");
+    expect(staffDateSpan(new Date("2025-11-01T12:00:00Z"), december, UK)).toBe("1 Nov 2025 – 2 Dec 2026");
+    expect(staffDateSpan(march, march, UK)).toBe("4 Mar 2026");
+    expect(staffDateSpan(march, null, UK)).toBe("4 Mar 2026");
+    expect(staffDateSpan(null, december, UK)).toBe("2 Dec 2026");
+    expect(staffDateSpan(null, null, UK)).toBeUndefined();
+    expect(staffDateSpan(march, december, US)).toBe("Mar 4 – Dec 2, 2026");
+    expect(staffDateSpan(new Date("2025-11-01T12:00:00Z"), december, US)).toBe("Nov 1, 2025 – Dec 2, 2026");
+    // Under a year's heading, the last day's year goes unsaid too where it's that year.
+    expect(staffDateSpan(march, december, UK, "2026")).toBe("4 Mar – 2 Dec");
+    expect(staffDateSpan(new Date("2025-11-01T12:00:00Z"), december, UK, "2026")).toBe("1 Nov 2025 – 2 Dec");
+    expect(staffDateSpan(march, december, UK, "2027")).toBe("4 Mar – 2 Dec 2026");
+    expect(staffDateSpan(march, march, UK, "2026")).toBe("4 Mar");
+    expect(staffDateSpan(march, december, US, "2026")).toBe("Mar 4 – Dec 2");
   });
 });

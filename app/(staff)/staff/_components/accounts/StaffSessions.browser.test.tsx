@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -10,7 +11,7 @@ describe("StaffSessions", () => {
   it("lists each session, marks this browser's, and logs out of all of them with a POST", async () => {
     await render(
       <StaffSessions
-        staffName="PauseAI"
+        organisation={PAUSEAI_UK_ORGANISATION}
         sessions={[
           {
             id: "session-1",
@@ -57,6 +58,7 @@ describe("StaffSessions", () => {
     const end = action();
     await render(
       <StaffSessions
+        organisation={PAUSEAI_UK_ORGANISATION}
         sessions={[
           {
             id: "session-1",
@@ -81,7 +83,13 @@ describe("StaffSessions", () => {
   });
 
   it("says a staff member is logged in nowhere, with nothing to end", async () => {
-    await render(<StaffSessions sessions={[]} of={{ email: "alex@pauseai.uk", end: action().fn }} />);
+    await render(
+      <StaffSessions
+        organisation={PAUSEAI_UK_ORGANISATION}
+        sessions={[]}
+        of={{ email: "alex@pauseai.uk", end: action().fn }}
+      />,
+    );
     const copy = accountsCopy.account;
     await expect.element(page.getByText(copy.noSessions)).toBeVisible();
     expect(page.getByRole("button").all()).toHaveLength(0);

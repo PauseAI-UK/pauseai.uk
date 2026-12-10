@@ -1,4 +1,5 @@
 // BroadcastFor in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { BroadcastContact, BroadcastWho } from "./BroadcastFor";
 import { exampleBroadcastData, exampleSupporterChoices } from "./BroadcastWriter.examples";
@@ -50,7 +51,11 @@ export const broadcastForGallery: Example[] = [
         label: "The filters but Consent, as pills",
         render: () => (
           <StaffPage as="div">
-            <BroadcastWho params={exampleBroadcastData.filter.params} choices={exampleSupporterChoices} />
+            <BroadcastWho
+              organisation={DEFAULT_ORGANISATION}
+              params={exampleBroadcastData.filter.params}
+              choices={exampleSupporterChoices}
+            />
           </StaffPage>
         ),
       },

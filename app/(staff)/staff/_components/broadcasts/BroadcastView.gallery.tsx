@@ -1,4 +1,5 @@
 // BroadcastView in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { ResumeBroadcastExample } from "../mailings/MailingButtons.gallery.client";
 import { BroadcastChannelMark, BroadcastWaiting } from "./BroadcastView";
@@ -31,6 +32,7 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "sending" }}
               pause={{
                 kind: "waiting",
@@ -40,6 +42,7 @@ export const broadcastViewGallery: Example[] = [
               }}
             />
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "cancelled", gaveUp: true, waitReason: "pull" }}
               pause={null}
             />
@@ -51,10 +54,12 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "sending" }}
               pause={{ kind: "limit", channel: "email" }}
             />
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "cancelled", gaveUp: true, waitReason: "limit" }}
               pause={null}
               resume={<ResumeBroadcastExample id={8} />}
@@ -67,6 +72,7 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, channel: "text", state: "sending" }}
               pause={{
                 kind: "held",
@@ -76,6 +82,7 @@ export const broadcastViewGallery: Example[] = [
               }}
             />
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, channel: "text", state: "sending" }}
               pause={{ kind: "limit", channel: "text" }}
             />
@@ -87,6 +94,7 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{
                 ...exampleBroadcastEmail,
                 channel: "text",
@@ -105,10 +113,12 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "sending" }}
               pause={{ kind: "resting", until: new Date("2026-11-07T07:43:00Z") }}
             />
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "cancelled", gaveUp: true, waitReason: "failing" }}
               pause={null}
               resume={<ResumeBroadcastExample id={10} />}
@@ -121,6 +131,7 @@ export const broadcastViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastWaiting
+              organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "cancelled", gaveUp: true, waitReason: "late" }}
               pause={null}
               resume={<ResumeBroadcastExample id={11} />}

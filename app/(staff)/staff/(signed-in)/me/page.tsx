@@ -4,7 +4,6 @@ import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import { listSessions, requireStaff } from "@/lib/accounts/auth.server";
 import { firstOf, type ParamValue } from "@/lib/list-params";
-import { staffNameOf } from "@/lib/organisation-names";
 import { BROADCAST_SENDER } from "@/lib/broadcasts/broadcasts";
 import { notificationChoices } from "@/lib/accounts/deals-with.server";
 import { disconnectMyGmail, setMyNotifications } from "../../_components/accounts/actions";
@@ -38,6 +37,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
         <NotificationsCard {...choices} save={setMyNotifications} />
         <Column span={2}>
           <MyGmail
+            organisation={organisation}
             me={email}
             lettersInbox={isLettersInboxAddress(email)}
             account={account}
@@ -46,7 +46,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
             keepsThreads={keepsPoliticianThreads(email)}
             sendsBroadcasts={email === BROADCAST_SENDER.email}
           />
-          <StaffSessions sessions={sessions} staffName={staffNameOf(organisation)} />
+          <StaffSessions organisation={organisation} sessions={sessions} />
         </Column>
       </Grid>
     </Page>

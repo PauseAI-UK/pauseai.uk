@@ -1,4 +1,5 @@
 // OneOffList in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { OneOffTable } from "./OneOffList";
 import StaffPage from "../ui/StaffPage";
@@ -13,7 +14,7 @@ export const oneOffListGallery: Example[] = [
         label: "On a person's page",
         render: () => (
           <StaffPage as="div">
-            <OneOffTable threads={exampleOneOffs} />
+            <OneOffTable organisation={DEFAULT_ORGANISATION} threads={exampleOneOffs} />
           </StaffPage>
         ),
       },

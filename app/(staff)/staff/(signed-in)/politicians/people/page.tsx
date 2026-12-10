@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 /** The politicians list; while it's choosing who a draft is for, its tick boxes, ticked tab and names pasted. */
 export default async function PoliticiansPage({ searchParams }: Props) {
-  await requireStaff("politicians/people");
+  const { organisation } = await requireStaff("politicians/people");
   const { saved } = await openSavedList(politiciansSavedList, await searchParams);
   const { search, choosing, filtersHidden, list, asks, parties, tickedHere, pasted } = await politiciansPageData(
     saved.params,
@@ -45,6 +45,7 @@ export default async function PoliticiansPage({ searchParams }: Props) {
         <PageHead intro={politiciansCopy.politicians.intro}>{politiciansCopy.politicians.title}</PageHead>
         <HouseTabs search={search} choosing={choosing} />
         <PoliticianFilters
+          organisation={organisation}
           search={search}
           asks={asks}
           parties={parties}
@@ -55,6 +56,7 @@ export default async function PoliticiansPage({ searchParams }: Props) {
           }}
         />
         <PoliticiansList
+          organisation={organisation}
           list={list}
           search={search}
           asks={asks}

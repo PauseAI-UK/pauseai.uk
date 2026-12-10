@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { buttonClass, type ButtonVariant } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -94,6 +95,7 @@ export function SetAnswer({
   setStatus: SetStatus;
   look: ButtonVariant;
 }) {
+  const organisation = useOrganisation();
   return (
     <Bubble
       key={politician.statuses[ask.slug]?.updatedAt.toISOString() ?? "none"}
@@ -104,7 +106,7 @@ export function SetAnswer({
     >
       <div className={styles.setAnswer}>
         <div className={styles.asked}>
-          <AskLead ask={ask} />
+          <AskLead organisation={organisation} ask={ask} />
         </div>
         <AnswerForm politician={politician} ask={ask} setStatus={setStatus} />
       </div>
@@ -143,6 +145,7 @@ export default function AskRow({
   open?: boolean;
   onClose?: () => void;
 }) {
+  const organisation = useOrganisation();
   const status = politician.statuses[ask.slug];
   const when = status ? status.date && new Date(status.date) : politician.askedByLetter[ask.slug];
   const byHand = answeredByHand(ask.slug);
@@ -175,7 +178,7 @@ export default function AskRow({
       style={{ anchorName: `--row-${ask.slug}`, "--row-anchor": `--row-${ask.slug}` } as CSSProperties}
     >
       <div className={styles.asked}>
-        <AskLead ask={ask} />
+        <AskLead organisation={organisation} ask={ask} />
         {status && (
           <span className={styles.askMeta}>
             {status.note && `${status.note} · `}
@@ -185,7 +188,7 @@ export default function AskRow({
       </div>
       <div className={styles.answer}>
         <AnswerWord status={standing(politician, ask.slug)} kind={ask.kind} waiting />
-        {when && <span className={styles.askMeta}>{staffDate(when)}</span>}
+        {when && <span className={styles.askMeta}>{staffDate(when, organisation)}</span>}
         {byHand && (
           <button type="button" className={styles.edit} {...bubbleTrigger(editId)}>
             {copy.edit}

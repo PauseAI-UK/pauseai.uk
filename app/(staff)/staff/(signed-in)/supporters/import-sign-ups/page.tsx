@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
-import { now } from "@/lib/now";
 import { signupEventChoices } from "@/lib/supporters/signup-uploads.server";
 import { SIGNUP_UPLOADS_PATH } from "@/lib/supporters/signup-csv";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { londonDayTime } from "@/lib/staff-time";
+import { staffToday } from "@/lib/staff-time";
 import SignupUploadForm from "../../../_components/supporters/SignupUploadForm";
 import Page from "../../../_components/ui/Page";
 import PageHead from "../../../_components/ui/PageHead";
@@ -18,7 +17,7 @@ export const metadata: Metadata = { title: copy.title };
 
 /** Uploading a CSV of paper sign-ups, with the way to the uploads so far. */
 export default async function SignupUploadPage() {
-  await requireStaff("supporters/import-sign-ups");
+  const { organisation } = await requireStaff("supporters/import-sign-ups");
   const events = await signupEventChoices();
   return (
     <Page kind="form">
@@ -34,7 +33,7 @@ export default async function SignupUploadPage() {
       </PageHead>
       <SignupUploadForm
         events={events}
-        today={londonDayTime(now()).day}
+        today={staffToday(organisation)}
         actions={{ preview: previewSignupUpload, finish: importSignupUpload }}
       />
     </Page>

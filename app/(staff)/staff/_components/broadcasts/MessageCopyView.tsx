@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { letterFor } from "@/lib/mailings/doc";
 import { staffMemberText } from "@/lib/staff-member";
 import { named } from "@/lib/email-parsing/addresses";
@@ -62,7 +63,7 @@ function NotReached({ one }: { one: MessageCopy }) {
  * buttons (from the broadcast as written), as the writer's preview shows it
  * (TextMessage); an email as a mail app shows it.
  */
-function Message({ one, name }: { one: MessageCopy; name: string }) {
+function Message({ one, name, organisation }: { one: MessageCopy; name: string; organisation: Organisation }) {
   const written = one.written;
   const merge = one.merge ?? fieldsAsWords(one.fieldWords);
   if (one.channel === "text") {
@@ -72,7 +73,7 @@ function Message({ one, name }: { one: MessageCopy; name: string }) {
       <ChatWall>
         <ChatBubble
           who={TEXT_SENDER_NAME}
-          when={one.sentAt ? staffTime(one.sentAt) : ""}
+          when={one.sentAt ? staffTime(one.sentAt, organisation) : ""}
           ours
           receipt={one.sentAt ? receiptOf(one.events) : undefined}
           badge={theirReaction(one, null)}
@@ -93,6 +94,7 @@ function Message({ one, name }: { one: MessageCopy; name: string }) {
   }
   return (
     <ThreadEmail
+      organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
       to={one.address ? named(name, one.address) : name}
       at={one.sentAt}
@@ -294,11 +296,13 @@ export default function MessageCopyView({
   one,
   actions,
   signer,
+  organisation,
 }: {
   one: MessageCopy;
   actions?: ReplyHandlers;
   /** The staff member's first name, which an email's answer is signed with. */
   signer?: string;
+  organisation: Organisation;
 }) {
   const name = one.name ?? (one.supporterId ? supportersCopy.supporters.noName : copy.erased);
   return (
@@ -318,7 +322,7 @@ export default function MessageCopyView({
           <Thread title={copy.threadTitle} link={<OpenInGmail one={one} />}>
             {/* A text's thread is one conversation, its parts touching; an email's, a mail each, apart. */}
             <div className={one.channel === "text" ? own.chat : own.mails}>
-              <Message one={one} name={name} />
+              <Message organisation={organisation} one={one} name={name} />
               {one.replies.map((reply) => (
                 <Reply key={reply.id} reply={reply} one={one} actions={actions} signer={signer} />
               ))}
@@ -327,7 +331,7 @@ export default function MessageCopyView({
         </Column>
         <Column span={3}>
           <Card look="log" title={lettersCopy.letters.detail.historyTitle} id="letter-history">
-            <LetterHistory events={historyOf(one)} />
+            <LetterHistory organisation={organisation} events={historyOf(one)} />
           </Card>
         </Column>
       </Grid>

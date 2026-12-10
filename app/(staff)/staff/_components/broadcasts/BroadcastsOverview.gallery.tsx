@@ -1,4 +1,5 @@
 // BroadcastsOverview in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { exampleBroadcastSummary } from "./BroadcastWriter.examples";
 import BroadcastsOverview from "./BroadcastsOverview";
@@ -67,6 +68,7 @@ const groups = mailingGroups(
     ],
   },
   new Date(now),
+  DEFAULT_ORGANISATION,
 );
 
 /** One sending, 480 of its 500 gone, with this pause, or none. */
@@ -108,6 +110,7 @@ const paused = mailingGroups(
     done: [],
   },
   new Date(now),
+  DEFAULT_ORGANISATION,
 );
 
 export const broadcastsOverviewGallery: Example[] = [
@@ -119,7 +122,7 @@ export const broadcastsOverviewGallery: Example[] = [
         label: "Emails and texts together",
         render: () => (
           <StaffPage as="div">
-            <BroadcastsOverview groups={groups} now={now} />
+            <BroadcastsOverview organisation={DEFAULT_ORGANISATION} groups={groups} now={now} />
           </StaffPage>
         ),
       },
@@ -127,7 +130,7 @@ export const broadcastsOverviewGallery: Example[] = [
         label: "Sending: one going out, in blue, then each pause, in amber over a grey bar",
         render: () => (
           <StaffPage as="div">
-            <BroadcastsOverview groups={paused} now={now} />
+            <BroadcastsOverview organisation={DEFAULT_ORGANISATION} groups={paused} now={now} />
           </StaffPage>
         ),
       },
@@ -135,7 +138,7 @@ export const broadcastsOverviewGallery: Example[] = [
         label: "None yet",
         render: () => (
           <StaffPage as="div">
-            <BroadcastsOverview groups={[]} now={now} />
+            <BroadcastsOverview organisation={DEFAULT_ORGANISATION} groups={[]} now={now} />
           </StaffPage>
         ),
       },

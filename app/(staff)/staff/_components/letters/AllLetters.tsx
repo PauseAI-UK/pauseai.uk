@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { ALL_EMAILS_LIST, type AllEmailsSort } from "@/lib/letters/list-search";
 import Tag from "@/components/ui/Tag";
@@ -24,7 +25,7 @@ const copy = lettersCopy.allLetters;
 const words = lettersCopy.letters;
 
 /** When something happened, or a dash for what hasn't. */
-const when = (at: Date | null) => (at ? staffTime(at) : <Muted>–</Muted>);
+const when = (at: Date | null, organisation: Organisation) => (at ? staffTime(at, organisation) : <Muted>–</Muted>);
 
 /** A row's own page: a thread's, or a letter's, under its mailing for one of PauseAI's. */
 function pathOf(letter: AnyLetter): string {
@@ -129,7 +130,7 @@ function Topic({ letter }: { letter: AnyLetter }) {
  * then when it was sent and first got a written reply. Each heading sorts
  * the list by its column.
  */
-const COLUMNS: ListColumn<AnyLetter>[] = [
+const COLUMNS = (organisation: Organisation): ListColumn<AnyLetter>[] => [
   {
     key: "status",
     label: words.columns.status,
@@ -145,20 +146,20 @@ const COLUMNS: ListColumn<AnyLetter>[] = [
     label: words.columns.sent,
     short: true,
     text: (letter) => letter.sentAt,
-    cell: (letter) => when(letter.sentAt),
+    cell: (letter) => when(letter.sentAt, organisation),
   },
   {
     key: "replied",
     label: words.columns.replied,
     short: true,
     text: (letter) => letter.repliedAt,
-    cell: (letter) => when(letter.repliedAt),
+    cell: (letter) => when(letter.repliedAt, organisation),
   },
 ];
 
 /** A download's columns: the list's, in words, then the address of each row's page on the site at `origin`. */
-export function allLetterColumns(origin: string): DownloadColumn<AnyLetter>[] {
-  return [...COLUMNS, { key: "page", label: copy.page, text: (letter) => `${origin}${pathOf(letter)}` }];
+export function allLetterColumns(origin: string, organisation: Organisation): DownloadColumn<AnyLetter>[] {
+  return [...COLUMNS(organisation), { key: "page", label: copy.page, text: (letter) => `${origin}${pathOf(letter)}` }];
 }
 
 /** The search and filters that are on, in words, as the chips say them: for a download's name. */
@@ -175,6 +176,7 @@ export default function AllLetters({
   people,
   search,
   inbox,
+  organisation,
 }: {
   found: AllLettersFound;
   /** Those the To filter offers. */
@@ -182,12 +184,13 @@ export default function AllLetters({
   search: AllLettersSearch;
   /** Where one-offs are copied to, which the introduction names. */
   inbox: string;
+  organisation: Organisation;
 }) {
   const { page, ...values } = search;
   const { sort, dir, ...filtering } = values;
   const current = ALL_EMAILS_LIST.sort({ sort, dir });
   // Each heading sorts the list by its column, keeping the filters, from the first page.
-  const columns = COLUMNS.map((column) => ({
+  const columns = COLUMNS(organisation).map((column) => ({
     ...column,
     heading: (
       <SortHeading

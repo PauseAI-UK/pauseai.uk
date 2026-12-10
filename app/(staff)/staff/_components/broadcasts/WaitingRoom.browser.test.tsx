@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -49,7 +50,13 @@ describe("WaitingRoom", () => {
     const sent = actions();
     await render(
       <RefusalPlace>
-        <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={sent} />
+        <WaitingRoom
+          organisation={PAUSEAI_UK_ORGANISATION}
+          state="held"
+          people={[exampleHeld]}
+          counts={exampleCounts}
+          actions={sent}
+        />
       </RefusalPlace>,
     );
     await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 2` })).toBeVisible();
@@ -69,12 +76,19 @@ describe("WaitingRoom", () => {
 
   it("counts those to check in orange when they're the viewer's, as the sidebar does, and grey when not", async () => {
     const { rerender } = await render(
-      <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />,
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="held"
+        people={[exampleHeld]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
     );
     const count = () => page.getByRole("navigation", { name: copy.tabsLabel }).getByText(String(exampleCounts.held));
     await expect.element(count()).toHaveAttribute("data-tone", "orange");
     await rerender(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -85,6 +99,7 @@ describe("WaitingRoom", () => {
     await expect.element(count()).toHaveAttribute("data-tone", "grey");
     await rerender(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -96,7 +111,15 @@ describe("WaitingRoom", () => {
   });
 
   it("says WhatsApp won't take a reply to someone held who last wrote over a day ago, and offers none", async () => {
-    await render(<WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="held"
+        people={[exampleHeld]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
     await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
     expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
   });
@@ -105,7 +128,13 @@ describe("WaitingRoom", () => {
     const sent = actions();
     const held = { ...exampleHeld, answerable: true };
     const screen = (person: typeof held) => (
-      <WaitingRoom state="held" people={[person]} counts={exampleCounts} actions={sent} />
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="held"
+        people={[person]}
+        counts={exampleCounts}
+        actions={sent}
+      />
     );
     const { rerender } = await render(screen(held));
     // Reply, then, once one has gone, Follow up.
@@ -137,7 +166,13 @@ describe("WaitingRoom", () => {
   it("offers Follow up once someone let in is answered from here, and no Nothing to do", async () => {
     await render(
       <RefusalPlace>
-        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={actions()} />
+        <WaitingRoom
+          organisation={PAUSEAI_UK_ORGANISATION}
+          state="held"
+          people={[exampleQuestion]}
+          counts={exampleCounts}
+          actions={actions()}
+        />
       </RefusalPlace>,
     );
     await page.getByRole("button", { name: answers.reply }).click();
@@ -150,7 +185,15 @@ describe("WaitingRoom", () => {
   it("offers someone let in whom nothing waits on Follow up alone, while WhatsApp takes it, sending their id", async () => {
     const sent = actions();
     const letIn = { ...exampleLetIn, answerable: true };
-    await render(<WaitingRoom state="let-in" people={[letIn]} counts={exampleCounts} actions={sent} />);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="let-in"
+        people={[letIn]}
+        counts={exampleCounts}
+        actions={sent}
+      />,
+    );
     await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
     expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
     expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
@@ -162,7 +205,15 @@ describe("WaitingRoom", () => {
   });
 
   it("says WhatsApp won't take a follow-up to someone let in who last wrote over a day ago, and offers none", async () => {
-    await render(<WaitingRoom state="let-in" people={[exampleLetIn]} counts={exampleCounts} actions={actions()} />);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="let-in"
+        people={[exampleLetIn]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
     await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
     await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
     expect(page.getByRole("button", { name: answers.followUp }).elements()).toHaveLength(0);
@@ -172,6 +223,7 @@ describe("WaitingRoom", () => {
     const sent = actions();
     await render(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="asked"
         people={[{ ...exampleAsked, answerable: true }]}
         counts={exampleCounts}
@@ -187,7 +239,15 @@ describe("WaitingRoom", () => {
   });
 
   it("shows someone held whom staff have asked why, gone quiet: their row closed, then Follow up beside Approve", async () => {
-    await render(<WaitingRoom state="asked" people={[exampleAskedWhy]} counts={exampleCounts} actions={actions()} />);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="asked"
+        people={[exampleAskedWhy]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
     await expect.element(page.getByText(exampleAskedWhy.heldWhy!, { exact: false })).not.toBeVisible();
     await page.getByText("hi", { exact: true }).first().click();
     await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
@@ -198,6 +258,7 @@ describe("WaitingRoom", () => {
     const sent = { ...actions(), answer: vi.fn<WaitingRoomActions["answer"]>(async () => refused("failed")) };
     await render(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="held"
         people={[{ ...exampleHeld, answerable: true }]}
         counts={exampleCounts}
@@ -216,7 +277,13 @@ describe("WaitingRoom", () => {
     const sent = actions();
     await render(
       <RefusalPlace>
-        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={sent} />
+        <WaitingRoom
+          organisation={PAUSEAI_UK_ORGANISATION}
+          state="held"
+          people={[exampleQuestion]}
+          counts={exampleCounts}
+          actions={sent}
+        />
       </RefusalPlace>,
     );
     // Their row's second line is what they've said since our last message.
@@ -231,7 +298,15 @@ describe("WaitingRoom", () => {
   });
 
   it("shows a stray number on its tab by its first message, its chat, and no Approve or Reject, as it hasn't asked to join", async () => {
-    await render(<WaitingRoom state="stray" people={[exampleStray]} counts={exampleCounts} actions={actions()} />);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="stray"
+        people={[exampleStray]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
     await expect.element(page.getByRole("link", { name: copy.tabs.stray, exact: true })).toBeVisible();
     await expect.element(page.getByText("Is the march still on if it rains?", { exact: true }).first()).toBeVisible();
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
@@ -242,7 +317,13 @@ describe("WaitingRoom", () => {
     const sent = actions();
     await render(
       <RefusalPlace>
-        <WaitingRoom state="held" people={[exampleStrayWaiting]} counts={exampleCounts} actions={sent} />
+        <WaitingRoom
+          organisation={PAUSEAI_UK_ORGANISATION}
+          state="held"
+          people={[exampleStrayWaiting]}
+          counts={exampleCounts}
+          actions={sent}
+        />
       </RefusalPlace>,
     );
     await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
@@ -257,7 +338,13 @@ describe("WaitingRoom", () => {
     const sent = actions(refused("no-link"));
     await render(
       <RefusalPlace>
-        <WaitingRoom state="asked" people={[exampleAsked]} counts={{ ...exampleCounts, held: 0 }} actions={sent} />
+        <WaitingRoom
+          organisation={PAUSEAI_UK_ORGANISATION}
+          state="asked"
+          people={[exampleAsked]}
+          counts={{ ...exampleCounts, held: 0 }}
+          actions={sent}
+        />
       </RefusalPlace>,
     );
     // Nobody held: that tab has no count. Someone who hasn't replied says so, their row closed till it's opened.
@@ -271,18 +358,23 @@ describe("WaitingRoom", () => {
   it("says who let someone in, the check or a staff member, and that the link waits, with their reply and supporter page", async () => {
     await render(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="let-in"
         people={[exampleLetIn, exampleLetInByStaff]}
         counts={exampleCounts}
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).not.toBeVisible();
+    await expect
+      .element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!, PAUSEAI_UK_ORGANISATION))))
+      .not.toBeVisible();
     // A closed row's second line is their reply, and opening it shows the rest.
     // A closed row's second line comes before the same words in its chat.
     await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
     await page.getByText("Je suis inquiète.", { exact: true }).first().click();
-    await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).toBeVisible();
+    await expect
+      .element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!, PAUSEAI_UK_ORGANISATION))))
+      .toBeVisible();
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
     await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
     await expect.element(page.getByRole("listitem", { name: "+33612345678" })).toBeVisible();
@@ -295,6 +387,7 @@ describe("WaitingRoom", () => {
   it("says when the check couldn't say why someone was held", async () => {
     await render(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="held"
         people={[{ ...exampleHeld, heldWhy: null }]}
         counts={exampleCounts}
@@ -308,6 +401,7 @@ describe("WaitingRoom", () => {
     const long = `${"Worried about AI ".repeat(12)}and more`;
     await render(
       <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
         state="let-in"
         people={[
           {
@@ -344,7 +438,7 @@ describe("CommunityLinkButton", () => {
       .mockResolvedValueOnce({ ok: true });
     await render(
       <RefusalPlace>
-        <CommunityLinkButton link={exampleLink} setLink={setLink} />
+        <CommunityLinkButton organisation={PAUSEAI_UK_ORGANISATION} link={exampleLink} setLink={setLink} />
       </RefusalPlace>,
     );
     await page.getByRole("button", { name: copy.link.title }).click();
@@ -362,7 +456,13 @@ describe("CommunityLinkButton", () => {
 
   it("cuts a long link short, with … that unfolds the whole of it", async () => {
     const long = "https://chat.whatsapp.com/ExampleInviteThatGoesOnAndOnPastTheBubble";
-    await render(<CommunityLinkButton link={{ ...exampleLink, link: long }} setLink={vi.fn()} />);
+    await render(
+      <CommunityLinkButton
+        organisation={PAUSEAI_UK_ORGANISATION}
+        link={{ ...exampleLink, link: long }}
+        setLink={vi.fn()}
+      />,
+    );
     await page.getByRole("button", { name: copy.link.title }).click();
     const whole = page.getByText(long.replace("https://", ""), { exact: true });
     await expect.element(whole).not.toBeVisible();
@@ -371,7 +471,7 @@ describe("CommunityLinkButton", () => {
   });
 
   it("asks for a link while none is set", async () => {
-    await render(<CommunityLinkButton setLink={vi.fn()} />);
+    await render(<CommunityLinkButton organisation={PAUSEAI_UK_ORGANISATION} setLink={vi.fn()} />);
     await page.getByRole("button", { name: copy.link.set }).click();
     await expect.element(page.getByRole("textbox", { name: copy.link.label })).toBeVisible();
   });

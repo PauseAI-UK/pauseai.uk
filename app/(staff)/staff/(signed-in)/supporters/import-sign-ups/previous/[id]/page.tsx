@@ -23,7 +23,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 /** What one upload did. */
 export default async function SignupUploadResultPage(props: Params) {
-  await requireStaff("supporters/import-sign-ups");
+  const { organisation } = await requireStaff("supporters/import-sign-ups");
   const upload = await theUpload(props);
   return (
     <Page
@@ -32,7 +32,7 @@ export default async function SignupUploadResultPage(props: Params) {
       via={[{ href: SIGNUP_UPLOADS_PATH, label: supportersCopy.signupUpload.uploads.title }]}
       here={upload.filename}
     >
-      <SignupUploadHead upload={upload} />
+      <SignupUploadHead organisation={organisation} upload={upload} />
       <SignupUploadResult upload={upload} />
     </Page>
   );

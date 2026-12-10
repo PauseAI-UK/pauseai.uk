@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { now } from "@/lib/now";
 import { findEvents, type EventsFound } from "./list";
 import type { EventFilter } from "./list-terms";
@@ -21,7 +22,7 @@ import type { EventChoices } from "./list-filters";
 export async function eventsPage(filter: EventFilter): Promise<EventsFound & EventChoices & { now: Date }> {
   const at = now();
   const events = await listEvents();
-  const found = findEvents(events, filter, at);
+  const found = findEvents(events, filter, at, await currentOrganisation());
   return {
     ...found,
     events: found.events.map(withoutEmails),

@@ -1,5 +1,6 @@
 // CampaignsOverview in the component gallery (app/(tools)/gallery/), in the staff letters group
 // (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import CampaignsOverview, { CampaignAsk } from "./CampaignsOverview";
 import { exampleCampaign, exampleCampaignEmpty, exampleCampaignNoAsk } from "./CampaignPages.examples";
@@ -15,6 +16,7 @@ export const campaignsOverviewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <CampaignsOverview
+              organisation={DEFAULT_ORGANISATION}
               campaigns={[exampleCampaign, exampleCampaignNoAsk, exampleCampaignEmpty]}
               now="2026-11-05T09:00:00Z"
             />
@@ -25,7 +27,7 @@ export const campaignsOverviewGallery: Example[] = [
         label: "With none",
         render: () => (
           <StaffPage as="div">
-            <CampaignsOverview campaigns={[]} now="2026-11-05T09:00:00Z" />
+            <CampaignsOverview organisation={DEFAULT_ORGANISATION} campaigns={[]} now="2026-11-05T09:00:00Z" />
           </StaffPage>
         ),
       },

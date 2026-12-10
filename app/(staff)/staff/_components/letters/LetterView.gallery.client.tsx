@@ -1,6 +1,7 @@
 "use client";
 
 // LetterView's examples whose Server Action is a prop: each logged rather than sent.
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { examplePolitician } from "../politicians/PoliticianTable.examples";
 import { examplePauseaiLetterDetails, exampleSupporterLetterDetails } from "./LettersTable.examples";
 import { exampleThread } from "./LetterThread.examples";
@@ -19,6 +20,7 @@ export function MailingLetterViewExample() {
     <Logged>
       {(log) => (
         <LetterView
+          organisation={DEFAULT_ORGANISATION}
           letter={{ ...examplePauseaiLetterDetails, mailingAsk: exampleAsks[0]!.slug }}
           politician={politician}
           asks={exampleAsks}
@@ -29,6 +31,7 @@ export function MailingLetterViewExample() {
           )}
         >
           <LetterThread
+            organisation={DEFAULT_ORGANISATION}
             thread={exampleThread}
             showLetter={(doc) => <MailingLetter doc={doc} />}
             link={<a href="#">Open in Gmail</a>}
@@ -50,6 +53,7 @@ export function SupporterLetterViewExample({ ask }: { ask: boolean }) {
     <Logged>
       {(log) => (
         <LetterView
+          organisation={DEFAULT_ORGANISATION}
           letter={letter}
           politician={politician}
           asks={exampleAsks}
@@ -59,7 +63,11 @@ export function SupporterLetterViewExample({ ask }: { ask: boolean }) {
             </AskRows>
           )}
         >
-          <SupporterLetterThread letter={letter} link={<FindInGmail find={letter.gmail} />} />
+          <SupporterLetterThread
+            organisation={DEFAULT_ORGANISATION}
+            letter={letter}
+            link={<FindInGmail find={letter.gmail} />}
+          />
         </LetterView>
       )}
     </Logged>

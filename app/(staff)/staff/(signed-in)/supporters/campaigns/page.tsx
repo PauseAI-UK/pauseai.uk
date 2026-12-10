@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: campaignsCopy.campaigns.title };
  * what waits on them for someone. New campaign makes one with no code.
  */
 export default async function CampaignsPage() {
-  await requireStaff("supporters/campaigns");
+  const { organisation } = await requireStaff("supporters/campaigns");
   const campaigns = await listCampaignSummaries();
   return (
     <Page
@@ -43,7 +43,7 @@ export default async function CampaignsPage() {
         />
       }
     >
-      <CampaignsOverview campaigns={campaigns} now={now().toISOString()} />
+      <CampaignsOverview organisation={organisation} campaigns={campaigns} now={now().toISOString()} />
     </Page>
   );
 }

@@ -1,4 +1,6 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
 import { canOpenSql, type StaffPartId } from "@/lib/staff-sections";
@@ -118,8 +120,8 @@ export type OpenKind<Thing = unknown, Name extends NotificationKindName = Notifi
   kind: Name;
   /** What the words need, or null for one no longer true, which the sweep hasn't ended yet. */
   look(open: OpenNotification): Promise<Thing | null | undefined>;
-  /** Its words, or null for one no longer true. */
-  words(thing: Thing, facts: Facts): NotificationWords | null;
+  /** Its words, or null for one no longer true, its dates and times as `organisation`, whose notification it is, writes them. */
+  words(thing: Thing, facts: Facts, organisation: Organisation): NotificationWords | null;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
 };
@@ -145,7 +147,7 @@ export const endWhenGone =
 /** The words of `notification`, of `open`'s kind, or null for one no longer true. */
 async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<NotificationWords | null> {
   const thing = await open.look(notification);
-  return thing ? open.words(thing, notification.facts) : null;
+  return thing ? open.words(thing, notification.facts, await currentOrganisation()) : null;
 }
 
 /**

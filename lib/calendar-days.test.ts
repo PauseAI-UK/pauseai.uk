@@ -37,19 +37,23 @@ it("finds a week's Monday, and lays weeks out from it", () => {
   ]);
 });
 
-it("knows today in London, which is ahead of UTC in summer", () => {
+it("knows today in a time zone: London's is ahead of UTC in summer, the west coast's behind", () => {
   vi.useFakeTimers({ now: new Date("2026-07-01T23:30:00Z"), toFake: ["Date"] });
-  expect(today()).toBe("2026-07-02");
+  expect(today("Europe/London")).toBe("2026-07-02");
+  expect(today("America/Los_Angeles")).toBe("2026-07-01");
 });
 
 it("says a day short, in full, and its month", () => {
-  expect(shortDay("2026-10-30")).toBe("Fri 30 Oct 2026");
-  expect(longDay("2026-10-30")).toBe("Friday 30 October 2026");
-  expect(shortMonth("2026-11-01")).toBe("Nov");
+  expect(shortDay("2026-10-30", "en-GB")).toBe("Fri 30 Oct 2026");
+  expect(longDay("2026-10-30", "en-GB")).toBe("Friday 30 October 2026");
+  expect(shortMonth("2026-11-01", "en-GB")).toBe("Nov");
+  // The other country's way, without the comma after the weekday.
+  expect(shortDay("2026-10-30", "en-US")).toBe("Fri Oct 30, 2026");
+  expect(longDay("2026-10-30", "en-US")).toBe("Friday October 30, 2026");
 });
 
 it("names the months a run of days spans", () => {
-  expect(monthsBetween("2026-10-05", "2026-10-25")).toBe("October 2026");
-  expect(monthsBetween("2026-10-26", "2026-12-06")).toBe("October – December 2026");
-  expect(monthsBetween("2026-12-28", "2027-02-07")).toBe("December 2026 – February 2027");
+  expect(monthsBetween("2026-10-05", "2026-10-25", "en-GB")).toBe("October 2026");
+  expect(monthsBetween("2026-10-26", "2026-12-06", "en-GB")).toBe("October – December 2026");
+  expect(monthsBetween("2026-12-28", "2027-02-07", "en-GB")).toBe("December 2026 – February 2027");
 });

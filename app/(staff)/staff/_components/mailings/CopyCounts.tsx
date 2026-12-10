@@ -7,6 +7,7 @@
 // the rest folded behind how many are fine, or every count, none folded. A
 // count of none isn't shown.
 // Each count is in the colour of its recipients' tags, and leads to its tab.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { useState } from "react";
 import Tag from "@/components/ui/Tag";
 import Counts, { type Count } from "../ui/Counts";
@@ -27,7 +28,7 @@ function CountTag({ count }: { count: Count }) {
   return (
     <StaffLink href={count.href!} className={styles.link}>
       <Tag tone={count.tone === "grey" ? undefined : count.tone}>
-        {count.n.toLocaleString("en-GB")} {count.label}
+        {count.n.toLocaleString(STAFF_WORDS_LOCALE)} {count.label}
       </Tag>
     </StaffLink>
   );
@@ -46,7 +47,7 @@ export function CountGroups({ groups }: { groups: CountGroup[] }) {
         .map((group) => (
           <fieldset key={group.key} className={styles.group}>
             <legend className={styles.total}>
-              <strong>{total(group.counts).toLocaleString("en-GB")}</strong> {group.label}
+              <strong>{total(group.counts).toLocaleString(STAFF_WORDS_LOCALE)}</strong> {group.label}
             </legend>
             <Counts counts={group.counts.filter((count) => count.n)} />
           </fieldset>

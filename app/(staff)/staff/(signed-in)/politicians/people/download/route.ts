@@ -19,7 +19,7 @@ import { politiciansCopy } from "../../../../_components/politicians/copy";
  * the paste tab, a row for each person each line pasted found, and why.
  */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff("politicians/people");
+  const { email, organisation } = await requireStaff("politicians/people");
   return staffDownload(request, email, async (params) => {
     const data = await politiciansDownloadData(params);
     const { search, asks, parties } = data;
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       const pasted: Download<PastedRow> = {
         what,
         filters,
-        columns: pastedColumns(asks),
+        columns: pastedColumns(asks, organisation),
         rows: pastedRows(data.pasted),
         contact: (row) => contact(row.one),
       };
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     const listed: Download<Politician> = {
       what,
       filters,
-      columns: politicianColumns(asks, { ...search, page: "" }),
+      columns: politicianColumns(organisation, asks, { ...search, page: "" }),
       rows: data.politicians,
       contact,
     };

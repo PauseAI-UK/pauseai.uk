@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
@@ -24,7 +25,15 @@ export function conferenceHref(id: number): string {
  * many are going to each event, folded behind how many that is, each
  * leading to its event.
  */
-function Standing({ conference, now }: { conference: ConferenceSummary; now: Date }) {
+function Standing({
+  conference,
+  now,
+  organisation,
+}: {
+  conference: ConferenceSummary;
+  now: Date;
+  organisation: Organisation;
+}) {
   const { events } = conference;
   const over = events[events.length - 1].startAt < now;
   return (
@@ -51,7 +60,7 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
           ...events.map((event) => ({
             key: event.id,
             n: event.going,
-            label: copy.goingTo(eventSlot(event.startAt)),
+            label: copy.goingTo(eventSlot(event.startAt, organisation)),
             tone: "grey" as const,
             href: eventHref(event.id),
           })),
@@ -67,12 +76,24 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
  * has; and at the right, for
  * one with events, how it stands (Standing).
  */
-function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) {
+function Row({
+  conference,
+  now,
+  organisation,
+}: {
+  conference: ConferenceSummary;
+  now: Date;
+  organisation: Organisation;
+}) {
   const { events } = conference;
   return (
     <DatedRow
-      when={events.length > 0 ? daysSpanned(events[0].startAt, events[events.length - 1].startAt) : copy.noEvents}
-      standing={events.length > 0 && <Standing conference={conference} now={now} />}
+      when={
+        events.length > 0
+          ? daysSpanned(events[0].startAt, events[events.length - 1].startAt, organisation)
+          : copy.noEvents
+      }
+      standing={events.length > 0 && <Standing organisation={organisation} conference={conference} now={now} />}
     >
       <RowTitle href={conferenceHref(conference.id)}>{conference.name}</RowTitle>
       <Muted>{copy.made(events.length, conference.nights)}</Muted>
@@ -85,7 +106,15 @@ function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) 
  * no events yet, then month and year sections, each conference under the
  * month its first event starts in, at `now`.
  */
-export default function ConferencesList({ conferences, now }: { conferences: ConferenceSummary[]; now: string }) {
+export default function ConferencesList({
+  conferences,
+  now,
+  organisation,
+}: {
+  conferences: ConferenceSummary[];
+  now: string;
+  organisation: Organisation;
+}) {
   if (conferences.length === 0) return <Empty>{copy.none}</Empty>;
   const starts = (conference: ConferenceSummary) => conference.events[0].startAt.toISOString();
   const none = conferences.filter((conference) => conference.events.length === 0);
@@ -95,14 +124,14 @@ export default function ConferencesList({ conferences, now }: { conferences: Con
       {none.length > 0 && (
         <RowGroup>
           {none.map((conference) => (
-            <Row key={conference.id} conference={conference} now={new Date(now)} />
+            <Row organisation={organisation} key={conference.id} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       )}
-      {monthsAndYears(dated, starts, new Date(now)).map((group) => (
+      {monthsAndYears(dated, starts, new Date(now), organisation).map((group) => (
         <RowGroup key={group.key} id={`conferences-${group.key}`} heading={group.heading}>
           {group.items.map((conference) => (
-            <Row key={conference.id} conference={conference} now={new Date(now)} />
+            <Row organisation={organisation} key={conference.id} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       ))}

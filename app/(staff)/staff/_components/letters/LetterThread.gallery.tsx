@@ -1,4 +1,5 @@
 // LetterThread in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import type { LetterDoc } from "@/lib/letters/format";
 import { exampleEmail } from "./ThreadEmail.gallery";
@@ -25,7 +26,7 @@ export const letterThreadGallery: Example[] = [
         label: "Sent from Jo's Gmail: Polly's answer, and Jo's that can't be read",
         render: () => (
           <StaffPage as="div">
-            <LetterThread thread={exampleThread} showLetter={showLetter} />
+            <LetterThread organisation={DEFAULT_ORGANISATION} thread={exampleThread} showLetter={showLetter} />
           </StaffPage>
         ),
       },
@@ -33,7 +34,7 @@ export const letterThreadGallery: Example[] = [
         label: "Imported from Airtable, never sent: no text, no replies",
         render: () => (
           <StaffPage as="div">
-            <LetterThread thread={exampleImportedThread} showLetter={showLetter} />
+            <LetterThread organisation={DEFAULT_ORGANISATION} thread={exampleImportedThread} showLetter={showLetter} />
           </StaffPage>
         ),
       },
@@ -48,7 +49,7 @@ export const letterThreadGallery: Example[] = [
           "A supporter's letter, from them, leading to their supporter page: no text, which is in the policy inbox",
         render: () => (
           <StaffPage as="div">
-            <SupporterLetterThread letter={exampleSupporterLetterDetails} />
+            <SupporterLetterThread organisation={DEFAULT_ORGANISATION} letter={exampleSupporterLetterDetails} />
           </StaffPage>
         ),
       },
@@ -57,7 +58,7 @@ export const letterThreadGallery: Example[] = [
           "A letter from the letters inbox: its changes to the draft, then the office's reply and the supporter's answer",
         render: () => (
           <StaffPage as="div">
-            <SupporterLetterThread letter={exampleProxiedLetterDetails} />
+            <SupporterLetterThread organisation={DEFAULT_ORGANISATION} letter={exampleProxiedLetterDetails} />
           </StaffPage>
         ),
       },
@@ -66,7 +67,7 @@ export const letterThreadGallery: Example[] = [
           "Only automatic replies: the office's folded to its first paragraph, the supporter's one paragraph whole",
         render: () => (
           <StaffPage as="div">
-            <SupporterLetterThread letter={exampleAutoRepliedLetterDetails} />
+            <SupporterLetterThread organisation={DEFAULT_ORGANISATION} letter={exampleAutoRepliedLetterDetails} />
           </StaffPage>
         ),
       },
@@ -109,7 +110,9 @@ export const letterThreadGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <Thread link={<a href="#">Open in Gmail</a>}>
-              <ThreadEmail {...exampleEmail}>Dear Mr McTestface, thank you.</ThreadEmail>
+              <ThreadEmail organisation={DEFAULT_ORGANISATION} {...exampleEmail}>
+                Dear Mr McTestface, thank you.
+              </ThreadEmail>
             </Thread>
           </StaffPage>
         ),

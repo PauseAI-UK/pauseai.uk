@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import type { MailingSummary } from "./records.server";
 import { mailingGroups, mailingWhen } from "./groups";
@@ -63,6 +64,7 @@ describe("mailingGroups", () => {
         ],
       },
       now,
+      PAUSEAI_UK_ORGANISATION,
     );
     const words = mailingsCopy.mailingPages;
     expect(groups.map((g) => [g.key, g.heading, ids(g.mailings)])).toEqual([
@@ -78,11 +80,14 @@ describe("mailingGroups", () => {
   });
 
   it("leaves out each group with none in it, and has nothing for none", () => {
-    expect(mailingGroups({ scheduled: [], sending: [], drafts: [], done: [] }, now)).toEqual([]);
+    expect(mailingGroups({ scheduled: [], sending: [], drafts: [], done: [] }, now, PAUSEAI_UK_ORGANISATION)).toEqual(
+      [],
+    );
     expect(
       mailingGroups(
         { scheduled: [], sending: [], drafts: [], done: [one(1, { sentAt: new Date("2026-10-01T00:00:00Z") })] },
         now,
+        PAUSEAI_UK_ORGANISATION,
       ).map((g) => g.key),
     ).toEqual(["2026-10"]);
   });

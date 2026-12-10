@@ -7,13 +7,12 @@
 import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { now } from "@/lib/now";
 import { type AddRefusal, addPoliticianAddress, removePoliticianAddress } from "@/lib/politicians/aliases.server";
 import { editPoliticianDetails, type EditRefusal, isMark, setMark } from "@/lib/politicians/edits.server";
 import { setStatus } from "@/lib/politicians/records.server";
 import { ownId, ownText } from "@/lib/staff-forms";
 import { statusFrom } from "@/lib/asks/forms";
-import { londonDayTime } from "@/lib/staff-time";
+import { staffToday } from "@/lib/staff-time";
 
 /**
  * The form on a politician's page: sets their answer to an ask, dated today
@@ -21,10 +20,10 @@ import { londonDayTime } from "@/lib/staff-time";
  * something.
  */
 export async function setAskStatus(form: FormData): Promise<FormResult<"blank">> {
-  const { email } = await requireStaff("politicians/people");
+  const { email, organisation } = await requireStaff("politicians/people");
   const parsed = statusFrom(form);
   if (!parsed.ok) return parsed;
-  const today = londonDayTime(now()).day;
+  const today = staffToday(organisation);
   await setStatus(
     parsed.politicianId,
     parsed.ask,

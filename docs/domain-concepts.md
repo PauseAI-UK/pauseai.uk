@@ -709,7 +709,7 @@ sends both.
   Its When is one sentence: send it to each person so many days after
   something they did, until a day staff pick, or with no last day, until
   staff stop it (`mailings.after_days`, `after_what`, and `ends_at`, the
-  end of that day in London).
+  end of that day in the organisation's time zone).
   - What it counts from is offered by its filters: when they signed up on
     Luma, for an event message or one with an Event filter, from their
     earliest sign-up for its events they're still going by; and when we
@@ -1086,7 +1086,7 @@ logged-in staff member's own address. The refresh token is kept encrypted
   job, at 3, 18, 33 and 48 minutes past every hour, starts each scheduled
   mailing that's due, all night too. A mailing's time is one of those
   runs, chosen by its hour and minutes (`SENDING` in `lib/staff-time.ts`),
-  between 06:00 and midnight in London; one due at another time goes on
+  between 06:00 and midnight in the organisation's time zone; one due at another time goes on
   the next run.
 
   Then the job sends the mailings' letters at Gmail's pace, 46 a minute (`GMAIL_SEND_GAP_MS`),
@@ -1752,8 +1752,8 @@ badge, and its part of erasure.
 Our events are Luma's, as the import copies them every 5 minutes
 (`luma_events`). The staff events page (`/staff/outreach/events`) lists
 our own on two tabs, Future and Past, with how many are going
-(`lib/events/list.ts`). An event is still to come until midnight in London
-on its day, however late it began (`stillToCome()`), so it's on Future all
+(`lib/events/list.ts`). An event is still to come until midnight in the
+organisation's time zone on its day, however late it began (`stillToCome()`), so it's on Future all
 that day. Group by shows what a tab finds as lists in place of the table:
 by the owner's address, with the events that have no owner first, or by
 Luma tag, so an event with two tags is in both.

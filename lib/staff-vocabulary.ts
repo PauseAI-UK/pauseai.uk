@@ -9,6 +9,14 @@ import { count, plural } from "@/lib/content/plural";
 import { staffNameOf } from "./organisation-names";
 import type { Organisation } from "./organisations";
 
+/**
+ * The language the staff pages' words are written in, British English,
+ * whichever organisation's they are: for a number, a list or an order of
+ * words in one of their sentences. A date or a time is written the
+ * organisation's country's way instead (lib/staff-time.ts).
+ */
+export const STAFF_WORDS_LOCALE = "en-GB";
+
 /** That these are an organisation's staff pages, after its name. */
 const STAFF = "Staff";
 

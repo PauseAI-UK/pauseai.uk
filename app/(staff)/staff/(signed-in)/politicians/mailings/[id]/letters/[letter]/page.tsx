@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * politician's answer, and its history.
  */
 export default async function MailingLetterPage({ params }: Params) {
-  const { email } = await requireStaff("politicians/mailings");
+  const { email, organisation } = await requireStaff("politicians/mailings");
   const ids = await idsOf(params);
   const [pauseaiLetter, thread, asks, reply] = await Promise.all([
     getPauseaiLetter(...ids),
@@ -55,6 +55,7 @@ export default async function MailingLetterPage({ params }: Params) {
       here={lettersCopy.letters.crumb}
     >
       <LetterView
+        organisation={organisation}
         letter={letter}
         politician={politician}
         asks={asks}

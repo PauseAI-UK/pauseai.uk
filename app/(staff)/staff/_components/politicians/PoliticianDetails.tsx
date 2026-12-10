@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import Image from "next/image";
 import StaffLink from "../ui/StaffLink";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
 import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { Politician, PoliticianChange } from "@/lib/politicians/records.server";
 import { correspondenceThreads, hasReply, type ThreadMessages } from "@/lib/politicians/threads";
-import { londonDayTime, staffDate, staffTime } from "@/lib/staff-time";
+import { staffDayTime, staffDate, staffTime } from "@/lib/staff-time";
 import styles from "../ui/Details.module.css";
 import Band, { BandFact } from "../ui/Band";
 import Counts, { type Count } from "../ui/Counts";
@@ -57,9 +58,9 @@ type Entry = { key: string; at: Date; day?: boolean; what: ReactNode };
  * recorded, as those an import finds already there are, on that day; anything
  * else when it was logged.
  */
-function whenOf(change: PoliticianChange): { at: Date; day: boolean } {
+function whenOf(change: PoliticianChange, organisation: Organisation): { at: Date; day: boolean } {
   const date = change.action === "set status" && typeof change.details.date === "string" ? change.details.date : "";
-  return date && date < londonDayTime(change.at).day
+  return date && date < staffDayTime(change.at, organisation).day
     ? { at: new Date(date), day: true }
     : { at: change.at, day: false };
 }
@@ -343,6 +344,7 @@ export default function PoliticianDetails({
   aliases,
   aliasesOpen = false,
   aliasActions,
+  organisation,
 }: {
   politician: Politician;
   /** Every ask, by the asks table's order. */
@@ -373,6 +375,7 @@ export default function PoliticianDetails({
   /** Whether the aliases are open, as when their email's link led here. */
   aliasesOpen?: boolean;
   aliasActions?: AliasActions;
+  organisation: Organisation;
 }) {
   const entries: Entry[] = [
     ...letterEntries(letters),
@@ -411,7 +414,7 @@ export default function PoliticianDetails({
       .filter((change) => change.action === "set status")
       .map((change) => ({
         key: `change-${change.id}`,
-        ...whenOf(change),
+        ...whenOf(change, organisation),
         what: (
           <>
             <Detail change={change} asks={asks} />{" "}
@@ -477,7 +480,7 @@ export default function PoliticianDetails({
             <p>
               {copy.blocked.why.before}
               <strong>{block.address}</strong>
-              {copy.blocked.why.after(block.reason, staffTime(block.since))}
+              {copy.blocked.why.after(block.reason, staffTime(block.since, organisation))}
             </p>
             <div className={styles.fixes}>
               {block.canReset && editDetails && !politician.isTest && (
@@ -529,7 +532,10 @@ export default function PoliticianDetails({
               )
             }
           >
-            <PoliticianCorrespondence threads={onlyReplies ? threads.filter(hasReply) : threads} />
+            <PoliticianCorrespondence
+              organisation={organisation}
+              threads={onlyReplies ? threads.filter(hasReply) : threads}
+            />
           </Card>
           <Column span={2}>
             <Card look="aside" title={copy.statusesTitle} id="asks-title">
@@ -562,7 +568,9 @@ export default function PoliticianDetails({
               <ol className={styles.history} aria-labelledby="history-title">
                 {entries.map((entry) => (
                   <li key={entry.key}>
-                    <span className={styles.when}>{entry.day ? staffDate(entry.at) : staffTime(entry.at)}</span>
+                    <span className={styles.when}>
+                      {entry.day ? staffDate(entry.at, organisation) : staffTime(entry.at, organisation)}
+                    </span>
                     <div>{entry.what}</div>
                   </li>
                 ))}
@@ -581,7 +589,7 @@ export default function PoliticianDetails({
                   <li key={change.id}>
                     <span>{change.what}</span>
                     <span className={styles.timelineWhen}>
-                      {staffTime(change.at)} · <StaffMember email={change.actor} />
+                      {staffTime(change.at, organisation)} · <StaffMember email={change.actor} />
                     </span>
                   </li>
                 ))}

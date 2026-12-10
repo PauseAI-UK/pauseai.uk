@@ -1,5 +1,6 @@
 // PoliticiansList in the component gallery (app/(tools)/gallery/), in the staff politicians group
 // (app/(tools)/gallery/_examples/staff-politicians.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { emptyPoliticiansSearch, examplePolitician, examplePoliticiansPage } from "./PoliticianTable.examples";
@@ -85,6 +86,7 @@ export const politiciansListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PoliticiansListExample
+              organisation={DEFAULT_ORGANISATION}
               list={{ ...examplePoliticiansPage, total: 150, pages: 2, outOfOffice: 3, otherHouses: 2, tests: 1 }}
               search={{ ...emptyPoliticiansSearch, q: "pol" }}
               asks={exampleAsks}
@@ -97,6 +99,7 @@ export const politiciansListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PoliticiansListExample
+              organisation={DEFAULT_ORGANISATION}
               list={{ ...examplePoliticiansPage, politicians: [], total: 0, closest: [examplePolitician] }}
               search={{ ...emptyPoliticiansSearch, q: "Polly Plaseholder" }}
               asks={exampleAsks}

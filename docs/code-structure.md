@@ -927,7 +927,8 @@ to clean up after bad rows.
   change their collation, and each sort says it instead, in the query or
   in a sortable list's map of columns (`name: "n.name COLLATE english"`).
   `tests/checks/name-sorts.test.ts` fails on one that doesn't. A list
-  sorted in TypeScript compares text with `Intl.Collator("en-GB")`, not `<`,
+  sorted in TypeScript compares text with `Intl.Collator(STAFF_WORDS_LOCALE)`
+  (`lib/staff-vocabulary.ts`), not `<`,
   which also sorts by character code; the check can't see those.
 
 ### Each organisation's rows

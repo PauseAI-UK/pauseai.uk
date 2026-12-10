@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Fragment } from "react";
 import { Muted } from "@/components/ui/Text";
 import {
@@ -29,6 +30,8 @@ export type NotesProps = {
   add: AddNote;
   edit: EditNote;
   remove: DeleteNote;
+  /** Whose pages the notes are on, for their times. */
+  organisation: Organisation;
 };
 
 /** A note's text, its line breaks kept and each address in it a link, opening in a new tab. */
@@ -63,6 +66,7 @@ export function NoteEntry({
   remove,
   label,
   dated = true,
+  organisation,
 }: Omit<NotesProps, "notes" | "add"> & { note: Note; label?: string; dated?: boolean }) {
   const time = new Date(at);
   const editable = canEditNote(note, reader, time);
@@ -72,7 +76,7 @@ export function NoteEntry({
       {[
         label,
         <StaffMember key="by" email={note.writtenBy} />,
-        dated && staffTime(note.createdAt),
+        dated && staffTime(note.createdAt, organisation),
         note.editedAt && copy.edited,
       ]
         .filter(Boolean)
@@ -131,7 +135,7 @@ export default function Notes({
                 <div className={styles.note}>
                   <NoteText body={reason.words} />
                   <div className={styles.meta}>
-                    <Muted>{copy.joiningReason(staffTime(reason.at))}</Muted>
+                    <Muted>{copy.joiningReason(staffTime(reason.at, props.organisation))}</Muted>
                   </div>
                 </div>
               </li>,

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -25,15 +26,24 @@ describe("MailingFor", () => {
 
   it("shows an imported mailing's recipients, a draft to write, or a mailing scheduled", async () => {
     const { rerender } = await render(
-      <MailingFor data={{ kind: "imported", mailing: exampleMailing }} actions={actions} />,
+      <MailingFor
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ kind: "imported", mailing: exampleMailing }}
+        actions={actions}
+      />,
     );
     await expect.element(page.getByText(mailingsCopy.mailings.noText)).toBeVisible();
     await rerender(
-      <MailingFor data={{ kind: "draft", draft: exampleWrittenMailing, ...exampleWriterData }} actions={actions} />,
+      <MailingFor
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ kind: "draft", draft: exampleWrittenMailing, ...exampleWriterData }}
+        actions={actions}
+      />,
     );
     await expect.element(page.getByRole("textbox", { name: copy.letter })).toBeVisible();
     await rerender(
       <MailingFor
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{
           kind: "written",
           mailing: exampleMailing,

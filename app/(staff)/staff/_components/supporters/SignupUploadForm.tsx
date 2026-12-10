@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useMemo, useState, type DragEvent } from "react";
 import { FileInput, Select, TextInput } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
@@ -88,6 +89,7 @@ function SignupSteps({
   today: string;
   actions: SignupUploadActions;
 }) {
+  const organisation = useOrganisation();
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -301,7 +303,7 @@ function SignupSteps({
                     <strong>
                       <ExternalLink href={chosenEvent.url}>{chosenEvent.name}</ExternalLink>
                     </strong>{" "}
-                    {staffDate(chosenEvent.startAt)}
+                    {staffDate(chosenEvent.startAt, organisation)}
                   </span>
                   <LinkButton onClick={() => setEventId("")}>{copy.form.removeEvent}</LinkButton>
                 </p>
@@ -313,7 +315,7 @@ function SignupSteps({
                     options={events.map((event) => ({
                       value: event.id,
                       label: event.name,
-                      detail: staffDate(event.startAt),
+                      detail: staffDate(event.startAt, organisation),
                     }))}
                     row={(option) => (
                       <button type="button" className={styles.choice} onClick={() => setEventId(option.value)}>

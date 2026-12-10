@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { EVENTS_LIST } from "@/lib/events/list-search";
 import { filteredName, filterWords } from "@/lib/staff-list-filters";
 import { EVENT_FILTERS, type EventChoices } from "@/lib/events/list-filters";
@@ -31,10 +32,12 @@ export default function EventFilters({
   search,
   choices,
   saved,
+  organisation,
 }: {
   search: EventsSearch;
   choices: EventChoices;
   saved?: { state: SavedFiltersState; actions: SavedFilterActions };
+  organisation: Organisation;
 }) {
   return (
     <FilterBar
@@ -52,6 +55,7 @@ export default function EventFilters({
           path: EVENTS_LIST.path,
           name: filteredName(eventWords(search, choices)),
           summary: (params) => eventWords(eventsSearch(params), choices),
+          organisation,
         })
       }
       view={<EventGroups search={search} />}

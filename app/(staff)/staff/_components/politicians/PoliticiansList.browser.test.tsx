@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -143,6 +144,7 @@ describe("PoliticiansList", () => {
     const newMailing = formAction();
     await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 150 }}
         search={{ ...search, party: ["Green", "!Labour"] }}
         asks={exampleAsks}
@@ -165,6 +167,7 @@ describe("PoliticiansList", () => {
     const newMailing = formAction();
     await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 150 }}
         search={{ ...search, q: "" }}
         asks={exampleAsks}
@@ -180,6 +183,7 @@ describe("PoliticiansList", () => {
   it("names one person found as this one, and has no button when the filters find no one", async () => {
     const { rerender } = await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 1 }}
         search={search}
         asks={exampleAsks}
@@ -190,6 +194,7 @@ describe("PoliticiansList", () => {
     await expect.element(page.getByRole("button", { name: mailingCopy.mailThese(1) })).toBeVisible();
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={search}
         asks={exampleAsks}
@@ -205,6 +210,7 @@ describe("PoliticiansList", () => {
     const act = actions();
     const { rerender } = await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 150 }}
         search={{ ...search, mailing: "12" }}
         asks={exampleAsks}
@@ -226,6 +232,7 @@ describe("PoliticiansList", () => {
     await expect.poll(() => act.pickFound.mock.calls).toEqual([[12, { q: "pol" }, true]]);
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 1 }}
         search={{ ...search, mailing: "12" }}
         asks={exampleAsks}
@@ -242,6 +249,7 @@ describe("PoliticiansList", () => {
     const act = actions();
     const { rerender } = await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12" }}
         asks={exampleAsks}
@@ -264,6 +272,7 @@ describe("PoliticiansList", () => {
     const onTicked = actions();
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12", tab: "ticked" }}
         asks={exampleAsks}
@@ -282,6 +291,7 @@ describe("PoliticiansList", () => {
     // No one ticked on a draft: what to do, and the way back to it.
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={{ ...search, mailing: "12", tab: "ticked" }}
         asks={exampleAsks}
@@ -299,6 +309,7 @@ describe("PoliticiansList", () => {
     // On a new mailing, the way on greyed: its way out is Cancel, at the top.
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={{ ...search, mailing: "12", tab: "ticked" }}
         asks={exampleAsks}
@@ -317,6 +328,7 @@ describe("PoliticiansList", () => {
     const act = actions();
     const { rerender } = await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12" }}
         asks={exampleAsks}
@@ -336,6 +348,7 @@ describe("PoliticiansList", () => {
     ]);
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12", tab: "pasted" }}
         asks={exampleAsks}
@@ -378,6 +391,7 @@ describe("PoliticiansList", () => {
     await expect.poll(() => act.pick.mock.calls).toEqual([[12, 7, false]]);
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12", tab: "pasted" }}
         asks={exampleAsks}
@@ -392,6 +406,7 @@ describe("PoliticiansList", () => {
     // No one found: only that, not how many lines found no one.
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={examplePoliticiansPage}
         search={{ ...search, mailing: "12", tab: "pasted" }}
         asks={exampleAsks}
@@ -409,6 +424,7 @@ describe("PoliticiansList", () => {
   it("is the count, the table and the pages, and links to those the search finds elsewhere", async () => {
     await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, total: 150, page: 2, pages: 2, outOfOffice: 3, otherHouses: 2, tests: 1 }}
         search={search}
         asks={exampleAsks}
@@ -436,6 +452,7 @@ describe("PoliticiansList", () => {
   it("offers the nearest names when a search finds no one, and nothing more when there's nothing", async () => {
     const { rerender } = await render(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0, closest: examplePoliticiansPage.politicians }}
         search={search}
         asks={exampleAsks}
@@ -450,6 +467,7 @@ describe("PoliticiansList", () => {
     const act = actions();
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0, closest: examplePoliticiansPage.politicians }}
         search={{ ...search, mailing: "12" }}
         asks={exampleAsks}
@@ -463,6 +481,7 @@ describe("PoliticiansList", () => {
     expect(page.getByRole("checkbox").all()).toHaveLength(1);
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={search}
         asks={[]}
@@ -480,6 +499,7 @@ describe("PoliticiansList", () => {
     // With nothing on, there's nothing to clear.
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={emptyPoliticiansSearch}
         asks={[]}
@@ -492,6 +512,7 @@ describe("PoliticiansList", () => {
     const filtered = { ...emptyPoliticiansSearch, house: "lords", party: ["Green"] };
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={filtered}
         asks={[]}
@@ -504,6 +525,7 @@ describe("PoliticiansList", () => {
       .toHaveAttribute("href", "/staff/politicians/people?house=lords");
     await rerender(
       <PoliticiansList
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}
         search={{ ...filtered, mailing: "12" }}
         asks={[]}

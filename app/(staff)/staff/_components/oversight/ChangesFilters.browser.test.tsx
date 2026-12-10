@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -20,7 +21,9 @@ describe("ChangesFilters", () => {
       when: "30",
       sort: "actor",
     });
-    await render(<ChangesFilters search={search} choices={choices} actions={actions} />);
+    await render(
+      <ChangesFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} actions={actions} />,
+    );
     await expect.element(page.getByRole("searchbox", { name: oversightCopy.changes.search })).toHaveValue("polly");
     expect(chips()).toEqual([
       "When: Last 30 days",
@@ -48,6 +51,7 @@ describe("ChangesFilters", () => {
     };
     await render(
       <ChangesFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({ actor: "sam@pauseai.uk" })}
         choices={choices}
         saved={{ rows: [row], params: {} }}

@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { contactStates, listOf, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
@@ -669,11 +670,11 @@ const TEXT_PENCE_EACH = 4.58;
 const TEXT_RATE_FROM = new Date("2026-10-01");
 
 /** What `n` texts cost, in words, and the rate it's worked out at and since when. An email's few pennies go unsaid. */
-export function textCost(n: number): { about: string; rate: string } {
+export function textCost(n: number, organisation: Organisation): { about: string; rate: string } {
   const copy = broadcastsCopy.broadcastPages.cost;
   return {
     about: copy.text(((n * TEXT_PENCE_EACH) / 100).toFixed(2)),
-    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM)),
+    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM, organisation)),
   };
 }
 

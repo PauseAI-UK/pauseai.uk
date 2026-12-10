@@ -1,6 +1,7 @@
 "use client";
 
 // EventsTable's example that logs what its edit form does (EventsTable.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 import EventsTable from "./EventsTable";
 import { exampleEventsNow, exampleEventsTab, exampleStaff } from "./EventsTable.examples";
@@ -22,6 +23,7 @@ export function EventsTableExample({
     <Logged>
       {(log) => (
         <EventsTable
+          organisation={DEFAULT_ORGANISATION}
           found={found}
           search={search}
           staff={exampleStaff}

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
@@ -130,92 +131,108 @@ async function readied(id: number, changes: object): Promise<number> {
 }
 
 it("takes only what a broadcast may change, by its channel", () => {
-  expect(broadcastChangesFrom(null, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ask: "an-ask" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ templateId: 1 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ subject: "Hello" }, "email")).toEqual({ subject: "Hello" });
-  expect(broadcastChangesFrom({ subject: "Hello", fromName: "Jo" }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom(null, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ask: "an-ask" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ templateId: 1 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ subject: "Hello" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({ subject: "Hello" });
+  expect(broadcastChangesFrom({ subject: "Hello", fromName: "Jo" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   // Neither says the address it's from; an email may say what sends it, of what can yet.
-  expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ subject: "Hello", sendBy: "gmail" }, "email")).toEqual({
+  expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ subject: "Hello", sendBy: "gmail" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
     subject: "Hello",
     sendBy: "gmail",
   });
-  expect(broadcastChangesFrom({ sendBy: "postmark" }, "email")).toEqual({ sendBy: "postmark" });
-  expect(broadcastChangesFrom({ sendBy: "pigeon" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ sendBy: "gmail" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ subject: "Hello" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ fromName: "Jo" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ templateId: "one" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ dueAt: FUTURE }, "text")).toEqual({ dueAt: FUTURE });
+  expect(broadcastChangesFrom({ sendBy: "postmark" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
+    sendBy: "postmark",
+  });
+  expect(broadcastChangesFrom({ sendBy: "pigeon" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ sendBy: "gmail" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ subject: "Hello" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ fromName: "Jo" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ templateId: "one" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ dueAt: FUTURE }, "text", PAUSEAI_UK_ORGANISATION)).toEqual({ dueAt: FUTURE });
   // Either, how long it keeps trying: half a day or whole days, in minutes, or null for seven days.
-  expect(broadcastChangesFrom({ finishMinutes: 720 }, "email")).toEqual({ finishMinutes: 720 });
-  expect(broadcastChangesFrom({ finishMinutes: null }, "text")).toEqual({ finishMinutes: null });
-  expect(broadcastChangesFrom({ finishMinutes: 1.5 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ finishMinutes: 0 }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ finishMinutes: 720 }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
+    finishMinutes: 720,
+  });
+  expect(broadcastChangesFrom({ finishMinutes: null }, "text", PAUSEAI_UK_ORGANISATION)).toEqual({
+    finishMinutes: null,
+  });
+  expect(broadcastChangesFrom({ finishMinutes: 1.5 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ finishMinutes: 0 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   // Not a length it offers.
-  expect(broadcastChangesFrom({ finishMinutes: 90 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ finishMinutes: 8 * 24 * 60 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ finishMinutes: "90" }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ finishMinutes: 90 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ finishMinutes: 8 * 24 * 60 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ finishMinutes: "90" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   // A template chosen, by its ID: a WhatsApp broadcast says none other way, as its words say which they are.
-  expect(broadcastChangesFrom({ templateId: 3 }, "text")).toEqual({ templateId: 3 });
-  expect(broadcastChangesFrom({ templateId: null }, "text")).toBeUndefined();
+  expect(broadcastChangesFrom({ templateId: 3 }, "text", PAUSEAI_UK_ORGANISATION)).toEqual({ templateId: 3 });
+  expect(broadcastChangesFrom({ templateId: null }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   // A text's title of its own, but not an email's, whose subject is its title.
-  expect(broadcastChangesFrom({ title: "March day" }, "text")).toEqual({ title: "March day" });
-  expect(broadcastChangesFrom({ title: "March day", templateId: 3 }, "text")).toEqual({
+  expect(broadcastChangesFrom({ title: "March day" }, "text", PAUSEAI_UK_ORGANISATION)).toEqual({ title: "March day" });
+  expect(broadcastChangesFrom({ title: "March day", templateId: 3 }, "text", PAUSEAI_UK_ORGANISATION)).toEqual({
     title: "March day",
     templateId: 3,
   });
-  expect(broadcastChangesFrom({ title: 3 }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ title: "March day" }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ title: 3 }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ title: "March day" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
 });
 
 it("takes whether it keeps adding people as its three parts together, its last day kept as that day's end", () => {
   const rolling = { afterDays: 1, afterWhat: "event-signup", endsOn: "2027-02-24" };
   // Keeping on adding people, it has no finish.
-  expect(broadcastChangesFrom(rolling, "email")).toEqual({
+  expect(broadcastChangesFrom(rolling, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
     afterDays: 1,
     afterWhat: "event-signup",
     endsAt: new Date("2027-02-25T00:00:00Z"),
     finishMinutes: null,
   });
-  expect(broadcastChangesFrom({ ...rolling, endsOn: null }, "text")).toMatchObject({ endsAt: null });
+  expect(broadcastChangesFrom({ ...rolling, endsOn: null }, "text", PAUSEAI_UK_ORGANISATION)).toMatchObject({
+    endsAt: null,
+  });
   // Going once, none of the three.
-  expect(broadcastChangesFrom({ afterDays: null, afterWhat: null, endsOn: null }, "email")).toEqual({
+  expect(
+    broadcastChangesFrom({ afterDays: null, afterWhat: null, endsOn: null }, "email", PAUSEAI_UK_ORGANISATION),
+  ).toEqual({
     afterDays: null,
     afterWhat: null,
     endsAt: null,
   });
-  expect(broadcastChangesFrom({ afterDays: 1 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, afterDays: -1 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, afterWhat: "wrote" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, endsOn: "2027-02-30" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, endsOn: 3 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, finishMinutes: 720 }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ ...rolling, finishMinutes: null }, "email")).toMatchObject({ finishMinutes: null });
+  expect(broadcastChangesFrom({ afterDays: 1 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, afterDays: -1 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, afterWhat: "wrote" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, endsOn: "2027-02-30" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, endsOn: 3 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, finishMinutes: 720 }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, finishMinutes: null }, "email", PAUSEAI_UK_ORGANISATION)).toMatchObject({
+    finishMinutes: null,
+  });
 });
 
 it("takes a text's top, place, picture, buttons and second version, each a proper one, and none of them for an email", () => {
   const parts = { header: "location", place: PLACE, buttons: [{ text: "Coming" }], textVersion: versionOf() };
-  expect(broadcastChangesFrom(parts, "text")).toEqual(parts);
+  expect(broadcastChangesFrom(parts, "text", PAUSEAI_UK_ORGANISATION)).toEqual(parts);
   const picture = { header: "image", pictureId: "00000000-0000-4000-8000-000000000001" };
-  expect(broadcastChangesFrom(picture, "text")).toEqual(picture);
+  expect(broadcastChangesFrom(picture, "text", PAUSEAI_UK_ORGANISATION)).toEqual(picture);
   // None of each: no top, no place, no picture, no buttons, one version.
   const none = { header: null, place: null, pictureId: null, buttons: [], textVersion: null };
-  expect(broadcastChangesFrom(none, "text")).toEqual(none);
-  expect(broadcastChangesFrom({ header: "video" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ place: { ...PLACE, latitude: 91 } }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ buttons: [{ words: "Coming" }] }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ pictureId: "banner.png" }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ textVersion: versionOf({ condition: "" }) }, "text")).toBeUndefined();
+  expect(broadcastChangesFrom(none, "text", PAUSEAI_UK_ORGANISATION)).toEqual(none);
+  expect(broadcastChangesFrom({ header: "video" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ place: { ...PLACE, latitude: 91 } }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ buttons: [{ words: "Coming" }] }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ pictureId: "banner.png" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(
+    broadcastChangesFrom({ textVersion: versionOf({ condition: "" }) }, "text", PAUSEAI_UK_ORGANISATION),
+  ).toBeUndefined();
   // A conditional variant names no variant or template: the save tells which its words are.
-  expect(broadcastChangesFrom({ textVersion: { ...versionOf(), templateId: 3 } }, "text")).toBeUndefined();
-  expect(broadcastChangesFrom({ header: "location" }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ place: PLACE }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ buttons: [] }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ pictureId: null }, "email")).toBeUndefined();
-  expect(broadcastChangesFrom({ textVersion: null }, "email")).toBeUndefined();
+  expect(
+    broadcastChangesFrom({ textVersion: { ...versionOf(), templateId: 3 } }, "text", PAUSEAI_UK_ORGANISATION),
+  ).toBeUndefined();
+  expect(broadcastChangesFrom({ header: "location" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ place: PLACE }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ buttons: [] }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ pictureId: null }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ textVersion: null }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
 });
 
 it("says whether a filter's terms are a broadcast's own", () => {

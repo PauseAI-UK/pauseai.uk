@@ -1,3 +1,4 @@
+import { localeOf, type Organisation } from "@/lib/organisations";
 import type { MailingGroup } from "@/lib/mailings/groups";
 import type { BroadcastSummary } from "@/lib/broadcasts/pages.server";
 import { textSender } from "@/lib/broadcasts/broadcasts";
@@ -37,14 +38,14 @@ function sentence(b: BroadcastSummary): Sentence | undefined {
   return undefined;
 }
 
-const LOOK: OverviewLook<BroadcastSummary> = {
+const LOOK = (organisation: Organisation): OverviewLook<BroadcastSummary> => ({
   base: "/staff/supporters/broadcasts",
   counts: broadcastCounts,
   sentence,
   // Waiting for WhatsApp's approval, its sentence says so, as it does before its time.
   paused: (broadcast) =>
     broadcast.pause && !(broadcast.pause.kind === "waiting" && broadcast.pause.reason === "approval")
-      ? pauseInBrief(broadcast.pause)
+      ? pauseInBrief(broadcast.pause, organisation)
       : undefined,
   // One stopped didn't reach those it never sent to, which isn't fine, as it is for those who'd opted out.
   notFine: (broadcast) => (broadcast.state === "cancelled" ? ["not-sent"] : []),
@@ -69,7 +70,7 @@ const LOOK: OverviewLook<BroadcastSummary> = {
             broadcast.state === "scheduled"
               ? copy.rolling.atNextRun
               : broadcast.endsAt
-                ? copy.rolling.untilDay(shortDay(lastDay(broadcast.endsAt)))
+                ? copy.rolling.untilDay(shortDay(lastDay(broadcast.endsAt, organisation), localeOf(organisation)))
                 : copy.rolling.untilStopped,
         },
   // A rolling one has no end to measure how far it's got against: it says how many it has sent.
@@ -79,9 +80,17 @@ const LOOK: OverviewLook<BroadcastSummary> = {
   // A text's number, which isn't an address to put in <>.
   from: (broadcast) =>
     broadcast.channel === "text" ? textSender(broadcast.fromName!, broadcast.sentFrom!) : undefined,
-};
+});
 
 /** The list of broadcasts, emails and texts together, as the list of mailings is, each row with its channel. */
-export default function BroadcastsOverview({ groups, now }: { groups: MailingGroup<BroadcastSummary>[]; now: string }) {
-  return <MailingsOverview groups={groups} now={now} look={LOOK} />;
+export default function BroadcastsOverview({
+  groups,
+  now,
+  organisation,
+}: {
+  groups: MailingGroup<BroadcastSummary>[];
+  now: string;
+  organisation: Organisation;
+}) {
+  return <MailingsOverview organisation={organisation} groups={groups} now={now} look={LOOK(organisation)} />;
 }

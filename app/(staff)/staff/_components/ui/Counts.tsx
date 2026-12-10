@@ -1,3 +1,4 @@
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { filtersPath } from "@/lib/list-params";
 import StaffLink from "./StaffLink";
 import styles from "./Counts.module.css";
@@ -50,7 +51,7 @@ export default function Counts({ counts, small = false }: { counts: Count[]; sma
     const tone = (count.n && count.tone) || undefined;
     const inner = (
       <>
-        <strong data-zero={!count.n || undefined}>{count.n.toLocaleString("en-GB")}</strong> {count.label}
+        <strong data-zero={!count.n || undefined}>{count.n.toLocaleString(STAFF_WORDS_LOCALE)}</strong> {count.label}
       </>
     );
     const link = count.href && (

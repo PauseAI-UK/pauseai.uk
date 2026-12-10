@@ -46,7 +46,7 @@ export default async function BroadcastsPage() {
         />
       }
     >
-      <BroadcastsOverview {...overview} />
+      <BroadcastsOverview organisation={organisation} {...overview} />
     </Page>
   );
 }

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -231,7 +232,7 @@ describe("SignupUploadForm", () => {
     await view;
     await choose(csvFile(CSV));
     await page.getByRole("button", { name: copy.form.signedOn }).click();
-    await page.getByRole("button", { name: new RegExp(`^${longDay("2026-10-30")}`) }).click();
+    await page.getByRole("button", { name: new RegExp(`^${longDay("2026-10-30", "en-GB")}`) }).click();
     await expect.poll(() => preview.mock.lastCall?.[0].signedOn).toBe("2026-10-30");
   });
 });
@@ -427,12 +428,12 @@ describe("SignupUploadHead", () => {
   const facts = () => page.getByRole("banner").element().querySelector("p")!.textContent;
   const always = [
     copy.result.summary(exampleSignupUpload.imported, exampleSignupUpload.heldBack),
-    copy.result.by(exampleSignupUpload.uploadedBy, staffTime(exampleSignupUpload.uploadedAt)),
-    copy.result.signedOn(staffDate(new Date(exampleSignupUpload.signedOn))),
+    copy.result.by(exampleSignupUpload.uploadedBy, staffTime(exampleSignupUpload.uploadedAt, PAUSEAI_UK_ORGANISATION)),
+    copy.result.signedOn(staffDate(new Date(exampleSignupUpload.signedOn), PAUSEAI_UK_ORGANISATION)),
   ];
 
   it("titles the page with the file, and says under it what came of it, its event and where it was collected", async () => {
-    await render(<SignupUploadHead upload={exampleSignupUpload} />);
+    await render(<SignupUploadHead organisation={PAUSEAI_UK_ORGANISATION} upload={exampleSignupUpload} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(copy.result.title(exampleSignupUpload.filename));
@@ -449,7 +450,12 @@ describe("SignupUploadHead", () => {
   });
 
   it("leaves out an event or a note it hasn't", async () => {
-    await render(<SignupUploadHead upload={{ ...exampleSignupUpload, eventName: null, note: null }} />);
+    await render(
+      <SignupUploadHead
+        organisation={PAUSEAI_UK_ORGANISATION}
+        upload={{ ...exampleSignupUpload, eventName: null, note: null }}
+      />,
+    );
     expect(facts()).toBe(always.join(" · "));
   });
 });
@@ -511,6 +517,7 @@ describe("SignupUploadsList", () => {
   it("lists each upload under its month or year, by its note or else its file, with this year's date short", async () => {
     await render(
       <SignupUploadsList
+        organisation={PAUSEAI_UK_ORGANISATION}
         now="2026-11-07T12:00:00Z"
         uploads={[
           exampleSignupUpload,
@@ -534,7 +541,7 @@ describe("SignupUploadsList", () => {
   });
 
   it("says there are none before the first", async () => {
-    await render(<SignupUploadsList now="2026-11-07T12:00:00Z" uploads={[]} />);
+    await render(<SignupUploadsList organisation={PAUSEAI_UK_ORGANISATION} now="2026-11-07T12:00:00Z" uploads={[]} />);
     await expect.element(page.getByText(copy.uploads.none)).toBeVisible();
   });
 });
@@ -659,14 +666,17 @@ describe("a WhatsApp group's upload", () => {
   it("titles a group's upload with its name and town, and shows each member with newsletter texts", async () => {
     await render(
       <>
-        <SignupUploadHead upload={exampleWhatsappUpload} />
+        <SignupUploadHead organisation={PAUSEAI_UK_ORGANISATION} upload={exampleWhatsappUpload} />
         <SignupUploadResult upload={exampleWhatsappUpload} />
       </>,
     );
     expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe(
       [
         copy.result.summary(2, 1),
-        copy.result.by(exampleWhatsappUpload.uploadedBy, staffTime(exampleWhatsappUpload.uploadedAt)),
+        copy.result.by(
+          exampleWhatsappUpload.uploadedBy,
+          staffTime(exampleWhatsappUpload.uploadedAt, PAUSEAI_UK_ORGANISATION),
+        ),
         copy.result.group("PauseAI UK Oxford"),
         copy.result.town("Oxford"),
       ].join(" · "),
@@ -684,7 +694,11 @@ describe("a WhatsApp group's upload", () => {
 
   it("says each upload's kind in the list", async () => {
     await render(
-      <SignupUploadsList now="2026-11-20T12:00:00Z" uploads={[exampleWhatsappUpload, exampleSignupUpload]} />,
+      <SignupUploadsList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        now="2026-11-20T12:00:00Z"
+        uploads={[exampleWhatsappUpload, exampleSignupUpload]}
+      />,
     );
     await expect.element(page.getByText(new RegExp(`^${copy.kind.whatsapp} · oxford-group\\.csv`))).toBeVisible();
     await expect

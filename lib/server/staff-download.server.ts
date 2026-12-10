@@ -1,9 +1,10 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import type { NextRequest } from "next/server";
 import type { DownloadAction } from "@/lib/audit-events";
 import { now } from "@/lib/now";
 import { staffNameOf } from "@/lib/organisation-names";
-import { currentOrganisation } from "./organisation.server";
 import { siteUrl } from "@/lib/site-url.server";
 import {
   downloadFormat,
@@ -30,7 +31,8 @@ const BOM = "\uFEFF";
 /**
  * A staff list's rows as a file to save: CSV, with a byte-order mark; JSON;
  * or `cards`, made already, for a vCard file. Named for what it is, its
- * filters and now (downloadName), and never cached.
+ * filters and now (downloadName), its times in the organisation's zone,
+ * and never cached.
  */
 export function downloadResponse<Row>(
   format: DownloadFormat,
@@ -38,15 +40,18 @@ export function downloadResponse<Row>(
   filters: string[],
   columns: DownloadColumn<Row>[],
   rows: Row[],
+  organisation: Organisation,
   cards = "",
 ): Response {
-  const body = { csv: () => `${BOM}${toCsv(columns, rows)}`, json: () => toJson(columns, rows), vcf: () => cards }[
-    format
-  ]();
+  const body = {
+    csv: () => `${BOM}${toCsv(columns, rows, organisation)}`,
+    json: () => toJson(columns, rows),
+    vcf: () => cards,
+  }[format]();
   return new Response(body, {
     headers: {
       "Content-Type": TYPES[format],
-      "Content-Disposition": `attachment; filename="${downloadName(what, filters, now(), format)}"`,
+      "Content-Disposition": `attachment; filename="${downloadName(what, filters, now(), format, organisation)}"`,
       "Cache-Control": "no-store",
     },
   });
@@ -98,5 +103,6 @@ export async function staffDownload<Row>(
       ? vcardFile(rows.map(contact), code, siteUrl("/", request).origin, staffNameOf(await currentOrganisation()))
       : "";
   if (log) await logChange(email, log, { filters, format, rows: rows.length, ...(code && { code }) });
-  return downloadResponse(format, what, code ? [...filters, code] : filters, columns, rows, cards);
+  const organisation = await currentOrganisation();
+  return downloadResponse(format, what, code ? [...filters, code] : filters, columns, rows, organisation, cards);
 }

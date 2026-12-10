@@ -1,8 +1,9 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
 import type { ReactNode } from "react";
 import type { AuditAction, AuditEvent, StoredAuditDetails } from "@/lib/audit-events";
-import { staffDate } from "@/lib/staff-time";
+import { staffDateOfDay } from "@/lib/staff-time";
 import type { FieldChange } from "@/lib/field-changes";
 import { FieldChanges, fieldLabel, fieldValue } from "../politicians/FieldChanges";
 import CampaignName from "../CampaignName";
@@ -64,8 +65,8 @@ function Field({ name, value, staff }: { name: string; value: unknown; staff: bo
  * labelled, leaving out those with nothing in them (a null date, an empty
  * note).
  */
-export default function AuditDetail({ change }: { change: LoggedChange }) {
-  const { fields, parts } = leadOf(change);
+export default function AuditDetail({ change, organisation }: { change: LoggedChange; organisation: Organisation }) {
+  const { fields, parts } = leadOf(change, organisation);
   // Leaving out what has nothing in it: an empty note, a null date, a change of nothing. An empty list
   // says something ("No permissions"), so it stays.
   const empty = (value: unknown) =>
@@ -97,7 +98,11 @@ const STAFF_FIELDS: Partial<Record<AuditAction, string[]>> = {
 type Lead = { parts: ReactNode[]; fields: string[] };
 
 /** An entry's lead, from its details as action `A` logs them. */
-type LeadOf<A extends AuditAction> = (details: StoredAuditDetails[A], change: LoggedChange) => Lead;
+type LeadOf<A extends AuditAction> = (
+  details: StoredAuditDetails[A],
+  change: LoggedChange,
+  organisation: Organisation,
+) => Lead;
 
 const NO_LEAD: Lead = { parts: [], fields: [] };
 
@@ -116,7 +121,7 @@ const politician: LeadOf<"add politician" | "edit politician" | "remove politici
 });
 
 /** About a politician, and the answer set or cleared. */
-const status: LeadOf<"set status"> = (details, change) => {
+const status: LeadOf<"set status"> = (details, change, organisation) => {
   const words =
     details.status === null
       ? politiciansCopy.politician.statusCleared
@@ -129,7 +134,7 @@ const status: LeadOf<"set status"> = (details, change) => {
         {/* By ask's slug, or, logged before asks, by campaign. */}
         {"ask" in details ? details.ask : <CampaignName slug={details.campaign} />}
         {words.after}
-        {details.date && `, ${staffDate(new Date(details.date))}`}
+        {details.date && `, ${staffDateOfDay(details.date, organisation)}`}
       </>,
     ],
     fields: ["politicianId", "status", "ask", "campaign", "date"],
@@ -308,15 +313,18 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
  * An entry's lead, its details taken to be as its action logs them; none
  * for an action not known here, which the log may still hold.
  */
-function leadOf(change: LoggedChange): Lead {
-  return Object.hasOwn(LEADS, change.action) ? leadOfEvent(change as unknown as AuditEvent, change) : NO_LEAD;
+function leadOf(change: LoggedChange, organisation: Organisation): Lead {
+  return Object.hasOwn(LEADS, change.action)
+    ? leadOfEvent(change as unknown as AuditEvent, change, organisation)
+    : NO_LEAD;
 }
 
 /** The lead an entry's action gives, from its details: generic in the action, so each meets its own. */
 function leadOfEvent<A extends AuditAction>(
   event: { action: A; details: StoredAuditDetails[A] },
   change: LoggedChange,
+  organisation: Organisation,
 ) {
   const lead: LeadOf<A> = LEADS[event.action];
-  return lead(event.details, change);
+  return lead(event.details, change, organisation);
 }

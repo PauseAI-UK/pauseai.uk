@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { GmailAccount } from "@/lib/email/gmail-accounts.server";
 import type { FormResult } from "@/lib/form-result";
@@ -63,6 +64,7 @@ export default function MyGmail({
   disconnect,
   keepsThreads = false,
   sendsBroadcasts = false,
+  organisation,
 }: {
   /** Who's logged in. */
   me: string;
@@ -77,6 +79,7 @@ export default function MyGmail({
   keepsThreads?: boolean;
   /** Whether it's the address broadcasts go from, so replies to them are kept from it too. */
   sendsBroadcasts?: boolean;
+  organisation: Organisation;
 }) {
   return (
     <Card
@@ -98,7 +101,7 @@ export default function MyGmail({
           <>
             {!lettersInbox && <KeptNote keeps={keepsThreads} broadcasts={sendsBroadcasts} />}
             <p>
-              {copy.connected(staffDate(account.connectedAt))}{" "}
+              {copy.connected(staffDate(account.connectedAt, organisation))}{" "}
               <SentToday sent={account.sentToday} lettersInbox={lettersInbox} />
             </p>
             <ResultForm action={disconnect} says={{}}>

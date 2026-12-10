@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -54,12 +55,25 @@ const emailCopy = {
 describe("replies to broadcasts", () => {
   it("show under the email, each with what to record it as, what was made of it, our answer, or that it's automatic", async () => {
     const deal = vi.fn<DealAction>(async () => ({ ok: true }));
-    await render(<MessageCopyView one={emailCopy} actions={{ deal, answer: vi.fn(), react: vi.fn() }} />);
+    await render(
+      <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        one={emailCopy}
+        actions={{ deal, answer: vi.fn(), react: vi.fn() }}
+      />,
+    );
     await expect.element(page.getByText("Could you take me off this list please?")).toBeVisible();
     // Their name, as their copy had it.
     await expect.element(page.getByText("Jane Example <jane@example.com>").first()).toBeVisible();
     await expect
-      .element(page.getByText(copy.replies.nothingDone("jo@pauseai.uk", staffTime(new Date("2026-11-07T10:00:00Z")))))
+      .element(
+        page.getByText(
+          copy.replies.nothingDone(
+            "jo@pauseai.uk",
+            staffTime(new Date("2026-11-07T10:00:00Z"), PAUSEAI_UK_ORGANISATION),
+          ),
+        ),
+      )
       .toBeVisible();
     // In the History, each with who did it on a line under it.
     const history = page.getByRole("list", { name: lettersCopy.letters.detail.historyTitle });
@@ -112,7 +126,9 @@ describe("replies to broadcasts", () => {
       ...exampleBroadcastReplies[0],
       text: "I can bring *two* friends:\n- Sam\n- Jo\n\nSee _the poster_.\n\n> When is it?",
     };
-    await render(<MessageCopyView one={{ ...emailCopy, replies: [reply], answers: [] }} />);
+    await render(
+      <MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={{ ...emailCopy, replies: [reply], answers: [] }} />,
+    );
     const words = page.getByText("I can bring", { exact: false }).element().closest("div")!;
     expect([...words.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Sam", "Jo"]);
     expect(words.querySelector("strong")?.textContent).toBe("two");
@@ -124,6 +140,7 @@ describe("replies to broadcasts", () => {
     // Their latest, recorded as needing nothing, can still be answered.
     const { rerender } = await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...emailCopy, replies: exampleBroadcastReplies.slice(0, 2), answers: [] }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
       />,
@@ -131,6 +148,7 @@ describe("replies to broadcasts", () => {
     await expect.element(page.getByRole("button", { name: copy.replies.reply })).toBeVisible();
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...emailCopy, replies: exampleBroadcastReplies.slice(0, 3) }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
       />,
@@ -154,6 +172,7 @@ describe("replies to broadcasts", () => {
   it("say when there are no words to show, or an answer may not have gone, and offer no buttons without a way to record", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...emailCopy,
           replies: [
@@ -183,6 +202,7 @@ describe("replies to broadcasts", () => {
     const settled = { outcome: "nothing" as const, dealtBy: "jo@pauseai.uk", dealtAt };
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...emailCopy,
           replies: [
@@ -200,6 +220,7 @@ describe("replies to broadcasts", () => {
   it("show a STOP the site recorded in the thread, but not twice in the history, as WhatsApp's opt-out is there", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...emailCopy,
           replies: [{ ...exampleBroadcastReplies[1], text: "STOP", outcome: "opted-out", dealtBy: SITE_ACTOR }],
@@ -297,12 +318,14 @@ describe("replies to broadcasts", () => {
   });
 
   it("open in Gmail from the thread's heading, at the newest reply read from the mailbox, and not for a text", async () => {
-    const { rerender } = await render(<MessageCopyView one={emailCopy} />);
+    const { rerender } = await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={emailCopy} />);
     const newest = exampleBroadcastReplies.at(-1)!;
     await expect
       .element(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail }))
       .toHaveAttribute("href", gmailMessageLink("hello@pauseai.uk", newest.providerId));
-    await rerender(<MessageCopyView one={{ ...emailCopy, replies: [], answers: [] }} />);
+    await rerender(
+      <MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={{ ...emailCopy, replies: [], answers: [] }} />,
+    );
     await expect
       .element(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail }))
       .not.toBeInTheDocument();
@@ -311,7 +334,12 @@ describe("replies to broadcasts", () => {
   it("start an email's answer with a greeting and a sign-off, the cursor between, and send nothing till more is written", async () => {
     const answer = vi.fn<AnswerAction>(async () => ({ ok: true }));
     await render(
-      <MessageCopyView one={emailCopy} actions={{ deal: vi.fn(), answer, react: vi.fn() }} signer="Francis" />,
+      <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        one={emailCopy}
+        actions={{ deal: vi.fn(), answer, react: vi.fn() }}
+        signer="Francis"
+      />,
     );
     await page.getByRole("button", { name: copy.replies.reply }).click();
     const editor = page.getByRole("textbox", { name: copy.replies.answerLabel });
@@ -331,6 +359,7 @@ describe("replies to broadcasts", () => {
   it("start an email's answer to someone with no first name with the greeting's fallback, and a text's with nothing", async () => {
     const { rerender } = await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...emailCopy, name: null }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
         signer="Francis"
@@ -343,6 +372,7 @@ describe("replies to broadcasts", () => {
       .toBe(`${copy.greeting} ${copy.fallbacks.firstName},`);
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, replies: exampleTextReplies, answers: [] }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
         signer="Francis"
@@ -358,6 +388,7 @@ describe("replies to broadcasts", () => {
     const replies = emailCopy.replies.map((reply) => ({ ...reply, doNotEmail: true }));
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...emailCopy, replies, answers: [] }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
       />,
@@ -409,6 +440,7 @@ describe("replies to broadcasts", () => {
     const answer = vi.fn<AnswerAction>(async () => refused("window"));
     const { rerender } = await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           replies: [...exampleTextReplies, exampleTextReplyPastDay],
@@ -421,7 +453,11 @@ describe("replies to broadcasts", () => {
     await expect.element(page.getByText("Is it the same place as last time?")).toBeVisible();
     await expect.element(page.getByText("Yes, Parliament Square, by the statue.").first()).toBeVisible();
     await expect
-      .element(page.getByText(`${copy.replies.sentBy("jo@pauseai.uk")} · ${staffTime(exampleTextAnswers[0].sentAt!)}`))
+      .element(
+        page.getByText(
+          `${copy.replies.sentBy("jo@pauseai.uk")} · ${staffTime(exampleTextAnswers[0].sentAt!, PAUSEAI_UK_ORGANISATION)}`,
+        ),
+      )
       .toBeVisible();
     await expect.element(page.getByText(copy.replies.stillSending("+447700900000"))).toBeVisible();
     // Ours ticked as far as WhatsApp said it got, read; the one that may not have gone, none.
@@ -439,6 +475,7 @@ describe("replies to broadcasts", () => {
     // With the one waiting their latest, it alone has Reply.
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, replies: exampleTextReplies, answers: exampleTextAnswers }}
         actions={{ deal: vi.fn(), answer, react: vi.fn() }}
       />,
@@ -460,6 +497,7 @@ describe("replies to broadcasts", () => {
     await page.getByRole("button", { name: copy.replies.discard }).click();
     await rerender(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           replies: exampleTextReplies,
@@ -488,6 +526,7 @@ describe("replies to broadcasts", () => {
   it("to a text that are more than words say what they were: a reaction its emoji on our message it's to, any other its kind over its words", async () => {
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           replies: [exampleTextReplies[0], ...exampleTextKinds],
@@ -510,14 +549,20 @@ describe("replies to broadcasts", () => {
     expect(ourBubble(/^Yes, Parliament Square, by the statue\./)).toContain("❤️");
     // In the thread, who reacted and when, as ours is said; the one taken back, when, on the line under.
     const said = (reply: BroadcastReply) =>
-      copy.replies.reactedBy(reply.text!, "Jane Example", staffTime(reply.receivedAt));
+      copy.replies.reactedBy(reply.text!, "Jane Example", staffTime(reply.receivedAt, PAUSEAI_UK_ORGANISATION));
     await expect
-      .element(page.getByText(`${said(thumb)}${copy.replies.reactionRemoved(staffTime(thumb.removedAt!))}`))
+      .element(
+        page.getByText(
+          `${said(thumb)}${copy.replies.reactionRemoved(staffTime(thumb.removedAt!, PAUSEAI_UK_ORGANISATION))}`,
+        ),
+      )
       .toBeVisible();
     await expect.element(page.getByText(said(heart), { exact: true })).toBeVisible();
     // One from before emojis were kept says so.
     await expect
-      .element(page.getByText(`${copy.replies.reactedNotKept} · ${staffTime(lost.receivedAt)}`))
+      .element(
+        page.getByText(`${copy.replies.reactedNotKept} · ${staffTime(lost.receivedAt, PAUSEAI_UK_ORGANISATION)}`),
+      )
       .toBeVisible();
     // In the history, each says what they reacted, or that its emoji is lost, the one taken back with when under it.
     for (const said of [
@@ -544,6 +589,7 @@ describe("replies to broadcasts", () => {
     const [, heart] = exampleTextKinds;
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, replies: [{ ...heart, answerable: false, outcome: null }], answers: [] }}
         actions={{ deal: vi.fn(), answer: vi.fn<AnswerAction>(), react: vi.fn() }}
       />,
@@ -555,6 +601,7 @@ describe("replies to broadcasts", () => {
     const [thumb] = exampleTextKinds;
     await render(
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{
           ...exampleMessageCopy,
           replies: [{ ...thumb, removedAt: null, reactionTo: "wamid.unknown" }],
@@ -571,6 +618,7 @@ describe("replies to broadcasts", () => {
   it("to a text say WhatsApp won't take an answer only under their latest message, while it's unanswered", async () => {
     const view = (replies: BroadcastReply[], answers: BroadcastAnswer[] = []) => (
       <MessageCopyView
+        organisation={PAUSEAI_UK_ORGANISATION}
         one={{ ...exampleMessageCopy, replies, answers }}
         actions={{ deal: vi.fn(), answer: vi.fn(), react: vi.fn() }}
       />
@@ -584,7 +632,11 @@ describe("replies to broadcasts", () => {
       view([exampleTextReplyPastDay], [{ ...exampleTextAnswers[0], replyId: exampleTextReplyPastDay.id }]),
     );
     await expect
-      .element(page.getByText(`${copy.replies.sentBy("jo@pauseai.uk")} · ${staffTime(exampleTextAnswers[0].sentAt!)}`))
+      .element(
+        page.getByText(
+          `${copy.replies.sentBy("jo@pauseai.uk")} · ${staffTime(exampleTextAnswers[0].sentAt!, PAUSEAI_UK_ORGANISATION)}`,
+        ),
+      )
       .toBeVisible();
     expect(page.getByText(copy.replies.windowClosed).elements()).toEqual([]);
     // From a number the copy didn't go to: named by it, as a staff page writes it.

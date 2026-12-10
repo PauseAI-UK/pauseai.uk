@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import type { ErrorSeen } from "@/lib/oversight/errors-list.server";
@@ -26,7 +27,15 @@ export type SetErrorDone = (form: FormData) => Promise<FormResult<never>>;
  * browser, if it came from one; and its stack trace, or that it came with
  * none.
  */
-export default function ErrorSeenView({ error, setDone }: { error: ErrorSeen; setDone: SetErrorDone }) {
+export default function ErrorSeenView({
+  error,
+  setDone,
+  organisation,
+}: {
+  error: ErrorSeen;
+  setDone: SetErrorDone;
+  organisation: Organisation;
+}) {
   return (
     <>
       <Band
@@ -46,13 +55,16 @@ export default function ErrorSeenView({ error, setDone }: { error: ErrorSeen; se
         <BandFact label={copy.one.page}>{error.route}</BandFact>
         <BandFact label={copy.one.className}>{error.name}</BandFact>
         <BandFact label={copy.one.code}>{error.code}</BandFact>
-        <BandFact label={copy.one.last}>{staffTime(error.lastSeen)}</BandFact>
-        <BandFact label={copy.one.first}>{staffTime(error.firstSeen)}</BandFact>
+        <BandFact label={copy.one.last}>{staffTime(error.lastSeen, organisation)}</BandFact>
+        <BandFact label={copy.one.first}>{staffTime(error.firstSeen, organisation)}</BandFact>
         <BandFact label={copy.one.count}>{error.count}</BandFact>
       </Band>
       {error.doneAt && (
         <p className={styles.done}>
-          <StaffSentence words={(who) => copy.one.doneBy(who, staffTime(error.doneAt!))} email={error.doneBy!} />
+          <StaffSentence
+            words={(who) => copy.one.doneBy(who, staffTime(error.doneAt!, organisation))}
+            email={error.doneBy!}
+          />
         </p>
       )}
       <h2>{copy.one.latest}</h2>

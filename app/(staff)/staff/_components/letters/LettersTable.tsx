@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import CampaignName from "../CampaignName";
 import { staffTime } from "@/lib/staff-time";
@@ -24,7 +25,7 @@ const copy = lettersCopy.letters;
  * automation emailed it. Each is a sort (LETTERS_LIST in lib/letters/list-search.ts), newest
  * written first unless another is chosen.
  */
-const columns: ListColumn<LetterSummary>[] = [
+const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
   {
     key: "status",
     label: copy.columns.status,
@@ -84,13 +85,13 @@ const columns: ListColumn<LetterSummary>[] = [
     key: "created",
     label: copy.columns.created,
     short: true,
-    cell: (l) => staffTime(l.createdAt),
+    cell: (l) => staffTime(l.createdAt, organisation),
   },
   {
     key: "sent",
     label: copy.columns.sent,
     short: true,
-    cell: (l) => (l.sentAt ? staffTime(l.sentAt) : <Muted>–</Muted>),
+    cell: (l) => (l.sentAt ? staffTime(l.sentAt, organisation) : <Muted>–</Muted>),
   },
   {
     key: "replied",
@@ -98,20 +99,26 @@ const columns: ListColumn<LetterSummary>[] = [
     short: true,
     cell: (l) =>
       l.repliedAt
-        ? staffTime(l.repliedAt)
+        ? staffTime(l.repliedAt, organisation)
         : l.autoRepliedAt && (
             // On a line of its own, so the column is no wider than a written reply's.
             <Muted>
               {copy.status.auto_reply}
               <br />
-              {staffTime(l.autoRepliedAt)}
+              {staffTime(l.autoRepliedAt, organisation)}
             </Muted>
           ),
   },
 ];
 
 /** Letters, a row each, in the list's columns; or that there are none. */
-export default function LettersTable({ letters }: { letters: LetterSummary[] }) {
+export default function LettersTable({
+  letters,
+  organisation,
+}: {
+  letters: LetterSummary[];
+  organisation: Organisation;
+}) {
   if (letters.length === 0) return <Empty>{copy.none}</Empty>;
-  return <ListTable columns={columns} rows={letters} rowKey={(l) => l.id} />;
+  return <ListTable columns={columns(organisation)} rows={letters} rowKey={(l) => l.id} />;
 }

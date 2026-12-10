@@ -1,8 +1,8 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { type FormEvent, useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
-import { useOrganisation } from "@/components/layout/Organisation";
 import { TextInput } from "@/components/ui/Controls";
 import { FieldError } from "@/components/ui/Field";
 import Table from "@/components/ui/Table";
@@ -117,6 +117,7 @@ export default function StaffAccountsTable({
   accounts: StaffAccount[];
   sort: SortSpec<AccountSort>;
 }) {
+  const organisation = useOrganisation();
   const copy = accountsCopy.accounts;
   const { staffDomains, newStaff } = useOrganisation();
   const columns = copy.columns;
@@ -159,7 +160,7 @@ export default function StaffAccountsTable({
             <td>{account.name ?? <Muted>–</Muted>}</td>
             <td>{tags(account.permissions)}</td>
             <td>{tags(account.dealsWith, "blue")}</td>
-            <td>{account.lastSeenAt ? <When at={account.lastSeenAt} /> : copy.never}</td>
+            <td>{account.lastSeenAt ? <When organisation={organisation} at={account.lastSeenAt} /> : copy.never}</td>
           </tr>
         ))}
       </tbody>

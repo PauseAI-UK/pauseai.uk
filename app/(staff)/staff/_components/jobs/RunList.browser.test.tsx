@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -80,7 +81,9 @@ describe("RunList", () => {
   it("lists each import's changes, and lets a held one be applied or discarded", async () => {
     const decide = vi.fn<Decide>(async () => ({ ok: true }));
     const words = politiciansCopy.politicianImports;
-    await render(<RunList runs={[heldImport, applied]} none="None" decide={decide} />);
+    await render(
+      <RunList organisation={PAUSEAI_UK_ORGANISATION} runs={[heldImport, applied]} none="None" decide={decide} />,
+    );
     await expect.element(page.getByText(jobsCopy.runs.status.held)).toBeVisible();
     await expect
       .element(page.getByText(words.result({ added: 2, changed: 1, left: 1 }), { exact: false }))
@@ -112,7 +115,7 @@ describe("RunList", () => {
     const decide = vi.fn<Decide>(async () => refused("gone"));
     await render(
       <RefusalPlace>
-        <RunList runs={[heldImport]} none="None" decide={decide} />
+        <RunList organisation={PAUSEAI_UK_ORGANISATION} runs={[heldImport]} none="None" decide={decide} />
       </RefusalPlace>,
     );
     const apply = page.getByRole("button", { name: politiciansCopy.politicianImports.apply });
@@ -139,7 +142,14 @@ describe("RunList", () => {
       { id: 9, status: "held" },
     );
     // The newest run starts unfolded, however long; the same run further down starts folded.
-    await render(<RunList runs={[applied, big]} none="None" decide={async () => ({ ok: true })} />);
+    await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[applied, big]}
+        none="None"
+        decide={async () => ({ ok: true })}
+      />,
+    );
     const folds = page.getByRole("group").all();
     expect(folds.map((fold) => (fold.element() as HTMLDetailsElement).open)).toEqual([true, false]);
     await expect.element(page.getByText("Seat 1: MP 1", { exact: true })).not.toBeVisible();
@@ -160,7 +170,13 @@ describe("RunList", () => {
     });
     const row = (id: number) => ran("import-luma", result(id), { id, at: minutes(id) });
     const quiet = (id: number) => ran("import-luma", exampleLumaResult, { id, at: minutes(id), status: "unchanged" });
-    const { rerender } = await render(<RunList runs={Array.from({ length: 16 }, (_, i) => row(i))} none="None" />);
+    const { rerender } = await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={Array.from({ length: 16 }, (_, i) => row(i))}
+        none="None"
+      />,
+    );
     // The newest and the twelve after it a row each, the three further down folded into one.
     const fold = page.getByText(jobsCopy.runs.stretch(3));
     await expect.element(fold).toBeVisible();
@@ -172,7 +188,9 @@ describe("RunList", () => {
     await expect.element(folded).not.toBeVisible();
     await fold.click();
     await expect.element(folded).toBeVisible();
-    await rerender(<RunList runs={[quiet(0), quiet(1), quiet(2)]} none="None" />);
+    await rerender(
+      <RunList organisation={PAUSEAI_UK_ORGANISATION} runs={[quiet(0), quiet(1), quiet(2)]} none="None" />,
+    );
     // The newest, though it found nothing, is the job's state: a row of its own.
     const range = page.getByText(jobsCopy.runs.range("12:57", "12:58"), { exact: true });
     await expect.element(range).toBeVisible();
@@ -187,6 +205,7 @@ describe("RunList", () => {
     const at = (n: number) => new Date(`2026-11-03T12:${String(50 - n * 5).padStart(2, "0")}:00Z`);
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("import-luma", luma, { id: 1, at: at(0) }),
           ran("import-luma", { ...luma, stoppedBy: "rate-limit" }, { id: 2, at: at(1) }),
@@ -210,6 +229,7 @@ describe("RunList", () => {
     const at = (day: number, hour: number) => new Date(`2026-11-0${day}T${String(hour).padStart(2, "0")}:00:00Z`);
     const { rerender } = await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("import-civicrm", exampleCivicrmResult, { id: 1, at: at(3, 12) }),
           ran("import-civicrm", exampleCivicrmResult, { id: 2, at: at(3, 11), startedBy: "jo@pauseai.uk" }),
@@ -225,6 +245,7 @@ describe("RunList", () => {
       ran("import-luma", exampleLumaResult, { id, at, status: id === 99 ? "unchanged" : "ok" });
     await rerender(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ...Array.from({ length: 14 }, (_, i) => luma(i, at(3, 23 - i))),
           luma(20, at(2, 23)),
@@ -252,9 +273,9 @@ describe("RunList", () => {
         .all()
         .map((fold) => (fold.element() as HTMLDetailsElement).open);
     const runs = [1, 2, 3].map(sync);
-    const { rerender } = await render(<RunList runs={runs} none="None" />);
+    const { rerender } = await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     expect(opens()).toEqual([true, false, false]);
-    await rerender(<RunList runs={runs} none="None" running={press} />);
+    await rerender(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" running={press} />);
     expect(opens()).toEqual([false, false, false]);
   });
 
@@ -268,6 +289,7 @@ describe("RunList", () => {
     });
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           failed("import-parliament", "Parliament answered with status 422", { id: 6 }),
           unchanged,
@@ -290,7 +312,7 @@ describe("RunList", () => {
       ran("import-parliament", { ...exampleImportResult, vacant: ["Runcorn and Helsby"] }, { id: 2 }),
       failed("import-parliament", "Parliament returned 500", { id: 1 }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     const words = politiciansCopy.politicianImports;
     await expect.element(page.getByText(words.vacant(1), { exact: false })).toBeVisible();
     await expect.element(page.getByText(`${words.noMp} (1)`)).toBeVisible();
@@ -302,10 +324,18 @@ describe("RunList", () => {
     const relinked = { read: 0, unread: 0, linked: 3, unlinked: 1, offices: 2 };
     const words = politiciansCopy.politicianImports;
     const run = (r: typeof relinked) => ran("import-senedd", { changes: exampleImportResult.changes, relinked: r });
-    const { rerender } = await render(<RunList none="None" runs={[run(relinked)]} />);
+    const { rerender } = await render(
+      <RunList organisation={PAUSEAI_UK_ORGANISATION} none="None" runs={[run(relinked)]} />,
+    );
     await expect.element(page.getByText(words.relinked(relinked), { exact: false })).toBeVisible();
     expect(words.relinked(relinked)).not.toContain("still to check");
-    await rerender(<RunList none="None" runs={[run({ ...relinked, read: 40, unread: 700 })]} />);
+    await rerender(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        none="None"
+        runs={[run({ ...relinked, read: 40, unread: 700 })]}
+      />,
+    );
     await expect.element(page.getByText(/700 older emails still to check/)).toBeVisible();
     expect(words.relinked({ ...relinked, unread: 5 })).toContain("5 older emails still to check");
   });
@@ -315,7 +345,7 @@ describe("RunList", () => {
       ran("import-controlai-statement", exampleControlAiStatementResult, { id: 2 }),
       failed("import-controlai-statement", "Only 0 supporters", { id: 1 }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     await expect
       .element(page.getByText(jobsCopy.controlAiStatement.result(exampleControlAiStatementResult), { exact: false }))
       .toBeVisible();
@@ -327,7 +357,7 @@ describe("RunList", () => {
       ran("import-edm", exampleEdmResult, { id: 2 }),
       failed("import-edm", "No one has signed the EDM", { id: 1 }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     await expect.element(page.getByText(jobsCopy.edm.result(exampleEdmResult), { exact: false })).toBeVisible();
     await expect.element(page.getByText(/No one has signed the EDM/)).toBeVisible();
   });
@@ -337,7 +367,7 @@ describe("RunList", () => {
       ran("import-press", examplePressResult, { id: 2 }),
       failed("import-press", "Couldn't reach the database", { id: 1 }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     await expect.element(page.getByText(pressCopy.job.result(examplePressResult), { exact: false })).toBeVisible();
     await expect.element(page.getByText(/Couldn't reach the database/)).toBeVisible();
   });
@@ -347,7 +377,7 @@ describe("RunList", () => {
       ran("import-controlai", controlAi, { id: 2 }),
       failed("import-controlai", "No PDF linked", { id: 1 }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     await expect.element(page.getByText(/86 names/)).toBeVisible();
     await expect.element(page.getByRole("table")).not.toBeInTheDocument();
     expect(rowsText()[1]).toBe(`03:00${jobsCopy.runs.status.failed}${jobsCopy.runs.error("No PDF linked")}`);
@@ -356,6 +386,7 @@ describe("RunList", () => {
   it("lists the names a ControlAI read couldn't place", async () => {
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         none="None"
         runs={[
           ran("import-controlai", {
@@ -378,7 +409,7 @@ describe("RunList", () => {
       ran("import-parliament", exampleImportResult, { id: 3, startedBy: "jo@pauseai.uk" }),
       failed("import-parliament", "Parliament answered 503", { id: 1, startedBy: null }),
     ];
-    await render(<RunList runs={runs} none="None" />);
+    await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     const did = politiciansCopy.politicianImports.result({ added: 0, changed: 0, left: 0 });
     for (const words of [did, jobsCopy.runs.error("Parliament answered 503")]) {
       await expect.element(page.getByText(words, { exact: false })).toBeVisible();
@@ -389,6 +420,7 @@ describe("RunList", () => {
   it("shows an hour's sending and a night's tidying as their counts, or why they failed", async () => {
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("send-mailings", exampleSendingResult, { id: 4 }),
           ran("tidy-logs", exampleTidyingResult, { id: 3 }),
@@ -407,6 +439,7 @@ describe("RunList", () => {
   it("shows a CiviCRM import's counts, or its error", async () => {
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("import-civicrm", exampleCivicrmResult, { id: 1 }),
           failed("import-civicrm", "CiviCRM answered 503", { id: 2 }),
@@ -428,6 +461,7 @@ describe("RunList", () => {
     };
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("read-gmail", { accounts }, { id: 2, problems: [couldntRead] }),
           failed("read-gmail", "Database down", { id: 1 }),
@@ -454,7 +488,13 @@ describe("RunList", () => {
       ...jobProblems.couldntRead({ account: staffAccount(exampleDisconnectedGmail.account) }),
       told: true as const,
     };
-    await render(<RunList runs={[ran("read-gmail", { accounts }, { id: 1, problems: [told] })]} none="None" />);
+    await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("read-gmail", { accounts }, { id: 1, problems: [told] })]}
+        none="None"
+      />,
+    );
     await expect.element(page.getByText(jobsCopy.runs.status.problems, { exact: true })).toBeVisible();
     await expect.element(page.getByText(jobsCopy.gmailReading.result(accounts), { exact: false })).toBeVisible();
     await expect.element(page.getByText(jobsCopy.gmailReading.disconnected, { exact: false })).toBeVisible();
@@ -465,7 +505,11 @@ describe("RunList", () => {
     const accounts = [exampleGmailResult.accounts[0]];
     const searched = { searched: 1, kept: 3, waiting: 0 };
     const { rerender } = await render(
-      <RunList runs={[ran("read-gmail", { accounts, searched }, { id: 1 })]} none="None" />,
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("read-gmail", { accounts, searched }, { id: 1 })]}
+        none="None"
+      />,
     );
     const total = jobsCopy.gmailReading.result(accounts).replace(/\.?$/, ".");
     await expect
@@ -473,7 +517,13 @@ describe("RunList", () => {
       .toBeVisible();
     expect(jobsCopy.gmailReading.searched(searched)).not.toContain("still to search");
     const waiting = { searched: 0, kept: 0, waiting: 2 };
-    await rerender(<RunList runs={[ran("read-gmail", { accounts, searched: waiting }, { id: 1 })]} none="None" />);
+    await rerender(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("read-gmail", { accounts, searched: waiting }, { id: 1 })]}
+        none="None"
+      />,
+    );
     await expect.element(page.getByText(/2 still to search/)).toBeVisible();
     expect(jobsCopy.gmailReading.searched({ ...waiting, stopped: { by: "time" } })).not.toBe(
       jobsCopy.gmailReading.searched(waiting),
@@ -482,7 +532,13 @@ describe("RunList", () => {
 
   it("says a Gmail read stopped as another was reading, and no totals", async () => {
     const stopped = { accounts: [], stoppedBy: "running" as const };
-    await render(<RunList runs={[ran("read-gmail", stopped, { status: "unchanged" })]} none="None" />);
+    await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("read-gmail", stopped, { status: "unchanged" })]}
+        none="None"
+      />,
+    );
     expect(rowsText()).toEqual([`03:00${jobsCopy.runs.status.unchanged}${jobsCopy.luma.stoppedBy.running}`]);
     expect(page.getByText(jobsCopy.gmailReading.result([]), { exact: false }).query()).toBeNull();
   });
@@ -491,6 +547,7 @@ describe("RunList", () => {
     const told = { ...jobProblems.notUnderstood({ count: 2 }), told: true as const };
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[ran("read-gmail", { accounts: [exampleLettersInboxRead] }, { id: 1, problems: [told] })]}
         none="None"
       />,
@@ -517,6 +574,7 @@ describe("RunList", () => {
   it("says how many hosts a Luma run changed, how many pages of contacts it read and how many sign-ups it registered again", async () => {
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran(
             "import-luma",
@@ -540,6 +598,7 @@ describe("RunList", () => {
     const postcodesDown = { what: supporterProblems.placesFailed().what, error: "fetch failed (connect ECONNREFUSED)" };
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[
           ran("import-luma", { ...exampleLumaResult, places }, { id: 1 }),
           ran(
@@ -567,6 +626,7 @@ describe("RunList", () => {
     const luma = exampleLumaResult;
     await render(
       <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
         runs={[ran("import-luma", luma, { id: 1 }), failed("import-luma", "Luma answered 500", { id: 2 })]}
         none="None"
       />,
@@ -580,7 +640,11 @@ describe("RunList", () => {
 
   it("says why a Luma import stopped early, as incomplete in place of done, its dot amber", async () => {
     await render(
-      <RunList runs={[ran("import-luma", { ...exampleLumaResult, stoppedBy: "rate-limit" })]} none="None" />,
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("import-luma", { ...exampleLumaResult, stoppedBy: "rate-limit" })]}
+        none="None"
+      />,
     );
     expect(rowsText()).toEqual([
       `03:00${jobsCopy.runs.status.incomplete}${jobsCopy.luma.result(exampleLumaResult)} ${jobsCopy.luma.stoppedBy["rate-limit"]}`,
@@ -594,7 +658,7 @@ describe("RunList", () => {
       ran("import-parliament", exampleImportResult, { id: 10, at: new Date("2026-11-03T00:17:00Z") }),
       ran("import-parliament", exampleImportResult, { id: 8, at: new Date("2026-11-02T02:00:00Z") }),
     ];
-    const { rerender } = await render(<RunList runs={runs} none="None" />);
+    const { rerender } = await render(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={runs} none="None" />);
     expect(
       page
         .getByRole("heading", { level: 2 })
@@ -605,7 +669,7 @@ describe("RunList", () => {
     await expect
       .element(page.getByText(`${importRunsCopy.jobTitles["import-parliament"]} ·`, { exact: false }))
       .not.toBeInTheDocument();
-    await rerender(<RunList runs={[]} none="Nothing here" />);
+    await rerender(<RunList organisation={PAUSEAI_UK_ORGANISATION} runs={[]} none="Nothing here" />);
     await expect.element(page.getByText("Nothing here")).toBeVisible();
   });
 });

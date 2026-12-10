@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { monthsAndYears } from "@/lib/dated-groups";
 import type { MailingBase, MailingSummary } from "./records.server";
 import { mailingsCopy } from "./copy";
@@ -23,6 +24,7 @@ const JUST_FINISHED_MS = 24 * 60 * 60 * 1000;
 export function mailingGroups<T extends MailingBase>(
   { scheduled, sending, drafts, done }: { scheduled: T[]; sending: T[]; drafts: T[]; done: T[] },
   now: Date,
+  organisation: Organisation,
 ): MailingGroup<T>[] {
   const words = mailingsCopy.mailingPages;
   const justFinished = done.filter((m) => m.sentAt && now.getTime() - m.sentAt.getTime() <= JUST_FINISHED_MS);
@@ -35,7 +37,12 @@ export function mailingGroups<T extends MailingBase>(
   add("drafts", words.drafts, drafts);
   add("just-finished", words.justFinished, justFinished);
   const older = done.filter((m) => !justFinished.includes(m));
-  for (const { key, heading, items } of monthsAndYears(older, (mailing) => mailingWhen(mailing).toISOString(), now)) {
+  for (const { key, heading, items } of monthsAndYears(
+    older,
+    (mailing) => mailingWhen(mailing).toISOString(),
+    now,
+    organisation,
+  )) {
     groups.push({ key, heading, mailings: items });
   }
   return groups;

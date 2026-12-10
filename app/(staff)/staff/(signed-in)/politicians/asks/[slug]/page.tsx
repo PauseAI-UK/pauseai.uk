@@ -15,11 +15,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /** An ask: what they were asked, how we asked, and their answers. */
 export default async function AskPage({ params }: Params) {
-  await requireStaff("politicians/asks");
+  const { organisation } = await requireStaff("politicians/asks");
   const ask = found(await askPageData((await params).slug));
   return (
     <Page kind="record" under="politicians/asks" here={ask.title}>
-      <AskView ask={ask} />
+      <AskView organisation={organisation} ask={ask} />
     </Page>
   );
 }

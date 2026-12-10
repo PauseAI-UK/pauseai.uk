@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { HAS_MP, isMpStanding, registeredFor, wroteIn } from "./broadcasts";
@@ -243,9 +244,11 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       covers: 1,
     });
     // Every campaign has its part, written in or not, as the Campaign filter offers it, by title.
-    const campaigns = SUPPORTER_FILTERS({ ...(await supporterChoices()), near: "" }).find(
-      (filter) => filter.name === "campaign",
-    )!.options;
+    const campaigns = SUPPORTER_FILTERS({
+      ...(await supporterChoices()),
+      near: "",
+      organisation: PAUSEAI_UK_ORGANISATION,
+    }).find((filter) => filter.name === "campaign")!.options;
     expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.option)).toEqual(
       campaigns.map((one) => one.label),
     );

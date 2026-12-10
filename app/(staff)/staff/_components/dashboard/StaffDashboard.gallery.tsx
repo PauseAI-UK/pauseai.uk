@@ -1,4 +1,5 @@
 // StaffDashboard in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffDashboard from "./StaffDashboard";
 import { exampleDashboard, exampleQuietDashboard } from "./StaffDashboard.examples";
@@ -13,7 +14,7 @@ export const staffDashboardGallery: Example[] = [
         label: "A busy week with something waiting of each kind",
         render: () => (
           <StaffPage as="div">
-            <StaffDashboard dashboard={exampleDashboard} />
+            <StaffDashboard organisation={DEFAULT_ORGANISATION} dashboard={exampleDashboard} />
           </StaffPage>
         ),
       },
@@ -21,7 +22,7 @@ export const staffDashboardGallery: Example[] = [
         label: "A quiet month: nothing waiting, nothing counted",
         render: () => (
           <StaffPage as="div">
-            <StaffDashboard dashboard={exampleQuietDashboard} />
+            <StaffDashboard organisation={DEFAULT_ORGANISATION} dashboard={exampleQuietDashboard} />
           </StaffPage>
         ),
       },

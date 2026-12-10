@@ -1,6 +1,7 @@
 "use client";
 
 // SavedFilters' examples that keep state or log what's pressed (SavedFilters.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import FilterBar from "./FilterBar";
 import { Logged, loggedDone, type Log } from "@/app/(tools)/gallery/_components/wiring";
 import StaffPage from "./StaffPage";
@@ -66,6 +67,7 @@ export function SavedFilterExample({ state }: { state: keyof typeof SAVED_STATES
               name: "Party: Labour",
               summary: (params) => [`Party ${[params.party].flat().join(", ")}`],
               actions: loggedActions(log),
+              organisation: DEFAULT_ORGANISATION,
             })}
           />
         </StaffPage>

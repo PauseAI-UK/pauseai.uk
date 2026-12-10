@@ -1,6 +1,7 @@
 "use client";
 
 // BlocksTable's examples, whose unblocking is logged (BlocksTable.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Block } from "@/lib/oversight/blocks.server";
 import BlocksTable from "./BlocksTable";
 import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
@@ -21,6 +22,7 @@ export function BlocksTableExample({
     <Logged>
       {(log) => (
         <BlocksTable
+          organisation={DEFAULT_ORGANISATION}
           list={{ total, blocks }}
           page={page}
           of={BLOCKED_ADDRESSES_LIST}

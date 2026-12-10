@@ -3,6 +3,7 @@
 // writing one and its own page. How each copy of one went is letters'
 // (lib/letters/copy.ts). The staff pages' own are in
 // app/(staff)/staff/_components/mailings/copy.ts.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { AskKind } from "@/lib/asks/asks";
 import { letterEditorCopy } from "@/lib/content/letter-editor";
 import { count, plural } from "@/lib/content/plural";
@@ -274,7 +275,8 @@ export const mailingsCopy = {
     standing: {
       draft: (n: number) => `Draft, to ${count(n, "person", "people")}`,
       scheduled: (n: number) => `Scheduled to ${count(n, "person", "people")}`,
-      stopped: (n: number, of: number) => `Stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+      stopped: (n: number, of: number) =>
+        `Stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
       sent: (n: number) => `Finished, to ${count(n, "person", "people")}`,
     },
     // The bar of how far a mailing sending has got, and once it's sent, how many have answered its ask.

@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 
 /** A broadcast to supporters: a draft, to write; or one scheduled or sent. */
 export default async function BroadcastPage({ params, searchParams }: Params) {
-  const { email } = await requireStaff("supporters/broadcasts");
+  const { email, organisation } = await requireStaff("supporters/broadcasts");
   const id = found(rowId((await params).id));
   const [data, here, watchers] = await Promise.all([
     broadcastPageData(id, await searchParams, email),
@@ -36,7 +36,12 @@ export default async function BroadcastPage({ params, searchParams }: Params) {
   const place = watchPlace(found(data).kind === "draft", watch);
   return (
     <Page kind="record" under="supporters/broadcasts" here={found(here)} corner={trailWatching(place.trail)}>
-      <BroadcastFor data={found(data)} actions={broadcastWriterActions} watch={place.band} />
+      <BroadcastFor
+        organisation={organisation}
+        data={found(data)}
+        actions={broadcastWriterActions}
+        watch={place.band}
+      />
     </Page>
   );
 }

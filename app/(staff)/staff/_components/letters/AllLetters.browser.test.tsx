@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -63,7 +64,9 @@ const found = (letters: AnyLetter[]) => ({ letters, total: letters.length, pages
 
 describe("AllLetters", () => {
   it("lists a supporter's letter, PauseAI's and a thread, each leading to its own pages", async () => {
-    await render(<AllLetters {...PROPS} found={found([SUPPORTER, PAUSEAI, THREAD])} />);
+    await render(
+      <AllLetters organisation={PAUSEAI_UK_ORGANISATION} {...PROPS} found={found([SUPPORTER, PAUSEAI, THREAD])} />,
+    );
     expect(page.getByText(copy.intro("policy@example.org")).query()).toBeNull();
     const rows = page.getByRole("row");
     await expect
@@ -99,27 +102,45 @@ describe("AllLetters", () => {
   });
 
   it("names a thread PauseAI started as PauseAI's, whoever at PauseAI sent it", async () => {
-    await render(<AllLetters {...PROPS} found={found([{ ...THREAD, fromUs: true }])} />);
+    await render(
+      <AllLetters organisation={PAUSEAI_UK_ORGANISATION} {...PROPS} found={found([{ ...THREAD, fromUs: true }])} />,
+    );
     const row = page.getByRole("row").nth(1).element().textContent;
     expect(row).toContain(lettersCopy.letters.fromPauseai);
     expect(row).not.toContain("Sam Jones");
   });
 
   it("names a thread's sender by address with no name, says so with no subject, and a dash with no To line", async () => {
-    await render(<AllLetters {...PROPS} found={found([{ ...THREAD, senderName: "", subject: "", recipients: [] }])} />);
+    await render(
+      <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...PROPS}
+        found={found([{ ...THREAD, senderName: "", subject: "", recipients: [] }])}
+      />,
+    );
     await expect.element(page.getByText("sam@example.com")).toBeVisible();
     await expect.element(page.getByText(lettersCopy.oneOff.noSubject)).toBeVisible();
     expect(page.getByRole("row").nth(1).element().querySelectorAll("td")[2].textContent).toBe("–");
   });
 
   it("downloads what the filters find, in their order, and each row in words with its page on the site", async () => {
-    await render(<AllLetters {...PROPS} found={found([SUPPORTER])} search={{ ...SEARCH, sent: "30", sort: "to" }} />);
+    await render(
+      <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...PROPS}
+        found={found([SUPPORTER])}
+        search={{ ...SEARCH, sent: "30", sort: "to" }}
+      />,
+    );
     await page.getByRole("button", { name: staffVocabulary.lists.download }).click();
     await expect
       .element(link(staffVocabulary.lists.formats.csv))
       .toHaveAttribute("href", "/staff/politicians/correspondence/download?sent=30&sort=to&format=csv");
     const rows = (letters: AnyLetter[]) =>
-      JSON.parse(toJson(allLetterColumns("https://pauseai.uk"), letters)) as Record<string, unknown>[];
+      JSON.parse(toJson(allLetterColumns("https://pauseai.uk", PAUSEAI_UK_ORGANISATION), letters)) as Record<
+        string,
+        unknown
+      >[];
     const [supporter, pauseai, thread, nameless, ours, unknown] = rows([
       SUPPORTER,
       PAUSEAI,
@@ -160,6 +181,7 @@ describe("AllLetters", () => {
   it("keeps the filters across pages", async () => {
     await render(
       <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...PROPS}
         found={{ letters: [SUPPORTER], total: 150, pages: 2 }}
         search={{ ...SEARCH, sent: "30", from: ["supporter", "pauseai"], page: "1" }}
@@ -173,6 +195,7 @@ describe("AllLetters", () => {
   it("sorts by each column's heading, keeping the filters, and keeps the sort across pages", async () => {
     await render(
       <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...PROPS}
         found={{ letters: [SUPPORTER], total: 150, pages: 2 }}
         search={{ ...SEARCH, replied: "yes", sort: "replied", dir: "desc", page: "1" }}
@@ -190,7 +213,14 @@ describe("AllLetters", () => {
   });
 
   it("finds who it's to by a box, an MP with their seat and a peer by name, a chip for one chosen", async () => {
-    await render(<AllLetters {...PROPS} found={found([SUPPORTER])} search={{ ...SEARCH, to: ["5"] }} />);
+    await render(
+      <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...PROPS}
+        found={found([SUPPORTER])}
+        search={{ ...SEARCH, to: ["5"] }}
+      />,
+    );
     await expect
       .element(page.getByRole("button", { name: new RegExp(`^${lettersCopy.letters.columns.to}: Lord Example`) }))
       .toBeVisible();
@@ -204,7 +234,14 @@ describe("AllLetters", () => {
   });
 
   it("filters by what a row is, a chip for each chosen", async () => {
-    await render(<AllLetters {...PROPS} found={found([THREAD])} search={{ ...SEARCH, type: ["one-off"] }} />);
+    await render(
+      <AllLetters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...PROPS}
+        found={found([THREAD])}
+        search={{ ...SEARCH, type: ["one-off"] }}
+      />,
+    );
     await expect
       .element(page.getByRole("button", { name: new RegExp(`^${copy.topic}: ${copy.types["one-off"]}`) }))
       .toBeVisible();
@@ -213,12 +250,12 @@ describe("AllLetters", () => {
   });
 
   it("says when none are found", async () => {
-    await render(<AllLetters {...PROPS} found={found([])} />);
+    await render(<AllLetters organisation={PAUSEAI_UK_ORGANISATION} {...PROPS} found={found([])} />);
     await expect.element(page.getByText(copy.noneFound)).toBeVisible();
   });
 
   it("offers every sender and every kind as a choice", async () => {
-    await render(<AllLetters {...PROPS} found={found([PAUSEAI])} />);
+    await render(<AllLetters organisation={PAUSEAI_UK_ORGANISATION} {...PROPS} found={found([PAUSEAI])} />);
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     await page.getByText(copy.from, { exact: true }).first().click();
     const add = document.querySelector("#filter-add")!;

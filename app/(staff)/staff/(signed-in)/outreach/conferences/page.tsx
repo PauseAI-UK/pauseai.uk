@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: copy.title };
  * place. New conference makes one.
  */
 export default async function ConferencesPage() {
-  await requireStaff("outreach/conferences");
+  const { organisation } = await requireStaff("outreach/conferences");
   const conferences = await listConferences();
   return (
     <Page
@@ -46,7 +46,7 @@ export default async function ConferencesPage() {
         />
       }
     >
-      <ConferencesList conferences={conferences} now={now().toISOString()} />
+      <ConferencesList organisation={organisation} conferences={conferences} now={now().toISOString()} />
     </Page>
   );
 }

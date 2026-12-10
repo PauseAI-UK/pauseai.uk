@@ -1,3 +1,4 @@
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { SearchedEvent, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { findEvents } from "@/lib/events/list";
 import { eventsSearch } from "@/lib/events/list-search";
@@ -84,7 +85,7 @@ export const exampleEvents: SearchedEvent[] = [
 /** The events list's search for a tab, its filters and sort as typed, and the events it finds of the examples. */
 export function exampleEventsTab(params: Parameters<typeof eventsSearch>[0] = {}) {
   const { filter, ...search } = eventsSearch(params);
-  return { search, found: findEvents(exampleEvents, filter, exampleEventsNow) };
+  return { search, found: findEvents(exampleEvents, filter, exampleEventsNow, DEFAULT_ORGANISATION) };
 }
 
 /**

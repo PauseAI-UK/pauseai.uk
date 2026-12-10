@@ -1,3 +1,5 @@
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
+import type { Organisation } from "@/lib/organisations";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { askAnswersHref, ASK_STATUSES, askHref, INVITED } from "@/lib/asks/asks";
@@ -41,7 +43,7 @@ export function askCounts(ask: AskWithCounts) {
   ];
 }
 
-const lowercase = (words: string) => words.toLocaleLowerCase("en-GB");
+const lowercase = (words: string) => words.toLocaleLowerCase(STAFF_WORDS_LOCALE);
 
 /** An answer's name after its number, as a mailing's counts are: "12 signed". */
 const answerWords = (status: string) => lowercase(asksCopy.statuses[status]!);
@@ -65,13 +67,13 @@ function Answers({ ask }: { ask: AskWithCounts }) {
     <div className={styles.answers}>
       {ask.invited > 0 && (
         <StaffLink href={href(INVITED)} className={`${styles.answer} ${styles.invited}`}>
-          {ask.invited.toLocaleString("en-GB")} {lowercase(standingWord(INVITED, ask.kind))}
+          {ask.invited.toLocaleString(STAFF_WORDS_LOCALE)} {lowercase(standingWord(INVITED, ask.kind))}
         </StaffLink>
       )}
       {answersOf(ask).map((status) => (
         <StaffLink key={status} href={href(status)} className={styles.answer}>
           <Tag tone={ANSWER_TONES[status]}>
-            {ask.counts[status]!.toLocaleString("en-GB")} {answerWords(status)}
+            {ask.counts[status]!.toLocaleString(STAFF_WORDS_LOCALE)} {answerWords(status)}
           </Tag>
         </StaffLink>
       ))}
@@ -84,14 +86,14 @@ function AskStanding({ ask }: { ask: AskWithCounts }) {
   return (
     <StandingSentence tone="grey">
       {askCounts(ask)
-        .map((count) => `${count.n.toLocaleString("en-GB")} ${count.label}`)
+        .map((count) => `${count.n.toLocaleString(STAFF_WORDS_LOCALE)} ${count.label}`)
         .join(" · ")}
     </StandingSentence>
   );
 }
 
 /** One ask's row: what they were asked to do and when, its title and its answers; the campaigns and mailings that asked it; and how it stands. */
-function AskRow({ ask, picked }: { ask: AskWithCounts; picked: boolean }) {
+function AskRow({ ask, picked, organisation }: { ask: AskWithCounts; picked: boolean; organisation: Organisation }) {
   return (
     <li
       id={ask.slug}
@@ -99,7 +101,7 @@ function AskRow({ ask, picked }: { ask: AskWithCounts; picked: boolean }) {
       aria-current={picked || undefined}
     >
       <div className={styles.what}>
-        <span className={styles.asked}>{askedWhen(ask)}</span>
+        <span className={styles.asked}>{askedWhen(ask, organisation)}</span>
         {/* Its kind's picture before its title, as a broadcast's channel is before its; the line above says it in words, with its date. */}
         <h3 className={styles.title}>
           <IconText tall icon={<AskKindIcon kind={ask.kind} size="1.25em" />}>
@@ -132,12 +134,14 @@ export default function AsksList({
   now,
   notice = "",
   picked = "",
+  organisation,
 }: {
   asks: AskWithCounts[];
   /** What divides what's to come from what's gone, and which months have their own heading. */
   now: Date;
   notice?: string;
   picked?: string;
+  organisation: Organisation;
 }) {
   return (
     <>
@@ -153,12 +157,12 @@ export default function AsksList({
       ) : (
         <Grid>
           <div className={`${spanClass(6)} ${styles.groups}`}>
-            {askGroups(asks, now).map((group) => (
+            {askGroups(asks, now, organisation).map((group) => (
               <section key={group.key} className={styles.group} aria-label={group.heading}>
                 <h2>{group.heading}</h2>
                 <ol className={styles.list}>
                   {group.items.map((ask) => (
-                    <AskRow key={ask.slug} ask={ask} picked={ask.slug === picked} />
+                    <AskRow organisation={organisation} key={ask.slug} ask={ask} picked={ask.slug === picked} />
                   ))}
                 </ol>
               </section>

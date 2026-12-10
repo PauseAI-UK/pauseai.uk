@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -20,7 +21,13 @@ const fact = (label: string) =>
 describe("PlaceReview", () => {
   it("shows the queue, the one on show marked, each leading to them on the review", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
+        nightsForm
+        conference={{ id: 1, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={decide}
+      />,
     );
     await expect.element(page.getByRole("navigation", { name: copy.queue })).toBeInTheDocument();
     // The list is there twice, beside them on a wide page and folded on a narrow one; each the same.
@@ -45,7 +52,13 @@ describe("PlaceReview", () => {
 
   it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, their address, and what they've done with us", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
+        nightsForm
+        conference={{ id: 1, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={decide}
+      />,
     );
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
@@ -66,7 +79,13 @@ describe("PlaceReview", () => {
 
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
+        nightsForm
+        conference={{ id: 1, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={decide}
+      />,
     );
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
@@ -77,7 +96,13 @@ describe("PlaceReview", () => {
 
   it("lists the big events to come, each leading to its page, with where they stand for it", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
+        nightsForm
+        conference={{ id: 1, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={decide}
+      />,
     );
     const big = page.getByRole("list", { name: copy.bigEventsTitle });
     await expect
@@ -90,6 +115,7 @@ describe("PlaceReview", () => {
   it("shows someone waiting for a bed alone, with its buttons and no place", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom, position: 3 }}
@@ -106,6 +132,7 @@ describe("PlaceReview", () => {
   it("shows someone who registered on Luma alone, new to us and no supporter yet, alone in the queue with no arrows", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ queue: [priya], person: priya, position: 1, previous: null, next: null }}
@@ -129,6 +156,7 @@ describe("PlaceReview", () => {
   it("says the form asked nothing more of someone whose answers are all ones everyone gives", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: { ...jane, answers: [], firstSource: null } }}
@@ -143,6 +171,7 @@ describe("PlaceReview", () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={exampleReview}
@@ -165,6 +194,7 @@ describe("PlaceReview", () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={exampleReview}
@@ -185,6 +215,7 @@ describe("PlaceReview", () => {
     await render(
       <RefusalPlace>
         <PlaceReview
+          organisation={PAUSEAI_UK_ORGANISATION}
           nightsForm
           conference={{ id: 1, slug: "pausecon-2027" }}
           review={exampleReview}
@@ -200,6 +231,7 @@ describe("PlaceReview", () => {
   it("says when nobody is waiting", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ queue: [], person: null, position: 1, previous: null, next: null }}
@@ -213,6 +245,7 @@ describe("PlaceReview", () => {
   it("says a conference with no nights form can't approve accommodation, its Approve unpressable and Decline as ever", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm={false}
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}
@@ -228,6 +261,7 @@ describe("PlaceReview", () => {
   it("says why Approve was refused for a conference with no nights form, where it's pressed", async () => {
     await render(
       <PlaceReview
+        organisation={PAUSEAI_UK_ORGANISATION}
         nightsForm
         conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}

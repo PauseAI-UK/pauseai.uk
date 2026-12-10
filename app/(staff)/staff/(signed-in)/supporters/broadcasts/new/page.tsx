@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: broadcastsCopy.broadcastPages.newBroa
  * an email's or a text's as the channel is picked.
  */
 export default async function NewBroadcastPage() {
-  const { email } = await requireStaff("supporters/broadcasts");
+  const { email, organisation } = await requireStaff("supporters/broadcasts");
   const { draft, data } = await newBroadcastPageData(email);
   return (
     <Page kind="form" under="supporters/broadcasts" here={broadcastsCopy.broadcastPages.newBroadcast}>
@@ -23,7 +23,7 @@ export default async function NewBroadcastPage() {
         fresh
         data={data}
         draft={draft}
-        who={<BroadcastWho params={draft.filter.params} choices={data.choices} />}
+        who={<BroadcastWho organisation={organisation} params={draft.filter.params} choices={data.choices} />}
         actions={broadcastWriterActions}
       />
     </Page>

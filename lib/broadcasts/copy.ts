@@ -3,6 +3,7 @@
 // broadcasts, the problems of sending them and of WhatsApp, and the emails
 // to staff about them. The staff pages read them here too, as they have no
 // words of their own.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { mailingsCopy } from "@/lib/mailings/copy";
@@ -234,8 +235,8 @@ export const broadcastsCopy = {
       // Under the choice, by Gmail: how many more its account can send today, and how long this one would take.
       room: (address: string, remaining: number, days: number) =>
         days === 1
-          ? `${address} can send ${remaining.toLocaleString("en-GB")} more emails today, enough for this broadcast.`
-          : `${address} can send ${remaining.toLocaleString("en-GB")} more emails today, so this broadcast will take ${days} days.`,
+          ? `${address} can send ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more emails today, enough for this broadcast.`
+          : `${address} can send ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more emails today, so this broadcast will take ${days} days.`,
       notConnected: (address: string) => `${address}'s Gmail isn't connected. Log in as ${address} to connect it.`,
       // Under the choice, by Postmark, which has no daily limit.
       postmark: "Postmark has no daily limit, so this will go in one go.",
@@ -248,8 +249,8 @@ export const broadcastsCopy = {
       remaining === null
         ? "Our WhatsApp number has no daily limit, so this will go in one go."
         : days === 1
-          ? `Our WhatsApp number can text ${remaining.toLocaleString("en-GB")} more people today, enough for this broadcast.`
-          : `Our WhatsApp number can text ${remaining.toLocaleString("en-GB")} more people today, so this broadcast will take ${days} days.`,
+          ? `Our WhatsApp number can text ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more people today, enough for this broadcast.`
+          : `Our WhatsApp number can text ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more people today, so this broadcast will take ${days} days.`,
     // What a text goes by, after our number, as an email's address has Gmail or Postmark.
     textBy: "WhatsApp",
     // Send.
@@ -459,18 +460,18 @@ export const broadcastsCopy = {
       rejected: "WhatsApp rejected",
       gaveUp: {
         limit: (n: number, of: number) =>
-          `Ran out of time after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `Ran out of time after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
         civicrm: (n: number, of: number) =>
-          `CiviCRM was down: stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `CiviCRM was down: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
         pull: (n: number, of: number) =>
-          `CiviCRM was down: stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `CiviCRM was down: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
         template: (n: number, of: number) =>
-          `WhatsApp paused its template: stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `WhatsApp paused its template: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
         late: (n: number, of: number) =>
-          `CiviCRM was down when its time ran out: stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `CiviCRM was down when its time ran out: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
         approval: () => "WhatsApp never approved the template, so it wasn't sent",
         failing: (n: number, of: number) =>
-          `Kept failing to send: stopped after ${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}`,
+          `Kept failing to send: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
       } as Record<string, (n: number, of: number) => string>,
     },
     // A reply under our email on its Thread: what staff can record it as, and what they did.

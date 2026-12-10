@@ -1,4 +1,5 @@
 // ListFrame in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import type { ListColumn } from "./ListFrame";
 import When from "./When";
@@ -29,7 +30,7 @@ export const EXAMPLE_AT = new Date("2026-10-16T10:34:00Z");
 export const narrowColumns: ListColumn<ExampleRow>[] = [
   { key: "name", label: "Name", words: "name", cell: (r) => r.name },
   { key: "subject", label: "Subject", words: "line", cell: () => EXAMPLE_SUBJECT },
-  { key: "when", label: "When", short: true, cell: () => <When at={EXAMPLE_AT} /> },
+  { key: "when", label: "When", short: true, cell: () => <When organisation={DEFAULT_ORGANISATION} at={EXAMPLE_AT} /> },
   { key: "place", label: "Place", cell: (r) => r.place },
 ];
 /** Where a page of the example list is. */

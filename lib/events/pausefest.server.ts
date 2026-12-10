@@ -16,7 +16,7 @@ export async function getPauseFestLive(): Promise<Record<string, FestLive>> {
       return [
         event.lumaId,
         {
-          time: startAt && endAt ? timeRange(startAt, endAt) : null,
+          time: startAt && endAt ? timeRange(startAt, endAt, pausefest.timeZone) : null,
           going: event.hideGuests ? null : going,
         },
       ];

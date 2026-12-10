@@ -13,6 +13,8 @@ import {
   weeksFrom,
 } from "@/lib/calendar-days";
 import { DATE_PICKER_WORDS } from "@/lib/content/date-picker";
+import { localeOf } from "@/lib/organisations";
+import { useOrganisation } from "@/components/layout/Organisation";
 import styles from "./DatePicker.module.css";
 
 /** How many weeks the calendar shows, and how far its arrows move it: less than it shows, so the weeks either side stay in view. */
@@ -79,7 +81,9 @@ export default function DatePicker({
   const popover = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const days = useRef(new Map<string, HTMLButtonElement>());
-  const now = today();
+  const organisation = useOrganisation();
+  const locale = localeOf(organisation);
+  const now = today(organisation.timeZone);
   const tooSoon = (d: string) => min !== undefined && d < min;
 
   useEffect(() => {
@@ -128,7 +132,7 @@ export default function DatePicker({
         style={{ anchorName: `--${id}` } as React.CSSProperties}
       >
         <span id={`${id}-day`} className={chosen ? undefined : styles.none}>
-          {chosen ? shortDay(chosen) : (none ?? DATE_PICKER_WORDS.choose)}
+          {chosen ? shortDay(chosen, locale) : (none ?? DATE_PICKER_WORDS.choose)}
         </span>
         <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4" />
@@ -163,7 +167,7 @@ export default function DatePicker({
             ‹
           </button>
           <span className={styles.months} aria-live="polite">
-            {open && monthsBetween(first, last)}
+            {open && monthsBetween(first, last, locale)}
           </span>
           <button
             type="button"
@@ -176,7 +180,12 @@ export default function DatePicker({
         </div>
         {/* Only while open: its days depend on today, which a page rendered ahead of time can't know. */}
         {open && (
-          <table role="grid" className={styles.grid} aria-label={monthsBetween(first, last)} onKeyDown={onKeyDown}>
+          <table
+            role="grid"
+            className={styles.grid}
+            aria-label={monthsBetween(first, last, locale)}
+            onKeyDown={onKeyDown}
+          >
             <thead>
               <tr>
                 {WEEKDAYS.map((weekday) => (
@@ -206,14 +215,16 @@ export default function DatePicker({
                         className={styles.day}
                         data-today={d === now || undefined}
                         aria-pressed={d === chosen}
-                        aria-label={d === now ? `${longDay(d)}, ${DATE_PICKER_WORDS.today}` : longDay(d)}
+                        aria-label={
+                          d === now ? `${longDay(d, locale)}, ${DATE_PICKER_WORDS.today}` : longDay(d, locale)
+                        }
                         tabIndex={d === focused ? 0 : -1}
                         // Not disabled, which can't take the focus the arrow keys move over it.
                         aria-disabled={tooSoon(d) || undefined}
                         onFocus={() => setFocused(d)}
                         onClick={() => !tooSoon(d) && choose(d)}
                       >
-                        {d.endsWith("-01") && <span className={styles.month}>{shortMonth(d)}</span>}
+                        {d.endsWith("-01") && <span className={styles.month}>{shortMonth(d, locale)}</span>}
                         {Number(d.slice(8))}
                       </button>
                     </td>

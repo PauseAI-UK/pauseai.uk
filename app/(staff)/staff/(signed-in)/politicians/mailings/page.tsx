@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: mailingsCopy.mailings.title };
 
 /** The mailings, and the button for a new one, under what waits on them for someone. */
 export default async function MailingsPage() {
-  await requireStaff("politicians/mailings");
+  const { organisation } = await requireStaff("politicians/mailings");
   const overview = await mailingsPage();
   return (
     <Page
@@ -46,7 +46,7 @@ export default async function MailingsPage() {
         />
       }
     >
-      <MailingsOverview {...overview} />
+      <MailingsOverview organisation={organisation} {...overview} />
     </Page>
   );
 }

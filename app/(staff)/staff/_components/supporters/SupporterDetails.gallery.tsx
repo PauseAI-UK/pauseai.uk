@@ -1,5 +1,6 @@
 // SupporterDetails in the component gallery (app/(tools)/gallery/), in the staff supporters group
 // (app/(tools)/gallery/_examples/staff-supporters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import SupporterDetails from "./SupporterDetails";
@@ -14,7 +15,7 @@ export const supporterDetailsGallery: Example[] = [
         label: "A supporter known from Luma and a letter, opted out on one address",
         render: () => (
           <StaffPage as="div">
-            <SupporterDetails supporter={exampleSupporterDetails} />
+            <SupporterDetails organisation={DEFAULT_ORGANISATION} supporter={exampleSupporterDetails} />
           </StaffPage>
         ),
       },
@@ -22,7 +23,7 @@ export const supporterDetailsGallery: Example[] = [
         label: "A member who opted out of the updates on joining, then asked for them on re-joining",
         render: () => (
           <StaffPage as="div">
-            <SupporterDetails supporter={exampleMemberDetails} />
+            <SupporterDetails organisation={DEFAULT_ORGANISATION} supporter={exampleMemberDetails} />
           </StaffPage>
         ),
       },
@@ -31,6 +32,7 @@ export const supporterDetailsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupporterDetails
+              organisation={DEFAULT_ORGANISATION}
               supporter={{
                 mp: null,
                 letters: [],

@@ -1,4 +1,5 @@
 // SupporterBroadcasts in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import SupporterBroadcasts from "./SupporterBroadcasts";
 import StaffPage from "../ui/StaffPage";
@@ -13,6 +14,7 @@ export const supporterBroadcastsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupporterBroadcasts
+              organisation={DEFAULT_ORGANISATION}
               broadcasts={[
                 {
                   copyId: 21,
@@ -49,7 +51,7 @@ export const supporterBroadcastsGallery: Example[] = [
                 },
               ]}
             />
-            <SupporterBroadcasts broadcasts={[]} />
+            <SupporterBroadcasts organisation={DEFAULT_ORGANISATION} broadcasts={[]} />
           </StaffPage>
         ),
       },

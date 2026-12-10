@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { AUDIT_LOG_LIST, type ChangeSort } from "@/lib/oversight/list-search";
 import type { ChangesSearch } from "@/lib/oversight/list-search";
@@ -23,10 +24,10 @@ const PATH = "/staff/admin/audit-log";
  * words; and at the right, a button that opens the details as logged,
  * which a download has in place of the words.
  */
-export function changeColumns(): ListColumn<LoggedChange>[] {
+export function changeColumns(organisation: Organisation): ListColumn<LoggedChange>[] {
   return [
-    { key: "day", label: copy.day, short: true, text: (c) => c.at, cell: (c) => staffDate(c.at) },
-    { key: "at", label: copy.at, short: true, cell: (c) => staffClock(c.at) },
+    { key: "day", label: copy.day, short: true, text: (c) => c.at, cell: (c) => staffDate(c.at, organisation) },
+    { key: "at", label: copy.at, short: true, cell: (c) => staffClock(c.at, organisation) },
     {
       key: "actor",
       label: copy.actor,
@@ -34,7 +35,7 @@ export function changeColumns(): ListColumn<LoggedChange>[] {
       cell: (c) => <StaffMember email={c.actor} />,
     },
     { key: "action", label: copy.action, words: "name", text: (c) => c.action, cell: (c) => c.action },
-    { key: "details", label: copy.details, cell: (c) => <AuditDetail change={c} /> },
+    { key: "details", label: copy.details, cell: (c) => <AuditDetail organisation={organisation} change={c} /> },
     {
       key: "json",
       label: staffVocabulary.logged.json,
@@ -62,10 +63,20 @@ export function changeFiltersOf(search: ChangesSearch): Params {
  * what the filters find, in the order chosen, a page of it and the way through
  * the pages. The date, who and what sort it, newest first unless another is chosen.
  */
-export default function ChangesTable({ log, search, page }: { log: ChangesPage; search: ChangesSearch; page: number }) {
+export default function ChangesTable({
+  log,
+  search,
+  page,
+  organisation,
+}: {
+  log: ChangesPage;
+  search: ChangesSearch;
+  page: number;
+  organisation: Organisation;
+}) {
   const kept = changeFiltersOf(search);
   const current = AUDIT_LOG_LIST.sort(search);
-  const columns = changeColumns().map((column) =>
+  const columns = changeColumns(organisation).map((column) =>
     column.key in AUDIT_LOG_LIST.columns
       ? {
           ...column,

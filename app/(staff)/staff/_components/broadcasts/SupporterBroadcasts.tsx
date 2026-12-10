@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import type { SupporterBroadcastRow } from "@/lib/broadcasts/supporter-pages.server";
 import { staffDate } from "@/lib/staff-time";
@@ -14,7 +15,7 @@ import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 const copy = broadcastsCopy.broadcastPages;
 
-const COLUMNS: ListColumn<SupporterBroadcastRow>[] = [
+const COLUMNS = (organisation: Organisation): ListColumn<SupporterBroadcastRow>[] => [
   {
     key: "message",
     label: copy.supporterColumns.message,
@@ -26,7 +27,7 @@ const COLUMNS: ListColumn<SupporterBroadcastRow>[] = [
         </IconText>
         <Muted>
           {copy.channels[m.channel]}
-          {m.sentAt && ` · ${staffDate(m.sentAt)}`}
+          {m.sentAt && ` · ${staffDate(m.sentAt, organisation)}`}
         </Muted>
       </span>
     ),
@@ -49,11 +50,17 @@ const COLUMNS: ListColumn<SupporterBroadcastRow>[] = [
 ];
 
 /** The broadcasts a supporter was sent, a card of their page, newest first: each name leads to the broadcast, and its link to this supporter's copy. */
-export default function SupporterBroadcasts({ broadcasts }: { broadcasts: SupporterBroadcastRow[] }) {
+export default function SupporterBroadcasts({
+  broadcasts,
+  organisation,
+}: {
+  broadcasts: SupporterBroadcastRow[];
+  organisation: Organisation;
+}) {
   return (
     <Card title={copy.supporterTitle} id="broadcasts">
       {broadcasts.length ? (
-        <ListTable columns={COLUMNS} rows={broadcasts} rowKey={(m) => m.copyId} />
+        <ListTable columns={COLUMNS(organisation)} rows={broadcasts} rowKey={(m) => m.copyId} />
       ) : (
         <Empty>{copy.supporterNone}</Empty>
       )}

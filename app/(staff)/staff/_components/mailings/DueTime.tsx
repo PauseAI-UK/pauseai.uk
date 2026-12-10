@@ -1,5 +1,7 @@
 "use client";
 
+import type { Organisation } from "@/lib/organisations";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useEffect, useReducer, useState } from "react";
 import { Select } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
@@ -7,7 +9,7 @@ import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import styles from "./DueTime.module.css";
-import { earliestRun, londonDayTime, notTooSoon, sendsAt, SENDING, type LondonTime } from "@/lib/staff-time";
+import { earliestRun, staffDayTime, notTooSoon, sendsAt, SENDING, type DayTime } from "@/lib/staff-time";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { mailingsCopy } from "./copy";
 
@@ -19,7 +21,7 @@ export const CHECK_EVERY = 30_000;
 const twoDigits = (n: number) => String(n).padStart(2, "0");
 
 /**
- * The hours a mailing can be due in, in London: 06 to 23, as staff send in
+ * The hours a mailing can be due in, in the organisation's zone: 06 to 23, as staff send in
  * the day, though the sending runs all night. `hour`, if it's outside
  * those, as a time moved on to the first it can go at can be, is offered
  * too, so the picker shows it.
@@ -31,15 +33,15 @@ function dayHours(hour: number | null): number[] {
 
 /**
  * When a mailing goes, as its time: the run of the sending a time picks, in
- * London, so one due at a time the sending doesn't run at, such as on the
+ * the organisation's zone, so one due at a time the sending doesn't run at, such as on the
  * hour, shows as the run it goes on.
  */
-export function dueTime(dueAt: Date): LondonTime {
-  return londonDayTime(sendsAt(dueAt));
+export function dueTime(dueAt: Date, organisation: Organisation): DayTime {
+  return staffDayTime(sendsAt(dueAt), organisation);
 }
 
 /**
- * A mailing's day, hour and minutes, in London: the runs of the sending,
+ * A mailing's day, hour and minutes, in the organisation's zone: the runs of the sending,
  * never too soon. No day before the first it can go, and on that day the
  * hours and minutes too soon can't be chosen; a change that would make it
  * too soon moves it on to the first it can go at. With no hour yet, the
@@ -63,7 +65,8 @@ export function DueTimeFields({
   dayClass?: string;
   hourClass?: string;
 }) {
-  const earliest = londonDayTime(earliestRun());
+  const organisation = useOrganisation();
+  const earliest = staffDayTime(earliestRun(), organisation);
   const change = (to: { day: string; hour: number; minute: number }) => {
     const time = notTooSoon(to, earliest);
     onChange(time.day, { hour: time.hour, minute: time.minute });
@@ -139,14 +142,15 @@ export function ChangeTimeForm({
   action: (form: FormData) => Promise<FormResult<"too-soon" | "gone">>;
   className?: string;
 }) {
-  const [picked, setPicked] = useState(() => dueTime(dueAt));
+  const organisation = useOrganisation();
+  const [picked, setPicked] = useState(() => dueTime(dueAt, organisation));
   // Each check draws it again, so a time that's become too soon moves on.
   const [, check] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const timer = setInterval(check, CHECK_EVERY);
     return () => clearInterval(timer);
   }, []);
-  const when = notTooSoon(picked, londonDayTime(earliestRun()));
+  const when = notTooSoon(picked, staffDayTime(earliestRun(), organisation));
   return (
     <ResultForm action={action} says={mailingsCopy.refusals.reschedule} atTop={["gone"]} className={className}>
       <input type="hidden" name="id" value={id} />

@@ -2,6 +2,7 @@
 
 // A reply in a copy's thread (MessageCopyView), on the client, as what opens
 // its answer (AnswerableReply's) is a function its buttons are given.
+import { useOrganisation } from "@/components/layout/Organisation";
 import type { ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
 import { staffMemberText } from "@/lib/staff-member";
@@ -77,6 +78,7 @@ function Answer({
   one: MessageCopy;
   foot?: ReactNode;
 }) {
+  const organisation = useOrganisation();
   // Who sent it: the site itself, for its answer to a STOP; the mailbox, for one written in its Gmail; or the staff member.
   const sentBy =
     answer.sentBy === SITE_ACTOR
@@ -89,7 +91,7 @@ function Answer({
       <ChatWall>
         <ChatBubble
           who={TEXT_SENDER_NAME}
-          when={answer.sentAt ? `${sentBy} · ${staffTime(answer.sentAt)}` : ""}
+          when={answer.sentAt ? `${sentBy} · ${staffTime(answer.sentAt, organisation)}` : ""}
           ours
           receipt={answer.sentAt ? receiptOf(answer.events) : undefined}
           badge={answer.providerId ? theirReaction(one, answer.providerId) : undefined}
@@ -112,6 +114,7 @@ function Answer({
   const by = <p className={answerStyles.dealt}>{answer.sentAt ? sentBy : copy.replies.stillSending(one.sentFrom)}</p>;
   return (
     <ThreadEmail
+      organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
       to={sender(reply, one)}
       at={answer.sentAt}
@@ -144,7 +147,8 @@ export default function Reply({
   actions?: ReplyHandlers;
   signer?: string;
 }) {
-  const when = reply.dealtAt && staffTime(reply.dealtAt);
+  const organisation = useOrganisation();
+  const when = reply.dealtAt && staffTime(reply.dealtAt, organisation);
   const text = one.channel === "text";
   const ours = text ? TEXT_SENDER_NAME : named(one.fromName, one.sentFrom);
   const reaction = reply.kind === "reaction";
@@ -164,12 +168,12 @@ export default function Reply({
   const theirs = reaction && (
     <p className={answerStyles.dealt}>
       {reply.text
-        ? copy.replies.reactedBy(reply.text, sender(reply, one), staffTime(reply.receivedAt))
-        : `${copy.replies.reactedNotKept} · ${staffTime(reply.receivedAt)}`}
+        ? copy.replies.reactedBy(reply.text, sender(reply, one), staffTime(reply.receivedAt, organisation))
+        : `${copy.replies.reactedNotKept} · ${staffTime(reply.receivedAt, organisation)}`}
       {reply.removedAt && (
         <>
           <br />
-          {copy.replies.reactionRemoved(staffTime(reply.removedAt))}
+          {copy.replies.reactionRemoved(staffTime(reply.removedAt, organisation))}
         </>
       )}
     </p>
@@ -244,7 +248,7 @@ export default function Reply({
         <ReplyReactions
           replyId={reply.id}
           who={sender(reply, one)}
-          when={staffTime(reply.receivedAt)}
+          when={staffTime(reply.receivedAt, organisation)}
           reactions={reactions}
           reactable={reply.reactable && latest}
           react={actions?.react}
@@ -264,7 +268,13 @@ export default function Reply({
     text ? (
       textReply(write)
     ) : (
-      <ThreadEmail from={sender(reply, one)} to={ours} at={reply.receivedAt} subject={reply.subject}>
+      <ThreadEmail
+        organisation={organisation}
+        from={sender(reply, one)}
+        to={ours}
+        at={reply.receivedAt}
+        subject={reply.subject}
+      >
         {words}
         {recorded}
         {/* The buttons, unless our answer after it has them. */}

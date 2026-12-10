@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useState } from "react";
 import Actions from "@/components/ui/Actions";
 import { Checkbox } from "@/components/ui/Controls";
@@ -9,7 +10,7 @@ import { Muted } from "@/components/ui/Text";
 import { conferencePath, nightDate, nightsToOffer } from "@/lib/conferences/conferences";
 import type { EditableConference, EventChoice } from "@/lib/conferences/records.server";
 import type { FormResult } from "@/lib/form-result";
-import { londonStart, staffDay } from "@/lib/staff-time";
+import { staffStart, staffDay } from "@/lib/staff-time";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import Identified from "../ui/Identified";
@@ -46,6 +47,7 @@ export default function ConferenceForm({
   events: EventChoice[];
   save: (form: FormData) => Promise<FormResult<ConferenceSaveRefusal>>;
 }) {
+  const organisation = useOrganisation();
   const [name, setName] = useState(conference?.name ?? "");
   const slug = useSuggestedSlug(name);
   const [chosen, setChosen] = useState<readonly string[]>(conference?.events ?? []);
@@ -53,6 +55,7 @@ export default function ConferenceForm({
   const offered = nightsToOffer(
     events.filter((event) => chosen.includes(event.id)).map((event) => event.startAt),
     conference?.nights ?? [],
+    organisation,
   );
   return (
     <Grid>
@@ -93,7 +96,7 @@ export default function ConferenceForm({
                   checked={chosen.includes(event.id)}
                   onChange={(on) => setChosen(withValue(chosen, event.id, on))}
                 >
-                  {event.name} <Muted>{londonStart(event.startAt)}</Muted>
+                  {event.name} <Muted>{staffStart(event.startAt, organisation)}</Muted>
                 </Checkbox>
               ))}
             </FieldSet>
@@ -110,7 +113,7 @@ export default function ConferenceForm({
                   checked={nights.includes(night)}
                   onChange={(on) => setNights(withValue(nights, night, on))}
                 >
-                  {staffDay(nightDate(night))}
+                  {staffDay(nightDate(night), organisation)}
                 </Checkbox>
               ))}
             </FieldSet>

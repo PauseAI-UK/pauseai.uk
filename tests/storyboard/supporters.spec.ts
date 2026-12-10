@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { FORMS } from "@/lib/supporters/forms";
 import { campaigns } from "@/lib/content/email-your-mp";
@@ -178,7 +179,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   // Its name, and its day said quietly after it.
-  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"))}`;
+  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"), PAUSEAI_UK_ORGANISATION)}`;
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
   await expect(menu.getByText(staffVocabulary.filters.exceptHeading)).toBeVisible();
   await frame(page, "Except, open");

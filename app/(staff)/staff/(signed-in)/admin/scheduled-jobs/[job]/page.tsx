@@ -24,6 +24,7 @@ export default async function ImportJobRoute({ params }: Params) {
   return (
     <Page kind="record" under="admin/scheduled-jobs" here={importRunsCopy.jobTitles[job]}>
       <ImportJobPage
+        organisation={organisation}
         job={job}
         runs={runs}
         running={running}

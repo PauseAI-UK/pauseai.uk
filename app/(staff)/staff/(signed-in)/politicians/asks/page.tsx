@@ -14,7 +14,7 @@ import { asksCopy } from "@/lib/asks/copy";
 export const metadata: Metadata = { title: asksCopy.asks.title };
 
 export default async function AsksPage({ searchParams }: { searchParams: Promise<Record<string, ParamValue>> }) {
-  await requireStaff("politicians/asks");
+  const { organisation } = await requireStaff("politicians/asks");
   const params = await searchParams;
   const { notice } = askFormSearch(params);
   const asks = await asksWithCounts();
@@ -30,7 +30,7 @@ export default async function AsksPage({ searchParams }: { searchParams: Promise
       >
         {asksCopy.asks.title}
       </PageHead>
-      <AsksList asks={asks} now={now()} notice={notice} picked={firstOf(params.ask)} />
+      <AsksList organisation={organisation} asks={asks} now={now()} notice={notice} picked={firstOf(params.ask)} />
     </Page>
   );
 }

@@ -8,6 +8,7 @@
 // itself, an ID or a fixed choice, is thrown on when it isn't that, after
 // requireStaff(); a broadcast that's gone, or has moved on so the change
 // can't be made, is a reason.
+import type { Organisation } from "@/lib/organisations";
 import { sweepBroadcastNotifications } from "@/lib/broadcasts/broadcast-notifications.server";
 import { refreshStaff } from "../ui/refresh-staff";
 import { dealWithReply, type ReplyDecision } from "@/lib/broadcasts/replies.server";
@@ -186,12 +187,12 @@ export async function saveBroadcast(
   version: number,
   changes: unknown,
 ): Promise<FormResult<SaveRefusal, { version: number }>> {
-  await requireStaff("supporters/broadcasts");
+  const { organisation } = await requireStaff("supporters/broadcasts");
   ownNumber(id, "its ID");
   ownNumber(version, "its version");
   const broadcast = await getWrittenBroadcast(id);
   if (!broadcast) return refused("gone");
-  const parsed = broadcastChangesFrom(changes, broadcast.channel);
+  const parsed = broadcastChangesFrom(changes, broadcast.channel, organisation);
   if (!parsed) throw new Error("A broadcast's save came with changes its writer doesn't make");
   return saved(await saveBroadcastDraft(broadcast, version, parsed));
 }
@@ -421,14 +422,14 @@ export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"go
  * sending, or is gone ("gone"); its page is shown afresh either way.
  */
 export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult<"gone" | "too-soon">> {
-  const { email } = await requireStaff("supporters/broadcasts");
+  const { email, organisation } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
-  if (form.has("after-days")) return retimeRollingNow(id, form, email);
+  if (form.has("after-days")) return retimeRollingNow(id, form, email, organisation);
   const minutes = Number(form.get("finish-minutes"));
   if (!Number.isInteger(minutes) || !finishFits(finishKept(minutes))) {
     throw new Error("A broadcast's times came without how long it keeps trying");
   }
-  const dueAt = dueAtFrom(form);
+  const dueAt = dueAtFrom(form, organisation);
   if (form.has("day") && !dueAt) throw new Error("A broadcast's times came with a time that isn't one");
   const retimed = await retimeBroadcast(id, dueAt, finishKept(minutes), email);
   refreshStaff();
@@ -438,14 +439,20 @@ export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult
 }
 
 /** Change the times for one that keeps adding people (rescheduleBroadcastNow). */
-async function retimeRollingNow(id: number, form: FormData, email: string): Promise<FormResult<"gone" | "too-soon">> {
+async function retimeRollingNow(
+  id: number,
+  form: FormData,
+  email: string,
+  organisation: Organisation,
+): Promise<FormResult<"gone" | "too-soon">> {
   // None, cleared, for one that goes on till staff stop it.
   const endsOn = form.get("ends-on");
   if (typeof endsOn !== "string" || (endsOn !== "" && !isDay(endsOn))) {
     throw new Error("A rolling broadcast's times came without a day");
   }
   const days = form.get("after-days");
-  const retimed = days !== "" && (await retimeRolling(id, Number(days), endsOn ? endOfDay(endsOn) : null, email));
+  const retimed =
+    days !== "" && (await retimeRolling(id, Number(days), endsOn ? endOfDay(endsOn, organisation) : null, email));
   refreshStaff();
   if (retimed) return { ok: true };
   const state = (await getWrittenBroadcast(id))?.state;

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -34,7 +35,14 @@ async function renderNotes(reader = exampleNoteWriter, list = exampleNotes) {
   };
   await render(
     <RefusalPlace>
-      <Notes supporterId={4} notes={list} reader={reader} at={exampleNotesAt} {...actions} />
+      <Notes
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporterId={4}
+        notes={list}
+        reader={reader}
+        at={exampleNotesAt}
+        {...actions}
+      />
     </RefusalPlace>,
   );
   return actions;
@@ -47,8 +55,10 @@ describe("Notes", () => {
     await expect.element(page.getByRole("heading", { name: copy.title })).toBeVisible();
     await expect.element(notes().nth(1)).toBeVisible();
     const text = (i: number) => notes().nth(i).element().textContent;
-    expect(text(0)).toContain(`jo@pauseai.uk · ${staffTime(exampleNotes[0].createdAt)}`);
-    expect(text(1)).toContain(`sam@pauseai.uk · ${staffTime(exampleNotes[1].createdAt)} · ${copy.edited}`);
+    expect(text(0)).toContain(`jo@pauseai.uk · ${staffTime(exampleNotes[0].createdAt, PAUSEAI_UK_ORGANISATION)}`);
+    expect(text(1)).toContain(
+      `sam@pauseai.uk · ${staffTime(exampleNotes[1].createdAt, PAUSEAI_UK_ORGANISATION)} · ${copy.edited}`,
+    );
     const link = notes().nth(0).getByRole("link", { name: "https://example.org/slides/leeds-2026" });
     await expect.element(link).toHaveAttribute("href", "https://example.org/slides/leeds-2026");
     await expect.element(link).toHaveAttribute("target", "_blank");
@@ -61,6 +71,7 @@ describe("Notes", () => {
     const at = new Date("2026-10-16T12:52:00Z");
     await render(
       <Notes
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporterId={4}
         notes={exampleNotes}
         reader={exampleNoteWriter}
@@ -72,7 +83,9 @@ describe("Notes", () => {
       />,
     );
     const last = notes().nth(exampleNotes.length);
-    await expect.element(last).toHaveTextContent(`I'm a parent worried about AI${copy.joiningReason(staffTime(at))}`);
+    await expect
+      .element(last)
+      .toHaveTextContent(`I'm a parent worried about AI${copy.joiningReason(staffTime(at, PAUSEAI_UK_ORGANISATION))}`);
     expect(last.getByRole("button").elements()).toHaveLength(0);
   });
 
@@ -249,6 +262,7 @@ describe("NoteEntry", () => {
   it("in a history: its label, who wrote it and no time, the history giving that", async () => {
     await render(
       <NoteEntry
+        organisation={PAUSEAI_UK_ORGANISATION}
         note={exampleNotes[1]}
         reader={exampleNoteWriter}
         at={exampleNotesAt}

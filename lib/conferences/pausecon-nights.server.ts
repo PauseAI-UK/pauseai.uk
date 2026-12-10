@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { keepNights, nightsLinkOf, type NightsLink } from "./beds.server";
 import { PAUSECON_SLUG } from "./pausecon-uk-2027";
 import { checkPauseConNights, offeredNights, type NightsOpened, type NightsResult } from "./pausecon-nights";
@@ -15,7 +16,7 @@ export function pauseConNightsLink(token: string): Promise<NightsLink | undefine
 export async function pauseConNightsOpened(token: string): Promise<NightsOpened> {
   const link = await pauseConNightsLink(token);
   if (!link) return "broken";
-  return link.sent ? "sent" : { offered: offeredNights(link.offered) };
+  return link.sent ? "sent" : { offered: offeredNights(link.offered, await currentOrganisation()) };
 }
 
 /**

@@ -1,4 +1,5 @@
 // SentEmails in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import SentEmails from "./SentEmails";
 import { exampleSentEmails } from "./SentEmails.examples";
@@ -14,6 +15,7 @@ export const sentEmailsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SentEmails
+              organisation={DEFAULT_ORGANISATION}
               emails={exampleSentEmails}
               total={4}
               pages={1}

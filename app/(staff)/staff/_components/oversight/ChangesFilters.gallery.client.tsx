@@ -1,6 +1,7 @@
 "use client";
 
 // ChangesFilters's examples, whose saved filters are logged (ChangesFilters.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesFilters from "./ChangesFilters";
 import StaffPage from "../ui/StaffPage";
@@ -14,6 +15,7 @@ export function ChangesFiltersExample() {
       {(log) => (
         <StaffPage as="div">
           <ChangesFilters
+            organisation={DEFAULT_ORGANISATION}
             search={changesSearch({ actor: ["jo@pauseai.uk", "sync"], action: "!add note", when: "30" })}
             choices={{ actors: ["jo@pauseai.uk", "sync"], actions: ["add note", "edit event"] }}
             actions={loggedActions(log)}

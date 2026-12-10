@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { jobsOf } from "@/lib/import-runs";
 import { latestRuns, runningJobs } from "@/lib/server/import-run-lists.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
@@ -34,7 +33,7 @@ export default async function ImportPage() {
         />
       }
     >
-      <ImportOverview jobs={jobsOf(organisation)} newest={newest} running={running} now={now()} />
+      <ImportOverview organisation={organisation} newest={newest} running={running} now={now()} />
     </Page>
   );
 }

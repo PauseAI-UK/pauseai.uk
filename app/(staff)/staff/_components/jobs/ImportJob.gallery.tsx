@@ -1,4 +1,5 @@
 // ImportJob in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { ImportOverview } from "./ImportJob";
 import {
@@ -12,7 +13,7 @@ import {
   exampleRun,
 } from "./RunList.examples";
 import StaffPage from "../ui/StaffPage";
-import { IMPORT_JOBS, NIGHTLY } from "@/lib/import-runs";
+import { NIGHTLY } from "@/lib/import-runs";
 import { ImportJobPageExample } from "./ImportJob.gallery.client";
 
 export const importJobGallery: Example[] = [
@@ -25,7 +26,7 @@ export const importJobGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ImportOverview
-              jobs={IMPORT_JOBS}
+              organisation={DEFAULT_ORGANISATION}
               now={new Date("2026-10-21T11:50:00Z")}
               running={[undefined, { startedBy: "jo@pauseai.uk", startedAt: new Date("2026-10-21T11:47:00Z") }]}
               newest={[
@@ -58,7 +59,7 @@ export const importJobGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ImportOverview
-              jobs={["import-civicrm", "tidy-logs"]}
+              organisation={{ ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/scheduled-jobs"] }}
               now={new Date("2026-10-21T11:50:00Z")}
               running={[]}
               newest={[undefined, exampleRun("import-civicrm", exampleCivicrmResult)]}

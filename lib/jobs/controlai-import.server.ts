@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import {
   CONTROLAI,
@@ -12,8 +13,7 @@ import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { fetchLetter } from "@/lib/server/outside-services/controlai.server";
-import { now } from "@/lib/now";
-import { londonDayTime } from "@/lib/staff-time";
+import { staffToday } from "@/lib/staff-time";
 
 // Copies the signatories of ControlAI's letter to the PM into the statuses
 // of its ask (CONTROLAI_LETTER_ASK), nightly (/api/cron/import-controlai) or when staff ask, and
@@ -54,7 +54,13 @@ export async function importControlAiLetter(startedBy: string): Promise<ControlA
          FROM unnest($1::bigint[], $4::boolean[]) AS u (id, later)
          ON CONFLICT (notable_person_id, ask) DO NOTHING
          RETURNING notable_person_id::int AS "politicianId", to_char(status_date, 'YYYY-MM-DD') AS date`,
-        [ids, CONTROLAI_LETTER_ASK, CONTROLAI, ids.map((id) => matched.get(id)!.addedLater), londonDayTime(now()).day],
+        [
+          ids,
+          CONTROLAI_LETTER_ASK,
+          CONTROLAI,
+          ids.map((id) => matched.get(id)!.addedLater),
+          staffToday(await currentOrganisation()),
+        ],
         db,
       );
       const removed = await query<{ politicianId: number }>(
