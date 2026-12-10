@@ -253,7 +253,7 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
   await frame(page, "The politicians, by constituency");
 });
 
-test("An MP signs", async ({ page, request, flowDatabase }) => {
+test("Logging in and out", async ({ page, request, flowDatabase }) => {
   story("An admin logs in, and lands on the dashboard.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, EVERYTHING, "/staff");
@@ -275,7 +275,26 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("link", { name: "Polly Placeholder" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Testy McTestface MP" })).toHaveCount(0);
   await frame(page, "The politicians list");
+  story("They log out (on a phone, from the menu), and the staff pages ask them to log in again.");
+
+  // On a phone the navigation and Log out are behind the bar's menu.
+  const logout = page.getByRole("button", { name: shellCopy.nav.logout });
+  if (!(await logout.first().isVisible())) {
+    await page.locator("nav details > summary").click();
+    await frame(page, "The staff menu");
+  }
+  await logout.filter({ visible: true }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/login`);
+  await frame(page, "The login page");
+  await page.goto(`${BASE}/staff`);
+  await expect(page).toHaveURL(`${BASE}/staff/login`);
+});
+
+test("An MP signs", async ({ page, request, flowDatabase }) => {
   story("Polly Placeholder's page shows the asks she has answered beside her details.");
+  await importPoliticians(request, BASE, flowDatabase);
+  await logIn(page, flowDatabase, EVERYTHING);
+  await page.goto(`${BASE}/staff/politicians/people`);
 
   // Signed on their page, in the ask's row of the panel beside their details, with a note.
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
@@ -317,10 +336,13 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await frame(page, "The audit log");
   await openBubble(page.getByRole("button", { name: staffVocabulary.logged.json }).first());
   await frame(page, "What was logged", { window: true });
-  await page.keyboard.press("Escape");
+});
 
+test("Importing politicians' signatures", async ({ page, request, flowDatabase }) => {
   // The Scheduled jobs page: a card per job; each opens the job's own page.
   story("The Scheduled jobs page has a card for each job.");
+  await importPoliticians(request, BASE, flowDatabase);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   await frame(page, "The Scheduled jobs page");
   story("ControlAI's import reads the signatures on their letter, which Polly Placeholder has signed.");
@@ -343,19 +365,6 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await press(page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] }));
   await expect(page.getByText(jobsCopy.runs.status.unchanged, { exact: true }).first()).toBeVisible();
   await frame(page, "Parliament's import");
-  story("They log out (on a phone, from the menu), and the staff pages ask them to log in again.");
-
-  // On a phone the navigation and Log out are behind the bar's menu.
-  const logout = page.getByRole("button", { name: shellCopy.nav.logout });
-  if (!(await logout.first().isVisible())) {
-    await page.locator("nav details > summary").click();
-    await frame(page, "The staff menu");
-  }
-  await logout.filter({ visible: true }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/login`);
-  await frame(page, "The login page");
-  await page.goto(`${BASE}/staff`);
-  await expect(page).toHaveURL(`${BASE}/staff/login`);
 });
 
 test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
