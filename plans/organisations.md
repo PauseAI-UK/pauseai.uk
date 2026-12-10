@@ -312,13 +312,15 @@ Before it starts:
 
 - The US chapter's CiviCRM key.
 
-### Phase 5. States and ZIP codes
+### Phase 5. States, ZIP codes and the map
 
 - A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
 - US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
 - The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
+
+- A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
 
 Before it starts: nothing.
 
@@ -383,7 +385,6 @@ Before it starts:
 No phase depends on these.
 
 - **Times in more than one zone.** One component shows every time on the staff pages, in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. It's built when an organisation works across zones.
-- **A map of US supporters.** AI Treaty Now's supporters page shows its supporters on a map of the US, placed by ZIP code, as PauseAI UK's does on a map of the UK (`lib/supporters/uk-map.ts`).
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
 - **Events outside the UK.** An event's time zone is saved from Luma in a new column of `luma_events`, and its time is shown in that zone with the zone's label, on the staff pages and the public ones. Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
