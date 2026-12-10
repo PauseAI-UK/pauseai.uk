@@ -14,7 +14,7 @@ describeWithDatabase("devLoginAccounts", () => {
     await addStaffAccount("jo@pauseai.uk", "admin@pauseai.uk");
     await setPermissions("jo@pauseai.uk", ["admin", "supporters"], "admin@pauseai.uk");
     await addStaffAccount("samuel.whitlock@pauseai.uk", "admin@pauseai.uk");
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = 'samuel.whitlock@pauseai.uk'");
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = 'samuel.whitlock@pauseai.uk'");
     vi.stubEnv("DATA_FIXTURES", "1");
     vi.stubEnv("LETTERS_INBOX", "");
     expect(await devLoginAccounts()).toEqual([

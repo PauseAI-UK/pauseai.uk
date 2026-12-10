@@ -117,13 +117,13 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
     await query(
-      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
       [JO],
     );
   });
 
   it("asks for the supporters permission", async () => {
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
     await expect(saveBroadcast(1, 1, {})).rejects.toThrow();
   });
 
@@ -561,7 +561,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
       places: [expect.objectContaining({ name: "Parliament Square" })],
     });
     await expect(findPlacesFor(undefined as unknown as string)).rejects.toThrow();
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
     await expect(findPlacesFor("Parliament Square")).rejects.toThrow();
   });
 
@@ -580,7 +580,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     // The writer always sends a file.
     await expect(uploadTextPicture(form({ file: "banner.png" }))).rejects.toThrow("without the file");
     await expect(uploadTextPicture(form({}))).rejects.toThrow("without the file");
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
     await expect(uploadTextPicture(form({ file: png }))).rejects.toThrow();
     expect(await query("SELECT id FROM text_pictures")).toHaveLength(1);
   });
@@ -619,7 +619,7 @@ describeWithDatabase("Watch on a broadcast's page", () => {
     const id = (await createBroadcastDraft("sam@pauseai.uk", { contact: "email:newsletter:yes" }))!;
     await expect(watchBroadcastNow(form({ id: String(id), watch: "on" }))).rejects.toThrow();
     await query(
-      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
       [JO],
     );
     expect(await watchBroadcastNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });

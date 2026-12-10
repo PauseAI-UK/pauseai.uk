@@ -308,7 +308,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
   story("Staff who can't open Supporters get the page that says so, link or no link.");
   runSql(
     flowDatabase,
-    `UPDATE staff_accounts SET permissions = '{politicians,outreach}' WHERE email = '${staffEmail()}'`,
+    `UPDATE staff_permissions SET permissions = '{politicians,outreach}' WHERE email = '${staffEmail()}'`,
   );
   await page.goto(`${BASE}/staff/supporters/people?saved=${id}`);
   await expectClosed(page, "supporters/people");

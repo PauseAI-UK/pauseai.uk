@@ -54,7 +54,7 @@ export type StaffPartId = {
 export type StaffPlace = StaffPartId | "dashboard" | "me";
 
 /**
- * What an admin ticks for someone (staff_accounts.permissions): a section,
+ * What an admin ticks for someone (staff_permissions.permissions): a section,
  * which opens every part in it, a part added later too; or a part.
  */
 export type Permission = StaffSectionId | StaffPartId;

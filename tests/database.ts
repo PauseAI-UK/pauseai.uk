@@ -161,14 +161,22 @@ export const POLITICIANS_AND_OUTREACH = ["politicians", "outreach", "admin/sched
 /** Every part but Admin's, which keeps Scheduled jobs. */
 export const ALL_BUT_ADMIN = ["supporters", ...POLITICIANS_AND_OUTREACH];
 
-/** Gives `email` a staff account that opens `permissions`, or sets those of the one it has. */
+/** Gives `email` a staff account that opens `permissions` here, or sets what the one it has opens. */
 export async function addStaff(
   email: string,
   permissions: readonly string[] = POLITICIANS_AND_OUTREACH,
 ): Promise<void> {
+  await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test') ON CONFLICT (email) DO NOTHING", [
+    email,
+  ]);
+  await setStaffPermissions(email, permissions);
+}
+
+/** Sets what `email`'s staff account opens here, which it may not yet have a row for. */
+export async function setStaffPermissions(email: string, permissions: readonly string[]): Promise<void> {
   await query(
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, 'test')
-     ON CONFLICT (email) DO UPDATE SET permissions = $2`,
+    `INSERT INTO staff_permissions (email, permissions) VALUES ($1, $2)
+     ON CONFLICT (email, org_id) DO UPDATE SET permissions = $2`,
     [email, permissions],
   );
 }

@@ -20,6 +20,8 @@ export type Organisation = {
   otherHosts: readonly string[];
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
+  /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
+  newStaff: readonly Permission[];
 };
 
 const PAUSEAI_UK: Organisation = {
@@ -28,6 +30,7 @@ const PAUSEAI_UK: Organisation = {
   origin: "https://pauseai.uk",
   otherHosts: ["www.pauseai.uk"],
   parts: "all",
+  newStaff: ["outreach/press", "politicians/asks"],
 };
 
 const AI_TREATY_NOW: Organisation = {
@@ -36,6 +39,7 @@ const AI_TREATY_NOW: Organisation = {
   origin: "https://aitreaty.now",
   otherHosts: ["www.aitreaty.now"],
   parts: [],
+  newStaff: [],
 };
 
 export const ORGANISATIONS: readonly Organisation[] = [PAUSEAI_UK, AI_TREATY_NOW];

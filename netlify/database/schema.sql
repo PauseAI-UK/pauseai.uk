@@ -3322,7 +3322,6 @@ ALTER TABLE public.signup_uploads ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTI
 
 CREATE TABLE public.staff_accounts (
     email text NOT NULL,
-    permissions text[] DEFAULT '{outreach/press,politicians/asks}'::text[] NOT NULL,
     added_by text NOT NULL,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
     last_login_at timestamp with time zone,
@@ -3349,6 +3348,18 @@ CREATE TABLE public.staff_nav_seen (
 );
 
 ALTER TABLE ONLY public.staff_nav_seen FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_permissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_permissions (
+    email text NOT NULL,
+    permissions text[] NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
+);
+
+ALTER TABLE ONLY public.staff_permissions FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: staff_sessions; Type: TABLE; Schema: public; Owner: -
@@ -4749,6 +4760,13 @@ ALTER TABLE ONLY public.staff_accounts
 
 ALTER TABLE ONLY public.staff_nav_seen
     ADD CONSTRAINT staff_nav_seen_pkey PRIMARY KEY (email, page, org_id);
+
+--
+-- Name: staff_permissions staff_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_permissions
+    ADD CONSTRAINT staff_permissions_pkey PRIMARY KEY (email, org_id);
 
 --
 -- Name: staff_sessions staff_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -6580,6 +6598,20 @@ ALTER TABLE ONLY public.staff_nav_seen
     ADD CONSTRAINT staff_nav_seen_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: staff_permissions staff_permissions_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_permissions
+    ADD CONSTRAINT staff_permissions_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+
+--
+-- Name: staff_permissions staff_permissions_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_permissions
+    ADD CONSTRAINT staff_permissions_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: supporter_links supporter_links_civicrm_contact_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7525,6 +7557,12 @@ CREATE POLICY own_organisation ON public.signup_uploads USING ((org_id = (curren
 CREATE POLICY own_organisation ON public.staff_nav_seen USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
+-- Name: staff_permissions own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.staff_permissions USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
 -- Name: supporter_links own_organisation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -7697,6 +7735,12 @@ ALTER TABLE public.signup_uploads ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.staff_nav_seen ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_permissions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.staff_permissions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: supporter_links; Type: ROW SECURITY; Schema: public; Owner: -

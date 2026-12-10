@@ -27,12 +27,12 @@ import {
 /** One account, as leavesNobody() and the others on All weigh it. */
 type Dealer = { email: string; permissions: Permission[]; dealsWith: DealsWith[] };
 
-/** Every account, with what it can open and its choices of All, in `db`. */
+/** Every account here, with what it can open and its choices of All, in `db`. */
 async function dealers(db?: Queryable): Promise<Dealer[]> {
   return query<Dealer>(
-    `SELECT a.email, a.permissions,
-       coalesce((SELECT array_agg(d.part) FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
-     FROM staff_accounts a ORDER BY a.email`,
+    `SELECT p.email, p.permissions,
+       coalesce((SELECT array_agg(d.part) FROM deals_with d WHERE d.email = p.email), '{}') AS "dealsWith"
+     FROM staff_permissions p ORDER BY p.email`,
     [],
     db,
   );
@@ -67,7 +67,7 @@ export async function leavesNobody(
   change: Partial<Omit<Dealer, "email">> | null,
   db: Queryable,
 ): Promise<boolean> {
-  await query("LOCK TABLE deals_with, staff_accounts IN SHARE ROW EXCLUSIVE MODE", [], db);
+  await query("LOCK TABLE deals_with, staff_permissions IN SHARE ROW EXCLUSIVE MODE", [], db);
   const everyone = await dealers(db);
   const before = everyone.find((one) => one.email === email);
   if (!before) return false;
@@ -111,7 +111,7 @@ export async function setDealsWith(
   const address = email.trim().toLowerCase();
   return transaction(async (db) => {
     const [account] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
       db,
     );

@@ -90,6 +90,7 @@ describe("the scheduled functions", () => {
       origin: `https://${id}.example.org`,
       otherHosts: [],
       parts,
+      newStaff: [],
     });
     const among = [
       organisation(1, "all"),

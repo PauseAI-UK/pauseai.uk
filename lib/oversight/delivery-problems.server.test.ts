@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, addAdmin, toStaff } from "@/tests/notifications";
-import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import { watch } from "@/lib/email/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
@@ -139,7 +139,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
   it("marks a letter that hard-bounced, blocks the address, and emails staff and its campaign's watchers a link to the blocked addresses", async () => {
     const id = await sentEmail();
-    await addRow("staff_accounts", { email: "jo@pauseai.uk", permissions: ["politicians"] });
+    await addStaff("jo@pauseai.uk", ["politicians"]);
     const [{ campaign }] = await query<{ campaign: string }>(
       "SELECT campaign FROM letters_from_supporters WHERE id = $1",
       [id],

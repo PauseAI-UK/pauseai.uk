@@ -254,11 +254,11 @@ const EACH = `SELECT each.*, k.part FROM ${KINDS} CROSS JOIN LATERAL (
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
-    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d JOIN staff_accounts a ON a.email = d.email
+    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d JOIN staff_permissions a ON a.email = d.email
       WHERE d.part = k.part OR (d.part = split_part(k.part, '/', 1) AND d.part = ANY(a.permissions))
   ) each WHERE k.kind = n.kind
     AND CASE WHEN k.part = 'me' THEN each.email = n.gmail_account
-      ELSE EXISTS (SELECT 1 FROM staff_accounts a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;
+      ELSE EXISTS (SELECT 1 FROM staff_permissions a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;
 
 /**
  * The staff whose the notification `n` is, once each, with why: the reason

@@ -439,8 +439,8 @@ To go through the real login instead, press the card's button. The fixture
 build's Google comes straight back as staff@pauseai.uk, or as the address in
 the `fixture_google_account` cookie, if the browser has one, as the storyboard
 sets it. Any pauseai.uk address can log in, and the first time gets an
-account that opens Press and Asks (`NEW_ACCOUNT` in
-`lib/accounts/permissions.ts`). An admin gives it more on
+account that opens Press and Asks (PauseAI UK's `newStaff` in
+`lib/organisations.ts`). An admin gives it more on
 `/staff/admin/accounts`.
 
 You're then at `/staff`, logged in for a day, or for 30 days with "Keep me

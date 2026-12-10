@@ -123,10 +123,10 @@ There is one set of staff accounts. A person logs in with the same Google accoun
 
 ```sql
 CREATE TABLE staff_permissions (
-  org_id smallint NOT NULL DEFAULT current_setting('app.org')::smallint REFERENCES organisations,
-  email text NOT NULL REFERENCES staff_accounts,
+  email text NOT NULL REFERENCES staff_accounts ON DELETE CASCADE,
   permissions text[] NOT NULL,
-  PRIMARY KEY (org_id, email)
+  org_id smallint NOT NULL DEFAULT …,   -- the tolerant default, and the policy, as every table has
+  PRIMARY KEY (email, org_id)
 );
 ```
 
@@ -137,7 +137,8 @@ CREATE TABLE staff_permissions (
 | Sam, who is only at AI Treaty Now | 2 | sam@pauseai.uk | supporters/people, admin/accounts |
 
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
-- **With nothing ticked,** a person gets the organisation's default. At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts.
+- **With nothing ticked,** a person gets the organisation's default (`newStaff` in its entry). At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts. A person's first login at an organisation, or an admin's Add staff there, gives them a row with it.
+- **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3.
 - **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
 - **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
@@ -257,7 +258,7 @@ What it builds:
 
 What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
 
-It's one pull request, with one migration. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after, and some of its writes fail. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
+It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after, and some of its writes fail. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
 
 Before it starts: nothing.
 

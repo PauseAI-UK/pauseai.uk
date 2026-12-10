@@ -195,3 +195,4 @@
 0196_unmatched_mail_senders.sql
 0197_organisations.sql
 0198_keys_within_organisations.sql
+0199_staff_permissions.sql

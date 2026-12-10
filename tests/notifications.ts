@@ -26,7 +26,11 @@ export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");
  * so they can open every page, on All for every part.
  */
 export async function addAdmin(): Promise<void> {
-  await addNewRows("staff_accounts", { email: ADMIN, permissions: ["admin", "outreach", "politicians", "supporters"] });
+  await addNewRows("staff_accounts", { email: ADMIN });
+  await addNewRows("staff_permissions", {
+    email: ADMIN,
+    permissions: ["admin", "outreach", "politicians", "supporters"],
+  });
   await addNewRows("deals_with", ...NOTIFICATION_PARTS.map((part) => ({ email: ADMIN, part })));
 }
 

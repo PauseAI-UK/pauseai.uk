@@ -831,7 +831,6 @@ export type Insert = {
   };
   staff_accounts: {
     email: string;
-    permissions?: string[];
     added_by: string;
     added_at?: string | Date;
     last_login_at?: string | Date | null;
@@ -846,6 +845,11 @@ export type Insert = {
     email: string;
     page: string;
     first_seen_at?: string | Date;
+    org_id?: number;
+  };
+  staff_permissions: {
+    email: string;
+    permissions: string[];
     org_id?: number;
   };
   staff_sessions: {

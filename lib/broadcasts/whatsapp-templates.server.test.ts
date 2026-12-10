@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { addFollower, addTemplate, startSending } from "@/tests/broadcast-fixtures";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { ALL_BUT_ADMIN, addRow, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
@@ -132,10 +132,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     const sent = await notifications();
     const id = await template("march", "approved");
     const text = await draftOn(id);
-    await addRow("staff_accounts", {
-      email: "sam@pauseai.uk",
-      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
-    });
+    await addStaff("sam@pauseai.uk", ALL_BUT_ADMIN);
     await addRow("watchers", { mailing_id: text, email: "sam@pauseai.uk", why: "scheduled" });
     const open = () =>
       query<{ quality: string }>(

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { ALL_BUT_ADMIN, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { GET } from "./route";
 
@@ -17,10 +17,7 @@ describeWithDatabase("GET /staff/supporters/broadcasts/map-tiles/[zoom]/[x]/[y]"
 
   /** Logs in Jo, who can see supporters, as a broadcast's map is on Broadcasts' pages. */
   const logIn = async () => {
-    await addRow("staff_accounts", {
-      email: "jo@pauseai.uk",
-      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
-    });
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
   };
 

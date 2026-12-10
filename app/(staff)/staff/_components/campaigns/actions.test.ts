@@ -75,14 +75,14 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     const BILL = "support-sobel-bill";
     beforeEach(() =>
       query(
-        "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+        "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
         [JO],
       ),
     );
 
     it("asks for Supporters", async () => {
       const { id } = await openDraft(BILL, JO, "Dear");
-      await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+      await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
       for (const attempt of [
         () => saveCampaignLetter(id, 1, { subject: "x" }),
         () => publishCampaignLetter(BILL, id, 1),
@@ -134,13 +134,13 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
   describe("a campaign staff make", () => {
     beforeEach(() =>
       query(
-        "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+        "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
         [JO],
       ),
     );
 
     it("asks for Supporters", async () => {
-      await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+      await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
       for (const attempt of [
         () => newCampaign(form({ title: "Stop", slug: "stop" })),
         () => saveCampaign(form({ slug: "stop", title: "Stop" })),
@@ -212,7 +212,7 @@ describeWithDatabase("Watch on a campaign's page", () => {
     const BILL = "support-sobel-bill";
     await expect(watchCampaignNow(form({ slug: BILL, watch: "on" }))).rejects.toThrow();
     await query(
-      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
       [JO],
     );
     expect(await watchCampaignNow(form({ slug: BILL, watch: "on" }))).toEqual({ ok: true });
@@ -237,7 +237,7 @@ describeWithDatabase("a campaign's replies to check", () => {
     requestCookies.set("staff_session", await createSession(JO));
     await addStaff(JO);
     await query(
-      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      "UPDATE staff_permissions SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
       [JO],
     );
   });
@@ -258,7 +258,7 @@ describeWithDatabase("a campaign's replies to check", () => {
   const open = () => query("SELECT kind FROM notifications WHERE ended_at IS NULL");
 
   it("needs Supporters", async () => {
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = $1", [JO]);
     await expect(nothingToDoOnCampaign(form({ replyId: "1" }))).rejects.toThrow();
     await expect(setAskStatusOnCampaign(form({}))).rejects.toThrow();
   });
@@ -290,7 +290,7 @@ describeWithDatabase("a campaign's replies to check", () => {
   });
 
   it("sets an answer from a politician's page or a mailing's letter, for anyone who can open Politicians, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
-    await query("UPDATE staff_accounts SET permissions = '{politicians/people}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{politicians/people}' WHERE email = $1", [JO]);
     const { politician } = await replied();
     const { id: mailing } = await addRow("mailings", {
       title: "Frontier",

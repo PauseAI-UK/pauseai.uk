@@ -1,13 +1,11 @@
-// What a staff account can open: the sections and parts of the staff site
-// an admin ticked for it (lib/staff-sections.ts). Any pauseai.uk address can
-// log in, and gets an account (lib/accounts/staff-accounts.server.ts) with
-// NEW_ACCOUNT ticked on its first login.
+// What a staff account can open at an organisation: the sections and parts
+// of the staff site an admin ticked for it there (lib/staff-sections.ts).
+// Any pauseai.uk address can log in, and gets an account
+// (lib/accounts/staff-accounts.server.ts) with the organisation's newStaff
+// ticked (lib/organisations.ts) on its first login there.
 import { EVERY_PERMISSION, type Permission, STAFF_SECTIONS } from "@/lib/staff-sections";
 
 export type { Permission } from "@/lib/staff-sections";
-
-/** What a new account can open, as the table's default for the column has it too. */
-export const NEW_ACCOUNT: readonly Permission[] = ["outreach/press", "politicians/asks"];
 
 /**
  * Ticks as an account keeps them: each once, a part under a ticked section

@@ -356,9 +356,10 @@ describeWithDatabase("notifications", () => {
     for (const email of [JO, SAM]) await addStaff(email, ALL_BUT_ADMIN);
     await addStaff(KIM);
     await addStaff(ALEX);
-    await query("UPDATE staff_accounts SET permissions = '{admin,outreach,politicians,supporters}' WHERE email = $1", [
-      ALEX,
-    ]);
+    await query(
+      "UPDATE staff_permissions SET permissions = '{admin,outreach,politicians,supporters}' WHERE email = $1",
+      [ALEX],
+    );
     const template = await addTemplate("event_invite");
     const { id: text } = await addRow("mailings", {
       title: "Invite",
