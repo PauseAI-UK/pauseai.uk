@@ -269,7 +269,7 @@ The form is the same code as PauseAI UK's march form.
 - It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter.
 - It adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again.
 - It's checked by Turnstile alone. We send no confirmation email.
-- It asks for state and ZIP code, both required.
+- It asks for a ZIP code, which is required, and not for a state. A ZIP code is unique across the US and gives the town and state. The form refuses one that isn't a real ZIP code, so the list of them is loaded in this phase: GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked.
 - A phone number typed with no country code is read as a US one, so ten digits become `+1…`. Today `lib/phone.ts` reads one as a UK number.
 - It links to no privacy policy, as today.
 
@@ -302,7 +302,7 @@ Before it starts:
 ### Phase 4. States, ZIP codes and the map
 
 - A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
+- A US ZIP code is looked up in the list loaded in phase 3. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks, and can be loaded again as new ZIP codes are made.
 - The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
