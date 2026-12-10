@@ -197,7 +197,7 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
       {bannerOpen && (
         <div className={styles.banner} role="dialog" aria-label="Cookie consent">
           <p className={styles.text}>
-            ⁂ May we use Google cookies to see how the site is used and which of our ads brought you here? You can
+            Can we use Google cookies to see how this site is used, and which of our ads brought you here? You can
             change your mind at any time. See our <a href="/privacy">privacy policy</a>.
           </p>
           <div className={styles.actions}>
