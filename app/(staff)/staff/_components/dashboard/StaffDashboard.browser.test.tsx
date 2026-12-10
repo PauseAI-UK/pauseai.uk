@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -29,6 +29,13 @@ describe("StaffDashboard", () => {
     await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleQuietDashboard} />);
     await expect.element(tabs.getByRole("link", { name: copy.window(30) })).toHaveAttribute("aria-current", "page");
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).not.toHaveAttribute("aria-current");
+  });
+
+  it("shows only the groups of the sections the organisation has a part of", async () => {
+    const few: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    await render(<StaffDashboard organisation={few} dashboard={exampleDashboard} />);
+    const groups = page.getByRole("heading", { level: 2 }).all();
+    expect(groups.map((heading) => heading.element().textContent)).toEqual([shellCopy.nav.sections.supporters]);
   });
 
   it("shows each number in its group with its change on the window before, each a link to the list it counts", async () => {

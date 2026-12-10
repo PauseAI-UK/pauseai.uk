@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { treeOf, type Organisation } from "@/lib/organisations";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import {
   type CampaignMetric,
@@ -175,7 +175,8 @@ function Tiles({
 
 /**
  * The home page's dashboard: the windows as tabs; the window's numbers in
- * three groups, each against the window before.
+ * a group for each section the organisation has a part of (treeOf()), each
+ * against the window before.
  */
 export default function StaffDashboard({
   dashboard,
@@ -184,6 +185,8 @@ export default function StaffDashboard({
   dashboard: Dashboard;
   organisation: Organisation;
 }) {
+  const has = treeOf(organisation).map((section) => section.id as string);
+  const sections = (Object.keys(DASHBOARD_SECTIONS) as DashboardSection[]).filter((section) => has.includes(section));
   return (
     <>
       <Tabs
@@ -195,7 +198,7 @@ export default function StaffDashboard({
           href: days === DASHBOARD_WINDOWS[0] ? "/staff" : `/staff?days=${days}`,
         }))}
       />
-      {(Object.keys(DASHBOARD_SECTIONS) as DashboardSection[]).map((section) => (
+      {sections.map((section) => (
         <Tiles organisation={organisation} key={section} section={section} dashboard={dashboard} />
       ))}
     </>
