@@ -45,10 +45,10 @@ export default function PrivacyPolicy() {
 
       <h2>Website analytics</h2>
       <p>
-        If you accept cookies in the banner, <strong>Google Analytics</strong> and <strong>Google Ads</strong> set
-        cookies that record the pages you visit, your approximate location, your device and browser, and which of our
-        ads brought you here (legal basis: consent). If you don&apos;t, we set none. You can change your mind at any
-        time with <CookieSettingsLink className="inline-link" /> in the footer.
+        If you accept cookies,<strong>Google Analytics</strong> and <strong>Google Ads</strong> set cookies that record
+        the pages you visit, your approximate location, your device and browser, and which of our ads brought you here
+        (legal basis: consent). If you don&apos;t, we set none. You can change your mind at any time with{" "}
+        <CookieSettingsLink className="inline-link" /> in the footer.
       </p>
       <p>
         The join form we show from pauseai.info sets Stichting PauseAI&apos;s own Google Analytics cookies, under their
