@@ -126,6 +126,9 @@ const nextConfig: NextConfig = {
   // them (.github/workflows/ci.yml); every other build checks them.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
   env: {
+    // Whether this is a build on fixture data, for code that runs in the
+    // browser as well as on the server (lib/organisations.ts).
+    FIXTURE_BUILD: process.env.DATA_FIXTURES === "1" ? "1" : "",
     // Netlify's deploy context ("production", "deploy-preview", ...), fixed
     // at build time. Outside production, letters go only to the test MP
     // (app/api/email-your-mp/letters/mp-letters.server.ts).

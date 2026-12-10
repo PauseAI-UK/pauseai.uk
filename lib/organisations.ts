@@ -1,4 +1,4 @@
-import type { Permission, StaffPartId } from "./staff-sections";
+import { canOpen, STAFF_PARTS, type Permission, type StaffPartId } from "./staff-sections";
 
 // The organisations the site serves, each with its own public site, staff
 // pages and data (plans/organisations.md). Every row in the database belongs
@@ -10,37 +10,94 @@ import type { Permission, StaffPartId } from "./staff-sections";
 // here. tests/checks/organisations.test.ts fails on code elsewhere that
 // compares an organisation's id or name.
 
+/**
+ * What differs by country (plans/organisations.md, "What differs by
+ * country"): how its dates, times and numbers are written, whether it has
+ * more than one time zone, so a time has to say which it's in, and whether
+ * a site has to ask before it sets a cookie.
+ */
+const COUNTRIES = {
+  GB: { locale: "en-GB", timeZones: "one", cookieConsent: true },
+  US: { locale: "en-US", timeZones: "several", cookieConsent: false },
+} as const satisfies Record<string, { locale: string; timeZones: "one" | "several"; cookieConsent: boolean }>;
+
+export type Country = keyof typeof COUNTRIES;
+
+/** A picture in `public/`, with its size, as next/image needs it. */
+export type Picture = { src: string; width: number; height: number };
+
 export type Organisation = {
   /** Its id in the database, which never changes, so it can be renamed. */
   id: number;
   name: string;
+  /** Its name in an address: its theme's (styles/themes/), and its folders of pages, content and pictures. */
+  slug: string;
   /** Its primary address. */
   origin: string;
   /** Its other addresses, such as with www. */
   otherHosts: readonly string[];
+  /** The country it works in, which decides what COUNTRIES holds. */
+  country: Country;
+  /** The time zone its staff pages' times are in, as the IANA database names it. */
+  timeZone: string;
+  /** The email domains whose accounts can log in to its staff pages. */
+  staffDomains: readonly string[];
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
+  /**
+   * What's at the top of its staff pages: its `mark`, a small square
+   * picture, which a folded sidebar shows alone, and either its `name`
+   * beside the mark, in words, or its `wordmark`, a picture of its name,
+   * in place of both.
+   */
+  staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
 };
 
-const PAUSEAI_UK: Organisation = {
-  id: 1,
-  name: "PauseAI UK",
-  origin: "https://pauseai.uk",
-  otherHosts: ["www.pauseai.uk"],
-  parts: "all",
-  newStaff: ["outreach/press", "politicians/asks"],
-};
+/** AI Treaty Now's parts, once its staff pages open. */
+const TREATY_PARTS: readonly Permission[] = ["supporters/people", "admin/scheduled-jobs", "admin/accounts"];
 
-const AI_TREATY_NOW: Organisation = {
-  id: 2,
-  name: "AI Treaty Now",
-  origin: "https://aitreaty.now",
-  otherHosts: ["www.aitreaty.now"],
-  parts: [],
-  newStaff: [],
-};
+/**
+ * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
+ * its parts only in a build on fixture data (`fixtures`), where the
+ * storyboard pictures them.
+ */
+export function organisations(fixtures: boolean): readonly [Organisation, Organisation] {
+  return [
+    {
+      id: 1,
+      name: "PauseAI UK",
+      slug: "pauseai-uk",
+      origin: "https://pauseai.uk",
+      otherHosts: ["www.pauseai.uk"],
+      country: "GB",
+      timeZone: "Europe/London",
+      staffDomains: ["pauseai.uk"],
+      parts: "all",
+      newStaff: ["outreach/press", "politicians/asks"],
+      staffTitle: { mark: { src: "/images/logos/Pause-Symbol.svg", width: 616, height: 616 }, name: "PauseAI" },
+    },
+    {
+      id: 2,
+      name: "AI Treaty Now",
+      slug: "ai-treaty-now",
+      origin: "https://aitreaty.now",
+      otherHosts: ["www.aitreaty.now"],
+      country: "US",
+      timeZone: "America/Los_Angeles",
+      staffDomains: ["pauseai.uk"],
+      parts: fixtures ? TREATY_PARTS : [],
+      newStaff: [],
+      staffTitle: {
+        mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
+        wordmark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+      },
+    },
+  ];
+}
+
+const [PAUSEAI_UK, AI_TREATY_NOW] = organisations(process.env.FIXTURE_BUILD === "1");
 
 export const ORGANISATIONS: readonly Organisation[] = [PAUSEAI_UK, AI_TREATY_NOW];
 
@@ -70,8 +127,38 @@ export function organisationById(id: number): Organisation {
   return found;
 }
 
+/** How an organisation's country writes dates, times and numbers, as Intl names it: "en-GB". */
+export function localeOf(organisation: Organisation): string {
+  return COUNTRIES[organisation.country].locale;
+}
+
+/** Whether an organisation's country has more than one time zone, so its times say which they're in. */
+export function hasSeveralTimeZones(organisation: Organisation): boolean {
+  return COUNTRIES[organisation.country].timeZones === "several";
+}
+
+/** Whether an organisation's site has to ask before it sets a cookie that isn't needed, as its country's law has it. */
+export function asksCookieConsent(organisation: Organisation): boolean {
+  return COUNTRIES[organisation.country].cookieConsent;
+}
+
+/** Whether an organisation has any staff pages: a part of them. */
+export function hasStaffPages(organisation: Organisation): boolean {
+  return organisation.parts === "all" || organisation.parts.length > 0;
+}
+
 /** Whether an organisation has a part, itself or by having its section. */
 export function hasPart(organisation: Organisation, part: StaffPartId): boolean {
   if (organisation.parts === "all") return true;
   return organisation.parts.some((each) => each === part || each === part.split("/")[0]);
+}
+
+/**
+ * What a person's ticks, `permissions`, open at an organisation: as ticked,
+ * where it has every part; else each part it has that they open, so a
+ * ticked section opens only the organisation's parts of it.
+ */
+export function permissionsAt(organisation: Organisation, permissions: readonly Permission[]): Permission[] {
+  if (organisation.parts === "all") return [...permissions];
+  return STAFF_PARTS.filter((part) => hasPart(organisation, part) && canOpen(permissions, part));
 }

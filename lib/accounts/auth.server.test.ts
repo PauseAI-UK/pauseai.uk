@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectForbidden, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
+import { expectForbidden, expectNotFound, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
 import { query } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import {
   createSession,
   deleteSession,
@@ -118,12 +118,31 @@ describeWithDatabase("staff sessions", () => {
     ).toEqual([{ actor: "jo@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } }]);
   });
 
+  it("requireStaff opens only the parts an organisation has: a section's tick opens its parts of it, and a part it hasn't is no page", async () => {
+    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/accounts"] };
+    const token = await inOrganisation(some, () => createSession("jo@pauseai.uk"));
+    requestCookies.set("staff_session", token);
+    await inOrganisation(some, async () => {
+      await setPermissions("jo@pauseai.uk", ["supporters", "outreach"], "admin@pauseai.uk");
+      expect(await requireStaff("supporters/people")).toMatchObject({
+        organisation: some,
+        permissions: ["supporters/people"],
+      });
+      // A part it has that they can't open says so; one it hasn't is a 404, whatever they've ticked.
+      await expectForbidden(() => requireStaff("admin/accounts"));
+      await expectNotFound(() => requireStaff("supporters/broadcasts"));
+      await expectNotFound(() => requireStaff("outreach/events"));
+      expect(await requireStaff("dashboard")).toMatchObject({ permissions: ["supporters/people"] });
+    });
+  });
+
   it("requireStaff returns the staff member for a current session, in a place they can open", async () => {
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
     expect(await requireStaff("dashboard")).toEqual({
       email: "jo@pauseai.uk",
       token,
+      organisation: PAUSEAI_UK_ORGANISATION,
       permissions: ["outreach/press", "politicians/asks"],
       sessions: 1,
     });

@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  asksCookieConsent,
   hasPart,
+  hasSeveralTimeZones,
+  hasStaffPages,
   hostsOf,
+  localeOf,
+  organisations,
   ORGANISATIONS,
+  permissionsAt,
   organisationById,
   organisationOfHost,
   PAUSEAI_UK_ORGANISATION,
@@ -33,5 +39,37 @@ describe("the organisations", () => {
     expect(hasPart(some, "supporters/broadcasts")).toBe(false);
     expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
     expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(false);
+  });
+
+  it("have staff pages by having a part, which AI Treaty Now has only in a build on fixture data", () => {
+    expect(hasStaffPages(PAUSEAI_UK_ORGANISATION)).toBe(true);
+    expect(hasStaffPages(TREATY_ORGANISATION)).toBe(false);
+    const [, treaty] = organisations(true);
+    expect(hasStaffPages(treaty)).toBe(true);
+    expect(hasPart(treaty, "supporters/people")).toBe(true);
+    expect(hasPart(treaty, "supporters/broadcasts")).toBe(false);
+    expect(organisations(false)).toEqual(ORGANISATIONS);
+  });
+
+  it("open for a person what they've ticked of the parts it has", () => {
+    expect(permissionsAt(PAUSEAI_UK_ORGANISATION, ["supporters", "admin/errors"])).toEqual([
+      "supporters",
+      "admin/errors",
+    ]);
+    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    expect(permissionsAt(some, ["supporters", "admin/errors", "outreach"])).toEqual([
+      "supporters/people",
+      "admin/errors",
+    ]);
+    expect(permissionsAt(some, [])).toEqual([]);
+  });
+
+  it("write dates their country's way, say a time's zone where it has several, and ask about cookies where its law does", () => {
+    expect(localeOf(PAUSEAI_UK_ORGANISATION)).toBe("en-GB");
+    expect(localeOf(TREATY_ORGANISATION)).toBe("en-US");
+    expect(hasSeveralTimeZones(PAUSEAI_UK_ORGANISATION)).toBe(false);
+    expect(hasSeveralTimeZones(TREATY_ORGANISATION)).toBe(true);
+    expect(asksCookieConsent(PAUSEAI_UK_ORGANISATION)).toBe(true);
+    expect(asksCookieConsent(TREATY_ORGANISATION)).toBe(false);
   });
 });

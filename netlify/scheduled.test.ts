@@ -85,6 +85,7 @@ describe("the scheduled functions", () => {
 
   it("start a job for each organisation with one of its parts, all at once, failing loudly for any that won't", async () => {
     const organisation = (id: number, parts: Organisation["parts"]): Organisation => ({
+      ...PAUSEAI_UK_ORGANISATION,
       id,
       name: `Organisation ${id}`,
       origin: `https://${id}.example.org`,

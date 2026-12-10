@@ -884,6 +884,8 @@ const SITE_CODE = [
   { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "proxy.ts"] },
   // The server's clock runs in the browser too, where config can't go.
   { files: ["lib/now.ts"], env: true },
+  // Whether the build is on fixture data, which the build writes into the browser's code too (next.config.ts).
+  { files: ["lib/organisations.ts"], env: true },
   // The browser's one way to ask the site's routes, and its telling the site of an error, which outlives the page.
   { files: ["lib/ask-server.ts", "lib/browser-errors.ts"], fetch: true },
   { files: ["app/(staff)/**/*.tsx"], staff: true },
