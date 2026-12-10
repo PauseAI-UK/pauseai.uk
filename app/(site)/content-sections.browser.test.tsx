@@ -30,7 +30,8 @@ describe("content sections", () => {
   it("privacy policy", async () => {
     await render(<PrivacyPolicy />);
     await expect.element(page.getByRole("heading", { name: "Your rights" })).toBeVisible();
-    await expect.element(page.getByRole("heading", { name: "Cookies" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Website analytics" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Saved in your browser" })).toBeVisible();
   });
 
   it("theory of change", async () => {
