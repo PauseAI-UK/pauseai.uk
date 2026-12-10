@@ -31,8 +31,8 @@ PauseAI UK's staff see no change except in the last two rows.
 An organisation owns its data, sends its messages and has its staff. The list is in code, in `lib/organisations.ts`:
 
 ```ts
-{ id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomains: ["pauseai.uk"], parts: "all" }
-{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys", "admin/scheduled-jobs"] }
+{ id: 1, name: "PauseAI UK", slug: "pauseai-uk", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomains: ["pauseai.uk"], parts: "all" }
+{ id: 2, name: "AI Treaty Now", slug: "ai-treaty-now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys", "admin/scheduled-jobs"] }
 ```
 
 - `id` never changes, so an organisation can be renamed without touching the database.
@@ -41,6 +41,7 @@ An organisation owns its data, sends its messages and has its staff. The list is
 - `timeZone` is the zone its staff pages' times are in ("Dates and times").
 - `staffDomains` are the email domains whose Google accounts can log in to its staff pages.
 - `parts` are the sections and parts of the staff pages it has ("Parts").
+- `slug` names its accent in the stylesheet, and its folders of pages, content and pictures ("Code layout").
 
 A request's organisation comes from the address it was made to, which `lib/site-hosts.ts` already works out. A scheduled job's run and a webhook's call each carry their organisation's id.
 
@@ -264,22 +265,25 @@ Before it starts: nothing.
 
 ### Phase 2. Staff pages and code layout
 
-Nobody sees a change but the colour and logo on staff pages.
+Built, but for the public sites' folders ("Code layout"), which are still to do:
 
-- Parts, themes, and dates and times by organisation ("Staff pages").
-- The public sites' folders ("Code layout").
-- "PauseAI UK" and "pauseai.uk" in the staff pages' words, and in the emails staff get, such as "Error on pauseai.uk server", become the organisation's name and address.
-- The storyboard can visit as an organisation's address. Today its server only answers as every site at once.
+```
+app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
+app/(sites)/(ai-treaty-now)/  today's (march)/(treaty)
+lib/content/<organisation>/
+public/images/<organisation>/
+```
 
-New storyboard flows show:
+Each folder is named by the organisation's `slug`, as its accent is in `styles/tokens.css`. The pictures the staff pages show whatever the organisation are in `public/images/staff/` already.
 
-- aitreaty.now's home page being the march, with no cookie banner, and an address it hasn't got being its 404;
-- AI Treaty Now's staff pages in its colour and with its logo, with only its parts in the sidebar;
-- one organisation's staff not seeing another's data.
+What phase 2 leaves for phase 3, found while building it:
 
-Before it starts:
-
-- AI Treaty Now's logo and accent colour for the staff pages.
+- **AI Treaty Now's parts.** Its entry has its parts only in a build on fixture data (`organisations(fixtures)` in `lib/organisations.ts`), where the storyboard pictures its staff pages. Phase 3 gives it them on the live site, and takes that switch out.
+- **The CiviCRM import.** It's Supporters' job, so it runs for any organisation with `supporters/people`, and reads the environment's key, which is the UK chapter's. Before AI Treaty Now has that part for real, the job has to read the organisation's own key, or not run without one. Otherwise it would copy PauseAI UK's contacts in as AI Treaty Now's.
+- **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), the job's name ("UK chapter contacts in CiviCRM"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
+- **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
+- **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
+- **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
 
 ### Phase 3. The march's form
 
