@@ -239,7 +239,7 @@ Before it starts:
 - AI Treaty Now's Luma calendar, its key, and the march's event on it.
 - `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
-- California's and other states' privacy laws are checked (Q5).
+- California's and other states' privacy laws are checked (Q4).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -260,7 +260,8 @@ With the organisation column these views already keep to one organisation's rows
 Before it starts:
 
 - The US chapter's CiviCRM key.
-- aitreaty.now added to the Google Workspace as a secondary domain, as pauseai.uk is, and where replies to hello@aitreaty.now land (Q2).
+- aitreaty.now added to the Google Workspace as a secondary domain, as pauseai.uk is.
+- hello@aitreaty.now made there as a mailbox of its own, and connected to Gmail on AI Treaty Now's staff pages, so the site can read replies to it.
 - A Postmark server for AI Treaty Now, and its DNS records added for aitreaty.now.
 
 ### Phase 5. Text providers
@@ -302,7 +303,7 @@ Phase 3, with the form and the login:
 Phase 4, with imports and emails:
 
 - Postcodes and towns are looked up at postcodes.io, which only knows the UK. AI Treaty Now uses ZIP codes (phase 4, above).
-- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q4).
+- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q3).
 - Who an email is from: "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk by default, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id. Each becomes the organisation's. AI Treaty Now's emails are from hello@aitreaty.now.
 - The CiviCRM import is written for the UK chapter's key and the UK's two lists. AI Treaty Now's uses the US chapter's. It also tells CiviCRM a sign-up came from `pauseai.uk:…`.
 - The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles.
@@ -347,12 +348,10 @@ Where there are majorly different ways to do something, the plan gives them as o
 
 Q1. Which way are an organisation's keys kept from phase 3, O1 or O2 ("Each organisation's keys")?
 
-Q2. Where do replies to hello@aitreaty.now land? On the secondary domain it can be a mailbox of its own, an alias on an existing mailbox, or a group. The site has to be able to read the replies through Gmail.
+Q2. When someone signs up on the march's form, is Turnstile enough to check the sign-up is real, or do they get a confirmation email too? The plan assumes Turnstile alone.
 
-Q3. When someone signs up on the march's form, is Turnstile enough to check the sign-up is real, or do they get a confirmation email too? The plan assumes Turnstile alone.
+Q3. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
 
-Q4. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+Q4. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
 
-Q5. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? Nightingale Action is in California, and the march is in San Francisco, so many who sign up will be there. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
-
-Q6. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
+Q5. Is Nightingale Action, as the fiscal sponsor, the legal owner of AI Treaty Now's supporters' data, and does it ask anything of how the data is kept?
