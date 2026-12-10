@@ -201,7 +201,7 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 - Each becomes the organisation's own time zone. AI Treaty Now's is Pacific time, as its first march is on the west coast.
 - Dates and times are written the country's way: "9 Dec 2026, 14:30" in the UK, and "Dec 9, 2026, 2:30 PM" in the US, where the 24-hour clock is little used.
 - In a country with more than one time zone, every time has its zone beside it: "Feb 13, 2027, 11:00 AM PT". PauseAI UK's times stay without one.
-- An event keeps its own time zone, as it has today.
+- An event's own time zone isn't kept today. Luma sends an event's start as a moment in UTC, which is stored exactly, and its time zone beside it, which isn't stored. The public events list shows each event in its own zone, straight from Luma, without naming the zone. The staff pages show it in London's. That stays until an organisation outside the UK gets Events ("Later").
 
 ## Code layout
 
@@ -375,7 +375,7 @@ No phase depends on these.
 - **A map of US supporters.** AI Treaty Now's supporters page shows its supporters on a map of the US, placed by ZIP code, as PauseAI UK's does on a map of the UK (`lib/supporters/uk-map.ts`).
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
-- **Events outside the UK.** Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
+- **Events outside the UK.** An event's time zone is saved from Luma in a new column of `luma_events`, and its time is shown in that zone with the zone's label, on the staff pages and the public ones. Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
 
 ## Personal data
 
