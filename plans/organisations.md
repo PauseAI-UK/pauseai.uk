@@ -98,7 +98,8 @@ CREATE TABLE staff_permissions (
 | Sam, who is only at AI Treaty Now | 2 | sam@pauseai.uk | supporters/people, admin/accounts |
 
 - Each organisation's Accounts page is today's page, at its own address, showing who can open that organisation and what. Its admins add people and tick permissions for it alone.
-- Someone with no row for an organisation gets that organisation's default: Press and Asks at PauseAI UK, as today, and nothing at AI Treaty Now, where they're told to ask an admin.
+- Someone with no row for an organisation gets that organisation's default: Press and Asks at PauseAI UK, as today. At AI Treaty Now they get the dashboard and Your account, which are outside the tree of parts, and nothing else until an admin ticks them.
+- The other tables about a staff member belong to an organisation like any table: `deals_with`, the parts someone gets every notification for, and `staff_nav_seen`, what they've seen of the sidebar.
 - When AI Treaty Now is set up, a migration gives it the people who can open PauseAI UK's Supporters today, so PauseAI UK's staff can work with its list from the start. Later, someone new is added to one organisation only.
 - Google's login is the same client. aitreaty.now's address to return to is added to its list in the Google Cloud console.
 
