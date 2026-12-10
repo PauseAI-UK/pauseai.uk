@@ -95,7 +95,7 @@ export const broadcastsCopy = {
     // For a rolling one, `n` is those it goes to as it starts, and others get it later; Send says when.
     willGet: (n: number, channel: "email" | "text", rolling = false) =>
       rolling
-        ? `⁂ ${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"} immediately, and others later.`
+        ? `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"} immediately, and others later.`
         : `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
     // The same for an event message, which goes to everyone going to its `events`, one or several: how many, and how
     // many of them are on none of our lists by its channel, whom no other broadcast reaches.
@@ -104,7 +104,7 @@ export const broadcastsCopy = {
       const sent = channel === "email" ? "emailed" : "texted";
       const ours = channel === "email" ? "email" : "text";
       const going = rolling
-        ? `⁂ ${count(n, "person", "people")} going to the ${about} will be ${sent} immediately, and others later.`
+        ? `${count(n, "supporter", "supporters")} will be ${sent} immediately, and others later.`
         : `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
       if (offLists === 0) return going;
       return `${going} ${offLists} of them ${offLists === 1 ? "isn't" : "aren't"} on any of our ${ours} lists, so keep this about the ${about}.`;
