@@ -244,7 +244,7 @@ test("Connecting your Gmail", async ({ page, flowDatabase }) => {
 
   // Google sending you back having chosen another account, as the callback does.
   await page.goto(`${BASE}/staff/me?gmail=other-account`);
-  await expect(page.getByText(emailCopy.gmail.otherAccount(staffEmail(), "PauseAI"))).toBeVisible();
+  await expect(page.getByText(emailCopy.gmail.otherAccount(staffEmail(), "PauseAI UK"))).toBeVisible();
   await frame(page, "The wrong Google account");
 });
 
