@@ -80,7 +80,7 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 - A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (org_id, email)`.
 - A migration that inserts rows has no organisation set, so it names one.
 - Each view is set to `security_invoker`, so the policies apply through it.
-- `supporters_list` is a materialised view, which can't have a policy. The site reads it through a view that filters by organisation.
+- `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view, and is granted `MAINTAIN` on it, so the site can still refresh it after an import. Tested on Netlify: a refresh run for one organisation keeps the others' rows.
 - `errors_seen` is the only table whose `org_id` can be null. A null means the error belongs to no organisation, and every organisation sees it.
 
 ### How a query is limited
@@ -102,6 +102,7 @@ Three things were tested on Netlify, and a builder needs to know them:
 ### Checks in CI
 
 - Every table has the column, its default and a policy, except `organisations`, `staff_accounts` and `staff_sessions`. The check reads Postgres's own catalogue, so a new table fails until it has all three.
+- `site_queries` can read no materialised view directly.
 - The `organisations` table holds exactly the ids in the code.
 - Only `db.server.ts` imports the database driver, and none of its exports can query without the opening statements.
 
@@ -238,9 +239,7 @@ Nobody sees a change. PauseAI UK is the only organisation with data.
 - Each scheduled job's run and each webhook's call carries an organisation.
 - Query times in production are measured before and after.
 
-Before it starts:
-
-- Reading `supporters_list` through a view that filters by organisation is tried on a Netlify preview.
+Before it starts: nothing.
 
 ### Phase 2. Staff pages and code layout
 
