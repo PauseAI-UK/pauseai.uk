@@ -251,14 +251,7 @@ What it builds:
 
 What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
 
-It's deployed in steps, as Netlify applies a deploy's migrations a little before its code goes live, and for those minutes the code before runs on the database after. Each step leaves that code working:
-
-1. Code that knows every query's organisation, and reports a problem where it doesn't, without yet using it. No migration.
-2. A migration: the `organisations` table, the role and its rights, `org_id` on every table with a default of 1, the policies, the new unique keys beside the old, the views, and `staff_permissions` filled. The code before still works: it runs as the owner, which the policies don't hold, and its inserts get PauseAI UK's id.
-3. Code: the opening statements, the upserts' new keys, `staff_permissions`, a run for each organisation, and the checks.
-4. A migration: the default becomes the transaction's organisation, and the old unique keys and `staff_accounts.permissions` go.
-
-Renaming `supporters_list` needs the same care, as the code before refreshes it by that name.
+It's one pull request, with one migration. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after, and some of its writes fail. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
 
 Before it starts: nothing.
 
