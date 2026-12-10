@@ -79,7 +79,7 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 ### What else changes
 
 - A table that belongs to another has the column too, and its foreign key covers both columns (`org_id, mailing_id`). A message can't point at another organisation's broadcast.
-- A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (org_id, email)`.
+- A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (email, org_id)`.
 - `postcode_places` needs no column for the country. An organisation's rows are its own country's codes, so a German 10115 and a US 10115 are different organisations' rows.
 - A migration that inserts rows has no organisation set, so it names one.
 - Each view is set to `security_invoker`, so the policies apply through it.
