@@ -2,6 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { NIGHTLY } from "@/lib/import-runs";
 import { siteUrl, siteUrlIfKnown } from "@/lib/site-url.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type JobStart, RUN_JOB } from "@/netlify/scheduled";
 import { orFallback } from "./fallback.server";
 import { refusal } from "./outside-failure.server";
@@ -32,14 +33,15 @@ export async function startJobFunction(start: JobStart): Promise<void> {
 }
 
 /**
- * Starts the Luma import, as its schedule would, so what was just done on
- * Luma is copied without waiting for the next run. A build without
+ * Starts the Luma import, as its schedule would, for the organisation in
+ * hand, so what was just done on Luma is copied without waiting for the next run. A build without
  * Netlify's functions does nothing. Never throws: the next scheduled run
  * copies it anyway.
  */
 export async function startLumaImport(): Promise<void> {
   if (!hasJobFunction()) return;
+  const { id } = await currentOrganisation();
   await orFallback(netlifyFunctionProblems.lumaImportNotStarted(), undefined, () =>
-    startJobFunction({ job: "import-luma", startedBy: NIGHTLY }),
+    startJobFunction({ job: "import-luma", org: id, startedBy: NIGHTLY }),
   );
 }

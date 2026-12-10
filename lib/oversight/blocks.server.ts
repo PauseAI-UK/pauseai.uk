@@ -168,8 +168,8 @@ async function blockHistories(addresses: string[], numbers: string[]): Promise<M
       [addresses],
     ),
     query<{ address: string; at: Date; by: string; note: string }>(
-      `SELECT a.details->>'address' AS address, a.at, a.actor AS by, a.details->>'note' AS note
-       FROM audit_log a WHERE a.action = 'unblock address' AND a.details->>'address' = ANY($1)`,
+      `SELECT a.email_address AS address, a.at, a.actor AS by, a.details->>'note' AS note
+       FROM audit_log a WHERE a.action = 'unblock address' AND a.email_address = ANY($1)`,
       [[...addresses, ...numbers]],
     ),
     numberRefusals(numbers),

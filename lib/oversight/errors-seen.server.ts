@@ -9,6 +9,9 @@ import { browserVersionOf } from "@/lib/user-agent";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import { inFlowDatabase } from "@/lib/server/flow-database.server";
+import { DEFAULT_ORGANISATION, hasPart, ORGANISATIONS, type Organisation } from "@/lib/organisations";
+import { givenOrganisation, inOrganisation, requestOrganisation } from "@/lib/server/organisation.server";
+import { organisationFor, requestHost } from "@/lib/site-hosts";
 import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
@@ -26,6 +29,11 @@ import { serverProblems } from "@/lib/server/copy";
 // can mark one done, which it is until it happens again; and the nightly
 // tidying deletes one not seen for a month. A job's failures are
 // its run's (lib/server/import-runs.server.ts), not these.
+//
+// An error is its organisation's, which its staff see, if the organisation
+// has an errors page; otherwise, as for one outside any request, it's no
+// organisation's, and the staff of each organisation with an errors page
+// see it.
 
 /** How many emails about errors go in an hour, the browser's counted apart; past them, an error opens without one. */
 export const SERVER_EMAILS_AN_HOUR = 5;
@@ -93,10 +101,10 @@ function thrownParts(thrown: unknown): Pick<Happening, "name" | "code" | "words"
   };
 }
 
-const VALUES = `($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
+const VALUES = `($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::smallint)`;
 // now() is when the statement's transaction began, so one that waited on another's new row may be earlier than its
 // first_seen: last_seen never goes back.
-const AGAIN = `ON CONFLICT (key) DO UPDATE SET count = errors_seen.count + 1,
+const AGAIN = `ON CONFLICT (org_id, key) DO UPDATE SET count = errors_seen.count + 1,
   last_seen = greatest(errors_seen.last_seen, now()), words = EXCLUDED.words,
   latest_words = EXCLUDED.latest_words, latest_stack = EXCLUDED.latest_stack, latest_browser = EXCLUDED.latest_browser,
   done_at = NULL, done_by = NULL
@@ -107,10 +115,21 @@ const AGAIN = `ON CONFLICT (key) DO UPDATE SET count = errors_seen.count + 1,
  * ID, or undefined for a browser's new error past the hour's limit, which
  * isn't kept.
  */
-async function count(happening: Happening): Promise<number | undefined> {
+async function count(happening: Happening, filedUnder: Organisation | undefined): Promise<number | undefined> {
   const { kind, route, name, code, words, latestWords, stack, browser } = happening;
-  const values = [keyOf(happening), kind, route, name, code, words, latestWords, stack, browser];
-  const columns = "key, kind, route, name, code, words, latest_words, latest_stack, latest_browser";
+  const values = [
+    keyOf(happening),
+    kind,
+    route,
+    name,
+    code,
+    words,
+    latestWords,
+    stack,
+    browser,
+    filedUnder?.id ?? null,
+  ];
+  const columns = "key, kind, route, name, code, words, latest_words, latest_stack, latest_browser, org_id";
   if (!isBrowserKind(kind)) {
     const [row] = await query<{ id: number }>(`INSERT INTO errors_seen (${columns}) VALUES ${VALUES} ${AGAIN}`, values);
     return row.id;
@@ -121,7 +140,7 @@ async function count(happening: Happening): Promise<number | undefined> {
      SELECT * FROM (VALUES ${VALUES}) AS happening
      WHERE EXISTS (SELECT 1 FROM errors_seen WHERE key = $1)
        OR (SELECT count(*) FROM errors_seen
-           WHERE kind IN ('browser-page', 'browser-other') AND first_seen > now() - interval '1 hour') < $10
+           WHERE kind IN ('browser-page', 'browser-other') AND first_seen > now() - interval '1 hour') < $11
      ${AGAIN}`,
     [...values, NEW_BROWSER_ERRORS_AN_HOUR],
   );
@@ -145,9 +164,10 @@ function emailed({ kind, words }: Happening): boolean {
  * day has passed since it was last due an email, and the hour's emails
  * haven't run out; otherwise quietly, as for a browser's error that isn't
  * emailed at all. The row is taken before anything is sent, so two requests
- * failing at once send one email.
+ * failing at once send one email. Each organisation `told` gets the
+ * notification, for its own staff.
  */
-async function tell(id: number, happening: Happening): Promise<void> {
+async function tell(id: number, happening: Happening, told: readonly Organisation[]): Promise<void> {
   const [taken] = emailed(happening)
     ? await query<{ first: boolean; since: number; hour: number }>(
         `WITH was AS (SELECT alerted_at, alerted_count FROM errors_seen WHERE id = $1 FOR UPDATE),
@@ -165,10 +185,14 @@ async function tell(id: number, happening: Happening): Promise<void> {
     : [];
   const limit = isBrowserKind(happening.kind) ? BROWSER_EMAILS_AN_HOUR : SERVER_EMAILS_AN_HOUR;
   const email = taken !== undefined && taken.hour < limit;
-  await notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, undefined, {
-    quiet: !email,
-    again: email,
-  });
+  for (const organisation of told) {
+    await inOrganisation(organisation, () =>
+      notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, undefined, {
+        quiet: !email,
+        again: email,
+      }),
+    );
+  }
 }
 
 /**
@@ -176,22 +200,34 @@ async function tell(id: number, happening: Happening): Promise<void> {
  * way is logged, and not kept in turn. Nothing is kept in development, where
  * the error is on the screen.
  */
-async function keep(happening: Happening, request?: Parameters<typeof inFlowDatabase>[1]): Promise<void> {
+async function keep(happening: Happening, request?: ErrorRequest, path?: string): Promise<void> {
   if (config.nodeEnv === "development") return;
+  const organisation = request
+    ? organisationFor(requestHost(new Headers({ host: String(request.headers.host ?? "") })), request.path)
+    : (givenOrganisation() ?? (await requestOrganisation(path)));
+  const filedUnder = organisation && hasPart(organisation, "admin/errors") ? organisation : undefined;
+  const told = filedUnder ? [filedUnder] : ORGANISATIONS.filter((each) => hasPart(each, "admin/errors"));
   // Named once, as Next may end the request's scope while the error is kept.
+  // An error that's no organisation's is kept with a null org_id, which any
+  // organisation's transaction may write.
   await inFlowDatabase(
     () =>
-      keeping.run(true, async () => {
-        try {
-          const id = await count(happening);
-          if (id !== undefined) await tell(id, happening);
-        } catch (error) {
-          problem(serverProblems.errorNotKept(), error);
-        }
-      }),
+      keeping.run(true, () =>
+        inOrganisation(filedUnder ?? DEFAULT_ORGANISATION, async () => {
+          try {
+            const id = await count(happening, filedUnder);
+            if (id !== undefined) await tell(id, happening, told);
+          } catch (error) {
+            problem(serverProblems.errorNotKept(), error);
+          }
+        }),
+      ),
     request,
   );
 }
+
+/** The request an error was thrown in, as Next's onRequestError has it. */
+type ErrorRequest = { headers: NodeJS.Dict<string | string[]>; path: string };
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */
 export const keepRequestError: Instrumentation.onRequestError = async (thrown, request, context) => {
@@ -255,15 +291,20 @@ export function browserReport(posted: unknown): BrowserErrorBody | undefined {
 
 /** Keeps an error from a visitor's browser, with the browser's name and version from its User-Agent. */
 export async function keepBrowserError(report: BrowserErrorBody, userAgent: string | null): Promise<void> {
-  await keep({
-    kind: report.kind,
-    route: steadyPath(report.path),
-    name: report.name.slice(0, NAME_KEPT),
-    code: null,
-    words: steadyWords(report.words),
-    byCode: false,
-    latestWords: report.words.slice(0, LATEST_WORDS_KEPT),
-    stack: report.stack.slice(0, STACK_KEPT) || null,
-    browser: browserVersionOf(userAgent) ?? null,
-  });
+  await keep(
+    {
+      kind: report.kind,
+      route: steadyPath(report.path),
+      name: report.name.slice(0, NAME_KEPT),
+      code: null,
+      words: steadyWords(report.words),
+      byCode: false,
+      latestWords: report.words.slice(0, LATEST_WORDS_KEPT),
+      stack: report.stack.slice(0, STACK_KEPT) || null,
+      browser: browserVersionOf(userAgent) ?? null,
+    },
+    undefined,
+    // The page it happened on, whose organisation it is.
+    report.path,
+  );
 }

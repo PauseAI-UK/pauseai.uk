@@ -132,7 +132,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
         const [{ count }] = await query<{ count: number }>(
           `SELECT count(*)::int AS count FROM letters_from_supporters s JOIN letters l ON l.id = s.id
              JOIN form_entries f ON f.id = s.entry_id JOIN politicians p ON p.id = l.notable_person_id
-           WHERE lower(trim(f.email)) = lower(trim($1)) AND s.campaign = $2 AND NOT p.is_test AND l.status <> 'not_sent'`,
+           WHERE f.email_lower = lower(trim($1)) AND s.campaign = $2 AND NOT p.is_test AND l.status <> 'not_sent'`,
           [form.email, form.campaign],
           db,
         );

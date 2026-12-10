@@ -15,10 +15,6 @@ export type Named = { id: number; name: string | null };
 /** An entry for the audit log's page, with the politician or supporter it's about. */
 export type LoggedChange = AuditEntry & { politician: Named | null; supporter: Named | null };
 
-/** The ID of the politician an entry is about: by `id` in the details of these actions, by `politicianId` in others'. */
-const POLITICIAN_ID = `CASE WHEN a.action = ANY(ARRAY[${auditActions("add politician", "edit politician", "remove politician", "delete politician")}])
-  THEN a.details->>'id' ELSE a.details->>'politicianId' END`;
-
 /** The ID of the supporter an entry is about. */
 const SUPPORTER_ID = `(CASE WHEN a.action = ${auditActions("view supporter")} THEN a.details->>'id' ELSE a.details->>'supporterId' END)::bigint`;
 
@@ -61,7 +57,7 @@ export async function recentChanges(
     const like = sql`${`%${search}%`}`;
     conditions.push(
       sql`a.actor ILIKE ${like} OR a.action ILIKE ${like} OR a.details::text ILIKE ${like}
-        OR ${sql.raw(POLITICIAN_ID)} IN (SELECT n.id::text FROM notable_people n WHERE n.name ILIKE ${like})
+        OR a.politician_id IN (SELECT n.id FROM notable_people n WHERE n.name ILIKE ${like})
         OR ${sql.raw(SUPPORTER_ID)} IN (SELECT s.id FROM supporters_listed s WHERE s.name ILIKE ${like})`,
     );
   }
@@ -76,7 +72,7 @@ export async function recentChanges(
   const changes = await query<LoggedChange>(
     sql`SELECT a.id::int AS id, a.at, a.actor, a.action, a.details,
        (SELECT json_build_object('id', p.id, 'name', p.name) FROM notable_people p
-        WHERE p.id::text = ${sql.raw(POLITICIAN_ID)}) AS politician,
+        WHERE p.id = a.politician_id) AS politician,
        (SELECT json_build_object('id', s.id, 'name', s.name) FROM supporters_listed s
         WHERE s.id = ${sql.raw(SUPPORTER_ID)}) AS supporter
      FROM (SELECT a.* FROM audit_log a ${where} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * (limit ?? 0)}) a ORDER BY ${order}`,

@@ -2692,8 +2692,9 @@ with a key only it holds, and the preview logs them in to its own database
 (`docs/operations.md`, "Gmail and logging in").
 
 The first login gives an address a staff account (`staff_accounts`), added
-by `login`, which opens Press and Asks (`NEW_ACCOUNT` in
-`lib/accounts/permissions.ts`). Admins open more for it on
+by `login`, and what it can open at the organisation it logged in to
+(`staff_permissions`): at PauseAI UK, Press and Asks (`newStaff` in
+`lib/organisations.ts`). Admins open more for it on
 `/staff/admin/accounts`, where they can also add someone before their
 first login. To limit someone who's staying, untick what they can open
 rather than removing the account: after Remove, logging in again makes a
@@ -2710,8 +2711,9 @@ letters are in Supporters' people. The dashboard (`/staff`) and Your
 account (`/staff/me`) are outside the tree, and anyone logged in can open
 them.
 
-An admin ticks, for each account, the sections and parts it can open
-(`staff_accounts.permissions`), on its page's Permissions card, laid out
+An admin ticks, for each account, the sections and parts it can open at
+their organisation (`staff_permissions`, a row for each organisation the
+account works in), on its page's Permissions card, laid out
 like the sidebar. A section is kept by its name, and opens every part in
 it, a part added later too. A part is kept as `section/part`. An admin is
 whoever can open Staff accounts. `admin@pauseai.uk` starts with an account

@@ -1,22 +1,31 @@
-// The two sites this app serves, each on its own addresses: PauseAI UK, and
-// AI Treaty Now, the March for an AI Treaty's site. proxy.ts sends each
-// request to its site's pages and nothing else, and next.config.ts gives each
-// its own headers and redirects.
+import {
+  DEFAULT_ORGANISATION,
+  hostsOf,
+  organisationOfHost,
+  PAUSEAI_UK_ORGANISATION,
+  TREATY_ORGANISATION,
+  type Organisation,
+} from "./organisations";
+
+// The two sites this app serves, each on its organisation's addresses
+// (lib/organisations.ts): PauseAI UK, and AI Treaty Now, the March for an AI
+// Treaty's site. proxy.ts sends each request to its site's pages and nothing
+// else, and next.config.ts gives each its own headers and redirects.
 
 /** Which site a request is for. "both" is any other address, such as a deploy preview or a local server, which serves every page of each, the treaty's at TREATY_PATH. */
 export type SiteFor = "treaty" | "pauseai-uk" | "both";
 
 /** AI Treaty Now's addresses. */
-export const TREATY_HOSTS = ["aitreaty.now", "www.aitreaty.now"];
+export const TREATY_HOSTS = hostsOf(TREATY_ORGANISATION);
 
 /** The same, as a pattern for next.config.ts's `has` and `missing` conditions, which match a request's host against it. */
 export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
 
 /** AI Treaty Now's own address, for its links and where its browsers report. */
-export const TREATY_ORIGIN = "https://aitreaty.now";
+export const TREATY_ORIGIN = TREATY_ORGANISATION.origin;
 
 /** PauseAI UK's addresses. */
-const PAUSEAI_UK_HOSTS = ["pauseai.uk", "www.pauseai.uk"];
+const PAUSEAI_UK_HOSTS = hostsOf(PAUSEAI_UK_ORGANISATION);
 
 /** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
 export const TREATY_PATH = "/march-for-an-ai-treaty";
@@ -40,4 +49,17 @@ export function siteFor(headers: Headers): SiteFor {
   if (TREATY_HOSTS.includes(host)) return "treaty";
   if (PAUSEAI_UK_HOSTS.includes(host)) return "pauseai-uk";
   return "both";
+}
+
+/**
+ * The organisation a request to `host` for `path` is for: its address's.
+ * Any other address, such as a deploy preview's or a local server's, serves
+ * both sites, so it's AI Treaty Now's at the treaty's page and PauseAI UK's
+ * elsewhere.
+ */
+export function organisationFor(host: string, path = "/"): Organisation {
+  const own = organisationOfHost(host);
+  if (own) return own;
+  if (path === TREATY_PATH || path.startsWith(`${TREATY_PATH}/`)) return TREATY_ORGANISATION;
+  return DEFAULT_ORGANISATION;
 }

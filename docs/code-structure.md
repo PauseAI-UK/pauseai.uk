@@ -861,6 +861,51 @@ to clean up after bad rows.
   sorted in TypeScript compares text with `Intl.Collator("en-GB")`, not `<`,
   which also sorts by character code; the check can't see those.
 
+### Each organisation's rows
+
+The site serves more than one organisation (`lib/organisations.ts`), from
+one database. Every row belongs to one, by its `org_id`, and Postgres's
+row-level security limits each query to its organisation's rows.
+
+- **Every query is one organisation's.** `query()` and `transaction()` in
+  `lib/server/db.server.ts` start each transaction by naming the
+  organisation (`app.org`) and switching to the role the policies apply to,
+  `site_queries`. A request's organisation is the one whose address it was
+  made to (`organisationFor()` in `lib/site-hosts.ts`). Work outside a
+  request, such as a job's run or a webhook's call, is given its own with
+  `inOrganisation()` (`lib/server/organisation.server.ts`); without one,
+  `db.server.ts` throws before sending anything. Unit tests run as PauseAI
+  UK unless they say otherwise.
+- **A new table gets the column, its default and its policy**, as
+  migration 0197 gives every table, and `tests/checks/database.test.ts`
+  fails until it has them. Inserts don't name `org_id`: the default fills in
+  the transaction's organisation. The exceptions are `organisations`, and
+  the person and their logins (`staff_accounts`, `staff_sessions`).
+  `errors_seen`'s `org_id` may be null, for an error that's every
+  organisation's.
+- **Keys are unique within an organisation.** A unique key on a typed value
+  or an outside service's id, and a foreign key, includes `org_id`, as its
+  last column, and an upsert names it: `ON CONFLICT (email, org_id)`.
+- **A view is `security_invoker`**, so the policies apply through it. A
+  materialised view can't have a policy: `supporters_list_all` keeps every
+  organisation's rows, and the site reads them through the view
+  `supporters_list`, which keeps the transaction's.
+- **An index on a worked-out value**, such as `lower(email)`, isn't used for
+  a query a policy limits, as Postgres won't run the function before the
+  policy. Look rows up by a column Postgres fills in
+  (`GENERATED ALWAYS AS (lower(email)) STORED`), with a plain index, in a
+  view as much as in a query.
+- **A migration that inserts rows names the organisation**, as none is set
+  while migrations run, and they run as the owner, whom the policies don't
+  limit.
+- **`queryAsOwner()`** sees every organisation's rows, for tests' and
+  scripts' housekeeping. `tests/checks/database.test.ts` fails on it in
+  the site's code.
+- **No code asks which organisation it is.** It asks whether the
+  organisation has a part (`hasPart()`), or reads one of its settings.
+  `tests/checks/organisations.test.ts` fails on code outside
+  `lib/organisations.ts` that compares an organisation, its id or its name.
+
 ### How fast a query has to be
 
 Most tables here stay small (staff accounts, import state, a few hundred

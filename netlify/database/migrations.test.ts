@@ -14,9 +14,10 @@ describe("migrations", () => {
     expect(numbers.length).toBeGreaterThan(0);
   });
 
-  it("never create an index concurrently, which can't run in a transaction", async () => {
+  it("never create or drop an index concurrently, which can't run in a transaction", async () => {
     const { readFileSync } = await import("node:fs");
-    for (const file of migrationFiles()) expect(readFileSync(file, "utf8"), file).not.toMatch(/CONCURRENTLY/i);
+    for (const file of migrationFiles())
+      expect(readFileSync(file, "utf8"), file).not.toMatch(/(CREATE|DROP|REINDEX)\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY/i);
   });
 });
 

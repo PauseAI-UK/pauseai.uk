@@ -71,7 +71,7 @@ const sessionOf = cache(async function sessionOf(
      )
      SELECT email, (SELECT count(*)::int FROM staff_sessions o
                     WHERE lower(o.email) = lower(session.email) AND o.expires_at > now()) AS sessions,
-       (SELECT a.permissions FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
+       (SELECT p.permissions FROM staff_permissions p WHERE p.email = lower(trim(session.email))) AS permissions
      FROM session`,
     [hash(token)],
   );

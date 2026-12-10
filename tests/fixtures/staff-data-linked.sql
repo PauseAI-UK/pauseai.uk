@@ -931,4 +931,4 @@ INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;
 
 -- The supporters list as the next import's run leaves it, worked out from all of the above, Erin gone.
-REFRESH MATERIALIZED VIEW supporters_list;
+REFRESH MATERIALIZED VIEW supporters_list_all;

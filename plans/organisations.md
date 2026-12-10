@@ -64,7 +64,9 @@ CREATE POLICY own_organisation ON supporters
   WITH CHECK (org_id = current_setting('app.org')::smallint);
 ```
 
-One loop in the migration runs these for each table. The first default gives every existing row to PauseAI UK. The second fills in the transaction's organisation, so the site's `INSERT` statements don't name the column.
+One loop in the migration runs these for each table, named in a list rather than found from the catalogue. The first default gives every existing row to PauseAI UK. The second fills in the transaction's organisation, so the site's `INSERT` statements don't name the column. With no organisation set it gives PauseAI UK's, `coalesce(nullif(current_setting('app.org', true), ''), '1')`, because between the migration and the new code going live the old code inserts with nothing set, and a strict default would fail every insert. A later migration can make it strict.
+
+Netlify's read-only role, `netlifydb_readonly`, is given `BYPASSRLS`, so it reads every organisation's rows. Without it the nightly backup's `pg_dump` stops at the first table with a policy.
 
 | `supporters` | Today | After |
 | --- | --- | --- |
@@ -77,11 +79,15 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 ### What else changes
 
 - A table that belongs to another has the column too, and its foreign key covers both columns (`org_id, mailing_id`). A message can't point at another organisation's broadcast.
-- A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (org_id, email)`.
+- A unique key on a typed value or an outside service's id becomes unique within an organisation. Examples are an opted-out address, a campaign's slug and a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (email, org_id)`.
 - `postcode_places` needs no column for the country. An organisation's rows are its own country's codes, so a German 10115 and a US 10115 are different organisations' rows.
 - A migration that inserts rows has no organisation set, so it names one.
 - Each view is set to `security_invoker`, so the policies apply through it.
-- `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view, and is granted `MAINTAIN` on it, so the site can still refresh it after an import. Tested on Netlify: a refresh run for one organisation keeps the others' rows.
+- `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view. It refreshes it through a function that runs as the owner (`refresh_supporters_list()`). A refresh run for one organisation keeps the others' rows.
+- The owner rebuilds the list, and sees every organisation's rows while it does. So each join in the views beneath it that's on an outside service's id or a typed value (a Luma user, a CiviCRM contact, a postcode, a place's name, an address) also says "and the same organisation". A test puts Jane in both organisations with the same Luma id, CiviCRM id, email and postcode, and checks each organisation's list counts only its own records. `investments/kept-supporters-list.md` has a simpler way, for later.
+- Postgres won't use an index on a worked-out value, such as `lower(email)` or `details->>'id'`, for a query a policy limits. So the values queries look rows up by, in the site's code and in the views, become columns Postgres fills in: a form entry's and a politician's email in lower case, and the politician and blocked address an audit log entry is about. The audit log's two are a stopgap until a politician's history has a table of its own (`investments/politician-history.md`).
+- A key's organisation is its last column, `(luma_user_id, org_id)`. On a table it hasn't counted yet, Postgres would otherwise take an index starting with the organisation as a good way to find a policy's rows, and miss the one it needs.
+- Under a policy, Postgres checks a row's organisation before anything else in an `UPDATE`'s `WHERE`. A subquery there that takes the first row not locked (`LIMIT 1 FOR UPDATE SKIP LOCKED`) then runs once for each row, and takes one more each time. The code that takes letters to send chooses them first, in a `WITH`.
 - `errors_seen` is the only table whose `org_id` can be null. A null means the error belongs to no organisation, and every organisation sees it.
 
 ### How a query is limited
@@ -89,10 +95,10 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 `lib/server/db.server.ts` is the only file that connects to the database. It starts every transaction with:
 
 ```sql
-BEGIN; SET LOCAL app.org = '2'; SET LOCAL ROLE site_queries;
+SELECT set_config('app.org', '2', true), set_config('role', 'site_queries', true);
 ```
 
-The setting tells the policies which organisation the query is for. The role is one the policies apply to. If the code doesn't know the organisation, `db.server.ts` throws before sending anything.
+The setting tells the policies which organisation the query is for. The role is one the policies apply to. Both last until the transaction ends. A query on its own is sent with the opening as one batch, which Postgres runs as one transaction. If the code doesn't know the organisation, `db.server.ts` throws before sending anything. Tests and scripts that need every organisation's rows, to empty the tables say, use `queryAsOwner()`, which a check keeps out of the site's code.
 
 Three things were tested on Netlify, and a builder needs to know them:
 
@@ -117,10 +123,10 @@ There is one set of staff accounts. A person logs in with the same Google accoun
 
 ```sql
 CREATE TABLE staff_permissions (
-  org_id smallint NOT NULL DEFAULT current_setting('app.org')::smallint REFERENCES organisations,
-  email text NOT NULL REFERENCES staff_accounts,
+  email text NOT NULL REFERENCES staff_accounts ON DELETE CASCADE,
   permissions text[] NOT NULL,
-  PRIMARY KEY (org_id, email)
+  org_id smallint NOT NULL DEFAULT …,   -- the tolerant default, and the policy, as every table has
+  PRIMARY KEY (email, org_id)
 );
 ```
 
@@ -131,7 +137,8 @@ CREATE TABLE staff_permissions (
 | Sam, who is only at AI Treaty Now | 2 | sam@pauseai.uk | supporters/people, admin/accounts |
 
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
-- **With nothing ticked,** a person gets the organisation's default. At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts.
+- **With nothing ticked,** a person gets the organisation's default (`newStaff` in its entry). At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts. A person's first login at an organisation, or an admin's Add staff there, gives them a row with it.
+- **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3.
 - **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
 - **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
@@ -251,7 +258,7 @@ What it builds:
 
 What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
 
-It's one pull request, with one migration. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after, and some of its writes fail. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
+It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after. Some of its writes fail, and so do staff pages and logins, as `staff_accounts.permissions` has gone. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
 
 Before it starts: nothing.
 

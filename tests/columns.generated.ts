@@ -8,6 +8,7 @@ export type Insert = {
   ask_kind_statuses: {
     kind: string;
     status: string;
+    org_id?: number;
   };
   ask_statuses: {
     notable_person_id: number;
@@ -18,6 +19,7 @@ export type Insert = {
     note?: string;
     updated_at?: string | Date;
     updated_by: string;
+    org_id?: number;
   };
   asks: {
     slug: string;
@@ -25,6 +27,7 @@ export type Insert = {
     kind: string;
     date: string | Date;
     url?: string | null;
+    org_id?: number;
   };
   audit_log: {
     id?: number;
@@ -32,6 +35,7 @@ export type Insert = {
     actor: string;
     action: string;
     details?: unknown;
+    org_id?: number;
   };
   broadcast_answers: {
     id?: number;
@@ -48,12 +52,14 @@ export type Insert = {
     from_gmail?: boolean;
     emoji?: string | null;
     removed_at?: string | Date | null;
+    org_id?: number;
   };
   broadcast_headers: {
     mailing_id: number;
     variant: string;
     place?: unknown | null;
     picture_id?: string | null;
+    org_id?: number;
   };
   broadcast_message_events: {
     id?: number;
@@ -62,6 +68,7 @@ export type Insert = {
     kind: string;
     details?: unknown;
     answer_id?: number | null;
+    org_id?: number;
   };
   broadcast_messages: {
     id?: number;
@@ -79,6 +86,7 @@ export type Insert = {
     sending_since?: string | Date | null;
     not_before?: string | Date | null;
     handed_at?: string | Date | null;
+    org_id?: number;
   };
   broadcast_replies: {
     id?: number;
@@ -101,6 +109,7 @@ export type Insert = {
     reaction_to?: string | null;
     removed_at?: string | Date | null;
     alerted_at?: string | Date | null;
+    org_id?: number;
   };
   campaign_letters: {
     id?: number;
@@ -112,6 +121,7 @@ export type Insert = {
     updated_by?: string | null;
     published_at?: string | Date | null;
     published_by?: string | null;
+    org_id?: number;
   };
   campaigns: {
     slug: string;
@@ -120,6 +130,7 @@ export type Insert = {
     url?: string | null;
     created_by?: string | null;
     created_at?: string | Date | null;
+    org_id?: number;
   };
   civicrm_contacts: {
     contact_id: number;
@@ -148,10 +159,12 @@ export type Insert = {
     joined_date?: string | Date | null;
     intent?: string | null;
     phone?: string | null;
+    org_id?: number;
   };
   civicrm_erased: {
     contact_id: number;
     erased_at?: string | Date;
+    org_id?: number;
   };
   civicrm_updates: {
     id?: number;
@@ -171,10 +184,12 @@ export type Insert = {
     reason?: string | null;
     answered_at?: string | Date | null;
     phone?: string | null;
+    org_id?: number;
   };
   conference_events: {
     conference_id: number;
     luma_event_id: string;
+    org_id?: number;
   };
   conference_signups: {
     id?: number;
@@ -188,6 +203,7 @@ export type Insert = {
     hotel_confirmed_at?: string | Date | null;
     note?: string | null;
     nights_link_hash?: string | null;
+    org_id?: number;
   };
   conferences: {
     id?: number;
@@ -196,14 +212,17 @@ export type Insert = {
     nights?: (string | Date)[];
     created_by: string;
     created_at?: string | Date;
+    org_id?: number;
   };
   deals_with: {
     email: string;
     part: string;
+    org_id?: number;
   };
   email_blocks: {
     address: string;
     problem_id: number;
+    org_id?: number;
   };
   email_problems: {
     id?: number;
@@ -215,6 +234,7 @@ export type Insert = {
     can_reset: boolean;
     details?: unknown;
     gmail_message_id?: string | null;
+    org_id?: number;
   };
   email_sends: {
     id?: number;
@@ -232,6 +252,7 @@ export type Insert = {
     from_address?: string | null;
     imported?: boolean;
     broadcast_message_id?: number | null;
+    org_id?: number;
   };
   errors_seen: {
     id?: number;
@@ -251,18 +272,21 @@ export type Insert = {
     alerted_count?: number;
     done_at?: string | Date | null;
     done_by?: string | null;
+    org_id?: number | null;
   };
   event_docs: {
     event_id: string;
     url: string;
     set_by: string;
     set_at?: string | Date;
+    org_id?: number;
   };
   event_owners: {
     event_id: string;
     owner: string;
     assigned_by: string;
     assigned_at?: string | Date;
+    org_id?: number;
   };
   form_entries: {
     id?: number;
@@ -277,11 +301,13 @@ export type Insert = {
     utm_source?: string | null;
     bulk_notice_at?: string | Date | null;
     address_first_line?: string | null;
+    org_id?: number;
   };
   form_entry_luma: {
     entry_id: number;
     event_id: string;
     status: string;
+    org_id?: number;
   };
   forms: {
     form: string;
@@ -289,6 +315,7 @@ export type Insert = {
     yes_text: boolean;
     number_gives_event_texts?: boolean;
     stop_always_wins?: boolean;
+    org_id?: number;
   };
   import_runs: {
     id?: number;
@@ -302,11 +329,13 @@ export type Insert = {
     decided_at?: string | Date | null;
     problems?: unknown;
     failure?: unknown | null;
+    org_id?: number;
   };
   job_presses: {
     job: string;
     started_by: string;
     started_at?: string | Date;
+    org_id?: number;
   };
   letter_answers: {
     id?: number;
@@ -315,6 +344,7 @@ export type Insert = {
     sent_by: string;
     created_at?: string | Date;
     kept_id?: number | null;
+    org_id?: number;
   };
   letter_events: {
     id?: number;
@@ -322,6 +352,7 @@ export type Insert = {
     at?: string | Date;
     status: string;
     details?: unknown;
+    org_id?: number;
   };
   letter_relays: {
     id?: number;
@@ -333,6 +364,7 @@ export type Insert = {
     created_at?: string | Date;
     sent_at?: string | Date | null;
     rfc_message_id?: string | null;
+    org_id?: number;
   };
   letter_replies: {
     id?: number;
@@ -351,6 +383,7 @@ export type Insert = {
     from_supporter?: boolean;
     dealt_by?: string | null;
     dealt_at?: string | Date | null;
+    org_id?: number;
   };
   letters: {
     id?: number;
@@ -361,6 +394,7 @@ export type Insert = {
     replied_at?: string | Date | null;
     kind: string;
     taken_at?: string | Date | null;
+    org_id?: number;
   };
   letters_from_pauseai: {
     id: number;
@@ -371,6 +405,7 @@ export type Insert = {
     merge_values?: unknown | null;
     skip_reason?: string | null;
     own_text?: string | null;
+    org_id?: number;
   };
   letters_from_supporters: {
     id: number;
@@ -388,15 +423,18 @@ export type Insert = {
     copy_state?: string | null;
     copy_taken_at?: string | Date | null;
     campaign_letter_id?: number | null;
+    org_id?: number;
   };
   luma_erased: {
     user_id: string;
     erased_at?: string | Date;
+    org_id?: number;
   };
   luma_event_hosts: {
     event_id: string;
     user_id: string;
     added_at?: string | Date | null;
+    org_id?: number;
   };
   luma_events: {
     id: string;
@@ -424,6 +462,7 @@ export type Insert = {
     location?: unknown | null;
     location_visibility?: string;
     questions?: string[] | null;
+    org_id?: number;
   };
   luma_guests: {
     id: string;
@@ -437,12 +476,14 @@ export type Insert = {
     removed_at?: string | Date | null;
     changed_at?: string | Date;
     address_first_line?: string | null;
+    org_id?: number;
   };
   luma_import_state: {
     list: string;
     full_pass_at?: string | Date | null;
     cursor?: string;
     pass_started_at?: string | Date | null;
+    org_id?: number;
   };
   luma_people: {
     user_id: string;
@@ -451,6 +492,7 @@ export type Insert = {
     contact_since?: string | Date | null;
     changed_at?: string | Date;
     contact_seen_at?: string | Date | null;
+    org_id?: number;
   };
   mailing_attachments: {
     id?: number;
@@ -459,6 +501,7 @@ export type Insert = {
     content_type: string;
     content: Buffer;
     added_at?: string | Date;
+    org_id?: number;
   };
   mailings: {
     id?: number;
@@ -502,6 +545,7 @@ export type Insert = {
     after_days?: number | null;
     after_what?: string | null;
     ends_at?: string | Date | null;
+    org_id?: number;
   };
   named_places: {
     name: string;
@@ -510,10 +554,12 @@ export type Insert = {
     place?: string | null;
     country?: string | null;
     looked_up_at?: string | Date;
+    org_id?: number;
   };
   not_emailed: {
     email: string;
     part: string;
+    org_id?: number;
   };
   notable_people: {
     id?: number;
@@ -528,6 +574,7 @@ export type Insert = {
     created_at?: string | Date;
     updated_at?: string | Date;
     salutation_to_check?: boolean;
+    org_id?: number;
   };
   notes: {
     id?: number;
@@ -537,12 +584,14 @@ export type Insert = {
     written_by: string;
     created_at: string | Date;
     edited_at?: string | Date | null;
+    org_id?: number;
   };
   notification_sends: {
     notification_id: number;
     channel: string;
     recipient: string;
     sent_at?: string | Date | null;
+    org_id?: number;
   };
   notifications: {
     id?: number;
@@ -560,12 +609,14 @@ export type Insert = {
     error_id?: number | null;
     campaign_slug?: string | null;
     conference_id?: number | null;
+    org_id?: number;
   };
   one_off_erased: {
     account: string;
     gmail_message_id: string;
     rfc_sha256?: string | null;
     erased_at?: string | Date;
+    org_id?: number;
   };
   one_off_messages: {
     id?: number;
@@ -587,16 +638,19 @@ export type Insert = {
     size: number;
     quoted_addresses?: string[] | null;
     quoted_names?: string[] | null;
+    org_id?: number;
   };
   one_off_thread_people: {
     thread_id: number;
     notable_person_id: number;
+    org_id?: number;
   };
   one_off_threads: {
     id?: number;
     subject?: string;
     someone_else?: boolean;
     latest_at: string | Date;
+    org_id?: number;
   };
   opt_outs: {
     id?: number;
@@ -610,6 +664,10 @@ export type Insert = {
     recorded_by?: string | null;
     how?: string | null;
     message_id?: number | null;
+    org_id?: number;
+  };
+  organisations: {
+    id: number;
   };
   politician_addresses: {
     address: string;
@@ -618,11 +676,13 @@ export type Insert = {
     added_by?: string | null;
     created_at?: string | Date;
     searched_at?: string | Date | null;
+    org_id?: number;
   };
   politician_domains: {
     domain: string;
     notable_person_id: number;
     seen_at?: string | Date;
+    org_id?: number;
   };
   politicians: {
     id: number;
@@ -635,6 +695,7 @@ export type Insert = {
     country?: string | null;
     official_id?: number | null;
     photo_url?: string | null;
+    org_id?: number;
   };
   postcode_places: {
     postcode: string;
@@ -645,6 +706,7 @@ export type Insert = {
     looked_up_at?: string | Date;
     constituency?: string | null;
     constituency_checked?: boolean;
+    org_id?: number;
   };
   preference_choices: {
     id?: number;
@@ -654,12 +716,14 @@ export type Insert = {
     wording: string;
     chosen_at?: string | Date;
     refused_at?: string | Date | null;
+    org_id?: number;
   };
   preference_links: {
     token_hash: string;
     address: string;
     created_at?: string | Date;
     expires_at: string | Date;
+    org_id?: number;
   };
   press_coverage: {
     id?: number;
@@ -675,6 +739,7 @@ export type Insert = {
     created_by: string;
     updated_at?: string | Date | null;
     updated_by?: string | null;
+    org_id?: number;
   };
   press_finds: {
     id?: number;
@@ -699,16 +764,19 @@ export type Insert = {
     edited_at?: string | Date | null;
     decided_by?: string | null;
     decided_at?: string | Date | null;
+    org_id?: number;
   };
   press_outlets: {
     id?: number;
     name: string;
     lean?: string | null;
     note?: string | null;
+    org_id?: number;
   };
   press_search: {
     one?: boolean;
     searched_to: string | Date;
+    org_id?: number;
   };
   press_sources: {
     site: string;
@@ -718,6 +786,7 @@ export type Insert = {
     outlet_id?: number | null;
     reason?: string | null;
     judged_at?: string | Date;
+    org_id?: number;
   };
   proxies: {
     id?: number;
@@ -725,6 +794,7 @@ export type Insert = {
     supporter_email?: string | null;
     notable_person_id?: number | null;
     created_at?: string | Date;
+    org_id?: number;
   };
   saved_filters: {
     id?: number;
@@ -735,6 +805,7 @@ export type Insert = {
     created_at?: string | Date;
     updated_by?: string | null;
     updated_at?: string | Date | null;
+    org_id?: number;
   };
   signup_upload_entries: {
     entry_id: number;
@@ -742,6 +813,7 @@ export type Insert = {
     new_entry: boolean;
     known?: string | null;
     luma?: string | null;
+    org_id?: number;
   };
   signup_uploads: {
     id?: number;
@@ -755,10 +827,10 @@ export type Insert = {
     uploaded_at: string | Date;
     kind?: string;
     town?: string | null;
+    org_id?: number;
   };
   staff_accounts: {
     email: string;
-    permissions?: string[];
     added_by: string;
     added_at?: string | Date;
     last_login_at?: string | Date | null;
@@ -773,6 +845,12 @@ export type Insert = {
     email: string;
     page: string;
     first_seen_at?: string | Date;
+    org_id?: number;
+  };
+  staff_permissions: {
+    email: string;
+    permissions: string[];
+    org_id?: number;
   };
   staff_sessions: {
     token_hash: string;
@@ -791,16 +869,19 @@ export type Insert = {
     linked_at?: string | Date;
     form_entry_id?: number | null;
     civicrm_contact_id?: number | null;
+    org_id?: number;
   };
   supporter_merges: {
     from_id: number;
     into_id: number;
     merged_at?: string | Date;
+    org_id?: number;
   };
   supporters: {
     id?: number;
     created_at?: string | Date;
     first_seen_at?: string | Date | null;
+    org_id?: number;
   };
   text_pictures: {
     id?: string;
@@ -808,6 +889,7 @@ export type Insert = {
     content_type: string;
     created_by: string;
     created_at?: string | Date;
+    org_id?: number;
   };
   unmatched_mail: {
     account: string;
@@ -817,6 +899,7 @@ export type Insert = {
     tried_at?: string | Date | null;
     sender?: string | null;
     subject?: string | null;
+    org_id?: number;
   };
   waiting_room: {
     id?: number;
@@ -833,12 +916,14 @@ export type Insert = {
     entry_id?: number | null;
     dealt_by?: string | null;
     dealt_at?: string | Date | null;
+    org_id?: number;
   };
   waiting_room_links: {
     id?: number;
     link: string;
     set_by: string;
     set_at?: string | Date;
+    org_id?: number;
   };
   waiting_room_messages: {
     id?: number;
@@ -848,6 +933,7 @@ export type Insert = {
     kind?: string | null;
     body?: string | null;
     provider_message_id?: string | null;
+    org_id?: number;
   };
   watchers: {
     mailing_id?: number | null;
@@ -856,9 +942,11 @@ export type Insert = {
     why: string;
     since?: string | Date;
     conference_id?: number | null;
+    org_id?: number;
   };
   whatsapp_erased: {
     number_hash: string;
+    org_id?: number;
   };
   whatsapp_template_variants: {
     id?: number;
@@ -879,6 +967,7 @@ export type Insert = {
     deleted_by?: string | null;
     header?: string | null;
     buttons?: unknown;
+    org_id?: number;
   };
   whatsapp_templates: {
     id?: number;
@@ -888,11 +977,13 @@ export type Insert = {
     conditional_variant_id?: number | null;
     created_by?: string | null;
     created_at?: string | Date;
+    org_id?: number;
   };
   whatsapp_unreachable: {
     number: string;
     at?: string | Date;
     message_id?: number | null;
+    org_id?: number;
   };
 };
 

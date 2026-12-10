@@ -1,11 +1,13 @@
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, inject, it, vi } from "vitest";
-import { closeDb, query, transaction, verifyFullUrl } from "./db.server";
+import { closeDb, query, queryAsOwner, transaction, verifyFullUrl } from "./db.server";
 import { describeWithDatabase, MAKES_DATABASES, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "./organisation.server";
 
 // A copy of the stand-in, so one test can make cookies() throw as it does
 // outside a request.
@@ -58,6 +60,51 @@ describeWithDatabase("the database", () => {
     expect(await query("SELECT action FROM audit_log")).toEqual([]);
   });
 
+  it("limits each query to the organisation in hand's rows, and files what it adds under it", async () => {
+    const add = (actor: string) => query("INSERT INTO audit_log (actor, action) VALUES ($1, 'kept')", [actor]);
+    const seen = () => query<{ actor: string }>("SELECT actor FROM audit_log ORDER BY id");
+    await add("jo@pauseai.uk");
+    await inOrganisation(TREATY_ORGANISATION, () => add("sam@pauseai.uk"));
+    expect(await seen()).toEqual([{ actor: "jo@pauseai.uk" }]);
+    expect(await inOrganisation(TREATY_ORGANISATION, seen)).toEqual([{ actor: "sam@pauseai.uk" }]);
+    expect(await queryAsOwner("SELECT actor, org_id AS org FROM audit_log ORDER BY id")).toEqual([
+      { actor: "jo@pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
+      { actor: "sam@pauseai.uk", org: TREATY_ORGANISATION.id },
+    ]);
+  });
+
+  it("limits a transaction from its first query to its last, and leaves the connection as the owner's", async () => {
+    await queryAsOwner("INSERT INTO audit_log (actor, action, org_id) VALUES ('jo@pauseai.uk', 'kept', $1)", [
+      PAUSEAI_UK_ORGANISATION.id,
+    ]);
+    const counted = await inOrganisation(TREATY_ORGANISATION, () =>
+      transaction(async (db) => {
+        const first = await query<{ n: number }>("SELECT count(*)::int AS n FROM audit_log", [], db);
+        await query("INSERT INTO audit_log (actor, action) VALUES ('sam@pauseai.uk', 'kept')", [], db);
+        const last = await query<{ n: number; who: string }>(
+          "SELECT count(*)::int AS n, current_user AS who FROM audit_log",
+          [],
+          db,
+        );
+        return [first, last];
+      }),
+    );
+    expect(counted).toEqual([[{ n: 0 }], [{ n: 1, who: "site_queries" }]]);
+    expect(
+      await queryAsOwner("SELECT current_user = 'site_queries' AS limited, count(*)::int AS n FROM audit_log"),
+    ).toEqual([{ limited: false, n: 2 }]);
+  });
+
+  it("refuses to file a row under another organisation, or to move one there", async () => {
+    await expect(
+      query("INSERT INTO audit_log (actor, action, org_id) VALUES ('a', 'kept', $1)", [TREATY_ORGANISATION.id]),
+    ).rejects.toThrow("row-level security");
+    await query("INSERT INTO audit_log (actor, action) VALUES ('a', 'kept')");
+    await expect(query("UPDATE audit_log SET org_id = $1", [TREATY_ORGANISATION.id])).rejects.toThrow(
+      "row-level security",
+    );
+  });
+
   it("warns the dev server, once, when the database is behind on migrations", async () => {
     const error = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
@@ -71,8 +118,8 @@ describeWithDatabase("the database", () => {
       expect(error).toHaveBeenCalledOnce();
 
       // Up to date: nothing to say.
-      await query("CREATE TABLE schema_migrations (name text PRIMARY KEY)");
-      await query("INSERT INTO schema_migrations SELECT unnest($1::text[])", [
+      await queryAsOwner("CREATE TABLE schema_migrations (name text PRIMARY KEY)");
+      await queryAsOwner("INSERT INTO schema_migrations SELECT unnest($1::text[])", [
         (await import("./migrations-check.server")).migrationNames(),
       ]);
       await closeDb();
@@ -86,7 +133,7 @@ describeWithDatabase("the database", () => {
 
       // Not the dev server: no check.
       vi.stubEnv("NODE_ENV", "production");
-      await query("DROP TABLE schema_migrations");
+      await queryAsOwner("DROP TABLE schema_migrations");
       await closeDb();
       await query("SELECT 1");
       await new Promise((resolve) => setTimeout(resolve, 100));

@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_ORGANISATION, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { query, transaction } from "./db.server";
+import {
+  currentOrganisation,
+  givenOrganisation,
+  inOrganisation,
+  requestOrganisation,
+  setOrganisationOutsideRequests,
+} from "./organisation.server";
+
+// The address of the request in hand, as Next's headers() gives it; outside one, it throws as Next does.
+const request = vi.hoisted(() => ({ host: undefined as string | undefined }));
+vi.mock("next/headers", async (importActual) => ({
+  ...(await importActual<typeof import("next/headers")>()),
+  headers: async () => {
+    if (request.host === undefined) throw new Error("`headers` was called outside a request scope");
+    return new Headers({ host: request.host });
+  },
+}));
+
+afterEach(() => {
+  request.host = undefined;
+  setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
+});
+
+describe("the organisation the work in hand is for", () => {
+  it("is the request's, by the address it was made to", async () => {
+    request.host = "aitreaty.now";
+    expect(await currentOrganisation()).toBe(TREATY_ORGANISATION);
+    request.host = "www.pauseai.uk:443";
+    expect(await currentOrganisation()).toBe(PAUSEAI_UK_ORGANISATION);
+    request.host = "localhost";
+    expect(await currentOrganisation()).toBe(DEFAULT_ORGANISATION);
+    expect(await requestOrganisation("/march-for-an-ai-treaty")).toBe(TREATY_ORGANISATION);
+  });
+
+  it("is the one it was given, whatever the request, across awaits and for the work alone", async () => {
+    request.host = "pauseai.uk";
+    const seen = await inOrganisation(TREATY_ORGANISATION, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      return [givenOrganisation(), await currentOrganisation()];
+    });
+    expect(seen).toEqual([TREATY_ORGANISATION, TREATY_ORGANISATION]);
+    expect(givenOrganisation()).toBeUndefined();
+    expect(await currentOrganisation()).toBe(PAUSEAI_UK_ORGANISATION);
+  });
+
+  it("is none outside a request, so the database is sent nothing; in the unit tests, it's theirs", async () => {
+    expect(await requestOrganisation()).toBeUndefined();
+    expect(await currentOrganisation()).toBe(DEFAULT_ORGANISATION);
+    setOrganisationOutsideRequests(undefined);
+    await expect(currentOrganisation()).rejects.toThrow("No organisation");
+    await expect(query("SELECT 1")).rejects.toThrow("No organisation");
+    await expect(transaction(() => Promise.resolve())).rejects.toThrow("No organisation");
+  });
+});

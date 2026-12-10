@@ -75,7 +75,7 @@ export async function keepBroadcastReply(
     await query(
       `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
          gmail_thread_id, rfc_message_id, blob_key, automatic)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (gmail_message_id) DO NOTHING`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (org_id, gmail_message_id) DO NOTHING`,
       [
         copyId,
         at,

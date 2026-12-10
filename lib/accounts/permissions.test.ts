@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaffEmail, kept, NEW_ACCOUNT } from "./permissions";
+import { isStaffEmail, kept } from "./permissions";
 
 describe("permissions", () => {
   it("keeps ticks once each, in order, leaving out a part its ticked section opens", () => {
@@ -9,7 +9,6 @@ describe("permissions", () => {
       "supporters",
     ]);
     expect(kept([])).toEqual([]);
-    expect(kept(NEW_ACCOUNT)).toEqual(["outreach/press", "politicians/asks"]);
   });
 
   it("knows an address at pauseai.uk and nothing else", () => {

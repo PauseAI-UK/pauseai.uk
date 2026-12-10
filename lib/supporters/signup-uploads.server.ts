@@ -59,16 +59,16 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
     lower("SELECT DISTINCT email FROM supporter_identity WHERE email = ANY($1::text[])", [emails]),
     lower("SELECT address AS email FROM email_blocks WHERE address = ANY($1::text[])", [emails]),
     lower(
-      `SELECT DISTINCT lower(trim(email)) AS email FROM form_entries
-       WHERE form = 'paper-signup' AND lower(trim(email)) = ANY($1::text[]) AND created_at = $2`,
+      `SELECT DISTINCT email_lower AS email FROM form_entries
+       WHERE form = 'paper-signup' AND email_lower = ANY($1::text[]) AND created_at = $2`,
       [emails, entryTime(input.signedOn)],
     ),
     lower(
       `SELECT p.email FROM luma_guests g JOIN luma_people p USING (user_id)
        WHERE g.event_id = $1 AND g.removed_at IS NULL AND g.approval_status <> 'declined' AND p.email = ANY($2::text[])
        UNION
-       SELECT lower(trim(f.email)) FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
-       WHERE l.event_id = $1 AND l.status = 'added' AND lower(trim(f.email)) = ANY($2::text[])`,
+       SELECT f.email_lower FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
+       WHERE l.event_id = $1 AND l.status = 'added' AND f.email_lower = ANY($2::text[])`,
       [input.eventId, emails],
     ),
     query<{ given: string; number: string; held: boolean }>(

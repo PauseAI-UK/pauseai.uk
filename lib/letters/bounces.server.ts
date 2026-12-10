@@ -34,7 +34,7 @@ async function markLetter(letterId: number, problem: DeliveryProblem): Promise<b
 const letterProblem: PurposeHook = async ({ letterId }, problem) => {
   const [fromSender] = await query(
     `SELECT 1 FROM letters_from_supporters s JOIN form_entries f ON f.id = s.entry_id
-     WHERE s.id = $1 AND lower(trim(f.email)) = lower(trim($2))`,
+     WHERE s.id = $1 AND f.email_lower = lower(trim($2))`,
     [letterId, problem.address],
   );
   if (fromSender || !(await markLetter(letterId!, problem)) || problem.kind !== "hard") return;

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { query } from "./db.server";
+import { queryAsOwner } from "./db.server";
 import { migrationNames, migrationsBehindMessage } from "./migrations-check.server";
 
 describe("migrationNames", () => {
@@ -24,7 +24,7 @@ describe("migrationNames", () => {
 
 describeWithDatabase("migrationsBehindMessage", () => {
   useTestDatabase();
-  const db = { unsafe: (text: string) => query(text) } as never;
+  const db = (text: string) => queryAsOwner(text);
 
   it("says to record where the database is up to when it has no ledger", async () => {
     expect(await migrationsBehindMessage(db, ["0001_a", "0012_b"])).toContain("--applied-up-to 0012");
@@ -32,7 +32,7 @@ describeWithDatabase("migrationsBehindMessage", () => {
   });
 
   it("names the migrations the ledger lacks, or nothing when it has them all", async () => {
-    await query(
+    await queryAsOwner(
       "CREATE TABLE schema_migrations (name text PRIMARY KEY); INSERT INTO schema_migrations VALUES ('0001_a')",
     );
     expect(await migrationsBehindMessage(db, ["0001_a", "0002_b", "0003_c"])).toBe(

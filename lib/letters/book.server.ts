@@ -16,7 +16,7 @@ import { gmailAccounts } from "@/lib/email/gmail-accounts.server";
  * offices' (politician_addresses, but for those staff rejected).
  */
 export const bookAddresses = (offices: string) => `SELECT id, address FROM (
-    SELECT id::int AS id, lower(email) AS address FROM notable_people
+    SELECT id::int AS id, email_lower AS address FROM notable_people
     UNION
     SELECT (details->>'id')::int, lower(jsonb_array_elements_text(details->'changed'->'email'))
       FROM audit_log WHERE action = ${auditActions("edit politician")} AND details->'changed' ? 'email'

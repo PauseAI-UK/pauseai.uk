@@ -14,8 +14,9 @@ import {
 } from "@/tests/broadcast-fixtures";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import {
-  addNewRows,
+  ALL_BUT_ADMIN,
   addRow,
+  addStaff,
   addTestPolitician,
   connectTestGmail,
   describeWithDatabase,
@@ -93,10 +94,7 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
 
 /** Sam watching broadcast `id`, as scheduling it starts them doing. */
 async function scheduledBySam(id: number): Promise<void> {
-  await addNewRows("staff_accounts", {
-    email: "sam@pauseai.uk",
-    permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
-  });
+  await addStaff("sam@pauseai.uk", ALL_BUT_ADMIN);
   await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 

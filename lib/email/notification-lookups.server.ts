@@ -14,7 +14,7 @@ import type { OpenNotification } from "./notify.server";
 // sweep says nothing.
 
 /** A politician in office at the blocked address `b`. */
-export const POLITICIAN_AT = "JOIN notable_people p ON lower(p.email) = b.address AND p.status = 'in_office'";
+export const POLITICIAN_AT = "JOIN notable_people p ON p.email_lower = b.address AND p.status = 'in_office'";
 
 /**
  * A blocked address's politician in office, the first if several share it,

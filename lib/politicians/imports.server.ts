@@ -101,7 +101,7 @@ async function bodyPoliticians(body: Body, db?: Queryable): Promise<OurPoliticia
     `SELECT n.id::int AS id, p.official_id AS "officialId", p.house, n.name, n.salutation,
        n.salutation_to_check AS "salutationToCheck",
        EXISTS (SELECT 1 FROM audit_log l WHERE l.action = ${auditActions("edit politician")}
-         AND (l.details->>'id')::bigint = n.id AND l.details->'changed' ? 'salutation' AND l.actor LIKE '%@%')
+         AND l.politician_id = n.id AND l.details->'changed' ? 'salutation' AND l.actor LIKE '%@%')
          AS "salutationByStaff",
        p.constituency, p.party, p.country, n.email, n.status,
        coalesce(array_agg(a.address ORDER BY a.address) FILTER (WHERE a.address IS NOT NULL), '{}') AS listed
@@ -244,7 +244,7 @@ async function saveListed(body: Body, people: { id: number; member: OfficialMemb
   );
   await query(
     `INSERT INTO politician_domains (domain, notable_person_id) SELECT * FROM unnest($1::text[], $2::bigint[])
-     ON CONFLICT (domain) DO UPDATE SET notable_person_id = EXCLUDED.notable_person_id, seen_at = now()`,
+     ON CONFLICT (org_id, domain) DO UPDATE SET notable_person_id = EXCLUDED.notable_person_id, seen_at = now()`,
     [[...domains.keys()], [...domains.values()]],
     db,
   );

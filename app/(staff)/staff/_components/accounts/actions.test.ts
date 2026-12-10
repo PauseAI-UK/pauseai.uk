@@ -4,7 +4,7 @@ import { gmailAccounts } from "@/lib/email/gmail-accounts.server";
 import { setDealsWith } from "@/lib/accounts/deals-with.server";
 import { refused } from "@/lib/form-result";
 import { query } from "@/lib/server/db.server";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
   addStaffAccountNow,
@@ -22,12 +22,7 @@ const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 /** Gives `email` an account that opens `permissions`, or sets an existing one's. */
-const ticks = (email: string, permissions: string[]) =>
-  query(
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, 'a')
-     ON CONFLICT (email) DO UPDATE SET permissions = $2`,
-    [email, permissions],
-  );
+const ticks = addStaff;
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -56,7 +51,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       () => setMyNotifications(form({ "part:outreach/press": "on" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
-    expect(await query("SELECT email, permissions FROM staff_accounts")).toEqual([
+    expect(await query("SELECT email, permissions FROM staff_permissions")).toEqual([
       { email: "jo@pauseai.uk", permissions: ["outreach/press", "politicians/asks"] },
     ]);
     expect(await query("SELECT count(*)::int AS n FROM deals_with")).toEqual([{ n: 0 }]);
@@ -67,7 +62,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     await expectForbidden(() => setPermissionsNow(form({ email: "jo@pauseai.uk", "permission:admin": "on" })));
     await expectForbidden(() => removeStaffAccountNow(form({ email: "jo@pauseai.uk" })));
     await expectForbidden(() => setNotificationsNow(form({ email: "jo@pauseai.uk" })));
-    expect(await query("SELECT email, permissions FROM staff_accounts")).toEqual([
+    expect(await query("SELECT email, permissions FROM staff_permissions")).toEqual([
       { email: "jo@pauseai.uk", permissions: ["outreach/press", "politicians/asks"] },
     ]);
   });
@@ -82,7 +77,11 @@ describeWithDatabase("staff accounts' Server Actions", () => {
         setPermissionsNow(form({ email: "samuel.whitlock@pauseai.uk", "permission:supporters": "on" })),
       ),
     ).toBe("/staff/admin/accounts/samuel.whitlock%40pauseai.uk");
-    expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
+    expect(
+      await query(
+        "SELECT a.email, p.permissions, a.added_by FROM staff_accounts a JOIN staff_permissions p USING (email) ORDER BY email",
+      ),
+    ).toEqual([
       { email: "jo@pauseai.uk", permissions: ["admin"], added_by: "login" },
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);

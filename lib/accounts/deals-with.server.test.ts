@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { listStaffAccounts } from "./staff-accounts.server";
 import {
   leavesNobody,
@@ -22,12 +22,7 @@ const logged = () =>
   );
 
 /** Gives `email` an account that opens `permissions`, or sets an existing one's. */
-const account = (email: string, permissions: string[]) =>
-  query(
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, 'x')
-     ON CONFLICT (email) DO UPDATE SET permissions = $2`,
-    [email, permissions],
-  );
+const account = addStaff;
 
 describeWithDatabase("who deals with what", () => {
   useTestDatabase();
@@ -264,7 +259,8 @@ describeWithDatabase("migration 0194_staff_permissions", MAKES_DATABASES, () => 
       [JO, SAM],
     );
     expect(migrate(db.url, { appliedUpTo: "0193" })).toContain("0194_staff_permissions");
-    expect(await query("SELECT email, permissions FROM staff_accounts ORDER BY email")).toEqual([
+    // What each can open is PauseAI UK's since 0199_staff_permissions.
+    expect(await query("SELECT email, permissions FROM staff_permissions ORDER BY email")).toEqual([
       { email: ADMIN, permissions: ["admin", "outreach", "politicians", "supporters"] },
       { email: JO, permissions: ["outreach", "politicians", "supporters"] },
       { email: SAM, permissions: ["outreach/press", "politicians/asks"] },
@@ -278,9 +274,5 @@ describeWithDatabase("migration 0194_staff_permissions", MAKES_DATABASES, () => 
         { email: SAM, part: "outreach/press" },
       ],
     );
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('lee@pauseai.uk', 'x')");
-    expect(await query("SELECT permissions FROM staff_accounts WHERE email = 'lee@pauseai.uk'")).toEqual([
-      { permissions: ["outreach/press", "politicians/asks"] },
-    ]);
   });
 });

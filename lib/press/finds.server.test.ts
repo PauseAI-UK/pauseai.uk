@@ -32,7 +32,7 @@ type TestPiece = {
 async function addTestPiece(outlet: string, piece: TestPiece): Promise<number> {
   const [{ id: outletId }] = await query<{ id: number }>(
     `INSERT INTO press_outlets (name) VALUES ($1)
-     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id::int`,
+     ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id::int`,
     [outlet],
   );
   const { id } = await addRow("press_coverage", {

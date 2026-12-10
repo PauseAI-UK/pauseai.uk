@@ -45,8 +45,9 @@ export function addStaffAccount(database: string, email: string, permissions: st
   const list = `{${permissions.join(",")}}`;
   runSql(
     database,
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('${email}', '${list}', 'admin@pauseai.uk')
-     ON CONFLICT (email) DO UPDATE SET permissions = '${list}'`,
+    `INSERT INTO staff_accounts (email, added_by) VALUES ('${email}', 'admin@pauseai.uk') ON CONFLICT (email) DO NOTHING;
+     INSERT INTO staff_permissions (email, permissions) VALUES ('${email}', '${list}')
+     ON CONFLICT (email, org_id) DO UPDATE SET permissions = '${list}'`,
   );
 }
 

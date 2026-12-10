@@ -606,11 +606,11 @@ async function bulkNotice(entryId: number, where: string, request?: Request): Pr
   const [entry] = await query<{ email: string }>(
     `UPDATE form_entries f SET bulk_notice_at = now()
      WHERE f.id = $1 AND f.contact_consent AND f.bulk_notice_at IS NULL
-       AND EXISTS (SELECT 1 FROM contact_permission('newsletter', 'email', lower(trim(f.email))) d
+       AND EXISTS (SELECT 1 FROM contact_permission('newsletter', 'email', f.email_lower) d
                    WHERE d.reason = 'no-bulk-email')
-       AND NOT EXISTS (SELECT 1 FROM email_sends s WHERE s.purpose = 'bulk-notice' AND s.address = lower(trim(f.email))
+       AND NOT EXISTS (SELECT 1 FROM email_sends s WHERE s.purpose = 'bulk-notice' AND s.address = f.email_lower
                        AND s.at > now() - make_interval(days => $2))
-     RETURNING lower(trim(f.email)) AS email`,
+     RETURNING f.email_lower AS email`,
     [entryId, NOTICE_DAYS],
   );
   if (!entry) return false;

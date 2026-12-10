@@ -193,3 +193,6 @@
 0194_staff_permissions.sql
 0195_rolling_broadcasts.sql
 0196_unmatched_mail_senders.sql
+0197_organisations.sql
+0198_keys_within_organisations.sql
+0199_staff_permissions.sql

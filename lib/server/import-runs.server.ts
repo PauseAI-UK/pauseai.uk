@@ -150,7 +150,7 @@ export async function runWentWrong(job: ImportJob): Promise<{ error: string } | 
 export async function startRunning(job: ImportJob, startedBy: string): Promise<boolean> {
   const taken = await query(
     `INSERT INTO job_presses (job, started_by) VALUES ($1, $2)
-     ON CONFLICT (job) DO UPDATE SET started_by = $2, started_at = now()
+     ON CONFLICT (org_id, job) DO UPDATE SET started_by = $2, started_at = now()
      WHERE job_presses.started_at <= now() - interval '${RUN_LASTS}' RETURNING job`,
     [job, startedBy],
   );

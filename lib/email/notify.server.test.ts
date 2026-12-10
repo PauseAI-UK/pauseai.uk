@@ -85,7 +85,7 @@ describeWithDatabase("notifications", () => {
     const [index] = await query<{ definition: string }>(
       `SELECT indexdef AS definition FROM pg_indexes WHERE indexname = 'notifications_open'`,
     );
-    expect(index.definition).toContain(`(kind, ${columns.join(", ")}, ((facts ->> 'job'::text)))`);
+    expect(index.definition).toContain(`(kind, ${columns.join(", ")}, ((facts ->> 'job'::text)), org_id)`);
     const types = await query<{ column: string; type: string }>(
       `SELECT column_name AS column, data_type AS type FROM information_schema.columns
        WHERE table_name = 'notifications' AND column_name = ANY($1)`,
@@ -356,9 +356,10 @@ describeWithDatabase("notifications", () => {
     for (const email of [JO, SAM]) await addStaff(email, ALL_BUT_ADMIN);
     await addStaff(KIM);
     await addStaff(ALEX);
-    await query("UPDATE staff_accounts SET permissions = '{admin,outreach,politicians,supporters}' WHERE email = $1", [
-      ALEX,
-    ]);
+    await query(
+      "UPDATE staff_permissions SET permissions = '{admin,outreach,politicians,supporters}' WHERE email = $1",
+      [ALEX],
+    );
     const template = await addTemplate("event_invite");
     const { id: text } = await addRow("mailings", {
       title: "Invite",

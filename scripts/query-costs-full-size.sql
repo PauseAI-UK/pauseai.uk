@@ -223,4 +223,4 @@ SELECT now() - n * interval '15 minutes',
 FROM generate_series(1, 35000) n;
 
 -- As the jobs would leave them.
-REFRESH MATERIALIZED VIEW supporters_list;
+REFRESH MATERIALIZED VIEW supporters_list_all;

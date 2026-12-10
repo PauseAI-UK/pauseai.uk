@@ -17,7 +17,7 @@ import { query } from "@/lib/server/db.server";
  */
 const signupOf = (c: string, p: string) =>
   `(SELECT s.id FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
-    WHERE s.conference_id = ${c} AND lower(trim(f.email)) = ${p}.email)`;
+    WHERE s.conference_id = ${c} AND f.email_lower = ${p}.email)`;
 
 /**
  * Which registration at conference `c` Luma user `p`'s guests belong to,
@@ -44,8 +44,8 @@ const guestsAt = (c: string) => `luma_guests g
  */
 export const registrationsAt = (c: string) => `(
     SELECT 'f' || s.id AS key, s.id::int AS signup, s.entry_id AS entry, NULL::text AS usr,
-      ARRAY(SELECT lp.user_id FROM luma_people lp WHERE lp.email = lower(trim(f.email))) AS users,
-      lower(trim(f.email)) AS email,
+      ARRAY(SELECT lp.user_id FROM luma_people lp WHERE lp.email = f.email_lower) AS users,
+      f.email_lower AS email,
       (SELECT min(k.supporter_id)::int FROM supporter_links k WHERE k.form_entry_id = s.entry_id) AS supporter
     FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
     WHERE s.conference_id = ${c}

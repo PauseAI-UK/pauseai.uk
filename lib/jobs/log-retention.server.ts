@@ -29,12 +29,9 @@ const jobsThat = (schedule: JobSchedule) => IMPORT_JOBS.filter((job) => jobSched
 
 /** An audit log entry `a` that's part of a politician's history, while they're here. */
 const POLITICIAN_HISTORY = `(
-  (a.action IN (${auditActions("add politician", "edit politician", "remove politician")})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id::text = a.details->>'id'))
-  OR (a.action IN (${auditActions("set status", ...ADDRESS_ACTIONS)})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id::text = a.details->>'politicianId'))
-  OR (a.action IN (${auditActions("block address", "unblock address")})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE lower(n.email) = a.details->>'address')))`;
+  (a.action IN (${auditActions("add politician", "edit politician", "remove politician", "set status", ...ADDRESS_ACTIONS)})
+    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id = a.politician_id))
+  OR EXISTS (SELECT 1 FROM notable_people n WHERE n.email_lower = a.email_address))`;
 
 /**
  * One run of the tidying, kept in the import log: the logs (below), the

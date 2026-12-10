@@ -109,7 +109,7 @@ const HOW_ASKED = `
    FROM (
      SELECT 'campaign' AS kind, '/staff/supporters/campaigns/' || c.slug AS href, c.title, max(l.created_at) AS last, count(l.id)::int AS letters
      FROM campaigns c LEFT JOIN letters_from_supporters s ON s.campaign = c.slug LEFT JOIN letters l ON l.id = s.id
-     WHERE c.ask = a.slug GROUP BY c.slug
+     WHERE c.ask = a.slug GROUP BY c.org_id, c.slug
      UNION ALL
      SELECT 'mailing', '/staff/politicians/mailings/' || m.id, m.title, max(coalesce(l.sent_at, l.created_at)), count(l.id)::int
      FROM mailings m LEFT JOIN letters_from_pauseai p ON p.mailing_id = m.id LEFT JOIN letters l ON l.id = p.id

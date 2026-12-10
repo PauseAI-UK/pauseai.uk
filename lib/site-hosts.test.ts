@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { requestHost, siteFor, TREATY_HOST_PATTERN, TREATY_HOSTS } from "./site-hosts";
+import { organisationFor, requestHost, siteFor, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_PATH } from "./site-hosts";
+import { DEFAULT_ORGANISATION, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
 
 const at = (host?: string) => new Headers(host === undefined ? {} : { host });
 
@@ -31,5 +32,19 @@ describe("siteFor", () => {
     for (const host of TREATY_HOSTS) expect(pattern.test(host)).toBe(true);
     expect(pattern.test("notaitreaty.now")).toBe(false);
     expect(pattern.test("aitreaty.now.example.com")).toBe(false);
+  });
+});
+
+describe("organisationFor", () => {
+  it("is the organisation whose address it is, whatever the page", () => {
+    expect(organisationFor("aitreaty.now", "/donate")).toBe(TREATY_ORGANISATION);
+    expect(organisationFor("www.pauseai.uk", TREATY_PATH)).toBe(PAUSEAI_UK_ORGANISATION);
+  });
+
+  it("is AI Treaty Now's at the treaty's page on an address that serves both, and the default's elsewhere", () => {
+    expect(organisationFor("localhost", TREATY_PATH)).toBe(TREATY_ORGANISATION);
+    expect(organisationFor("localhost", `${TREATY_PATH}/register`)).toBe(TREATY_ORGANISATION);
+    expect(organisationFor("localhost", `${TREATY_PATH}-not`)).toBe(DEFAULT_ORGANISATION);
+    expect(organisationFor("deploy-preview-1--pauseaiuk.netlify.app")).toBe(DEFAULT_ORGANISATION);
   });
 });

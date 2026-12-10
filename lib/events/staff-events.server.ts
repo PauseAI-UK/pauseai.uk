@@ -80,7 +80,7 @@ export async function setEventOwner(eventId: string, owner: string, by: string):
     if (!event || !account || event.previous === owner) return undefined;
     await query(
       `INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ($1, $2, $3)
-       ON CONFLICT (event_id) DO UPDATE SET owner = EXCLUDED.owner, assigned_by = EXCLUDED.assigned_by, assigned_at = now()`,
+       ON CONFLICT (org_id, event_id) DO UPDATE SET owner = EXCLUDED.owner, assigned_by = EXCLUDED.assigned_by, assigned_at = now()`,
       [eventId, owner, by],
       db,
     );
@@ -108,7 +108,7 @@ export async function setEventDoc(eventId: string, url: string | null, by: strin
     if (url) {
       await query(
         `INSERT INTO event_docs (event_id, url, set_by) VALUES ($1, $2, $3)
-         ON CONFLICT (event_id) DO UPDATE SET url = EXCLUDED.url, set_by = EXCLUDED.set_by, set_at = now()`,
+         ON CONFLICT (org_id, event_id) DO UPDATE SET url = EXCLUDED.url, set_by = EXCLUDED.set_by, set_at = now()`,
         [eventId, url, by],
         db,
       );
@@ -145,7 +145,7 @@ export async function assignRuleOwners(db: Queryable): Promise<Map<string, strin
     const rows = await query(
       `INSERT INTO event_owners (event_id, owner, assigned_by)
        SELECT $1, email, $3 FROM staff_accounts WHERE email = $2
-       ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
+       ON CONFLICT (org_id, event_id) DO NOTHING RETURNING event_id`,
       [event.id, owner, RULES],
       db,
     );

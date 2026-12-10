@@ -28,7 +28,7 @@ const PAGES = [
   },
   {
     kind: "supporter",
-    sql: "SELECT '/staff/supporters/people/' || id, coalesce(name, '(no name)') FROM supporters_list ORDER BY id",
+    sql: "SELECT '/staff/supporters/people/' || id, coalesce(name, '(no name)') FROM supporters_list_all ORDER BY id",
   },
   {
     kind: "politician",

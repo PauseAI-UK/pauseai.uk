@@ -18,12 +18,12 @@ import { SENDABLE } from "./sendable";
 async function resendToChangedAddresses(): Promise<void> {
   const changed = await query<{ id: number }>(
     `SELECT DISTINCT n.id::int AS id FROM notable_people n JOIN letters l ON l.notable_person_id = n.id
-     WHERE n.email IS NOT NULL AND NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email))
+     WHERE n.email IS NOT NULL AND NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower)
        AND (EXISTS (SELECT 1 FROM letters_from_supporters s JOIN email_sends e ON e.letter_id = s.id AND e.purpose = 'letter'
-                    WHERE s.id = l.id AND s.proxy_id IS NOT NULL AND l.status = 'bounced' AND e.address <> lower(n.email)
+                    WHERE s.id = l.id AND s.proxy_id IS NOT NULL AND l.status = 'bounced' AND e.address <> n.email_lower
                       AND l.created_at > now() - interval '${RESEND_DAYS} days')
          OR EXISTS (SELECT 1 FROM letter_relays r JOIN email_sends e ON e.rfc_message_id = r.rfc_message_id
-                    WHERE r.letter_id = l.id AND r.status = 'bounced' AND NOT r.to_supporter AND e.address <> lower(n.email)
+                    WHERE r.letter_id = l.id AND r.status = 'bounced' AND NOT r.to_supporter AND e.address <> n.email_lower
                       AND r.created_at > now() - interval '${RESEND_DAYS} days'))`,
   );
   for (const { id } of changed) await resendAfterFix({ politicianId: id });
@@ -53,7 +53,7 @@ async function tellOfNotResent(): Promise<void> {
        WHERE r.status = 'bounced' AND NOT r.to_supporter AND ${past("r.created_at")}
          AND NOT ${told("notResent", "= m.gmail_message_id")}) x
        JOIN letters_from_supporters s ON s.id = x.id JOIN form_entries f ON f.id = s.entry_id
-     WHERE NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(btrim(f.email)))
+     WHERE NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = f.email_lower)
      ORDER BY x.id, x.about NULLS FIRST`,
   );
   for (const { id, about } of stale) await noticeToSender(id, "notResent", about ?? undefined);
