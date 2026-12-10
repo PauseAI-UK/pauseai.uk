@@ -401,10 +401,9 @@ export const broadcastsCopy = {
         what === "first-seen"
           ? "we first see them"
           : `they sign up for ${events.length ? events.join(" or ") : "its events"}`,
-      // Send's facts, and its page's: who it goes to as it starts, and who after.
+      // Send's facts, and its page's: who it goes to as it starts, and who after (thenWho), after Immediately on the
+      // draft and after when it started on its page.
       atOnce: "Immediately",
-      eachPerson: "Each person",
-      // On the draft, after Immediately, over when each person after gets it (thenWho).
       afterThat: "After that, each person",
       thenWho: (what: AfterWhat, days: number) =>
         `${days === 0 ? "as soon as" : `${dayWords(days)} after`} ${what === "first-seen" ? "we first see them" : "they sign up"}`,

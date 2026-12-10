@@ -413,7 +413,7 @@ export default function BroadcastView({
         {/* One that keeps adding people, whatever its state: who it goes to, and its last day. */}
         {rolling && (
           <BandFact
-            label={copy.rolling.eachPerson}
+            label={copy.rolling.afterThat}
             detail={
               written.endsAt ? copy.rolling.untilDay(shortDay(lastDay(written.endsAt))) : copy.rolling.untilStopped
             }
