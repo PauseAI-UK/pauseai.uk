@@ -162,8 +162,9 @@ Keys are encrypted as each staff member's Gmail token is today (`lib/email/gmail
 A service's keys move from the environment into the table in the phase where the service starts working for more than one organisation. PauseAI UK's move too, so the code finds every key one way.
 
 - Phase 3: Luma's key and webhook secret.
-- Phase 4: Postmark's and CiviCRM's.
-- Phase 5: WhatsApp's.
+- Phase 4: CiviCRM's.
+- Phase 6: Postmark's.
+- Phase 7: WhatsApp's.
 
 For each service, PauseAI UK's key is pasted in first. Then the code that reads the table is deployed. Once the service is seen working, the variable is deleted from Netlify. On a developer's machine a key can still come from the environment, and fixture builds keep their fake keys.
 
@@ -298,21 +299,42 @@ Before it starts:
 - Turnstile's key accepting aitreaty.now.
 - The states' privacy laws checked (Q1).
 
-### Phase 4. AI Treaty Now's import and emails
+### Phase 4. AI Treaty Now's supporters from CiviCRM
 
-AI Treaty Now gains `supporters/broadcasts` and Admin's other parts.
+Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. That's over 1,000 people who have agreed to hear from it. Today the import is written for the UK chapter's key and the UK's two lists, and tells CiviCRM a sign-up came from `pauseai.uk:…`.
 
-**The import.** Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. That's over 1,000 people who have agreed to hear from it. Today the import is written for the UK chapter's key and the UK's two lists, and tells CiviCRM a sign-up came from `pauseai.uk:…`.
+- The imported people appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
+- CiviCRM's key moves into `organisation_keys`, for both organisations.
+- AI Treaty Now's Scheduled jobs page gains the import.
+- Nobody is emailed yet.
 
-**Email.**
+Before it starts:
+
+- The US chapter's CiviCRM key.
+
+### Phase 5. States and ZIP codes
+
+- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
+- US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
+- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
+- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
+- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
+
+Before it starts: nothing.
+
+### Phase 6. AI Treaty Now's emails
+
+AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
 
 - Broadcasts go through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account.
 - Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
 - Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
 - The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
+- Postmark's keys move into `organisation_keys`, for both organisations.
+- The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles. That becomes the organisation's name.
 
-**Consent.** Who may be sent what is worked out in the database, by the views `consent_answers`, `consent_stops` and `contact_permissions`. With `org_id` they keep to one organisation's rows, but their rules are PauseAI UK's, written into the SQL:
+Who may be sent what is worked out in the database, by the views `consent_answers`, `consent_stops` and `contact_permissions`. With `org_id` they keep to one organisation's rows, but their rules are PauseAI UK's, written into the SQL:
 
 - the three topics (newsletter, events, volunteering), which are also in the check constraints of `opt_outs`, `preference_choices` and `mailings`;
 - a CiviCRM member gets the newsletter unless they've unsubscribed;
@@ -322,24 +344,13 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's other parts.
 
 This phase makes the topics and the rules each organisation's own. AI Treaty Now starts with one topic, Updates, and the US rule for email: anyone can be emailed until they unsubscribe. How the rules are stored is still to be designed.
 
-**Places.**
-
-- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- US ZIP codes are looked up in GeoNames' file of them (download.geonames.org/export/zip/US.zip: about 40,000 rows of ZIP code, place, state and coordinates, free with credit). It's loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. PauseAI UK keeps postcodes.io, which only knows the UK.
-- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
-- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
-- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
-
-**Also.** The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles. That becomes the organisation's name.
-
 Before it starts:
 
-- The US chapter's CiviCRM key.
 - aitreaty.now added to the Google Workspace as a secondary domain, as pauseai.uk is.
 - hello@aitreaty.now made there as a mailbox of its own.
 - A Postmark server for AI Treaty Now, and its DNS records added for aitreaty.now.
 
-### Phase 5. Text providers
+### Phase 7. Text providers
 
 WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. Three things written for WhatsApp in the UK change with it:
 
@@ -349,7 +360,7 @@ WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. 
 
 Before it starts: nothing.
 
-### Phase 6. SMS
+### Phase 8. SMS
 
 SMS is added as a second provider, for AI Treaty Now.
 
@@ -394,7 +405,7 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | Before emailing someone | a tick on the form | nothing. They can unsubscribe |
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
 | Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording |
-| Privacy policy | has one | none until SMS needs one (phase 6) |
+| Privacy policy | has one | none until SMS needs one (phase 8) |
 
 ## Open questions
 
