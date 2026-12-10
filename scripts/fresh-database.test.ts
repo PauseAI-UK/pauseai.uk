@@ -12,6 +12,7 @@ import {
   adminAsNew,
   isLocal,
   localServer,
+  NEW_STAFF,
   noServer,
   resetDatabase,
   runSql,
@@ -21,6 +22,13 @@ import {
   throwawayServer,
   withoutAutovacuum,
 } from "./fresh-database.mjs";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+
+describe("a connected inbox's account", () => {
+  it("opens at PauseAI UK what a first login there gives", () => {
+    expect(NEW_STAFF).toEqual(PAUSEAI_UK_ORGANISATION.newStaff);
+  });
+});
 
 describe("isLocal", () => {
   it("accepts databases on this machine, and nothing else", () => {
