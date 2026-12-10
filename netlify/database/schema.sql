@@ -1744,7 +1744,7 @@ UNION ALL
    FROM public.opt_outs o
   WHERE ((o.list = 'newsletter'::text) AND (o.way = ANY (ARRAY['email'::text, 'text'::text])) AND (o.resubscribed_at IS NULL))
 UNION ALL
- SELECT lower(TRIM(BOTH FROM f.email)) AS address,
+ SELECT f.email_lower AS address,
     'email'::text AS way,
     'newsletter'::text AS topic,
     'said'::text AS kind,
@@ -1768,7 +1768,7 @@ UNION ALL
      JOIN public.forms m ON ((m.form = f.form)))
   WHERE (f.contact_consent AND m.yes_text AND (NOT m.stop_always_wins) AND (f.phone IS NOT NULL))
 UNION ALL
- SELECT lower(TRIM(BOTH FROM f.email)) AS address,
+ SELECT f.email_lower AS address,
     'email'::text AS way,
     'newsletter'::text AS topic,
     'nothing'::text AS kind,

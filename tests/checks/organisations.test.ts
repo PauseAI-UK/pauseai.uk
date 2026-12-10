@@ -35,8 +35,18 @@ const COMPARING = new Set([
   ts.SyntaxKind.ExclamationEqualsToken,
 ]);
 
+/** Words without one of which no code can compare an organisation, so a file without any needn't be parsed. */
+const MENTIONS = new RegExp(
+  [
+    /organi[sz]ation|\borg/i.source,
+    ...ORGANISATIONS.map(({ name }) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  ].join("|"),
+  "i",
+);
+
 /** Each place in `text`, a file's code, that compares an organisation, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
+  if (!MENTIONS.test(text)) return [];
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const names = new Set(ORGANISATIONS.map(({ name }) => name));
   const written = (node: ts.Node) =>

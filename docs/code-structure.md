@@ -893,7 +893,8 @@ row-level security limits each query to its organisation's rows.
 - **An index on a worked-out value**, such as `lower(email)`, isn't used for
   a query a policy limits, as Postgres won't run the function before the
   policy. Look rows up by a column Postgres fills in
-  (`GENERATED ALWAYS AS (lower(email)) STORED`), with a plain index.
+  (`GENERATED ALWAYS AS (lower(email)) STORED`), with a plain index, in a
+  view as much as in a query.
 - **A migration that inserts rows names the organisation**, as none is set
   while migrations run, and they run as the owner, whom the policies don't
   limit.
