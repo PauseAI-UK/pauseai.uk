@@ -11,7 +11,7 @@ const words = lettersCopy.lettersInbox.readAgain;
 export type ReadAgainAction = (form: FormData) => Promise<FormResult<Exclude<Outcome, "relayed">>>;
 
 /**
- * Read again, after the link in Gmail of an email the letters inbox didn't
+ * Read again, under the link in Gmail of an email the letters inbox didn't
  * understand: reads it again (`action`), and says beside the button what
  * reading made of it, unless it relayed it, when its line goes as the page
  * shows afresh. That it's gone since the page loaded is said at the top.
