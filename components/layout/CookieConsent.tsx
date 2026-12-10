@@ -197,9 +197,8 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
       {bannerOpen && (
         <div className={styles.banner} role="dialog" aria-label="Cookie consent">
           <p className={styles.text}>
-            ⁂ Can PauseAI UK use cookies? Google Analytics cookies show us how the site is used, and Google Ads cookies
-            show us which of our adverts brought you here. We only set them if you accept. You can change your mind any
-            time with Cookie settings at the foot of the page. See our <a href="/privacy">privacy policy</a>.
+            ⁂ May we use Google cookies to see how the site is used and which of our ads brought you here? See our{" "}
+            <a href="/privacy">privacy policy</a>.
           </p>
           <div className={styles.actions}>
             <Button type="button" variant="primary" size="small" fit onClick={decline}>
