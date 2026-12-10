@@ -38,12 +38,18 @@ const asked = cache((): { organisation?: Organisation } => ({}));
  * a request.
  */
 export async function requestOrganisation(path?: string): Promise<Organisation | undefined> {
-  const { headers } = await import("next/headers");
+  const [{ headers }, { unstable_rethrow: rethrowNexts }] = await Promise.all([
+    import("next/headers"),
+    import("next/navigation"),
+  ]);
   try {
     const organisation = organisationFor(requestHost(await headers()), path);
     asked().organisation = organisation;
     return organisation;
-  } catch {
+  } catch (error) {
+    // While a page is built ahead of time, asking for the request's headers is how Next learns the page needs
+    // a request: its own error for that goes on up, so the page is drawn for each request instead.
+    rethrowNexts(error);
     // Outside a request: there's no address to go by.
     return undefined;
   }

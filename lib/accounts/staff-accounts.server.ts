@@ -79,11 +79,12 @@ export async function accountOnLogin(email: string): Promise<void> {
 /**
  * Add staff: gives `email` an account here with the organisation's
  * newStaff ticked, as `by`, for them to tick more on its page. Refuses an
- * address not at pauseai.uk; one with an account here already is left as it is.
+ * address not at one of its staff domains; one with an account here already
+ * is left as it is.
  */
 export async function addStaffAccount(email: string, by: string): Promise<AccountChange> {
   const [address] = normalise(email, []);
-  if (!isStaffEmail(address)) return "not-pauseai";
+  if (!isStaffEmail(address, (await currentOrganisation()).staffDomains)) return "not-pauseai";
   return (await transaction((db) => addAccount(address, by, db))) ? "changed" : "unchanged";
 }
 

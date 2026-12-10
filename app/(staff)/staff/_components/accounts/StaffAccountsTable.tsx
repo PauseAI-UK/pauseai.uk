@@ -53,7 +53,11 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
   // Checked before the form is sent, so a refused address stays in the field to be put right.
   const check = (event: FormEvent<HTMLFormElement>) => {
     const email = address(new FormData(event.currentTarget));
-    const found = !isStaffEmail(email) ? "not-pauseai" : accounts.some((a) => a.email === email) ? "exists" : undefined;
+    const found = !isStaffEmail(email, staffDomains)
+      ? "not-pauseai"
+      : accounts.some((a) => a.email === email)
+        ? "exists"
+        : undefined;
     setProblem(found);
     if (found) event.preventDefault();
   };

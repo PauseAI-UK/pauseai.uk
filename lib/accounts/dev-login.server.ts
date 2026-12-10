@@ -1,7 +1,8 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { listStaffAccounts } from "./staff-accounts.server";
-import type { Permission } from "./permissions";
+import { isStaffEmail, type Permission } from "./permissions";
 import { accountsCopy } from "./copy";
 
 /** A pauseai.uk address with no account yet, to see someone's first login. */
@@ -16,14 +17,15 @@ export type DevLoginChoice = { email: string; role?: string; permissions?: Permi
 /**
  * The shared inboxes a person may log in as, to see the site as they do:
  * the letters inbox (LETTERS_INBOX) and the policy team's (POLICY_INBOX),
- * where they're at pauseai.uk, as only those can log in; each with what it is.
+ * where they're at one of `domains`, the organisation's staff domains, as
+ * only those can log in; each with what it is.
  */
-function sharedInboxes(): { email: string; role: string }[] {
+function sharedInboxes(domains: readonly string[]): { email: string; role: string }[] {
   const copy = accountsCopy.devLogin;
   return [
     { email: config.lettersInbox, role: copy.lettersInbox },
     { email: config.policyInbox, role: copy.policyInbox },
-  ].flatMap(({ email, role }) => (email && /@pauseai\.uk$/.test(email) ? [{ email, role }] : []));
+  ].flatMap(({ email, role }) => (email && isStaffEmail(email, domains) ? [{ email, role }] : []));
 }
 
 /**
@@ -34,7 +36,7 @@ function sharedInboxes(): { email: string; role: string }[] {
  */
 export async function devLoginAccounts(): Promise<DevLoginChoice[] | undefined> {
   if (!config.fixtures) return undefined;
-  const shared = sharedInboxes();
+  const shared = sharedInboxes((await currentOrganisation()).staffDomains);
   const roleOf = (email: string) => shared.find((inbox) => inbox.email === email)?.role;
   const accounts: DevLoginChoice[] = (await listStaffAccounts()).map(({ email, permissions }) => ({
     email,

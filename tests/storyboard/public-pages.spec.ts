@@ -2,7 +2,10 @@ import { isStaffRoute } from "../../app/sitemap";
 import { BLOG, posts } from "../../lib/content/blog";
 import { BRIEFINGS, briefings } from "../../lib/content/briefings";
 import { feedPath } from "../../lib/content/posts";
+import { treatyMarch } from "../../lib/content/treaty-march";
+import { TREATY_ORGANISATION } from "../../lib/organisations";
 import { DYNAMIC_EXAMPLES, ROUTES } from "../routes";
+import { visitAs } from "./organisation-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated } from "./settle";
@@ -93,6 +96,27 @@ test("AI Treaty Now's missing page", async ({ page }) => {
   await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
   await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
   await frame(page, "AI Treaty Now's page for an address it hasn't got");
+});
+
+test("AI Treaty Now at its own address", async ({ page }) => {
+  story(
+    "At aitreaty.now, the home page is the March for an AI Treaty's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address AI Treaty Now hasn't got.",
+  );
+  await visitAs(page, TREATY_ORGANISATION);
+  const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  expect(home?.status(), "status").toBe(200);
+  await hydrated(page);
+  await expect(page).toHaveTitle(new RegExp(treatyMarch.name));
+  await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Cookie consent" })).toHaveCount(0);
+  await frame(page, "Its home page");
+  // The browser logs the page's own 404 status as a failed load.
+  expectConsole(/404 \(Not Found\)/);
+  const donate = await page.goto(`${BASE}/donate`, { waitUntil: "domcontentloaded" });
+  expect(donate?.status(), "status").toBe(404);
+  await hydrated(page);
+  await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
+  await frame(page, "PauseAI UK's Donate page, at its address");
 });
 
 // An <a> tag's href in a page's HTML, as the server sends it.

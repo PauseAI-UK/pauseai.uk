@@ -1,3 +1,4 @@
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { NextResponse, type NextRequest } from "next/server";
 import { loggedIn } from "@/lib/accounts/google-login.server";
 import { localLogin, printLoginLink, redeemLoginLink } from "@/lib/accounts/local-login.server";
@@ -17,7 +18,11 @@ export async function POST(request: NextRequest) {
   const email = form?.get("email");
   printLoginLink(
     typeof email === "string" ? email.trim().toLowerCase() : "",
-    { remember: form?.get("remember") === "on", next: afterLogin(form?.get(NEXT_PARAM)) },
+    {
+      remember: form?.get("remember") === "on",
+      next: afterLogin(form?.get(NEXT_PARAM)),
+      domains: (await currentOrganisation()).staffDomains,
+    },
     request,
   );
   return NextResponse.redirect(siteUrl(`${LOGIN_PATH}?printed=1`, request), 303);
