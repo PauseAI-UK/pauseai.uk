@@ -269,7 +269,7 @@ The form is the same code as PauseAI UK's march form.
 - It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter.
 - It adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again.
 - It's checked by Turnstile alone. We send no confirmation email.
-- It asks for a ZIP code, which is required, and not for a state. A ZIP code is unique across the US and gives the town and state. The form refuses one that isn't a real ZIP code, so the list of them is loaded in this phase: GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked.
+- It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state. The form refuses one that isn't a real ZIP code, so the list of them is loaded in this phase: GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked.
 - A phone number typed with no country code is read as a US one, so ten digits become `+1…`. Today `lib/phone.ts` reads one as a UK number.
 - It links to no privacy policy, as today.
 
