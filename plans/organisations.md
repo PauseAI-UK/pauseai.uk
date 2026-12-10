@@ -199,6 +199,8 @@ That one list decides:
 
 `requireStaff()` refuses a page in a part the organisation doesn't have, so that page is a 404 at its address.
 
+No code asks which organisation it's running for. It asks whether the organisation has a part, or reads one of its settings, such as its country or time zone. So the dashboard shows the politicians' tile to any organisation that has Politicians, and a new organisation gets the right pages from its entry in `lib/organisations.ts` alone. A check fails on code outside that file that compares an organisation's id or name.
+
 ### Texts
 
 In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code changes so that a text is sent through one of several providers, and WhatsApp and SMS are each one provider.
