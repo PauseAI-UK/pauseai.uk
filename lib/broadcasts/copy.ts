@@ -390,9 +390,8 @@ export const broadcastsCopy = {
       how: "How it goes",
       once: "Once",
       lastDay: "Until",
-      // Schedule's button: how many it goes to immediately, as it starts.
-      schedule: (n: number, channel: "email" | "text") =>
-        `⁂ Start rolling: ${channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts")} immediately`,
+      // Schedule's button; the facts beside it say how many go immediately.
+      schedule: "Schedule rolling send",
       daysAfter: "days after",
       days: "Days after",
       what: "What the days count from",

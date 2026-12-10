@@ -1711,7 +1711,7 @@ export default function BroadcastWriter({
               </Facts>
               <div className={styles.send}>
                 <ScheduleButton
-                  label={(rolling ? copy.rolling.schedule : copy.schedule)(atOnce, draft.channel)}
+                  label={rolling ? copy.rolling.schedule : copy.schedule(atOnce, draft.channel)}
                   disabled={problems.length > 0 || !data.sends || calculating}
                   saveNow={saveNow}
                   schedule={schedule}
