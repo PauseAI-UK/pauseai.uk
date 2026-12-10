@@ -124,8 +124,11 @@ export const ORGANISATIONS = organisations(FIXTURE_BUILD);
  */
 export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
 
-/** The organisation an address that's no organisation's own works as, such as a deploy preview's or a local server's. */
-export const DEFAULT_ORGANISATION = PAUSEAI_UK_ORGANISATION;
+/**
+ * The organisation an address that's no organisation's own works as, such
+ * as a deploy preview's or a local server's: the first.
+ */
+export const DEFAULT_ORGANISATION = ORGANISATIONS[0];
 
 /** An organisation's addresses: its origin's host, then its others. */
 export function hostsOf(organisation: Organisation): string[] {
