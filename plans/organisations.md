@@ -34,7 +34,7 @@ The list of organisations is in code, in `lib/organisations.ts`. Each entry has 
 
 `origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address, as Netlify only does that for pauseai.uk.
 
-`staffDomains` are the email domains whose Google accounts can log in to the organisation's staff pages. Both take @pauseai.uk accounts today.
+`staffDomains` are the email domains whose Google accounts can log in to the organisation's staff pages. Both take @pauseai.uk accounts today. AI Treaty Now's gains aitreaty.now in phase 4, so its mailbox can log in.
 
 `timeZone` is the organisation's time zone. Every date and time on the staff pages is London's today (`lib/staff-time.ts`), as are the day a thing is filed under and the time a broadcast is scheduled for. Each becomes the organisation's own zone, and `Europe/London` is written into about 18 files that change. Dates are also written the organisation's country's way, "9 Dec 2026" in the UK and "Dec 9, 2026" in the US. An event keeps its own time zone, as it has today. AI Treaty Now's is Pacific time, as its first march is on the west coast. In a country with more than one time zone, every time on the staff pages has its zone beside it, as "Feb 13, 2027, 11:00 AM PT". PauseAI UK's stay without one.
 
@@ -271,11 +271,13 @@ Who may be sent what is worked out in the database today, by the views `consent_
 
 With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own and the US rules for email. AI Treaty Now starts with one topic, Updates. How the rules are stored is still to be designed.
 
+The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once, as a staff member connects their own Gmail today. So AI Treaty Now's login accepts aitreaty.now accounts as well as pauseai.uk ones, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail.
+
 Before it starts:
 
 - The US chapter's CiviCRM key.
 - aitreaty.now added to the Google Workspace as a secondary domain, as pauseai.uk is.
-- hello@aitreaty.now made there as a mailbox of its own, and connected to Gmail on AI Treaty Now's staff pages, so the site can read replies to it.
+- hello@aitreaty.now made there as a mailbox of its own.
 - A Postmark server for AI Treaty Now, and its DNS records added for aitreaty.now.
 
 ### Phase 5. Text providers
