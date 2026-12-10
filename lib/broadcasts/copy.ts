@@ -92,15 +92,20 @@ export const broadcastsCopy = {
     sections: { who: "To", write: "Write", preview: "Preview", from: "Sent from", when: "When", send: "Send" },
     // The preview's title over new words, as it's where they go to WhatsApp for approval.
     previewNew: "Preview and approval",
-    willGet: (n: number, channel: "email" | "text") =>
-      `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
+    // For a rolling one, `n` is those it goes to as it starts, and others get it later; Send says when.
+    willGet: (n: number, channel: "email" | "text", rolling = false) =>
+      rolling
+        ? `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"} immediately, and others later.`
+        : `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
     // The same for an event message, which goes to everyone going to its `events`, one or several: how many, and how
     // many of them are on none of our lists by its channel, whom no other broadcast reaches.
-    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number) => {
+    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number, rolling = false) => {
       const about = events === 1 ? "event" : "events";
       const sent = channel === "email" ? "emailed" : "texted";
       const ours = channel === "email" ? "email" : "text";
-      const going = `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
+      const going = rolling
+        ? `${count(n, "person", "people")} going to the ${about} will be ${sent} immediately, and others later.`
+        : `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
       if (offLists === 0) return going;
       return `${going} ${offLists} of them ${offLists === 1 ? "isn't" : "aren't"} on any of our ${ours} lists, so keep this about the ${about}.`;
     },
@@ -385,9 +390,8 @@ export const broadcastsCopy = {
       how: "How it goes",
       once: "Once",
       lastDay: "Until",
-      // Schedule's button: how many it goes to immediately, as it starts.
-      schedule: (n: number, channel: "email" | "text") =>
-        `Schedule: ${channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts")} immediately`,
+      // Schedule's button; the facts beside it say how many go immediately.
+      schedule: "Schedule rolling send",
       daysAfter: "days after",
       days: "Days after",
       what: "What the days count from",
@@ -397,8 +401,11 @@ export const broadcastsCopy = {
         what === "first-seen"
           ? "we first see them"
           : `they sign up for ${events.length ? events.join(" or ") : "its events"}`,
-      // Send's facts, and its page's: who it goes to as it starts, and who after.
+      // Send's facts, and its page's: who it goes to as it starts, and who after (thenWho), after Immediately on the
+      // draft and after when it started on its page.
       atOnce: "Immediately",
+      afterThat: "After that, each person",
+      // When's field of the days, on the draft and in Change the times.
       eachPerson: "Each person",
       thenWho: (what: AfterWhat, days: number) =>
         `${days === 0 ? "as soon as" : `${dayWords(days)} after`} ${what === "first-seen" ? "we first see them" : "they sign up"}`,

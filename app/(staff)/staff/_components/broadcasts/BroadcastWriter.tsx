@@ -973,6 +973,8 @@ export default function BroadcastWriter({
     ? (data.countedFrom[rolling.afterWhat] ?? []).filter((at) => pastTheirDays(new Date(at), rolling.afterDays, now()))
         .length
     : data.count;
+  // When those not yet past their days get it, as Send says.
+  const rollingThen = rolling ? copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays) : undefined;
   // Its Event filter's events, by name, as the sentence names them.
   const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
   const eventNames = eventChoices.map((event) => event.name);
@@ -1337,9 +1339,9 @@ export default function BroadcastWriter({
                       <IconText icon={<span className={own.spinner} aria-hidden="true" />}>{copy.counting}</IconText>
                     </span>
                   ) : eventMessage ? (
-                    copy.willGetGoing(data.count, data.offLists, draft.channel, events.length)
+                    copy.willGetGoing(atOnce, data.offLists, draft.channel, events.length, !!rolling)
                   ) : (
-                    copy.willGet(data.count, draft.channel)
+                    copy.willGet(atOnce, draft.channel, !!rolling)
                   )}
                 </p>
               )}
@@ -1666,29 +1668,25 @@ export default function BroadcastWriter({
 
             <Card span={6} title={<Numbered n={6}>{copy.sections.send}</Numbered>} id="send-title">
               <Facts>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.what}>
-                  {mailingsCopy.mailingPages.sendFacts.count(data.count, draft.channel)}
-                </BandFact>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.from} detail={fromAddress ? fromName : undefined}>
-                  {fromAddress || fromName}
-                </BandFact>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.via}>
-                  {email
-                    ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
-                    : mailingsCopy.mailingPages.sendFacts.whatsApp}
-                </BandFact>
+                {/* A rolling one sends to more as people come, so it says how many go immediately, and who after. */}
+                {!rolling && (
+                  <BandFact label={mailingsCopy.mailingPages.sendFacts.what}>
+                    {mailingsCopy.mailingPages.sendFacts.count(data.count, draft.channel)}
+                  </BandFact>
+                )}
                 {rolling ? (
                   <>
+                    {/* In the order they go: those past their days as it starts, then each person after. */}
+                    <BandFact label={copy.rolling.atOnce}>
+                      {mailingsCopy.mailingPages.sendFacts.count(atOnce, draft.channel)}
+                    </BandFact>
                     <BandFact
-                      label={copy.rolling.eachPerson}
+                      label={copy.rolling.afterThat}
                       detail={
                         values.endsOn ? copy.rolling.untilDay(shortDay(values.endsOn)) : copy.rolling.untilStopped
                       }
                     >
-                      {copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays)}
-                    </BandFact>
-                    <BandFact label={copy.rolling.atOnce}>
-                      {mailingsCopy.mailingPages.sendFacts.count(atOnce, draft.channel)}
+                      {rollingThen}
                     </BandFact>
                   </>
                 ) : (
@@ -1701,10 +1699,19 @@ export default function BroadcastWriter({
                     {textCost(atOnce).about}
                   </BandFact>
                 )}
+                {/* Last, as Sent from above has chosen them already. */}
+                <BandFact label={mailingsCopy.mailingPages.sendFacts.from} detail={fromAddress ? fromName : undefined}>
+                  {fromAddress || fromName}
+                </BandFact>
+                <BandFact label={mailingsCopy.mailingPages.sendFacts.via}>
+                  {email
+                    ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
+                    : mailingsCopy.mailingPages.sendFacts.whatsApp}
+                </BandFact>
               </Facts>
               <div className={styles.send}>
                 <ScheduleButton
-                  label={(rolling ? copy.rolling.schedule : copy.schedule)(atOnce, draft.channel)}
+                  label={rolling ? copy.rolling.schedule : copy.schedule(atOnce, draft.channel)}
                   disabled={problems.length > 0 || !data.sends || calculating}
                   saveNow={saveNow}
                   schedule={schedule}

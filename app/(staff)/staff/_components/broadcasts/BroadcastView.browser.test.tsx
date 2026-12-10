@@ -434,7 +434,7 @@ describe("a broadcast's page", () => {
       <BroadcastView data={rolling} who={who} contact={null} {...actions} reschedule={reschedule} />,
     );
     await expect.element(page.getByText(copy.rolling.name)).toBeVisible();
-    await expect.element(page.getByRole("term").filter({ hasText: copy.rolling.eachPerson })).toBeVisible();
+    await expect.element(page.getByRole("term").filter({ hasText: copy.rolling.afterThat })).toBeVisible();
     await expect.element(page.getByText(copy.rolling.thenWho("event-signup", 1))).toBeVisible();
     await expect.element(page.getByText(copy.rolling.untilDay("Tue 24 Feb 2099"))).toBeVisible();
     // It stops at its end, which it says, not a time it keeps trying until.
