@@ -273,7 +273,7 @@ The form is the same code as PauseAI UK's march form.
 - It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state.
 - It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits. So the form is for people in the US only.
 - A new job, "Import postal codes", loads the list for the organisation's country. GeoNames has such a file for about a hundred countries. For the US it downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for every organisation but those in the UK, whose postcodes are looked up one at a time at postcodes.io. Someone runs it once when this phase is deployed.
-- A phone number typed with no country code is read as a US one, so ten digits become `+1…`. Today `lib/phone.ts` reads one as a UK number.
+- A phone number typed with no country code is read as one of the organisation's country, so ten digits at AI Treaty Now become `+1…`. Today `lib/phone.ts` has the UK's rules written by hand, `0…` becoming `+44…`. It moves to Google's phone number library (`libphonenumber-js`), which knows every country's rules. `phoneNumber()` keeps its name and takes the country as well as what was typed. It gives the international form, as stored today, or says the number isn't valid. The staff pages show a number the country's way, such as `(415) 555-0100`.
 - It links to no privacy policy, as today.
 
 The form's tick box becomes one for texts alone.
@@ -361,7 +361,7 @@ WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. 
 
 - WhatsApp's keys move into `organisation_keys`. Today there's one number and one community link.
 - A text broadcast's cost is shown in pounds, from Meta's price list in pounds.
-- A number starting `+447` is taken to be a mobile that can get texts.
+- A number starting `+447` is taken to be a mobile that can get texts. That becomes a question for the phone number library, by country. In the US a mobile can't be told from a landline by its number, so there the provider's refusal is what marks a number as unable to get texts.
 
 Before it starts: nothing.
 
