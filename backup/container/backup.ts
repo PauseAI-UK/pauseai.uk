@@ -30,6 +30,9 @@ const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
 /** Sets restored sequences to follow their columns' values, which dumps leave out. */
 export const RESTORE_SEQUENCES = join(import.meta.dirname, "restore-sequences.sql");
 
+/** Gives a restored database the role the site's queries run as, and its rights, which a restore leaves out. */
+export const RESTORE_GRANTS = join(import.meta.dirname, "restore-grants.sql");
+
 /**
  * Runs a command, resolving with its standard output. A failure names the
  * command and gives its standard error, never its arguments, which can hold
@@ -110,7 +113,8 @@ async function restoreAndCount(dumpPath: string, timestamps: TimestampColumns): 
       const url = `postgresql://postgres@/postgres?host=${dir}`;
       // Owners and grants name the live database's roles, which don't exist here.
       await run("pg_restore", ["--exit-on-error", "--no-owner", "--no-privileges", `--dbname=${url}`, dumpPath]);
-      await run("psql", [url, "--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", `--file=${RESTORE_SEQUENCES}`]);
+      for (const file of [RESTORE_SEQUENCES, RESTORE_GRANTS])
+        await run("psql", [url, "--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", `--file=${file}`]);
       return await countRows(url, timestamps);
     } finally {
       await run("pg_ctl", ["--pgdata", data, "--wait", "--mode=immediate", "stop"]);
