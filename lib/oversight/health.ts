@@ -1,6 +1,6 @@
 // The health checks' names, groups and limits, and how a job's runs are
 // judged: what lib/oversight/health.server.ts asks the database about, and
-// what /api/health answers with. docs/development.md, "The health checks",
+// what /api/health answers with. docs/operations.md, "The health checks",
 // says what each monitor is and what to do when one goes red.
 import { type ImportJob, type JobSchedule, jobSchedule, nextRun } from "@/lib/import-runs";
 
