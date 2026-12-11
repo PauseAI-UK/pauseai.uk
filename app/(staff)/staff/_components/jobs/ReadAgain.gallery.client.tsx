@@ -1,7 +1,7 @@
 "use client";
 
 // ReadAgain's examples, which log what's pressed (ReadAgain.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import ReadAgain from "./ReadAgain";
 
 /** Read again after an email's line, its press logged, and answered as still not understood: from a stranger. */
