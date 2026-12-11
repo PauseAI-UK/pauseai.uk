@@ -79,7 +79,7 @@ nothing in GTM needs setting up. Don't add a GA4 event tag for them there,
 as GA would count each one twice.
 
 They're sent only where GA is loaded, which is on the live site, for
-someone who hasn't declined analytics.
+someone who has accepted cookies.
 
 In GA:
 

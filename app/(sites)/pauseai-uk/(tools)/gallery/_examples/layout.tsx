@@ -7,7 +7,6 @@ import Footer from "@/components/layout/Footer";
 import FooterQr from "@/components/layout/FooterQr";
 import FooterYear from "@/components/layout/FooterYear";
 import JsonLd from "@/components/layout/JsonLd";
-import TagManagerNoscript from "@/components/layout/TagManagerNoscript";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
 import NotFoundMain from "@/components/layout/NotFoundMain";
@@ -290,27 +289,10 @@ export const layout: Group = {
           render: () => (
             <SiteChrome analytics={false}>
               <p className={styles.note}>
-                Adds PauseAI UK&rsquo;s details for search engines, the cookie consent and Tag Manager&rsquo;s fallback
-                where the page has analytics, which the gallery doesn&rsquo;t, and the footer&rsquo;s year.
+                Adds PauseAI UK&rsquo;s details for search engines, the cookie consent where the page has analytics,
+                which the gallery doesn&rsquo;t, and the footer&rsquo;s year.
               </p>
             </SiteChrome>
-          ),
-        },
-      ],
-    },
-    {
-      name: "TagManagerNoscript",
-      file: "components/layout/TagManagerNoscript.tsx",
-      variants: [
-        {
-          label: "Renders nothing visible: Tag Manager's frame for browsers without JavaScript",
-          render: () => (
-            <>
-              <TagManagerNoscript analytics />
-              <p className={styles.note}>
-                On the live site only, inside a noscript, so a browser running scripts ignores it.
-              </p>
-            </>
           ),
         },
       ],

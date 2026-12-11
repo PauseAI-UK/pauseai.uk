@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/layout/CookieConsent";
 import ProsePage, { ProseMeta } from "@/components/ui/ProsePage";
 
 // The privacy policy for PauseAI UK (Safe AI Alliance Ltd).
@@ -44,9 +45,14 @@ export default function PrivacyPolicy() {
 
       <h2>Website analytics</h2>
       <p>
-        This site uses <strong>Google Analytics</strong>. It sets cookies that collect the pages you visit, your
-        approximate location, and your device and browser type (legal basis: legitimate interest). You can opt out at
-        any time using the &ldquo;Cookie settings&rdquo; link in the footer.
+        If you choose accept, <strong>Google Analytics</strong> and <strong>Google Ads</strong> set cookies that record
+        the pages you visit, your approximate location, your device and browser, and which of our ads brought you here
+        (legal basis: consent). If you don&apos;t, we set none. You can change your mind at any time with{" "}
+        <CookieSettingsLink className="inline-link" /> in the footer.
+      </p>
+      <p>
+        The join form we show from pauseai.info sets Stichting PauseAI&apos;s own Google Analytics cookies, under their
+        privacy policy.
       </p>
 
       <h2>Email your MP</h2>
@@ -73,6 +79,15 @@ export default function PrivacyPolicy() {
         When you join our WhatsApp community, we keep your profile name, number, the groups you&apos;re in, and our
         chat, with any postcode and email you give in it.
       </p>
+
+      <h2>Saved in your browser</h2>
+      <p>This site keeps a few things in your browser:</p>
+      <ul>
+        <li>Your letter to your MP while you write it, until you close the tab.</li>
+        <li>Your PauseCon sign-up while you fill it in, until you close the tab.</li>
+        <li>Your designs in the collateral maker, until you clear your browser&apos;s data.</li>
+        <li>Your choice about cookies, until you change it or clear your browser&apos;s data.</li>
+      </ul>
 
       <h2>Events and Luma</h2>
       <p>
@@ -149,16 +164,6 @@ export default function PrivacyPolicy() {
         </a>
         .
       </p>
-
-      <h2>Cookies</h2>
-      <p>This site keeps a few things in your browser:</p>
-      <ul>
-        <li>
-          Google Analytics and Google Ads cookies. Turn them off with &ldquo;Cookie settings&rdquo; in the footer.
-        </li>
-        <li>Stichting PauseAI&apos;s Google Analytics cookies, from the join form we show from pauseai.info.</li>
-        <li>Your letter to your MP while you write it, until you close the tab.</li>
-      </ul>
 
       <p>When we change this policy, we change the date at the top.</p>
     </ProsePage>

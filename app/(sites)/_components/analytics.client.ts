@@ -12,7 +12,7 @@ export type MarchEvent =
  * Sends the event straight to Google Analytics through gtag, not through
  * Google Tag Manager, so it needs no tag in GTM. gtag is there only once
  * components/layout/CookieConsent.tsx has loaded GA: in a build with analytics
- * on (lib/analytics.server.ts), for someone who hasn't declined them. Without it,
+ * on (lib/analytics.server.ts), for someone who has accepted cookies. Without it,
  * nothing is sent.
  */
 export function track({ event, ...params }: MarchEvent) {
