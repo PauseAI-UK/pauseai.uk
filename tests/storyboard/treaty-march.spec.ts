@@ -123,7 +123,7 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
 
 test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
   story(
-    "An admin at AI Treaty Now opens its Keys. Its Luma card says there's no key yet, so the site can't reach Luma. Its webhook's secret was set two days ago.",
+    "An admin at AI Treaty Now opens its Keys. Its Luma card says there's no key yet, so the site can't reach Luma, and neither its API key nor its webhook's secret is set.",
   );
   addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["admin"]);
   // AI Treaty Now's calendar has the march alone.
@@ -140,7 +140,8 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
   const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma}$`) });
   await expect(card.getByText(keysCopy.stands.none)).toBeVisible();
-  await expect(card.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
+  const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
+  await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
 
   story(
@@ -154,7 +155,7 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
     "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for.",
   );
   await page.goto(`${BASE}/staff/admin/keys`);
-  await card.getByRole("button", { name: keysCopy.paste.paste }).click();
+  await apiKey.getByRole("button", { name: keysCopy.paste.paste }).click();
   await page.getByLabel(keysCopy.paste.label).fill("key-for-the-treaty");
   await frame(page, "The key, pasted");
   await page.getByRole("button", { name: keysCopy.paste.save }).click();
