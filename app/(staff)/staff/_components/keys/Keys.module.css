@@ -19,3 +19,30 @@
 .usedBy {
   color: var(--text-secondary);
 }
+
+/* The bubble of how to get a service's keys: room for the webhook's address. */
+.helpBubble {
+  --bubble-width: 26rem;
+}
+
+/* Its steps, in order, a little apart. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* The webhook's address, on a line of its own, with its copy button. */
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.address code {
+  overflow-wrap: anywhere;
+}

@@ -4,7 +4,9 @@ import { notifications } from "@/tests/notifications";
 import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
 import { eventUntagged, notifyUntagged } from "./tag-notifications.server";
-import { LUMA_CALENDAR_MANAGE_URL } from "./tagging.server";
+import { lumaManagePage, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+
+const LUMA_CALENDAR_MANAGE_URL = lumaManagePage(PAUSEAI_UK_ORGANISATION);
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";
 

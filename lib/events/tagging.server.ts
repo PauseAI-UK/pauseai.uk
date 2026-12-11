@@ -70,6 +70,3 @@ export async function tagUpcomingEvents(db?: Queryable): Promise<EventTagging> {
   }
   return done;
 }
-
-/** Where staff manage the PauseAI UK calendar on Luma, its events' tags among them. */
-export const LUMA_CALENDAR_MANAGE_URL = "https://luma.com/calendar/manage/cal-Z327EhtiFdHuVie";

@@ -2,7 +2,8 @@ import "server-only";
 import { staffStart } from "@/lib/staff-time";
 import { lumaEvent } from "@/lib/email/notification-lookups.server";
 import { defineKind, ended, notify } from "@/lib/email/notify.server";
-import { LUMA_CALENDAR_MANAGE_URL, type UnclearEvent } from "./tagging.server";
+import type { UnclearEvent } from "./tagging.server";
+import { lumaManagePage } from "@/lib/organisations";
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";
 
@@ -23,7 +24,7 @@ export const eventUntagged = defineKind({
           title: words.title(event.name),
           detail: words.detail,
           action: words.action,
-          href: LUMA_CALENDAR_MANAGE_URL,
+          href: lumaManagePage(organisation),
           extra: [
             event.name,
             staffStart(event.startAt, organisation),

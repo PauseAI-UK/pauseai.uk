@@ -1,5 +1,5 @@
 import { jobsOf, type ImportJob } from "@/lib/import-runs";
-import type { Organisation } from "@/lib/organisations";
+import { ORGANISATIONS, servesApi, type Organisation } from "@/lib/organisations";
 
 // The outside services whose keys are each organisation's own, pasted into
 // its Keys page (/staff/admin/keys) and kept encrypted
@@ -44,4 +44,9 @@ export function servicesByOutside(organisation: Organisation): [OutsideService, 
 /** The job that uses an outside service's keys, whose page its card on the Keys page links to. */
 export function jobOfOutside(outside: OutsideService): ImportJob {
   return Object.values(SERVICES).find((service) => service.outside === outside)!.job;
+}
+
+/** Where Luma sends each calendar's webhook: the one address for every organisation, at the one that serves the API. */
+export function lumaWebhookAddress(): string {
+  return new URL("/api/luma/webhook", ORGANISATIONS.find(servesApi)!.origin).href;
 }

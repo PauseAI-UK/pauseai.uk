@@ -83,8 +83,9 @@ export type Organisation = {
    * part of the staff pages doesn't say it has.
    */
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
-  /** Its calendar on Luma, which its Luma import reads. */
+  /** Its calendar on Luma, which its Luma import reads: its page there, and its ID, which names its manage page. */
   lumaCalendar: string;
+  lumaCalendarId: string;
   /**
    * Whether a key to an outside service that isn't pasted into its Keys page
    * is read from the environment, as its keys were before it had the page
@@ -119,6 +120,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
     jobs: { allBut: ["import-postal-codes"] },
     lumaCalendar: "https://luma.com/pauseai.uk",
+    lumaCalendarId: "cal-Z327EhtiFdHuVie",
     environmentKeys: true,
     newStaff: ["outreach/press", "politicians/asks"],
     accentName: "orange",
@@ -141,6 +143,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // calendar, and registers again anyone its march's form couldn't.
     jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
     lumaCalendar: "https://luma.com/aitreaty.now",
+    lumaCalendarId: "cal-HSxItimki6EN3KQ",
     environmentKeys: false,
     newStaff: [],
     accentName: "blue",
@@ -213,6 +216,11 @@ export function asksCookieConsent(organisation: Organisation): boolean {
 /** What an organisation's country calls a postal code, one and many, as the staff pages' words say it: "ZIP code", "ZIP codes". */
 export function postalCodeNameOf(organisation: Organisation): { one: string; many: string } {
   return COUNTRIES[organisation.country].postalCode;
+}
+
+/** Where an organisation's Luma calendar is managed: its events tagged, its settings and keys. */
+export function lumaManagePage(organisation: Organisation): string {
+  return `https://luma.com/calendar/manage/${organisation.lumaCalendarId}`;
 }
 
 /** Whether an organisation's address serves the API's routes (app/api/), which are all PauseAI UK's: the one any address works as. */
