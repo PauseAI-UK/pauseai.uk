@@ -9,10 +9,18 @@ export const keysCopy = {
   intro: "⁂ Keys to the services the site works with, kept encrypted",
   /** Each outside service's name, as its card's title. */
   outside: { luma: "Luma" } satisfies Record<OutsideService, string>,
+  /** What the site uses its keys for, under its card's title, around a link to the job that uses them. */
+  usedBy: {
+    luma: {
+      before: "⁂ Used by the ",
+      job: "Luma import",
+      after: ", and to add people who sign up on the site to its events.",
+    },
+  } satisfies Record<OutsideService, { before: string; job: string; after: string }>,
   /** How the service stands, in the strip at the top of its card, by what asking it with its main key came to. */
   stands: {
     // Before and after the calendar's name, a link to its page on Luma.
-    works: { before: "Connected to the calendar “", after: "”" },
+    works: { before: "Connected to the calendar ", after: "" },
     none: "⁂ No key yet, so the site can't reach Luma",
     unauthorised: "⁂ Luma refuses this key",
     "rate-limited": "⁂ Luma is too busy to say whether the key works. Try again in a minute",

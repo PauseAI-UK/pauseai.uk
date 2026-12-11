@@ -1,5 +1,4 @@
-import type { ImportJob } from "./import-runs";
-import { jobsOf } from "./import-runs";
+import { jobsOf, type ImportJob } from "./import-runs";
 import type { Organisation } from "./organisations";
 
 // The outside services whose keys are each organisation's own, pasted into
@@ -40,4 +39,9 @@ export function servicesOf(organisation: Organisation): KeyService[] {
 /** The services an organisation's Keys page asks for, each outside service's together, in the page's order. */
 export function servicesByOutside(organisation: Organisation): [OutsideService, KeyService[]][] {
   return [...Map.groupBy(servicesOf(organisation), (service) => SERVICES[service].outside)];
+}
+
+/** The job that uses an outside service's keys, whose page its card on the Keys page links to. */
+export function jobOfOutside(outside: OutsideService): ImportJob {
+  return Object.values(SERVICES).find((service) => service.outside === outside)!.job;
 }

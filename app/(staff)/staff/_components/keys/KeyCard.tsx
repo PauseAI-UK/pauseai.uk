@@ -1,4 +1,5 @@
-import { variableOf, type KeyService, type OutsideService } from "@/lib/organisation-keys";
+import { importPath } from "@/lib/import-runs";
+import { jobOfOutside, variableOf, type KeyService, type OutsideService } from "@/lib/organisation-keys";
 import type { Organisation } from "@/lib/organisations";
 import type { KeyCheck } from "@/lib/server/key-checks.server";
 import type { KeySource } from "@/lib/server/organisation-keys.server";
@@ -8,6 +9,7 @@ import { RunState } from "../jobs/RunBox";
 import ExternalLink from "../ui/ExternalLink";
 import { Card } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
+import StaffLink from "../ui/StaffLink";
 import { StaffSentence } from "../ui/StaffMember";
 import { keysCopy } from "./copy";
 import styles from "./Keys.module.css";
@@ -55,7 +57,8 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 }
 
 /**
- * An outside service's card on the Keys page: its mark and name, how it
+ * An outside service's card on the Keys page: its mark and name, what the
+ * site uses its keys for, with a link to the job that does, how it
  * stands by its first key, which the service can be asked about, and a row
  * for each of its keys, saying where it comes from, with a button to paste
  * a new one.
@@ -71,6 +74,7 @@ export default function KeyCard({
   organisation: Organisation;
   paste: PasteKeyAction;
 }) {
+  const usedBy = keysCopy.usedBy[outside];
   return (
     <Card
       span={3}
@@ -82,6 +86,11 @@ export default function KeyCard({
         </span>
       }
     >
+      <p>
+        {usedBy.before}
+        <StaffLink href={importPath(jobOfOutside(outside))}>{usedBy.job}</StaffLink>
+        {usedBy.after}
+      </p>
       <p>
         <Stands main={views[0]} />
       </p>
