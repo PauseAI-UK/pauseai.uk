@@ -294,6 +294,28 @@ describe("ImportJobPage", () => {
     );
   });
 
+  it("links Luma's import to the organisation's own calendar, saying it tags events only where it has Events", async () => {
+    const intro = async (organisation: Organisation) => {
+      const { container } = await render(
+        <ImportJobPage
+          organisation={organisation}
+          job="import-luma"
+          runs={[]}
+          run={vi.fn()}
+          decide={vi.fn()}
+          now={NOW}
+        />,
+      );
+      return container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
+    };
+    const uk = await intro(PAUSEAI_UK_ORGANISATION);
+    expect(uk.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/pauseai.uk");
+    expect(uk.textContent).toContain(jobsCopy.luma.tags.trim());
+    const treaty = await intro(TREATY_ORGANISATION);
+    expect(treaty.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/aitreaty.now");
+    expect(treaty.textContent).not.toContain(jobsCopy.luma.tags.trim());
+  });
+
   it("names the job with its icon, says how it stands and when it runs, runs it, and lists every run by day", async () => {
     const run = vi.fn<RunJob>(async () => ({ ok: true }));
     const decide = vi.fn<Decide>(async () => ({ ok: true }));

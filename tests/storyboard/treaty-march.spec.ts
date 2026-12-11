@@ -11,7 +11,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import { logInAsStaff, staffEmail } from "./login-steps";
 import { addStaffAccountAt, visitAs } from "./organisation-steps";
 import type { Section } from "./report/frames";
-import { hydrated, inView, press } from "./settle";
+import { hydrated, inView, openBubble, press } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
 import { lumaEvent } from "../luma-calendar";
@@ -155,10 +155,10 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
     "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for.",
   );
   await page.goto(`${BASE}/staff/admin/keys`);
-  await apiKey.getByRole("button", { name: keysCopy.paste.paste }).click();
-  await page.getByLabel(keysCopy.paste.label).fill("key-for-the-treaty");
+  const bubble = await openBubble(apiKey.getByRole("button", { name: keysCopy.paste.paste }));
+  await bubble.getByLabel(keysCopy.paste.label).fill("key-for-the-treaty");
   await frame(page, "The key, pasted");
-  await page.getByRole("button", { name: keysCopy.paste.save }).click();
+  await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
   await expect(card.getByRole("link", { name: "AI Treaty Now" })).toBeVisible();
   await expect(card.getByText(/^Pasted by/).first()).toBeVisible();
   await frame(page, "Luma connected");

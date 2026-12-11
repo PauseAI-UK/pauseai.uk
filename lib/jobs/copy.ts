@@ -40,9 +40,10 @@ export const jobsCopy = {
     intro: {
       before: "Imports the public events on ",
       link: "our Luma calendar",
-      after:
-        ", who registered for each, who the hosts are and who is subscribed to the calendar (the contacts). Tags new upcoming events on Luma with location and online tags if it can.",
+      after: ", who registered for each, who the hosts are and who is subscribed to the calendar (the contacts).",
     },
+    // After the intro, where the organisation has Events, whose part tagging is.
+    tags: " Tags new upcoming events on Luma with location and online tags if it can.",
     importNow: "Import Luma now",
     columns: {
       events: "Events",

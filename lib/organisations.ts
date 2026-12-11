@@ -83,6 +83,8 @@ export type Organisation = {
    * part of the staff pages doesn't say it has.
    */
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
+  /** Its calendar on Luma, which its Luma import reads. */
+  lumaCalendar: string;
   /**
    * Whether a key to an outside service that isn't pasted into its Keys page
    * is read from the environment, as its keys were before it had the page
@@ -116,6 +118,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     parts: "all",
     // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
     jobs: { allBut: ["import-postal-codes"] },
+    lumaCalendar: "https://luma.com/pauseai.uk",
     environmentKeys: true,
     newStaff: ["outreach/press", "politicians/asks"],
     accentName: "orange",
@@ -137,6 +140,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
     // calendar, and registers again anyone its march's form couldn't.
     jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
+    lumaCalendar: "https://luma.com/aitreaty.now",
     environmentKeys: false,
     newStaff: [],
     accentName: "blue",
