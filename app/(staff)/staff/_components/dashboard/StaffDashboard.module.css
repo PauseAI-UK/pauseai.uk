@@ -104,7 +104,7 @@ a.tile:focus-visible {
 /* The campaigns' colours, in the order the content lists them. */
 .segment[data-campaign="0"],
 .swatch[data-campaign="0"] {
-  background: var(--accent);
+  background: var(--chart-orange);
 }
 
 .segment[data-campaign="1"],

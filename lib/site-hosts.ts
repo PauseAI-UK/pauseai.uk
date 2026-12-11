@@ -33,20 +33,27 @@ const PAUSEAI_UK_HOSTS = hostsOf(PAUSEAI_UK_ORGANISATION);
 /** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
 export const TREATY_PATH = "/march-for-an-ai-treaty";
 
-/** The folder of an organisation's own pictures, named by its slug (public/images/). */
-const imagesOf = (organisation: Organisation) => `/images/${organisation.slug}`;
+/**
+ * The folders of an organisation's own files in public/, each named by its
+ * slug: its pictures in images/, and where it has any, its documents in
+ * pdfs/, its films in videos/ and its maps in data/.
+ */
+export const ORGANISATION_FOLDERS = ORGANISATIONS.map((organisation) => organisation.slug);
+
+/** PauseAI UK's folder of them. */
+export const PAUSEAI_UK_FOLDER = PAUSEAI_UK_ORGANISATION.slug;
 
 /** The folder of every picture and icon AI Treaty Now's page loads, which no PauseAI UK page uses. */
-export const TREATY_IMAGES = imagesOf(TREATY_ORGANISATION);
+export const TREATY_IMAGES = `/images/${TREATY_ORGANISATION.slug}`;
 
-/** The folder of every picture PauseAI UK's pages load. */
-export const PAUSEAI_UK_IMAGES = imagesOf(PAUSEAI_UK_ORGANISATION);
+/** The folder in images/ that's no organisation's: the staff pages' pictures. */
+const STAFF_FOLDER = "staff";
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
-export const STAFF_IMAGES = "/images/staff";
+export const STAFF_IMAGES = `/images/${STAFF_FOLDER}`;
 
-/** Every folder of pictures: each organisation's, and the staff pages'. No picture is outside them. */
-export const IMAGE_FOLDERS = [...ORGANISATIONS.map(imagesOf), STAFF_IMAGES];
+/** Every folder in images/: each organisation's, and the staff pages'. No picture is outside them. */
+export const IMAGE_FOLDERS = [...ORGANISATION_FOLDERS, STAFF_FOLDER];
 
 /**
  * The address a request was made to, without its port: its Host, which the

@@ -270,7 +270,10 @@
   --status-green-mark: #2e9e4f;
   --status-blue-mark: #2f6fd1;
 
-  /* A chart's parts beyond the five the status and accent colours give it (StackedBars). */
+  /* A chart's parts beyond the four the status colours give it
+     (StackedBars). The same on every organisation's pages, so none is the
+     accent, which at one organisation is a blue like the first part's. */
+  --chart-orange: #e57226;
   --chart-teal: #0b7d78;
   --chart-plum: #8a3b6e;
 

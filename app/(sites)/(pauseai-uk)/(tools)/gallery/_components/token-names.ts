@@ -45,6 +45,7 @@ export const COLOUR_TOKENS = [
   "--status-red-mark",
   "--status-green-mark",
   "--status-blue-mark",
+  "--chart-orange",
   "--chart-teal",
   "--chart-plum",
   "--briefing-headline",

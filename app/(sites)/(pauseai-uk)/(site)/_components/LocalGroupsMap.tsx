@@ -68,7 +68,7 @@ export default function LocalGroupsMap() {
     // A dedicated UK-only topology (Natural Earth 10m, simplified ~12% with
     // mapshaper): the site's world-countries-50m file is coarse enough to
     // turn the coastline into a blocky silhouette at this zoom.
-    getJson<Topology>("/data/uk-local-groups-map.topo.json")
+    getJson<Topology>("/data/pauseai-uk/uk-local-groups-map.topo.json")
       .then((topology) => {
         if (cancelled) return;
         const objectName = Object.keys(topology.objects)[0];

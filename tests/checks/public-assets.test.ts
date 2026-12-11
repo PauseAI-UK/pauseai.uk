@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const SOURCE_DIRS = ["app", "components", "lib"];
 const PUBLIC_DIR = "public";
 // Everything served straight from public/ that source code links to by path.
-const ASSET_PREFIXES = ["images", "pdfs", "favicon", "data"];
+const ASSET_PREFIXES = ["images", "pdfs", "videos", "data"];
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

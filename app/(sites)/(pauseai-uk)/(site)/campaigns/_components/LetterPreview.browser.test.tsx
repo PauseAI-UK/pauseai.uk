@@ -47,7 +47,7 @@ describe("LetterPreview", () => {
     for (const attachment of letterToPm.attachments) {
       await expect
         .element(page.getByRole("link", { name: new RegExp(attachment.title) }))
-        .toHaveAttribute("href", `/pdfs/${attachment.file}`);
+        .toHaveAttribute("href", `/pdfs/pauseai-uk/${attachment.file}`);
     }
     await expect.element(page.getByText(copy.preview.replyNotice)).toBeVisible();
     await expect

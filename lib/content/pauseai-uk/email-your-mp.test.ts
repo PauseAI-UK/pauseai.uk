@@ -21,8 +21,8 @@ describe("Email your MP campaigns", () => {
 
   it("attach PDFs that exist, with thumbnails", () => {
     for (const { file, thumbnail } of campaigns.flatMap((c) => c.attachments)) {
-      expect(existsSync(join(process.cwd(), "public/pdfs", file)), file).toBe(true);
-      expect(existsSync(join(process.cwd(), "public/pdfs", thumbnail)), thumbnail).toBe(true);
+      expect(existsSync(join(process.cwd(), "public/pdfs/pauseai-uk", file)), file).toBe(true);
+      expect(existsSync(join(process.cwd(), "public/pdfs/pauseai-uk", thumbnail)), thumbnail).toBe(true);
     }
   });
 

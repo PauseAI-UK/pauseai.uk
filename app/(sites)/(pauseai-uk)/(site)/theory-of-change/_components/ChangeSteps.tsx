@@ -83,7 +83,7 @@ export default function ChangeSteps() {
             </Link>{" "}
             signed by 60 UK lawmakers criticised Google DeepMind for{" "}
             <a
-              href="/pdfs/PauseAI-Open-Letter-Background-Information.pdf"
+              href="/pdfs/pauseai-uk/PauseAI-Open-Letter-Background-Information.pdf"
               className="inline-link"
               target="_blank"
               rel="noreferrer"

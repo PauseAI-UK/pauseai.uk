@@ -194,7 +194,7 @@ export function postJsonLd(post: BlogPost, section: PostSection) {
     publisher: {
       "@type": "Organization",
       name: "PauseAI UK",
-      logo: { "@type": "ImageObject", url: `${site.url}/favicon/web-app-manifest-512x512.png` },
+      logo: { "@type": "ImageObject", url: `${site.url}/images/pauseai-uk/favicon/web-app-manifest-512x512.png` },
     },
   };
 }

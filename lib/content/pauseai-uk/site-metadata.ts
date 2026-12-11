@@ -25,13 +25,13 @@ export const siteMetadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon/favicon.ico" },
+      { url: "/images/pauseai-uk/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/images/pauseai-uk/favicon/favicon.svg", type: "image/svg+xml" },
+      { url: "/images/pauseai-uk/favicon/favicon.ico" },
     ],
-    apple: { url: "/favicon/apple-touch-icon.png", sizes: "180x180" },
+    apple: { url: "/images/pauseai-uk/favicon/apple-touch-icon.png", sizes: "180x180" },
   },
-  manifest: "/favicon/site.webmanifest",
+  manifest: "/images/pauseai-uk/favicon/site.webmanifest",
   other: {
     "apple-mobile-web-app-title": "PauseAI UK",
   },

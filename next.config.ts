@@ -4,7 +4,13 @@ import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { IMAGE_FOLDERS, PAUSEAI_UK_IMAGES, TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
+import {
+  IMAGE_FOLDERS,
+  ORGANISATION_FOLDERS,
+  PAUSEAI_UK_FOLDER,
+  TREATY_HOST_PATTERN,
+  TREATY_ORIGIN,
+} from "@/lib/site-hosts";
 
 // AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
 // and none of PauseAI UK's redirects.
@@ -176,7 +182,7 @@ const nextConfig: NextConfig = {
   },
   // The PDFs attached to letters, read from disk when one is sent.
   outputFileTracingIncludes: {
-    "/api/email-your-mp/letters": ["./public/pdfs/*.pdf"],
+    "/api/email-your-mp/letters": ["./public/pdfs/pauseai-uk/*.pdf"],
   },
   async headers() {
     return [
@@ -227,6 +233,16 @@ const nextConfig: NextConfig = {
   },
 };
 
+/**
+ * A file's address in `kind`, a folder of public/, outside every one of
+ * `folders` there, to the same file in PauseAI UK's.
+ */
+const toItsFolder = (kind: string, folders: readonly string[]) => ({
+  source: `/${kind}/:first((?!(?:${folders.join("|")})(?:/|$))[^/]+)/:rest*`,
+  destination: `/${kind}/${PAUSEAI_UK_FOLDER}/:first/:rest*`,
+  permanent: true,
+});
+
 const ukRedirects = [
   // The stories section moved to /people; shared story permalinks
   // (CopyLinkButton) predate the rename and must keep resolving.
@@ -268,17 +284,21 @@ const ukRedirects = [
   { source: MARCH_SHORT_PATH, destination: MARCH_PATH, permanent: false },
   // The march's name as a link, without the date, the same way.
   { source: "/march-against-ai-extinction", destination: MARCH_PATH, permanent: false },
-  // PauseAI UK's pictures were at /images/…, in no folder of its own, and
-  // those addresses are in emails it sent, in its feeds and in other sites'
-  // pages: each keeps working, at the same picture in its folder.
-  {
-    source: `/images/:folder((?!(?:${IMAGE_FOLDERS.map((folder) => folder.replace("/images/", "")).join("|")})(?:/|$))[^/]+)/:path*`,
-    destination: `${PAUSEAI_UK_IMAGES}/:folder/:path*`,
-    permanent: true,
-  },
   // Old backlink used a space instead of a hyphen in the filename.
   // Source matches the raw request path, so the space must stay percent-encoded.
-  { source: "/pdfs/Donor%20Prospectus.pdf", destination: "/pdfs/Donor-Prospectus.pdf", permanent: true },
+  {
+    source: "/pdfs/Donor%20Prospectus.pdf",
+    destination: `/pdfs/${PAUSEAI_UK_FOLDER}/Donor-Prospectus.pdf`,
+    permanent: true,
+  },
+  // PauseAI UK's pictures, documents, films and maps were at /images/…,
+  // /pdfs/… and so on, in no folder of its own, and its icons at /favicon/….
+  // Those addresses are in emails and letters it sent, in the database, in
+  // its feeds and in other sites' pages: each keeps working, at the same
+  // file in its folder.
+  toItsFolder("images", IMAGE_FOLDERS),
+  ...["pdfs", "videos", "data"].map((kind) => toItsFolder(kind, ORGANISATION_FOLDERS)),
+  { source: "/favicon/:path*", destination: `/images/${PAUSEAI_UK_FOLDER}/favicon/:path*`, permanent: true },
   // Malformed crawled URL: destination concatenated onto itself with no separator.
   // Next collapses the request's repeated "//" before matching, so only one
   // slash survives after the colon here.

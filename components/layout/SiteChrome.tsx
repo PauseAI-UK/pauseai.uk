@@ -10,7 +10,7 @@ const organizationJsonLd = {
   "@type": "Organization",
   name: "PauseAI UK",
   url: site.url,
-  logo: `${site.url}/favicon/web-app-manifest-512x512.png`,
+  logo: `${site.url}/images/pauseai-uk/favicon/web-app-manifest-512x512.png`,
   email: site.contactEmail,
   sameAs: [site.social.instagram, site.social.tiktok, site.social.x, site.social.facebook, site.social.youtube],
 };

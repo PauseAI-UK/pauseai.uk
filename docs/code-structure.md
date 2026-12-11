@@ -53,7 +53,8 @@ lib/                      logic, data and words; no React state
   *.ts                    small helpers, how a staff list and form are made, the public site's helpers
 styles/                   the two global stylesheets (Styling, below)
 public/                   files served as they are
-  images/<organisation>/  a site's pictures; images/staff/ has those every organisation's staff pages show
+  <kind>/<organisation>/  a site's files in images/, pdfs/, videos/ and data/;
+                          images/staff/ has the pictures every organisation's staff pages show
 data/                     the survey figures and signatories lib/content/ imports
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
@@ -849,14 +850,15 @@ data is kept apart.
   job's icon, is in `public/images/staff/`, which the proxy serves at each
   one's address.
 - **Its public site is in folders named by its slug**: its pages in
-  `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/` and its
-  pictures in `public/images/<slug>/`. What two sites share is beside the
-  folders: the marches' sections in `app/(sites)/_components/`, and the
-  words of components any site or the staff pages use, such as the spam
-  check's and `plural()`, at the top of `lib/content/`. A picture's
-  address outside every such folder, `/images/…`, as PauseAI UK's were
-  given out, redirects to the same picture in its folder
-  (`next.config.ts`).
+  `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/`, and its
+  files in `public/`, by kind: `images/<slug>/`, which has its icons too,
+  `pdfs/<slug>/`, `videos/<slug>/` and `data/<slug>/`. What two sites share
+  is beside the folders: the marches' sections in
+  `app/(sites)/_components/`, and the words of components any site or the
+  staff pages use, such as the spam check's and `plural()`, at the top of
+  `lib/content/`. A file's address outside every such folder, such as
+  `/images/…` or `/pdfs/…`, as PauseAI UK's were given out, redirects to
+  the same file in its folder (`next.config.ts`).
 - **Its address.** `proxy.ts` gives each organisation's address its own
   pages and nothing of another's (`lib/site-hosts.ts`), and the staff
   pages where it has any (`hasStaffPages()`). An address that is no

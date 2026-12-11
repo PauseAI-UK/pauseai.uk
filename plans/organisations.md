@@ -225,7 +225,7 @@ app/(sites)/(pauseai-uk)/     PauseAI UK's pages, in (site), (tools) and (march)
 app/(sites)/(ai-treaty-now)/  AI Treaty Now's
 app/(sites)/_components/      the marches' sections, which both sites use
 lib/content/<organisation>/
-public/images/<organisation>/
+public/images/<organisation>/   and public/pdfs/, videos/ and data/ likewise
 ```
 
 The words of components that any site or the staff pages use, such as the spam check's, are at the top of `lib/content/`. The pictures the staff pages show whatever the organisation are in `public/images/staff/`.
@@ -275,7 +275,6 @@ What phase 2 leaves for phase 3, found while building it:
 - **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
 - **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
 - **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
-- **The dashboard's bars** draw one of their parts in the accent, beside another in the tags' blue. In AI Treaty Now's blue the two are hard to tell apart.
 - **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
 - **PauseAI UK's content in every organisation's code.** The staff pages, the features' logic and the marches' shared sections import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words, its march. Each is a thing an organisation has its own of, to be handed in or read from its entry as the phase that needs it arrives.
 

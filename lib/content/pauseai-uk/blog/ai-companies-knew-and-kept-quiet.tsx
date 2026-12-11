@@ -206,7 +206,7 @@ const post: BlogPost = {
         We don&rsquo;t have to accept these dangers. At Pause AI, we are campaigning to regulate AI developers now. We
         want to make AI companies share the responsibility for keeping us safe from massive cyber attacks and other
         harms to the public. You can read our{" "}
-        <a href="/pdfs/Frontier-AI-Open-Letter.pdf" target="_blank" rel="noreferrer">
+        <a href="/pdfs/pauseai-uk/Frontier-AI-Open-Letter.pdf" target="_blank" rel="noreferrer">
           open letter to the Prime Minister here
         </a>
         , and learn more about our campaigning <Link href="/campaigns/">here</Link>. You can help us keep the public

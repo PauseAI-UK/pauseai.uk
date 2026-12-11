@@ -157,7 +157,7 @@ describe("proxy, by the site a request is for", () => {
       "/_next/image?url=%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
       "/_next/image",
       `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
-      "/favicon/favicon.svg",
+      "/images/pauseai-uk/favicon/favicon.svg",
       `${STAFF_IMAGES}/luma.png`,
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,

@@ -10,9 +10,9 @@ import { CAMPAIGN_NAMES } from "./campaigns";
 export type MpStatuses = AskStatuses;
 
 export type Attachment = {
-  /** File name in public/pdfs/. */
+  /** File name in public/pdfs/pauseai-uk/. */
   file: string;
-  /** Thumbnail in public/pdfs/, shown on the form. */
+  /** Thumbnail in public/pdfs/pauseai-uk/, shown on the form. */
   thumbnail: string;
   title: string;
   subtitle: string;

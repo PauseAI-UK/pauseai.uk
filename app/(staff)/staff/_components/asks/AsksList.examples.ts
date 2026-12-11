@@ -33,7 +33,7 @@ export const exampleAsks: Ask[] = [
     title: "Example Letter to the PM",
     kind: "letter",
     date: "2026-06-01",
-    url: "/pdfs/Frontier-AI-Open-Letter.pdf",
+    url: "/pdfs/pauseai-uk/Frontier-AI-Open-Letter.pdf",
   },
   {
     slug: "example-letter-staff-added-oct-2026",

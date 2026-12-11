@@ -60,7 +60,7 @@ export const novemberMarch: March = {
 
 /** The film of the November 2026 march, for its page and the track record: the file, and a photo of the march to show until it's played. */
 export const novemberMarchFilm = {
-  src: "/videos/march-against-ai-extinction-nov-26.mp4",
+  src: "/videos/pauseai-uk/march-against-ai-extinction-nov-26.mp4",
   poster: "/images/pauseai-uk/march-nov-26/film-poster.jpg",
   label: "Film of the March Against AI Extinction, 21 November 2026",
 };

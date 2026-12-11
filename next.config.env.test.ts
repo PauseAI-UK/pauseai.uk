@@ -2,7 +2,7 @@ import { getRedirectUrl, unstable_getResponseFromNextConfig } from "next/experim
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { IMAGE_FOLDERS, TREATY_HOST_PATTERN } from "@/lib/site-hosts";
+import { IMAGE_FOLDERS, ORGANISATION_FOLDERS, TREATY_HOST_PATTERN } from "@/lib/site-hosts";
 
 const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
 
@@ -140,7 +140,7 @@ describe("redirects", () => {
     ]);
   });
 
-  it("sends a picture's address with no organisation's folder to the same picture in PauseAI UK's, and leaves a folder's own alone", async () => {
+  it("sends a file's address with no organisation's folder to the same file in PauseAI UK's, and leaves a folder's own alone", async () => {
     const nextConfig = await loadConfig({});
     const to = async (path: string, host = "pauseai.uk") => {
       const response = await unstable_getResponseFromNextConfig({
@@ -157,8 +157,19 @@ describe("redirects", () => {
     );
     // A folder whose name only starts as one of the three does.
     expect(await to("/images/staffing/rota.png")).toBe("/images/pauseai-uk/staffing/rota.png");
-    for (const folder of IMAGE_FOLDERS) expect(await to(`${folder}/logo.svg`)).toBe(200);
-    expect(IMAGE_FOLDERS).toEqual(["/images/pauseai-uk", "/images/ai-treaty-now", "/images/staff"]);
+    for (const folder of IMAGE_FOLDERS) expect(await to(`/images/${folder}/logo.svg`)).toBe(200);
+    expect(IMAGE_FOLDERS).toEqual(["pauseai-uk", "ai-treaty-now", "staff"]);
+    // Its documents, films and maps likewise, where the staff pages have no folder.
+    expect(await to("/pdfs/Frontier-AI-Open-Letter.pdf")).toBe("/pdfs/pauseai-uk/Frontier-AI-Open-Letter.pdf");
+    expect(await to("/pdfs/Donor%20Prospectus.pdf")).toBe("/pdfs/pauseai-uk/Donor-Prospectus.pdf");
+    expect(await to("/videos/march.mp4")).toBe("/videos/pauseai-uk/march.mp4");
+    expect(await to("/data/map.topo.json")).toBe("/data/pauseai-uk/map.topo.json");
+    expect(await to("/pdfs/staff/rota.pdf")).toBe("/pdfs/pauseai-uk/staff/rota.pdf");
+    for (const kind of ["pdfs", "videos", "data"]) {
+      for (const folder of ORGANISATION_FOLDERS) expect(await to(`/${kind}/${folder}/file`)).toBe(200);
+    }
+    // And its icons, which are among its pictures.
+    expect(await to("/favicon/favicon.svg")).toBe("/images/pauseai-uk/favicon/favicon.svg");
     // AI Treaty Now's address has none of PauseAI UK's pictures, at either address.
     expect(await to("/images/logos/Pause-Symbol.svg", "aitreaty.now")).toBe(200);
   });

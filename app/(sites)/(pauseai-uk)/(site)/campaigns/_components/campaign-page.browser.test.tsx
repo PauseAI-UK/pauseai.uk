@@ -89,7 +89,7 @@ describe("a campaign page's sections", () => {
     await expect.element(page.getByText("Why it matters.")).toBeVisible();
     await expect.element(page.getByRole("heading", { name: "Read the case in full" })).toBeVisible();
     const card = page.getByRole("link", { name: /To the Prime Minister/ });
-    await expect.element(card).toHaveAttribute("href", "/pdfs/Frontier-AI-Open-Letter.pdf");
+    await expect.element(card).toHaveAttribute("href", "/pdfs/pauseai-uk/Frontier-AI-Open-Letter.pdf");
     expect(card.element().querySelector("img")!.getAttribute("src")).toContain("Frontier-AI-Open-Letter.jpg");
   });
 
