@@ -1,8 +1,8 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
-import { BIG_EVENTS_TAG } from "@/lib/events/tags";
 import { now } from "@/lib/now";
 import { defineKind, ended, notify } from "@/lib/email/notify.server";
 import { conferenceOf } from "@/lib/email/notification-lookups.server";
@@ -137,13 +137,14 @@ const BIG_EVENTS_LEFT_OUT: readonly string[] = ["evt-BU1BvPxeYPQb6cw"];
 
 /**
  * Where each registration waiting at conference `id` stands for each big
- * event to come: those tagged Big events on Luma, still there, but the
+ * event to come: those with the organisation's tag for big events on Luma
+ * (EventSettings in lib/organisations.ts), still there, but the
  * conference's own and those no one plans around (BIG_EVENTS_LEFT_OUT),
  * soonest first. Their guest is found under any Luma user with their
  * address, or linked to their supporter; of two, the furthest on, as an
  * event's page orders guests (GUEST_STATUSES).
  */
-function bigEventsOf(id: number): Promise<BigEventRow[]> {
+async function bigEventsOf(id: number): Promise<BigEventRow[]> {
   return query<BigEventRow>(
     `SELECT r.key, e.id AS event, e.name AS "eventName", e.start_at AS "startAt",
        (SELECT g.approval_status FROM luma_guests g
@@ -157,7 +158,7 @@ function bigEventsOf(id: number): Promise<BigEventRow[]> {
        AND e.id <> ALL($4::text[])
        AND e.id NOT IN (SELECT ce.luma_event_id FROM conference_events ce WHERE ce.conference_id = $1)
      ORDER BY e.start_at, e.id`,
-    [id, BIG_EVENTS_TAG, now(), BIG_EVENTS_LEFT_OUT, GUEST_STATUSES],
+    [id, (await currentOrganisation()).events.bigEventsTag, now(), BIG_EVENTS_LEFT_OUT, GUEST_STATUSES],
   );
 }
 

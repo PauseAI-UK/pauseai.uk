@@ -80,7 +80,7 @@ function List({
   const line = (event: StaffEvent) => (
     <Row
       key={event.id}
-      lead={<span className={styles.day}>{staffDate(event.startAt, organisation)}</span>}
+      lead={<span className={styles.day}>{staffDate(event.startAt, organisation, undefined, event.timeZone)}</span>}
       second={
         <span className={styles.detail}>
           <Detail event={event} grouping={grouping} needed={needed(event)} />
@@ -147,7 +147,7 @@ export default function EventColumns({
   organisation: Organisation;
 }) {
   if (events.length === 0) return <Empty>{copy.noneFound}</Empty>;
-  const lists = grouping === "owner" ? eventsByOwner(events) : eventsByTag(events);
+  const lists = grouping === "owner" ? eventsByOwner(events) : eventsByTag(events, organisation.events);
   const needed = (event: StaffEvent) => ownerNeeded(event, now, organisation);
   return (
     <EventsEditing>

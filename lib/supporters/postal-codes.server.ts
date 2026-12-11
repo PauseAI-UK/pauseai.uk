@@ -1,5 +1,8 @@
 import "server-only";
 import { query, type Queryable } from "@/lib/server/db.server";
+import type { Country } from "@/lib/organisations";
+import { postalCode } from "@/lib/postal-codes";
+import type { FoundPlace } from "@/lib/server/outside-services/postcodes.server";
 import type { ListedPostalCode } from "./postal-codes";
 
 // An organisation's list of its country's postal codes, for a country whose
@@ -19,6 +22,21 @@ export async function inPostalCodeList(code: string): Promise<boolean> {
     [code],
   );
   return listed;
+}
+
+/**
+ * Where a postal code typed in `country`'s way is, from the organisation's
+ * list, as the supporters list's Near filter finds a place: null for one
+ * that isn't a postal code, or isn't in the list.
+ */
+export async function placeInPostalCodeList(typed: string, country: Country): Promise<FoundPlace | null> {
+  const code = postalCode(typed, country);
+  if (!code) return null;
+  const [found] = await query<FoundPlace>(
+    `SELECT latitude, longitude, place, country FROM postcode_places WHERE postcode = $1 AND latitude IS NOT NULL`,
+    [code],
+  );
+  return found ?? null;
 }
 
 /**

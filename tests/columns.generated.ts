@@ -463,6 +463,7 @@ export type Insert = {
     location_visibility?: string;
     questions?: string[] | null;
     org_id?: number;
+    time_zone?: string | null;
   };
   luma_guests: {
     id: string;

@@ -1,5 +1,5 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
-import type { Organisation } from "@/lib/organisations";
+import { looksUpPlaces, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -54,9 +54,9 @@ export type SupporterBarChoices = SupporterChoices & {
  * registered for an event or unsubscribed, the lists the dashboard's tiles
  * open, the last two only from those tiles. Last, where they are, which
  * the Place column shows but none is named after: how near somewhere,
- * their MP and their nation. Activities, consents, nations,
- * MPs and events can each be chosen more than once; a supporter has one
- * nation and one MP. The filters by an event, a campaign and an MP are
+ * their MP and their nation or state. Activities, consents, nations or
+ * states, MPs and events can each be chosen more than once; a supporter is in
+ * one and has one MP. The filters by an event, a campaign and an MP are
  * there only where the organisation has those parts (supporterShows()).
  */
 export const SUPPORTER_FILTERS = listFilters(
@@ -113,7 +113,7 @@ export const SUPPORTER_FILTERS = listFilters(
         options: near ? [{ value: near, label: nearWords(near, found) }] : [],
         place: {
           within: "within",
-          placeholder: copy.nearPlaceholder,
+          placeholder: copy.nearPlaceholder(postalCodeNameOf(organisation).one, looksUpPlaces(organisation)),
           distances: NEAR_MILES.map((n) => ({ value: String(n), label: copy.miles(n) })),
         },
       },
@@ -130,9 +130,9 @@ export const SUPPORTER_FILTERS = listFilters(
         },
       }),
       nation: {
-        label: politiciansCopy.politician.country,
+        label: regionsOf(organisation).label,
         oneEach: true,
-        options: choicesOf(politiciansCopy.countries),
+        options: choicesOf(regionsOf(organisation).names),
       },
     };
   },

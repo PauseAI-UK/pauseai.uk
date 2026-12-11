@@ -1,8 +1,7 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { site } from "@/lib/content/pauseai-uk/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import EventColumns, { EventsList } from "./EventColumns";
 import type { SaveEvent } from "./EventEdit";
@@ -631,10 +630,12 @@ describe("EventFilters", () => {
 });
 
 describe("EventsIntro", () => {
-  it("says what the page lists, and links to our calendar on Luma, where the events come from", async () => {
-    const { container } = await render(<EventsIntro />);
+  it("says what the page lists, and links to the organisation's calendar on Luma, where the events come from", async () => {
+    const { container } = await render(<EventsIntro organisation={TREATY_ORGANISATION} />);
     expect(container.textContent).toBe(`${copy.intro.before}${copy.intro.link}`);
-    await expect.element(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
+    await expect
+      .element(page.getByRole("link", { name: copy.intro.link }))
+      .toHaveAttribute("href", TREATY_ORGANISATION.lumaCalendar);
   });
 });
 

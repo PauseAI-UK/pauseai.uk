@@ -31,6 +31,9 @@ import { contains, everyWord, phoneSearch } from "@/lib/server/search.server";
 import { proxyTag } from "@/lib/letters/letters-inbox.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 import { placeFor, type FoundPlace } from "@/lib/server/outside-services/postcodes.server";
+import { placeInPostalCodeList } from "./postal-codes.server";
+import { looksUpPlaces } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { REPLIES } from "@/lib/letters/reply-count.server";
 
 // Supporters: one per person, tied to each record about them in a source
@@ -380,8 +383,9 @@ export async function supportersFoundBy(filters: SupporterFilter[]): Promise<Con
 /**
  * What a supporter in supporters_listed (as `s`) must be to match `filter`,
  * and the place its Near filter's words found: null for none, "failed", or
- * undefined with no Near filter. The words are looked up at postcodes.io; a
- * place it can't find finds no one.
+ * undefined with no Near filter. The words are looked up at postcodes.io,
+ * where the organisation's places are, or as a postal code in its list
+ * otherwise; a place that isn't found finds no one.
  */
 async function supporterConditions(
   filter: SupporterFilter,
@@ -438,7 +442,12 @@ async function supporterConditions(
     );
   }
   // What the Near filter's words are: a place, null for none, "failed"; or undefined with no Near filter.
-  const near = filter.near ? await placeFor(filter.near.text) : undefined;
+  const organisation = await currentOrganisation();
+  const near = filter.near
+    ? looksUpPlaces(organisation)
+      ? await placeFor(filter.near.text)
+      : await placeInPostalCodeList(filter.near.text, organisation.country)
+    : undefined;
   if (near === null || near === "failed") where.push(sql`false`);
   else if (near) where.push(sql`${milesFrom(near.latitude, near.longitude)} <= ${filter.near!.miles}`);
   return { where, near };

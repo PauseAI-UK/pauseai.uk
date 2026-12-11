@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
@@ -7,7 +7,7 @@ import Tag from "@/components/ui/Tag";
 import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
-import { UK_MAP_HEIGHT, UK_MAP_WIDTH, ukMapPoint, ukOutline } from "@/lib/supporters/uk-map";
+import { countryMap } from "@/lib/supporters/country-map";
 import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
 import type {
   SupporterActivity,
@@ -30,7 +30,6 @@ import TestTag from "../ui/TestTag";
 import { statusOf } from "../letters/LetterStatus";
 import { supportersCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
-import { politiciansCopy } from "@/lib/politicians/copy";
 
 const copy = supportersCopy.supporters;
 
@@ -256,13 +255,25 @@ function Active({
   );
 }
 
-/** Where they are on a map of the UK, drawn as a line, with a dot at the place; nothing for a place off it, or none. */
-function PlaceMap({ latitude, longitude }: { latitude?: number | null; longitude?: number | null }) {
-  const point = latitude != null && longitude != null ? ukMapPoint(latitude, longitude) : undefined;
+/**
+ * Where they are on a map of the organisation's country, drawn as a line,
+ * with a dot at the place; nothing for a place off it, or none.
+ */
+function PlaceMap({
+  latitude,
+  longitude,
+  organisation,
+}: {
+  latitude?: number | null;
+  longitude?: number | null;
+  organisation: Organisation;
+}) {
+  const map = countryMap(organisation.country);
+  const point = latitude != null && longitude != null ? map.point(latitude, longitude) : undefined;
   if (!point) return null;
   return (
-    <svg className={styles.map} viewBox={`0 0 ${UK_MAP_WIDTH} ${UK_MAP_HEIGHT}`} aria-hidden="true">
-      <path d={ukOutline()} />
+    <svg className={styles.map} viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
+      <path d={map.outline} />
       <circle cx={point.x} cy={point.y} r="2.2" />
     </svg>
   );
@@ -302,12 +313,15 @@ function SupporterBand({
     <Band
       className={styles.band}
       title={summary.name ?? copy.noName}
-      lead={place && <PlaceMap latitude={place.latitude} longitude={place.longitude} />}
+      lead={place && <PlaceMap latitude={place.latitude} longitude={place.longitude} organisation={organisation} />}
       aside={counts.length > 0 && <Counts counts={counts} />}
     >
       {place?.name && (
-        <BandFact label={copy.detail.place} detail={copy.detail.placeFrom[place.basis](place.given)}>
-          {[place.name, politiciansCopy.countries[place.country ?? ""]].filter(Boolean).join(", ")}
+        <BandFact
+          label={copy.detail.place}
+          detail={copy.detail.placeFrom[place.basis](place.given, postalCodeNameOf(organisation).one)}
+        >
+          {[place.name, regionsOf(organisation).names[place.country ?? ""]].filter(Boolean).join(", ")}
         </BandFact>
       )}
       {mp && (

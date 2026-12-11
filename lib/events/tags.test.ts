@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { tagsForEvent } from "./tags";
+
+const UK = PAUSEAI_UK_ORGANISATION.events;
 
 const TAGS = ["Big events", "Cambridge", "London", "Online", "Oxford", "Scotland", "West of England"];
 
@@ -13,56 +16,66 @@ const event = (over: Partial<Parameters<typeof tagsForEvent>[0]>) => ({
 
 describe("tagsForEvent", () => {
   it("tags an event in person by its city", () => {
-    expect(tagsForEvent(event({ city: "Cambridge" }), TAGS)).toEqual(["Cambridge"]);
+    expect(tagsForEvent(event({ city: "Cambridge" }), TAGS, UK)).toEqual(["Cambridge"]);
   });
 
   it("tags one by a place that belongs to a tag, in its city, name or region", () => {
-    expect(tagsForEvent(event({ city: "Bristol" }), TAGS)).toEqual(["West of England"]);
-    expect(tagsForEvent(event({ name: "PauseAI Southwest Meetup" }), TAGS)).toEqual(["West of England"]);
-    expect(tagsForEvent(event({ city: "Dundee", region: "Scotland" }), TAGS)).toEqual(["Scotland"]);
-    expect(tagsForEvent(event({ city: "Royal Tunbridge Wells" }), [...TAGS, "Kent"])).toEqual(["Kent"]);
-    expect(tagsForEvent(event({ city: "Tunbridge Wells" }), [...TAGS, "Kent"])).toEqual(["Kent"]);
+    expect(tagsForEvent(event({ city: "Bristol" }), TAGS, UK)).toEqual(["West of England"]);
+    expect(tagsForEvent(event({ name: "PauseAI Southwest Meetup" }), TAGS, UK)).toEqual(["West of England"]);
+    expect(tagsForEvent(event({ city: "Dundee", region: "Scotland" }), TAGS, UK)).toEqual(["Scotland"]);
+    expect(tagsForEvent(event({ city: "Royal Tunbridge Wells" }), [...TAGS, "Kent"], UK)).toEqual(["Kent"]);
+    expect(tagsForEvent(event({ city: "Tunbridge Wells" }), [...TAGS, "Kent"], UK)).toEqual(["Kent"]);
   });
 
   it("goes by whole words, whatever the case", () => {
-    expect(tagsForEvent(event({ name: "PauseAI LONDON social" }), TAGS)).toEqual(["London"]);
-    expect(tagsForEvent(event({ name: "Oxfordian talk", city: "Reading" }), TAGS)).toBeNull();
+    expect(tagsForEvent(event({ name: "PauseAI LONDON social" }), TAGS, UK)).toEqual(["London"]);
+    expect(tagsForEvent(event({ name: "Oxfordian talk", city: "Reading" }), TAGS, UK)).toBeNull();
   });
 
   it("isn't clear for a place with no tag, or none given", () => {
-    expect(tagsForEvent(event({ city: "Norwich" }), TAGS)).toBeNull();
-    expect(tagsForEvent(event({}), TAGS)).toBeNull();
+    expect(tagsForEvent(event({ city: "Norwich" }), TAGS, UK)).toBeNull();
+    expect(tagsForEvent(event({}), TAGS, UK)).toBeNull();
   });
 
   it("isn't clear when the name and city say different places", () => {
-    expect(tagsForEvent(event({ name: "Oxford bus to the march", city: "London" }), TAGS)).toBeNull();
+    expect(tagsForEvent(event({ name: "Oxford bus to the march", city: "London" }), TAGS, UK)).toBeNull();
   });
 
   it("tags a call Online, with the place tag of a group's", () => {
-    expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS)).toEqual(["Online"]);
-    expect(tagsForEvent(event({ name: "PauseAI Oxfordshire Organising", locationType: "zoom" }), TAGS)).toEqual([
+    expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS, UK)).toEqual(["Online"]);
+    expect(tagsForEvent(event({ name: "PauseAI Oxfordshire Organising", locationType: "zoom" }), TAGS, UK)).toEqual([
       "Online",
       "Oxford",
     ]);
   });
 
   it("takes one with no place or way of meeting as online only if its name says", () => {
-    expect(tagsForEvent(event({ name: "West of England Online Meetup", locationType: "unknown" }), TAGS)).toEqual([
+    expect(tagsForEvent(event({ name: "West of England Online Meetup", locationType: "unknown" }), TAGS, UK)).toEqual([
       "Online",
       "West of England",
     ]);
-    expect(tagsForEvent(event({ name: "Lessons for the West of England", locationType: "unknown" }), TAGS)).toBeNull();
+    expect(
+      tagsForEvent(event({ name: "Lessons for the West of England", locationType: "unknown" }), TAGS, UK),
+    ).toBeNull();
   });
 
   it("isn't clear for a call if the calendar has no Online tag", () => {
-    expect(tagsForEvent(event({ locationType: "meet" }), ["London"])).toBeNull();
+    expect(tagsForEvent(event({ locationType: "meet" }), ["London"], UK)).toBeNull();
   });
 
   it("never gives a tag that isn't a place by its words", () => {
-    expect(tagsForEvent(event({ name: "Big events and online things", city: "London" }), TAGS)).toEqual(["London"]);
+    expect(tagsForEvent(event({ name: "Big events and online things", city: "London" }), TAGS, UK)).toEqual(["London"]);
+  });
+
+  it("follows what the organisation's tags mean: with no Online tag of its own, a call isn't clear, and its words for places are its own", () => {
+    const treaty = TREATY_ORGANISATION.events;
+    expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS, treaty)).toBeNull();
+    expect(tagsForEvent(event({ city: "Bristol" }), TAGS, treaty)).toBeNull();
+    // Without a tag for big events, "Big events" is a place, which the event's name names.
+    expect(tagsForEvent(event({ name: "Big events", city: "London" }), TAGS, treaty)).toBeNull();
   });
 
   it("gives only tags the calendar has", () => {
-    expect(tagsForEvent(event({ city: "Bristol" }), ["London"])).toBeNull();
+    expect(tagsForEvent(event({ city: "Bristol" }), ["London"], UK)).toBeNull();
   });
 });

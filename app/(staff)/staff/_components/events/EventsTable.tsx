@@ -5,7 +5,6 @@ import { eventHref } from "@/lib/staff-sections";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { site } from "@/lib/content/pauseai-uk/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
 import { eventVenue, type EventWhere } from "@/lib/events/venue";
@@ -32,12 +31,15 @@ import { supportersCopy } from "@/lib/supporters/copy";
 const PATH = EVENTS_LIST.path;
 const copy = eventsCopy.events;
 
-/** Under the page's title: what it lists, and where the events come from, our calendar on Luma, which it links to. */
-export function EventsIntro() {
+/**
+ * Under the page's title: what it lists, and where the events come from, the
+ * organisation's calendar on Luma, which it links to.
+ */
+export function EventsIntro({ organisation }: { organisation: Organisation }) {
   return (
     <>
       {copy.intro.before}
-      <ExternalLink href={site.social.luma}>{copy.intro.link}</ExternalLink>
+      <ExternalLink href={organisation.lumaCalendar}>{copy.intro.link}</ExternalLink>
     </>
   );
 }
@@ -235,7 +237,7 @@ function eventColumns(
       label: copy.columns.when,
       heading: heading("start", copy.columns.when),
       short: true,
-      cell: (event) => staffDate(event.startAt, organisation),
+      cell: (event) => staffDate(event.startAt, organisation, undefined, event.timeZone),
     },
     {
       key: "name",

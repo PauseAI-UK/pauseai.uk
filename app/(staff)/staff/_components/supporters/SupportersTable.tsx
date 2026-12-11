@@ -1,4 +1,4 @@
-import type { Country, Organisation } from "@/lib/organisations";
+import { regionsOf, type Country, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
@@ -36,7 +36,6 @@ import type { Contact } from "@/lib/vcard";
 import styles from "./SupportersTable.module.css";
 import { Tip } from "@/components/ui/Bubble";
 import { supportersCopy } from "./copy";
-import { politiciansCopy } from "../politicians/copy";
 
 const PATH = SUPPORTERS_LIST.path;
 const copy = supportersCopy.supporters;
@@ -94,9 +93,9 @@ function reasonsFound(states: ContactState[], s: SupporterRow, organisation: Org
   );
 }
 
-/** The nation a supporter's place is in, in words, or null where we don't know it. */
-function nationOf(s: SupporterRow): string | null {
-  return s.place?.country ? politiciansCopy.countries[s.place.country] : null;
+/** The region a supporter's place is in, a nation or a state, in words, or null where we don't know it. */
+function regionOf(s: SupporterRow, organisation: Organisation): string | null {
+  return (s.place?.country && regionsOf(organisation).names[s.place.country]) || null;
 }
 
 /**
@@ -138,8 +137,8 @@ function Reasons({ reasons }: { reasons: string[] }) {
  * each answer it finds;
  * how many events, letters and broadcasts, each where the organisation
  * has that part (supporterShows()); and when we first saw them and last saw
- * them do something. The Nation filter, leaving some out or finding more
- * than one, adds the nation they're in, after where they are. The Event
+ * them do something. The Nation or State filter, leaving some out or finding more
+ * than one, adds the one they're in, after where they are. The Event
  * filter, finding those at events, adds how
  * each registration for them stands, named when there's more than one
  * event; the Campaign filter, finding those who wrote, when they first
@@ -196,10 +195,10 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
     },
     (Boolean(notNations) || (nations?.length ?? 0) > 1) && {
       key: "nation",
-      label: politiciansCopy.politician.country,
+      label: regionsOf(organisation).label,
       short: true,
-      text: (s) => nationOf(s),
-      cell: (s) => nationOf(s),
+      text: (s) => regionOf(s, organisation),
+      cell: (s) => regionOf(s, organisation),
     },
     {
       key: "badges",
@@ -348,7 +347,7 @@ function contactCard(states: ContactState[], s: SupporterRow, organisation: Orga
     address: {
       locality: s.place?.name,
       postcode: s.postcode,
-      country: s.place?.country && politiciansCopy.countries[s.place.country],
+      country: regionOf(s, organisation),
     },
     note,
     url: `${PATH}/${s.id}`,
