@@ -145,7 +145,7 @@ export const supportersCopy = {
           // forms don't list.
           asked: (when: string, source: string, _topic?: Topic, from?: string | null) =>
             formOf(from)?.yes(when) ?? `Agreed on ${source}, ${when}`,
-          member: (when: string) => `⁂ A member in CiviCRM, since ${when}`,
+          member: (when: string) => `A member of the UK chapter in CiviCRM, since ${when}`,
           subscribed: (when: string) => `On volunteer list in CiviCRM, ${when}`,
           following: (when: string) => `Follows the Luma calendar, since ${when}`,
           "gave-number": (when: string, source: string) => `Gave it on ${source} for texts about events, ${when}`,
@@ -285,7 +285,7 @@ export const supportersCopy = {
       theirMp: "Their MP",
       // Under when they were active, how they first came, by the source of their first record.
       firstCame: {
-        civicrm: "⁂ first came by joining as a member",
+        civicrm: "first came by joining PauseAI",
         luma: "first came through Luma",
         ...formWords("firstCame"),
       } as Record<string, string>,

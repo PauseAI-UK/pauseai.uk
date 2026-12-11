@@ -7,7 +7,7 @@ Each organisation gets its own public site, staff pages, supporters and broadcas
 AI Treaty Now needs three things, in this order:
 
 1. The March for an AI Treaty's form keeps each sign-up, where its staff can see them. Today it keeps nothing. This is wanted next week.
-2. Its supporters are imported from CiviCRM, and it sends them email broadcasts.
+2. Its existing supporters are brought in from a file, with Import sign-ups, and it sends them email broadcasts.
 3. It sends texts by SMS.
 
 ## What people notice
@@ -172,14 +172,13 @@ Keys are encrypted as each staff member's Gmail token is today (`lib/email/gmail
 A service's keys move from the environment into the table in the phase where the service starts working for more than one organisation. PauseAI UK's move too, so the code finds every key one way.
 
 - Phase 3b: Luma's key and webhook secret.
-- Phase 5: CiviCRM's.
 - Phase 6: Postmark's.
 - Phase 7: WhatsApp's.
 - Phase 8: the SMS service's, which goes straight into the table.
 
 For each service, PauseAI UK's key is pasted in first. Then the code that reads the table is deployed. Once the service is seen working, the variable is deleted from Netlify. On a developer's machine a key can still come from the environment, and fixture builds keep their fake keys.
 
-Keys that every organisation shares stay in the environment: the database's address, Google's login, Anthropic and the schedule's secret.
+Keys that every organisation shares stay in the environment: the database's address, Google's login, Anthropic and the schedule's secret. So does CiviCRM's, which only PauseAI UK uses.
 
 ## Staff pages
 
@@ -272,7 +271,7 @@ Built.
 
 What phase 2 leaves for phase 3, found while building it:
 
-- **AI Treaty Now's parts** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages, and so is the nightly tidying. 3b gives it them on the live site. The one job it has there now is the import of postal codes. The import from CiviCRM isn't among them: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
+- **AI Treaty Now's parts** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages, and so is the nightly tidying. 3b gives it them on the live site. The one job it has there now is the import of postal codes. The import from CiviCRM isn't among them, and won't be: CiviCRM stays PauseAI UK's alone (phase 5).
 - **Nobody is an admin at AI Treaty Now, or on All** for its parts. 3b's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
 - **Staff domains.** Who can log in is the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address, until 3b.
 - **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
@@ -295,7 +294,7 @@ What phase 3a leaves for later phases, found while building it:
 - **A failed import of postal codes tells no one.** A job's failure is emailed to whoever is on All for Scheduled jobs at the organisation, and AI Treaty Now has nobody until 3b's migration. The list stays as it was, and the form goes on checking against it.
 - **A phone number is taken if it's the right length for its country.** Google's library can also say whether a number is in a range that's in use, but it says no of the 07700 900… numbers every fixture uses, and its ranges are always a little behind, so an import would drop real numbers. Only a number shorter than its country's usual length has to be in a known range.
 - **A supporter's page at AI Treaty Now has nothing on its left,** where Events, Letters to MPs and Broadcasts are at PauseAI UK. It fills as AI Treaty Now gains parts.
-- **Words on Supporters that are still the UK's,** each waiting for the phase that makes its part AI Treaty Now's: "Postcode" and the Nation filter (phase 4), a member's history ("Joined PauseAI", "Left PauseAI UK", phase 5), the lists and what they mean ("Everyone who wants to hear from PauseAI UK", phase 6), and a number's link, which opens WhatsApp (phase 7).
+- **Words on Supporters that are still the UK's,** each waiting for the phase that makes its part AI Treaty Now's: "Postcode" and the Nation filter (phase 4), the lists and what they mean ("Everyone who wants to hear from PauseAI UK", phase 6), and a number's link, which opens WhatsApp (phase 7).
 - **The state is in `postcode_places.country`,** as the two-letter code GeoNames gives ("CA"), until phase 4 renames the column `region`.
 
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
@@ -332,18 +331,18 @@ Before it starts:
 
 Before it starts: nothing.
 
-### Phase 5. AI Treaty Now's supporters from CiviCRM
+### Phase 5. AI Treaty Now's supporters from a file
 
-Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. That's over 1,000 people who have agreed to hear from it. Today the import is written for the UK chapter's key and the UK's two lists, and tells CiviCRM a sign-up came from `pauseai.uk:…`.
+AI Treaty Now has over 1,000 people who have agreed to hear from it. They aren't imported from CiviCRM: that stays PauseAI UK's alone, with its import, its members and the words about them. They're brought in with Import sign-ups, the part of the staff pages that reads a file of sign-ups (`supporters/import-sign-ups`), which AI Treaty Now gains.
 
-- The imported people appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
-- CiviCRM's key moves into `organisation_keys`, for both organisations.
-- AI Treaty Now's Scheduled jobs page gains the import.
+- The people in the file appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
 - Nobody is emailed yet.
+
+Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known.
 
 Before it starts:
 
-- The US chapter's CiviCRM key.
+- The file of AI Treaty Now's supporters, and what each of them agreed to.
 
 ### Phase 6. AI Treaty Now's emails
 
