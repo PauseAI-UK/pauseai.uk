@@ -31,7 +31,7 @@ export const keysCopy = {
   /** Where a key comes from, under its name. */
   source: {
     pasted: (who: string, when: string) => `Pasted by ${who}, ${when}`,
-    environment: (variable: string) => `⁂ From Netlify's ${variable}, until one is pasted here`,
+    environment: (variable: string) => `From Netlify's ${variable}, until one is pasted here`,
     none: "⁂ No key yet",
   },
   paste: {
