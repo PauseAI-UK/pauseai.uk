@@ -556,7 +556,9 @@ svg:has(+ .marked-highlight) path {
   .hero {
     --photo-h: min(444px, 114vw);
     min-height: 0;
-    padding-block: calc(var(--photo-h) - 72px) 40px;
+    /* The words start up over the photo's faded foot, or as far as a site
+       sets with `--hero-words-overlap`; a negative one leaves a gap. */
+    padding-block: calc(var(--photo-h) - var(--hero-words-overlap, 72px)) 40px;
   }
   .hero-photo {
     inset: 0 0 auto;

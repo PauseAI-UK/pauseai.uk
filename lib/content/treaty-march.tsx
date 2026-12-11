@@ -18,7 +18,9 @@ export const treatyMarch: March = {
   dateShort: "Sat, Feb 13, 2027",
   dateWritten: "February 13, 2027",
   dateIso: "2027-02-13",
-  time: "12:00 PM - 3:00 PM",
+  // No-break spaces, and a word joiner after the hyphen, which a line could
+  // otherwise break after, so the times stay on one line wherever words wrap.
+  time: "12:00\u00a0PM\u00a0-\u2060\u00a03:00\u00a0PM",
   city: "San Francisco",
   image: `${TREATY_IMAGES}/hero/hero-march.jpg`,
 };
