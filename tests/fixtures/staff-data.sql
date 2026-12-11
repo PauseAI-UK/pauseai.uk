@@ -1128,7 +1128,8 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT a.email, t.permissions, 2
 FROM (VALUES ('admin@pauseai.uk', '{supporters,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
-JOIN staff_accounts a USING (email);
+JOIN staff_accounts a USING (email)
+ON CONFLICT (email, org_id) DO UPDATE SET permissions = excluded.permissions;
 
 INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
   intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
