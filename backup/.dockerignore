@@ -1,0 +1,3 @@
+# The image runs container/ (Dockerfile) and none of its tests.
+container/*.test.ts
+container/test-database.ts
