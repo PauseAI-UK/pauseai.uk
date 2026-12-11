@@ -736,7 +736,7 @@ describeWithDatabase("reading the letters inbox", () => {
       ((await stripsOf({ kinds: [lettersNotUnderstood] }, ADMIN))[0]?.messages ?? []).map((m) => m.gmailMessageId);
     const counted = async () =>
       query<{ messages: number }>(
-        "SELECT (facts->>'messages')::int AS messages FROM notifications WHERE ended_at IS NULL",
+        "SELECT (facts->>'messages')::int AS messages FROM notifications WHERE kind = 'letters-not-understood' AND ended_at IS NULL",
       );
 
     it("relays the office's emails from an address staff have added since, each line going, then the news", async () => {
@@ -761,15 +761,21 @@ describeWithDatabase("reading the letters inbox", () => {
       expect(await readAgain(first)).toBe("gone");
       expect(await readAgain(second)).toBe("relayed");
       expect(await listed()).toEqual([]);
-      expect(await query("SELECT ended_how FROM notifications")).toEqual([{ ended_how: "done" }]);
+      expect(await query("SELECT ended_how FROM notifications WHERE kind = 'letters-not-understood'")).toEqual([
+        { ended_how: "done" },
+      ]);
       expect(await readAgain(second)).toBe("gone");
     });
 
-    it("says what it made of one it doesn't relay: ours, so noted, or spam", async () => {
+    it("says what it made of one it doesn't relay: ours, or a bounce it records, so noted; or spam", async () => {
+      const letter = await write();
       deliver({ from: testProxy("jane.smith"), to: LETTERS_INBOX, subject: "Ours" });
       deliver({ from: "someone@example.com", to: JANES_PROXY, subject: "Hello" }, true);
-      const [ours, spam] = lettersMailbox().messages.map((m) => m.id);
-      // A read that listed both, as one before they were ours or in spam might have.
+      bounceOf(letter.letter, ["test-mp@parliament.example"]);
+      const [ours, spam, bounced] = lettersMailbox()
+        .messages.slice(-3)
+        .map((m) => m.id);
+      // A read that listed them, as one before they were ours, in spam or a bounce it could place might have.
       await recordRun("read-gmail", NIGHTLY, "ok", {
         accounts: [
           {
@@ -777,7 +783,7 @@ describeWithDatabase("reading the letters inbox", () => {
             replies: 0,
             autoReplies: 0,
             bounces: 0,
-            notUnderstood: [ours, spam].map((gmailMessageId) => ({
+            notUnderstood: [ours, spam, bounced].map((gmailMessageId) => ({
               gmailMessageId,
               from: "someone@example.com",
               subject: "Hello",
@@ -789,9 +795,11 @@ describeWithDatabase("reading the letters inbox", () => {
       await notifyNotUnderstood(undefined);
       expect(await readAgain(ours)).toBe("noted");
       expect(await readAgain(spam)).toBe("spam");
-      // Neither relayed, both still listed, for someone to deal with by hand.
-      expect(await listed()).toEqual([ours, spam]);
-      expect(await counted()).toEqual([{ messages: 2 }]);
+      expect(await readAgain(bounced)).toBe("noted");
+      expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "test-mp@parliament.example" }]);
+      // None relayed, all still listed, for someone to deal with by hand.
+      expect(await listed()).toEqual([ours, spam, bounced]);
+      expect(await counted()).toEqual([{ messages: 3 }]);
     });
   });
 });
