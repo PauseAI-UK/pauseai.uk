@@ -263,7 +263,7 @@ What it leaves for later:
 
 - **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
 
-### Phase 4. States, ZIP codes, the map, Events and health checks
+### Phase 4. States, ZIP codes, the map, Events, and webhooks and health checks at each address
 
 #### States, ZIP codes and the map
 
@@ -286,11 +286,17 @@ AI Treaty Now gains `outreach/events`. What in Events is PauseAI UK's becomes ea
 - **The Events page's link to Luma** is the organisation's calendar (`lumaCalendar` in its entry).
 - **Each event's time zone** is kept from Luma in a new column of `luma_events`, `time_zone`, which holds the zone's name, such as `America/Los_Angeles`. The import's next full pass fills it for events already there. Every time of an event on the staff pages, and in their emails, is shown in its own zone. Its zone's abbreviation is beside it when that isn't the organisation's zone: the march is "Feb 13, 2027, 12:00 PM" at AI Treaty Now, and one of PauseAI UK's in New York is "10:00 EDT" beside its date. A few of PauseAI UK's events have been outside London's zone.
 
-#### Health checks
+#### Webhooks and health checks at each address
 
-The health checks are asked at each organisation's address, and each reads that organisation's rows. aitreaty.now serves none of the API today, so its health addresses are 404s and nothing watches AI Treaty Now.
+Only pauseai.uk serves `app/api/` today (`servesApi()` in `lib/organisations.ts`), as most of its routes are behind PauseAI UK's pages. So AI Treaty Now's Luma webhook has to be pointed at pauseai.uk, and its health addresses are 404s, so nothing watches it. `app/api/` splits in two:
 
-- aitreaty.now answers `/api/health` and its groups.
+- **Routes that are no one site's** are served at every organisation's address: the webhooks (Luma's now, Postmark's and WhatsApp's when phases 6 and 7 make them each organisation's), the health checks and the browser reports. A webhook knows its organisation by the secret that signed it, as Luma's does today, so a call to the wrong address is still refused.
+- **Routes behind PauseAI UK's pages,** such as Email your MP and PauseCon, stay at pauseai.uk alone.
+
+Each organisation's outside services call its own address: AI Treaty Now's Luma webhook is `https://aitreaty.now/api/luma/webhook`.
+
+The health checks are asked at each organisation's address, and each reads that organisation's rows.
+
 - Each check belongs to the part whose work it watches, as a notification does, and runs only for an organisation with that part. Today a check with no rows at all is red, so at AI Treaty Now new CiviCRM people, letters written and replies to letters would always be red. The database and jobs checks run for every organisation.
 - A group with none of an organisation's checks is a 404 at its address, and `/api/health` lists only its groups.
 - Nothing checks the march form's sign-ups yet. That's for later.
