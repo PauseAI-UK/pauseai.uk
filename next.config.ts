@@ -4,7 +4,14 @@ import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
+import {
+  PAUSEAI_UK_FILES,
+  STAFF_IMAGES,
+  TREATY_HOST_PATTERN,
+  TREATY_IMAGES,
+  TREATY_ORIGIN,
+  TREATY_WWW_PATTERN,
+} from "@/lib/site-hosts";
 
 // AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
 // and none of PauseAI UK's redirects.
@@ -221,11 +228,22 @@ const nextConfig: NextConfig = {
       hostname,
     })),
   },
-  // The files' old addresses at every site's address, then PauseAI UK's
-  // redirects, none of them under AI Treaty Now's addresses. The first
-  // that matches an address is the one it takes.
+  // AI Treaty Now's www address to its bare one, then the files' old
+  // addresses at every site's address, then PauseAI UK's redirects, none of
+  // them under AI Treaty Now's addresses. The first that matches an address
+  // is the one it takes. Redirects here come before proxy.ts, which would
+  // otherwise answer the www address as the treaty's and change its path.
   async redirects() {
-    return [...fileRedirects, ...ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY }))];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: TREATY_WWW_PATTERN }],
+        destination: `${TREATY_ORIGIN}/:path*`,
+        permanent: true,
+      },
+      ...fileRedirects,
+      ...ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY })),
+    ];
   },
 };
 

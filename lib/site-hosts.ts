@@ -23,6 +23,9 @@ export const TREATY_HOSTS = hostsOf(TREATY_ORGANISATION);
 /** The same, as a pattern for next.config.ts's `has` and `missing` conditions, which match a request's host against it. */
 export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
 
+/** AI Treaty Now's www address, as a pattern likewise, which next.config.ts sends to TREATY_ORIGIN. */
+export const TREATY_WWW_PATTERN = "www\\.aitreaty\\.now";
+
 /** AI Treaty Now's own address, for its links and where its browsers report. */
 export const TREATY_ORIGIN = TREATY_ORGANISATION.origin;
 
