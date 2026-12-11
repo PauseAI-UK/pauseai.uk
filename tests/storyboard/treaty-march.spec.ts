@@ -65,13 +65,13 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await frame(page, "That they're registered");
 
   story(
-    "Someone who works at AI Treaty Now opens its Supporters, and Jane is there, with nothing of events, letters to MPs or broadcasts, which it hasn't got.",
+    "Someone who works at AI Treaty Now opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs or broadcasts, which it hasn't got.",
   );
   addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("link", { name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(supportersWords.supporters.total(1))).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: copy.columns.events })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.letters })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: copy.columns.broadcasts })).toHaveCount(0);
   await frame(page, "AI Treaty Now's supporters, with Jane");
@@ -85,7 +85,6 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   const contact = page.getByRole("region", { name: copy.detail.listsTitle });
   await expect(contact.getByRole("link", { name: "(415) 555-0100" })).toBeVisible();
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
-  await expect(page.getByRole("region", { name: copy.detail.eventsTitle })).toHaveCount(0);
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);
   await frame(page, "Jane's page");
 });
