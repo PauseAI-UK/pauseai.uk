@@ -241,40 +241,15 @@ In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code cha
 
 ## Phases
 
-Each phase is one or more pull requests. The form keeps its sign-ups after phases 1 to 3a. AI Treaty Now's staff see them, and Luma has them, after 3b.
+Each phase is one or more pull requests.
 
 ### Phase 1. Organisations in the database
 
-Nobody sees a change. Both organisations are in the list, but PauseAI UK is the only one with data, staff pages or jobs. Everything here is described under "Database".
-
-What it builds:
-
-- `lib/organisations.ts`, with both organisations, and the `organisations` table with their ids.
-- The code knows the organisation of every query. A request's is the one whose address it was made to. An address that is no organisation's own, such as a deploy preview's or a local server's, counts as PauseAI UK's, except AI Treaty Now's page there. A job's run and a webhook's call are told theirs. Tests and fixture builds run as PauseAI UK unless they say otherwise.
-- `org_id`, its default and its policy on every table but `organisations`, `staff_accounts` and `staff_sessions`. Every row there today becomes PauseAI UK's.
-- The `site_queries` role, with rights to every table, sequence, view and function the site uses, and to those made later (`ALTER DEFAULT PRIVILEGES`). `db.server.ts` starts every transaction with the opening statements.
-- Unique keys, foreign keys and upserts gain `org_id`. The views are set to `security_invoker`. `supporters_list` goes behind a view ("What else changes").
-- `staff_permissions`, filled from `staff_accounts.permissions`, which then goes. The Accounts page reads and writes it for PauseAI UK. The default for someone with no row is in the organisation's entry.
-- A job's schedule makes a separate call for each organisation whose entry lists the job, all at once. Each call is a run of its own, with its own row in the job history and its own time limit, so one failing doesn't stop another. Only PauseAI UK has parts yet, so each job still runs once.
-- The checks in CI ("Checks in CI"), and a test that the same email in two organisations stays two supporters.
-- Query times in production, compared before and after, from the timing the site already keeps (`lib/server/request-timing.server.ts`).
-
-What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3b); `gmail_connections` (phase 6).
-
-It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after. Some of its writes fail, and so do staff pages and logins, as `staff_accounts.permissions` has gone. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
-
-Before it starts: nothing.
+Built.
 
 ### Phase 2. Staff pages and code layout
 
 Built.
-
-What phase 2 leaves for phase 3, found while building it:
-
-- **AI Treaty Now's parts** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages, and so is the nightly tidying. 3b gives it them on the live site. The one job it has there now is the import of postal codes. The import from CiviCRM isn't among them, and won't be: CiviCRM stays PauseAI UK's alone (phase 5).
-- **Nobody is an admin at AI Treaty Now, or on All** for its parts. 3b's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
-- **Staff domains.** Who can log in is the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address, until 3b.
-- **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
 
 ### Phase 3a. The march's form keeps its sign-ups
 
