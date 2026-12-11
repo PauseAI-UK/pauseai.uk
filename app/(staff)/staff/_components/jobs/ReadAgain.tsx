@@ -20,7 +20,7 @@ export default function ReadAgain({ message, action }: { message: string; action
   return (
     <ResultForm action={action} says={words.refusals} atTop={["gone"]} className={styles.form}>
       <input type="hidden" name="message" value={message} />
-      <SubmitButton variant="ghost" size="small" fit>
+      <SubmitButton variant="primary" size="small" fit>
         {words.button}
       </SubmitButton>
       <Refusal />

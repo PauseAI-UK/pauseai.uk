@@ -241,9 +241,9 @@ export const lettersCopy = {
     readAgain: {
       button: "Read again",
       refusals: {
-        gone: "⁂ This email has been relayed or dismissed since the page loaded.",
-        noted: "⁂ Read again, and filed as Noted rather than relayed.",
-        spam: "⁂ Read again, and filed as spam.",
+        gone: "This email has been relayed or dismissed since the page loaded.",
+        noted: "Read again, and filed as Noted rather than relayed.",
+        spam: "Read again, and filed as spam.",
         unknown_proxy: "⁂ Still not understood: it's to a proxy we don't have.",
         no_proxy: "⁂ Still not understood: it's to none of our proxies.",
         stranger: "⁂ Still not understood: it's from neither the supporter nor their MP's office.",
