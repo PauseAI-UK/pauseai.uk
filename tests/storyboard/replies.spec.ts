@@ -62,6 +62,9 @@ export const section: Section = { name: "Replies to letters", part: "Staff pages
 const history = lettersCopy.letters.detail;
 const JANES_PROXY = testProxy("jane.smith");
 
+/** The test MP's office's address in its casework system, which isn't one of the MP's until staff add it. */
+const CASEWORK_ADDRESS = "testy.mctestface.mp@casework.example";
+
 /** The test MP's words in their reply: made up, but as long and as formal as a real one. */
 const MP_REPLY = `Dear Jane,\r
 \r
@@ -318,6 +321,46 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   await strip.getByRole("button", { name: emailCopy.notificationStrips.dismiss }).click();
   await expect(strip).toHaveCount(0);
   await frame(page, "Correspondence, dismissed");
+});
+
+test("The MP's office writes from an address we don't know", async ({ page, request, flowDatabase }) => {
+  const sender = madeUpAddress("Jane Smith", 37);
+  const id = await writeLetter(page, flowDatabase, sender);
+  story(
+    "The MP's office answers Jane from its casework system's address, which isn't one of the MP's. It's from a stranger, as far as the site can tell, so it isn't relayed, and Correspondence lists it in a red strip.",
+  );
+  deliver(flowDatabase, {
+    from: `"Testy McTestface MP" <${CASEWORK_ADDRESS}>`,
+    to: JANES_PROXY,
+    subject: "Re: Please back a pause (Case Ref: TM12345)",
+    text: MP_REPLY,
+  });
+  const line = await readInbox(request);
+  expect((line.notUnderstood as { reason: string }[]).map((m) => m.reason)).toEqual(["stranger"]);
+  await page.goto(`${BASE}/staff/politicians/correspondence`);
+  const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
+  const readAgain = strip.getByRole("button", { name: lettersCopy.lettersInbox.readAgain.button });
+  await expect(readAgain).toBeVisible();
+  await frame(page, "Correspondence, with the email");
+  story("Read again now reads it the same way, and says so beside the button.");
+  await readAgain.click();
+  await expect(strip.getByText(lettersCopy.lettersInbox.readAgain.refusals.stranger)).toBeVisible();
+  await frame(page, "Still not understood");
+  story(
+    "Staff add the casework address to the MP's linked addresses, as “A politician's own address” shows, then press Read again. The email is relayed to Jane in the thread of her copy, and its line goes, with the strip, as it was the only one.",
+  );
+  runSql(
+    flowDatabase,
+    `INSERT INTO politician_addresses (address, notable_person_id, source, added_by)
+     SELECT '${CASEWORK_ADDRESS}', id, 'staff', '${ADMIN}' FROM notable_people WHERE email_lower = '${OFFICE_ADDRESS}'`,
+  );
+  await readAgain.click();
+  await expect(strip).toHaveCount(0);
+  await frame(page, "Correspondence, relayed");
+  const toJane = sentEmail(flowDatabase, id, "relay");
+  expect(toJane.To).toBe(`"Jane Smith" <${sender}>`);
+  expect(toJane.InReplyTo).toBe(`<${sentIds(flowDatabase, id, "letter-copy")[0]}>`);
+  await emailFrame(page, toJane, "The reply, as Jane gets it");
 });
 
 test("Jane's letter bounces", async ({ page, request, flowDatabase }) => {

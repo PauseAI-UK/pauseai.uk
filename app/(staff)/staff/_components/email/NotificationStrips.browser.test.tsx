@@ -129,8 +129,23 @@ describe("NotificationStrips", () => {
     await expect
       .element(links.first())
       .toHaveAttribute("href", "https://mail.google.com/mail/?authuser=letters%40pauseai.uk#all/1a25add89727680a");
-    // Dismiss is its only button.
+    // Dismiss is its only button, without Read again's action.
     expect(strip.element().querySelectorAll("a[class*='button'], button[type='submit']")).toHaveLength(1);
+  });
+
+  it("puts the page's Read again after each email it can read again, and none after one it can't", async () => {
+    const [first, second] = exampleStrips[2].messages!;
+    const emails = { ...exampleStrips[2], yours: true, messages: [{ ...first, readAgain: true }, second] };
+    const readAgain = vi.fn((m: { gmailMessageId: string }) => <button type="button">Again {m.gmailMessageId}</button>);
+    await render(<NotificationStrips strips={[emails]} dismiss={async () => ({ ok: true })} readAgain={readAgain} />);
+    const lines = page.getByRole("list", { name: copy.label }).getByRole("listitem").first().getByRole("listitem");
+    await expect.element(lines.first().getByRole("button", { name: `Again ${first.gmailMessageId}` })).toBeVisible();
+    expect(
+      lines
+        .nth(1)
+        .getByRole("button", { name: /^Again/ })
+        .all(),
+    ).toHaveLength(0);
   });
 
   it("with only others', shows just their folded strip, saying whose they are", async () => {

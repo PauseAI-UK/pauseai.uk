@@ -33,6 +33,7 @@ import { importIconGallery } from "@/app/(staff)/staff/_components/jobs/ImportIc
 import { importCardGallery } from "@/app/(staff)/staff/_components/jobs/ImportCard.gallery";
 import { importJobGallery } from "@/app/(staff)/staff/_components/jobs/ImportJob.gallery";
 import { jobActionsGallery } from "@/app/(staff)/staff/_components/jobs/JobActions.gallery";
+import { readAgainGallery } from "@/app/(staff)/staff/_components/jobs/ReadAgain.gallery";
 import { runGallery } from "@/app/(staff)/staff/_components/jobs/Run.gallery";
 import { runBoxGallery } from "@/app/(staff)/staff/_components/jobs/RunBox.gallery";
 import { runningNowGallery } from "@/app/(staff)/staff/_components/jobs/RunningNow.gallery";
@@ -67,6 +68,7 @@ export const staffAdmin: Group = {
     ...devLoginGallery,
     ...loginFormGallery,
     ...jobActionsGallery,
+    ...readAgainGallery,
     ...auditDetailGallery,
     ...fieldChangesGallery,
     ...loggedGallery,

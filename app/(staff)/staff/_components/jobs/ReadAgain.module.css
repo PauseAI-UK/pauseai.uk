@@ -1,0 +1,6 @@
+/* On the email's line, after its link in Gmail, a little apart; what reading made of it goes on a line of its own
+   under it, so the button stays where it is. */
+.form {
+  display: inline;
+  margin-left: var(--space-2);
+}

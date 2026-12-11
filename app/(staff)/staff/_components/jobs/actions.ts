@@ -1,15 +1,17 @@
 "use server";
 
 // The Server Actions of the scheduled jobs' pages: a job's button, and
-// applying or discarding a held import. Each is a public endpoint, so each
+// applying or discarding a held import; and Read again, on an email the
+// read of Gmail didn't understand. Each is a public endpoint, so each
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 import { refreshStaff } from "../ui/refresh-staff";
 import { refused, type FormResult } from "@/lib/form-result";
+import { readAgain, type ReadAgain } from "@/lib/jobs/inbox-notifications.server";
 import { importPath, isImportJob, jobsOf } from "@/lib/import-runs";
 import { startJob } from "@/lib/jobs/start-job.server";
 import { keepCaught } from "@/lib/oversight/errors-seen.server";
 import { actionRequest } from "@/lib/site-url.server";
-import { ownId } from "@/lib/staff-forms";
+import { ownId, typedText } from "@/lib/staff-forms";
 import { decideHeldImport, isPoliticianImport } from "@/lib/politicians/imports.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 
@@ -52,4 +54,18 @@ export async function decideImport(form: FormData): Promise<FormResult<"gone">> 
   const decided = await decideHeldImport(id, decision, email);
   refreshStaff();
   return decided ? { ok: true } : refused("gone");
+}
+
+/**
+ * Read again, on each email of the strip of mail the letters inbox didn't
+ * understand: reads it again, as the job reads one that's just arrived,
+ * for those who can open Correspondence, and shows the pages afresh.
+ * Relayed, it's done, and its line goes; otherwise refused with what
+ * reading made of it.
+ */
+export async function readAgainNow(form: FormData): Promise<FormResult<Exclude<ReadAgain, "relayed">>> {
+  await requireStaff("politicians/correspondence");
+  const outcome = await readAgain(typedText(form, "message"));
+  refreshStaff();
+  return outcome === "relayed" ? { ok: true } : refused(outcome);
 }

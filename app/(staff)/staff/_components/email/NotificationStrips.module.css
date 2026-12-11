@@ -61,7 +61,9 @@
   align-items: center;
 }
 
-/* The emails a strip is about, a line each under its detail, bulleted. */
+/* The emails a strip is about, a line each under its detail, bulleted. A long address breaks anywhere, so it
+   wraps rather than widening the strip's words under its buttons. */
 .messages {
   padding-left: var(--space-4);
+  overflow-wrap: anywhere;
 }

@@ -62,6 +62,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
           words: words.alert.line({ from: "a@example.com", subject: "Hi", why: words.reasons.stranger }),
           account: LETTERS,
           gmailMessageId: `m${i}`,
+          readAgain: true,
         })),
         tone: "red",
         count: 2,

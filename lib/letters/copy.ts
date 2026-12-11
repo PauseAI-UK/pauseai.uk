@@ -232,8 +232,25 @@ export const lettersCopy = {
     // Gmail.
     alert: {
       title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
-      detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      detail:
+        "Open each in Gmail. If it's from an MP's office at an address we don't know, add the address to the politician's page, then press Read again on the Correspondence page and it will be relayed. Otherwise deal with it by hand: forward it, answer it, or leave it.",
       line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}.`,
+    },
+    // After Open in Gmail on each line of the strip: reads the email again, as if it had just arrived. Relayed, its
+    // line goes; otherwise what reading it made of it, beside the button.
+    readAgain: {
+      button: "Read again",
+      refusals: {
+        gone: "Someone has relayed or dismissed this email since you opened the page.",
+        noted: "It needs nothing doing, so it wasn't relayed.",
+        spam: "Gmail has it in Spam, so it wasn't relayed.",
+        unknown_proxy: "It's addressed to a proxy address we don't have, so it can't be relayed.",
+        no_proxy: "It isn't addressed to any of our proxy addresses, so it can't be relayed.",
+        stranger: "We still don't know the sender. Add their address to the politician's page, then try again.",
+        not_verified: "Gmail couldn't confirm who sent it, so it wasn't relayed.",
+        over_cap: "Its letter has had too many emails relayed this hour. Try again later.",
+        bounce: "It's a bounce of an email we didn't send, so there's nothing to relay.",
+      },
     },
   },
   oneOff: {
