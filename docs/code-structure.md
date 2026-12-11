@@ -1022,7 +1022,8 @@ row-level security limits each query to its organisation's rows.
   migration 0197 gives every table, and `tests/checks/database.test.ts`
   fails until it has them. Inserts don't name `org_id`: the default fills in
   the transaction's organisation. The exceptions are `organisations`, and
-  the person and their logins (`staff_accounts`, `staff_sessions`).
+  the person (`staff_accounts`). A login is at one organisation's address,
+  so a session (`staff_sessions`) is that organisation's.
   `errors_seen`'s `org_id` may be null, for an error that's every
   organisation's.
 - **Keys are unique within an organisation.** A unique key on a typed value

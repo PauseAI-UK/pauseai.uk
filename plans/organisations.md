@@ -52,7 +52,7 @@ A request's organisation comes from the address it was made to, which `lib/site-
 
 ### The column and its policy
 
-Every table gains an `org_id` column, and Postgres's row-level security limits each query to one organisation's rows. The three exceptions are `organisations` itself and the two tables that hold staff's logins, `staff_accounts` and `staff_sessions` ("Staff accounts"). Politicians, press coverage and the looked-up places (`postcode_places`, `named_places`) all belong to an organisation.
+Every table gains an `org_id` column, and Postgres's row-level security limits each query to one organisation's rows. The two exceptions are `organisations` itself and `staff_accounts`, which holds the staff member ("Staff accounts"). Politicians, press coverage and the looked-up places (`postcode_places`, `named_places`) all belong to an organisation.
 
 ```sql
 CREATE TABLE organisations (id smallint PRIMARY KEY);  -- the ids in lib/organisations.ts
@@ -110,7 +110,7 @@ Three things were tested on Netlify, and a builder needs to know them:
 
 ### Checks in CI
 
-- Every table has the column, its default and a policy, except `organisations`, `staff_accounts` and `staff_sessions`. The check reads Postgres's own catalogue, so a new table fails until it has all three.
+- Every table has the column, its default and a policy, except `organisations` and `staff_accounts`. The check reads Postgres's own catalogue, so a new table fails until it has all three.
 - `site_queries` can read no materialised view directly.
 - The `organisations` table holds exactly the ids in the code.
 - Only `db.server.ts` imports the database driver, and none of its exports can query without the opening statements.
@@ -121,7 +121,7 @@ Migrations run as the database's owner, which the policies don't apply to. A per
 
 There is one set of staff accounts. A person logs in with the same Google account at pauseai.uk/staff and at aitreaty.now/staff, and the address decides which organisation they're working in. Being logged in at one address doesn't log them in at the other, because the session's cookie belongs to the address.
 
-`staff_accounts` and `staff_sessions` hold the person and their login, and have no `org_id`. What a person can open moves out of `staff_accounts.permissions` into a table that belongs to an organisation:
+`staff_accounts` holds the person, and has no `org_id`. A session belongs to the organisation whose address it was begun at, so an organisation's Accounts page lists, and logs out of, only the sessions there. What a person can open, and when they last logged in and were seen, moves out of `staff_accounts` into a table that belongs to an organisation:
 
 ```sql
 CREATE TABLE staff_permissions (

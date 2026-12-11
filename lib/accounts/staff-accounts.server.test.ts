@@ -50,23 +50,15 @@ describeWithDatabase("staff accounts", () => {
   it("sorts by a column, those with nothing in it last either way, then by address", async () => {
     await addRows(
       "staff_accounts",
-      { email: "a@pauseai.uk", added_by: "x", added_at: "2026-01-02T00:00:00Z", last_seen_at: null },
-      {
-        email: "b@pauseai.uk",
-        added_by: "x",
-        added_at: "2026-01-03T00:00:00Z",
-        last_seen_at: "2026-02-01T00:00:00Z",
-      },
-      {
-        email: "c@pauseai.uk",
-        added_by: "x",
-        added_at: "2026-01-01T00:00:00Z",
-        last_seen_at: "2026-03-01T00:00:00Z",
-      },
+      { email: "a@pauseai.uk", added_by: "x", added_at: "2026-01-02T00:00:00Z" },
+      { email: "b@pauseai.uk", added_by: "x", added_at: "2026-01-03T00:00:00Z" },
+      { email: "c@pauseai.uk", added_by: "x", added_at: "2026-01-01T00:00:00Z" },
     );
     await addRows(
       "staff_permissions",
-      ...["a", "b", "c"].map((letter) => ({ email: `${letter}@pauseai.uk`, permissions: [] })),
+      { email: "a@pauseai.uk", permissions: [], last_seen_at: null },
+      { email: "b@pauseai.uk", permissions: [], last_seen_at: "2026-02-01T00:00:00Z" },
+      { email: "c@pauseai.uk", permissions: [], last_seen_at: "2026-03-01T00:00:00Z" },
     );
     const emails = async (key: AccountSort, dir: SortDirection) =>
       (await listStaffAccounts({ key, dir })).map((account) => account.email[0]);
@@ -146,7 +138,7 @@ describeWithDatabase("staff accounts", () => {
       [jo],
     );
     await query(
-      "UPDATE staff_accounts SET last_seen_at = now() - interval '1 hour', last_login_at = now() - interval '2 hours' WHERE email = 'jo@pauseai.uk'",
+      "UPDATE staff_permissions SET last_seen_at = now() - interval '1 hour', last_login_at = now() - interval '2 hours' WHERE email = 'jo@pauseai.uk'",
     );
     expect(await sessionEmail(jo)).toBe("jo@pauseai.uk");
     const [joRow, samRow] = await listStaffAccounts();
@@ -283,6 +275,35 @@ describeWithDatabase("staff accounts at two organisations", () => {
     expect((await atTreaty(log)).map(({ action }) => action)).toEqual(["add staff account", "set staff permissions"]);
   });
 
+  it("keeps each organisation's sessions, logins and last seen apart, and ends them there alone", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
+    await atTreaty(() => account("jo@pauseai.uk", ["admin"]));
+    const atPauseAI = await createSession("jo@pauseai.uk");
+    await createSession("jo@pauseai.uk");
+    await query(
+      "UPDATE staff_permissions SET last_login_at = '2026-01-01T00:00:00Z', last_seen_at = '2026-01-02T00:00:00Z'",
+    );
+    const atTreatyNow = await atTreaty(() => createSession("jo@pauseai.uk"));
+
+    // A session is found only at its own organisation's address.
+    expect(await sessionEmail(atTreatyNow)).toBeUndefined();
+    expect(await atTreaty(() => sessionEmail(atPauseAI))).toBeUndefined();
+    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 1 });
+    // Logging in at AI Treaty Now left PauseAI UK's times alone; being seen there moves its last seen.
+    expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
+      sessions: 2,
+      lastLoginAt: new Date("2026-01-01T00:00:00Z"),
+      lastSeenAt: new Date("2026-01-02T00:00:00Z"),
+    });
+    await sessionEmail(atPauseAI);
+    expect(Date.now() - (await staffAccount("jo@pauseai.uk"))!.lastSeenAt!.getTime()).toBeLessThan(60_000);
+
+    // Logging Jo out everywhere at AI Treaty Now leaves her logged in at PauseAI UK.
+    expect(await atTreaty(() => endStaffSessions("jo@pauseai.uk", "jo@pauseai.uk"))).toBe(1);
+    expect(await sessionEmail(atPauseAI)).toBe("jo@pauseai.uk");
+    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 0 });
+  });
+
   it("removes someone from this organisation alone, and the account once they're at none", async () => {
     await account("jo@pauseai.uk", ["admin", "supporters"]);
     await setDealsWith("jo@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
@@ -290,11 +311,14 @@ describeWithDatabase("staff accounts at two organisations", () => {
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
     await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
     const token = await createSession("samuel.whitlock@pauseai.uk");
+    const treatyToken = await atTreaty(() => createSession("samuel.whitlock@pauseai.uk"));
     await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
 
-    // Off AI Treaty Now: still at PauseAI UK, with what they chose there, and still logged in.
+    // Off AI Treaty Now, and logged out there: still at PauseAI UK, with what they chose there, and still logged in.
     expect(await atTreaty(() => removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
     expect((await atTreaty(() => listStaffAccounts())).map((one) => one.email)).toEqual(["jo@pauseai.uk"]);
+    expect(await atTreaty(() => query("SELECT email FROM staff_sessions"))).toEqual([]);
+    expect(await atTreaty(() => sessionEmail(treatyToken))).toBeUndefined();
     expect(await accountOf("samuel.whitlock@pauseai.uk")).toEqual({ permissions: ["supporters"] });
     expect(await query("SELECT part FROM deals_with WHERE email = 'samuel.whitlock@pauseai.uk'")).toEqual([
       { part: "supporters/broadcasts" },
@@ -369,5 +393,34 @@ describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => 
     expect(await atTreaty(() => query("SELECT event_id, status FROM form_entry_luma"))).toEqual([
       { event_id: "evt-bIbpR6iCtyjwORE", status: "not-configured" },
     ]);
+  });
+});
+
+describeWithDatabase("migration 0202_staff_sessions_within_organisations", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0201");
+
+  it("gives every session, and when each last logged in and was seen, to PauseAI UK", async () => {
+    await query(
+      `INSERT INTO staff_accounts (email, added_by, last_login_at, last_seen_at)
+       VALUES ('jo@pauseai.uk', 'x', '2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z')`,
+    );
+    await query("INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{supporters}')");
+    await atTreaty(() =>
+      query("INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{supporters/people}')"),
+    );
+    await query(
+      `INSERT INTO staff_sessions (token_hash, email, expires_at) VALUES ('kept', 'jo@pauseai.uk', now() + interval '1 day')`,
+    );
+    expect(migrate(db.url, { appliedUpTo: "0201" })).toContain("0202_staff_sessions_within_organisations");
+    expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
+      sessions: 1,
+      lastLoginAt: new Date("2026-01-01T00:00:00Z"),
+      lastSeenAt: new Date("2026-01-02T00:00:00Z"),
+    });
+    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({
+      sessions: 0,
+      lastLoginAt: null,
+      lastSeenAt: null,
+    });
   });
 });

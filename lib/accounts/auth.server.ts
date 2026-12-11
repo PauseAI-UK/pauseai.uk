@@ -39,10 +39,10 @@ export async function createSession(
   name = "",
 ): Promise<string> {
   await accountOnLogin(email);
-  await query(
-    "UPDATE staff_accounts SET last_login_at = now(), last_seen_at = now(), name = COALESCE(NULLIF($2, ''), name) WHERE email = lower($1)",
-    [email, name],
-  );
+  await query("UPDATE staff_accounts SET name = COALESCE(NULLIF($2, ''), name) WHERE email = lower($1)", [email, name]);
+  await query("UPDATE staff_permissions SET last_login_at = now(), last_seen_at = now() WHERE email = lower($1)", [
+    email,
+  ]);
   const token = randomBytes(32).toString("base64url");
   await query("DELETE FROM staff_sessions WHERE expires_at < now()");
   await query(
@@ -69,7 +69,7 @@ const sessionOf = cache(async function sessionOf(
        UPDATE staff_sessions SET expires_at = CASE WHEN remember THEN now() + interval '${KEEP_DAYS} days' ELSE expires_at END
        WHERE token_hash = $1 AND expires_at > now() RETURNING email
      ), seen AS (
-       UPDATE staff_accounts SET last_seen_at = now() WHERE email IN (SELECT lower(email) FROM session)
+       UPDATE staff_permissions SET last_seen_at = now() WHERE email IN (SELECT lower(email) FROM session)
      )
      SELECT email, (SELECT count(*)::int FROM staff_sessions o
                     WHERE lower(o.email) = lower(session.email) AND o.expires_at > now()) AS sessions,

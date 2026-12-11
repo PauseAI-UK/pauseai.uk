@@ -92,12 +92,12 @@ export async function addStaffAccount(email: string, by: string): Promise<Accoun
 /** Each sort's column in the query. */
 const SORT_COLUMNS: Record<AccountSort, string> = {
   email: "a.email",
-  lastSeen: "a.last_seen_at",
+  lastSeen: "p.last_seen_at",
 };
 
 /** An account's columns, its sessions open and what it deals with, for a query of the accounts here (`a`) to add to. */
 const ACCOUNT_SELECT = `SELECT a.email, a.name, p.permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
-       a.last_login_at AS "lastLoginAt", a.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
+       p.last_login_at AS "lastLoginAt", p.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
        a.gmail_connected_at AS "gmailConnectedAt",
        coalesce((SELECT array_agg(d.part ORDER BY array_position($1::text[], d.part))
                  FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
@@ -133,7 +133,7 @@ export async function staffAccount(email: string): Promise<StaffAccount | undefi
   return account && counting(account);
 }
 
-/** Ends every session `email` has, as `by`, logging it when there were any. Returns how many. */
+/** Ends every session `email` has here, as `by`, logging it when there were any. Returns how many. */
 export async function endStaffSessions(email: string, by: string): Promise<number> {
   const [address] = normalise(email, []);
   return transaction(async (db) => {
@@ -203,10 +203,10 @@ export async function setPermissions(
 
 /**
  * Takes `email` off this organisation, as `by`, logging it: what they could
- * open here goes, and what they chose here, so their session no longer opens
- * its staff pages, and logging in here again gives them its newStaff. Once
- * they're at no organisation, the account goes too, with their sessions and
- * Gmail (plans/organisations.md, "Staff accounts"). Refuses for the last
+ * open here goes, what they chose here and their sessions here, and logging
+ * in here again gives them its newStaff. Once they're at no organisation,
+ * the account goes too, with its Gmail (plans/organisations.md, "Staff
+ * accounts"). Refuses for the last
  * admin here, and the last on All for a part here; nothing to do for an
  * address with no account here.
  */
@@ -224,14 +224,12 @@ export async function removeStaffAccount(email: string, by: string): Promise<Acc
     for (const table of ["staff_permissions", "deals_with", "staff_nav_seen"]) {
       await query(`DELETE FROM ${table} WHERE email = $1`, [address], db);
     }
+    await query("DELETE FROM staff_sessions WHERE lower(email) = $1", [address], db);
     await logChange(by, "remove staff account", { email: address, permissions: row.permissions }, db);
     return "changed";
   });
   if (change === "changed" && !(await atAnyOrganisation(address))) {
-    await transaction(async (db) => {
-      await query("DELETE FROM staff_accounts WHERE email = $1", [address], db);
-      await query("DELETE FROM staff_sessions WHERE lower(email) = $1", [address], db);
-    });
+    await query("DELETE FROM staff_accounts WHERE email = $1", [address]);
   }
   return change;
 }
