@@ -153,6 +153,8 @@ const OWN_CATCHES = [
   "lib/server/outside-services/civicrm.server.ts",
   // The helper for carrying on without an outside service: orFallback() itself.
   "lib/server/outside-services/fallback.server.ts",
+  // GeoNames' binding: turns an answer that isn't a ZIP archive into an OutsideFailure.
+  "lib/server/outside-services/geonames.server.ts",
   // Gmail's binding: a message or history that's gone is an answer, and any other failure is thrown on.
   "lib/server/outside-services/gmail.server.ts",
   // A linked page that can't be reached has no card: the catch is the question.

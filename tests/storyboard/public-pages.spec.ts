@@ -102,6 +102,8 @@ test("AI Treaty Now at its own address", async ({ page }) => {
   story(
     "At aitreaty.now, the home page is the March for an AI Treaty's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address AI Treaty Now hasn't got.",
   );
+  // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
+  await fakeTurnstile(page);
   await visitAs(page, TREATY_ORGANISATION);
   const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   expect(home?.status(), "status").toBe(200);

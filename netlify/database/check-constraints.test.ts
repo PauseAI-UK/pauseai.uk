@@ -7,7 +7,7 @@ import { IMPORT_JOBS } from "@/lib/import-runs";
 import type { ImportRunStatus } from "@/lib/import-run-types";
 import { RECORDED_LETTER_EVENTS } from "@/lib/letters/status";
 import { COUNTRIES } from "@/lib/politicians/filters";
-import { query } from "@/lib/server/db.server";
+import { query, queryAsOwner } from "@/lib/server/db.server";
 import type { Backend, ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
@@ -216,8 +216,8 @@ describeWithDatabase("the CHECKs that list a column's values", () => {
 
   // A form's words are in the code and what its yes means in its row, so a form in one and not the other would
   // have entries with no words, or words with no entries.
-  it("has a row of forms for each form the code lists", async () => {
-    const rows = await query<{ form: string }>("SELECT form FROM forms ORDER BY form");
+  it("has a row of forms for each form the code lists, whichever organisation's it is", async () => {
+    const rows = await queryAsOwner<{ form: string }>("SELECT DISTINCT form FROM forms ORDER BY form");
     expect(rows.map((row) => row.form)).toEqual([...FORM_NAMES].sort());
   });
 });

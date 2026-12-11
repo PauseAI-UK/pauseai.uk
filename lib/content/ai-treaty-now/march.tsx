@@ -2,7 +2,9 @@
 // (app/(sites)/(ai-treaty-now)/), on the marches' pages' sections: its facts, and the words
 // it says in place of the UK march's.
 import { TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
-import type { MarchFormCopy } from "../march-form";
+import type { MarchFormAsks } from "@/lib/march-registration";
+import type { FormName } from "@/lib/supporters/forms";
+import { marchFormCopy, type MarchFormCopy } from "../march-form";
 import type { March } from "../pauseai-uk/march";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
@@ -61,27 +63,66 @@ export const treatyInvolved = (
   </p>
 );
 
-/** The form's words, with a ZIP code. Registering isn't open, so it always fails, offering no Luma event. There's no privacy policy yet, so the form has no privacy line. */
+/** The form its sign-ups are kept as (form_entries.form). */
+export const TREATY_MARCH_FORM = "march-2027-02" satisfies FormName;
+
+/**
+ * What its form asks: a ZIP code, which it has to have and which has to be
+ * a real one, no city, as a ZIP code says the town and state, and one tick
+ * under the phone number, for texts alone, as the US asks none before an
+ * email.
+ */
+export const treatyFormAsks: MarchFormAsks = { city: false, postcode: "listed", consent: "texts" };
+
+/**
+ * The form's words, with a ZIP code and no city, and nothing under the
+ * phone number but its tick box, which says what the number is for. It has no Luma event to
+ * offer when registering fails, and there's no privacy policy yet, so the
+ * form has no privacy line.
+ */
 export const treatyFormCopy: MarchFormCopy = {
   head: "Count me in",
   count: "registered so far",
   name: "Full name",
   email: "Email address",
   phone: "Phone",
-  city: "City",
+  city: "",
   postcode: "ZIP code",
   optional: "Optional",
-  phoneHint: "For text updates about events",
-  cityHint: "For local group updates",
+  phoneHint: "",
+  cityHint: "",
   postcodeHint: "For district-based campaigns",
-  consent: "Keep me in the loop about future campaigns by email and text. (You can unsubscribe at any time.)",
+  // What US carriers' guidance asks a box that agrees to texts to say: who the texts are from, that message and
+  // data rates may apply, and that replying STOP ends them. How often they come, and HELP, are for the first text.
+  consent: "Text me updates from AI Treaty Now. Message and data rates may apply. Reply STOP to stop.",
   honeypot: "Leave this empty",
   submit: "Register",
   submitting: "Registering…",
-  failed: "Registration for this march isn’t open yet.",
+  failed: marchFormCopy.failed,
   lumaFallback: "",
   privacy: "",
   privacyLink: "",
+  wrong: {
+    name: marchFormCopy.wrong.name,
+    email: marchFormCopy.wrong.email,
+    // A number it can't read: ten digits for the US, or + and its country code for anywhere else.
+    phone: {
+      invalid:
+        "Please check your phone number. Give all ten digits for a US number, or start with + and the country code.",
+    },
+    postcode: {
+      missing: "Please enter your ZIP code.",
+      invalid: "Please enter a five-digit ZIP code.",
+      unknown: "Please enter a valid ZIP code.",
+    },
+  },
+};
+
+/** What takes the form's place once someone has registered: that they have, and that they'll hear from us at `email`. */
+export const treatyRegisteredCopy = {
+  title: "You’re registered. Thank you!",
+  detail: (email: string) =>
+    `We’ll send updates about the march to ${email}. See you on ${treatyMarch.dateLong} in ${treatyMarch.city}!`,
 };
 
 /**

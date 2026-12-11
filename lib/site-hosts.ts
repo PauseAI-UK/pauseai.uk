@@ -32,6 +32,9 @@ const PAUSEAI_UK_HOSTS = hostsOf(PAUSEAI_UK_ORGANISATION);
 /** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
 export const TREATY_PATH = "/march-for-an-ai-treaty";
 
+/** Where the treaty's march's form is sent: a route beside its page, so an address that serves both sites knows whose it is (organisationFor()). */
+export const TREATY_REGISTER_PATH = `${TREATY_PATH}/register`;
+
 /**
  * An organisation's folder of its own files in public/, named by its slug,
  * as the address they're served at: its pictures in images/ there, and

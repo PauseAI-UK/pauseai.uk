@@ -4,11 +4,11 @@ import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
 import { phoneWords } from "@/lib/phone";
 import Tag from "@/components/ui/Tag";
-import { displayPostcode } from "@/lib/postcodes";
+import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { UK_MAP_HEIGHT, UK_MAP_WIDTH, ukMapPoint, ukOutline } from "@/lib/supporters/uk-map";
-import { dayOnly, eventsCounted, eventsOf, registrationStatus } from "@/lib/supporters/supporters";
+import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
 import type {
   SupporterActivity,
   SupporterDetails as Details,
@@ -43,7 +43,7 @@ type Held = { key: string; what: string; value: ReactNode; from: string; at: Dat
  * time, oldest first; a number no topic lets us use marked, the rest of
  * the addresses and numbers links.
  */
-function held(supporter: Details, usable: Set<string>): Held[] {
+function held(supporter: Details, usable: Set<string>, { country }: Organisation): Held[] {
   const d = copy.detail;
   const from = (source: SupporterSource) => copy.sources[source];
   // A value with no time first.
@@ -76,14 +76,14 @@ function held(supporter: Details, usable: Set<string>): Held[] {
     ...emails,
     ...each(d.phone, (c) =>
       c.phone === null ? null : usable.has(c.phone) ? (
-        <a href={`tel:${c.phone}`}>{phoneWords(c.phone)}</a>
+        <a href={`tel:${c.phone}`}>{phoneWords(c.phone, country)}</a>
       ) : (
         <>
-          {phoneWords(c.phone)} <Tag>{d.unusable}</Tag>
+          {phoneWords(c.phone, country)} <Tag>{d.unusable}</Tag>
         </>
       ),
     ),
-    ...each(d.postcode, (c) => (c.postcode === null ? null : displayPostcode(c.postcode))),
+    ...each(d.postcode, (c) => (c.postcode === null ? null : postalCodeWords(c.postcode, country))),
     ...each(d.addressFirstLine, (c) => c.addressFirstLine),
     ...each(d.city, (c) => c.city),
     // A WhatsApp group's town is its upload's, so their form entry's contact details don't have it.
@@ -402,7 +402,9 @@ const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[
 
 /**
  * A supporter's page, laid out like a politician's: the band of what we've
- * worked out about them, with their name; then what they did, a card each:
+ * worked out about them, with their name; then what they did, a card each,
+ * the first two only where the organisation has events and letters to MPs
+ * (supporterShows()):
  * the events they registered for, but for a conference's that `signups` has (`signupEvents`), `signups`, their
  * letters, `messages` and `oneOffs`;
  * and beside those, the card of whether we'd contact them, a row per topic,
@@ -442,8 +444,9 @@ export default function SupporterDetails({
 }) {
   const { activity, permissions, letters } = supporter;
   const usable = new Set(permissions.filter((p) => p.channel === "phone" && p.send !== "no").map((p) => p.address));
-  const holding = held(supporter, usable);
+  const holding = held(supporter, usable, organisation);
   const events = eventsByDate(activity).filter((a) => a.kind === "luma-hosted" || !signupEvents.includes(a.href ?? ""));
+  const shows = supporterShows(organisation);
   return (
     <>
       <SupporterBand
@@ -454,25 +457,29 @@ export default function SupporterDetails({
 
       <Grid>
         <Column span={4}>
-          <Card title={copy.detail.eventsTitle} id="events">
-            {events.length ? (
-              <ListTable
-                columns={eventColumns(organisation)}
-                rows={events}
-                rowKey={(a) => `${a.kind}${a.at.toISOString()}${a.title}`}
-              />
-            ) : (
-              <Empty>{copy.detail.noEvents}</Empty>
-            )}
-          </Card>
+          {shows.events && (
+            <Card title={copy.detail.eventsTitle} id="events">
+              {events.length ? (
+                <ListTable
+                  columns={eventColumns(organisation)}
+                  rows={events}
+                  rowKey={(a) => `${a.kind}${a.at.toISOString()}${a.title}`}
+                />
+              ) : (
+                <Empty>{copy.detail.noEvents}</Empty>
+              )}
+            </Card>
+          )}
           {signups}
-          <Card title={copy.detail.lettersTitle} id="letters">
-            {letters.length ? (
-              <ListTable columns={letterColumns(organisation)} rows={letters} rowKey={(l) => l.id} />
-            ) : (
-              <Empty>{copy.detail.noLetters}</Empty>
-            )}
-          </Card>
+          {shows.letters && (
+            <Card title={copy.detail.lettersTitle} id="letters">
+              {letters.length ? (
+                <ListTable columns={letterColumns(organisation)} rows={letters} rowKey={(l) => l.id} />
+              ) : (
+                <Empty>{copy.detail.noLetters}</Empty>
+              )}
+            </Card>
+          )}
           {messages}
           {oneOffs}
         </Column>

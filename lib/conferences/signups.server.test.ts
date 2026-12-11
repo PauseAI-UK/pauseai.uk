@@ -58,7 +58,7 @@ async function pausecon(): Promise<SignupConference> {
 const jane = (more: Partial<NewSignup> = {}): NewSignup => ({
   name: "Jane Smith",
   email: "jane.smith@example.com",
-  phone: phoneNumber("07700 900123"),
+  phone: phoneNumber("07700 900123", "GB"),
   postcode: "SW1A 1AA",
   addressFirstLine: "1 High Street",
   consent: true,
@@ -440,7 +440,7 @@ describeWithDatabase("signing up for a conference", () => {
       jane({
         name: "Bea Jones",
         email: "bea@example.com",
-        phone: phoneNumber("07700 900789"),
+        phone: phoneNumber("07700 900789", "GB"),
         events: ["evt-panel"],
         bed: false,
       }),

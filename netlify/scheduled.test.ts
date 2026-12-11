@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { IMPORT_JOBS, JOBS, type JobSchedule, isImportJob, jobSchedule, NIGHTLY } from "@/lib/import-runs";
+import {
+  IMPORT_JOBS,
+  JOBS,
+  type JobSchedule,
+  isImportJob,
+  jobSchedule,
+  NIGHTLY,
+  organisationsRunning,
+} from "@/lib/import-runs";
 import { SENDING } from "@/lib/staff-time";
 import { callSite, hasSecret, startsJob } from "./scheduled";
 import { PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
@@ -30,6 +38,8 @@ const functions = Object.fromEntries(
 /** How often a cron runs, in the words of lib/import-runs.ts. */
 function cronSchedule(cron: string): JobSchedule | undefined {
   const [minute, hour, ...rest] = cron.split(" ");
+  // One minute of one hour of the 1st.
+  if (rest.join(" ") === "1 * *" && /^\d+ \d+$/.test(`${minute} ${hour}`)) return "monthly";
   if (rest.join(" ") !== "* * *") return undefined;
   if (/^(\*|\d+-\d+)\/5$/.test(minute) && hour === "*") return "frequent";
   // Four minutes, 15 apart.
@@ -54,6 +64,9 @@ describe("the scheduled functions", () => {
     expect(cronSchedule("23 */2 * * *")).toBeUndefined();
     expect(cronSchedule("*/10 * * * *")).toBeUndefined();
     expect(cronSchedule("0 6 * * 1")).toBeUndefined();
+    expect(cronSchedule("30 6 1 * *")).toBe("monthly");
+    expect(cronSchedule("30 * 1 * *")).toBeUndefined();
+    expect(cronSchedule("30 6 1 1 *")).toBeUndefined();
   });
 
   it("are one for each job, named after it, running when the job says, as often as it says", () => {
@@ -79,7 +92,9 @@ describe("the scheduled functions", () => {
     for (const job of IMPORT_JOBS) {
       started.length = 0;
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
-      expect(started, job).toEqual([{ job, org: UK, startedBy: NIGHTLY }]);
+      // Each for the organisations that run it: PauseAI UK, but for the list of postal codes, which is AI Treaty Now's.
+      expect(started, job).toEqual(organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY })));
+      expect(started, job).toHaveLength(1);
     }
   });
 
@@ -93,7 +108,7 @@ describe("the scheduled functions", () => {
       jobs,
     });
     const among = [
-      organisation(1, "all"),
+      organisation(1, { allBut: [] }),
       organisation(2, ["import-parliament", "send-mailings"]),
       organisation(3, ["send-mailings"]),
       organisation(4, ["import-luma"]),

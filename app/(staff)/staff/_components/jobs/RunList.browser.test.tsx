@@ -436,6 +436,25 @@ describe("RunList", () => {
     await expect.element(page.getByText(jobsCopy.runs.error("Database down"), { exact: false })).toBeVisible();
   });
 
+  it("shows an import of postal codes as its counts, or why it failed", async () => {
+    const result = { codes: 41483, added: 12, changed: 3 };
+    await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[
+          ran("import-postal-codes", result, { id: 2 }),
+          failed("import-postal-codes", "GeoNames answered 503", { id: 1 }),
+        ]}
+        none="None"
+      />,
+    );
+    // PauseAI UK's country calls them postcodes.
+    const words = jobsCopy.postalCodes({ one: "postcode", many: "postcodes" });
+    await expect.element(page.getByText(words.result(result), { exact: false })).toBeVisible();
+    expect(words.result(result)).toContain("41483 postcodes");
+    await expect.element(page.getByText(jobsCopy.runs.error("GeoNames answered 503"), { exact: false })).toBeVisible();
+  });
+
   it("shows a CiviCRM import's counts, or its error", async () => {
     await render(
       <RunList

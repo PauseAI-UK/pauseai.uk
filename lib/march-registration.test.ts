@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { checkMarchRegistration } from "./march-registration";
+import { treatyFormAsks } from "@/lib/content/ai-treaty-now/march";
+import { marchFormAsks } from "@/lib/content/march-form";
+import { checkMarchRegistration as checkAsked } from "./march-registration";
+
+/** A sign-up checked as PauseAI UK's march's form asks, in the UK. */
+const checkMarchRegistration = (input: unknown) => checkAsked(input, marchFormAsks, "GB");
+
+/** A sign-up checked as the March for an AI Treaty's form asks, in the US. */
+const checkTreaty = (input: unknown) => checkAsked(input, treatyFormAsks, "US");
 
 const valid = { name: "Testy McTestface", email: "testy@example.org" };
 const blank = { phone: null, city: null, postcode: null, consent: false, utmSource: null };
@@ -66,7 +74,7 @@ describe("checkMarchRegistration", () => {
   });
 
   it("refuses a phone number it can't read in international format, saying how to write one", () => {
-    for (const phone of ["7700900000", "0770?900000", "+", "call me", 7]) {
+    for (const phone of ["07700 9000", "0770?900000", "+", "call me", 7]) {
       expect(checkMarchRegistration({ ...valid, phone }), String(phone)).toEqual(
         phone === 7
           ? { ok: true, registration: { ...valid, ...blank } }
@@ -88,6 +96,42 @@ describe("checkMarchRegistration", () => {
         ok: false,
         reason: "invalid",
         fields: { email: "invalid" },
+      });
+    }
+  });
+
+  it("reads a phone number with no country code as one of the country's", () => {
+    expect(checkMarchRegistration({ ...valid, phone: "07700 900000" })).toMatchObject({
+      registration: { phone: "+447700900000" },
+    });
+    expect(checkTreaty({ ...valid, phone: "(415) 555-0100", postcode: "94103" })).toMatchObject({
+      registration: { phone: "+14155550100" },
+    });
+    expect(checkTreaty({ ...valid, phone: "07700 900000", postcode: "94103" })).toMatchObject({
+      fields: { phone: "invalid" },
+    });
+  });
+
+  it("keeps a ZIP code's five digits, and no city, on a form that must have a postal code and asks no city", () => {
+    expect(checkTreaty({ ...valid, city: "San Francisco", postcode: " 94103-1234 ", consent: true })).toEqual({
+      ok: true,
+      registration: { ...valid, ...blank, postcode: "94103", consent: true },
+    });
+  });
+
+  it("asks for a postal code where the form must have one, and refuses one that isn't the country's", () => {
+    for (const postcode of [undefined, "", "  "]) {
+      expect(checkTreaty({ ...valid, postcode }), String(postcode)).toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: { postcode: "missing" },
+      });
+    }
+    for (const postcode of ["9410", "SW1A 1AA", "x".repeat(101)]) {
+      expect(checkTreaty({ ...valid, postcode }), postcode).toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: { postcode: "invalid" },
       });
     }
   });

@@ -42,7 +42,7 @@ async function addSupporter(name: string, email: string, phone: string, postcode
     form: "march-2026-11",
     name,
     email,
-    phone: phoneNumber(phone),
+    phone: phoneNumber(phone, "GB"),
     postcode,
     contact_consent: true,
   });

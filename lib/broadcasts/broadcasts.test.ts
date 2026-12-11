@@ -321,7 +321,7 @@ it("says what texts cost, and at what rate", () => {
 
 describe("a text's sender", () => {
   it("is the name, then the number, a dot between", () => {
-    expect(textSender("PauseAI UK", "+447700900000")).toBe("PauseAI UK · 07700 900000");
+    expect(textSender("PauseAI UK", "+447700900000", "GB")).toBe("PauseAI UK · 07700 900000");
   });
 });
 

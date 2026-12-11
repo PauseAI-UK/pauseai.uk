@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailBlocks, inScope, type EmailBlock, type EmailScope } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
 import { numberBlocks, numberRefusals, type NumberBlock } from "@/lib/broadcasts/unreachable.server";
@@ -109,7 +110,7 @@ export async function listBlocks(
       p.gmail_message_id IS NOT NULL AS mailbox
     FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id WHERE ${sql.raw(inScope("b.address", scope))}
     ${numbers ? sql`UNION ALL SELECT 'text', u.number, u.at, 'not-on-whatsapp', 'broadcast', false FROM whatsapp_unreachable u` : sql``}) k`;
-  const number = filter.search && phoneNumber(filter.search);
+  const number = filter.search && phoneNumber(filter.search, (await currentOrganisation()).country);
   const where = sql.where([
     ...(filter.kind ? [sql`k.kind = ${filter.kind}`] : []),
     ...(filter.backend ? [sql`${BACKEND} = ${filter.backend}`] : []),

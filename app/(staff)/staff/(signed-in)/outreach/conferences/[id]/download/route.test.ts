@@ -71,8 +71,8 @@ describeWithDatabase("GET /staff/outreach/conferences/<id>/download", () => {
       { name: "PauseCon", nights: ["2027-02-26", "2027-02-27"], events: ["evt-sat", "evt-lobby"] },
       "jo@pauseai.uk",
     );
-    const tom = await signs("Tom Brown", "tom@example.com", phoneNumber("07700 900456")!, true);
-    await signs("Ali Khan", "ali@example.com", phoneNumber("07700 900457")!, false);
+    const tom = await signs("Tom Brown", "tom@example.com", phoneNumber("07700 900456", "GB")!, true);
+    await signs("Ali Khan", "ali@example.com", phoneNumber("07700 900457", "GB")!, false);
     await decideBed(PAUSECON_SLUG, tom, "approved", "jo@pauseai.uk");
     // Tom's nights and his answer to the accommodation form, as the form keeps them.
     await query("UPDATE conference_signups SET nights = '{2027-02-27}', answers = answers || $2::jsonb WHERE id = $1", [

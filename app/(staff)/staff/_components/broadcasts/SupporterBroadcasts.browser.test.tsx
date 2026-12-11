@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -63,5 +63,12 @@ describe("SupporterBroadcasts", () => {
   it("says when there are none", async () => {
     await render(<SupporterBroadcasts organisation={PAUSEAI_UK_ORGANISATION} broadcasts={[]} />);
     await expect.element(page.getByText(copy.supporterNone)).toBeVisible();
+  });
+
+  it("is nothing at an organisation without broadcasts", async () => {
+    // AI Treaty Now, as a build on fixture data has it.
+    const [, treaty] = organisations(true);
+    const { container } = await render(<SupporterBroadcasts organisation={treaty} broadcasts={[]} />);
+    expect(container.textContent).toBe("");
   });
 });

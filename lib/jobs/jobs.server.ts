@@ -10,6 +10,7 @@ import { importEdm } from "./edm-import.server";
 import { importBodyCounts } from "@/lib/politicians/imports.server";
 import { runPressSurvey } from "@/lib/press/survey.server";
 import { runSending } from "./sending.server";
+import { importPostalCodes } from "./postal-codes-import.server";
 import { runOnce, type RunJob } from "./job-run.server";
 
 // What runs each job (lib/import-runs.ts, JOBS), whoever starts it, one run
@@ -37,6 +38,7 @@ const RUNS: Record<ImportJob, RunJob> = {
   "import-edm": (by) => importEdm(by),
   "import-press": (by, request) => runPressSurvey(by, request),
   "tidy-logs": (by) => runTidying(by),
+  "import-postal-codes": (by) => importPostalCodes(by),
 };
 
 /** Runs a job by its name, as runOnce() does (./job-run.server.ts). */

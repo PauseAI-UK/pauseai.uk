@@ -7,11 +7,12 @@ import { ORGANISATIONS, type Organisation } from "./organisations";
 import type { AnyImportRun } from "./import-run-types";
 
 /**
- * How often a job runs on its own: every 5 minutes, every 15, hourly or
- * nightly, each by a scheduled function in netlify/functions/<job>/ whose
- * cron says the same (netlify/scheduled.test.ts).
+ * How often a job runs on its own: every 5 minutes, every 15, hourly,
+ * nightly or monthly, each by a scheduled function in
+ * netlify/functions/<job>/ whose cron says the same
+ * (netlify/scheduled.test.ts).
  */
-export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
+export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly" | "monthly";
 
 /**
  * Every job, by its name in the import log (`import_runs.job`): its page,
@@ -67,6 +68,7 @@ export const JOBS = {
     budgetMs: 22_000,
   },
   "tidy-logs": { slug: "tidying", schedule: "nightly", cron: "27 6 * * *" },
+  "import-postal-codes": { slug: "postal-codes", schedule: "monthly", cron: "30 6 1 * *" },
 } as const satisfies Record<string, { slug: string; schedule: JobSchedule; cron: string; budgetMs?: number }>;
 
 export type ImportJob = keyof typeof JOBS;
@@ -142,9 +144,9 @@ export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red
   return run.status === "discarded" ? undefined : "green";
 }
 
-/** The organisations a job runs for: those whose entry lists it (their `jobs`, lib/organisations.ts), of `among`. */
+/** The organisations a job runs for: those whose entry lists it, or doesn't leave it out (their `jobs`, lib/organisations.ts), of `among`. */
 export function organisationsRunning(job: ImportJob, among: readonly Organisation[] = ORGANISATIONS): Organisation[] {
-  return among.filter((organisation) => organisation.jobs === "all" || organisation.jobs.includes(job));
+  return among.filter(({ jobs }) => ("allBut" in jobs ? !jobs.allBut.includes(job) : jobs.includes(job)));
 }
 
 /** The jobs that run for `organisation`, in IMPORT_JOBS order. */

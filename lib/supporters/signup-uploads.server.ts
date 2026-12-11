@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
 import { createHash } from "node:crypto";
@@ -114,7 +115,7 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
   const event = events.find((choice) => choice.id === input.eventId);
   if (!fits || (input.eventId && !event)) return { ok: false, reason: "bad-choice" };
 
-  const read = signupRows(file, input.eventId ? input.eventColumn : null);
+  const read = signupRows(file, input.eventId ? input.eventColumn : null, (await currentOrganisation()).country);
   const held = await whatWeHold(read, input);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
@@ -169,7 +170,7 @@ async function planWhatsappUpload(
   input: SignupUploadInput,
   file: Extract<SignupFileRead, { ok: true }>,
 ): Promise<SignupPlan> {
-  const read = whatsappRows(file);
+  const read = whatsappRows(file, (await currentOrganisation()).country);
   const held = await query<{ number: string; known: boolean; erased: boolean; uploaded: boolean }>(
     `SELECT number,
        EXISTS (SELECT 1 FROM supporter_contact c WHERE c.phone = number) AS known,

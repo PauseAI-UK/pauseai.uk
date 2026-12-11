@@ -85,7 +85,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
       key: "address",
       label: copy.columns.address,
       text: (b) => b.address,
-      cell: (b) => (b.channel === "text" ? phoneWords(b.address) : b.address),
+      cell: (b) => (b.channel === "text" ? phoneWords(b.address, organisation.country) : b.address),
     },
     {
       key: "whose",

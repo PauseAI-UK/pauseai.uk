@@ -13,20 +13,26 @@ export const signupUploadResultGallery: Example[] = [
     variants: [
       {
         label: "With what Luma said of each",
-        render: () => <SignupUploadResult upload={exampleSignupUploadPeople} />,
+        render: () => <SignupUploadResult organisation={DEFAULT_ORGANISATION} upload={exampleSignupUploadPeople} />,
       },
       {
         label: "Just imported, while the Luma import it started reads the event's guests",
-        render: () => <SignupUploadResult upload={{ ...exampleSignupUploadPeople, lumaReading: true }} />,
+        render: () => (
+          <SignupUploadResult
+            organisation={DEFAULT_ORGANISATION}
+            upload={{ ...exampleSignupUploadPeople, lumaReading: true }}
+          />
+        ),
       },
       {
         label: "A WhatsApp group: names and numbers, one with no profile name",
-        render: () => <SignupUploadResult upload={exampleWhatsappUpload} />,
+        render: () => <SignupUploadResult organisation={DEFAULT_ORGANISATION} upload={exampleWhatsappUpload} />,
       },
       {
         label: "Everyone since erased, with no event or note",
         render: () => (
           <SignupUploadResult
+            organisation={DEFAULT_ORGANISATION}
             upload={{ ...exampleSignupUpload, eventName: null, note: null, people: [], lumaReading: false }}
           />
         ),

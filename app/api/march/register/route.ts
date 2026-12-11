@@ -4,7 +4,9 @@
 // opened before a deploy couldn't register after it, where this address
 // stays put.
 import { NextResponse } from "next/server";
+import { marchFormAsks } from "@/lib/content/march-form";
 import { checkMarchRegistration, type MarchRegisterResult } from "@/lib/march-registration";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { registerForMarch } from "@/lib/events/march-register.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { readJsonIfAny } from "@/lib/server/json.server";
@@ -30,7 +32,7 @@ async function register(input: unknown, request: Request): Promise<MarchRegister
     return { ok: true };
   }
 
-  const check = checkMarchRegistration(raw);
+  const check = checkMarchRegistration(raw, marchFormAsks, (await currentOrganisation()).country);
   if (!check.ok) return check;
 
   // "skipped" is the person's own doing, or an admin's, on Luma's calendar, so not an error: Luma's own page,

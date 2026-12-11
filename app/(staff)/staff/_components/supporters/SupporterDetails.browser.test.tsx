@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -891,5 +891,31 @@ describe("SupporterDetails, a WhatsApp member", () => {
       (tr) => (tr as HTMLTableRowElement).cells[1].textContent,
     );
     expect(held).toEqual([copy.detail.held.name]);
+  });
+
+  it("has no card of events or letters at an organisation without them, and writes a number and a postal code its country's way", async () => {
+    // AI Treaty Now, as a build on fixture data has it.
+    const [, treaty] = organisations(true);
+    const copy = supportersCopy.supporters;
+    const [contact] = exampleSupporterDetails.contacts;
+    await render(
+      <SupporterDetails
+        organisation={treaty}
+        supporter={{
+          ...exampleSupporterDetails,
+          contacts: [{ ...contact, phone: "+14155550100", postcode: "94103" }],
+        }}
+      />,
+    );
+    await expect.element(page.getByRole("heading", { level: 1, name: "Jane Example" })).toBeVisible();
+    expect(page.getByRole("heading", { name: copy.detail.eventsTitle }).query()).toBeNull();
+    expect(page.getByRole("heading", { name: copy.detail.lettersTitle }).query()).toBeNull();
+    await expect.element(page.getByRole("heading", { name: copy.detail.listsTitle })).toBeVisible();
+    openHistory();
+    const held = [...document.getElementById("everything")!.closest("details")!.querySelectorAll("tbody tr")].map(
+      (tr) => [...(tr as HTMLTableRowElement).cells].slice(1, 3).map((td) => td.textContent),
+    );
+    expect(held).toContainEqual([copy.detail.postcode, "94103"]);
+    expect(held.find(([what]) => what === copy.detail.phone)![1]).toContain("(415) 555-0100");
   });
 });

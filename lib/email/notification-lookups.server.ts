@@ -1,6 +1,7 @@
 import "server-only";
 import { importPath, type ImportJob } from "@/lib/import-runs";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import { runWentWrong } from "@/lib/server/import-runs.server";
@@ -89,5 +90,6 @@ export async function disconnectedGmail({ gmailAccount }: OpenNotification) {
 /** A job: its title, its page, and how its newest run went wrong, if it did. */
 export async function jobOf({ facts }: Pick<OpenNotification, "facts">) {
   const job: ImportJob = facts.job!;
-  return { job, title: importRunsCopy.jobTitles[job], path: importPath(job), wrong: await runWentWrong(job) };
+  const title = jobTitle(job, await currentOrganisation());
+  return { job, title, path: importPath(job), wrong: await runWentWrong(job) };
 }

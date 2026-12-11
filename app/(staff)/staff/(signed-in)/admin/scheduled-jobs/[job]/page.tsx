@@ -7,13 +7,13 @@ import { now } from "@/lib/now";
 import { decideImport, runJobNow } from "../../../../_components/jobs/actions";
 import { ImportJobPage } from "../../../../_components/jobs/ImportJob";
 import Page from "../../../../_components/ui/Page";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
 
 type Params = { params: Promise<{ job: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { organisation } = await requireStaff("admin/scheduled-jobs");
-  return { title: importRunsCopy.jobTitles[found(jobAt((await params).job, organisation))] };
+  return { title: jobTitle(found(jobAt((await params).job, organisation)), organisation) };
 }
 
 /** One import or check the organisation runs: what it does, its button, and every run it has made, newest first. */
@@ -22,7 +22,7 @@ export default async function ImportJobRoute({ params }: Params) {
   const job = found(jobAt((await params).job, organisation));
   const [runs, running] = await Promise.all([listRuns(job), runningNow(job)]);
   return (
-    <Page kind="record" under="admin/scheduled-jobs" here={importRunsCopy.jobTitles[job]}>
+    <Page kind="record" under="admin/scheduled-jobs" here={jobTitle(job, organisation)}>
       <ImportJobPage
         organisation={organisation}
         job={job}

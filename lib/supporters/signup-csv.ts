@@ -2,6 +2,7 @@
 // server to import it. It's liberal about how a file is written (separators,
 // encodings, spellings of a heading, ways of saying yes) and has no opinion on
 // what a column means beyond the names here: any other column is ignored.
+import type { Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
 
 /**
@@ -297,13 +298,12 @@ export type SignupRow = {
 };
 
 /**
- * A phone number in international format (phoneNumber()), with a UK
- * mobile's leading zero put back, as spreadsheets drop it; undefined if it
- * can't be read as one.
+ * A phone number in international format, read as one of `country`'s where
+ * it has no country code (phoneNumber()), a mobile whose leading zero a
+ * spreadsheet dropped among them; undefined if it can't be read as one.
  */
-function cleanPhone(cell: string): PhoneNumber | undefined {
-  const digits = cell.replace(/[\s().-]/g, "");
-  return phoneNumber(/^7\d{9}$/.test(digits) ? `0${digits}` : cell) ?? undefined;
+function cleanPhone(cell: string, country: Country): PhoneNumber | undefined {
+  return phoneNumber(cell, country) ?? undefined;
 }
 
 /** An optional cell as kept: null when blank, or too long to be what it says. */
@@ -312,7 +312,11 @@ function optional(cell: string): string | null {
 }
 
 /** The people in a file, with `eventColumn` the column that says who's going to the upload's event. */
-export function signupRows(file: Extract<SignupFileRead, { ok: true }>, eventColumn: string | null): SignupRow[] {
+export function signupRows(
+  file: Extract<SignupFileRead, { ok: true }>,
+  eventColumn: string | null,
+  country: Country,
+): SignupRow[] {
   const column = (field: SignupField) => file.columns.find((c) => c.field === field);
   const event = file.columns.find((c) => c.heading === eventColumn);
   const emails = new Map<string, number>();
@@ -327,7 +331,7 @@ export function signupRows(file: Extract<SignupFileRead, { ok: true }>, eventCol
   });
   return cleaned.map(({ row, cell, email }) => {
     const name = cell("name").replace(/\s+/g, " ");
-    const phone = cell("phone") ? cleanPhone(cell("phone")) : null;
+    const phone = cell("phone") ? cleanPhone(cell("phone"), country) : null;
     const answer = (from: SignupColumn | undefined) => (from ? (row.cells[from.index] ?? "") : "");
     const problem = ((): SignupRowProblem | null => {
       if (!email) return { kind: "no-email" };
@@ -359,7 +363,7 @@ export function signupRows(file: Extract<SignupFileRead, { ok: true }>, eventCol
  * one; the server, which writes each number in full, holds back one on
  * another row too (planSignupUpload()).
  */
-export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>): SignupRow[] {
+export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>, country: Country): SignupRow[] {
   const cell = (row: SignupRecord, field: SignupField) => {
     const found = file.columns.find((c) => c.field === field);
     return found ? (row.cells[found.index] ?? "") : "";
@@ -368,7 +372,7 @@ export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>): Signu
     const name = cell(row, "name").replace(/\s+/g, " ");
     // WhatsApp's export marks a number's direction with invisible characters.
     const given = cell(row, "phone").replace(/\p{Cf}/gu, "");
-    const phone = given ? cleanPhone(given) : null;
+    const phone = given ? cleanPhone(given, country) : null;
     const problem = ((): SignupRowProblem | null => {
       if (phone === null) return { kind: "no-phone" };
       if (phone === undefined) return { kind: "bad-phone" };

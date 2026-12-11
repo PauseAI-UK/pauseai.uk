@@ -17,6 +17,7 @@ import {
   TREATY_FILES,
   TREATY_IMAGES,
   TREATY_PATH,
+  TREATY_REGISTER_PATH,
 } from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
 
@@ -33,8 +34,8 @@ const TREATY_ROOT_FILES: Record<string, string> = {
   "/favicon.ico": `${TREATY_IMAGES}/favicon/favicon.ico`,
 };
 
-/** Where AI Treaty Now's page's browser reports an error, and a policy broken. */
-const TREATY_REPORTS = ["/api/browser-error", "/api/csp-report"];
+/** Where AI Treaty Now's page's browser sends its form, and reports an error and a policy broken. */
+const TREATY_ROUTES = [TREATY_REGISTER_PATH, "/api/browser-error", "/api/csp-report"];
 
 /** The request, answered with the page at `pathname`, with its own query, its address unchanged. */
 function rewrite(request: NextRequest, pathname: string) {
@@ -45,11 +46,11 @@ function rewrite(request: NextRequest, pathname: string) {
 
 /**
  * AI Treaty Now's addresses: its page at "/", its own robots.txt, sitemap
- * and icon, its pictures, the build's scripts, the fonts, and where its
- * browser reports. Its pictures are served as they are, so next/image's
- * service isn't among them. Anything else, PauseAI UK's pages and files
- * among them, and its page under its address in the app, is the treaty's
- * 404.
+ * and icon, its pictures, the build's scripts, the fonts, where its form
+ * is sent, and where its browser reports. Its pictures are served as they
+ * are, so next/image's service isn't among them. Anything else, PauseAI
+ * UK's pages and files among them, and its page under its address in the
+ * app, is the treaty's 404.
  */
 function treatyRoute(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -59,7 +60,7 @@ function treatyRoute(request: NextRequest): NextResponse {
     (pathname.startsWith("/_next/") && pathname !== "/_next/image") ||
     pathname.startsWith(`${TREATY_FILES}/`) ||
     pathname.startsWith("/fonts/") ||
-    TREATY_REPORTS.includes(pathname);
+    TREATY_ROUTES.includes(pathname);
   return own ? NextResponse.next() : rewrite(request, TREATY_MISSING);
 }
 

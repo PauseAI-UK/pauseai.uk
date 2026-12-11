@@ -4,6 +4,7 @@
 // its answer (AnswerableReply's) is a function its buttons are given.
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { ReactNode } from "react";
+import type { Organisation } from "@/lib/organisations";
 import type { JSONContent } from "@tiptap/react";
 import { staffMemberText } from "@/lib/staff-member";
 import { Muted } from "@/components/ui/Text";
@@ -55,10 +56,10 @@ function startOf({ to, from }: { to: string; from: string }): AnswerStart {
 }
 
 /** Who a reply is from: their name as their copy had it, when it's from the address the copy went to. */
-const sender = (reply: BroadcastReply, one: MessageCopy) => {
+const sender = (reply: BroadcastReply, one: MessageCopy, organisation: Organisation) => {
   const name = reply.from === one.address ? one.name : null;
   // A text's, as WhatsApp names them: their name, or else their number as staff pages write it.
-  if (one.channel === "text") return name || phoneWords(reply.from);
+  if (one.channel === "text") return name || phoneWords(reply.from, organisation.country);
   return named(name, reply.from);
 };
 
@@ -116,7 +117,7 @@ function Answer({
     <ThreadEmail
       organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
-      to={sender(reply, one)}
+      to={sender(reply, one, organisation)}
       at={answer.sentAt}
       subject={answerSubject(reply.subject)}
     >
@@ -168,7 +169,11 @@ export default function Reply({
   const theirs = reaction && (
     <p className={answerStyles.dealt}>
       {reply.text
-        ? copy.replies.reactedBy(reply.text, sender(reply, one), staffTime(reply.receivedAt, organisation))
+        ? copy.replies.reactedBy(
+            reply.text,
+            sender(reply, one, organisation),
+            staffTime(reply.receivedAt, organisation),
+          )
         : `${copy.replies.reactedNotKept} · ${staffTime(reply.receivedAt, organisation)}`}
       {reply.removedAt && (
         <>
@@ -247,7 +252,7 @@ export default function Reply({
         {/* An emoji goes only on their latest message, which is the one to deal with. */}
         <ReplyReactions
           replyId={reply.id}
-          who={sender(reply, one)}
+          who={sender(reply, one, organisation)}
           when={staffTime(reply.receivedAt, organisation)}
           reactions={reactions}
           reactable={reply.reactable && latest}
@@ -270,7 +275,7 @@ export default function Reply({
     ) : (
       <ThreadEmail
         organisation={organisation}
-        from={sender(reply, one)}
+        from={sender(reply, one, organisation)}
         to={ours}
         at={reply.receivedAt}
         subject={reply.subject}
@@ -304,7 +309,7 @@ export default function Reply({
     <AnswerableReply
       replyId={reply.id}
       from={ours}
-      to={sender(reply, one)}
+      to={sender(reply, one, organisation)}
       subject={reply.subject}
       answer={actions.answer}
       // To someone with "Do not email", a warning that it goes all the same.

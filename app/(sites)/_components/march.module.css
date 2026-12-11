@@ -1002,6 +1002,15 @@ svg:has(+ .marked-highlight) path {
   margin: 4px 0 0;
   accent-color: var(--march-orange);
 }
+/* The small print by a box that agrees to texts: the hint's size, the box a
+   little higher so its middle stays level with the first line. */
+.check-fine {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.check-fine input {
+  margin-top: 0;
+}
 .signup-hp {
   position: absolute;
   left: -10000px;
@@ -1099,6 +1108,12 @@ svg:has(+ .marked-highlight) path {
   padding-bottom: 24px;
   border-bottom: 1px solid var(--border);
 }
+/* Alone in its card, on a march with nothing to share after it, it has no
+   rule under it. */
+.share-registered:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .share-registered-mark {
   flex: 0 0 auto;
   display: grid;
@@ -1125,6 +1140,30 @@ svg:has(+ .marked-highlight) path {
 }
 .share-registered-detail strong {
   font-weight: 700;
+}
+/* Large, where it's all its card says: the tick and the title a heading's
+   size, with room around them. */
+.share-registered-large {
+  gap: 20px;
+  padding-block: 16px;
+}
+.share-registered-large .share-registered-mark {
+  width: 48px;
+  height: 48px;
+  border-width: 3px;
+}
+.share-registered-large .share-registered-mark .share-icon {
+  width: 28px;
+  height: 28px;
+}
+.share-registered-large .share-registered-title {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.share-registered-large .share-registered-detail {
+  margin-top: 10px;
+  font-size: clamp(17px, 1.39vw, 20px);
 }
 
 /* ─── Why to share ─── */

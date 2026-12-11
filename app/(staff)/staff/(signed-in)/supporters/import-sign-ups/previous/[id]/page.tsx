@@ -33,7 +33,7 @@ export default async function SignupUploadResultPage(props: Params) {
       here={upload.filename}
     >
       <SignupUploadHead organisation={organisation} upload={upload} />
-      <SignupUploadResult upload={upload} />
+      <SignupUploadResult organisation={organisation} upload={upload} />
     </Page>
   );
 }

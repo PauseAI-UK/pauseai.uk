@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { site } from "@/lib/content/pauseai-uk/site";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
@@ -36,7 +36,7 @@ import StaffLink from "../ui/StaffLink";
 import Band, { BandFact } from "../ui/Band";
 import { politiciansCopy } from "../politicians/copy";
 import { jobsCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
 import { StaffSentence } from "../ui/StaffMember";
 
 // Every import and check: the overview at /staff/admin/scheduled-jobs, a card each,
@@ -45,6 +45,9 @@ import { StaffSentence } from "../ui/StaffMember";
 const words = jobsCopy.import;
 
 const CIVICRM = "https://crm.pauseai.info/";
+
+/** GeoNames, whose postal codes are free to use with credit, which this link gives. */
+const GEONAMES = "https://www.geonames.org/";
 
 /** Where each job reads from, as its icon. */
 const SOURCES: Record<ImportJob, ImportSource> = {
@@ -61,6 +64,7 @@ const SOURCES: Record<ImportJob, ImportSource> = {
   "read-gmail": "gmail",
   "send-mailings": "sending",
   "tidy-logs": "database",
+  "import-postal-codes": "geonames",
 };
 
 /** Where each body documents the API its import reads. */
@@ -82,19 +86,19 @@ function politicianImport(job: PoliticianImportJob) {
   };
 }
 
-/** Each job's description, around a link to where it reads from, and its button and what to say before its first run. */
-const ABOUT: Record<
-  ImportJob,
-  {
-    intro: { before: string; link: string; after: string };
-    /** Where it reads from. */
-    href: string;
-    /** More of the intro, each part with a link of its own, for a job that works on more than one place. */
-    then?: { link: string; after: string; href: string }[];
-    also?: string;
-    button: string;
-  }
-> = {
+/** A job's description, around a link to where it reads from, and its button and what to say before its first run. */
+type About = {
+  intro: { before: string; link: string; after: string };
+  /** Where it reads from. */
+  href: string;
+  /** More of the intro, each part with a link of its own, for a job that works on more than one place. */
+  then?: { link: string; after: string; href: string }[];
+  also?: string;
+  button: string;
+};
+
+/** Each job's, but the import of postal codes', whose words name them as the organisation's country does (about()). */
+const ABOUT: Record<Exclude<ImportJob, "import-postal-codes">, About> = {
   "import-luma": {
     intro: jobsCopy.luma.intro,
     href: site.social.luma,
@@ -157,6 +161,16 @@ const ABOUT: Record<
   },
 };
 
+/** What a job does at `organisation`, and its button. */
+function about(job: ImportJob, organisation: Organisation): About {
+  const postalCodes = jobsCopy.postalCodes(postalCodeNameOf(organisation));
+  const all: Record<ImportJob, About> = {
+    ...ABOUT,
+    "import-postal-codes": { intro: postalCodes.intro, href: GEONAMES, button: postalCodes.importNow },
+  };
+  return all[job];
+}
+
 /** A link in a job's intro: to a staff page in this tab, or out of the site in a new one. */
 function IntroLink({ href, children }: { href: string; children: string }) {
   return href.startsWith("/staff") ? (
@@ -167,8 +181,8 @@ function IntroLink({ href, children }: { href: string; children: string }) {
 }
 
 /** What the job does, with its source linked. */
-function Intro({ job }: { job: ImportJob }) {
-  const { intro, href, then, also } = ABOUT[job];
+function Intro({ job, organisation }: { job: ImportJob; organisation: Organisation }) {
+  const { intro, href, then, also } = about(job, organisation);
   return (
     <>
       {intro.before}
@@ -220,12 +234,12 @@ function untilNext(job: ImportJob, now: Date, organisation: Organisation): strin
 
 /** /staff/admin/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
 /** The overview's sections, each the jobs that run that often, in this order. */
-const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
+const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"] as const;
 
 /**
  * Every job that runs for the organisation (jobsOf()), a card each, under a
- * heading for how often it runs: every 5 minutes, every 15, hourly, then
- * nightly; under the page's head.
+ * heading for how often it runs: every 5 minutes, every 15, hourly,
+ * nightly, then monthly; under the page's head.
  */
 export function ImportOverview({
   newest,
@@ -252,7 +266,7 @@ export function ImportOverview({
               jobSchedule(job) === schedule && jobs.includes(job) ? (
                 <ImportCard
                   key={job}
-                  title={importRunsCopy.jobTitles[job]}
+                  title={jobTitle(job, organisation)}
                   href={importPath(job)}
                   icon={<ImportIcon source={SOURCES[job]} />}
                   next={untilNext(job, now, organisation)}
@@ -299,9 +313,9 @@ export function ImportJobPage({
     <>
       <Band
         lead={<ImportIcon source={SOURCES[job]} large />}
-        title={importRunsCopy.jobTitles[job]}
-        subtitle={<Intro job={job} />}
-        aside={<JobActions action={run} label={ABOUT[job].button} disabled={Boolean(running)} />}
+        title={jobTitle(job, organisation)}
+        subtitle={<Intro job={job} organisation={organisation} />}
+        aside={<JobActions action={run} label={about(job, organisation).button} disabled={Boolean(running)} />}
       >
         {/* One never run has neither: the list under it says so. */}
         <BandFact label={words.facts.now}>{jobState(runs[0], running)}</BandFact>

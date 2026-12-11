@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { marchFormErrors, type MarchFormCopy } from "@/lib/content/march-form";
-import type { MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
+import Turnstile from "@/components/ui/Turnstile";
+import type { MarchFormCopy } from "@/lib/content/march-form";
+import { spamCheckCopy } from "@/lib/content/spam-check";
+import type { MarchFormAsks, MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
 import { track } from "./analytics.client";
 import { cardMotionProps, type CardMotion } from "./card-motion";
 import { m } from "./classes";
@@ -11,22 +13,27 @@ import SignupCount from "./SignupCount";
 
 type FormError = { message: string; offerLuma: boolean };
 
-/** What's wrong with each field, in words. */
-const WRONG = {
-  name: { missing: marchFormErrors.missing("full name"), check: marchFormErrors.check("full name") },
-  email: { missing: marchFormErrors.emailMissing, invalid: marchFormErrors.emailInvalid },
-  phone: { invalid: marchFormErrors.phoneInvalid },
-};
-
-/** What to fix, a sentence for each field that's wrong, in the form's order. */
-function toFix({ name, email, phone }: MarchInvalid["fields"]): string {
-  return [name && WRONG.name[name], email && WRONG.email[email], phone && WRONG.phone[phone]].filter(Boolean).join(" ");
+/** What to fix, a sentence for each field that's wrong, in the form's order, in the form's own words. */
+function toFix({ name, email, phone, postcode }: MarchInvalid["fields"], wrong: MarchFormCopy["wrong"]): string {
+  return [
+    name && wrong.name[name],
+    email && wrong.email[email],
+    phone && wrong.phone[phone],
+    postcode && wrong.postcode[postcode],
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-/** A name or email to fix is said as is; anything else, `failed`, offers Luma's own page instead. */
-function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable", failed: string): FormError {
-  if (result === "unreachable" || result.reason === "luma-failed") return { message: failed, offerLuma: true };
-  return { message: toFix(result.fields), offerLuma: false };
+/**
+ * What to say of a form that wasn't taken. A field to fix is said as is, and
+ * so is the spam check's refusal; anything else is the form's `failed`,
+ * offering Luma's own page instead.
+ */
+function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable", copy: MarchFormCopy): FormError {
+  if (result === "unreachable" || result.reason === "luma-failed") return { message: copy.failed, offerLuma: true };
+  if (result.reason === "invalid") return { message: toFix(result.fields, copy.wrong), offerLuma: false };
+  return { message: spamCheckCopy.refused[result.reason], offerLuma: false };
 }
 
 /**
@@ -38,8 +45,12 @@ function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreacha
  * are `copy`, and `lumaUrl` the Luma event it offers when registering fails,
  * or none for a march without one. Its privacy line links to `privacyHref`,
  * and a march with no privacy policy, `privacyHref` null, has no privacy
- * line. It names no march itself, so a site of its
- * own can show it without the next march's facts.
+ * line. What it asks beyond a name, an email and a phone number is `asks`:
+ * a city or none, a postal code it must have or needn't, and a tick box at
+ * its foot, or under the phone number for texts alone. A form whose words
+ * have no hint for the phone number shows none. With
+ * `turnstileSiteKey`, it's past the spam check. It names no march itself,
+ * so a site of its own can show it without the next march's facts.
  */
 export default function SignupForm({
   signups,
@@ -50,6 +61,8 @@ export default function SignupForm({
   copy,
   lumaUrl,
   privacyHref,
+  asks,
+  turnstileSiteKey,
 }: {
   signups: number | null;
   register: (input: unknown) => Promise<MarchRegisterResult>;
@@ -59,9 +72,15 @@ export default function SignupForm({
   copy: MarchFormCopy;
   lumaUrl: string;
   privacyHref: string | null;
+  asks: MarchFormAsks;
+  turnstileSiteKey?: string;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
+  const [token, setToken] = useState("");
+  // Bumped after a refusal to remount Turnstile: its tokens are single use.
+  const [round, setRound] = useState(0);
+  const needsPostcode = asks.postcode === "listed";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -71,12 +90,13 @@ export default function SignupForm({
       name: value("name"),
       email: value("email"),
       phone: value("phone"),
-      city: value("city"),
+      city: asks.city ? value("city") : "",
       postcode: value("postcode"),
       consent: form.get("consent") === "on",
       utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
       // Empty for people, filled in by bots. The server checks it.
       website: value("website"),
+      turnstileToken: token,
     };
 
     setSubmitting(true);
@@ -89,13 +109,32 @@ export default function SignupForm({
       result = "unreachable";
     }
     if (result === "unreachable" || !result.ok) {
-      setError(errorFor(result, copy.failed));
+      setError(errorFor(result, copy));
       setSubmitting(false);
+      setToken("");
+      setRound((n) => n + 1);
       return;
     }
     track({ event: "march_signup" });
     onRegistered(signup.email);
   }
+
+  const consentBox = (
+    <label className={m(asks.consent === "texts" ? "check check-fine" : "check")}>
+      <input id="consent" name="consent" type="checkbox" />
+      <span>{copy.consent}</span>
+    </label>
+  );
+
+  const postcodeField = (
+    <div className={m("field")}>
+      <label htmlFor="postcode">
+        {copy.postcode} {!needsPostcode && <span className={m("optional")}>{copy.optional}</span>}
+      </label>
+      <input id="postcode" name="postcode" type="text" autoComplete="postal-code" required={needsPostcode} />
+      <p className={m("hint")}>{copy.postcodeHint}</p>
+    </div>
+  );
 
   return (
     <form
@@ -124,30 +163,27 @@ export default function SignupForm({
           {copy.phone} <span className={m("optional")}>{copy.optional}</span>
         </label>
         <input id="phone" name="phone" type="tel" autoComplete="tel" />
-        <p className={m("hint")}>{copy.phoneHint}</p>
+        {copy.phoneHint && <p className={m("hint")}>{copy.phoneHint}</p>}
       </div>
 
-      <div className={m("signup-row")}>
-        <div className={m("field")}>
-          <label htmlFor="city">
-            {copy.city} <span className={m("optional")}>{copy.optional}</span>
-          </label>
-          <input id="city" name="city" type="text" autoComplete="address-level2" />
-          <p className={m("hint")}>{copy.cityHint}</p>
-        </div>
-        <div className={m("field")}>
-          <label htmlFor="postcode">
-            {copy.postcode} <span className={m("optional")}>{copy.optional}</span>
-          </label>
-          <input id="postcode" name="postcode" type="text" autoComplete="postal-code" />
-          <p className={m("hint")}>{copy.postcodeHint}</p>
-        </div>
-      </div>
+      {asks.consent === "texts" && consentBox}
 
-      <label className={m("check")}>
-        <input id="consent" name="consent" type="checkbox" />
-        <span>{copy.consent}</span>
-      </label>
+      {asks.city ? (
+        <div className={m("signup-row")}>
+          <div className={m("field")}>
+            <label htmlFor="city">
+              {copy.city} <span className={m("optional")}>{copy.optional}</span>
+            </label>
+            <input id="city" name="city" type="text" autoComplete="address-level2" />
+            <p className={m("hint")}>{copy.cityHint}</p>
+          </div>
+          {postcodeField}
+        </div>
+      ) : (
+        postcodeField
+      )}
+
+      {asks.consent === "updates" && consentBox}
 
       {/* The honeypot: off-screen rather than display:none, which some bots
           skip; hidden from screen readers and out of the tab order, under a
@@ -171,6 +207,8 @@ export default function SignupForm({
           </>
         )}
       </div>
+
+      {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
 
       <button className={m("btn signup-submit")} type="submit" disabled={submitting}>
         {submitting ? copy.submitting : copy.submit}

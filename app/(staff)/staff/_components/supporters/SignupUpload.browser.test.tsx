@@ -462,7 +462,7 @@ describe("SignupUploadHead", () => {
 
 describe("SignupUploadResult", () => {
   it("shows what became of each person, a link for those with a supporter", async () => {
-    await render(<SignupUploadResult upload={exampleSignupUploadPeople} />);
+    await render(<SignupUploadResult organisation={PAUSEAI_UK_ORGANISATION} upload={exampleSignupUploadPeople} />);
     await expect
       .element(page.getByRole("link", { name: "Person 1" }))
       .toHaveAttribute("href", "/staff/supporters/people/1");
@@ -486,7 +486,12 @@ describe("SignupUploadResult", () => {
   it("while Luma's being read, says so by a spinner, and asks for the page again every few seconds", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
-      const shown = await render(<SignupUploadResult upload={{ ...exampleSignupUploadPeople, lumaReading: true }} />);
+      const shown = await render(
+        <SignupUploadResult
+          organisation={PAUSEAI_UK_ORGANISATION}
+          upload={{ ...exampleSignupUploadPeople, lumaReading: true }}
+        />,
+      );
       await expect.element(page.getByRole("status")).toHaveTextContent(copy.result.lumaReading);
       refresh.mockClear();
       vi.advanceTimersByTime(10000);
@@ -506,6 +511,7 @@ describe("SignupUploadResult", () => {
   it("says so when everyone's gone, with no event or note", async () => {
     await render(
       <SignupUploadResult
+        organisation={PAUSEAI_UK_ORGANISATION}
         upload={{ ...exampleSignupUpload, eventName: null, note: null, people: [], lumaReading: false }}
       />,
     );
@@ -667,7 +673,7 @@ describe("a WhatsApp group's upload", () => {
     await render(
       <>
         <SignupUploadHead organisation={PAUSEAI_UK_ORGANISATION} upload={exampleWhatsappUpload} />
-        <SignupUploadResult upload={exampleWhatsappUpload} />
+        <SignupUploadResult organisation={PAUSEAI_UK_ORGANISATION} upload={exampleWhatsappUpload} />
       </>,
     );
     expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe(

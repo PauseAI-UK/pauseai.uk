@@ -62,6 +62,7 @@ const STAYS: Record<string, string[]> = {
     "moved-nodes",
     "now",
     "phone",
+    "postal-codes",
     "postcodes",
     "site-url",
     // Which of the two sites a request is for, PauseAI UK or AI Treaty Now, by its host: the proxy, next.config.ts and AI Treaty Now's pages read it.

@@ -27,10 +27,15 @@ import HeroPhotos from "@/app/(sites)/(ai-treaty-now)/_components/HeroPhotos";
 import TreatyHeader from "@/app/(sites)/(ai-treaty-now)/_components/TreatyHeader";
 import TreatyHero from "@/app/(sites)/(ai-treaty-now)/_components/TreatyHero";
 import TreatyMarching from "@/app/(sites)/(ai-treaty-now)/_components/TreatyMarching";
-import TreatyRegisterForm from "@/app/(sites)/(ai-treaty-now)/_components/TreatyRegisterForm";
 import treaty from "@/app/(sites)/(ai-treaty-now)/treaty.module.css";
 import type { Group } from "../_components/types";
-import { ShareCardExample, SignupFormExample, SignupRegisterExample } from "./march-signup.client";
+import SignupDone from "@/app/(sites)/_components/SignupDone";
+import {
+  ShareCardExample,
+  SignupFormExample,
+  SignupRegisterExample,
+  TreatyRegisterFormExample,
+} from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
 
@@ -352,11 +357,47 @@ export const marchSignup: Group = {
       file: "app/(sites)/(ai-treaty-now)/_components/TreatyRegisterForm.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's form, which says registering isn't open yet",
+          label:
+            "The March for an AI Treaty's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
+          render: () => <TreatyRegisterFormExample />,
+        },
+      ],
+    },
+    {
+      name: "SignupCards",
+      file: "app/(sites)/_components/SignupCards.tsx",
+      variants: [
+        {
+          label: "A march's form, then what comes after it, swapped in its place once someone registers",
+          render: () => <TreatyRegisterFormExample />,
+        },
+      ],
+    },
+    {
+      name: "SignupDone",
+      file: "app/(sites)/_components/SignupDone.tsx",
+      variants: [
+        {
+          label: "That someone is registered, alone in a card, as after the March for an AI Treaty's form",
           render: () =>
             inTreaty(
               <div style={{ maxWidth: 560, padding: 24 }}>
-                <TreatyRegisterForm />
+                <div className={m("share-panel")}>
+                  <SignupDone title="You’re registered">We’ll write to testy@example.org.</SignupDone>
+                </div>
+              </div>,
+            ),
+        },
+        {
+          label: "Large, where it's all its card says",
+          render: () =>
+            inTreaty(
+              <div style={{ maxWidth: 560, padding: 24 }}>
+                <div className={m("share-panel")}>
+                  <SignupDone title="You’re registered" large>
+                    We’ll write to testy@example.org.
+                  </SignupDone>
+                </div>
               </div>,
             ),
         },

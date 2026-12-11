@@ -21,13 +21,27 @@ import {
 /**
  * What differs by country (plans/organisations.md, "What differs by
  * country"): how its dates, times and numbers are written, whether it has
- * more than one time zone, so a time has to say which it's in, and whether
- * a site has to ask before it sets a cookie.
+ * more than one time zone, so a time has to say which it's in, whether
+ * a site has to ask before it sets a cookie, and what it calls a postal
+ * code, one and many.
  */
 const COUNTRIES = {
-  GB: { locale: "en-GB", timeZones: "one", cookieConsent: true },
-  US: { locale: "en-US", timeZones: "several", cookieConsent: false },
-} as const satisfies Record<string, { locale: string; timeZones: "one" | "several"; cookieConsent: boolean }>;
+  GB: {
+    locale: "en-GB",
+    timeZones: "one",
+    cookieConsent: true,
+    postalCode: { one: "postcode", many: "postcodes" },
+  },
+  US: {
+    locale: "en-US",
+    timeZones: "several",
+    cookieConsent: false,
+    postalCode: { one: "ZIP code", many: "ZIP codes" },
+  },
+} as const satisfies Record<
+  string,
+  { locale: string; timeZones: "one" | "several"; cookieConsent: boolean; postalCode: { one: string; many: string } }
+>;
 
 export type Country = keyof typeof COUNTRIES;
 
@@ -53,14 +67,16 @@ export type Organisation = {
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
   /**
-   * The scheduled jobs that run for it (lib/import-runs.ts): "all", or a
-   * list. Named one by one, as a job reads an outside service with the
-   * organisation's own account there, which a part of the staff pages
-   * doesn't say it has.
+   * The scheduled jobs that run for it (lib/import-runs.ts): a list, or
+   * every job but those in `allBut`. Named one by one, as a job reads an
+   * outside service with the organisation's own account there, which a
+   * part of the staff pages doesn't say it has.
    */
-  jobs: "all" | readonly ImportJob[];
+  jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
+  /** What its accent on the staff pages is called, as their words say it: "orange" (styles/tokens.css has the colour). */
+  accentName: string;
   /**
    * What's at the top of its staff pages: its `mark`, a small square
    * picture, which a folded sidebar shows alone, and either its `name`
@@ -72,8 +88,8 @@ export type Organisation = {
 
 /**
  * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
- * its parts and its jobs only in a build on fixture data (`fixtures`),
- * where the storyboard pictures them.
+ * its parts, and the jobs staff would look at there, only in a build on
+ * fixture data (`fixtures`), where the storyboard pictures them.
  */
 export function organisations(fixtures: boolean): readonly [Organisation, Organisation] {
   return [
@@ -87,8 +103,10 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       timeZone: "Europe/London",
       staffDomains: ["pauseai.uk"],
       parts: "all",
-      jobs: "all",
+      // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
+      jobs: { allBut: ["import-postal-codes"] },
       newStaff: ["outreach/press", "politicians/asks"],
+      accentName: "orange",
       staffTitle: {
         mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
         name: "PauseAI",
@@ -104,9 +122,11 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       timeZone: "America/Los_Angeles",
       staffDomains: ["pauseai.uk"],
       parts: fixtures ? ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] : [],
-      // Not the import from CiviCRM, which reads the UK chapter's contacts.
-      jobs: fixtures ? ["tidy-logs"] : [],
+      // The list of ZIP codes its march's form checks one against, on the live site too. Not the import from
+      // CiviCRM, which reads the UK chapter's contacts.
+      jobs: fixtures ? ["tidy-logs", "import-postal-codes"] : ["import-postal-codes"],
       newStaff: [],
+      accentName: "blue",
       staffTitle: {
         mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
         wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
@@ -175,6 +195,11 @@ export function hasSeveralTimeZones(organisation: Organisation): boolean {
 /** Whether an organisation's site has to ask before it sets a cookie that isn't needed, as its country's law has it. */
 export function asksCookieConsent(organisation: Organisation): boolean {
   return COUNTRIES[organisation.country].cookieConsent;
+}
+
+/** What an organisation's country calls a postal code, one and many, as the staff pages' words say it: "ZIP code", "ZIP codes". */
+export function postalCodeNameOf(organisation: Organisation): { one: string; many: string } {
+  return COUNTRIES[organisation.country].postalCode;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

@@ -530,6 +530,13 @@ at throwaway mail services without saying so: it answers that none were
 skipped, but never adds them (mail.tm and Guerrilla Mail, tried in
 October 2026).
 
+The March for an AI Treaty's form, AI Treaty Now's, adds no one to Luma.
+It keeps each sign-up as a form entry of AI Treaty Now's
+(`TREATY_MARCH_FORM` in `lib/content/ai-treaty-now/march.tsx`), past
+Turnstile, through a route beside its page
+(`app/(sites)/(ai-treaty-now)/march-for-an-ai-treaty/register/`). Locally
+it's at `/march-for-an-ai-treaty`.
+
 ## Things that run on a schedule, or from outside
 
 None of these run under `npm run dev` by themselves. Call them by hand.
@@ -543,6 +550,7 @@ curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-parli
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-controlai    # ControlAI's letter's signatories
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-luma         # the Luma import; with fixtures, the fixture calendar
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/tidy-logs           # deletes what the import and audit logs no longer keep, and empty drafts
+curl -X POST -H "Authorization: Bearer dev" -H "Content-Type: application/json" -d '{"org": 2}' localhost:3000/api/cron/import-postal-codes   # AI Treaty Now's list of ZIP codes, from GeoNames; with fixtures, a few of them
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/send-mailings       # sends what the letters inbox has queued, then starts the mailings due and sends for a few seconds
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/read-gmail          # reads the connected Gmail accounts for replies and bounces, and relays the letters inbox's
 ```

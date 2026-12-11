@@ -9,6 +9,8 @@ import type { FormResult } from "@/lib/form-result";
 import { choiceValue, type OptOutChoice } from "@/lib/supporters/opt-out-choices";
 import type { FilterOption } from "@/lib/staff-list-filters";
 import { phoneWords } from "@/lib/phone";
+import type { Country } from "@/lib/organisations";
+import { useOrganisation } from "@/components/layout/Organisation";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import MenuSelect from "../ui/MenuSelect";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -37,12 +39,12 @@ function choiceName({ list, way }: OptOutChoice): string {
  * each one a list, or every bulk email. The heading names the address or
  * number only where they have more than one by that way.
  */
-function menuOptions(choices: OptOutChoice[]): FilterOption[] {
+function menuOptions(choices: OptOutChoice[], country: Country): FilterOption[] {
   const several = (way: OptOutChoice["way"]) =>
     new Set(choices.filter((one) => one.way === way).map((one) => one.address)).size > 1;
   return choices.map((choice) => {
     const way = supportersCopy.supporters.filters.ways[choice.way];
-    const where = choice.way === "email" ? choice.address : phoneWords(choice.address);
+    const where = choice.way === "email" ? choice.address : phoneWords(choice.address, country);
     return {
       value: choiceValue(choice),
       label: choiceName(choice),
@@ -185,13 +187,14 @@ export default function OptOutForm({
   record: RecordOptOut;
   opened?: boolean;
 }) {
+  const { country } = useOrganisation();
   if (choices.length === 0) return null;
   return (
     <UnsubscribeForm
       id={`opt-out-${supporterId}`}
       hidden={{ supporterId: String(supporterId) }}
       field="choice"
-      options={menuOptions(choices)}
+      options={menuOptions(choices, country)}
       record={record}
       says={words.refused}
       atTop={["gone"]}

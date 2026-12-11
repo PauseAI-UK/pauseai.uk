@@ -7,7 +7,7 @@ Each organisation gets its own public site, staff pages, supporters and broadcas
 AI Treaty Now needs three things, in this order:
 
 1. The March for an AI Treaty's form keeps each sign-up, where its staff can see them. Today it keeps nothing. This is wanted next week.
-2. Its supporters are imported from CiviCRM, and it sends them email broadcasts.
+2. Its existing supporters are brought in from a file, with Import sign-ups, and it sends them email broadcasts.
 3. It sends texts by SMS.
 
 ## What people notice
@@ -172,14 +172,13 @@ Keys are encrypted as each staff member's Gmail token is today (`lib/email/gmail
 A service's keys move from the environment into the table in the phase where the service starts working for more than one organisation. PauseAI UK's move too, so the code finds every key one way.
 
 - Phase 3b: Luma's key and webhook secret.
-- Phase 5: CiviCRM's.
 - Phase 6: Postmark's.
 - Phase 7: WhatsApp's.
 - Phase 8: the SMS service's, which goes straight into the table.
 
 For each service, PauseAI UK's key is pasted in first. Then the code that reads the table is deployed. Once the service is seen working, the variable is deleted from Netlify. On a developer's machine a key can still come from the environment, and fixture builds keep their fake keys.
 
-Keys that every organisation shares stay in the environment: the database's address, Google's login, Anthropic and the schedule's secret.
+Keys that every organisation shares stay in the environment: the database's address, Google's login, Anthropic and the schedule's secret. So does CiviCRM's, which only PauseAI UK uses.
 
 ## Staff pages
 
@@ -272,45 +271,27 @@ Built.
 
 What phase 2 leaves for phase 3, found while building it:
 
-- **AI Treaty Now's parts and jobs** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages. 3b gives it them on the live site. Its jobs are the nightly tidying alone. The import from CiviCRM isn't among them: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
-- **Words that are the UK's**, on the parts AI Treaty Now has, and **a supporter's page and the list** showing parts it hasn't. 3a makes those parts ready for it.
+- **AI Treaty Now's parts** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages, and so is the nightly tidying. 3b gives it them on the live site. The one job it has there now is the import of postal codes. The import from CiviCRM isn't among them, and won't be: CiviCRM stays PauseAI UK's alone (phase 5).
 - **Nobody is an admin at AI Treaty Now, or on All** for its parts. 3b's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
 - **Staff domains.** Who can log in is the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address, until 3b.
 - **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
 
 ### Phase 3a. The march's form keeps its sign-ups
 
-Everything here can be built with no new key and nothing set up in another service, but for the one line under "Before it's deployed".
+Built.
 
-The form is the same code as PauseAI UK's march form.
+After it's deployed:
 
-- It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter. Nobody at AI Treaty Now can see them until its staff pages open (3b). It doesn't add the person to Luma yet (3b).
-- It's checked by Turnstile alone. We send no confirmation email.
-- It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state.
-- It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits. So the form is for people in the US only.
-- A new job, "Import postal codes", loads the list for the organisation's country. GeoNames has such a file for about a hundred countries. For the US it downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit, and no key) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for every organisation but those in the UK, whose postcodes are looked up one at a time at postcodes.io. Someone runs it once when this phase is deployed.
-- A phone number typed with no country code is read as one of the organisation's country, so ten digits at AI Treaty Now become `+1…`. Today `lib/phone.ts` has the UK's rules written by hand, `0…` becoming `+44…`. It moves to Google's phone number library (`libphonenumber-js`), which knows every country's rules. `phoneNumber()` keeps its name and takes the country as well as what was typed. It gives the international form, as stored today, or says the number isn't valid. The staff pages show a number the country's way, such as `(415) 555-0100`.
-- It links to no privacy policy, as today.
+- Someone runs "Import postal codes" once for AI Treaty Now (`docs/operations.md`, "Set up outside the code"). Until then the form takes any five digits as a ZIP code.
 
-The form's tick box becomes one for texts alone.
+What phase 3a leaves for later phases, found while building it:
 
-- It sits beside the phone field and starts unticked. The phone number stays optional.
-- Email needs no tick in the US.
-- A ticked box counts as written consent, the stricter of the US standards for texts. So it holds whichever standard applies to a non-profit's texts.
-- The existing `forms` table says what a form's tick means. This form's row says texts and not email.
-- The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
-
-The parts AI Treaty Now already has are made ready for it, in their logic and their words ("Parts"), in a build on fixture data, where the storyboard pictures them.
-
-- The words that are the UK's go: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue. A person writes what replaces them.
-- A supporter's page and the list show Events, Letters to MPs and Broadcasts only where the organisation has those parts.
-
-A new storyboard flow shows someone signing up on the march's page, and, in the fixture build's staff pages, an AI Treaty Now staff member seeing them in Supporters.
-
-Before it's deployed:
-
-- aitreaty.now and www.aitreaty.now added to the existing Turnstile widget's hostnames, in Cloudflare. The key stays the same. A form that keeps what it's sent can't go live without its spam check, so this one piece of setup can't wait for 3b.
-- The states' privacy laws checked (Q1), as this is when the site first keeps people's details for AI Treaty Now.
+- **The form adds no one to Luma.** 3b does, and adds those who signed up during 3a.
+- **A failed import of postal codes tells no one.** A job's failure is emailed to whoever is on All for Scheduled jobs at the organisation, and AI Treaty Now has nobody until 3b's migration. The list stays as it was, and the form goes on checking against it.
+- **A phone number is taken if it's the right length for its country.** Google's library can also say whether a number is in a range that's in use, but it says no of the 07700 900… numbers every fixture uses, and its ranges are always a little behind, so an import would drop real numbers. Only a number shorter than its country's usual length has to be in a known range.
+- **A supporter's page at AI Treaty Now has nothing on its left,** where Events, Letters to MPs and Broadcasts are at PauseAI UK. It fills as AI Treaty Now gains parts.
+- **Words on Supporters that are still the UK's,** each waiting for the phase that makes its part AI Treaty Now's: "Postcode" and the Nation filter (phase 4), the lists and what they mean ("Everyone who wants to hear from PauseAI UK", phase 6), and a number's link, which opens WhatsApp (phase 7).
+- **The state is in `postcode_places.country`,** as the two-letter code GeoNames gives ("CA"), until phase 4 renames the column `region`.
 
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
 
@@ -346,18 +327,18 @@ Before it starts:
 
 Before it starts: nothing.
 
-### Phase 5. AI Treaty Now's supporters from CiviCRM
+### Phase 5. AI Treaty Now's supporters from a file
 
-Its supporters come from PauseAI Global's CiviCRM, with the US chapter's key. That's over 1,000 people who have agreed to hear from it. Today the import is written for the UK chapter's key and the UK's two lists, and tells CiviCRM a sign-up came from `pauseai.uk:…`.
+AI Treaty Now has over 1,000 people who have agreed to hear from it. They aren't imported from CiviCRM: that stays PauseAI UK's alone, with its import, its members and the words about them. They're brought in with Import sign-ups, the part of the staff pages that reads a file of sign-ups (`supporters/import-sign-ups`), which AI Treaty Now gains.
 
-- The imported people appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
-- CiviCRM's key moves into `organisation_keys`, for both organisations.
-- AI Treaty Now's Scheduled jobs page gains the import.
+- The people in the file appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
 - Nobody is emailed yet.
+
+Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known.
 
 Before it starts:
 
-- The US chapter's CiviCRM key.
+- The file of AI Treaty Now's supporters, and what each of them agreed to.
 
 ### Phase 6. AI Treaty Now's emails
 
@@ -444,13 +425,5 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | Privacy policy | has one | none until SMS needs one (phase 8) |
 
 ## Open questions
-
-Q1. Do California's or other states' privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? A quick search on 10 Dec 2026, which isn't legal advice, found:
-
-- California's main privacy law (CCPA) generally doesn't apply to non-profits, by the Attorney General's own FAQ (https://oag.ca.gov/privacy/ccpa).
-- California's law requiring a privacy policy (CalOPPA) covers sites "operated for commercial purposes". Whether a non-profit's site counts wasn't settled in anything the search found.
-- Colorado's, New Jersey's, Maryland's and Minnesota's privacy laws do cover non-profits, but only above a size: 100,000 of the state's residents a year, or 35,000 in Maryland. AI Treaty Now is far below that.
-
-So nothing found requires a privacy policy, a cookie notice or a way to ask for deletion at AI Treaty Now's size. CalOPPA is the one to ask a lawyer or Nightingale Action about.
 
 Q2. What do the health checks ask for a second organisation? UptimeRobot asks `/api/health` at pauseai.uk, so each check reads PauseAI UK's rows alone (`lib/oversight/health.server.ts`, `docs/operations.md`, "The health checks"). Nothing checks AI Treaty Now's jobs, sending or sign-ups once it has them. The checks also expect every job and every product, such as letters to politicians, which an organisation with only some parts hasn't. To look at before AI Treaty Now's first job runs (phase 3).

@@ -1319,6 +1319,7 @@ and when. `form` says which form:
 
 - `email-your-mp`;
 - a march's sign-up, named for its month (`march-2026-11`, `march-2027-04`);
+  AI Treaty Now's march's is one too (`march-2027-02`);
 - a conference's sign-up, named for the conference (`pausecon-london-2027`;
   "Conferences", below);
 - `paper-signup` ("Paper sign-ups", below);
@@ -1540,14 +1541,19 @@ asking again starts afresh.
 ## Phone numbers
 
 Every phone number is kept in international format, `+447700900123`, or not
-at all. `phoneNumber()` (`lib/phone.ts`) is the rule: it drops spaces,
-brackets, dots and dashes, gives a UK number from `0`, `44` or `+44 (0)` its
-`+44`, and turns `00` into `+`; any other number can't be read. Each way a
-number comes in uses it:
+at all. `phoneNumber()` (`lib/phone.ts`) is the rule, with each country's
+own rules from Google's phone number library (`libphonenumber-js`). It
+takes what was typed and the organisation's country. A number typed with
+no country code is read as one of that country's: at PauseAI UK a number
+from `0` gets `+44`, and at AI Treaty Now ten digits get `+1`. Spaces,
+brackets, dots and dashes go. A number of the wrong length for its country
+can't be read, nor one with anything else in it. Nothing can say whether
+anyone has a number, so one as long as its country's numbers get is taken
+as it is; a shorter one, which few are, has to be in a range the library
+knows. Each way a number comes in uses the rule:
 
-- the March form asks the person to fix one it can't read;
-- a paper sign-up or WhatsApp upload holds back its row (`bad-phone`), after
-  putting back a UK mobile's leading 0, which spreadsheets drop;
+- a march's form asks the person to fix one it can't read;
+- a paper sign-up or WhatsApp upload holds back its row (`bad-phone`);
 - the Luma and CiviCRM imports bring the person in without it, and say how
   many on the run's page, as it's theirs to fix.
 
@@ -1698,7 +1704,19 @@ same place.
 Each postcode and town is looked up at postcodes.io once, at the end of each
 Luma import (`lib/supporters/places.server.ts`), and a big import catches up
 over a few runs. Postcodes are kept in `postcode_places`, each with its
-constituency, and towns in `named_places`. A postcode's first half alone
+constituency, and towns in `named_places`.
+
+An organisation outside the UK has its country's postal codes as a list,
+loaded whole into its own `postcode_places` by the monthly job "Import
+postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
+file for the country (`lib/server/outside-services/geonames.server.ts`):
+each code with its place's name, its region, such as a US state, by its
+code, in the `country` column, and where it is. A new code is added and a
+changed one updated; none is taken away. A form that must have a real
+postal code, as the March for an AI Treaty's must a ZIP code, refuses one
+that isn't in the list (`inPostalCodeList()` in
+`lib/supporters/postal-codes.server.ts`). While the list is empty, before
+the job's first run, it takes any code of the right shape. A postcode's first half alone
 ("SE15") says roughly where someone is but not their constituency, so it
 gives no MP.
 
@@ -2435,7 +2453,8 @@ A new kind of email is a new purpose. It needs:
 
 A job that copies data in from outside: each body's members, ControlAI's
 letter and its statement, the EDM's signers, the Luma import, the CiviCRM
-import, the Gmail reading and the press survey. Two more jobs don't import
+import, the Gmail reading, the press survey, and a country's postal codes
+("Supporters", above). Two more jobs don't import
 but run on a schedule all the same, the 15-minute sending and the nightly
 tidying. `JOBS` in `lib/import-runs.ts` lists them all, each with its
 schedule. Whatever a scheduled job does, it goes here, despite the name
@@ -2472,7 +2491,7 @@ nightly):
 
 - for a 5-minute, 15-minute or hourly job, a week of runs, and a month of those that
   failed or had problems;
-- for a nightly job, a month of runs;
+- for a nightly or a monthly job, a month of runs;
 - for every job, its newest run and a held run.
 
 A job's page shows its runs under a heading for each day

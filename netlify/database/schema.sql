@@ -2373,7 +2373,7 @@ CREATE TABLE public.import_runs (
     failure jsonb,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT import_runs_failed CHECK (((status = 'failed'::text) = ((error IS NOT NULL) OR (failure IS NOT NULL)))),
-    CONSTRAINT import_runs_job_check CHECK ((job = ANY (ARRAY['import-parliament'::text, 'import-scottish-parliament'::text, 'import-senedd'::text, 'import-ni-assembly'::text, 'import-controlai'::text, 'import-controlai-statement'::text, 'import-edm'::text, 'import-luma'::text, 'read-gmail'::text, 'send-mailings'::text, 'tidy-logs'::text, 'import-civicrm'::text, 'import-press'::text]))),
+    CONSTRAINT import_runs_job_check CHECK ((job = ANY (ARRAY['import-parliament'::text, 'import-scottish-parliament'::text, 'import-senedd'::text, 'import-ni-assembly'::text, 'import-controlai'::text, 'import-controlai-statement'::text, 'import-edm'::text, 'import-luma'::text, 'read-gmail'::text, 'send-mailings'::text, 'tidy-logs'::text, 'import-civicrm'::text, 'import-press'::text, 'import-postal-codes'::text]))),
     CONSTRAINT import_runs_status_check CHECK ((status = ANY (ARRAY['ok'::text, 'failed'::text, 'unchanged'::text, 'held'::text, 'applied'::text, 'discarded'::text])))
 );
 

@@ -1,5 +1,5 @@
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import type { Organisation } from "@/lib/organisations";
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import type { FormResult } from "@/lib/form-result";
@@ -14,6 +14,7 @@ import type {
   PoliticianImport,
   Sending,
   Tidying,
+  PostalCodesImport,
   PressSurvey,
 } from "@/lib/import-run-types";
 import type { House } from "@/lib/politicians/filters";
@@ -464,6 +465,29 @@ function TidyingRun({
   );
 }
 
+/** An import of a country's postal codes: the counts. */
+function PostalCodesRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: PostalCodesImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
+  return (
+    <RunBox
+      organisation={organisation}
+      run={run}
+      summary={run.status === "failed" ? null : jobsCopy.postalCodes(postalCodeNameOf(organisation)).result(run.result)}
+      open={open}
+      variant={variant}
+    />
+  );
+}
+
 /**
  * One run from the import log, as a row of its job's page, `open` saying
  * whether its detail starts unfolded; or as `variant` "line", on one line,
@@ -508,5 +532,7 @@ export default function Run({
       return <SendingRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "tidy-logs":
       return <TidyingRun organisation={organisation} run={run} open={open} variant={variant} />;
+    case "import-postal-codes":
+      return <PostalCodesRun organisation={organisation} run={run} open={open} variant={variant} />;
   }
 }

@@ -8,6 +8,7 @@ import { blobsFake } from "./fakes/blobs";
 import { civicrmFake } from "./fakes/civicrm";
 import { controlaiFake } from "./fakes/controlai";
 import { devolvedBodiesFake } from "./fakes/devolved-bodies";
+import { geonamesFake } from "./fakes/geonames";
 import { googleFake } from "./fakes/google";
 import { linkPagesFake } from "./fakes/link-pages";
 import { googleNewsFake } from "./fakes/google-news";
@@ -28,6 +29,7 @@ const FAKES: Fake[] = [
   lumaFake,
   civicrmFake,
   postcodesFake,
+  geonamesFake,
   parliamentFake,
   devolvedBodiesFake,
   wikidataFake,

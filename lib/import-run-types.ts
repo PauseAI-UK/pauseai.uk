@@ -255,6 +255,10 @@ export type Sending = ImportRun<"send-mailings", SendingResult>;
 export type TidyingResult = { importRuns: number; auditEntries: number; drafts: number; errors?: number };
 export type Tidying = ImportRun<"tidy-logs", TidyingResult>;
 
+/** What an import of a country's postal codes did: how many its list has, and how many of them were new or had changed. */
+export type PostalCodesResult = { codes: number; added: number; changed: number };
+export type PostalCodesImport = ImportRun<"import-postal-codes", PostalCodesResult>;
+
 export type AnyImportRun =
   | PoliticianImport
   | ControlAiImport
@@ -265,4 +269,5 @@ export type AnyImportRun =
   | CivicrmImport
   | GmailReading
   | Sending
-  | Tidying;
+  | Tidying
+  | PostalCodesImport;
