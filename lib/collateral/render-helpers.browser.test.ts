@@ -59,7 +59,7 @@ describe("loading images", () => {
   it("caches same-origin images, and reports one that fails", async () => {
     const src = getTheme("orange").logoSrc;
     expect(loadImage(src)).toBe(loadImage(src));
-    await expect(loadImage("/images/no-such-file.png")).rejects.toThrow("Could not load the image");
+    await expect(loadImage("/pauseai-uk/images/no-such-file.png")).rejects.toThrow("Could not load the image");
   });
 
   it("decodes a photo embedded as a data URL", async () => {

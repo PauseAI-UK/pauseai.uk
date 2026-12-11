@@ -4,10 +4,10 @@ import { join } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { discoverStaticRoutes, HIDDEN_ROUTES } from "./sitemap";
 import sitemap from "./sitemap";
-import { people, personSlug } from "@/lib/content/people";
-import { posts } from "@/lib/content/blog";
-import { briefings } from "@/lib/content/briefings";
-import { site } from "@/lib/content/site";
+import { people, personSlug } from "@/lib/content/pauseai-uk/people";
+import { posts } from "@/lib/content/pauseai-uk/blog";
+import { briefings } from "@/lib/content/pauseai-uk/briefings";
+import { site } from "@/lib/content/pauseai-uk/site";
 
 let dir: string | undefined;
 
@@ -103,7 +103,7 @@ describe("sitemap", () => {
     }
   });
 
-  it("includes every person from lib/content/people at their computed slug", () => {
+  it("includes every person from lib/content/pauseai-uk/people at their computed slug", () => {
     const entries = sitemap();
     const urls = entries.map((entry) => entry.url);
 

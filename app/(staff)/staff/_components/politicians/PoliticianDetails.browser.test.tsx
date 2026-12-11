@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { refused } from "@/lib/form-result";

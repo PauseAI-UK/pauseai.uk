@@ -1,7 +1,7 @@
 "use client";
 
 // MailingReplyThread's examples, which log what's pressed (MailingReplyThread.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import type { LetterThread } from "@/lib/letters/threads.server";
 import { exampleThread } from "../letters/LetterThread.examples";
 import { sent } from "./AnswerableReply.gallery.client";

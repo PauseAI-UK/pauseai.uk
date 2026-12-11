@@ -1,10 +1,10 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { FORMS } from "@/lib/supporters/forms";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
-import { marchSignupCopy } from "@/lib/content/march-signup";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Reason, Topic } from "@/lib/supporters/contact-permissions";
 import { staffDate } from "@/lib/staff-time";

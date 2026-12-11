@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 import { EVENT_IMAGE_HOSTS } from "@/lib/event-image-hosts";
 import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
-import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/campaigns";
-import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/redirect-addresses";
+import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
+import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
+import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
 
 // AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
 // and none of PauseAI UK's redirects.
@@ -176,7 +176,7 @@ const nextConfig: NextConfig = {
   },
   // The PDFs attached to letters, read from disk when one is sent.
   outputFileTracingIncludes: {
-    "/api/email-your-mp/letters": ["./public/pdfs/*.pdf"],
+    "/api/email-your-mp/letters": ["./public/pauseai-uk/pdfs/*.pdf"],
   },
   async headers() {
     return [
@@ -221,11 +221,22 @@ const nextConfig: NextConfig = {
       hostname,
     })),
   },
-  // PauseAI UK's, none of them under AI Treaty Now's addresses.
+  // The files' old addresses at every site's address, then PauseAI UK's
+  // redirects, none of them under AI Treaty Now's addresses. The first
+  // that matches an address is the one it takes.
   async redirects() {
-    return ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY }));
+    return [...fileRedirects, ...ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY }))];
   },
 };
+
+// Files were in public/ by kind before each organisation had one folder
+// there: AI Treaty Now's pictures at /images/ai-treaty-now/…, which its
+// live page and its link previews gave out, and the staff pages' at
+// /images/staff/…. Each keeps working, at the same file where it is now.
+const fileRedirects = [
+  { source: "/images/ai-treaty-now/:path*", destination: `${TREATY_IMAGES}/:path*`, permanent: true },
+  { source: "/images/staff/:path*", destination: `${STAFF_IMAGES}/:path*`, permanent: true },
+];
 
 const ukRedirects = [
   // The stories section moved to /people; shared story permalinks
@@ -270,7 +281,22 @@ const ukRedirects = [
   { source: "/march-against-ai-extinction", destination: MARCH_PATH, permanent: false },
   // Old backlink used a space instead of a hyphen in the filename.
   // Source matches the raw request path, so the space must stay percent-encoded.
-  { source: "/pdfs/Donor%20Prospectus.pdf", destination: "/pdfs/Donor-Prospectus.pdf", permanent: true },
+  {
+    source: "/pdfs/Donor%20Prospectus.pdf",
+    destination: `${PAUSEAI_UK_FILES}/pdfs/Donor-Prospectus.pdf`,
+    permanent: true,
+  },
+  // PauseAI UK's pictures, documents, films and maps were at /images/…,
+  // /pdfs/…, /videos/… and /data/…, and its icons at /favicon/…. Those
+  // addresses are in emails and letters it sent, in the database, in its
+  // feeds and in other sites' pages: each keeps working, at the same file
+  // in its folder.
+  ...["images", "pdfs", "videos", "data"].map((kind) => ({
+    source: `/${kind}/:path*`,
+    destination: `${PAUSEAI_UK_FILES}/${kind}/:path*`,
+    permanent: true,
+  })),
+  { source: "/favicon/:path*", destination: `${PAUSEAI_UK_FILES}/images/favicon/:path*`, permanent: true },
   // Malformed crawled URL: destination concatenated onto itself with no separator.
   // Next collapses the request's repeated "//" before matching, so only one
   // slash survives after the colon here.

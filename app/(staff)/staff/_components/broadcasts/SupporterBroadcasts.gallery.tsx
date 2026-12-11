@@ -1,6 +1,6 @@
-// SupporterBroadcasts in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
+// SupporterBroadcasts in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff broadcasts group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-broadcasts.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import SupporterBroadcasts from "./SupporterBroadcasts";
 import StaffPage from "../ui/StaffPage";
 

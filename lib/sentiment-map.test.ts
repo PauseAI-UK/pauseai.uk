@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTRIES, slowOrStopPct } from "@/lib/content/aiSentiment2026";
+import { COUNTRIES, slowOrStopPct } from "@/lib/content/pauseai-uk/aiSentiment2026";
 import {
   BLUE_RAMP_STOPS,
   GRAY_RAMP_STOPS,

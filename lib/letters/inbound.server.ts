@@ -1,6 +1,6 @@
 import "server-only";
 import { isMachineReply } from "@/lib/email-parsing/subjects";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
 import { query, transaction } from "@/lib/server/db.server";

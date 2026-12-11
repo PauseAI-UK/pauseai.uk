@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import { checkPauseConSignup, PAUSECON_DAYS, pauseConBedsOpen, pauseConEvents } from "./pausecon-uk-2027";
 import type { SignupEvent } from "./signups";
 

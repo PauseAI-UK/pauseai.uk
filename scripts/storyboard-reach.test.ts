@@ -48,22 +48,22 @@ const COPY = [
 const FILES: Record<string, string> = {
   "app/layout.tsx": `import "@/styles/globals.css";\nimport "@/lib/font";\nexport default function Root() {}`,
   "app/global-not-found.tsx": `export default function NotFound() {}`,
-  "app/(site)/page.tsx": `import { Hero } from "@/components/Hero";\nexport default Hero;`,
-  "app/(site)/blog/[slug]/page.tsx": `import "@/lib/posts";\nexport default function Post() {}`,
-  "app/(site)/blog/feed.xml/route.ts": `import "@/lib/feed";\nexport function GET() {}`,
-  "app/(site)/people/[[...name]]/page.tsx": `export default function People() {}`,
-  "app/(site)/docs/[...path]/page.tsx": `export default function Docs() {}`,
-  "app/(site)/_private/page.tsx": `export default function Hidden() {}`,
+  "app/(sites)/(pauseai-uk)/(site)/page.tsx": `import { Hero } from "@/components/Hero";\nexport default Hero;`,
+  "app/(sites)/(pauseai-uk)/(site)/blog/[slug]/page.tsx": `import "@/lib/posts";\nexport default function Post() {}`,
+  "app/(sites)/(pauseai-uk)/(site)/blog/feed.xml/route.ts": `import "@/lib/feed";\nexport function GET() {}`,
+  "app/(sites)/(pauseai-uk)/(site)/people/[[...name]]/page.tsx": `export default function People() {}`,
+  "app/(sites)/(pauseai-uk)/(site)/docs/[...path]/page.tsx": `export default function Docs() {}`,
+  "app/(sites)/(pauseai-uk)/(site)/_private/page.tsx": `export default function Hidden() {}`,
   "app/sitemap.ts": `export default function sitemap() {\n  return readdirSync(join(process.cwd(), "app"));\n}`,
   "app/(staff)/staff/layout.tsx": `import { Nav } from "../_nav";\nexport default Nav;`,
   "app/(staff)/_nav.tsx": `import { staffCopy } from "@/lib/content/staff-interface";\nexport const Nav = () => staffCopy.nav.title;`,
   "app/(staff)/staff/supporters/campaigns/letters/page.tsx": `import { Letters } from "@/components/Letters";\nimport "@/lib/attach";\nexport default Letters;`,
   "app/(staff)/staff/outreach/events/page.tsx": `import { staffCopy } from "@/lib/content/staff-interface";\nconst { events, filters: f } = staffCopy;\nexport default () => events;`,
   "app/(staff)/staff/jobs/page.tsx": `import { jobTitles } from "@/lib/content/staff-interface";\nexport default () => jobTitles;`,
-  "app/(tools)/gallery/page.tsx": `import { GROUPS } from "./_examples";\nexport default GROUPS;`,
-  "app/(tools)/gallery/[group]/page.tsx": `import { GROUPS } from "../_examples";\nexport default GROUPS;`,
-  "app/(tools)/gallery/_examples/index.ts": `import { ui } from "./ui";\nimport { staff } from "./staff";\nimport { kit } from "./kit";\nexport const GROUPS = [ui, staff, kit];`,
-  "app/(tools)/gallery/_examples/kit.tsx": `import { bandGallery } from "@/components/kit/Band.gallery";\nimport { tabsGallery } from "@/components/kit/Tabs.gallery";\nimport { Hero } from "@/components/Hero";\nexport const kit = [...bandGallery, ...tabsGallery, Hero];`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/page.tsx": `import { GROUPS } from "./_examples";\nexport default GROUPS;`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/[group]/page.tsx": `import { GROUPS } from "../_examples";\nexport default GROUPS;`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/index.ts": `import { ui } from "./ui";\nimport { staff } from "./staff";\nimport { kit } from "./kit";\nexport const GROUPS = [ui, staff, kit];`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/kit.tsx": `import { bandGallery } from "@/components/kit/Band.gallery";\nimport { tabsGallery } from "@/components/kit/Tabs.gallery";\nimport { Hero } from "@/components/Hero";\nexport const kit = [...bandGallery, ...tabsGallery, Hero];`,
   "components/kit/Band.gallery.tsx": `import { Band } from "./Band";\nexport const bandGallery = [Band];`,
   "components/kit/Band.tsx": `import { Frame } from "./Frame";\nimport styles from "./Band.module.css";\nexport const Band = [Frame, styles];`,
   "components/kit/Band.module.css": `.band { margin: 0; }`,
@@ -71,9 +71,9 @@ const FILES: Record<string, string> = {
   "components/kit/Tabs.tsx": `import { Frame } from "./Frame";\nimport "./tabs.css";\nexport const Tabs = Frame;`,
   "components/kit/tabs.css": `.tabs { margin: 0; }`,
   "components/kit/Frame.tsx": `export const Frame = 1;`,
-  "app/(tools)/gallery/_examples/ui.tsx": `import { Hero } from "@/components/Hero";\nexport const ui = Hero;`,
-  "app/(tools)/gallery/_examples/staff.tsx": `import { Letters } from "@/components/Letters";\nimport { more } from "./staff.client";\nexport const staff = [Letters, more];`,
-  "app/(tools)/gallery/_examples/staff.client.tsx": `export const more = 1;`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/ui.tsx": `import { Hero } from "@/components/Hero";\nexport const ui = Hero;`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx": `import { Letters } from "@/components/Letters";\nimport { more } from "./staff.client";\nexport const staff = [Letters, more];`,
+  "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.client.tsx": `export const more = 1;`,
   "components/Hero.tsx": `import type { Letter } from "@/lib/letters";\nimport styles from "./Hero.module.css";\nexport const Hero = styles;`,
   "components/Hero.module.css": `.hero { composes: box from "./box.module.css"; }`,
   "components/box.module.css": `.box { margin: 0; }`,
@@ -226,10 +226,12 @@ describe("importsOf", () => {
 
 describe("resolveImport and unresolvedImports", () => {
   it("finds the repo's file from @/ or beside the importer, trying each ending, and not a package's", () => {
-    expect(resolveImport(root, "app/(site)/page.tsx", "@/components/Hero")).toBe("components/Hero.tsx");
+    expect(resolveImport(root, "app/(sites)/(pauseai-uk)/(site)/page.tsx", "@/components/Hero")).toBe(
+      "components/Hero.tsx",
+    );
     expect(resolveImport(root, "components/Hero.tsx", "./Hero.module.css")).toBe("components/Hero.module.css");
-    expect(resolveImport(root, "app/(tools)/gallery/[group]/page.tsx", "../_examples")).toBe(
-      "app/(tools)/gallery/_examples/index.ts",
+    expect(resolveImport(root, "app/(sites)/(pauseai-uk)/(tools)/gallery/[group]/page.tsx", "../_examples")).toBe(
+      "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/index.ts",
     );
     expect(resolveImport(root, "x.ts", "react")).toBeUndefined();
     expect(resolveImport(root, "x.ts", "./missing")).toBeUndefined();
@@ -263,8 +265,12 @@ describe("handOvers", () => {
   it("joins what's handed over to the module it's handed to, so a flow that reaches the one reaches the other", () => {
     const graph = importGraph(root);
     expect(graph.get("lib/server/problems.server.ts")).toEqual(["lib/server/run-store.server.ts"]);
-    expect(closure(graph, ["app/(site)/blog/[slug]/page.tsx"])).toContain("lib/server/run-store.server.ts");
-    expect(closure(graph, ["app/(site)/blog/[slug]/page.tsx"])).not.toContain("lib/server/errors.ts");
+    expect(closure(graph, ["app/(sites)/(pauseai-uk)/(site)/blog/[slug]/page.tsx"])).toContain(
+      "lib/server/run-store.server.ts",
+    );
+    expect(closure(graph, ["app/(sites)/(pauseai-uk)/(site)/blog/[slug]/page.tsx"])).not.toContain(
+      "lib/server/errors.ts",
+    );
     expect(importGraph(join(root, "components")).has("lib/server/problems.server.ts")).toBe(false);
   });
 
@@ -283,9 +289,9 @@ describe("importGraph and closure", () => {
     expect(graph.get("instrumentation.ts")).toEqual(["lib/server/errors.ts"]);
     expect(graph.has("node_modules/pkg/index.ts")).toBe(false);
     expect(graph.has("tmp/scratch.ts")).toBe(false);
-    expect(closure(graph, ["app/(site)/page.tsx"])).toEqual(
+    expect(closure(graph, ["app/(sites)/(pauseai-uk)/(site)/page.tsx"])).toEqual(
       new Set([
-        "app/(site)/page.tsx",
+        "app/(sites)/(pauseai-uk)/(site)/page.tsx",
         "components/Hero.tsx",
         "components/Hero.module.css",
         "components/box.module.css",
@@ -298,14 +304,14 @@ describe("importGraph and closure", () => {
 
 describe("folderPattern", () => {
   it("matches a folder's URLs, leaving out groups and slots, with dynamic segments, catch-alls and optional ones", () => {
-    expect(folderPattern("app/(site)/blog/[slug]").test("/blog/a-post")).toBe(true);
-    expect(folderPattern("app/(site)/blog/[slug]").test("/blog/a/b")).toBe(false);
-    expect(folderPattern("app/(site)/docs/[...path]").test("/docs/a/b")).toBe(true);
-    expect(folderPattern("app/(site)/docs/[...path]").test("/docs")).toBe(false);
-    expect(folderPattern("app/(site)/people/[[...name]]").test("/people")).toBe(true);
-    expect(folderPattern("app/(site)/people/[[...name]]").test("/people/jane")).toBe(true);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/blog/[slug]").test("/blog/a-post")).toBe(true);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/blog/[slug]").test("/blog/a/b")).toBe(false);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/docs/[...path]").test("/docs/a/b")).toBe(true);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/docs/[...path]").test("/docs")).toBe(false);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/people/[[...name]]").test("/people")).toBe(true);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/people/[[...name]]").test("/people/jane")).toBe(true);
     expect(folderPattern("app/@modal/(site)").test("/")).toBe(true);
-    expect(folderPattern("app/(site)/blog/feed.xml").test("/blog/feedxxml")).toBe(false);
+    expect(folderPattern("app/(sites)/(pauseai-uk)/(site)/blog/feed.xml").test("/blog/feedxxml")).toBe(false);
     expect(folderPattern("app/(staff)/staff", true).test("/staff/supporters/campaigns/letters")).toBe(true);
     expect(folderPattern("app/(staff)/staff", true).test("/staffing")).toBe(false);
     expect(folderPattern("app", true).test("/anything/at/all")).toBe(true);
@@ -314,9 +320,9 @@ describe("folderPattern", () => {
 
 describe("folderRank", () => {
   it("ranks each URL segment as Next tries them: a name, [id], [...rest], [[...rest]], groups and slots left out", () => {
-    expect(folderRank("app/(site)/blog/[slug]")).toEqual([0, 1]);
+    expect(folderRank("app/(sites)/(pauseai-uk)/(site)/blog/[slug]")).toEqual([0, 1]);
     expect(folderRank("app/@modal/(staff)/staff/[...path]")).toEqual([0, 2]);
-    expect(folderRank("app/(site)/people/[[...name]]")).toEqual([0, 3]);
+    expect(folderRank("app/(sites)/(pauseai-uk)/(site)/people/[[...name]]")).toEqual([0, 3]);
     expect(folderRank("app")).toEqual([]);
   });
 });
@@ -329,16 +335,16 @@ describe("appRoutes and routeFiles", () => {
       "app/(staff)/staff/layout.tsx",
       "app/(staff)/staff/supporters/campaigns/letters/page.tsx",
     ]);
-    expect(routeFiles(routes, "/blog/a-post")).toContain("app/(site)/blog/[slug]/page.tsx");
-    expect(routeFiles(routes, "/blog/a-post")).not.toContain("app/(site)/blog/feed.xml/route.ts");
+    expect(routeFiles(routes, "/blog/a-post")).toContain("app/(sites)/(pauseai-uk)/(site)/blog/[slug]/page.tsx");
+    expect(routeFiles(routes, "/blog/a-post")).not.toContain("app/(sites)/(pauseai-uk)/(site)/blog/feed.xml/route.ts");
     expect(routeFiles(routes, "/sitemap.xml")).toContain("app/sitemap.ts");
   });
 
   it("gives the files of the route Next picks for a URL, its own name before [slug], and the not-found page's for one none serves", () => {
     const routes = appRoutes(root);
     const feed = routeFiles(routes, "/blog/feed.xml");
-    expect(feed).toContain("app/(site)/blog/feed.xml/route.ts");
-    expect(feed).not.toContain("app/(site)/blog/[slug]/page.tsx");
+    expect(feed).toContain("app/(sites)/(pauseai-uk)/(site)/blog/feed.xml/route.ts");
+    expect(feed).not.toContain("app/(sites)/(pauseai-uk)/(site)/blog/[slug]/page.tsx");
     expect(feed.filter((file) => file === "app/layout.tsx")).toHaveLength(1);
     expect(routeFiles(routes, "/private")).toEqual(["app/global-not-found.tsx"]);
   });
@@ -382,23 +388,28 @@ describe("flowReach", () => {
 
   it("takes a gallery group to reach its own examples, not the other groups'", () => {
     const ui = flowReach(galleryUi, reachContext(root));
-    expect(ui).toContain("app/(tools)/gallery/_examples/ui.tsx");
-    expect(ui).not.toContain("app/(tools)/gallery/_examples/staff.tsx");
+    expect(ui).toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/ui.tsx");
+    expect(ui).not.toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx");
     const staff = flowReach(galleryStaff, reachContext(root));
-    expect(staff).toContain("app/(tools)/gallery/_examples/staff.client.tsx");
+    expect(staff).toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.client.tsx");
     expect(staff).not.toContain("components/Hero.tsx");
   });
 
   it("reaches every group's files when asked for the imports as they are, as a plain stylesheet is", () => {
     const context = reachContext(root);
-    expect(flowReach(galleryUi, context, true)).toContain("app/(tools)/gallery/_examples/staff.tsx");
-    expect(flowReach(galleryUi, context)).not.toContain("app/(tools)/gallery/_examples/staff.tsx");
+    expect(flowReach(galleryUi, context, true)).toContain(
+      "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx",
+    );
+    expect(flowReach(galleryUi, context)).not.toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx");
     const styled = {
       ...context,
       reaches: new Map(),
       graph: new Map([
         ...context.graph,
-        ["app/(tools)/gallery/_examples/staff.tsx", ["components/print.css", "components/Staff.module.css"]],
+        [
+          "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx",
+          ["components/print.css", "components/Staff.module.css"],
+        ],
       ]),
     };
     const reached = (file: string) => reachedFlows({ files: [file], runs, context: styled }).keys;
@@ -408,8 +419,8 @@ describe("flowReach", () => {
 
   it("takes a gallery flow with no examples file of its name, or a checkout without the gallery, to reach every example", () => {
     const index = flowReach(galleryIndex, reachContext(root));
-    expect(index).toContain("app/(tools)/gallery/_examples/staff.tsx");
-    expect(index).toContain("app/(tools)/gallery/_examples/ui.tsx");
+    expect(index).toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff.tsx");
+    expect(index).toContain("app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/ui.tsx");
     const without = { ...reachContext(root), graph: new Map<string, string[]>() };
     expect(flowReach(galleryUi, without)).toContain("tests/storyboard/gallery.spec.ts");
   });
@@ -591,7 +602,7 @@ describe("reachedFlows", () => {
         "Makefile",
         "somewhere/else.txt",
         "lib/content/notes.md",
-        "app/(site)/opengraph-image.tsx",
+        "app/(sites)/(pauseai-uk)/(site)/opengraph-image.tsx",
         "app/icon.png",
       ]).unknown,
     ).toEqual([
@@ -599,7 +610,7 @@ describe("reachedFlows", () => {
       "Makefile",
       "somewhere/else.txt",
       "lib/content/notes.md",
-      "app/(site)/opengraph-image.tsx",
+      "app/(sites)/(pauseai-uk)/(site)/opengraph-image.tsx",
       "app/icon.png",
     ]);
     const context = reachContext(root);
@@ -613,7 +624,7 @@ describe("reachedFlows", () => {
       keysOf(letters, broken, upload),
     );
     expect(reached(["app/(staff)/staff/outreach/events/layout.tsx"]).keys).toEqual(keysOf(events));
-    expect(reached(["app/(site)/blog/layout.tsx"]).keys).toEqual(keysOf(post));
+    expect(reached(["app/(sites)/(pauseai-uk)/(site)/blog/layout.tsx"]).keys).toEqual(keysOf(post));
     expect(reached(["app/error.tsx"]).keys).toEqual(everyRun);
     expect(reached(["app/global-error.tsx"]).keys).toEqual(everyRun);
     const { opened, ...without } = letters;
@@ -630,12 +641,14 @@ describe("reachedFlows", () => {
   it("reruns the flows reaching what lists a folder, when a file in or under it is added or deleted", () => {
     const added = (files: string[], addedOrDeleted: string[]) =>
       reachedFlows({ files, addedOrDeleted, runs, context: reachContext(root) }).keys;
-    expect(added(["app/(site)/new/page.tsx"], ["app/(site)/new/page.tsx"])).toEqual(keysOf(sitemap));
-    expect(added(["app/(site)/new/page.tsx"], [])).toEqual(new Set());
+    expect(
+      added(["app/(sites)/(pauseai-uk)/(site)/new/page.tsx"], ["app/(sites)/(pauseai-uk)/(site)/new/page.tsx"]),
+    ).toEqual(keysOf(sitemap));
+    expect(added(["app/(sites)/(pauseai-uk)/(site)/new/page.tsx"], [])).toEqual(new Set());
     expect(added(["lib/new.ts"], ["lib/new.ts"])).toEqual(new Set());
     // Under app/, what lists it finds the routes: a file that's no route's adds none.
-    expect(added([], ["app/(site)/_components/New.tsx"])).toEqual(new Set());
-    expect(added([], ["app/(site)/new/layout.tsx"])).toEqual(keysOf(sitemap));
+    expect(added([], ["app/(sites)/(pauseai-uk)/(site)/_components/New.tsx"])).toEqual(new Set());
+    expect(added([], ["app/(sites)/(pauseai-uk)/(site)/new/layout.tsx"])).toEqual(keysOf(sitemap));
     // A file that reaches every flow by rule isn't followed to what lists its folder.
     writeFileSync(join(root, "app/sitemap.ts"), `readdirSync(join(process.cwd(), "netlify", "database"));`);
     try {
@@ -701,8 +714,8 @@ describe("reachedFlows, in the gallery's frames", () => {
   it("pictures every frame of a group for its page and its own file, what they import, or a plain stylesheet", () => {
     for (const file of [
       "components/Hero.tsx",
-      "app/(tools)/gallery/_examples/kit.tsx",
-      "app/(tools)/gallery/[group]/page.tsx",
+      "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/kit.tsx",
+      "app/(sites)/(pauseai-uk)/(tools)/gallery/[group]/page.tsx",
       "components/kit/tabs.css",
     ])
       expect(kit([file]).carried, file).toEqual(new Map());
@@ -843,7 +856,10 @@ describe("flowsToRun", () => {
       phoneTagged: new Set(),
       context: reachContext(root),
       setup: "now",
-      changedSince: () => ({ files: ["app/(site)/new/page.tsx"], addedOrDeleted: ["app/(site)/new/page.tsx"] }),
+      changedSince: () => ({
+        files: ["app/(sites)/(pauseai-uk)/(site)/new/page.tsx"],
+        addedOrDeleted: ["app/(sites)/(pauseai-uk)/(site)/new/page.tsx"],
+      }),
     });
     expect(chosen.run).toEqual(new Set([home.key, sitemap.key]));
     expect(chosen).toMatchObject({ fresh: 1, reached: 1 });
@@ -938,8 +954,8 @@ describe("this repo", { timeout: 120_000 }, () => {
       // the storyboard's build, a fixture build.
       "lib/accounts/local-login.server.ts: uses globalThis",
       // Checks of the posts' authors as the lists load: no code is handed over.
-      "lib/content/blog/index.ts: calls checkPostAuthors() as it loads",
-      "lib/content/briefings/index.ts: calls checkPostAuthors() as it loads",
+      "lib/content/pauseai-uk/blog/index.ts: calls checkPostAuthors() as it loads",
+      "lib/content/pauseai-uk/briefings/index.ts: calls checkPostAuthors() as it loads",
       // The fakes' mail, answers and Luma calendars, kept for each flow's database or test across the build's copies of a
       // module: no code.
       "lib/server/fixtures/fakes/blobs.ts: uses globalThis",

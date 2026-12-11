@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { pausefest } from "@/lib/content/pausefest";
+import { pausefest } from "@/lib/content/pauseai-uk/pausefest";
 import { getPauseFestLive } from "./pausefest.server";
 
 const EVENT = "https://api.lu.ma/event/get";

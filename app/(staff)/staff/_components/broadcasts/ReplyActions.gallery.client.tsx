@@ -1,7 +1,7 @@
 "use client";
 
 // ReplyActions' examples, which log what's pressed (ReplyActions.gallery.tsx, and OptOutForm's in supporters/).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import ReplyActions from "./ReplyActions";
 
 /** What to record a reply as, under it: to an email, or to a text (`text`). */

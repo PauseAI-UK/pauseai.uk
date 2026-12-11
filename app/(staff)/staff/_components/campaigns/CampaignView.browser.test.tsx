@@ -1,5 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { CampaignSummary } from "@/lib/campaigns/campaigns.server";
 import type { UnpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { describe, expect, it, vi } from "vitest";

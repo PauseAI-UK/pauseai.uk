@@ -26,15 +26,15 @@
 # serves the files as they are (HomeHero). A photo changed keeps its old look
 # for up to a week, so a new one takes a new name.
 [[headers]]
-  for = "/images/front-page-hero-optimized/*"
+  for = "/pauseai-uk/images/front-page-hero-optimized/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
 
 # AI Treaty Now's photos, logos and icons, which its page serves as they are
-# (lib/content/treaty-photos.ts), kept for a week likewise. A changed file
+# (lib/content/ai-treaty-now/photos.ts), kept for a week likewise. A changed file
 # keeps its old look for up to a week, so a new one takes a new name.
 [[headers]]
-  for = "/images/ai-treaty-now/*"
+  for = "/ai-treaty-now/images/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
 

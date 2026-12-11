@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";

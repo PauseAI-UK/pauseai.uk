@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
 import { createHash } from "node:crypto";
 import { now } from "@/lib/now";

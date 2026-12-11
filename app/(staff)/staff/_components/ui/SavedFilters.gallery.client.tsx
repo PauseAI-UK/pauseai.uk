@@ -3,7 +3,7 @@
 // SavedFilters' examples that keep state or log what's pressed (SavedFilters.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import FilterBar from "./FilterBar";
-import { Logged, loggedDone, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone, type Log } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import StaffPage from "./StaffPage";
 import { savedFiltersProps, type SavedFilterActions } from "./SavedFilters";
 

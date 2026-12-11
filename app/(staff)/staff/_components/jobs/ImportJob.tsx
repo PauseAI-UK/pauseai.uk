@@ -1,6 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
 import { pressCopy } from "@/lib/press/copy";

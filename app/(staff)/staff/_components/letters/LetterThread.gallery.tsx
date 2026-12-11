@@ -1,6 +1,6 @@
-// LetterThread in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
+// LetterThread in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff letters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-letters.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import type { LetterDoc } from "@/lib/letters/format";
 import { exampleEmail } from "./ThreadEmail.gallery";
 import {

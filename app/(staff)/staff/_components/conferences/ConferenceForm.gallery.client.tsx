@@ -2,7 +2,7 @@
 
 // ConferenceForm's example, which logs what Save sends (Conferences.gallery.tsx).
 import type { EditableConference, EventChoice } from "@/lib/conferences/records.server";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import ConferenceForm from "./ConferenceForm";
 
 /** The form for `conference`, or a new one, offering `events`; its action logged. */

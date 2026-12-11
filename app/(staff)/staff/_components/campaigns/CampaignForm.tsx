@@ -1,6 +1,6 @@
 "use client";
 
-import { campaignPath } from "@/lib/content/campaigns";
+import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";

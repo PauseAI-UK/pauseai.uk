@@ -1,7 +1,7 @@
 "use client";
 
 // CampaignReplyThread's examples, which log what's pressed (CampaignReplyThread.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import type { SupporterLetterDetails } from "@/lib/letters/records.server";
 import { exampleAsks } from "../asks/AsksList.examples";
 import { exampleProxiedLetterDetails } from "../letters/LettersTable.examples";

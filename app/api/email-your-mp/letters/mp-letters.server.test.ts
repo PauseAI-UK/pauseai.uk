@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpResponse } from "msw";
-import { campaigns, copy } from "@/lib/content/email-your-mp";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { draftLetter, signatureAddress, type CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import {
   openDraft,
@@ -147,7 +147,7 @@ describeWithDatabase("submitLetter", () => {
     expect(files.map((f) => f.headers.get("content-disposition"))).toEqual(
       campaigns[0].attachments.map((a) => `attachment; filename="${a.file}"`),
     );
-    expect(files[0].body.equals(readFileSync("public/pdfs/Frontier-AI-Open-Letter.pdf"))).toBe(true);
+    expect(files[0].body.equals(readFileSync("public/pauseai-uk/pdfs/Frontier-AI-Open-Letter.pdf"))).toBe(true);
 
     const mpProxy = `"Testy McTestface MP (via PauseAI)" <${testProxy("testy.mctestface.mp")}>`;
     expect(copied.headers.get("from")).toBe(letter.headers.get("from"));

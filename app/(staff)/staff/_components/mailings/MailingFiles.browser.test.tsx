@@ -7,7 +7,7 @@ import { mailingsCopy } from "./copy";
 const copy = mailingsCopy.mailingPages;
 
 // A real PDF the test server serves; the file's ID goes after the "?", which it ignores.
-const PDF_BASE = "/public/pdfs/Frontier-AI-Open-Letter.pdf?";
+const PDF_BASE = "/public/pauseai-uk/pdfs/Frontier-AI-Open-Letter.pdf?";
 const PDF = { id: 1, filename: "letter.pdf", contentType: "application/pdf", size: 2048 };
 
 describe("MailingFiles", () => {

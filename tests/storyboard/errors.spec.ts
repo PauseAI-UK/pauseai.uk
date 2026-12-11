@@ -1,4 +1,4 @@
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { press } from "./settle";
 import { errorPageCopy } from "@/lib/content/error-page";
 import { spamCheckCopy } from "@/lib/content/spam-check";

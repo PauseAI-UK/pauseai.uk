@@ -5,7 +5,7 @@ import type { Section } from "./report/frames";
 export const section: Section = { name: "Sign-up form", part: "Public site", order: 90 };
 
 // The onboarding form embed on the home page
-// (app/(site)/_components/OnboardingFormEmbed.tsx): the two things about it
+// (app/(sites)/(pauseai-uk)/(site)/_components/OnboardingFormEmbed.tsx): the two things about it
 // that only a real build in a real browser can show.
 
 test("A slow page", async ({ page }) => {

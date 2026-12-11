@@ -1,4 +1,4 @@
-import { campaigns, copy } from "@/lib/content/email-your-mp";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";

@@ -13,7 +13,7 @@ import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTest
 import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { audienceSizes, siteCampaigns, supporterAudience } from "./recipients.server";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 
 const JO = "jo@pauseai.uk";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";

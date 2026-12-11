@@ -14,7 +14,7 @@ const STAFF_COMPONENTS = "app/(staff)/staff/_components";
 
 const STAYS: Record<string, string[]> = {
   [STAFF_COMPONENTS]: [
-    // A link to one of the public site's campaigns (lib/content/campaigns.ts), which supporters', politicians', letters'
+    // A link to one of the public site's campaigns (lib/content/pauseai-uk/campaigns.ts), which supporters', politicians', letters'
     // and the audit log's pages show: in campaigns', it would make politicians use campaigns, which use politicians.
     "CampaignName",
   ],

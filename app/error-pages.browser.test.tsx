@@ -4,15 +4,15 @@ import { page } from "vitest/browser";
 import ErrorMain from "@/components/layout/ErrorMain";
 import type { reportBrowserError } from "@/lib/browser-errors";
 import { errorPageCopy } from "@/lib/content/error-page";
-import MarchError from "./(march)/(pauseai-uk)/error";
-import TreatyError from "./(march)/(treaty)/error";
-import SiteError from "./(site)/error";
+import MarchError from "./(sites)/(pauseai-uk)/(march)/error";
+import TreatyError from "./(sites)/(ai-treaty-now)/error";
+import SiteError from "./(sites)/(pauseai-uk)/(site)/error";
 import StaffOuterError from "./(staff)/error";
 import SignedInError from "./(staff)/staff/(signed-in)/error";
 import SignedInNotFound from "./(staff)/staff/(signed-in)/not-found";
 import StaffError from "./(staff)/staff/_components/shell/StaffError";
 import { shellCopy } from "./(staff)/staff/_components/shell/copy";
-import ToolsError from "./(tools)/error";
+import ToolsError from "./(sites)/(pauseai-uk)/(tools)/error";
 
 /** An error as the server's arrives: its words gone, a digest in their place, so nothing is told of it. */
 const fromServer = () =>

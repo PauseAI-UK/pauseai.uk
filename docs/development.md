@@ -514,7 +514,7 @@ march's, and `MARCH_FORM` beside it is the form its sign-ups are kept as.
 `MARCH_EVENT_ID` is the event's API ID (`evt-…`). To find one, open the
 event's manage page on Luma, where the ID is in the address
 (`luma.com/event/manage/evt-…`). A new march needs both constants changed,
-its facts in `lib/content/march.ts`, a page of its own, and a migration
+its facts in `lib/content/pauseai-uk/march.ts`, a page of its own, and a migration
 that allows its form.
 
 The live site registers people for the march's event. Other deploys
@@ -728,7 +728,7 @@ changing it:
 - **The hero's photos** are files served as they are, AVIF with a WebP for
   old browsers, not through the image service. After adding or changing
   one, `npm run data:hero-photos` makes its copies and its preview
-  (`lib/content/hero-photos.ts`).
+  (`lib/content/pauseai-uk/hero-photos.ts`).
 - **Each row's photos are fetched in the order a visitor meets them**
   (`wantedWhen` in `HomeHero.tsx`), and each one's place holds a blur of it
   until it arrives.
@@ -739,7 +739,7 @@ changing it:
   `HomeHero.tsx`).
 - **While the page loads, only what its first screen needs is fetched.** An
   inline script puts `data-loading` on `<html>` until the page's load event
-  (`app/(site)/_components/whileLoading.ts`), and styles hold back the
+  (`app/(sites)/(pauseai-uk)/(site)/_components/whileLoading.ts`), and styles hold back the
   images further down while it's there. A browser left to itself fetches a
   CSS background at once, and any lazy image within a couple of screens. A
   new image below the first screen should wait the same way, if its place
@@ -752,7 +752,7 @@ changing it:
 
 ## Centring a person's photo
 
-The People page crops each photo to a square. `imageStyle` in `lib/content/people.ts` sets which part shows, as a
+The People page crops each photo to a square. `imageStyle` in `lib/content/pauseai-uk/people.ts` sets which part shows, as a
 `background-position`. A script can find the face and set it for you:
 
 ```bash
@@ -760,7 +760,7 @@ npm run data:story-image-detect-faces -- --dry-run Jane-Doe-Stories.jpg  # print
 npm run data:story-image-detect-faces -- Jane-Doe-Stories.jpg            # writes it to people.ts
 ```
 
-Name the file in `public/images/people/` that the person's `imageSrc`
+Name the file in `public/pauseai-uk/images/people/` that the person's `imageSrc`
 names. Always name one: with no file, the script resets every person's
 position, including ones set by hand.
 

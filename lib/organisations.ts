@@ -89,7 +89,10 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       parts: "all",
       jobs: "all",
       newStaff: ["outreach/press", "politicians/asks"],
-      staffTitle: { mark: { src: "/images/logos/Pause-Symbol.svg", width: 616, height: 616 }, name: "PauseAI" },
+      staffTitle: {
+        mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
+        name: "PauseAI",
+      },
     },
     {
       id: 2,
@@ -105,8 +108,8 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       jobs: fixtures ? ["tidy-logs"] : [],
       newStaff: [],
       staffTitle: {
-        mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
-        wordmark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+        mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
+        wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
       },
     },
   ];
@@ -119,7 +122,7 @@ export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 export const ORGANISATIONS = organisations(FIXTURE_BUILD);
 
 /**
- * Each by name: PauseAI UK, whose pages the app's (site) folders hold, and
+ * Each by name: PauseAI UK, whose pages app/(sites)/(pauseai-uk)/ holds, and
  * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
  */
 export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;

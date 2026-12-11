@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import EventColumns, { EventsList } from "./EventColumns";
 import type { SaveEvent } from "./EventEdit";

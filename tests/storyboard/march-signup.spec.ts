@@ -1,13 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
-import { march, novemberMarch } from "@/lib/content/march";
-import { marchSignupCopy as copy } from "@/lib/content/march-signup";
+import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
+import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { atRest, hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "March sign-up", part: "Public site", order: 40 };
 
-// The marches' pages (app/(march)/). The next march's sign-up: the site's
+// The marches' pages (app/(sites)/(pauseai-uk)/(march)/). The next march's sign-up: the site's
 // header; the marks drawn in marker pen; the form, which adds the person to
 // the Luma event; and the card it turns into, in place: the share card. And
 // the page of the march before it, a record now it's over.

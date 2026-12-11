@@ -1,8 +1,8 @@
 import { isStaffRoute } from "../../app/sitemap";
-import { BLOG, posts } from "../../lib/content/blog";
-import { BRIEFINGS, briefings } from "../../lib/content/briefings";
-import { feedPath } from "../../lib/content/posts";
-import { treatyMarch } from "../../lib/content/treaty-march";
+import { BLOG, posts } from "../../lib/content/pauseai-uk/blog";
+import { BRIEFINGS, briefings } from "../../lib/content/pauseai-uk/briefings";
+import { feedPath } from "../../lib/content/pauseai-uk/posts";
+import { treatyMarch } from "../../lib/content/ai-treaty-now/march";
 import { TREATY_ORGANISATION } from "../../lib/organisations";
 import { DYNAMIC_EXAMPLES, ROUTES } from "../routes";
 import { visitAs } from "./organisation-steps";
@@ -20,7 +20,7 @@ export const section: Section = { name: "Every public page", part: "Public site"
 //
 // Hydration mismatches are silent by design here: app/layout.tsx sets
 // suppressHydrationWarning on both <html> and <body>, which hides the warning
-// that would otherwise announce one. Meanwhile app/(site)/page.tsx shuffles the hero
+// that would otherwise announce one. Meanwhile app/(sites)/(pauseai-uk)/(site)/page.tsx shuffles the hero
 // photos on the server on every render, and components/events/EventList.tsx computes
 // "Happening today" after mount specifically to avoid a day-boundary mismatch.
 // So the conditions for one exist and the usual alarm is muted. Each page

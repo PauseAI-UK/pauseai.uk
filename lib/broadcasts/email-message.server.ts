@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { checkMailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { emailFor } from "@/lib/mailings/drafts.server";
 import { escapeHtml } from "@/lib/letters/format";

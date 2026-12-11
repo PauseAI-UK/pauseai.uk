@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import CopyLinkButton from "@/components/ui/CopyLinkButton";
-import type { Person } from "@/lib/content/people";
-import { personSlug } from "@/lib/content/people";
+import type { Person } from "@/lib/content/pauseai-uk/people";
+import { personSlug } from "@/lib/content/pauseai-uk/people";
 import { bulletText, isBulletLine, renderBody } from "@/lib/storyRender";
 import Avatar from "./Avatar";
 import StoryBody from "./StoryBody";

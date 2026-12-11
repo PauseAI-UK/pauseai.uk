@@ -1,7 +1,7 @@
 // Writing in the letter's editor, as a person does, for the flows that
 // edit a letter (campaigns, replies, mailings).
 import type { Locator, Page } from "@playwright/test";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { expect } from "./fixtures";
 
 /** The letter's editor: the text box Tiptap draws, labelled by the form's "Message". */

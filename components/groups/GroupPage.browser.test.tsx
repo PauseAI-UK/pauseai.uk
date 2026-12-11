@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { groupPages } from "@/lib/content/group-pages";
-import { groupNamed } from "@/lib/content/groups";
+import { groupPages } from "@/lib/content/pauseai-uk/group-pages";
+import { groupNamed } from "@/lib/content/pauseai-uk/groups";
 import GroupPage from "./GroupPage";
 
 // The events sections are tested with GroupEvents; here they stand in.

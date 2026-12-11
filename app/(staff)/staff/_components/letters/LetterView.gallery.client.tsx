@@ -9,7 +9,7 @@ import LetterView from "./LetterView";
 import FindInGmail from "./FindInGmail";
 import LetterThread, { SupporterLetterThread } from "./LetterThread";
 import { MailingLetter } from "../mailings/MailingLetter";
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 import AskRow, { AskRows } from "../politicians/AskRow";
 

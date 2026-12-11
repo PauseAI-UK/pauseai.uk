@@ -140,8 +140,8 @@ CREATE TABLE staff_permissions (
 
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
 - **With nothing ticked,** a person gets the organisation's default (`newStaff` in its entry). At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts. A person's first login at an organisation, or an admin's Add staff there, gives them a row with it.
-- **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3.
-- **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
+- **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3b.
+- **When AI Treaty Now's staff pages open (phase 3b),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. The same migration makes each of PauseAI UK's admins an admin there, on All for every part of AI Treaty Now's that has notifications, so someone can add its staff and someone hears of a failed job. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
 - **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
@@ -171,7 +171,7 @@ Keys are encrypted as each staff member's Gmail token is today (`lib/email/gmail
 
 A service's keys move from the environment into the table in the phase where the service starts working for more than one organisation. PauseAI UK's move too, so the code finds every key one way.
 
-- Phase 3: Luma's key and webhook secret.
+- Phase 3b: Luma's key and webhook secret.
 - Phase 5: CiviCRM's.
 - Phase 6: Postmark's.
 - Phase 7: WhatsApp's.
@@ -198,6 +198,8 @@ An organisation lists what it has the way an admin ticks what a person can open.
 
 `requireStaff()` refuses a page in a part the organisation doesn't have, so that page is a 404 at its address.
 
+A part is generalised in the phase that first gives it to a second organisation, in its logic and in its words. Until then it can hold what is PauseAI UK's alone, such as MPs, the three topics and "written to their MP", because no other organisation's staff can open it (`docs/code-structure.md`, "Organisations").
+
 ### Design
 
 `styles/tokens.css` keeps the sizes, spacing and type scale that every page uses. Each organisation has a theme, which is its colours, fonts and logo.
@@ -218,16 +220,17 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 
 ### Public sites
 
-Each organisation's public pages move into a folder of their own, below the top level of `app/`. Its content and pictures are arranged the same way.
+Each organisation's public pages are in a folder of their own, below the top level of `app/`, named by its `slug`. Its content and pictures are arranged the same way.
 
 ```
-app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
-app/(sites)/(ai-treaty)/      today's (march)/(treaty)
+app/(sites)/(pauseai-uk)/     PauseAI UK's pages, in (site), (tools) and (march)
+app/(sites)/(ai-treaty-now)/  AI Treaty Now's
+app/(sites)/_components/      the marches' sections, which both sites use
 lib/content/<organisation>/
-public/images/<organisation>/
+public/<organisation>/        its images/, pdfs/, videos/ and data/
 ```
 
-Components that two sites use, such as the marches' sections, stay in shared folders.
+The words of components that any site or the staff pages use, such as the spam check's, are at the top of `lib/content/`. The pictures the staff pages show whatever the organisation are in `public/shared/images/`.
 
 ### Texts
 
@@ -239,7 +242,7 @@ In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code cha
 
 ## Phases
 
-Each phase is one or more pull requests. The form needs phases 1 to 3.
+Each phase is one or more pull requests. The form keeps its sign-ups after phases 1 to 3a. AI Treaty Now's staff see them, and Luma has them, after 3b.
 
 ### Phase 1. Organisations in the database
 
@@ -257,7 +260,7 @@ What it builds:
 - The checks in CI ("Checks in CI"), and a test that the same email in two organisations stays two supporters.
 - Query times in production, compared before and after, from the timing the site already keeps (`lib/server/request-timing.server.ts`).
 
-What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3); `gmail_connections` (phase 6).
+What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3b); `gmail_connections` (phase 6).
 
 It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after. Some of its writes fail, and so do staff pages and logins, as `staff_accounts.permissions` has gone. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
 
@@ -265,37 +268,27 @@ Before it starts: nothing.
 
 ### Phase 2. Staff pages and code layout
 
-Built, but for the public sites' folders ("Code layout"), which are still to do:
-
-```
-app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
-app/(sites)/(ai-treaty-now)/  today's (march)/(treaty)
-lib/content/<organisation>/
-public/images/<organisation>/
-```
-
-Each folder is named by the organisation's `slug`, as its accent is in `styles/tokens.css`. The pictures the staff pages show whatever the organisation are in `public/images/staff/` already.
+Built.
 
 What phase 2 leaves for phase 3, found while building it:
 
-- **AI Treaty Now's parts.** Its entry has its parts only in a build on fixture data (`organisations(fixtures)` in `lib/organisations.ts`), where the storyboard pictures its staff pages. Phase 3 gives it them on the live site, and takes that switch out.
-- **Its jobs.** Each organisation's entry lists the jobs that run for it (`jobs`), as it does its parts. AI Treaty Now's is the nightly tidying alone, in a build on fixture data. The import from CiviCRM isn't on it: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
-- **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
-- **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
-- **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
-- **The dashboard's bars** draw one of their parts in the accent, beside another in the tags' blue. In AI Treaty Now's blue the two are hard to tell apart.
-- **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
+- **AI Treaty Now's parts and jobs** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages. 3b gives it them on the live site. Its jobs are the nightly tidying alone. The import from CiviCRM isn't among them: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
+- **Words that are the UK's**, on the parts AI Treaty Now has, and **a supporter's page and the list** showing parts it hasn't. 3a makes those parts ready for it.
+- **Nobody is an admin at AI Treaty Now, or on All** for its parts. 3b's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
+- **Staff domains.** Who can log in is the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address, until 3b.
+- **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
 
-### Phase 3. The march's form
+### Phase 3a. The march's form keeps its sign-ups
+
+Everything here can be built with no new key and nothing set up in another service, but for the one line under "Before it's deployed".
 
 The form is the same code as PauseAI UK's march form.
 
-- It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter.
-- It adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again.
+- It keeps the sign-up as one of AI Treaty Now's form entries, and the existing supporters code turns it into a supporter. Nobody at AI Treaty Now can see them until its staff pages open (3b). It doesn't add the person to Luma yet (3b).
 - It's checked by Turnstile alone. We send no confirmation email.
 - It asks for a ZIP code, which is required, and not for a state or a city. The City field it has today goes. A ZIP code is unique across the US and gives the town and state.
 - It refuses a ZIP code that isn't a real one, once the list of them has been loaded. While the list is empty it takes any five digits. So the form is for people in the US only.
-- A new job, "Import postal codes", loads the list for the organisation's country. GeoNames has such a file for about a hundred countries. For the US it downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for every organisation but those in the UK, whose postcodes are looked up one at a time at postcodes.io. Someone runs it once when this phase is deployed.
+- A new job, "Import postal codes", loads the list for the organisation's country. GeoNames has such a file for about a hundred countries. For the US it downloads GeoNames' file (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit, and no key) and writes each row into the organisation's `postcode_places`, adding new ZIP codes and updating changed ones. It runs monthly, and from the Scheduled jobs page, for every organisation but those in the UK, whose postcodes are looked up one at a time at postcodes.io. Someone runs it once when this phase is deployed.
 - A phone number typed with no country code is read as one of the organisation's country, so ten digits at AI Treaty Now become `+1…`. Today `lib/phone.ts` has the UK's rules written by hand, `0…` becoming `+44…`. It moves to Google's phone number library (`libphonenumber-js`), which knows every country's rules. `phoneNumber()` keeps its name and takes the country as well as what was typed. It gives the international form, as stored today, or says the number isn't valid. The staff pages show a number the country's way, such as `(415) 555-0100`.
 - It links to no privacy policy, as today.
 
@@ -307,14 +300,33 @@ The form's tick box becomes one for texts alone.
 - The existing `forms` table says what a form's tick means. This form's row says texts and not email.
 - The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
 
+The parts AI Treaty Now already has are made ready for it, in their logic and their words ("Parts"), in a build on fixture data, where the storyboard pictures them.
+
+- The words that are the UK's go: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue. A person writes what replaces them.
+- A supporter's page and the list show Events, Letters to MPs and Broadcasts only where the organisation has those parts.
+
+A new storyboard flow shows someone signing up on the march's page, and, in the fixture build's staff pages, an AI Treaty Now staff member seeing them in Supporters.
+
+Before it's deployed:
+
+- aitreaty.now and www.aitreaty.now added to the existing Turnstile widget's hostnames, in Cloudflare. The key stays the same. A form that keeps what it's sent can't go live without its spam check, so this one piece of setup can't wait for 3b.
+- The states' privacy laws checked (Q1), as this is when the site first keeps people's details for AI Treaty Now.
+
+### Phase 3b. Luma, keys and AI Treaty Now's staff pages
+
+Everything here waits on a key or on something set up in another service.
+
+The form adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again. Those who signed up during 3a are added then.
+
+`organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.
+
 AI Treaty Now's staff pages open at aitreaty.now/staff.
 
-- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those its entry lists.
-- Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`).
+- Its entry has its parts and its jobs on the live site, and the switch that gives it them only in a build on fixture data goes (`organisations(fixtures)` in `lib/organisations.ts`).
+- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those in its entry.
+- Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`). The live site already passes a login on to a deploy preview, in a note it signs. If the same can carry a login to aitreaty.now, nothing needs adding in Google's console and this moves to 3a. That's to be checked.
+- A migration gives it everyone who can open PauseAI UK's Supporters, and makes PauseAI UK's admins admins there, each on All ("Staff accounts").
 - Its supporters have no place on a map yet.
-- `organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.
-
-A new storyboard flow shows someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
 Before it starts:
 
@@ -322,13 +334,11 @@ Before it starts:
 - `ORG_KEYS_KEY` set in Netlify.
 - aitreaty.now's address to return to, added to Google's login.
 - `www.aitreaty.now` added in Netlify. Its certificate doesn't cover it today.
-- aitreaty.now and www.aitreaty.now added to the existing Turnstile widget's hostnames, in Cloudflare. The key stays the same.
-- The states' privacy laws checked (Q1).
 
 ### Phase 4. States, ZIP codes and the map
 
 - A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- A US ZIP code is looked up in the list loaded in phase 3. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
+- A US ZIP code is looked up in the list loaded in phase 3a. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
 - The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
@@ -416,7 +426,7 @@ No phase depends on these.
 
 ## Personal data
 
-- AI Treaty Now's supporters are kept apart from PauseAI UK's from phase 3. `docs/data-protection.md` gains a section for each organisation, listing what the site holds for it.
+- AI Treaty Now's supporters are kept apart from PauseAI UK's from phase 3a. `docs/data-protection.md` gains a section for each organisation, listing what the site holds for it.
 - Erasing a supporter erases them from one organisation. If the same person is a supporter of another, they ask that organisation separately.
 - The staff pages' words that mention GDPR change for an organisation outside the UK. They're on the erasure page ("for example a GDPR erasure request", `lib/erasure/copy.ts`) and in the notes ("as they can via GDPR", the notes' `copy.ts`).
 

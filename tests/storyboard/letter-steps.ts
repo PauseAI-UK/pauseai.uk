@@ -3,7 +3,7 @@
 // staff find it. Every step takes the host, so a flow can run against any
 // build.
 import { expect, type Page } from "@playwright/test";
-import { campaigns, copy } from "@/lib/content/email-your-mp";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { TEST_MPS, type TestMp } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";

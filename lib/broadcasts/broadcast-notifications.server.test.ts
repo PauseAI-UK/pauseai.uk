@@ -7,7 +7,7 @@ import { notify, sweepNotifications, type OpenNotification } from "@/lib/email/n
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import { fieldWords, finishAt, registeredFor, rejectionWords, templateWords, waitEndsAt } from "./broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import {
   broadcastGaveUp,
   broadcastWaiting,

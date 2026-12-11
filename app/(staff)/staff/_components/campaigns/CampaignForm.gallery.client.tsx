@@ -4,7 +4,7 @@
 import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
 import CampaignForm from "./CampaignForm";
 import { exampleAsks } from "./CampaignLetterWriter.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 
 /** The form for `campaign`, or a new one, its actions logged. */
 export function CampaignFormExample({ campaign }: { campaign: EditableCampaign | null }) {

@@ -1,6 +1,6 @@
 import "server-only";
 import { AGREED_STATUSES } from "@/lib/asks/asks";
-import { campaignForAsk } from "@/lib/content/campaigns";
+import { campaignForAsk } from "@/lib/content/pauseai-uk/campaigns";
 import { query } from "@/lib/server/db.server";
 import { BY_CAMPAIGN, type CampaignMetric, type PoliticiansTiles, type SectionMetric, type Span } from "./dashboard";
 import { windowCounts, type MetricSource } from "./counts.server";

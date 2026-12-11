@@ -3,10 +3,10 @@ import { preload } from "react-dom";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import ErrorReporter from "@/components/layout/ErrorReporter";
-import { siteMetadata } from "@/lib/content/site-metadata";
+import { siteMetadata } from "@/lib/content/pauseai-uk/site-metadata";
 
 // PauseAI UK's, which AI Treaty Now's layout replaces key by key
-// (app/(march)/(treaty)/layout.tsx).
+// (app/(sites)/(ai-treaty-now)/layout.tsx).
 export const metadata = siteMetadata;
 
 // Inter, the text font, and Lato, the display font, are declared in

@@ -32,11 +32,25 @@ const PAUSEAI_UK_HOSTS = hostsOf(PAUSEAI_UK_ORGANISATION);
 /** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
 export const TREATY_PATH = "/march-for-an-ai-treaty";
 
-/** The folder of every picture and icon AI Treaty Now's page loads, which no PauseAI UK page uses. */
-export const TREATY_IMAGES = "/images/ai-treaty-now";
+/**
+ * An organisation's folder of its own files in public/, named by its slug,
+ * as the address they're served at: its pictures in images/ there, and
+ * where it has any, its documents in pdfs/, its films in videos/ and its
+ * maps in data/.
+ */
+const filesOf = (organisation: Organisation) => `/${organisation.slug}`;
+
+/** PauseAI UK's files. */
+export const PAUSEAI_UK_FILES = filesOf(PAUSEAI_UK_ORGANISATION);
+
+/** AI Treaty Now's files, which no PauseAI UK page uses. */
+export const TREATY_FILES = filesOf(TREATY_ORGANISATION);
+
+/** The folder of every picture and icon AI Treaty Now's page loads. */
+export const TREATY_IMAGES = `${TREATY_FILES}/images`;
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
-export const STAFF_IMAGES = "/images/staff";
+export const STAFF_IMAGES = "/shared/images";
 
 /**
  * The address a request was made to, without its port: its Host, which the

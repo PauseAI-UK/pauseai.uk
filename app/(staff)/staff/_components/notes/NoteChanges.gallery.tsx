@@ -1,5 +1,5 @@
-// NoteChanges in the component gallery (app/(tools)/gallery/), in the staff supporters group (app/(tools)/gallery/_examples/staff-supporters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// NoteChanges in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff supporters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-supporters.tsx).
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import { NoteChangesExample } from "./NoteChanges.gallery.client";
 
 export const noteChangesGallery: Example[] = [

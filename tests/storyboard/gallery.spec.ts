@@ -5,7 +5,7 @@ import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Component gallery", part: "Tools and checks", order: 30 };
 
-// The component gallery (app/(tools)/gallery): its index, then a flow per
+// The component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery): its index, then a flow per
 // group with a frame of each component, so a change to any component shows
 // beside main's, even one no other flow reaches. A frame is one component's
 // section, not the group's whole page: a component that grows a line moves

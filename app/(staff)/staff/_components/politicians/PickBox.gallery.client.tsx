@@ -1,7 +1,7 @@
 "use client";
 
 // PickBox's example that logs each click (PickBox.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import PickBox from "./PickBox";
 
 /** A tick box that saves as it's clicked: ticked, not, and part ticked, the click logged. */

@@ -4,7 +4,14 @@ import { NextRequest, type NextResponse } from "next/server";
 // call it unstable_doesProxyMatch.
 import { getRewrittenUrl, isRewrite, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import {
+  STAFF_IMAGES,
+  TREATY_FILES,
+  TREATY_HOST_PATTERN,
+  TREATY_HOSTS,
+  TREATY_IMAGES,
+  TREATY_PATH,
+} from "@/lib/site-hosts";
 import type { Organisation } from "@/lib/organisations";
 import { config, proxy } from "./proxy";
 
@@ -54,12 +61,12 @@ describe("proxy", () => {
     for (const host of TREATY_HOSTS) {
       expect(matches("/", host)).toBe(true);
       expect(matches("/donate", host)).toBe(true);
-      expect(matches("/images/march-signup/hero-march.jpg", host)).toBe(true);
+      expect(matches("/pauseai-uk/images/march-signup/hero-march.jpg", host)).toBe(true);
     }
     expect(matches("/")).toBe(false);
     expect(matches("/campaigns")).toBe(false);
     expect(matches("/staffing")).toBe(false);
-    expect(matches("/images/march-signup/hero-march.jpg")).toBe(false);
+    expect(matches("/pauseai-uk/images/march-signup/hero-march.jpg")).toBe(false);
     expect(matches("/", "notaitreaty.now")).toBe(false);
     // A request that says which organisation's address a fixture build should answer it as.
     expect(
@@ -72,11 +79,11 @@ describe("proxy", () => {
   });
 
   it("matches AI Treaty Now's hosts with the pattern lib/site-hosts.ts gives next.config.ts, and its paths with its constants", () => {
-    const [, page, images, treaty, fixture] = config.matcher;
+    const [, page, files, treaty, fixture] = config.matcher;
     expect(treaty).toEqual({ source: "/:path*", has: [{ type: "host", value: TREATY_HOST_PATTERN }] });
     expect(fixture).toEqual({ source: "/:path*", has: [{ type: "header", key: FIXTURE_HOST_HEADER }] });
     expect(page).toBe(`${TREATY_PATH}/:path*`);
-    expect(images).toBe(`${TREATY_IMAGES}/:path*`);
+    expect(files).toBe(`${TREATY_FILES}/:path*`);
   });
 
   it("sends staff pages without a session cookie to the login page, to come back to once logged in", () => {
@@ -153,11 +160,11 @@ describe("proxy, by the site a request is for", () => {
       "/staff",
       "/staff/api/logout",
       "/api/march/register",
-      "/images/march-signup/hero-march.jpg",
-      "/_next/image?url=%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
+      "/pauseai-uk/images/march-signup/hero-march.jpg",
+      "/_next/image?url=%2Fpauseai-uk%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
       "/_next/image",
       `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
-      "/favicon/favicon.svg",
+      "/pauseai-uk/images/favicon/favicon.svg",
       `${STAFF_IMAGES}/luma.png`,
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,
@@ -176,9 +183,9 @@ describe("proxy, by the site a request is for", () => {
     expect(rewrittenTo(visitAt("aitreaty.now", `${STAFF_IMAGES}/luma.png`))).toBeNull();
     const resized = (picture: string) => `/_next/image?url=${encodeURIComponent(picture)}&w=48&q=75`;
     expect(rewrittenTo(visitAt("aitreaty.now", resized(`${STAFF_IMAGES}/luma.png`)))).toBeNull();
-    expect(rewrittenTo(visitAt("aitreaty.now", resized("/images/march-signup/hero-march.jpg")))?.split("?")[0]).toBe(
-      `${TREATY_PATH}/missing`,
-    );
+    expect(
+      rewrittenTo(visitAt("aitreaty.now", resized("/pauseai-uk/images/march-signup/hero-march.jpg")))?.split("?")[0],
+    ).toBe(`${TREATY_PATH}/missing`);
     expect(rewrittenTo(visitAt("aitreaty.now", "/_next/image"))).toBe(`${TREATY_PATH}/missing`);
     // Its other pages are as they were.
     expect(rewrittenTo(visitAt("aitreaty.now", "/donate"))).toBe(`${TREATY_PATH}/missing`);

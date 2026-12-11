@@ -1,7 +1,7 @@
 "use client";
 
 // OptOutForm's example that logs what it records (OptOutForm.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import { CONSENTS } from "@/lib/supporters/contact-permissions";
 import { optOutChoices } from "@/lib/supporters/opt-out-choices";
 import OptOutForm from "./OptOutForm";

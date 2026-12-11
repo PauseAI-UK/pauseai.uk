@@ -1,9 +1,9 @@
 import EventList from "./EventList";
 import EventsSection from "./EventsSection";
-import { groupNamed, type GroupName } from "@/lib/content/groups";
+import { groupNamed, type GroupName } from "@/lib/content/pauseai-uk/groups";
 import { filterEventsForGroup } from "@/lib/site-events";
 import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 
 // Enough to show a group is active without turning its page into an
 // archive. EventList shows four and puts the rest behind "Show more".

@@ -2,7 +2,7 @@
 
 // BroadcastFor's example (BroadcastFor.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import BroadcastFor from "./BroadcastFor";
 import { exampleBroadcastSent } from "./BroadcastWriter.examples";
 import { broadcastActions } from "./BroadcastWriter.gallery.client";

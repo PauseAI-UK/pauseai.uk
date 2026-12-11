@@ -1404,7 +1404,13 @@ export default function BroadcastWriter({
               ) : (
                 <div className={own.account}>
                   {/* Our profile picture on WhatsApp: PauseAI's pause symbol, as Global's and every group's is. */}
-                  <Image src="/images/logos/Pause-Symbol.svg" alt="" width={616} height={616} className={own.picture} />
+                  <Image
+                    src="/pauseai-uk/images/logos/Pause-Symbol.svg"
+                    alt=""
+                    width={616}
+                    height={616}
+                    className={own.picture}
+                  />
 
                   <p>
                     <strong>{TEXT_SENDER_NAME}</strong>{" "}

@@ -43,7 +43,7 @@
 
 .part[data-part="1"],
 .swatch[data-part="1"] {
-  background: var(--accent);
+  background: var(--chart-orange);
 }
 
 .part[data-part="2"],

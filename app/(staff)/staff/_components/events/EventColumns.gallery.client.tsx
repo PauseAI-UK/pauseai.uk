@@ -2,7 +2,7 @@
 
 // EventColumns' examples that log what their edit forms do (EventColumns.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import type { EventGrouping } from "@/lib/events/list-terms";
 import EventColumns, { EventsList } from "./EventColumns";
 import { exampleEventsNow, exampleEventsTab, exampleEventsToCome, exampleStaff } from "./EventsTable.examples";

@@ -5,7 +5,7 @@ import { eventHref } from "@/lib/staff-sections";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
 import { eventVenue, type EventWhere } from "@/lib/events/venue";

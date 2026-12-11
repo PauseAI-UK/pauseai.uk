@@ -1,6 +1,6 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
-import { site } from "@/lib/content/site";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";

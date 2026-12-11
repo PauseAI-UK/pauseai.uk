@@ -1,5 +1,5 @@
 import "server-only";
-import { pausefest, type FestLive } from "@/lib/content/pausefest";
+import { pausefest, type FestLive } from "@/lib/content/pauseai-uk/pausefest";
 import { timeRange } from "@/lib/time-range";
 import { getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
 

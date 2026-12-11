@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { displayLink } from "@/lib/collateral/qr";
 import { qrShape, qrSvg } from "@/lib/collateral/qrShape";
 import styles from "./FooterQr.module.css";

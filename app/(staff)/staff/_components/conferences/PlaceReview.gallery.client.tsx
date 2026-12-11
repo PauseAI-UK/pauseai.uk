@@ -2,7 +2,7 @@
 
 // A conference's review of places and beds, Approve and Decline logged (PlaceReview.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import type { PlaceReview as Review } from "@/lib/conferences/waiting";
 import PlaceReview from "./PlaceReview";
 

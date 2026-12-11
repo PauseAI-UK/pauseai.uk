@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
-import { copy } from "@/lib/content/email-your-mp";
-import { campaignBySlug } from "@/lib/content/email-your-mp";
-import { campaignForAsk } from "@/lib/content/campaigns";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignForAsk } from "@/lib/content/pauseai-uk/campaigns";
 import { normalisePostcode } from "@/lib/postcodes";
 import { TEST_MPS } from "./test-mps";
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { query } from "@/lib/server/db.server";
 import { sql } from "@/tests/build";
 import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";

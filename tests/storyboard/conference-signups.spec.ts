@@ -3,8 +3,8 @@ import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/cop
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
-import { copy as campaignCopy } from "@/lib/content/email-your-mp";
-import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { copy as campaignCopy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
 import { importFromLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";

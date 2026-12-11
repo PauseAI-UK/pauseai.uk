@@ -1,7 +1,7 @@
-// PoliticiansList in the component gallery (app/(tools)/gallery/), in the staff politicians group
-// (app/(tools)/gallery/_examples/staff-politicians.tsx).
+// PoliticiansList in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff politicians group
+// (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-politicians.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { emptyPoliticiansSearch, examplePolitician, examplePoliticiansPage } from "./PoliticianTable.examples";
 import { HouseTabs } from "./PoliticiansList";

@@ -1,7 +1,7 @@
-// AccountHead in the component gallery (app/(tools)/gallery/), in the staff admin
-// group (app/(tools)/gallery/_examples/staff-admin.tsx).
+// AccountHead in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff admin
+// group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-admin.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import AccountHead from "./AccountHead";
 

@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from 
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { staffDate } from "@/lib/staff-time";
 import { spanClass } from "../ui/Grid";
 import StaffDashboard from "./StaffDashboard";

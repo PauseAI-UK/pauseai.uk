@@ -1,5 +1,5 @@
-// Bubble in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// Bubble in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff interface: its kit (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-kit.tsx).
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import Bubble, { BubbleBox, Tip } from "@/components/ui/Bubble";
 import IconButton, { CrossIcon } from "@/components/ui/IconButton";
 import StaffPage from "@/app/(staff)/staff/_components/ui/StaffPage";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addAdmin } from "@/tests/notifications";
 import { HttpResponse } from "msw";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { docFromMarkup } from "./format";
 import {
   addRow,

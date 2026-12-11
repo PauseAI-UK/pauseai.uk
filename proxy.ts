@@ -9,7 +9,15 @@ import {
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
 import { hasStaffPages } from "@/lib/organisations";
-import { organisationFor, requestHost, siteFor, STAFF_IMAGES, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import {
+  organisationFor,
+  requestHost,
+  siteFor,
+  STAFF_IMAGES,
+  TREATY_FILES,
+  TREATY_IMAGES,
+  TREATY_PATH,
+} from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
 
 /** An address no page can have, as a folder whose name starts with an underscore is never a route: rewritten to it, a request gets PauseAI UK's 404. */
@@ -49,15 +57,15 @@ function treatyRoute(request: NextRequest): NextResponse {
   if (TREATY_ROOT_FILES[pathname]) return rewrite(request, TREATY_ROOT_FILES[pathname]);
   const own =
     (pathname.startsWith("/_next/") && pathname !== "/_next/image") ||
-    pathname.startsWith(`${TREATY_IMAGES}/`) ||
+    pathname.startsWith(`${TREATY_FILES}/`) ||
     pathname.startsWith("/fonts/") ||
     TREATY_REPORTS.includes(pathname);
   return own ? NextResponse.next() : rewrite(request, TREATY_MISSING);
 }
 
-/** The treaty's page, its files and its pictures, which aren't PauseAI UK's: under pauseai.uk, a 404 like any address it has no page for. */
+/** The treaty's page and its files, which aren't PauseAI UK's: under pauseai.uk, a 404 like any address it has no page for. */
 function isTreatyOnly(pathname: string): boolean {
-  return pathname === TREATY_PATH || pathname.startsWith(`${TREATY_PATH}/`) || pathname.startsWith(`${TREATY_IMAGES}/`);
+  return pathname === TREATY_PATH || pathname.startsWith(`${TREATY_PATH}/`) || pathname.startsWith(`${TREATY_FILES}/`);
 }
 
 // Turns away anyone on /staff without a session cookie: pages go to the
@@ -117,13 +125,13 @@ export function proxy(request: NextRequest) {
 // checks them against lib/site-hosts.ts. Every address of AI Treaty Now's, to
 // keep it to its own, and every request that says which organisation's
 // address a fixture build should answer it as (FIXTURE_HOST_HEADER); under
-// any other, only /staff and the treaty's page and pictures, so a PauseAI UK
+// any other, only /staff and the treaty's page and files, so a PauseAI UK
 // page or picture never waits on this.
 export const config = {
   matcher: [
     "/staff/:path*",
     "/march-for-an-ai-treaty/:path*",
-    "/images/ai-treaty-now/:path*",
+    "/ai-treaty-now/:path*",
     { source: "/:path*", has: [{ type: "host", value: "(www\\.)?aitreaty\\.now" }] },
     { source: "/:path*", has: [{ type: "header", key: "x-fixture-host" }] },
   ],
