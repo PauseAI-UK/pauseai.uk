@@ -109,7 +109,7 @@ export const treatyFormCopy: MarchFormCopy = {
       invalid: "⁂ Please check your phone number. For a number outside the US, start with + and the country code.",
     },
     postcode: {
-      missing: "⁂ Please enter your ZIP code.",
+      missing: "Please enter your ZIP code.",
       invalid: "Please enter a five-digit ZIP code.",
       unknown: "⁂ We don’t know that ZIP code. Please check it.",
     },
