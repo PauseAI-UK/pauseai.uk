@@ -11,7 +11,8 @@ export const keysCopy = {
   outside: { luma: "⁂ Luma" } satisfies Record<OutsideService, string>,
   /** How the service stands, in the strip at the top of its card, by what asking it with its main key came to. */
   stands: {
-    works: (said: string) => `⁂ Connected to the calendar “${said}”`,
+    // Before and after the calendar's name, a link to its page on Luma.
+    works: { before: "⁂ Connected to the calendar “", after: "”" },
     none: "⁂ No key yet, so the site can't reach Luma",
     unauthorised: "⁂ Luma refuses this key",
     "rate-limited": "⁂ Luma is too busy to say whether the key works. Try again in a minute",

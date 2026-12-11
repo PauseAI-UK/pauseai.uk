@@ -4,6 +4,7 @@ import type { KeyCheck } from "@/lib/server/key-checks.server";
 import type { KeySource } from "@/lib/server/organisation-keys.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
+import ExternalLink from "../ui/ExternalLink";
 import { Card } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
 import { StaffSentence } from "../ui/StaffMember";
@@ -16,15 +17,25 @@ import PasteKey, { type PasteKeyAction } from "./PasteKey";
 export type KeyView = { service: KeyService; source: KeySource; check?: KeyCheck };
 
 /**
- * How the service stands, as a strip: green, the answer, where asking it
- * with its main key worked; red where it didn't; amber where there's no
- * key to ask with.
+ * How the service stands, as a strip: green, what it named, linked to its
+ * page there, where asking it with its main key worked; red where it
+ * didn't; amber where there's no key to ask with.
  */
 function Stands({ main }: { main: KeyView }) {
   const { stands } = keysCopy;
   if (main.source.from === "none") return <Strip tone="amber">{stands.none}</Strip>;
   const check = main.check!;
-  if (check.works) return <Strip tone="green">{stands.works(check.said)}</Strip>;
+  if (check.works) {
+    return (
+      <Strip tone="green">
+        <span>
+          {stands.works.before}
+          <ExternalLink href={check.link}>{check.said}</ExternalLink>
+          {stands.works.after}
+        </span>
+      </Strip>
+    );
+  }
   const said = check.kind === "unauthorised" || check.kind === "rate-limited" ? stands[check.kind] : stands.other;
   return <Strip tone="red">{said}</Strip>;
 }

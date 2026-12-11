@@ -161,7 +161,12 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // Now's is its, and one starting "wrong" is no calendar's, as Luma refuses a key it doesn't know.
     const key = new Headers(init?.headers).get("x-luma-api-key") ?? "";
     if (key.startsWith("wrong")) return new Response('{"message":"Invalid API key"}', { status: 401 });
-    return json({ calendar: { name: key === "fixture" ? "PauseAI UK" : "AI Treaty Now" } });
+    return json({
+      calendar:
+        key === "fixture"
+          ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
+          : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" },
+    });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {
     // The fixture's contacts and the test's own (flow-luma.ts), or the test's own alone.
