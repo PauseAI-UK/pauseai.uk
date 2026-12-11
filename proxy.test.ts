@@ -132,14 +132,29 @@ describe("proxy", () => {
 });
 
 describe("proxy, by the site a request is for", () => {
-  it("serves AI Treaty Now's page at its root, keeping the query, and its own robots.txt, sitemap and icon", () => {
-    for (const host of TREATY_HOSTS) {
-      expect(rewrittenTo(visitAt(host, "/"))).toBe(TREATY_PATH);
-      expect(rewrittenTo(visitAt(host, "/?_rsc=abc"))).toBe(`${TREATY_PATH}?_rsc=abc`);
-      expect(rewrittenTo(visitAt(host, "/robots.txt"))).toBe(`${TREATY_PATH}/robots.txt`);
-      expect(rewrittenTo(visitAt(host, "/sitemap.xml"))).toBe(`${TREATY_PATH}/sitemap.xml`);
-      expect(rewrittenTo(visitAt(host, "/favicon.ico"))).toBe(`${TREATY_IMAGES}/favicon/favicon.ico`);
+  it("sends a request to an organisation's other address to the same path at its own, before anything else answers it", () => {
+    for (const [host, path, to] of [
+      ["www.aitreaty.now", "/", "https://aitreaty.now/"],
+      ["www.aitreaty.now", "/about", "https://aitreaty.now/about"],
+      ["www.aitreaty.now", "/robots.txt?a=1", "https://aitreaty.now/robots.txt?a=1"],
+      ["www.aitreaty.now", "/staff/supporters/people", "https://aitreaty.now/staff/supporters/people"],
+      ["www.pauseai.uk", "/staff", "https://pauseai.uk/staff"],
+      ["www.pauseai.uk", TREATY_PATH, `https://pauseai.uk${TREATY_PATH}`],
+    ]) {
+      const res = visitAt(host, path);
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe(to);
     }
+    expect(visitAt("aitreaty.now", "/").headers.get("location")).toBeNull();
+  });
+
+  it("serves AI Treaty Now's page at its root, keeping the query, and its own robots.txt, sitemap and icon", () => {
+    const at = (path: string) => rewrittenTo(visitAt("aitreaty.now", path));
+    expect(at("/")).toBe(TREATY_PATH);
+    expect(at("/?_rsc=abc")).toBe(`${TREATY_PATH}?_rsc=abc`);
+    expect(at("/robots.txt")).toBe(`${TREATY_PATH}/robots.txt`);
+    expect(at("/sitemap.xml")).toBe(`${TREATY_PATH}/sitemap.xml`);
+    expect(at("/favicon.ico")).toBe(`${TREATY_IMAGES}/favicon/favicon.ico`);
   });
 
   it("lets AI Treaty Now's page load its pictures, the build's scripts and the fonts, and report from the browser", () => {
@@ -193,16 +208,14 @@ describe("proxy, by the site a request is for", () => {
   });
 
   it("answers the treaty's page, files and pictures under PauseAI UK's address with its 404, not a redirect", () => {
-    for (const host of ["pauseai.uk", "www.pauseai.uk"]) {
-      for (const path of [
-        TREATY_PATH,
-        `${TREATY_PATH}/robots.txt`,
-        `${TREATY_IMAGES}/logo/AI-Treaty-Now-Wide-Logo.svg`,
-      ]) {
-        const res = visitAt(host, path);
-        expect(res.headers.get("location")).toBeNull();
-        expect(rewrittenTo(res)).toBe("/_no-page");
-      }
+    for (const path of [
+      TREATY_PATH,
+      `${TREATY_PATH}/robots.txt`,
+      `${TREATY_IMAGES}/logo/AI-Treaty-Now-Wide-Logo.svg`,
+    ]) {
+      const res = visitAt("pauseai.uk", path);
+      expect(res.headers.get("location")).toBeNull();
+      expect(rewrittenTo(res)).toBe("/_no-page");
     }
   });
 

@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  organisationFor,
-  requestHost,
-  siteFor,
-  TREATY_HOST_PATTERN,
-  TREATY_HOSTS,
-  TREATY_ORIGIN,
-  TREATY_PATH,
-  TREATY_WWW_PATTERN,
-} from "./site-hosts";
+import { organisationFor, requestHost, siteFor, TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_PATH } from "./site-hosts";
 import { DEFAULT_ORGANISATION, ORGANISATIONS, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
 import { FIXTURE_HOSTS } from "./server/fixtures/fixture-env.mjs";
 
@@ -55,12 +46,6 @@ describe("siteFor", () => {
     for (const host of TREATY_HOSTS) expect(pattern.test(host)).toBe(true);
     expect(pattern.test("notaitreaty.now")).toBe(false);
     expect(pattern.test("aitreaty.now.example.com")).toBe(false);
-  });
-
-  it("gives next.config.ts a pattern for AI Treaty Now's www address alone, which it sends to its origin", () => {
-    const pattern = new RegExp(`^${TREATY_WWW_PATTERN}$`);
-    expect(TREATY_HOSTS.filter((host) => pattern.test(host))).toEqual(["www.aitreaty.now"]);
-    expect(new URL(TREATY_ORIGIN).host).toBe("aitreaty.now");
   });
 });
 
