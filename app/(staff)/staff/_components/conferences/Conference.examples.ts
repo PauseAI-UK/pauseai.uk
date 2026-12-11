@@ -23,7 +23,7 @@ const event = (id: string, name: string, startAt: string, more: Partial<Conferen
   name,
   url: `https://luma.com/${id}`,
   startAt: new Date(startAt),
-  timeZone: "Europe/London",
+  timeZone: null,
   venue: "Friends House",
   city: "London",
   locationType: "offline",

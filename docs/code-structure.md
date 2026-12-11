@@ -875,7 +875,10 @@ data is kept apart.
   whatever isn't the organisation's own is its 404 (`pathInApp()` in
   `lib/site-hosts.ts`). Its other addresses, such as with www, redirect to
   its own. The staff pages are at `/staff` where it has any
-  (`hasStaffPages()`), and the API at PauseAI UK's (`servesApi()`). An
+  (`hasStaffPages()`). The API's routes that are no one site's, the
+  webhooks, the health checks and the browser's reports, are at every
+  address (`EVERY_ADDRESS` in `lib/site-hosts.ts`), and the rest, behind
+  PauseAI UK's pages, at PauseAI UK's (`servesApi()`). An
   address that is no organisation's, such as a deploy preview's or a local
   server's, serves PauseAI UK's pages at the top, each other
   organisation's under its folder (`/ai-treaty-now`), and PauseAI UK's
@@ -916,11 +919,23 @@ data is kept apart.
   has none pasted for. Luma's key and webhook secret are kept this way; a
   public page that reads Luma, such as the events list, still reads
   PauseAI UK's from the environment, so it can be built ahead of time.
-  Luma's webhook is one address for every organisation, and the secret
-  that signed a call says whose it is.
+  Luma's webhook is at every organisation's address, and the secret that
+  signed a call says whose it is, whichever address it came to.
 - **Its places are looked up only where its country's are**
   (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
-  code's place is in the list the postal codes job loads.
+  code's place is in the list the postal codes job loads, and so is the
+  supporters list's Near filter's. A place's region, a UK nation or a US
+  state, is kept as its code in `postcode_places` and `named_places`'
+  `country` column, and the staff pages name it, and label its filter, by
+  the country (`regionsOf()`, `lib/content/regions.ts`). A supporter's page shows
+  them on a map of the country (`lib/supporters/country-map.ts`).
+- **Its events are its own calendar's.** Who owns one when nobody has
+  chosen, and what its calendar's tags mean, are in its entry (`events`):
+  its default owner and the rules by place, its tags for events held
+  online and for big events, and other words for its place tags. A
+  calendar with no tags isn't tagged. An event's times are in its own
+  zone, from Luma, which they name where it isn't the organisation's
+  (`staffClock()` in `lib/staff-time.ts`).
 
 ### Naming and data
 

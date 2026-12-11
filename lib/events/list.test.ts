@@ -20,7 +20,7 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   name: `Event ${id}`,
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-12-01T18:00:00.000Z"),
-  timeZone: "Europe/London",
+  timeZone: null,
   venue: null,
   city: "London",
   // Online when it has no city.

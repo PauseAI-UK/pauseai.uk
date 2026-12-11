@@ -46,9 +46,9 @@ const LUMA_HIDDEN_EVENTS = [
 ];
 
 /**
- * AI Treaty Now's calendar's events, as its key lists them (ukKey()): the
- * march in San Francisco, and a teach-in in New York, in its own zone. The
- * calendar has no tags.
+ * AI Treaty Now's calendar's events, as a key for it lists them
+ * (treatyKey()): the march in San Francisco, and a teach-in in New York, in
+ * its own zone. The calendar has no tags.
  */
 const TREATY_EVENTS = [
   {
@@ -91,14 +91,15 @@ const TREATY_EVENTS = [
   },
 ];
 
+/** The key a call to Luma's API is with. */
+const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get("x-luma-api-key") ?? "";
+
 /**
- * Whether a call to Luma's API is with PauseAI UK's key: the fixture's own,
- * or any pasted in with "uk" in it. Any other is AI Treaty Now's.
+ * Whether a call lists AI Treaty Now's calendar's events and tags: with a
+ * key with "treaty" in it, as its flows paste. Any other lists the fixture
+ * calendar's, PauseAI UK's.
  */
-function ukKey(init: RequestInit | undefined): boolean {
-  const key = new Headers(init?.headers).get("x-luma-api-key") ?? "";
-  return key === "fixture" || /uk/i.test(key);
-}
+const treatyKey = (init: RequestInit | undefined) => /treaty/i.test(keyOf(init));
 
 /** The fixture's hosts, as Luma's event details list them. */
 const LUMA_HOST = {
@@ -146,7 +147,9 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     if (searchParams.has("after")) return json(lumaFuture);
     // With their guests, which the site doesn't read from a list of events.
     const own = flow.events.map((event) => ({ ...event, access: "manage", platform: "luma" }));
-    const calendar = ukKey(init) ? [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS] : TREATY_EVENTS;
+    const calendar = treatyKey(init)
+      ? TREATY_EVENTS
+      : [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS];
     const fixture = flow.alone ? [] : calendar;
     return json({ entries: [...fixture, ...own], has_more: false });
   }
@@ -216,12 +219,13 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // The calendar a key is for: the fixture's own key's, and any key pasted in with "uk" in it, is PauseAI
     // UK's; any other is AI Treaty Now's; and one starting "wrong" is no calendar's, as Luma refuses a key it
     // doesn't know.
-    const key = new Headers(init?.headers).get("x-luma-api-key") ?? "";
+    const key = keyOf(init);
     if (key.startsWith("wrong")) return new Response('{"message":"Invalid API key"}', { status: 401 });
     return json({
-      calendar: ukKey(init)
-        ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
-        : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" },
+      calendar:
+        key === "fixture" || /uk/i.test(key)
+          ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
+          : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" },
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {
@@ -231,7 +235,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/event-tags/list") {
     // PauseAI UK's calendar's tags; AI Treaty Now's has none.
-    if (!ukKey(init)) return json({ entries: [], has_more: false });
+    if (treatyKey(init)) return json({ entries: [], has_more: false });
     return json({
       entries: [
         { id: "tag-fixture-big-events", name: "Big events", color: "orange" },

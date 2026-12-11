@@ -8,7 +8,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 import { count, plural } from "@/lib/content/plural";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { UK_NATIONS } from "@/lib/regions";
+import { UK_NATIONS } from "@/lib/content/regions";
 
 /** Each body, as a sentence names it after its start. */
 const bodyNames: Record<Body, string> = {

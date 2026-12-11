@@ -19,7 +19,7 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   name: "PauseAI London: Protest at Parliament",
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-11-21T13:00:00.000Z"),
-  timeZone: "Europe/London",
+  timeZone: null,
   venue: "Parliament Square",
   city: "London",
   // Online when it has no city.

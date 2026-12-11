@@ -213,7 +213,7 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 - Each becomes the organisation's own time zone. AI Treaty Now's is Pacific time, as its first march is on the west coast.
 - Dates and times are written the country's way: "9 Dec 2026, 14:30" in the UK, and "Dec 9, 2026, 2:30 PM" in the US, where the 24-hour clock is little used.
 - In a country with more than one time zone, every time has its zone beside it: "Feb 13, 2027, 11:00 AM PT". PauseAI UK's times stay without one.
-- An event's own time zone isn't kept today. Luma sends an event's start as a moment in UTC, which is stored exactly, and its time zone beside it, which isn't stored. The public events list shows each event in its own zone, straight from Luma, without naming the zone. The staff pages show it in the organisation's. Phase 4 keeps it and shows it.
+- An event's own time zone is kept from Luma, and the staff pages show its times in it, naming the zone where it isn't the organisation's: "10:00 GMT-5" at PauseAI UK for one in New York. The public events list shows each event in its own zone, straight from Luma, without naming the zone.
 
 ## Code layout
 
@@ -265,43 +265,22 @@ What it leaves for later:
 
 ### Phase 4. States, ZIP codes, the map, Events, and webhooks and health checks at each address
 
-#### States, ZIP codes and the map
+Built.
 
-- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- A US ZIP code is looked up in the list loaded in phase 3a. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
-- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
-- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
-- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
-- A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
-- `region` holds a state as the postal codes list gives it, its two-letter code ("CA"). The pages show its name ("California"). Luma names an event's region in full, but that's never stored, only read by tagging as words.
+After it's deployed:
 
-#### Events
+- A monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs` (`docs/operations.md`, "The health checks").
+- AI Treaty Now's Luma webhook moved to `https://aitreaty.now/api/luma/webhook`.
 
-AI Treaty Now gains `outreach/events`. What in Events is PauseAI UK's becomes each organisation's:
+What it leaves for later:
 
-- **Owners.** An event's default owner, and the rules that give an event in a place its owner (Oxford's is Sean), move from `lib/events/owners.ts` into the organisation's entry. AI Treaty Now's default is Joseph, with no rules.
-- **Tags.** Which of the calendar's tags means Online, and which are kinds of event rather than places (Big events), move into the organisation's entry. A calendar with no tags isn't tagged, so its events open no notification asking someone to tag them. AI Treaty Now's has none.
-- **Words for places.** Tagging knows a place by other words for it, such as Edinburgh for Scotland (`PLACES_OF_TAGS` in `lib/events/tags.ts`). PauseAI UK's local groups already keep such words, which put calendar events on a group's page (`eventMatchers` in `lib/content/pauseai-uk/local-groups.ts`). The two lists become one, the local groups'.
-- **The owner's email** is from the organisation's name, not "PauseAI UK".
-- **The Events page's link to Luma** is the organisation's calendar (`lumaCalendar` in its entry).
-- **Each event's time zone** is kept from Luma in a new column of `luma_events`, `time_zone`, which holds the zone's name, such as `America/Los_Angeles`. The import's next full pass fills it for events already there. Every time of an event on the staff pages, and in their emails, is shown in its own zone. Its zone's abbreviation is beside it when that isn't the organisation's zone: the march is "Feb 13, 2027, 12:00 PM" at AI Treaty Now, and one of PauseAI UK's in New York is "10:00 EDT" beside its date. A few of PauseAI UK's events have been outside London's zone.
-
-#### Webhooks and health checks at each address
-
-Only pauseai.uk serves `app/api/` today (`servesApi()` in `lib/organisations.ts`), as most of its routes are behind PauseAI UK's pages. So AI Treaty Now's Luma webhook has to be pointed at pauseai.uk, and its health addresses are 404s, so nothing watches it. `app/api/` splits in two:
-
-- **Routes that are no one site's** are served at every organisation's address: the webhooks (Luma's now, Postmark's and WhatsApp's when phases 6 and 7 make them each organisation's), the health checks and the browser reports. A webhook knows its organisation by the secret that signed it, as Luma's does today, not by the address it was sent to.
-- **Routes behind PauseAI UK's pages,** such as Email your MP and PauseCon, stay at pauseai.uk alone.
-
-Each organisation's outside services call its own address: AI Treaty Now's Luma webhook is `https://aitreaty.now/api/luma/webhook`.
-
-The health checks are asked at each organisation's address, and each reads that organisation's rows.
-
-- Each check belongs to the part whose work it watches, as a notification does, and runs only for an organisation with that part. Today a check with no rows at all is red, so at AI Treaty Now new CiviCRM people, letters written and replies to letters would always be red. The database and jobs checks run for every organisation.
-- A group with none of an organisation's checks is a 404 at its address, and `/api/health` lists only its groups.
-- Nothing checks the march form's sign-ups yet. That's for later.
-
-After it's deployed: a monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs`, named as its organisation's (`docs/operations.md`, "The health checks").
+- **The `country` column of `postcode_places` and `named_places` keeps its name,** though it holds a US state too. A rename can't be made backward compatible, as the code before a deploy reads the old name while its migration has already run, and the column feeds six views and a function. The code calls it a place's region (`regionsOf()`).
+- **Two lists of words for PauseAI UK's places.** Tagging's (`placeWords` in its entry) and the local groups' (`eventMatchers` in `lib/content/pauseai-uk/local-groups.ts`) weren't made one: tagging's has Kent, which has a tag but no group page, and the group pages match on more words than tagging should.
+- **`supporter_place` names PauseAI UK's tags,** Big events and Online, as events that don't place a supporter. AI Treaty Now's calendar has no tags, so it makes no difference yet.
+- **The Near filter at AI Treaty Now finds a ZIP code,** not a town.
+- **ZIP codes people give that the list lacks** aren't looked for. The form refuses one, so only an import (phase 5) could bring one.
+- **Times outside Events,** such as a conference's events and an import of sign-ups' event, are in the organisation's zone.
+- **Nothing checks the march form's sign-ups.**
 
 Before it starts: nothing.
 

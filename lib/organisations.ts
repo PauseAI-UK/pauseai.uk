@@ -1,5 +1,5 @@
 import type { ImportJob } from "./import-runs";
-import { UK_NATIONS, US_STATES } from "./regions";
+import { UK_NATIONS, US_STATES } from "./content/regions";
 import {
   canOpen,
   STAFF_PARTS,
@@ -25,7 +25,7 @@ import {
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with
- * each one's name by its code (lib/regions.ts), and whether its supporters' postal codes and towns
+ * each one's name by its code (lib/content/regions.ts), and whether its supporters' postal codes and towns
  * are looked up for where they are, which only the UK's are, at
  * postcodes.io (lib/supporters/places.server.ts).
  */
