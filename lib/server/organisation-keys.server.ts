@@ -1,6 +1,5 @@
 import "server-only";
 import type { KeyService } from "@/lib/organisation-keys";
-import type { Organisation } from "@/lib/organisations";
 import { logChange } from "./audit.server";
 import { config } from "./config.server";
 import { query, transaction } from "./db.server";
@@ -11,9 +10,9 @@ import { seal, unseal } from "./sealed.server";
 // rows of organisation_keys, which an admin pastes into its Keys page,
 // encrypted with ORG_KEYS_KEY, so a copy of the database can't use them. A
 // key can be replaced there, never read back. An organisation that reads
-// its keys from the environment (`environmentKeys`), and every
-// organisation in a build on fixture data, falls back on the environment's
-// for a service it has none pasted for.
+// its keys from the environment (`environmentKeys`) falls back on the
+// environment's for a service it has none pasted for, in a build on
+// fixture data too, where the environment's are the fakes'.
 
 /** How long a key read is kept in this process, so a job's many calls to a service read it once. */
 const KEPT_MS = 60_000;
@@ -23,11 +22,6 @@ const kept = new Map<string, { key: string | undefined; until: number }>();
 /** The key in the environment for `service`, as config reads it. */
 function fromEnvironment(service: KeyService): string | undefined {
   return service === "luma" ? config.lumaApiKey : config.lumaWebhookSecret;
-}
-
-/** Whether `organisation` falls back on the environment's keys. */
-function readsEnvironment(organisation: Organisation): boolean {
-  return organisation.environmentKeys || config.fixtures;
 }
 
 /** The pasted key's row for `service`, at the organisation in hand, if one was pasted. */
@@ -52,7 +46,7 @@ export async function organisationKey(service: KeyService): Promise<string | und
   const row = await pastedRow(service);
   const key = row
     ? unseal(row.secret, "ORG_KEYS_KEY", config.orgKeysKey)
-    : readsEnvironment(organisation)
+    : organisation.environmentKeys
       ? fromEnvironment(service)
       : undefined;
   kept.set(name, { key, until: Date.now() + KEPT_MS });
@@ -73,7 +67,7 @@ export type KeySource = { from: "pasted"; by: string; at: Date } | { from: "envi
 export async function keySource(service: KeyService): Promise<KeySource> {
   const row = await pastedRow(service);
   if (row) return { from: "pasted", by: row.setBy, at: row.setAt };
-  return readsEnvironment(await currentOrganisation()) && fromEnvironment(service)
+  return (await currentOrganisation()).environmentKeys && fromEnvironment(service)
     ? { from: "environment" }
     : { from: "none" };
 }
