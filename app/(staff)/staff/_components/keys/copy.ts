@@ -12,9 +12,9 @@ export const keysCopy = {
   /** What the site uses its keys for, under its card's title, around a link to the job that uses them. */
   usedBy: {
     luma: {
-      before: "⁂ Used by the ",
+      before: "Used by the ",
       job: "Luma import",
-      after: ", and to add people who sign up on the site to its events.",
+      after: ", and to add people who sign up on the site to events.",
     },
   } satisfies Record<OutsideService, { before: string; job: string; after: string }>,
   /** How the service stands, in the strip at the top of its card, by what asking it with its main key came to. */
@@ -41,5 +41,5 @@ export const keysCopy = {
     label: "Paste the key",
     save: "Save",
   },
-  refused: { blank: "⁂ Paste a key first." },
+  refused: { blank: "Paste a key first." },
 };
