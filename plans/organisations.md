@@ -280,19 +280,6 @@ What phase 2 leaves for phase 3, found while building it:
 
 Built.
 
-After it's deployed:
-
-- Someone runs "Import postal codes" once for AI Treaty Now (`docs/operations.md`, "Set up outside the code"). Until then the form takes any five digits as a ZIP code.
-
-What phase 3a leaves for later phases, found while building it:
-
-- **The form adds no one to Luma.** 3b does, and adds those who signed up during 3a.
-- **A failed import of postal codes tells no one.** A job's failure is emailed to whoever is on All for Scheduled jobs at the organisation, and AI Treaty Now has nobody until 3b's migration. The list stays as it was, and the form goes on checking against it.
-- **A phone number is taken if it's the right length for its country.** Google's library can also say whether a number is in a range that's in use, but it says no of the 07700 900… numbers every fixture uses, and its ranges are always a little behind, so an import would drop real numbers. Only a number shorter than its country's usual length has to be in a known range.
-- **A supporter's page at AI Treaty Now has nothing on its left,** where Events, Letters to MPs and Broadcasts are at PauseAI UK. It fills as AI Treaty Now gains parts.
-- **Words on Supporters that are still the UK's,** each waiting for the phase that makes its part AI Treaty Now's: "Postcode" and the Nation filter (phase 4), the lists and what they mean ("Everyone who wants to hear from PauseAI UK", phase 6), and a number's link, which opens WhatsApp (phase 7).
-- **The state is in `postcode_places.country`,** as the two-letter code GeoNames gives ("CA"), until phase 4 renames the column `region`.
-
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
 
 Built.
@@ -346,6 +333,7 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
 - Broadcasts go through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account.
 - Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
 - Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
+- The supporters list's lists and what they mean, such as "Everyone who wants to hear from PauseAI UK", become the organisation's.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
 - The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
 - Postmark's keys move into `organisation_keys`, for both organisations.
@@ -369,11 +357,12 @@ Before it starts:
 
 ### Phase 7. Text providers
 
-WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. Three things written for WhatsApp in the UK change with it:
+WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. Four things written for WhatsApp in the UK change with it:
 
 - WhatsApp's keys move into `organisation_keys`. Today there's one number and one community link.
 - A text broadcast's cost is shown in pounds, from Meta's price list in pounds.
 - A number starting `+447` is taken to be a mobile that can get texts. That becomes a question for the phone number library, by country. In the US a mobile can't be told from a landline by its number, so there the provider's refusal is what marks a number as unable to get texts.
+- A phone number's link on a supporter's page opens WhatsApp. It opens the organisation's provider.
 
 Before it starts: nothing.
 
