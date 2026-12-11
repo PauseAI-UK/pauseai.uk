@@ -162,6 +162,7 @@ describeWithDatabase("staff events", () => {
         locationType: "offline",
         tags: ["London"],
         taggedOnline: false,
+        calendarTagged: true,
         removed: false,
         visibility: "public",
         requireApproval: false,

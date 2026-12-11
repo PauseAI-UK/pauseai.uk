@@ -31,7 +31,8 @@ const copy = eventsCopy.events;
 
 /**
  * What a line says under an event's name, whichever list it's in: its
- * venue; with no tag, that it has none, in red if one's `needed`; then who
+ * venue; with no tag, that it has none, in red if one's `needed` and its
+ * organisation's calendar tags its events; then who
  * owns it, in red if no one does and one's `needed`, except in a list by
  * owner, whose heading says.
  */
@@ -39,7 +40,7 @@ function Detail({ event, grouping, needed }: { event: StaffEvent; grouping: Even
   return (
     <>
       <Venue event={event} />
-      {event.tags.length === 0 && <Missing needed={needed}>{copy.noTag}</Missing>}
+      {event.tags.length === 0 && <Missing needed={needed && event.calendarTagged}>{copy.noTag}</Missing>}
       {grouping === "owner" ? null : event.owner ? (
         <strong>
           <StaffMember email={event.owner} />

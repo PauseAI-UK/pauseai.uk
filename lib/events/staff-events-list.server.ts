@@ -36,6 +36,11 @@ export type StaffEvent = {
   tags: string[];
   /** Whether one of its tags is the organisation's for events held online (EventSettings in lib/organisations.ts). */
   taggedOnline: boolean;
+  /**
+   * Whether the organisation's calendar tags its events: any of its events
+   * has a tag. One that doesn't needs none on each (lib/events/tagging.server.ts).
+   */
+  calendarTagged: boolean;
   /** Gone from our Luma calendar, kept for its history. */
   removed: boolean;
   /** Who can see it on Luma. */
@@ -66,7 +71,8 @@ export type SearchedEvent = StaffEvent & { hostEmails: string[] };
  * lag its rows (docs/code-structure.md, "How fast a query has to be").
  */
 const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.time_zone AS "timeZone", e.location->>'address' AS venue, e.city, e.location_type AS "locationType", e.tags,
-    coalesce($2 = ANY(e.tags), false) AS "taggedOnline", e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
+    coalesce($2 = ANY(e.tags), false) AS "taggedOnline",
+    EXISTS (SELECT 1 FROM luma_events t WHERE t.tags <> '{}') AS "calendarTagged", e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
     e.location_visibility AS "locationVisibility", coalesce(cardinality(e.questions), 0) > 0 AS "customQuestions",
     coalesce(going.n, 0) AS going, o.owner, d.url AS doc, coalesce(hosts.list, '[]') AS hosts
   FROM luma_events e LEFT JOIN event_owners o ON o.event_id = e.id LEFT JOIN event_docs d ON d.event_id = e.id

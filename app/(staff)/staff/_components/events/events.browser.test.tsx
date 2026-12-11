@@ -179,6 +179,38 @@ describe("EventsTable", () => {
     await expect.element(row("Protest").getByText(copy.removed)).toBeVisible();
   });
 
+  it("doesn't call one to come with no tag an error where the organisation's calendar has no tags", async () => {
+    const [soon] = exampleEvents;
+    const untagged = { ...soon, tags: [], taggedOnline: false, calendarTagged: false };
+    await render(
+      <EventsTable
+        organisation={TREATY_ORGANISATION}
+        found={{ events: [untagged], total: 1, pages: 1, removed: 0 }}
+        search={exampleEventsTab().search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(row("Protest").getByRole("cell").nth(3).getByText(copy.noTag)).not.toHaveClass(/missing/);
+  });
+
+  it("calls one to come with no tag an error where the calendar tags its events", async () => {
+    const [soon] = exampleEvents;
+    const untagged = { ...soon, tags: [], taggedOnline: false };
+    await render(
+      <EventsTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        found={{ events: [untagged], total: 1, pages: 1, removed: 0 }}
+        search={exampleEventsTab().search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(row("Protest").getByRole("cell").nth(3).getByText(copy.noTag)).toHaveClass(/missing/);
+  });
+
   it("still calls one earlier today with no owner an error", async () => {
     const [soon] = exampleEvents;
     const today = { ...soon, owner: null, startAt: new Date("2026-11-02T09:00:00.000Z") };
@@ -420,6 +452,21 @@ describe("EventColumns", () => {
     await page.getByText(copy.lists.more(2)).click();
     expect(fold.open).toBe(true);
     await expect.element(page.getByRole("link", { name: "London panel" })).toBeVisible();
+  });
+
+  it("doesn't call one with no tag an error where the organisation's calendar has no tags", async () => {
+    const [soon] = exampleEvents;
+    await render(
+      <EventColumns
+        organisation={TREATY_ORGANISATION}
+        events={[{ ...soon, tags: [], taggedOnline: false, calendarTagged: false }]}
+        grouping="owner"
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(page.getByText(copy.noTag)).not.toHaveClass(/missing/);
   });
 
   it("has no fold on a list of five or fewer", async () => {

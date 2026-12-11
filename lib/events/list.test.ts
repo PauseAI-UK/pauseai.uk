@@ -27,6 +27,7 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   locationType: more.city === null ? "meet" : "offline",
   tags: [],
   taggedOnline: (more.tags ?? []).includes("Online"),
+  calendarTagged: true,
   removed: false,
   visibility: "public",
   requireApproval: false,

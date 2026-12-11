@@ -29,6 +29,7 @@ const event = (id: string, name: string, startAt: string, more: Partial<Conferen
   locationType: "offline",
   tags: ["London"],
   taggedOnline: false,
+  calendarTagged: true,
   removed: false,
   visibility: "private",
   requireApproval: false,
