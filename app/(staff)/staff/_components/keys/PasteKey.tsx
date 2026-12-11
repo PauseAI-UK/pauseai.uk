@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -15,9 +15,10 @@ import styles from "./Keys.module.css";
 export type PasteKeyAction = (form: FormData) => Promise<FormResult<"blank">>;
 
 /**
- * A key's button, Paste key or, for one there is, Replace, which opens a
- * bubble with the box to paste it into, which never shows the key kept. It
- * closes once the key is saved, and the row says who pasted it.
+ * A key's button, Set key or, for one there is, Replace key, which opens a
+ * bubble with the box to paste it into, which takes the focus as it opens
+ * and never shows the key kept. It closes once the key is saved, and the
+ * row says who pasted it.
  */
 export default function PasteKey({
   service,
@@ -29,6 +30,16 @@ export default function PasteKey({
   paste: PasteKeyAction;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  // As the bubble opens, the box takes the focus, ready for the key to be pasted.
+  useEffect(() => {
+    const bubble = form.current!.closest<HTMLElement>("[popover]")!;
+    const opened = (event: Event) => {
+      if ((event as ToggleEvent).newState === "open")
+        form.current!.querySelector<HTMLInputElement>("input[name=key]")!.focus();
+    };
+    bubble.addEventListener("toggle", opened);
+    return () => bubble.removeEventListener("toggle", opened);
+  }, []);
   return (
     <Bubble
       id={`paste-${service}`}

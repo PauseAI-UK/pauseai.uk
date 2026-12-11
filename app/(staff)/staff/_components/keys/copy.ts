@@ -29,8 +29,8 @@ export const keysCopy = {
     /** The button that opens the box, for a key there's none of, and one there is. */
     paste: "Set key",
     replace: "Replace key",
-    label: "⁂ Paste the key",
-    save: "⁂ Save",
+    label: "Paste the key",
+    save: "Save",
   },
   refused: { blank: "⁂ Paste a key first." },
 };
