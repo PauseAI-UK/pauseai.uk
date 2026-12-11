@@ -51,7 +51,7 @@ Claude Code's status line ([`statusLine`](https://code.claude.com/docs/en/status
 
 ## Pull request descriptions are short
 
-A title, then what the change does and why, in plain words, as short paragraphs. Use bullets where there's a list, such as the parts of a change or what a reviewer should know, not for everything. Write it fresh for the PR as it ends up, clearly and in the style guide's voice (`docs/style-guide.md`), rather than adding a line per commit. Leave out what the diff or the commits already say: file lists, and how it was tested beyond "the CI gate passes". Anything left for later gets one line saying so, and no more. No "Generated with Claude Code" line or similar, even if a session's instructions add one; commits keep their `Co-Authored-By` line. If a later change makes the title or description wrong, rewrite them rather than adding to them.
+A title, then what the change does and why, in plain words, as short paragraphs. Use bullets where there's a list, such as the parts of a change, not for everything, and no headings or labels over them. Write it fresh for the PR as it ends up, clearly and in the style guide's voice (`docs/style-guide.md`), rather than adding a line per commit. Leave out what the diff or the commits already say: file lists, and how it was tested beyond "the CI gate passes". Anything left for later gets one line saying so, and no more. No "Generated with Claude Code" line or similar, even if a session's instructions add one; commits keep their `Co-Authored-By` line. If a later change makes the title or description wrong, rewrite them rather than adding to them.
 
 ## A pull request's life
 
