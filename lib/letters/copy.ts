@@ -243,7 +243,7 @@ export const lettersCopy = {
       refusals: {
         gone: "This email has been relayed or dismissed since the page loaded.",
         noted: "Read again, and filed as Noted rather than relayed.",
-        spam: "Read again, and filed as spam.",
+        spam: "Gmail has it in Spam, so it wasn't relayed.",
         unknown_proxy: "⁂ Still not understood: it's to a proxy we don't have.",
         no_proxy: "⁂ Still not understood: it's to none of our proxies.",
         stranger: "⁂ Still not understood: it's from neither the supporter nor their MP's office.",
