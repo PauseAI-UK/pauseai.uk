@@ -7,7 +7,7 @@ import { query } from "@/lib/server/db.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import { MARCH_FORM, marchEventId } from "./march.server";
+import { MARCH_EVENT_ID, MARCH_FORM } from "./march.server";
 
 // Signing someone up for the march, from its own form or another that asks
 // whether they're coming to it, such as PauseCon's.
@@ -23,7 +23,7 @@ export async function registerForMarch(
   registration: MarchRegistration,
   request?: Request,
 ): Promise<LumaAddGuestResult["status"]> {
-  const event = marchEventId();
+  const event = MARCH_EVENT_ID;
   const result = await addLumaGuest(event, {
     name: registration.name,
     email: registration.email,
@@ -54,7 +54,7 @@ export async function onMarch(email: string): Promise<boolean> {
      SELECT 1 FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
      WHERE l.event_id = $1 AND l.status = 'added' AND f.email_lower = lower(trim($2))
      LIMIT 1`,
-    [marchEventId(), email],
+    [MARCH_EVENT_ID, email],
   );
   return rows.length > 0;
 }

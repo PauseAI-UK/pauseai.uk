@@ -517,9 +517,10 @@ event's manage page on Luma, where the ID is in the address
 its facts in `lib/content/pauseai-uk/march.ts`, a page of its own, and a migration
 that allows its form.
 
-The live site registers people for the march's event. Other deploys
-register them for the test event beside it, but every deploy counts the
-march's own. When registering fails, the server log says why.
+Every deploy, a deploy preview's too, registers people for the march's own
+event, and counts its guests. The March for an AI Treaty's is
+`TREATY_MARCH_EVENT_ID` beside it. When registering fails, the server log
+says why.
 
 The count is Luma's, cached for a minute. The page is rendered with it, and
 an open page asks `/api/march/signups` again each minute. When Luma can't

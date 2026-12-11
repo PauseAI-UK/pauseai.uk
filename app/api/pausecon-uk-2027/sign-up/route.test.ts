@@ -115,7 +115,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
         email: "jane.smith@example.com",
         postcode: "SW1A 1AA",
         consent: true,
-        eventId: "evt-hfOj1RR5K1gBNEW",
+        eventId: "evt-KUmBRhl5Kha9DKj",
         status: "added",
       },
     ]);
@@ -133,7 +133,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
 
   it("signs no one up for the march twice: a guest on Luma, or someone a form signed up", async () => {
     // Jane is going to the march, as the Luma import copied it.
-    const MARCH = "evt-hfOj1RR5K1gBNEW";
+    const MARCH = "evt-KUmBRhl5Kha9DKj";
     await importFromLuma({
       events: [
         {

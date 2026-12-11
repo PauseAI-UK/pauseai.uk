@@ -6,22 +6,9 @@ import {
   getMarchSignupCount,
   getNovemberMarchGuests,
   getNovemberMarchSignupCount,
-  marchEventId,
 } from "./march.server";
 
 afterEach(() => vi.unstubAllEnvs());
-
-describe("marchEventId", () => {
-  it("is the march's own event in production", () => {
-    vi.stubEnv("DEPLOY_CONTEXT", "production");
-    expect(marchEventId()).toBe("evt-KUmBRhl5Kha9DKj");
-  });
-
-  it("is the test event on every other deploy", () => {
-    vi.stubEnv("DEPLOY_CONTEXT", "deploy-preview");
-    expect(marchEventId()).toBe("evt-hfOj1RR5K1gBNEW");
-  });
-});
 
 describe("getMarchSignupCount", () => {
   it.each(["production", "deploy-preview"])("counts the march's own event's guests on %s", async (context) => {

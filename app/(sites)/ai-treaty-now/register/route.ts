@@ -23,7 +23,7 @@ import { note, problem } from "@/lib/server/problems.server";
 import { organisationFor, requestHost, TREATY_FILES } from "@/lib/site-hosts";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
-import { treatyMarchEventId } from "@/lib/events/march.server";
+import { TREATY_MARCH_EVENT_ID } from "@/lib/events/march.server";
 import { inPostalCodeList } from "@/lib/supporters/postal-codes.server";
 
 /** The form's honeypot field: hidden from people, filled in by bots that fill in everything. */
@@ -63,7 +63,7 @@ async function register(input: unknown, country: Country): Promise<MarchRegister
     return { ok: false, reason: "invalid", fields: { postcode: "unknown" } };
   }
 
-  const event = treatyMarchEventId();
+  const event = TREATY_MARCH_EVENT_ID;
   const luma = await addLumaGuest(event, {
     name: registration.name,
     email: registration.email,
