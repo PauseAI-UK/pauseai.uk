@@ -4,13 +4,14 @@
 import type { ReactNode } from "react";
 import { m } from "@/app/(sites)/_components/classes";
 import HeroFacts, { HeroFact } from "@/app/(sites)/_components/HeroFacts";
-import HeroFilm from "@/app/(sites)/_components/HeroFilm";
+import HeroFilm from "@/app/(sites)/(pauseai-uk)/(march)/_components/HeroFilm";
 import HeroPhoto from "@/app/(sites)/_components/HeroPhoto";
-import MarchOver from "@/app/(sites)/_components/MarchOver";
+import { CASE, DAY, DEMAND, HERO, PHOTOS } from "@/app/(sites)/(pauseai-uk)/(march)/_components/march-words";
+import MarchOver from "@/app/(sites)/(pauseai-uk)/(march)/_components/MarchOver";
 import MarchSignupFrame from "@/app/(sites)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(sites)/_components/MarchSignups";
 import Marker from "@/app/(sites)/_components/Marker";
-import PastHero from "@/app/(sites)/_components/PastHero";
+import PastHero from "@/app/(sites)/(pauseai-uk)/(march)/_components/PastHero";
 import SignupCount from "@/app/(sites)/_components/SignupCount";
 import SignupCase from "@/app/(sites)/_components/SignupCase";
 import SignupDay from "@/app/(sites)/_components/SignupDay";
@@ -18,8 +19,8 @@ import SignupDemand from "@/app/(sites)/_components/SignupDemand";
 import SignupGoing from "@/app/(sites)/_components/SignupGoing";
 import SignupHero from "@/app/(sites)/_components/SignupHero";
 import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
-import SignupRegistered from "@/app/(sites)/_components/SignupRegistered";
-import SignupTurnout from "@/app/(sites)/_components/SignupTurnout";
+import SignupRegistered from "@/app/(sites)/(pauseai-uk)/(march)/_components/SignupRegistered";
+import SignupTurnout from "@/app/(sites)/(pauseai-uk)/(march)/_components/SignupTurnout";
 import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
 import { treatyHeroPhotos, treatyLaw, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
 import HeroPhotos from "@/app/(sites)/(ai-treaty-now)/_components/HeroPhotos";
@@ -59,11 +60,11 @@ export const marchSignup: Group = {
           render: () =>
             inFrame(
               <MarchSignups signups={1234}>
-                <SignupHero march={march} />
+                <SignupHero march={march} {...HERO} />
               </MarchSignups>,
             ),
         },
-        { label: "When Luma can't say how many", render: () => inFrame(<SignupHero march={march} />) },
+        { label: "When Luma can't say how many", render: () => inFrame(<SignupHero march={march} {...HERO} />) },
       ],
     },
     {
@@ -113,7 +114,7 @@ export const marchSignup: Group = {
     },
     {
       name: "PastHero",
-      file: "app/(sites)/_components/PastHero.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/PastHero.tsx",
       variants: [
         {
           label: "A past march's first screen: what we said of the day, its film, and how many registered",
@@ -123,7 +124,7 @@ export const marchSignup: Group = {
     },
     {
       name: "HeroFilm",
-      file: "app/(sites)/_components/HeroFilm.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/HeroFilm.tsx",
       variants: [
         {
           label: "A past march's film in its white frame, askew until it plays",
@@ -191,7 +192,7 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupRegistered",
-      file: "app/(sites)/_components/SignupRegistered.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/SignupRegistered.tsx",
       variants: [
         {
           label: "How many registered for a past march, as under its hero's button",
@@ -249,15 +250,15 @@ export const marchSignup: Group = {
       name: "SignupCase",
       file: "app/(sites)/_components/SignupCase.tsx",
       variants: [
-        { label: "Why we're marching", render: () => inFrame(<SignupCase />) },
-        { label: "On a past march's page", render: () => inFrame(<SignupCase past />) },
+        { label: "Why we're marching", render: () => inFrame(<SignupCase {...CASE} />) },
+        { label: "On a past march's page", render: () => inFrame(<SignupCase past {...CASE} />) },
       ],
     },
     {
       name: "SignupDemand",
       file: "app/(sites)/_components/SignupDemand.tsx",
       variants: [
-        { label: "What we want", render: () => inFrame(<SignupDemand />) },
+        { label: "What we want", render: () => inFrame(<SignupDemand {...DEMAND} />) },
         {
           label: "The March for an AI Treaty's law and call, on its blue",
           render: () =>
@@ -271,7 +272,7 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupTurnout",
-      file: "app/(sites)/_components/SignupTurnout.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/SignupTurnout.tsx",
       variants: [
         { label: "The turnouts, the goal circled", render: () => inFrame(<SignupTurnout />) },
         { label: "On a past march's page, ending at its own turnout", render: () => inFrame(<SignupTurnout past />) },
@@ -281,7 +282,7 @@ export const marchSignup: Group = {
       name: "SignupPhotos",
       file: "app/(sites)/_components/SignupPhotos.tsx",
       variants: [
-        { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos />) },
+        { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos {...PHOTOS} />) },
         {
           label: "The March for an AI Treaty's, in its red",
           render: () => inTreaty(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />),
@@ -292,8 +293,11 @@ export const marchSignup: Group = {
       name: "SignupDay",
       file: "app/(sites)/_components/SignupDay.tsx",
       variants: [
-        { label: "On the day, before the route is settled", render: () => inFrame(<SignupDay march={march} />) },
-        { label: "With the route", render: () => inFrame(<SignupDay march={novemberMarch} />) },
+        {
+          label: "On the day, before the route is settled",
+          render: () => inFrame(<SignupDay march={march} {...DAY} />),
+        },
+        { label: "With the route", render: () => inFrame(<SignupDay march={novemberMarch} {...DAY} />) },
       ],
     },
     {
@@ -328,19 +332,19 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupFlow",
-      file: "app/(sites)/_components/SignupFlow.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/SignupFlow.tsx",
       variants: [
         { label: "The cards, starting with the form, in the register band", render: () => <SignupRegisterExample /> },
       ],
     },
     {
       name: "ShareCard",
-      file: "app/(sites)/_components/ShareCard.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/ShareCard.tsx",
       variants: [{ label: "The share card, after registering", render: () => <ShareCardExample /> }],
     },
     {
       name: "MarchOver",
-      file: "app/(sites)/_components/MarchOver.tsx",
+      file: "app/(sites)/(pauseai-uk)/(march)/_components/MarchOver.tsx",
       variants: [{ label: "A past march's last band, where the form was", render: () => inFrame(<MarchOver />) }],
     },
     {

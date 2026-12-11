@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { m } from "./classes";
+import { m } from "../../../_components/classes";
 
 /**
  * A past march's film in the hero, in its white frame. It shows `poster`

@@ -3,11 +3,14 @@
 // The march sign-up's examples that call back: the cards, whose callbacks
 // log, and the form and the register band, whose register is a stand-in
 // that logs what it's sent and says Luma failed, so the form stays put.
+import { marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import MarchSignupFrame from "@/app/(sites)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(sites)/_components/MarchSignups";
-import ShareCard from "@/app/(sites)/_components/ShareCard";
+import { REGISTER } from "@/app/(sites)/(pauseai-uk)/(march)/_components/march-words";
+import ShareCard from "@/app/(sites)/(pauseai-uk)/(march)/_components/ShareCard";
+import SignupFlow from "@/app/(sites)/(pauseai-uk)/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
 import type { ReactNode } from "react";
@@ -36,7 +39,7 @@ export function SignupRegisterExample() {
       {(log) => (
         <MarchSignupFrame>
           <MarchSignups signups={1234}>
-            <SignupRegister register={loggedRegister(log)} />
+            <SignupRegister form={<SignupFlow register={loggedRegister(log)} />} {...REGISTER} />
           </MarchSignups>
         </MarchSignupFrame>
       )}
@@ -56,7 +59,9 @@ export function SignupFormExample() {
             onRegistered={log("onRegistered")}
             motion="still"
             onLeft={log("onLeft")}
+            copy={marchFormCopy}
             lumaUrl={march.lumaUrl}
+            privacyHref="/privacy"
           />,
         )
       }

@@ -5,37 +5,20 @@ import Marker from "./Marker";
 /** The second of the demands: the law the march asks for, its heading and what it says. */
 export type MarchLaw = { heading: string; body: ReactNode };
 
-/** The UK's: frontier AI legislation. */
-const UK_LAW: MarchLaw = {
-  heading: "Frontier AI legislation",
-  body: (
-    <p>
-      The UK has no specific legal standards for AI. No regulator oversees frontier AI development. And UK law does not
-      reliably hold developers liable for damage or deaths caused by their models, even when the danger is predictable,
-      preventable and uniquely enabled by AI. In short,{" "}
-      <strong>
-        UK law neither requires developers to guard against frontier AI risks, nor exposes them to any financial
-        consequence if they fail to do so.
-      </strong>
-    </p>
-  ),
-};
-
 /**
- * What we want, as the march's Luma page puts it: a global treaty and `law`
- * side by side, then the march's demand, `call`, highlighted. Both are the
- * UK's unless another site's march gives its own, and a `call` of null leaves
- * the demand out. The treaty links to
- * PauseAI's full proposal unless `proposal` is false.
+ * What we want, as the march's Luma page puts it: a global treaty and the
+ * march's `law` side by side, then its demand, `call`, highlighted, or none
+ * for a `call` of null. The treaty links to PauseAI's full proposal where
+ * `proposal` is true.
  */
 export default function SignupDemand({
-  law = UK_LAW,
-  call = "We call on the Prime Minister to introduce frontier AI legislation to prevent catastrophe.",
-  proposal = true,
+  law,
+  call,
+  proposal,
 }: {
-  law?: MarchLaw;
-  call?: string | null;
-  proposal?: boolean;
+  law: MarchLaw;
+  call: string | null;
+  proposal: boolean;
 }) {
   return (
     <section className={m("band band-white")} aria-labelledby="demand-title">

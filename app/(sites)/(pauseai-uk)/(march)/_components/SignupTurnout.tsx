@@ -1,6 +1,6 @@
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { m } from "./classes";
-import Marker from "./Marker";
+import { m } from "../../../_components/classes";
+import Marker from "../../../_components/Marker";
 
 type Step = { date: string; figure: string; note: string; goal?: boolean };
 

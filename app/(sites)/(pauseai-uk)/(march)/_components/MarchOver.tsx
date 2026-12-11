@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { march } from "@/lib/content/pauseai-uk/march";
-import { m } from "./classes";
-import Marker from "./Marker";
+import { m } from "../../../_components/classes";
+import Marker from "../../../_components/Marker";
 
 /**
  * The last band of a past march's page, where the sign-up has its form:

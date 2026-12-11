@@ -9,7 +9,9 @@ import MarchSignups from "../../../../_components/MarchSignups";
 import SignupHero from "../../../../_components/SignupHero";
 import SignupPhotos from "../../../../_components/SignupPhotos";
 import SignupRegister from "../../../../_components/SignupRegister";
-import SignupTurnout from "../../../../_components/SignupTurnout";
+import { CASE, DAY, DEMAND, HERO, PHOTOS, REGISTER } from "../../_components/march-words";
+import SignupFlow from "../../_components/SignupFlow";
+import SignupTurnout from "../../_components/SignupTurnout";
 
 export const metadata = pageMetadata({
   title: `${march.name} — ${march.dateShort}, ${march.city}`,
@@ -30,13 +32,13 @@ export default async function MarchSignupPage() {
     <main id="main">
       <JsonLd data={marchEventJsonLd(march)} />
       <MarchSignups signups={signups}>
-        <SignupHero march={march} guests={guests} />
-        <SignupCase />
-        <SignupDemand />
+        <SignupHero march={march} guests={guests} {...HERO} />
+        <SignupCase {...CASE} />
+        <SignupDemand {...DEMAND} />
         <SignupTurnout />
-        <SignupPhotos />
-        <SignupDay march={march} />
-        <SignupRegister />
+        <SignupPhotos {...PHOTOS} />
+        <SignupDay march={march} {...DAY} />
+        <SignupRegister form={<SignupFlow />} {...REGISTER} />
       </MarchSignups>
     </main>
   );

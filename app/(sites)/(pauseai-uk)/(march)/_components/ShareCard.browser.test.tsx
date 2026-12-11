@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march } from "@/lib/content/pauseai-uk/march";
 import { AI_IMPACTS_SURVEY_URL, marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
-import MarchSignupFrame from "./MarchSignupFrame";
+import MarchSignupFrame from "../../../_components/MarchSignupFrame";
 import ShareCard, { appRowFade } from "./ShareCard";
 
 const copy = marchSignupCopy.share;

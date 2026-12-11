@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
-import MarchSignupFrame from "./MarchSignupFrame";
-import MarchSignups from "./MarchSignups";
+import MarchSignupFrame from "../../../_components/MarchSignupFrame";
+import MarchSignups from "../../../_components/MarchSignups";
 import SignupFlow from "./SignupFlow";
-import { SIGNUPS_REFRESH_MS } from "./signups";
+import { SIGNUPS_REFRESH_MS } from "../../../_components/signups";
 
 async function renderFlow() {
   await render(

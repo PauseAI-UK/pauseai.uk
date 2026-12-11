@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
+import { marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import type { MarchRegisterResult } from "@/lib/march-registration";
@@ -12,7 +13,9 @@ const formProps = {
   onRegistered: () => {},
   motion: "still" as const,
   onLeft: () => {},
+  copy: marchFormCopy,
   lumaUrl: march.lumaUrl,
+  privacyHref: "/privacy",
 };
 
 async function fillIn() {

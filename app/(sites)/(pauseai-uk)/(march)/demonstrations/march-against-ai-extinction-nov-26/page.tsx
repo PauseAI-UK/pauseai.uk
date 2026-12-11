@@ -2,12 +2,13 @@ import JsonLd from "@/components/layout/JsonLd";
 import { marchEventJsonLd, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { getNovemberMarchGuests, getNovemberMarchSignupCount } from "@/lib/events/march.server";
 import { pageMetadata } from "@/lib/metadata";
-import MarchOver from "../../../../_components/MarchOver";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDemand from "../../../../_components/SignupDemand";
-import PastHero from "../../../../_components/PastHero";
 import SignupPhotos from "../../../../_components/SignupPhotos";
-import SignupTurnout from "../../../../_components/SignupTurnout";
+import MarchOver from "../../_components/MarchOver";
+import { CASE, DEMAND, PHOTOS } from "../../_components/march-words";
+import PastHero from "../../_components/PastHero";
+import SignupTurnout from "../../_components/SignupTurnout";
 
 export const metadata = pageMetadata({
   title: `${novemberMarch.name} — ${novemberMarch.dateShort}, ${novemberMarch.city}`,
@@ -31,10 +32,10 @@ export default async function NovemberMarchPage() {
     <main id="main">
       <JsonLd data={marchEventJsonLd(novemberMarch)} />
       <PastHero march={novemberMarch} registered={registered} guests={guests} />
-      <SignupCase past />
-      <SignupDemand />
+      <SignupCase past {...CASE} />
+      <SignupDemand {...DEMAND} />
       <SignupTurnout past />
-      <SignupPhotos />
+      <SignupPhotos {...PHOTOS} />
       <MarchOver />
     </main>
   );

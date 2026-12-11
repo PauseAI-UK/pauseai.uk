@@ -854,7 +854,8 @@ data is kept apart.
   `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/` and its
   files in `public/<slug>/`, by kind there: `images/`, which has its icons
   too, `pdfs/`, `videos/` and `data/`. What two sites share is beside the
-  folders: the marches' sections in `app/(sites)/_components/`, the words
+  folders: the marches' sections in `app/(sites)/_components/`, which read
+  no organisation's content ("The march sign-up", below), the words
   of components any site or the staff pages use, such as the spam check's
   and `plural()`, at the top of `lib/content/`, and the pictures every
   organisation's staff pages show in `public/shared/images/`. A file's
@@ -1265,11 +1266,22 @@ written the same way, so the briefings stay alike:
 
 The marches' pages (`app/(sites)/(pauseai-uk)/(march)/demonstrations/`) are a
 sub-site in the site's style, with a few looks of its own
-(`docs/style-guide.md`, "Parts with a look of their own"). Its components are
-in `app/(sites)/_components/`, above the two groups of pages that share
-the look. PauseAI UK's are in `(pauseai-uk)/(march)/`, whose layout is the
-site's header and footer around the sub-site's frame. The March for an AI
-Treaty's are in `(ai-treaty-now)/` (below).
+(`docs/style-guide.md`, "Parts with a look of their own"). The sections both
+sites' marches use are in `app/(sites)/_components/`, above the two groups
+of pages that share the look. PauseAI UK's pages are in
+`(pauseai-uk)/(march)/`, whose layout is the site's header and footer
+around the sub-site's frame. The March for an AI Treaty's are in
+`(ai-treaty-now)/` (below).
+
+A shared section has no organisation's words or pictures of its own: the
+page that draws it hands them in. PauseAI UK's are in `march-words.tsx`,
+in `(pauseai-uk)/(march)/_components/`, beside the sections only its
+marches have: the share card and the cards' flow, the turnouts, and a past
+march's hero and end. AI Treaty Now's are in
+`lib/content/ai-treaty-now/march.tsx`. Oxlint refuses an import of an
+organisation's content in the shared folder, its types aside
+(`ORGANISATION_CONTENT` in `oxlint.config.mts`, tried in
+`tests/checks/shared-sections.test.ts`).
 
 Each march has a page, named for its month. The next march's is the
 sign-up. A past march's is a record of it: the same sections with how

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { march } from "@/lib/content/pauseai-uk/march";
-import type { MarchFormCopy } from "@/lib/content/march-form";
+import { marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchRegisterResult } from "@/lib/march-registration";
-import type { CardMotion } from "./card-motion";
-import { m } from "./classes";
-import { useSignups } from "./MarchSignups";
+import type { CardMotion } from "../../../_components/card-motion";
+import { m } from "../../../_components/classes";
+import { useSignups } from "../../../_components/MarchSignups";
 import ShareCard from "./ShareCard";
-import SignupForm from "./SignupForm";
+import SignupForm from "../../../_components/SignupForm";
 import { registerForMarch } from "./register";
 
 type Card = "form" | "share";
@@ -26,7 +26,7 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
  */
 export default function SignupFlow({
   register = registerForMarch,
-  copy,
+  copy = marchFormCopy,
   lumaUrl = march.lumaUrl,
 }: {
   register?: (input: unknown) => Promise<MarchRegisterResult>;
@@ -76,6 +76,7 @@ export default function SignupFlow({
           register={register}
           copy={copy}
           lumaUrl={lumaUrl}
+          privacyHref="/privacy"
           onRegistered={(given) => {
             setEmail(given);
             goTo("share");

@@ -1,23 +1,13 @@
 import type { ReactNode } from "react";
-import type { MarchRegisterResult } from "@/lib/march-registration";
 import { m } from "./classes";
 import Marker from "./Marker";
-import SignupFlow from "./SignupFlow";
 
 /**
- * The register band: what to expect, and the form and the cards after it,
- * SignupFlow sending to `register`, or another site's march's `form`.
- * `movement` is who the big tent is: PauseAI, unless the march says otherwise.
+ * The register band: what to expect, and the march's `form`, with whatever
+ * cards come after it. `movement` is who the big tent is, as the sentence
+ * starts: "PauseAI is", "We are".
  */
-export default function SignupRegister({
-  register,
-  form = <SignupFlow register={register} />,
-  movement = "PauseAI is",
-}: {
-  register?: (input: unknown) => Promise<MarchRegisterResult>;
-  form?: ReactNode;
-  movement?: string;
-}) {
+export default function SignupRegister({ form, movement }: { form: ReactNode; movement: string }) {
   return (
     <section id="register" className={m("band")} aria-labelledby="register-title">
       <div className={`container ${m("split register")}`}>

@@ -2,7 +2,7 @@
 // file of their own, which names no march: a site of its own that shows the
 // form (app/(sites)/(ai-treaty-now)/) loads them without the march's share card's.
 
-/** The form's labels, hints and messages. A march of another site's gives its own, in the same shape. */
+/** The form's labels, hints and messages, as PauseAI UK's marches give them to it. A march of another site's gives its own, in the same shape. */
 export const marchFormCopy = {
   head: "Count me in",
   /** After the number of people registered, in the form's corner. */

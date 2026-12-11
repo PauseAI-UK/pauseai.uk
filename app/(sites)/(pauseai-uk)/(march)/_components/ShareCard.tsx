@@ -2,9 +2,9 @@
 
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { AI_IMPACTS_SURVEY_URL, marchSignupCopy, type ShareSource } from "@/lib/content/pauseai-uk/march-signup";
-import { track } from "./analytics.client";
-import { cardMotionProps, type CardMotion } from "./card-motion";
-import { m } from "./classes";
+import { track } from "../../../_components/analytics.client";
+import { cardMotionProps, type CardMotion } from "../../../_components/card-motion";
+import { m } from "../../../_components/classes";
 
 const copy = marchSignupCopy.share;
 const enc = encodeURIComponent;

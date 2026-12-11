@@ -4,7 +4,6 @@ import type { March } from "@/lib/content/pauseai-uk/march";
 import type { FeaturedGuest } from "@/lib/going";
 import { m } from "./classes";
 import HeroFacts from "./HeroFacts";
-import HeroPhoto from "./HeroPhoto";
 import SignupGoing from "./SignupGoing";
 
 /** How many of Luma's featured guests a hero shows. */
@@ -22,24 +21,15 @@ export const FACES = 3;
 export default function SignupHero({
   march,
   guests = [],
-  title = ["March Against", "AI Extinction"],
-  lede = "Join us for the biggest ever demonstration for AI safety",
-  // The woman with the sign is 56% of the way across the photo.
-  photo = (
-    <HeroPhoto
-      src="/pauseai-uk/images/march-signup/hero-march.jpg"
-      width={1524}
-      height={716}
-      focus={56}
-      phone="60% 100%"
-    />
-  ),
+  title,
+  lede,
+  photo,
 }: {
   march: March;
   guests?: FeaturedGuest[];
-  title?: [ReactNode, ReactNode];
-  lede?: string;
-  photo?: ReactNode;
+  title: [ReactNode, ReactNode];
+  lede: string;
+  photo: ReactNode;
 }) {
   return (
     <section className={m("hero")}>

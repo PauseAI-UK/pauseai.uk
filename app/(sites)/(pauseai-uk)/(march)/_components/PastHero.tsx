@@ -3,10 +3,10 @@ import Link from "next/link";
 import GoingFaces from "@/components/events/GoingFaces";
 import { march as nextMarch, novemberMarchFilm, type March } from "@/lib/content/pauseai-uk/march";
 import type { FeaturedGuest } from "@/lib/going";
-import { m } from "./classes";
-import HeroFacts from "./HeroFacts";
+import { m } from "../../../_components/classes";
+import HeroFacts from "../../../_components/HeroFacts";
 import HeroFilm from "./HeroFilm";
-import { FACES } from "./SignupHero";
+import { FACES } from "../../../_components/SignupHero";
 import SignupRegistered from "./SignupRegistered";
 
 /**

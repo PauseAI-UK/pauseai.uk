@@ -5,13 +5,7 @@ import Marker from "./Marker";
  * Why we're marching, or marched, once it's `past`: the heading and lead in one column, the argument in the other.
  * The lead starts with who believes it, `believers`.
  */
-export default function SignupCase({
-  past = false,
-  believers = "Thousands of people across the UK",
-}: {
-  past?: boolean;
-  believers?: string;
-}) {
+export default function SignupCase({ past = false, believers }: { past?: boolean; believers: string }) {
   return (
     <section className={m("band")} aria-labelledby="case-title">
       <div className={`container ${m("split split-even")}`}>

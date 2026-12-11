@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { m } from "./classes";
+import { m } from "../../../_components/classes";
 
 /**
  * Under a past march's button, how many registered for it, after `faces`:

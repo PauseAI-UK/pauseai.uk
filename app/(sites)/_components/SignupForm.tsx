@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "@/lib/content/march-form";
+import { marchFormErrors, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
 import { track } from "./analytics.client";
 import { cardMotionProps, type CardMotion } from "./card-motion";
@@ -47,18 +47,18 @@ export default function SignupForm({
   onRegistered,
   motion,
   onLeft,
-  copy = marchFormCopy,
+  copy,
   lumaUrl,
-  privacyHref = "/privacy",
+  privacyHref,
 }: {
   signups: number | null;
   register: (input: unknown) => Promise<MarchRegisterResult>;
   onRegistered: (email: string) => void;
   motion: CardMotion;
   onLeft: () => void;
-  copy?: MarchFormCopy;
+  copy: MarchFormCopy;
   lumaUrl: string;
-  privacyHref?: string | null;
+  privacyHref: string | null;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
