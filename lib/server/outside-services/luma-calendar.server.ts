@@ -272,16 +272,14 @@ export async function removeCalendarContact(email: string): Promise<void> {
 }
 
 /**
- * The calendar the organisation's key is for, by its name, its page on
- * luma.com and its page to manage it there
- * (https://docs.luma.com/reference/get_v1-calendar-get), which the Keys page
- * asks to show the key works. Throws as lumaGet does.
+ * The calendar the organisation's key is for, by its name and its page on
+ * luma.com (https://docs.luma.com/reference/get_v1-calendar-get), which the
+ * Keys page asks to show the key works. Throws as lumaGet does.
  */
-export async function lumaCalendar(): Promise<{ name: string; url: string; manage: string }> {
-  const { data } = await lumaGet<{ calendar?: { name?: string; url?: string; id?: string } }>(
+export async function lumaCalendar(): Promise<{ name: string; url: string }> {
+  const { data } = await lumaGet<{ calendar?: { name?: string; url?: string } }>(
     "/v1/calendar/get",
     new URLSearchParams(),
   );
-  const { name = "", url = "", id = "" } = data.calendar ?? {};
-  return { name, url, manage: `https://luma.com/calendar/manage/${id}` };
+  return { name: data.calendar?.name ?? "", url: data.calendar?.url ?? "" };
 }

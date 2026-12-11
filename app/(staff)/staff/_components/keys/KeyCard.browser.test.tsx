@@ -30,7 +30,6 @@ describe("KeyCard", () => {
         works: true,
         said: "AI Treaty Now",
         link: "https://luma.com/aitreaty.now",
-        manage: "https://luma.com/calendar/manage/cal-1",
       },
     });
     await expect.element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma}$`) })).toBeVisible();
@@ -53,7 +52,6 @@ describe("KeyCard", () => {
         works: true,
         said: "PauseAI UK",
         link: "https://luma.com/pauseai",
-        manage: "https://luma.com/calendar/manage/cal-1",
       },
     });
     await expect.element(page.getByText(keysCopy.source.environment("LUMA_API_KEY"))).toBeVisible();
@@ -80,6 +78,21 @@ describe("KeyCard", () => {
       />,
     );
     await expect.element(page.getByText(keysCopy.stands.none)).toBeVisible();
+  });
+});
+
+describe("KeyCard's help", () => {
+  it("opens how to get each key beside its name, the webhook's with the address to send to", async () => {
+    await card({ source: { from: "none" } });
+    await page.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }).click();
+    // The step and the address are one item of the list, so the step is part of its words.
+    await expect.element(page.getByText(keysCopy.help.keys["luma-webhook"].step, { exact: false })).toBeVisible();
+    await expect.element(page.getByText("https://pauseai.uk/api/luma/webhook")).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: keysCopy.help.find.link }).first())
+      .toHaveAttribute("href", "https://luma.com/home/calendars");
+    await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
+    await expect.element(page.getByText(keysCopy.help.keys.luma.step)).toBeVisible();
   });
 });
 

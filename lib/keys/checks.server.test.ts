@@ -23,7 +23,6 @@ describe("checking a key", () => {
       works: true,
       said: "AI Treaty Now",
       link: "https://luma.com/aitreaty.now",
-      manage: "https://luma.com/calendar/manage/cal-1",
     });
     expect(key).toBe("k");
   });
@@ -73,7 +72,6 @@ describeWithDatabase("the Keys page's cards", () => {
               works: true,
               said: "PauseAI UK",
               link: "https://luma.com/pauseai",
-              manage: "https://luma.com/calendar/manage/cal-1",
             },
           },
           { service: "luma-webhook", source: { from: "none" } },

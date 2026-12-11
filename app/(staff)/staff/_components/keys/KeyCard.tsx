@@ -9,7 +9,7 @@ import {
 } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
 import { BubbleBox } from "@/components/ui/Bubble";
-import type { KeyCheck, KeyView } from "@/lib/keys/checks.server";
+import type { KeyView } from "@/lib/keys/checks.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
 import { RunState } from "../jobs/RunBox";
@@ -64,14 +64,13 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 
 /**
  * A key's name, with an "i" beside it that opens how to get it: where to go
- * on Luma, linked to the calendar's manage page where `check`, its first
- * key's, says which calendar it is, else to the calendars Luma lists; then
- * what to do there, with the address a webhook sends to, to copy.
+ * on Luma, linked to the calendars it lists; then what to do there, with the
+ * address a webhook sends to, to copy.
  */
-function KeyName({ service, check }: { service: KeyService; check?: KeyCheck }) {
+function KeyName({ service }: { service: KeyService }) {
   const { help } = keysCopy;
   const id = `keys-help-${service}`;
-  const open = check?.works ? { ...help.open, href: check.manage } : { ...help.find, href: LUMA_CALENDARS };
+  const open = help.find;
   const address = lumaWebhookAddress();
   return (
     <>
@@ -85,7 +84,7 @@ function KeyName({ service, check }: { service: KeyService; check?: KeyCheck }) 
         <ol className={styles.steps}>
           <li>
             {open.before}
-            <ExternalLink href={open.href}>{open.link}</ExternalLink>
+            <ExternalLink href={LUMA_CALENDARS}>{open.link}</ExternalLink>
             {open.after}
           </li>
           <li>
@@ -148,7 +147,7 @@ export default function KeyCard({
             second={<Source view={view} organisation={organisation} />}
             end={<PasteKey service={view.service} replacing={view.source.from !== "none"} paste={paste} />}
           >
-            <KeyName service={view.service} check={views[0].check} />
+            <KeyName service={view.service} />
           </Row>
         ))}
       </Rows>

@@ -51,5 +51,5 @@ export function lumaWebhookAddress(): string {
   return new URL("/api/luma/webhook", ORGANISATIONS.find(servesApi)!.origin).href;
 }
 
-/** Luma's list of the calendars someone manages, to find one by before its key is known. */
+/** Luma's list of the calendars someone manages, to find the organisation's among. */
 export const LUMA_CALENDARS = "https://luma.com/home/calendars";

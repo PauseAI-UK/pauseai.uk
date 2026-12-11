@@ -10,9 +10,8 @@ import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/
 // the key's calendar. A key the service refuses is an answer to show, not a
 // failure to report.
 
-/** What asking with a key came to: what the service named, its page there and its page to manage it, or how it failed. */
-export type KeyCheck =
-  { works: true; said: string; link: string; manage: string } | { works: false; kind: FailureKind };
+/** What asking with a key came to: what the service named, and its page there, or how it failed. */
+export type KeyCheck = { works: true; said: string; link: string } | { works: false; kind: FailureKind };
 
 /**
  * Asks `service` something harmless with the organisation in hand's key:
@@ -22,8 +21,8 @@ export type KeyCheck =
 export async function checkKey(service: KeyService): Promise<KeyCheck | undefined> {
   if (service !== "luma") return undefined;
   try {
-    const { name, url, manage } = await lumaCalendar();
-    return { works: true, said: name, link: url, manage };
+    const { name, url } = await lumaCalendar();
+    return { works: true, said: name, link: url };
   } catch (error) {
     if (!(error instanceof OutsideFailure)) throw error;
     return { works: false, kind: error.kind };

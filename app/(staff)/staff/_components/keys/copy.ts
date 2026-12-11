@@ -11,27 +11,24 @@ export const keysCopy = {
   outside: { luma: "Luma" } satisfies Record<OutsideService, string>,
   /**
    * How to get each key, in the bubble the "i" beside its name opens: where
-   * to go on Luma, then what to do there. Where to go links the calendar's
-   * manage page, which a key that works says; with none, the calendars Luma
-   * lists.
+   * to go on Luma, its link to the calendars Luma lists, then what to do there.
    */
   help: {
-    open: { before: "⁂ On Luma, open the calendar's ", link: "manage page", after: ", then Settings, then Developer." },
     find: {
       before: "On Luma, open ",
       link: "your calendars",
       after: ", choose this organisation's, then Settings, then Developer.",
     },
     keys: {
-      luma: { name: "⁂ How to get Luma's API key", step: "⁂ Under API keys, add a key, and set it here." },
+      luma: { name: "How to get Luma's API key", step: "Under API keys, add a key, and set it here." },
       "luma-webhook": {
-        name: "⁂ How to get Luma's webhook secret",
+        name: "How to get Luma's webhook secret",
         step: "Under Webhooks, add one for this address, sending Calendar Person Subscribed and Calendar Person Unsubscribed. Set its secret here.",
       },
     } satisfies Record<KeyService, { name: string; step: string }>,
     copy: "Copy",
-    copied: "⁂ Copied",
-    close: "⁂ Close",
+    copied: "Copied",
+    close: "Close",
   },
   /** What the site uses its keys for, under its card's title, around a link to the job that uses them. */
   usedBy: {
