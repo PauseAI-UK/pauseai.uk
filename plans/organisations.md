@@ -311,7 +311,7 @@ What it leaves for later:
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
 - A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
-- Luma names an event's region in full ("California"), and the postal codes list as a two-letter code ("CA"). Which one `region` holds is still to be decided.
+- `region` holds a state as the postal codes list gives it, its two-letter code ("CA"). The pages show its name ("California"). Luma names an event's region in full, but that's never stored, only read by tagging as words.
 
 #### Events
 
