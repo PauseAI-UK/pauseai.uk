@@ -21,6 +21,15 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
+# AI Treaty Now's www address sends people to its bare one. Netlify redirects
+# only the primary domain's www (pauseai.uk's) by itself; every other domain is
+# an alias that serves the site as it is, so this rule does it for aitreaty.now.
+[[redirects]]
+  from = "https://www.aitreaty.now/*"
+  to = "https://aitreaty.now/:splat"
+  status = 301
+  force = true
+
 # The home page's photos, which browsers keep for a week rather than asking
 # again on every visit (Netlify's default for a static file). The home page
 # serves the files as they are (HomeHero). A photo changed keeps its old look
