@@ -2,6 +2,7 @@ import { hasPart, postalCodeNameOf, type Organisation } from "@/lib/organisation
 import { Fragment, type ReactNode } from "react";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
+import { CIVICRM_HOME } from "@/lib/supporters/civicrm-links";
 import { pressCopy } from "@/lib/press/copy";
 import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
@@ -42,8 +43,6 @@ import { StaffSentence } from "../ui/StaffMember";
 // and each job's own page, with its button and every run it has made.
 
 const words = jobsCopy.import;
-
-const CIVICRM = "https://crm.pauseai.info/";
 
 /** GeoNames, whose postal codes are free to use with credit, which this link gives. */
 const GEONAMES = "https://www.geonames.org/";
@@ -131,7 +130,7 @@ const ABOUT: Record<Exclude<ImportJob, "import-postal-codes" | "import-luma">, A
   },
   "import-civicrm": {
     intro: jobsCopy.civicrm.intro,
-    href: CIVICRM,
+    href: CIVICRM_HOME,
     button: jobsCopy.civicrm.importNow,
   },
   "read-gmail": {

@@ -127,10 +127,17 @@ const RUNS: Record<ImportJob, Variant> = {
     ),
   },
   "import-civicrm": {
-    label: "A pull from CiviCRM, and one too short to mark anyone gone",
+    label: "A pull from CiviCRM, one with numbers it couldn't read, and one too short to mark anyone gone",
     render: () => (
       <StaffPage as="div">
         <Run organisation={DEFAULT_ORGANISATION} run={exampleRun("import-civicrm", exampleCivicrmResult)} />
+        <Run
+          organisation={DEFAULT_ORGANISATION}
+          run={exampleRun("import-civicrm", exampleCivicrmResult, {
+            id: 2,
+            problems: [jobProblems.civicrmNumbersUnread({ count: 3, contacts: [1201, 1874, 2290] })],
+          })}
+        />
         <Run
           organisation={DEFAULT_ORGANISATION}
           run={exampleRun(

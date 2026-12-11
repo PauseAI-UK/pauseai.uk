@@ -19,7 +19,7 @@ describe("phoneNumber", () => {
 });
 
 describe("withNumbersRead", () => {
-  it("reads each row's number, leaving out and counting those it can't, and leaves a row with none without one", () => {
+  it("reads each row's number, leaving out and giving back those it can't, and leaves a row with none without one", () => {
     const { rows, unread } = withNumbersRead(
       [
         { id: 1, phone: "07700 900123" },
@@ -33,7 +33,7 @@ describe("withNumbersRead", () => {
       { id: 2, phone: null },
       { id: 3, phone: null },
     ]);
-    expect(unread).toBe(1);
+    expect(unread).toEqual([{ id: 2, phone: "0770?900123" }]);
   });
 });
 

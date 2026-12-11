@@ -221,7 +221,7 @@ describeWithDatabase("importCivicrm", () => {
       { id: 3, phone: null },
     ]);
     const [run] = await query<{ problems: unknown }>("SELECT problems FROM import_runs WHERE job = 'import-civicrm'");
-    expect(run.problems).toEqual([jobProblems.civicrmNumbersUnread({ count: 1 })]);
+    expect(run.problems).toEqual([jobProblems.civicrmNumbersUnread({ count: 1, contacts: [2] })]);
   });
 
   it("marks nobody gone from a pull over 5% shorter than the last, and says so", async () => {
