@@ -120,7 +120,7 @@ export default function SignupForm({
   }
 
   const consentBox = (
-    <label className={m("check")}>
+    <label className={m(asks.consent === "texts" ? "check check-fine" : "check")}>
       <input id="consent" name="consent" type="checkbox" />
       <span>{copy.consent}</span>
     </label>

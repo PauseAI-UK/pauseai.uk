@@ -1002,6 +1002,15 @@ svg:has(+ .marked-highlight) path {
   margin: 4px 0 0;
   accent-color: var(--march-orange);
 }
+/* The small print by a box that agrees to texts: the hint's size, the box a
+   little higher so its middle stays level with the first line. */
+.check-fine {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.check-fine input {
+  margin-top: 0;
+}
 .signup-hp {
   position: absolute;
   left: -10000px;
