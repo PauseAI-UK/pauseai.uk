@@ -10,10 +10,11 @@ const TREATY_SECRET = "treaty-webhook-secret";
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
   const { currentOrganisation } = await import("@/lib/server/organisation.server");
+  const { config } = await import("@/lib/server/config.server");
   return {
     ...keys,
-    organisationKey: async (service: "luma" | "luma-webhook") =>
-      (await currentOrganisation()).environmentKeys ? keys.fromEnvironment(service) : TREATY_SECRET,
+    organisationKey: async () =>
+      (await currentOrganisation()).environmentKeys ? config.lumaWebhookSecret : TREATY_SECRET,
   };
 });
 

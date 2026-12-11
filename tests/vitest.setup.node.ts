@@ -34,7 +34,11 @@ setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
 // (lib/server/organisation-keys.server.test.ts).
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
-  return { ...keys, organisationKey: async (service: KeyService) => keys.fromEnvironment(service) };
+  const { config } = await import("@/lib/server/config.server");
+  return {
+    ...keys,
+    organisationKey: async (service: KeyService) => (service === "luma" ? config.lumaApiKey : config.lumaWebhookSecret),
+  };
 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));

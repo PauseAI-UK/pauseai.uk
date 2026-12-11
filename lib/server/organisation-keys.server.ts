@@ -20,7 +20,7 @@ const KEPT_MS = 60_000;
 const kept = new Map<string, { key: string | undefined; until: number }>();
 
 /** The key in the environment for `service`, as config reads it. */
-export function fromEnvironment(service: KeyService): string | undefined {
+function fromEnvironment(service: KeyService): string | undefined {
   return service === "luma" ? config.lumaApiKey : config.lumaWebhookSecret;
 }
 

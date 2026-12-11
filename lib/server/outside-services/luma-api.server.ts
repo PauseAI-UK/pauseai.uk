@@ -1,5 +1,4 @@
 import "server-only";
-import { organisationKey } from "@/lib/server/organisation-keys.server";
 import { readJsonIfAny } from "@/lib/server/json.server";
 import { notSet, type OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -47,9 +46,20 @@ async function lumaRefusal(res: Response, path: string): Promise<OutsideFailure>
   return refusal("luma", res, { asked: path, said, ...(notAContact && { serviceCode: LUMA_NOT_A_CONTACT }) });
 }
 
+/**
+ * The organisation's key to Luma, if it has one. The key store is loaded
+ * when it's first asked, not imported: the public pages' events import this
+ * binding, and the gallery's browser tests bundle them, where there's no
+ * database to load.
+ */
+export async function lumaKeyIfAny(): Promise<string | undefined> {
+  const { organisationKey } = await import("@/lib/server/organisation-keys.server");
+  return organisationKey("luma");
+}
+
 /** The organisation's key to Luma, or throws without one. */
 async function lumaKey(): Promise<string> {
-  const key = await organisationKey("luma");
+  const key = await lumaKeyIfAny();
   if (!key) throw notSet("luma", "Luma's key");
   return key;
 }

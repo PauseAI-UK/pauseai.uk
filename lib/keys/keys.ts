@@ -23,7 +23,7 @@ export type OutsideService = (typeof SERVICES)[keyof typeof SERVICES]["outside"]
 export type KeyService = keyof typeof SERVICES;
 
 /** The services, in the Keys page's order. */
-export const KEY_SERVICES = Object.keys(SERVICES) as KeyService[];
+const KEY_SERVICES = Object.keys(SERVICES) as KeyService[];
 
 /** The environment variable a service's key falls back on. */
 export function variableOf(service: KeyService): string {
