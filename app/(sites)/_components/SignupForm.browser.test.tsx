@@ -203,6 +203,7 @@ describe("SignupForm", () => {
   it("asks for a city and a postcode it needn't have, with its tick box at its foot, for updates", async () => {
     await render(<SignupForm {...formProps} register={async () => ({ ok: true })} />);
     await expect.element(page.getByLabelText(/City/)).toBeVisible();
+    await expect.element(page.getByText(marchFormCopy.phoneHint)).toBeVisible();
     expect(page.getByLabelText(/Postcode/).element()).not.toBeRequired();
     await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode (Optional)");
     const box = page.getByRole("checkbox", { name: marchFormCopy.consent }).element();
@@ -227,6 +228,9 @@ describe("SignupForm", () => {
       />,
     );
     expect(page.getByLabelText(/City/).query()).toBeNull();
+    // Its words have no hint for the phone number, so nothing sits between the number and the box.
+    expect(page.getByText(marchFormCopy.phoneHint).query()).toBeNull();
+    expect(page.getByLabelText(/Phone/).element().parentElement!.querySelector("p")).toBeNull();
     const zip = page.getByLabelText("ZIP code");
     expect(zip.element()).toBeRequired();
     await expect.element(zip).toHaveAccessibleName("ZIP code");

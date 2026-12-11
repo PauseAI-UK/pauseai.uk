@@ -47,7 +47,8 @@ function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreacha
  * and a march with no privacy policy, `privacyHref` null, has no privacy
  * line. What it asks beyond a name, an email and a phone number is `asks`:
  * a city or none, a postal code it must have or needn't, and a tick box at
- * its foot, or under the phone number for texts alone. With
+ * its foot, or under the phone number for texts alone. A form whose words
+ * have no hint for the phone number shows none. With
  * `turnstileSiteKey`, it's past the spam check. It names no march itself,
  * so a site of its own can show it without the next march's facts.
  */
@@ -162,7 +163,7 @@ export default function SignupForm({
           {copy.phone} <span className={m("optional")}>{copy.optional}</span>
         </label>
         <input id="phone" name="phone" type="tel" autoComplete="tel" />
-        <p className={m("hint")}>{copy.phoneHint}</p>
+        {copy.phoneHint && <p className={m("hint")}>{copy.phoneHint}</p>}
       </div>
 
       {asks.consent === "texts" && consentBox}

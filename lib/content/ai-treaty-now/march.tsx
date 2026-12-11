@@ -75,7 +75,8 @@ export const TREATY_MARCH_FORM = "march-2027-02" satisfies FormName;
 export const treatyFormAsks: MarchFormAsks = { city: false, postcode: "listed", consent: "texts" };
 
 /**
- * The form's words, with a ZIP code and no city. It has no Luma event to
+ * The form's words, with a ZIP code and no city, and nothing under the
+ * phone number but its tick box, which says what the number is for. It has no Luma event to
  * offer when registering fails, and there's no privacy policy yet, so the
  * form has no privacy line.
  */
@@ -88,7 +89,7 @@ export const treatyFormCopy: MarchFormCopy = {
   city: "",
   postcode: "ZIP code",
   optional: "Optional",
-  phoneHint: "For text updates about events",
+  phoneHint: "",
   cityHint: "",
   postcodeHint: "For district-based campaigns",
   // The words US carriers expect by a box that agrees to texts: who they're from, that message and data rates may
