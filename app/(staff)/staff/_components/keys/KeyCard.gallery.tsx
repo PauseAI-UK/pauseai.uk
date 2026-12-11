@@ -8,17 +8,21 @@ import { KeyCardExample } from "./KeyCard.gallery.client";
 const AT = new Date("2026-12-09T14:30:00Z");
 const PASTED = { from: "pasted", by: "jo@pauseai.uk", at: AT } as const;
 
-/** Luma's card with its API key's `luma` and its webhook secret's `webhook`. */
-const card = (luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">) => () => (
-  <StaffPage as="div">
-    <KeyCardExample
-      views={[
-        { service: "luma", ...luma },
-        { service: "luma-webhook", ...webhook },
-      ]}
-    />
-  </StaffPage>
-);
+/** Luma's card with its API key's `luma` and its webhook secret's `webhook`, for a variant to render. */
+function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">) {
+  return function LumaCard() {
+    return (
+      <StaffPage as="div">
+        <KeyCardExample
+          views={[
+            { service: "luma", ...luma },
+            { service: "luma-webhook", ...webhook },
+          ]}
+        />
+      </StaffPage>
+    );
+  };
+}
 
 export const keyCardGallery: Example[] = [
   {
