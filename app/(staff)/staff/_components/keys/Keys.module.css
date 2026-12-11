@@ -1,0 +1,11 @@
+/* The bubble a key is pasted into: wide enough for a key on one line. */
+.bubble {
+  --bubble-width: 24rem;
+}
+
+/* A card's title: the service's mark, then its name. */
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
