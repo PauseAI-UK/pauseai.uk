@@ -123,7 +123,7 @@ function Choices({ allowed, sections: whole, dealsWith, others, notEmailed, of, 
   })).filter(({ rows }) => rows.length > 0);
   return (
     <Card span={4} title={copy.title} id="notifications">
-      <p className={styles.intro}>{of ? copy.introFor : copy.intro}</p>
+      <p className={styles.intro}>{(of ? copy.introFor : copy.intro)(organisation.accentName)}</p>
       <ResultForm
         action={send}
         says={{ gone: accountsCopy.account.gone, last: accountsCopy.accounts.lastOnAll }}

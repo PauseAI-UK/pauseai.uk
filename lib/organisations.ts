@@ -61,6 +61,8 @@ export type Organisation = {
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
+  /** What its accent on the staff pages is called, as their words say it: "orange" (styles/tokens.css has the colour). */
+  accentName: string;
   /**
    * What's at the top of its staff pages: its `mark`, a small square
    * picture, which a folded sidebar shows alone, and either its `name`
@@ -90,6 +92,7 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
       jobs: { allBut: ["import-postal-codes"] },
       newStaff: ["outreach/press", "politicians/asks"],
+      accentName: "orange",
       staffTitle: {
         mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
         name: "PauseAI",
@@ -109,6 +112,7 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       // CiviCRM, which reads the UK chapter's contacts.
       jobs: fixtures ? ["tidy-logs", "import-postal-codes"] : ["import-postal-codes"],
       newStaff: [],
+      accentName: "blue",
       staffTitle: {
         mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
         wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
