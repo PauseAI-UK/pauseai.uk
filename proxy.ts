@@ -75,9 +75,11 @@ export function proxy(request: NextRequest) {
 }
 
 // A literal, as Next reads it before the build runs anything; proxy.test.ts
-// checks it. Every address but the build's own files and the fonts, and the
+// checks it. Every address but the build's own files and the fonts, the
 // files in an organisation's folder (lib/site-hosts.ts, folderOf()): its
-// pictures, documents, films and maps, which any address may serve.
+// pictures, documents, films and maps, which any address may serve, and
+// Netlify's functions, which the scheduled jobs call (netlify/scheduled.ts)
+// and which a rewrite into a folder would make a 404.
 export const config = {
-  matcher: ["/((?!_next/static/|_next/image|fonts/|shared/|[a-z0-9-]+/(?:images|pdfs|videos|data)/).*)"],
+  matcher: ["/((?!_next/static/|_next/image|fonts/|shared/|\\.netlify/|[a-z0-9-]+/(?:images|pdfs|videos|data)/).*)"],
 };
