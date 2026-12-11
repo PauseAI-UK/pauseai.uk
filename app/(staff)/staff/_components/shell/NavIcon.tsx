@@ -38,6 +38,13 @@ const PATHS: Record<StaffPartId | "home" | "me" | "logout", ReactNode> = {
       <path d="M17.5 3.5l3 3L13 14l-3.5.5.5-3.5z" />
     </>
   ),
+  // A key.
+  "admin/keys": (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11 12l9-9M16 7l3 3M18.5 4.5l2 2" />
+    </>
+  ),
   // A calendar.
   "outreach/events": (
     <>

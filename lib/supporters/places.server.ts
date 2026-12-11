@@ -1,6 +1,8 @@
 import "server-only";
 import type { PlacesLookup } from "@/lib/import-run-types";
+import { looksUpPlaces } from "@/lib/organisations";
 import { query, type Queryable } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { officialConstituency } from "@/lib/politicians/constituencies";
 import { isOutcode } from "./signup-csv";
 import {
@@ -13,7 +15,7 @@ import {
 import { problem } from "@/lib/server/problems.server";
 import { supporterProblems } from "./copy";
 
-// Where supporters are (the supporter_place view): each postcode and town
+// Where a UK organisation's supporters are (the supporter_place view): each postcode and town
 // they or their events gave, and each postcode's constituency, looked up at
 // postcodes.io once, and kept, at
 // the end of each Luma import (luma-import.server.ts). A run looks up a few hundred
@@ -66,6 +68,7 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
  */
 export async function lookUpPlaces(db?: Queryable): Promise<PlacesLookup> {
   const result: PlacesLookup = { postcodes: 0, towns: 0, failed: false };
+  if (!looksUpPlaces(await currentOrganisation())) return result;
   const postcodes = (
     await query<{ postcode: string }>(
       `SELECT DISTINCT upper(replace(c.postcode, ' ', '')) AS postcode FROM supporter_contact c

@@ -1,36 +1,17 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { seal, unseal } from "@/lib/server/sealed.server";
 
 // Gmail refresh tokens, encrypted with GMAIL_TOKEN_KEY before they're
-// stored, so a copy of the database, such as a backup, can't read anyone's
-// mail. AES-256-GCM: a fresh IV each time, and the tag proves the token is
-// the one stored.
+// stored (lib/server/sealed.server.ts), so a copy of the database can't read
+// anyone's mail.
 
-const IV_BYTES = 12;
-const TAG_BYTES = 16;
-
-/** GMAIL_TOKEN_KEY: 32 random bytes, in base64. */
-function key(): Buffer {
-  const value = Buffer.from(config.gmailTokenKey ?? "", "base64");
-  if (value.length !== 32) throw new Error("GMAIL_TOKEN_KEY must be 32 bytes, in base64");
-  return value;
-}
-
-/** A refresh token, encrypted: its IV, the ciphertext, then the tag. */
+/** A refresh token, encrypted. */
 export function encryptToken(token: string): Buffer {
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", key(), iv);
-  const sealed = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
-  return Buffer.concat([iv, sealed, cipher.getAuthTag()]);
+  return seal(token, "GMAIL_TOKEN_KEY", config.gmailTokenKey);
 }
 
 /** A refresh token encrypted by encryptToken(). Throws if it was changed, or the key is another. */
 export function decryptToken(stored: Buffer): string {
-  const decipher = createDecipheriv("aes-256-gcm", key(), stored.subarray(0, IV_BYTES));
-  decipher.setAuthTag(stored.subarray(stored.length - TAG_BYTES));
-  return Buffer.concat([
-    decipher.update(stored.subarray(IV_BYTES, stored.length - TAG_BYTES)),
-    decipher.final(),
-  ]).toString("utf8");
+  return unseal(stored, "GMAIL_TOKEN_KEY", config.gmailTokenKey);
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
+import { organisationKey } from "@/lib/server/organisation-keys.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
 import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
@@ -274,7 +275,7 @@ export async function addLumaGuest(
   guest: NewGuest,
   timeoutMs = ADD_GUEST_TIMEOUT_MS,
 ): Promise<LumaAddGuestResult> {
-  const key = config.lumaApiKey;
+  const key = await organisationKey("luma");
   if (!key) return { status: "not-configured" };
 
   try {
@@ -300,7 +301,7 @@ export async function addLumaGuests(
   eventId: string,
   guests: NewGuest[],
 ): Promise<Map<string, LumaAddGuestResult["status"]>> {
-  const key = config.lumaApiKey;
+  const key = await organisationKey("luma");
   const statuses = new Map<string, LumaAddGuestResult["status"]>();
   for (let i = 0; i < guests.length; i += GUESTS_AT_ONCE) {
     const batch = guests.slice(i, i + GUESTS_AT_ONCE);

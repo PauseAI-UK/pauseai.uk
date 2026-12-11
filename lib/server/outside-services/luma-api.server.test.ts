@@ -77,7 +77,7 @@ describe("lumaList", () => {
       }),
     );
     const unset = await lumaList("/v1/things/list", new URLSearchParams()).catch((e: unknown) => e);
-    expect(unset).toMatchObject({ kind: "unauthorised", status: 0, message: "LUMA_API_KEY is not set" });
+    expect(unset).toMatchObject({ kind: "unauthorised", status: 0, message: "Luma's key is not set" });
     expect(called).toBe(false);
   });
 });
@@ -117,7 +117,7 @@ describe("lumaPost", () => {
     server.use(http.post(POST, () => new HttpResponse(null, { status: 500 })));
     await expect(lumaPost("/v1/things/do", {})).rejects.toThrow("Luma answered 500");
     vi.stubEnv("LUMA_API_KEY", "");
-    await expect(lumaPost("/v1/things/do", {})).rejects.toThrow("LUMA_API_KEY is not set");
+    await expect(lumaPost("/v1/things/do", {})).rejects.toThrow("Luma's key is not set");
   });
 
   it("gives a refusal's status, and Luma's message when its answer has one", async () => {

@@ -37,6 +37,7 @@ export const shellCopy = {
       "admin/audit-log": "Audit log",
       "admin/errors": "Errors",
       "admin/accounts": "Staff accounts",
+      "admin/keys": "⁂ Keys",
     } satisfies Record<StaffPartId, string>,
     // Beside a page the staff member first saw in the last 3 days.
     newTag: "new",

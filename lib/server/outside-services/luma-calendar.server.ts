@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import type { LumaEvent } from "@/lib/site-events";
 import { now } from "@/lib/now";
-import { LUMA_NOT_A_CONTACT, LUMA_PAGE_SIZE, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import { LUMA_NOT_A_CONTACT, LUMA_PAGE_SIZE, lumaGet, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -269,4 +269,14 @@ export async function removeCalendarContact(email: string): Promise<void> {
   } catch (error) {
     if (!(error instanceof OutsideFailure && error.serviceCode === LUMA_NOT_A_CONTACT)) throw error;
   }
+}
+
+/**
+ * The name of the calendar the organisation's key is for
+ * (https://docs.luma.com/reference/get_v1-calendar-get), which the Keys page
+ * asks to show the key works. Throws as lumaGet does.
+ */
+export async function lumaCalendarName(): Promise<string> {
+  const { data } = await lumaGet<{ calendar?: { name?: string } }>("/v1/calendar/get", new URLSearchParams());
+  return data.calendar?.name ?? "";
 }

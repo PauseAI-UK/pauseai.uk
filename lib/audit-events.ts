@@ -117,6 +117,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   /** The parts chosen All for (lib/staff-sections.ts); in an entry logged before there were parts, the categories of notification. */
   "set deals with": { email: string; from: string[]; to: string[] };
   "end staff sessions": { email: string; sessions: number };
+  /** A key to an outside service pasted into the organisation's Keys page (lib/organisation-keys.ts); never the key. */
+  "set organisation key": { service: string };
   "connect gmail": { email: string };
   "disconnect gmail": { email: string; why: string };
   "block address": { address: string; kind: DeliveryProblem["kind"] };

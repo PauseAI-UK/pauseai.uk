@@ -666,6 +666,13 @@ export type Insert = {
     message_id?: number | null;
     org_id?: number;
   };
+  organisation_keys: {
+    org_id?: number;
+    service: string;
+    secret: Buffer;
+    set_by: string;
+    set_at?: string | Date;
+  };
   organisations: {
     id: number;
   };

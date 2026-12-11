@@ -1,4 +1,4 @@
-import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -895,7 +895,7 @@ describe("SupporterDetails, a WhatsApp member", () => {
 
   it("has no card of events or letters at an organisation without them, and writes a number and a postal code its country's way", async () => {
     // AI Treaty Now, as a build on fixture data has it.
-    const [, treaty] = organisations(true);
+    const treaty = TREATY_ORGANISATION;
     const copy = supportersCopy.supporters;
     const [contact] = exampleSupporterDetails.contacts;
     await render(

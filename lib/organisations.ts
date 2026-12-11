@@ -22,8 +22,10 @@ import {
  * What differs by country (plans/organisations.md, "What differs by
  * country"): how its dates, times and numbers are written, whether it has
  * more than one time zone, so a time has to say which it's in, whether
- * a site has to ask before it sets a cookie, and what it calls a postal
- * code, one and many.
+ * a site has to ask before it sets a cookie, what it calls a postal
+ * code, one and many, and whether its supporters' postal codes and towns
+ * are looked up for where they are, which only the UK's are, at
+ * postcodes.io (lib/supporters/places.server.ts).
  */
 const COUNTRIES = {
   GB: {
@@ -31,16 +33,24 @@ const COUNTRIES = {
     timeZones: "one",
     cookieConsent: true,
     postalCode: { one: "postcode", many: "postcodes" },
+    placesLookedUp: true,
   },
   US: {
     locale: "en-US",
     timeZones: "several",
     cookieConsent: false,
     postalCode: { one: "ZIP code", many: "ZIP codes" },
+    placesLookedUp: false,
   },
 } as const satisfies Record<
   string,
-  { locale: string; timeZones: "one" | "several"; cookieConsent: boolean; postalCode: { one: string; many: string } }
+  {
+    locale: string;
+    timeZones: "one" | "several";
+    cookieConsent: boolean;
+    postalCode: { one: string; many: string };
+    placesLookedUp: boolean;
+  }
 >;
 
 export type Country = keyof typeof COUNTRIES;
@@ -73,6 +83,12 @@ export type Organisation = {
    * part of the staff pages doesn't say it has.
    */
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
+  /**
+   * Whether a key to an outside service that isn't pasted into its Keys page
+   * is read from the environment, as its keys were before it had the page
+   * (lib/server/organisation-keys.server.ts).
+   */
+  environmentKeys: boolean;
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */
   newStaff: readonly Permission[];
   /** What its accent on the staff pages is called, as their words say it: "orange" (styles/tokens.css has the colour). */
@@ -86,60 +102,53 @@ export type Organisation = {
   staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
 };
 
-/**
- * The organisations. AI Treaty Now's staff pages aren't open yet, so it has
- * its parts, and the jobs staff would look at there, only in a build on
- * fixture data (`fixtures`), where the storyboard pictures them.
- */
-export function organisations(fixtures: boolean): readonly [Organisation, Organisation] {
-  return [
-    {
-      id: 1,
-      name: "PauseAI UK",
-      slug: "pauseai-uk",
-      origin: "https://pauseai.uk",
-      otherHosts: ["www.pauseai.uk"],
-      country: "GB",
-      timeZone: "Europe/London",
-      staffDomains: ["pauseai.uk"],
-      parts: "all",
-      // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
-      jobs: { allBut: ["import-postal-codes"] },
-      newStaff: ["outreach/press", "politicians/asks"],
-      accentName: "orange",
-      staffTitle: {
-        mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
-        name: "PauseAI",
-      },
+/** The organisations, in the order of their ids. */
+export const ORGANISATIONS: readonly [Organisation, Organisation] = [
+  {
+    id: 1,
+    name: "PauseAI UK",
+    slug: "pauseai-uk",
+    origin: "https://pauseai.uk",
+    otherHosts: ["www.pauseai.uk"],
+    country: "GB",
+    timeZone: "Europe/London",
+    staffDomains: ["pauseai.uk"],
+    parts: "all",
+    // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
+    jobs: { allBut: ["import-postal-codes"] },
+    environmentKeys: true,
+    newStaff: ["outreach/press", "politicians/asks"],
+    accentName: "orange",
+    staffTitle: {
+      mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
+      name: "PauseAI",
     },
-    {
-      id: 2,
-      name: "AI Treaty Now",
-      slug: "ai-treaty-now",
-      origin: "https://aitreaty.now",
-      otherHosts: ["www.aitreaty.now"],
-      country: "US",
-      timeZone: "America/Los_Angeles",
-      staffDomains: ["pauseai.uk"],
-      parts: fixtures ? ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] : [],
-      // The list of ZIP codes its march's form checks one against, on the live site too. Not the import from
-      // CiviCRM, which reads the UK chapter's contacts.
-      jobs: fixtures ? ["tidy-logs", "import-postal-codes"] : ["import-postal-codes"],
-      newStaff: [],
-      accentName: "blue",
-      staffTitle: {
-        mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
-        wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
-      },
+  },
+  {
+    id: 2,
+    name: "AI Treaty Now",
+    slug: "ai-treaty-now",
+    origin: "https://aitreaty.now",
+    otherHosts: ["www.aitreaty.now"],
+    country: "US",
+    timeZone: "America/Los_Angeles",
+    staffDomains: ["pauseai.uk"],
+    parts: ["supporters/people", "admin/scheduled-jobs", "admin/accounts", "admin/keys"],
+    // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
+    // calendar, and registers again anyone its march's form couldn't.
+    jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
+    environmentKeys: false,
+    newStaff: [],
+    accentName: "blue",
+    staffTitle: {
+      mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
+      wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
     },
-  ];
-}
+  },
+];
 
 /** Whether this is a build on fixture data, as the build itself says (FIXTURE_BUILD, next.config.ts), in the browser's code too. */
 export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
-
-/** The organisations, in the order of their ids. */
-export const ORGANISATIONS = organisations(FIXTURE_BUILD);
 
 /**
  * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
@@ -205,6 +214,11 @@ export function postalCodeNameOf(organisation: Organisation): { one: string; man
 /** Whether an organisation's address serves the API's routes (app/api/), which are all PauseAI UK's: the one any address works as. */
 export function servesApi(organisation: Organisation): boolean {
   return organisation === DEFAULT_ORGANISATION;
+}
+
+/** Whether an organisation's supporters' postal codes and towns are looked up for where they are. */
+export function looksUpPlaces(organisation: Organisation): boolean {
+  return COUNTRIES[organisation.country].placesLookedUp;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

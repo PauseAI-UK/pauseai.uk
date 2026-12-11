@@ -8,7 +8,6 @@ import {
   hostsOf,
   localeOf,
   postalCodeNameOf,
-  organisations,
   ORGANISATIONS,
   permissionsAt,
   organisationById,
@@ -40,22 +39,17 @@ describe("the organisations", () => {
     expect(hasPart(some, "admin/errors")).toBe(true);
     expect(hasPart(some, "supporters/broadcasts")).toBe(false);
     expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
-    expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(false);
+    expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(true);
+    expect(hasPart(TREATY_ORGANISATION, "supporters/broadcasts")).toBe(false);
   });
 
-  it("have staff pages by having a part, which AI Treaty Now has only in a build on fixture data", () => {
+  it("have staff pages by having a part", () => {
     expect(hasStaffPages(PAUSEAI_UK_ORGANISATION)).toBe(true);
-    expect(hasStaffPages(TREATY_ORGANISATION)).toBe(false);
-    const [, treaty] = organisations(true);
-    expect(hasStaffPages(treaty)).toBe(true);
-    expect(hasPart(treaty, "supporters/people")).toBe(true);
-    expect(hasPart(treaty, "supporters/broadcasts")).toBe(false);
-    // Its jobs are listed one by one: the list of ZIP codes its form checks, on the live site too, and the tidying,
-    // and not the import from CiviCRM.
-    expect(treaty.jobs).toEqual(["tidy-logs", "import-postal-codes"]);
-    expect(TREATY_ORGANISATION.jobs).toEqual(["import-postal-codes"]);
+    expect(hasStaffPages(TREATY_ORGANISATION)).toBe(true);
+    expect(hasStaffPages({ ...TREATY_ORGANISATION, parts: [] })).toBe(false);
+    // AI Treaty Now's jobs are listed one by one, and not the import from CiviCRM.
+    expect(TREATY_ORGANISATION.jobs).toEqual(["tidy-logs", "import-postal-codes", "import-luma"]);
     expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
-    expect(organisations(false)).toEqual(ORGANISATIONS);
   });
 
   it("open for a person what they've ticked of the parts it has", () => {

@@ -1,4 +1,5 @@
 import "server-only";
+import { hasPart } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { JOBS } from "@/lib/import-runs";
 import type { LumaImportResult } from "@/lib/import-run-types";
@@ -328,7 +329,9 @@ const REQUESTS_PER_REGISTERING = 2;
 /**
  * Registers again everyone whom a form asked Luma to register and Luma
  * failed (form_entry_luma's 'failed'), within RETRY_REGISTERING_FOR of their
- * signing up, for an event still to come and not removed, an event at a
+ * signing up, and everyone a form couldn't send as the organisation had no
+ * Luma key ('not-configured'), whenever they signed up, for an event still
+ * to come and not removed, an event at a
  * time while the budget lasts, keeping what Luma says this time. Luma
  * failing again is a problem on the run (addLumaGuests). Leaves out someone
  * the event's guests here already have, as of the last read of them, by
@@ -343,7 +346,8 @@ async function retryRegistrations(budget: Budget): Promise<number> {
     `SELECT l.entry_id::int AS "entryId", l.event_id AS "eventId", f.name, f.email, f.postcode,
        f.address_first_line AS "addressFirstLine"
      FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id JOIN luma_events e ON e.id = l.event_id
-     WHERE l.status = 'failed' AND f.email IS NOT NULL AND f.created_at > now() - $1::interval
+     WHERE (l.status = 'failed' AND f.created_at > now() - $1::interval OR l.status = 'not-configured')
+       AND f.email IS NOT NULL
        AND e.start_at > now() AND e.removed_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM signup_upload_entries u WHERE u.entry_id = l.entry_id)
        AND NOT EXISTS (SELECT 1 FROM luma_guests g JOIN luma_people p USING (user_id)
@@ -737,7 +741,9 @@ async function run(
   result.supportersAdded = links.supportersAdded;
   result.linked = links.linked;
   result.places = await lookUpPlaces();
-  const tagging = await tagUpcomingEvents();
+  // Tagging events and giving them owners are the Events part's, so only an organisation with it does them.
+  const hasEvents = hasPart(await currentOrganisation(), "outreach/events");
+  const tagging = hasEvents ? await tagUpcomingEvents() : { tagged: 0, requests: 0, unclear: [] };
   result.eventsTagged = tagging.tagged;
   const changed =
     result.events +
@@ -759,7 +765,7 @@ async function run(
     result.refreshed = true;
   }
   // New events, and any whose owner's account went, get their owners by the rules, which go by their tags too.
-  const owners = await transaction((db) => assignRuleOwners(db));
+  const owners = hasEvents ? await transaction((db) => assignRuleOwners(db)) : new Map<string, string[]>();
   result.requests = budget.requests + tagging.requests;
   if (budget.stoppedBy) result.stoppedBy = budget.stoppedBy;
   return { status: changed ? "ok" : "unchanged", result, owners, unclear: tagging.unclear };

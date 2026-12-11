@@ -26,6 +26,20 @@ export function marchEventId(): string {
   return config.production ? MARCH_EVENT_ID : TEST_EVENT_ID;
 }
 
+/** The March for an AI Treaty's Luma event (https://luma.com/7r1zcvgt), on AI Treaty Now's calendar, which production registers people for. */
+const TREATY_MARCH_EVENT_ID = "evt-bIbpR6iCtyjwORE";
+
+/**
+ * A test event on AI Treaty Now's calendar, which every other deploy
+ * registers the March for an AI Treaty's sign-ups for.
+ */
+const TREATY_TEST_EVENT_ID = "evt-TREATYTEST";
+
+/** The event this deploy registers the March for an AI Treaty's sign-ups for. */
+export function treatyMarchEventId(): string {
+  return config.production ? TREATY_MARCH_EVENT_ID : TREATY_TEST_EVENT_ID;
+}
+
 /**
  * How many are going to the march, as getEventGuestCount counts them: the
  * march's own event on every deploy, as reading its count joins no one, so a

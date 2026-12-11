@@ -63,6 +63,7 @@ describe("config", () => {
       GOOGLE_CLIENT_SECRET: () => config.googleClientSecret,
       GOOGLE_LOGIN_SIGNING_KEY: () => config.googleLoginSigningKey,
       GMAIL_TOKEN_KEY: () => config.gmailTokenKey,
+      ORG_KEYS_KEY: () => config.orgKeysKey,
       STRIPE_WALL_OF_THANKS_KEY: () => config.stripeWallOfThanksKey,
       TURNSTILE_SECRET_KEY: () => config.turnstileSecretKey,
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: () => config.turnstileSiteKey,

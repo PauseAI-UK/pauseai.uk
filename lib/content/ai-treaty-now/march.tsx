@@ -8,7 +8,7 @@ import { marchFormCopy, type MarchFormCopy } from "../march-form";
 import type { March } from "../pauseai-uk/march";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
-/** Saturday 13 February 2027, 12pm to 3pm in San Francisco (PST), at the root of AI Treaty Now's site. Its route isn't settled, and it has no Luma event. */
+/** Saturday 13 February 2027, 12pm to 3pm in San Francisco (PST), at the root of AI Treaty Now's site. Its route isn't settled, and its page links to no Luma event (lib/events/march.server.ts has the one its form registers people for). */
 export const treatyMarch: March = {
   name: "March for an AI Treaty",
   path: "/",
