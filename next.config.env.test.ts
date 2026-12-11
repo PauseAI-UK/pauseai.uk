@@ -24,9 +24,9 @@ async function headersFor(env: { URL?: string; NODE_ENV?: string }, treaty = fal
   return Object.fromEntries((treaty ? treatyWide : siteWide).headers.map((h) => [h.key, h.value]));
 }
 
-/** Whether a redirect is one of PauseAI UK's: not AI Treaty Now's from its www address, nor the old address of a file AI Treaty Now's address has too. */
-const isPauseAiUks = (redirect: { source: string; has?: unknown }) =>
-  !redirect.has && !["/images/ai-treaty-now/", "/images/staff/"].some((old) => redirect.source.startsWith(old));
+/** Whether a redirect is one of PauseAI UK's: not the old address of a file AI Treaty Now's address has too. */
+const isPauseAiUks = (redirect: { source: string }) =>
+  !["/images/ai-treaty-now/", "/images/staff/"].some((old) => redirect.source.startsWith(old));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -98,11 +98,10 @@ describe("AI Treaty Now's headers", () => {
 });
 
 describe("redirects", () => {
-  it("are PauseAI UK's, none of them under AI Treaty Now's addresses, but for its www address's and the old addresses of files every site has", async () => {
+  it("are PauseAI UK's, none of them under AI Treaty Now's addresses, but for the old addresses of files every site has", async () => {
     const redirects = await (await loadConfig({})).redirects!();
     const everySites = redirects.filter((redirect) => !isPauseAiUks(redirect));
     expect(everySites.map((redirect) => redirect.source)).toEqual([
-      "/:path*",
       "/images/ai-treaty-now/:path*",
       "/images/staff/:path*",
     ]);
@@ -257,23 +256,5 @@ describe("the checkout and tree a storyboard build names", () => {
         { key: "X-Fixture-Tree", value: "" },
       ],
     });
-  });
-});
-
-describe("AI Treaty Now's www address", () => {
-  it("sends every address to the same one at its bare address, before anything else answers it", async () => {
-    const nextConfig = await loadConfig({});
-    const at = async (url: string) => {
-      const host = new URL(url).host;
-      const response = await unstable_getResponseFromNextConfig({ url, nextConfig, headers: { host } });
-      return [response.status, getRedirectUrl(response)];
-    };
-    expect(await at("https://www.aitreaty.now/")).toEqual([308, "https://aitreaty.now/"]);
-    expect(await at("https://www.aitreaty.now/robots.txt?a=1")).toEqual([308, "https://aitreaty.now/robots.txt?a=1"]);
-    expect(await at("https://www.aitreaty.now/images/ai-treaty-now/logo.png")).toEqual([
-      308,
-      "https://aitreaty.now/images/ai-treaty-now/logo.png",
-    ]);
-    expect(await at("https://aitreaty.now/")).toEqual([200, null]);
   });
 });

@@ -8,7 +8,7 @@ import {
   sessionCookie,
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
-import { hasStaffPages } from "@/lib/organisations";
+import { hasStaffPages, organisationOfHost } from "@/lib/organisations";
 import {
   organisationFor,
   requestHost,
@@ -110,9 +110,18 @@ function isStaffPicture(request: NextRequest): boolean {
 // staff check, and their pictures are at the address of each organisation
 // that has any (hasStaffPages()).
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const host = requestHost(request.headers);
+  const own = organisationOfHost(host);
+  // An organisation's other address, such as with www, goes to the same
+  // path at its own, before anything here rewrites the path. On Netlify
+  // this runs ahead of next.config.ts's redirects and netlify.toml's, which
+  // see the rewritten path.
+  if (own && host !== new URL(own.origin).host) {
+    return NextResponse.redirect(`${own.origin}${pathname}${search}`, 308);
+  }
   const site = siteFor(request.headers);
-  if (hasStaffPages(organisationFor(requestHost(request.headers), pathname))) {
+  if (hasStaffPages(organisationFor(host, pathname))) {
     if (isStaffPath(pathname)) return staffRoute(request);
     if (isStaffPicture(request)) return NextResponse.next();
   }
