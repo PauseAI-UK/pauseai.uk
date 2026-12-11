@@ -1,4 +1,4 @@
-import { civicrmContactHref } from "@/lib/civicrm-links";
+import { civicrmContactHref } from "@/lib/supporters/civicrm-links";
 import type { Problem, ProblemValue, ProblemValues } from "@/lib/problems";
 
 // The links a problem's line on a job's page gives, to where staff fix what

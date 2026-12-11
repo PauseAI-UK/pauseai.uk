@@ -2,7 +2,7 @@ import { hasPart, postalCodeNameOf, type Organisation } from "@/lib/organisation
 import { Fragment, type ReactNode } from "react";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
-import { CIVICRM_HOME } from "@/lib/civicrm-links";
+import { CIVICRM_HOME } from "@/lib/supporters/civicrm-links";
 import { pressCopy } from "@/lib/press/copy";
 import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
