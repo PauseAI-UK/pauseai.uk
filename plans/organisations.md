@@ -278,11 +278,7 @@ What phase 2 leaves for phase 3, found while building it:
 
 ### Phase 3a. The march's form keeps its sign-ups
 
-Built, but for its copy, which waits for a person, and the two things below.
-
-Before it's merged, which makes the form live:
-
-- The states' privacy laws checked (Q1), as this is when the site first keeps people's details for AI Treaty Now.
+Built.
 
 After it's deployed:
 
@@ -429,13 +425,5 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | Privacy policy | has one | none until SMS needs one (phase 8) |
 
 ## Open questions
-
-Q1. Do California's or other states' privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? A quick search on 10 Dec 2026, which isn't legal advice, found:
-
-- California's main privacy law (CCPA) generally doesn't apply to non-profits, by the Attorney General's own FAQ (https://oag.ca.gov/privacy/ccpa).
-- California's law requiring a privacy policy (CalOPPA) covers sites "operated for commercial purposes". Whether a non-profit's site counts wasn't settled in anything the search found.
-- Colorado's, New Jersey's, Maryland's and Minnesota's privacy laws do cover non-profits, but only above a size: 100,000 of the state's residents a year, or 35,000 in Maryland. AI Treaty Now is far below that.
-
-So nothing found requires a privacy policy, a cookie notice or a way to ask for deletion at AI Treaty Now's size. CalOPPA is the one to ask a lawyer or Nightingale Action about.
 
 Q2. What do the health checks ask for a second organisation? UptimeRobot asks `/api/health` at pauseai.uk, so each check reads PauseAI UK's rows alone (`lib/oversight/health.server.ts`, `docs/operations.md`, "The health checks"). Nothing checks AI Treaty Now's jobs, sending or sign-ups once it has them. The checks also expect every job and every product, such as letters to politicians, which an organisation with only some parts hasn't. To look at before AI Treaty Now's first job runs (phase 3).

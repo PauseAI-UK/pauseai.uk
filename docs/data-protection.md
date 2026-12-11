@@ -284,10 +284,7 @@ from GeoNames, and is about places, not people.
   Cloudflare, which holds the nightly backup and runs Turnstile, the form's
   anti-spam check ("Processors", above). GeoNames is sent nothing about
   anyone.
-- **It has no privacy policy yet**, and its form links to none. US federal
-  law asks for none of a site like it, as far as a search found; whether
-  California's law on privacy policies does is a question for a lawyer or
-  its fiscal sponsor.
+- **It has no privacy policy yet**, and its form links to none.
 - **Erasure:** a supporter of AI Treaty Now is erased from its Supporters
   as PauseAI UK's is from PauseAI UK's ("Erasure and access", above), and
   only from AI Treaty Now. Until its staff pages open, that takes a
