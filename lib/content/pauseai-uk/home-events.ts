@@ -1,4 +1,4 @@
-// Every word of the home page's events band (app/(sites)/(pauseai-uk)/(site)/_components/HomeEvents.tsx):
+// Every word of the home page's events band (app/(sites)/pauseai-uk/(site)/_components/HomeEvents.tsx):
 // choosing where to see in-person events near, or only the online ones.
 
 export const homeEventsCopy = {

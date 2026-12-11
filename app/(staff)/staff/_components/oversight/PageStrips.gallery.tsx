@@ -1,6 +1,6 @@
-// PageStrips in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff letters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-letters.tsx).
+// PageStrips in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
 // It loads the viewer's strips as the page runs, so its example is what it draws, the example strips, where the frame puts them.
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { NotificationStripsExample } from "../email/NotificationStrips.gallery.client";
 import Page from "../ui/Page";
 import PageHead from "../ui/PageHead";

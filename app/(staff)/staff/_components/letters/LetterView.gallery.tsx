@@ -1,5 +1,5 @@
-// LetterView in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff letters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-letters.tsx).
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+// LetterView in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { MailingLetterViewExample, SupporterLetterViewExample } from "./LetterView.gallery.client";
 

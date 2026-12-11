@@ -16,7 +16,8 @@ import {
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
 import { LETTERS_INBOX_DIR, LOCAL_URL, LUMA_DIR, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
 import { giveLuma } from "@/lib/server/fixtures/flow-luma";
-import { FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
+import { FIXTURE_HOST_HEADER, FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
+import { isStaffPath, organisationFor, pathInApp } from "@/lib/site-hosts";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
 import { flowDatabaseName } from "./flow-database-name";
@@ -93,6 +94,18 @@ function openedPath(url: string, base: string): string | undefined {
   }
 }
 
+/**
+ * The path in the app that answers a request for `path` at the address
+ * `host` names (FIXTURE_HOST_HEADER), or at the build's own with none: what
+ * a flow's reach (scripts/storyboard-reach.mjs) finds among the app's
+ * folders. A file of public/ is served as it is at any address, and the
+ * staff pages at /staff wherever the fixture build has them.
+ */
+function inApp(path: string, host: string): string {
+  if (isStaffPath(path) || existsSync(join("public", path))) return path;
+  return pathInApp(organisationFor(host, path), path);
+}
+
 /** How many errors the server has kept, and how many times it has seen them. */
 const ERRORS_KEPT = "SELECT count(*) || ' ' || coalesce(sum(count), 0) FROM errors_seen";
 
@@ -109,15 +122,18 @@ const recorded = new WeakSet<BrowserContext>();
 function recordContext(context: BrowserContext, opened: Set<string>) {
   if (recorded.has(context)) return;
   recorded.add(context);
+  // The address the context's requests are answered as: each request says, and a page it comes to is at the last's.
+  let host = "";
   context.on("request", (request) => {
+    host = request.headers()[FIXTURE_HOST_HEADER] ?? "";
     if (request.headers()["next-router-prefetch"]) return;
     const path = openedPath(request.url(), BASE);
-    if (path) opened.add(path);
+    if (path) opened.add(inApp(path, host));
   });
   const watch = (page: Page) =>
     page.on("framenavigated", (frame) => {
       const path = frame === page.mainFrame() ? openedPath(frame.url(), BASE) : undefined;
-      if (path) opened.add(path);
+      if (path) opened.add(inApp(path, host));
     });
   context.pages().forEach(watch);
   context.on("page", watch);
@@ -410,7 +426,7 @@ function recordCalls(api: APIRequestContext, opened: Set<string>) {
       options?: { headers?: Record<string, string> },
     ) => {
       const path = openedPath(typeof url === "string" ? new URL(url, BASE).href : url.url(), BASE);
-      if (path) opened.add(path);
+      if (path) opened.add(inApp(path, options?.headers?.[FIXTURE_HOST_HEADER] ?? ""));
       return call(url, { ...options, headers: { ...options?.headers, connection: "close" } });
     };
   }

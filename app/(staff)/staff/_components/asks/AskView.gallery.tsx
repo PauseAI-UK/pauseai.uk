@@ -1,7 +1,7 @@
-// AskView in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff politicians group
-// (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-politicians.tsx).
+// AskView in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff politicians group
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-politicians.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import AskView from "./AskView";
 import { exampleAskPage, exampleEventAskPage } from "./AsksList.examples";

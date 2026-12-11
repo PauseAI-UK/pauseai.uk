@@ -3,8 +3,8 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import NotFoundMain from "@/components/layout/NotFoundMain";
 import SiteFrame from "@/components/layout/SiteFrame";
-import SiteNotFound from "./(sites)/(pauseai-uk)/(site)/not-found";
-import NotFound from "./(sites)/(pauseai-uk)/(tools)/not-found";
+import SiteNotFound from "./(sites)/pauseai-uk/(site)/not-found";
+import NotFound from "./(sites)/pauseai-uk/(tools)/not-found";
 
 describe("not found page", () => {
   it("says so, with the site header and a way home, for a tool that isn't there", async () => {

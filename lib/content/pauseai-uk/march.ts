@@ -1,5 +1,5 @@
 // The Marches Against AI Extinction, each one's facts in one place, for the
-// marches' pages (app/(sites)/(pauseai-uk)/(march)/): `march` is the next one, whose page is the
+// marches' pages (app/(sites)/pauseai-uk/(march)/): `march` is the next one, whose page is the
 // sign-up, and `novemberMarch` the one before, whose page is a record of it.
 // The sign-up's link preview shows its date and time: after changing them,
 // run `npm run march:preview`.

@@ -6,7 +6,7 @@ import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Events on the home page", part: "Public site", order: 50 };
 
-// The home page's events (app/(sites)/(pauseai-uk)/(site)/_components/HomeEvents.tsx): choosing
+// The home page's events (app/(sites)/pauseai-uk/(site)/_components/HomeEvents.tsx): choosing
 // where to see in-person events near, by postcode, the device's location or
 // a local group, or only the online ones, and a link to a local group's or
 // the online ones (lib/site-events-url.ts). On the fixture calendar: in person

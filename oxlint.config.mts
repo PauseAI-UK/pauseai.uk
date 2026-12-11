@@ -496,8 +496,8 @@ const DIRECT_DOM_EDITS = [
 // Written before the rule, and still editing the page directly. Take a file
 // off this list when it's converted; don't add to it.
 const UNCONVERTED_DOM_EDITS = [
-  "app/(sites)/(pauseai-uk)/(site)/_components/HeroMarqueeEffects.tsx",
-  "app/(sites)/(pauseai-uk)/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
+  "app/(sites)/pauseai-uk/(site)/_components/HeroMarqueeEffects.tsx",
+  "app/(sites)/pauseai-uk/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
   "components/layout/FooterYear.tsx",
   "components/layout/NoAnalytics.tsx",
 ];
@@ -591,15 +591,15 @@ const COMPONENT_IMPORTS = {
   group: ["@/components", "@/components/**"],
   message: "lib/ is logic and data, without React components. See LAYERS in oxlint.config.ts.",
 };
-// A page that sends people elsewhere does it in next.config.ts's
-// redirects(), not with redirect() while rendering: on a click within the
+// A page that sends people elsewhere does it in its organisation's
+// redirects (lib/redirects.ts), not with redirect() while rendering: on a click within the
 // site, a page that redirects leaves the layout's header and footer with
 // nothing between them for a moment.
 const PAGE_REDIRECT = {
   name: "next/navigation",
   importNames: ["redirect", "permanentRedirect"],
   message:
-    "Send people elsewhere from next.config.ts's redirects(), or, for a redirect that depends on the request, a lib/ helper the page calls first: a page that redirects while rendering shows the layout empty for a moment on a client-side navigation.",
+    "Send people elsewhere from the organisation's redirects in lib/redirects.ts, or, for a redirect that depends on the request, a lib/ helper the page calls first: a page that redirects while rendering shows the layout empty for a moment on a client-side navigation.",
 };
 
 // The staff interface's features (docs/code-structure.md, "Feature folders").
@@ -729,13 +729,13 @@ export function importRules(layers: Layer[]): Override[] {
   return layers
     .map(({ files, ignores = [], patterns, paths = [] }): Override => ({
       files,
-      excludeFiles: ["**/*.test.{ts,tsx}", "app/(sites)/(pauseai-uk)/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
+      excludeFiles: ["**/*.test.{ts,tsx}", "app/(sites)/pauseai-uk/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
       rules: {
         "site/ts-no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
       },
     }))
     .concat({
-      files: ["app/(sites)/(pauseai-uk)/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
+      files: ["app/(sites)/pauseai-uk/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
       excludeFiles: ["**/*.test.{ts,tsx}"],
       rules: { "site/ts-no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
     });

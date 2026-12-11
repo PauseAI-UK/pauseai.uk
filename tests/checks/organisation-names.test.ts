@@ -118,7 +118,7 @@ describe("the staff pages' words", () => {
         "app/(staff)/staff/_components/accounts/LoginForm.gallery.tsx",
         "app/(staff)/staff/_components/letters/LettersTable.examples.ts",
         "app/(staff)/staff/api/dev-login/route.ts",
-        "app/(sites)/(pauseai-uk)/(site)/page.tsx",
+        "app/(sites)/pauseai-uk/(site)/page.tsx",
       ].filter(hasStaffWords),
     ).toEqual([]);
   });

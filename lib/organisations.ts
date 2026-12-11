@@ -142,7 +142,7 @@ export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 export const ORGANISATIONS = organisations(FIXTURE_BUILD);
 
 /**
- * Each by name: PauseAI UK, whose pages app/(sites)/(pauseai-uk)/ holds, and
+ * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
  * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
  */
 export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
@@ -200,6 +200,11 @@ export function asksCookieConsent(organisation: Organisation): boolean {
 /** What an organisation's country calls a postal code, one and many, as the staff pages' words say it: "ZIP code", "ZIP codes". */
 export function postalCodeNameOf(organisation: Organisation): { one: string; many: string } {
   return COUNTRIES[organisation.country].postalCode;
+}
+
+/** Whether an organisation's address serves the API's routes (app/api/), which are all PauseAI UK's: the one any address works as. */
+export function servesApi(organisation: Organisation): boolean {
+  return organisation === DEFAULT_ORGANISATION;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

@@ -1,7 +1,7 @@
 "use client";
 
 // AddAliasForm's example that logs the address added (AddAliasForm.gallery.tsx).
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import AddAliasForm, { type AddAliasAction } from "./AddAliasForm";
 import { examplePolitician } from "./PoliticianTable.examples";
 

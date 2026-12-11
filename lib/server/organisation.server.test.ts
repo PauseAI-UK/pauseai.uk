@@ -42,7 +42,7 @@ describe("the organisation the work in hand is for", () => {
     expect(await currentOrganisation()).toBe(PAUSEAI_UK_ORGANISATION);
     request.host = "localhost";
     expect(await currentOrganisation()).toBe(DEFAULT_ORGANISATION);
-    expect(await requestOrganisation("/march-for-an-ai-treaty")).toBe(TREATY_ORGANISATION);
+    expect(await requestOrganisation("/ai-treaty-now")).toBe(TREATY_ORGANISATION);
   });
 
   it("is the one it was given, whatever the request, across awaits and for the work alone", async () => {

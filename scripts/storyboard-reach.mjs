@@ -394,7 +394,7 @@ export function routeFiles(routes, path) {
  * stylesheet, which applies to every page that loads it, is reached through
  * the imports as they are (`whole`).
  */
-const GALLERY_EXAMPLES = "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/index.ts";
+const GALLERY_EXAMPLES = "app/(sites)/pauseai-uk/(tools)/gallery/_examples/index.ts";
 
 /** A gallery flow's group's own files of examples (`_examples/forms.tsx` and `forms.client.tsx`), if it has any. */
 function groupFiles(graph, run) {

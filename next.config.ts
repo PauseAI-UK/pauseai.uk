@@ -1,18 +1,15 @@
 import type { NextConfig } from "next";
 import { EVENT_IMAGE_HOSTS } from "@/lib/event-image-hosts";
 import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
-import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
-import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_HOST_PATTERN, TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
+import { PAUSEAI_UK_FILES, TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
 
-// AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
-// and none of PauseAI UK's redirects.
+// AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers.
 const ON_TREATY = [{ type: "host" as const, value: TREATY_HOST_PATTERN }];
 
 // A build on fixture data answers as an organisation's address when a
 // request's header names it (FIXTURE_HOST_HEADER, requestHost() in
-// lib/site-hosts.ts): the same headers and redirects there. No other build
+// lib/site-hosts.ts): the same headers there. No other build
 // reads the header.
 const FIXTURES = process.env.DATA_FIXTURES === "1";
 const AS_TREATY = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
@@ -20,6 +17,22 @@ const AS_TREATY = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: T
 const TREATY_REQUESTS = FIXTURES ? [ON_TREATY, AS_TREATY] : [ON_TREATY];
 /** A request that's to none of them. */
 const NOT_TREATY = TREATY_REQUESTS.flat();
+
+/**
+ * A Permissions-Policy of one of PauseAI UK's pages, `path` as its address
+ * has it, at that path and at the page's in the app (proxy.ts). Next's own
+ * server matches a header's source to the address asked for, and Netlify
+ * matches its redirects to the address the proxy made, so a header may be
+ * matched to either, and each is here.
+ */
+function ukPage(path: string, policy: string) {
+  const inApp = `${PAUSEAI_UK_FILES}${path === "/" ? "" : path}`;
+  return [path, inApp].map((source) => ({
+    source,
+    missing: NOT_TREATY,
+    headers: [{ key: "Permissions-Policy", value: policy }],
+  }));
+}
 
 // Third-party origins the site actually depends on. Kept here as one list so
 // adding an embed means updating the policy in the same place.
@@ -185,20 +198,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", missing: NOT_TREATY, headers: securityHeaders() },
       ...TREATY_REQUESTS.map((has) => ({ source: "/:path*", has, headers: securityHeaders(true) })),
-      // The QR tool reads existing codes with the camera. Listed last so it
-      // overrides the site-wide camera=() for this page only.
-      {
-        source: "/tools/qr",
-        missing: NOT_TREATY,
-        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
-      },
+      // The QR tool reads existing codes with the camera. Listed after the
+      // site-wide headers so it overrides their camera=() for this page only.
+      ...ukPage("/tools/qr", "camera=(self), microphone=(), geolocation=(), payment=()"),
       // The home page's events band finds events near the visitor's location
       // when they ask it to, so the home page alone may ask for it.
-      {
-        source: "/",
-        missing: NOT_TREATY,
-        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" }],
-      },
+      ...ukPage("/", "camera=(), microphone=(), geolocation=(self), payment=()"),
       // A storyboard build names the checkout it was built from
       // (scripts/serve-fixture.mjs), so a run from another checkout refuses it
       // (tests/storyboard/global-setup.ts), and the tree, so a run in its own
@@ -224,90 +229,6 @@ const nextConfig: NextConfig = {
       hostname,
     })),
   },
-  // The files' old addresses at every site's address, then PauseAI UK's
-  // redirects, none of them under AI Treaty Now's addresses. The first
-  // that matches an address is the one it takes.
-  async redirects() {
-    return [...fileRedirects, ...ukRedirects.map((redirect) => ({ ...redirect, missing: NOT_TREATY }))];
-  },
 };
-
-// Files were in public/ by kind before each organisation had one folder
-// there: AI Treaty Now's pictures at /images/ai-treaty-now/…, which its
-// live page and its link previews gave out, and the staff pages' at
-// /images/staff/…. Each keeps working, at the same file where it is now.
-const fileRedirects = [
-  { source: "/images/ai-treaty-now/:path*", destination: `${TREATY_IMAGES}/:path*`, permanent: true },
-  { source: "/images/staff/:path*", destination: `${STAFF_IMAGES}/:path*`, permanent: true },
-];
-
-const ukRedirects = [
-  // The stories section moved to /people; shared story permalinks
-  // (CopyLinkButton) predate the rename and must keep resolving.
-  { source: "/stories", destination: "/people", permanent: true },
-  { source: "/stories/:slug", destination: "/people/:slug", permanent: true },
-  // Email your MP's campaign pages were built at /campaigns-v2 before
-  // replacing /campaigns, and links to them were shared while testing.
-  { source: "/campaigns-v2", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: true },
-  { source: "/campaigns-v2/:path*", destination: "/campaigns/:path*", permanent: true },
-  // PauseCon UK 2027 was announced as PauseCon London 2027, at
-  // /pausecon-london-2027: links to its page and sign-up form were shared,
-  // nights links emailed, and its form posts to its endpoint from a page
-  // loaded before the rename. A 308 keeps the post.
-  { source: "/pausecon-london-2027/:path*", destination: "/pausecon-uk-2027/:path*", permanent: true },
-  { source: "/api/pausecon-london-2027/:path*", destination: "/api/pausecon-uk-2027/:path*", permanent: true },
-  // Folders in a staff page's address with no page of their own.
-  { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
-  {
-    source: "/staff/politicians/correspondence/one-off",
-    destination: "/staff/politicians/correspondence?type=one-off",
-    permanent: true,
-  },
-  // The Glasgow local group became the Scotland local group.
-  { source: "/glasgow", destination: "/scotland", permanent: true },
-  // There's no list of demonstrations yet, so /demonstrations goes to the track record,
-  // which tells of them. Temporary, so browsers don't remember it once there's a list.
-  { source: "/demonstrations", destination: "/track-record", permanent: false },
-  // Demonstrations were under /protests, and links to them were shared: each
-  // keeps working, at the same page under /demonstrations.
-  { source: "/protests", destination: "/track-record", permanent: false },
-  { source: "/protests/:path+", destination: "/demonstrations/:path+", permanent: true },
-  // /campaigns goes to the first campaign in priority order, which can
-  // change, so temporary. Here rather than a page's redirect(): a page
-  // that redirects while rendering leaves the site's header and footer
-  // with nothing between them for a moment on a client-side navigation.
-  { source: "/campaigns", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: false },
-  // The march's short link, keeping its utm_source. Temporary, so it can
-  // point to the next march.
-  { source: MARCH_SHORT_PATH, destination: MARCH_PATH, permanent: false },
-  // The march's name as a link, without the date, the same way.
-  { source: "/march-against-ai-extinction", destination: MARCH_PATH, permanent: false },
-  // Old backlink used a space instead of a hyphen in the filename.
-  // Source matches the raw request path, so the space must stay percent-encoded.
-  {
-    source: "/pdfs/Donor%20Prospectus.pdf",
-    destination: `${PAUSEAI_UK_FILES}/pdfs/Donor-Prospectus.pdf`,
-    permanent: true,
-  },
-  // PauseAI UK's pictures, documents, films and maps were at /images/…,
-  // /pdfs/…, /videos/… and /data/…, and its icons at /favicon/…. Those
-  // addresses are in emails and letters it sent, in the database, in its
-  // feeds and in other sites' pages: each keeps working, at the same file
-  // in its folder.
-  ...["images", "pdfs", "videos", "data"].map((kind) => ({
-    source: `/${kind}/:path*`,
-    destination: `${PAUSEAI_UK_FILES}/${kind}/:path*`,
-    permanent: true,
-  })),
-  { source: "/favicon/:path*", destination: `${PAUSEAI_UK_FILES}/images/favicon/:path*`, permanent: true },
-  // Malformed crawled URL: destination concatenated onto itself with no separator.
-  // Next collapses the request's repeated "//" before matching, so only one
-  // slash survives after the colon here.
-  {
-    source: "/global-ai-sentiment-2026https\\:/pauseai.uk/global-ai-sentiment-2026",
-    destination: "/global-ai-sentiment-2026",
-    permanent: true,
-  },
-];
 
 export default nextConfig;

@@ -2,7 +2,7 @@
 
 // MessageCopyView's example, which logs what's done with a reply (MessageCopyView.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged, type Log } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import MessageCopyView from "./MessageCopyView";
 import type { DealAction } from "./ReplyActions";
 import type { ReactAction } from "./ReplyReactions";

@@ -1,7 +1,7 @@
 "use client";
 
 // BroadcastConsent's example, which logs what's picked (BroadcastConsent.gallery.tsx).
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import BroadcastConsent from "./BroadcastConsent";
 
 /** The Consent: neither channel chosen yet, as on New broadcast; texts chosen, their topics to pick; one with words of its own, so only by its channel; and an event message, to those going to events. */

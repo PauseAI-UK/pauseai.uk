@@ -2,7 +2,7 @@
 
 // AccountFacts' examples that log what Remove does (AccountFacts.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import AccountFacts from "./AccountFacts";
 

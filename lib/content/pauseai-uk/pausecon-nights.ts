@@ -1,6 +1,6 @@
 // Every word of PauseCon UK 2027's nights form, which someone whose bed
 // is approved reaches by their own link
-// (app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/nights/[token]). The questions and the
+// (app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/nights/[token]). The questions and the
 // note on donating are the organisers', and each answer is kept with its
 // question exactly as it's worded here (lib/conferences/pausecon-nights.ts).
 import { site } from "./site";

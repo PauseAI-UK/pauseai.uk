@@ -1,6 +1,6 @@
-// BroadcastView in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff broadcasts group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-broadcasts.tsx).
+// BroadcastView in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff broadcasts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-broadcasts.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { ResumeBroadcastExample } from "../mailings/MailingButtons.gallery.client";
 import { BroadcastChannelMark, BroadcastWaiting } from "./BroadcastView";
 import { exampleBroadcastEmail } from "./BroadcastWriter.examples";

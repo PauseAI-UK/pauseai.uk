@@ -3,7 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { treatyLaw, treatyMarch, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
-import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../(pauseai-uk)/(march)/_components/march-words";
+import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../pauseai-uk/(march)/_components/march-words";
 import { m } from "./classes";
 import MarchSignupFrame from "./MarchSignupFrame";
 import MarchSignups from "./MarchSignups";

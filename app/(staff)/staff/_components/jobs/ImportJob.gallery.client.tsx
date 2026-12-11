@@ -4,7 +4,7 @@
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { ImportJobPage } from "./ImportJob";
 import { exampleFailedRun, exampleImportResult, exampleRun } from "./RunList.examples";
-import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The time the examples are shown at, after their runs. */
 const NOW = new Date("2026-11-04T09:30:00Z");

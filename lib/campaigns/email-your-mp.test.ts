@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { campaignBySlug, campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
-import { exampleLetters } from "@/app/(sites)/(pauseai-uk)/(site)/campaigns/_components/draft.examples";
+import { exampleLetters } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/draft.examples";
 import {
   addressLines,
   codeCampaign,

@@ -1,6 +1,6 @@
-// The march's addresses, which next.config.ts's redirects lead to and the
-// march's content takes from here too. A file of their own, as the build's
-// settings run for every page: importing the content itself would make a
+// The march's addresses, which PauseAI UK's redirects lead to
+// (lib/redirects.ts) and the march's content takes from here too. A file of
+// their own, as the proxy, which answers the redirects, runs for every page: importing the content itself would make a
 // change to any of its words a change to every page.
 
 /** The next march's page, the sign-up (march, ./march.ts). */

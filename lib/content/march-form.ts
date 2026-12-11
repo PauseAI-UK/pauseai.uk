@@ -1,6 +1,6 @@
 // The march sign-up form's words (app/(sites)/_components/SignupForm.tsx), in a
 // file of their own, which names no march: a site of its own that shows the
-// form (app/(sites)/(ai-treaty-now)/) loads them without the march's share card's.
+// form (app/(sites)/ai-treaty-now/) loads them without the march's share card's.
 import type { MarchFieldsWrong, MarchFormAsks } from "@/lib/march-registration";
 
 /** What PauseAI UK's marches' form asks: a city and a postcode, neither of which it has to have, and one tick for updates by email and text. */

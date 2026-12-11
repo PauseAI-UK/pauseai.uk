@@ -1,6 +1,6 @@
 // The Email your MP campaigns' names, in priority order. The staff pages
-// list and filter by them, and next.config.ts's redirect of plain
-// /campaigns takes the first. A file of their own, importing only the asks'
+// list and filter by them, and the redirect of plain /campaigns
+// (lib/redirects.ts) takes the first. A file of their own, importing only the asks'
 // names, so neither imports each campaign's letter and the form's words
 // (./email-your-mp.ts).
 
@@ -9,7 +9,7 @@ import { FRONTIER_AI_LETTER_ASK } from "../../asks/asks";
 
 /**
  * Each campaign's slug, which its page's address ends with
- * (app/(sites)/(pauseai-uk)/(site)/campaigns/<slug>/page.tsx), its name in the staff interface,
+ * (app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx), its name in the staff interface,
  * and what it asks the MP to do, whose answer we record (lib/asks/asks.ts),
  * if anything.
  */

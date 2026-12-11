@@ -2,7 +2,7 @@
 
 // BroadcastTimes' examples, which keep or log the times chosen (BroadcastTimes.gallery.tsx).
 import { useState } from "react";
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { ChangeTimesForm, DraftFinish } from "./BroadcastTimes";
 
 /** A broadcast due in the new year: far enough ahead that the page, rendered when the site is built, shows the same days and hours as the browser does. */

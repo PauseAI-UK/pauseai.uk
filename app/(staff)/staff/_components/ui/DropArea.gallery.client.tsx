@@ -1,7 +1,7 @@
 "use client";
 
 // DropArea's examples, which log the names of the files dropped or chosen (DropArea.gallery.tsx).
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import DropArea from "./DropArea";
 
 export function DropAreaExample({ pending = false }: { pending?: boolean }) {
