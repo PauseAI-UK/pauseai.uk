@@ -42,8 +42,16 @@ describe("TreatyRegisterForm", () => {
       />,
     );
     await fillIn();
+    const formHeight = page.getByRole("button", { name: "Register" }).element().closest("form")!.offsetHeight;
     await page.getByRole("button", { name: "Register" }).click();
     await expect.element(page.getByText(treatyRegisteredCopy.title)).toBeVisible();
+    // The note keeps the room the form had, blank below it, so the page under it doesn't move.
+    const card = page
+      .getByText(treatyRegisteredCopy.title)
+      .element()
+      .closest<HTMLElement>("[tabindex]")!.parentElement!;
+    expect(card.parentElement!.offsetHeight).toBe(formHeight);
+    expect(card.offsetHeight).toBeLessThan(formHeight);
     await expect.element(page.getByText(treatyRegisteredCopy.detail("jane.smith@example.com"))).toBeVisible();
     expect(page.getByRole("button", { name: "Register" }).query()).toBeNull();
     const note = page.getByText(treatyRegisteredCopy.title).element().closest<HTMLElement>("[tabindex]")!;

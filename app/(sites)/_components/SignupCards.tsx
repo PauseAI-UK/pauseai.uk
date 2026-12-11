@@ -11,6 +11,13 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 /** What a card is handed to take its part in the swap: where it is in it, and what to call once it has left. */
 export type CardSwap = { motion: CardMotion; onLeft: () => void };
 
+type FormSwap = CardSwap & { onRegistered: (email: string) => void };
+
+/** The form's card, drawn by `render` with what it needs for the swap. */
+function FormCard({ render, ...card }: FormSwap & { render: (card: FormSwap) => ReactNode }) {
+  return render(card);
+}
+
 /**
  * The register band's cards, one at a time, each swapped in place for the
  * next: the march's `form`, then, once someone has registered, what comes
@@ -18,14 +25,19 @@ export type CardSwap = { motion: CardMotion; onLeft: () => void };
  * again for someone else. Each fades down and out and the next up and in,
  * or under reduced motion swaps at once; then the new card's top is brought
  * to the top of the window, under the header, and focus moves to whatever
- * in it is marked `data-focus-first`.
+ * in it is marked `data-focus-first`. With `holdHeight`, what comes after
+ * keeps the room the form had, blank below it where it's shorter, so the
+ * page under it stays where it was and the card can still reach the top
+ * of the window.
  */
 export default function SignupCards({
   form,
   after,
+  holdHeight = false,
 }: {
-  form: (card: CardSwap & { onRegistered: (email: string) => void }) => ReactNode;
+  form: (card: FormSwap) => ReactNode;
   after: (card: CardSwap & { email: string; again: () => void }) => ReactNode;
+  holdHeight?: boolean;
 }) {
   const [card, setCard] = useState<Card>("form");
   const [motion, setMotion] = useState<CardMotion>("still");
@@ -34,6 +46,8 @@ export default function SignupCards({
   const [swaps, setSwaps] = useState(0);
   // Who registered last, for the card after to say so.
   const [email, setEmail] = useState("");
+  // The form's height as it left, which the card after it keeps the room of.
+  const [held, setHeld] = useState<number>();
   const wrap = useRef<HTMLDivElement>(null);
 
   function arrive(to: Card) {
@@ -60,18 +74,17 @@ export default function SignupCards({
     wrap.current!.querySelector<HTMLElement>("[data-focus-first]")!.focus({ preventScroll: true });
   }, [swaps]);
 
+  /** Someone has registered, with `given`: the form leaves, its height kept where what comes after holds its room. */
+  function registered(given: string) {
+    setEmail(given);
+    if (holdHeight) setHeld(wrap.current!.offsetHeight);
+    goTo("after");
+  }
+
   const onLeft = () => arrive(next);
   return (
-    <div ref={wrap} className={m("card-wrap")}>
-      {card === "form" &&
-        form({
-          motion,
-          onLeft,
-          onRegistered: (given) => {
-            setEmail(given);
-            goTo("after");
-          },
-        })}
+    <div ref={wrap} className={m("card-wrap")} style={{ minHeight: card === "after" ? held : undefined }}>
+      {card === "form" && <FormCard render={form} motion={motion} onLeft={onLeft} onRegistered={registered} />}
       {card === "after" && after({ motion, onLeft, email, again: () => goTo("form") })}
     </div>
   );

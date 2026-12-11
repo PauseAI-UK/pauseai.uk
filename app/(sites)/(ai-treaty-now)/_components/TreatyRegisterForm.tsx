@@ -24,7 +24,8 @@ export function registerForTreatyMarch(input: unknown): Promise<MarchRegisterRes
  * The March for an AI Treaty's form, in the marches' register band
  * (SignupCards): it keeps each sign-up, past the spam check when
  * `turnstileSiteKey` is set, and once someone has registered, a card says
- * so in its place, large, with the address they gave. Its cards are light,
+ * so in its place, large, with the address they gave, over the room the
+ * form had, as it's far shorter. Its cards are light,
  * whatever band they're in. It has no count of who's registered, nor a
  * privacy policy to link to yet. `register` sends the form: the march's
  * own route unless a test gives one.
@@ -39,6 +40,7 @@ export default function TreatyRegisterForm({
   return (
     <div className={styles.light}>
       <SignupCards
+        holdHeight
         form={(card) => (
           <SignupForm
             signups={null}
