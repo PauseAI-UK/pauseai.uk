@@ -553,6 +553,21 @@ comment that turns one off for a line
   - During a job's run (`asRun()` in `lib/server/import-runs.server.ts`),
     the problem is kept on the run, shown on the job's page and emailed to
     staff once, until a run goes right.
+  - **A problem is red or amber** on the run that reports it. Red means
+    the job isn't doing its work, as when Gmail refuses an inbox; amber
+    means it did its work and left something for staff to tidy, as a
+    contact's badly formatted phone number. A feature names its amber
+    ones, and the rest are red:
+
+    ```ts
+    export const jobProblems = defineProblems("jobs", { … }, { amber: ["civicrmNumbersUnread"] });
+    ```
+
+    A run with a red problem shows red on its job's page, as a failed one
+    does, and counts towards the health check going bad
+    (`docs/operations.md`, "The health checks"). One whose problems are
+    all amber shows amber, and doesn't.
+
   - Outside one, as in a form or a webhook, it's kept as an error, as a
     thrown one is: on the Errors page, and emailed to staff when new
     (`lib/oversight/errors-seen.server.ts`; `docs/domain-concepts.md`,

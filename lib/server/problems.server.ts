@@ -49,13 +49,14 @@ export function registerProblemKeeper(keep: Keeper | undefined): void {
  * already, by an alert of its own, which a run's email then leaves out;
  * outside a run, it isn't kept.
  */
-export function problem({ code, values, what }: Reported, error?: unknown, { told = false } = {}): void {
+export function problem({ code, values, what, tone }: Reported, error?: unknown, { told = false } = {}): void {
   const said = error === undefined ? undefined : describeError(error);
   console.error(what, ...(said === undefined ? [] : [said]));
   const kept: ReportedProblem = {
     code,
     values,
     what,
+    tone,
     ...(said !== undefined && { said }),
     ...(told && { told: true as const }),
   };
