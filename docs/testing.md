@@ -343,6 +343,13 @@ npm run test:report       # Playwright's own report, with the trace of a failed 
 Run one section with `npm run test:storyboard -- staff-login`, one flow with
 `-g "Logging in with Google"`, or point at another fixture build with `LOCAL_URL`.
 
+A failed flow's trace (`trace.zip`, in its folder under `test-results/`) has
+each step, its error, the console and the requests, here and in CI's report.
+It has no screen recording, nor a copy of the page at each step, as
+recording those for every flow takes over a quarter of the storyboard's
+CPU. When a failure needs them, rerun the flow with `--trace on`:
+`npm run test:storyboard -- -g "Logging in with Google" --trace on`.
+
 **CI's run** fails only on a flow's checks, never on how a page looks, and
 on a pull request it runs only the flows the change can reach ("Which flows
 CI runs", below). Locally, the gate's storyboard is the review

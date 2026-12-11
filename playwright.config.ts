@@ -62,8 +62,13 @@ export default defineConfig({
   // later.
   expect: { timeout: 15_000 },
   use: {
-    // For `npm run test:report`, to step through a failed flow.
-    trace: "retain-on-failure",
+    // A failed flow's trace: each step, its error, the console and the
+    // requests, for `npm run test:report`. Every flow records one, and a flow
+    // that passes throws it away. It leaves out the screen recording and the
+    // copy of the page at each step, which take over a quarter of the run's
+    // CPU and seldom say more than the steps do: rerun the flow with
+    // `--trace on` for them (docs/testing.md, "Running it").
+    trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
     // On main's build, a press or a fill gives up after ten seconds, where
     // it would otherwise wait out the flow's whole minute for something main
     // lacks. The flows' long waits are checks with times of their own, which
