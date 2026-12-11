@@ -290,7 +290,7 @@ AI Treaty Now gains `outreach/events`. What in Events is PauseAI UK's becomes ea
 
 Only pauseai.uk serves `app/api/` today (`servesApi()` in `lib/organisations.ts`), as most of its routes are behind PauseAI UK's pages. So AI Treaty Now's Luma webhook has to be pointed at pauseai.uk, and its health addresses are 404s, so nothing watches it. `app/api/` splits in two:
 
-- **Routes that are no one site's** are served at every organisation's address: the webhooks (Luma's now, Postmark's and WhatsApp's when phases 6 and 7 make them each organisation's), the health checks and the browser reports. A webhook knows its organisation by the secret that signed it, as Luma's does today, so a call to the wrong address is still refused.
+- **Routes that are no one site's** are served at every organisation's address: the webhooks (Luma's now, Postmark's and WhatsApp's when phases 6 and 7 make them each organisation's), the health checks and the browser reports. A webhook knows its organisation by the secret that signed it, as Luma's does today, not by the address it was sent to.
 - **Routes behind PauseAI UK's pages,** such as Email your MP and PauseCon, stay at pauseai.uk alone.
 
 Each organisation's outside services call its own address: AI Treaty Now's Luma webhook is `https://aitreaty.now/api/luma/webhook`.
