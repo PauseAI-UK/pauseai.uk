@@ -590,6 +590,24 @@ describe("RunList", () => {
       .toBeVisible();
   });
 
+  it("links each contact whose number a CiviCRM import couldn't read to its page in CiviCRM", async () => {
+    const unread = jobProblems.civicrmNumbersUnread({ count: 2, contacts: [1201, 1874] });
+    await render(
+      <RunList
+        organisation={PAUSEAI_UK_ORGANISATION}
+        runs={[ran("import-civicrm", exampleCivicrmResult, { id: 1, problems: [unread] })]}
+        none="None"
+      />,
+    );
+    await expect.element(page.getByText(unread.what, { exact: false })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "1201" }))
+      .toHaveAttribute("href", "https://crm.pauseai.info/civicrm/contact/view?reset=1&cid=1201");
+    await expect
+      .element(page.getByRole("link", { name: "1874" }))
+      .toHaveAttribute("href", "https://crm.pauseai.info/civicrm/contact/view?reset=1&cid=1874");
+  });
+
   it("says how many hosts a Luma run changed, how many pages of contacts it read and how many sign-ups it registered again", async () => {
     await render(
       <RunList

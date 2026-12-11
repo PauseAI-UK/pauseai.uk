@@ -192,7 +192,8 @@ export async function importCivicrm(startedBy: string): Promise<CivicrmImportRes
     const updates = await sendCivicrmUpdates(key);
     const sentAny = updates.sent + updates.refused + updates.unanswered > 0;
     const { rows: contacts, unread } = withNumbersRead(await pullContacts(key), (await currentOrganisation()).country);
-    if (unread > 0) problem(jobProblems.civicrmNumbersUnread({ count: unread }));
+    if (unread.length > 0)
+      problem(jobProblems.civicrmNumbersUnread({ count: unread.length, contacts: unread.map((c) => c.contactId) }));
     return transaction(async (db) => {
       const [{ before }] = await query<{ before: number }>(
         "SELECT count(*)::int AS before FROM civicrm_contacts WHERE gone_at IS NULL",

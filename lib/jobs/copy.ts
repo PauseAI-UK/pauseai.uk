@@ -262,8 +262,8 @@ export const jobProblems = defineProblems("jobs", {
   civicrmTooFew: (p: { returned: number; before: number }) =>
     `CiviCRM returned far fewer contacts than last time, so nobody was marked gone. Tell Global: ${p.returned} returned, ${p.before} before`,
   // The CiviCRM import: some contacts' phone numbers couldn't be read as numbers, so they came in without them,
-  // and how many.
-  civicrmNumbersUnread: (p: { count: number }) =>
+  // and how many. The job's page links to each contact in CiviCRM, by its ID.
+  civicrmNumbersUnread: (p: { count: number; contacts: readonly number[] }) =>
     `Some contacts' phone numbers were badly formatted, so they were imported without them. Fix them in CiviCRM: ${p.count}`,
   // ControlAI's statement's import: links on the page to politicians we don't have.
   controlAiUnmatched: (p: { supporters: readonly SafeText[] }) =>

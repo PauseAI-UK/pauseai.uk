@@ -1,5 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { staffMemberText } from "@/lib/staff-member";
 import { NEWER_RUN, NIGHTLY, runStatus, runTone } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
@@ -8,6 +8,8 @@ import { staffClock, staffTime } from "@/lib/staff-time";
 import Actions from "@/components/ui/Actions";
 import { Muted } from "@/components/ui/Text";
 import IconText from "../ui/IconText";
+import ExternalLink from "../ui/ExternalLink";
+import { problemLinks } from "./problem-links";
 import fold from "../ui/FoldArrow.module.css";
 import styles from "./RunBox.module.css";
 import { jobsCopy } from "./copy";
@@ -52,7 +54,8 @@ type Props = {
  * One run from the import log, a row of its job's page: the time, how it
  * ended, then what it found or why it failed, who started it if a person
  * did, and who decided it if it was held; what went wrong along the way
- * under that, in amber, never folded; and the job's detail folded under the
+ * under that, in amber, never folded, each with links to where it's fixed
+ * if it gives any (problemLinks); and the job's detail folded under the
  * row, opened by the arrow at its end. A held run's buttons come under it.
  */
 export default function RunBox({ run, summary, open, actions, variant = "row", children, organisation }: Props) {
@@ -90,10 +93,18 @@ export default function RunBox({ run, summary, open, actions, variant = "row", c
         )}
         {run.problems.map((p, i) => {
           const said = problemSaid(p);
+          const links = problemLinks(p);
           return (
             <span key={i} className={styles.problem}>
               {p.what}
               {said && <Muted> {said}</Muted>}
+              {links.length > 0 && <Muted> · </Muted>}
+              {links.map((link, n) => (
+                <Fragment key={link.href}>
+                  {n > 0 && ", "}
+                  <ExternalLink href={link.href}>{link.words}</ExternalLink>
+                </Fragment>
+              ))}
             </span>
           );
         })}

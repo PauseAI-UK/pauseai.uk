@@ -1,5 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
+import { CIVICRM_HOME } from "@/lib/civicrm-links";
 import { kindOfStatus, OutsideFailure, outsideJson } from "./outside-failure.server";
 import { civicrmFake } from "@/lib/server/fixtures/fakes/civicrm";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
@@ -18,7 +19,7 @@ const CIVICRM: Outside = { service: "civicrm", fake: civicrmFake };
 // all, or call or text each of some numbers; and `updateSubscriptions`, our opt-outs, and lifts of "No bulk
 // emails", sent back.
 
-const API = "https://crm.pauseai.info/civicrm/ajax/api4/PauseaiChapterContact";
+const API = `${CIVICRM_HOME}civicrm/ajax/api4/PauseaiChapterContact`;
 
 /** How many contacts a page of the pull holds; a shorter page is the last. */
 export const PAGE_SIZE = 500;

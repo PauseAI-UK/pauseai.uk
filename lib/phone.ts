@@ -77,17 +77,17 @@ export type NumbersRead<T extends { phone: string | null }> = Omit<T, "phone"> &
 /**
  * Rows with each number in international format, as they're kept, read by
  * `country`'s rules, and none where it can't be read as one
- * (phoneNumber()); and how many couldn't be, for an import to report, as
- * the number is the source's to fix.
+ * (phoneNumber()); and the rows whose numbers couldn't be, as they came,
+ * for an import to report, as the number is the source's to fix.
  */
 export function withNumbersRead<T extends { phone: string | null }>(
   rows: T[],
   country: Country,
-): { rows: NumbersRead<T>[]; unread: number } {
-  let unread = 0;
+): { rows: NumbersRead<T>[]; unread: T[] } {
+  const unread: T[] = [];
   const read = rows.map((row) => {
     const phone = row.phone === null ? null : phoneNumber(row.phone, country);
-    if (row.phone !== null && !phone) unread++;
+    if (row.phone !== null && !phone) unread.push(row);
     return { ...row, phone };
   });
   return { rows: read, unread };
