@@ -58,8 +58,13 @@ async function jane(organisation: Organisation, town: string) {
     await addRow("civicrm_contacts", { contact_id: 7, email: "jane@example.com", first_name: "Jane" });
     await addRow("form_entries", { email: "jane@example.com", name: "Jane Smith", postcode: "SW1A 1AA" });
     await linkSupporters();
-    // The postcode as the lookup placed it, in a town of this organisation's own.
-    await query("UPDATE postcode_places SET place = $1 WHERE postcode = 'SW1A1AA'", [town]);
+    // The postcode placed in a town of this organisation's own: as PauseAI UK's lookup placed it, or as AI
+    // Treaty Now's list of postal codes, which it doesn't look up, has it.
+    await query(
+      `INSERT INTO postcode_places (postcode, place, latitude, longitude) VALUES ('SW1A1AA', $1, 51.5, -0.14)
+       ON CONFLICT (org_id, postcode) DO UPDATE SET place = excluded.place`,
+      [town],
+    );
   });
 }
 

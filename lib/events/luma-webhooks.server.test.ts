@@ -2,7 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { LUMA_WEBHOOK_SECRET, lumaPersonWebhook, lumaSignature } from "@/tests/luma-webhooks";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { recordLumaWebhook, signedByLuma } from "./luma-webhooks.server";
+
+// PauseAI UK's webhook secret is the environment's; AI Treaty Now's, pasted into its Keys page, another.
+const TREATY_SECRET = "treaty-webhook-secret";
+vi.mock("@/lib/keys/keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/keys/keys.server")>();
+  const { currentOrganisation } = await import("@/lib/server/organisation.server");
+  return {
+    ...keys,
+    organisationKey: async (service: "luma" | "luma-webhook") =>
+      (await currentOrganisation()).environmentKeys ? keys.fromEnvironment(service) : TREATY_SECRET,
+  };
+});
 
 const NOW = new Date("2026-10-21T12:00:00Z");
 const BODY = '{"type":"calendar.person.unsubscribed"}';
@@ -21,31 +34,38 @@ const request = (signature: string | null) =>
   });
 
 describe("signedByLuma", () => {
-  it("accepts a signature over the timestamp and the body, and returns the time it was signed", () => {
-    expect(signedByLuma(request(lumaSignature(BODY, NOW)), BODY)).toEqual(NOW);
+  /** Who signed the request with `signature`, and when, if anyone did. */
+  const signer = (signature: string | null) => signedByLuma(request(signature), BODY);
+
+  it("accepts a signature over the timestamp and the body, and says whose secret signed it, and when", async () => {
+    expect(await signer(lumaSignature(BODY, NOW))).toEqual({ organisation: PAUSEAI_UK_ORGANISATION, at: NOW });
+    expect(await signer(lumaSignature(BODY, NOW, TREATY_SECRET))).toEqual({
+      organisation: TREATY_ORGANISATION,
+      at: NOW,
+    });
     // Up to five minutes old, or ahead, for a clock that differs from Luma's.
     const old = new Date(NOW.getTime() - 5 * 60 * 1000);
-    expect(signedByLuma(request(lumaSignature(BODY, old)), BODY)).toEqual(old);
+    expect((await signer(lumaSignature(BODY, old)))?.at).toEqual(old);
     const ahead = new Date(NOW.getTime() + 5 * 60 * 1000);
-    expect(signedByLuma(request(lumaSignature(BODY, ahead)), BODY)).toEqual(ahead);
+    expect((await signer(lumaSignature(BODY, ahead)))?.at).toEqual(ahead);
   });
 
-  it("refuses a missing or malformed signature, another secret's, another body's, or a stale one", () => {
-    expect(signedByLuma(request(null), BODY)).toBeUndefined();
-    expect(signedByLuma(request("v1=abc"), BODY)).toBeUndefined();
-    expect(signedByLuma(request("t=soon,v1=abc"), BODY)).toBeUndefined();
-    expect(signedByLuma(request(`t=${NOW.getTime() / 1000}`), BODY)).toBeUndefined();
-    expect(signedByLuma(request(lumaSignature(BODY, NOW, "other")), BODY)).toBeUndefined();
-    expect(signedByLuma(request(lumaSignature("{}", NOW)), BODY)).toBeUndefined();
+  it("refuses a missing or malformed signature, another secret's, another body's, or a stale one", async () => {
+    expect(await signer(null)).toBeUndefined();
+    expect(await signer("v1=abc")).toBeUndefined();
+    expect(await signer("t=soon,v1=abc")).toBeUndefined();
+    expect(await signer(`t=${NOW.getTime() / 1000}`)).toBeUndefined();
+    expect(await signer(lumaSignature(BODY, NOW, "other"))).toBeUndefined();
+    expect(await signedByLuma(request(lumaSignature("{}", NOW)), BODY)).toBeUndefined();
     const signed = lumaSignature(BODY, NOW);
-    expect(signedByLuma(request(signed.replace(/v1=.*/, "v1=0")), BODY)).toBeUndefined();
+    expect(await signer(signed.replace(/v1=.*/, "v1=0"))).toBeUndefined();
     const stale = new Date(NOW.getTime() - 5 * 60 * 1000 - 1000);
-    expect(signedByLuma(request(lumaSignature(BODY, stale)), BODY)).toBeUndefined();
+    expect(await signer(lumaSignature(BODY, stale))).toBeUndefined();
   });
 
-  it("refuses everything without the secret set", () => {
+  it("takes no secret where an organisation has none", async () => {
     vi.stubEnv("LUMA_WEBHOOK_SECRET", "");
-    expect(signedByLuma(request(lumaSignature(BODY, NOW)), BODY)).toBeUndefined();
+    expect(await signer(lumaSignature(BODY, NOW))).toBeUndefined();
   });
 });
 

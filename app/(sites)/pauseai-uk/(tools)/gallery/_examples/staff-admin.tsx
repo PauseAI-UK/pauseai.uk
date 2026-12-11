@@ -38,6 +38,8 @@ import { runGallery } from "@/app/(staff)/staff/_components/jobs/Run.gallery";
 import { runBoxGallery } from "@/app/(staff)/staff/_components/jobs/RunBox.gallery";
 import { runningNowGallery } from "@/app/(staff)/staff/_components/jobs/RunningNow.gallery";
 import { runListGallery } from "@/app/(staff)/staff/_components/jobs/RunList.gallery";
+import { keyCardGallery } from "@/app/(staff)/staff/_components/keys/KeyCard.gallery";
+import { pasteKeyGallery } from "@/app/(staff)/staff/_components/keys/PasteKey.gallery";
 
 export const staffAdmin: Group = {
   id: "staff-admin",
@@ -59,6 +61,8 @@ export const staffAdmin: Group = {
     ...accountPermissionsGallery,
     ...accountFactsGallery,
     ...staffAccountsTableGallery,
+    ...keyCardGallery,
+    ...pasteKeyGallery,
     ...accountsNoticeGallery,
     ...keepSignedInGallery,
     ...importIconGallery,

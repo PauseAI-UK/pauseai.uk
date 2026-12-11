@@ -1,7 +1,7 @@
 // The Keys page's words (/staff/admin/keys): each outside service an
 // organisation keeps keys to, each key, where it comes from, and whether
 // the service takes it.
-import type { KeyService, OutsideService } from "@/lib/organisation-keys";
+import type { KeyService, OutsideService } from "@/lib/keys/keys";
 import type { FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 
 export const keysCopy = {

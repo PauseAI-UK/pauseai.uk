@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { server } from "@/tests/fixtures/msw";
 import { addRow, addTestContact, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
@@ -66,6 +68,27 @@ const places = () =>
 describeWithDatabase("lookUpPlaces and supporter_place", () => {
   useTestDatabase();
   afterEach(() => vi.unstubAllEnvs());
+
+  it("looks up nothing for an organisation whose country's places it doesn't, keeping its own list's", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await addRow("form_entries", {
+        form: "march-2027-02",
+        email: "jane@example.com",
+        name: "Jane Smith",
+        postcode: "94103",
+      });
+      await linkSupporters();
+      await addRow("postcode_places", {
+        postcode: "94103",
+        place: "San Francisco",
+        latitude: 37.77,
+        longitude: -122.41,
+      });
+      // Any request would fail the test: none is answered.
+      expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });
+      expect(await query("SELECT place FROM postcode_places")).toEqual([{ place: "San Francisco" }]);
+    });
+  });
 
   it("places someone by a postcode's first half alone, with no constituency", async () => {
     await member("half", "", "se15");

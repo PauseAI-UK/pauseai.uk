@@ -134,7 +134,7 @@ const OWN_CATCHES = [
   // Keeps why a press find couldn't be read on the find, for staff, and reports it, as the run reads the next.
   "lib/press/survey.server.ts",
   // Whether an organisation's key works: a service refusing it is the answer, shown on the Keys page.
-  "lib/server/key-checks.server.ts",
+  "lib/keys/checks.server.ts",
   // The database's connection: a transaction rolls back and throws on, and a warning in development fails no query.
   "lib/server/db.server.ts",
   // A fixture build's outbox that isn't there yet holds no emails: the catch is the question.

@@ -131,6 +131,8 @@ const STAYS: Record<string, string[]> = {
     "audit",
     // Building a MIME message, which the Gmail binding (outside-services/) sends and the sending layer builds.
     "mime",
+    // A secret kept encrypted in the database: a Gmail token (lib/email/) and an organisation's key (lib/keys/).
+    "sealed",
     // The staff lists' search, downloads and saved filters, and opening a list with them, which each feature's
     // list hands its own definition.
     "saved-filters",

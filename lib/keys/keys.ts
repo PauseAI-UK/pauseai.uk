@@ -1,9 +1,9 @@
-import { jobsOf, type ImportJob } from "./import-runs";
-import type { Organisation } from "./organisations";
+import { jobsOf, type ImportJob } from "@/lib/import-runs";
+import type { Organisation } from "@/lib/organisations";
 
 // The outside services whose keys are each organisation's own, pasted into
 // its Keys page (/staff/admin/keys) and kept encrypted
-// (lib/server/organisation-keys.server.ts). Every other key, such as the
+// (lib/keys/keys.server.ts). Every other key, such as the
 // database's or Google's login, is the site's, in the environment.
 
 /**

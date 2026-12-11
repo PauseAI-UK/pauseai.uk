@@ -1,5 +1,5 @@
 import "server-only";
-import { organisationKey } from "@/lib/server/organisation-keys.server";
+import { organisationKey } from "@/lib/keys/keys.server";
 import { readJsonIfAny } from "@/lib/server/json.server";
 import { notSet, type OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";

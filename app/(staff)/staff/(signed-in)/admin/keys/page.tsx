@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { servicesByOutside } from "@/lib/organisation-keys";
-import { checkKey } from "@/lib/server/key-checks.server";
-import { keySource } from "@/lib/server/organisation-keys.server";
+import { keyCards } from "@/lib/keys/checks.server";
 import { pasteKeyNow } from "../../../_components/keys/actions";
 import { keysCopy } from "../../../_components/keys/copy";
-import KeyCard, { type KeyView } from "../../../_components/keys/KeyCard";
+import KeyCard from "../../../_components/keys/KeyCard";
 import Grid from "../../../_components/ui/Grid";
 import Page from "../../../_components/ui/Page";
 import PageHead from "../../../_components/ui/PageHead";
@@ -19,17 +17,7 @@ export const metadata: Metadata = { title: keysCopy.title };
  */
 export default async function KeysPage() {
   const { organisation } = await requireStaff("admin/keys");
-  const cards = await Promise.all(
-    servicesByOutside(organisation).map(async ([outside, services]) => ({
-      outside,
-      views: await Promise.all(
-        services.map(async (service): Promise<KeyView> => {
-          const source = await keySource(service);
-          return { service, source, ...(source.from !== "none" && { check: await checkKey(service) }) };
-        }),
-      ),
-    })),
-  );
+  const cards = await keyCards(organisation);
   return (
     <Page kind="board">
       <PageHead intro={keysCopy.intro}>{keysCopy.title}</PageHead>

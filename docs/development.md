@@ -506,8 +506,11 @@ Delete `DATA_FIXTURES` from `.env.local`, and fill in the keys you need.
 
 The march sign-up adds each person who registers to a Luma event as a
 guest. It shows how many Luma has approved beside the hero's button and in
-the form's corner. It needs `LUMA_API_KEY`, from the calendar that owns the
-event (Luma Plus).
+the form's corner. It needs the organisation's Luma key, from the calendar
+that owns the event (Luma Plus): pasted into its Keys page, or for PauseAI
+UK `LUMA_API_KEY` locally. AI Treaty Now's march form takes the key from
+its Keys page alone, and keeps a sign-up it couldn't send for the Luma
+import to send once the key is there.
 
 The event is `MARCH_EVENT_ID` in `lib/events/march.server.ts`, the next
 march's, and `MARCH_FORM` beside it is the form its sign-ups are kept as.
@@ -590,7 +593,8 @@ letter as its MP:
    `Authentication-Results: mx.google.com; dmarc=pass header.from=<the From's domain>`.
 2. Run `read-gmail` above.
 
-**Luma's webhook.** Set `LUMA_WEBHOOK_SECRET=whsec_dev`, then post a
+**Luma's webhook.** Set `LUMA_WEBHOOK_SECRET=whsec_dev`, which is PauseAI
+UK's until one is pasted into its Keys page, then post a
 payload in Luma's format, signed as Luma signs it:
 
 - The `Webhook-Signature` header is `t=<unix seconds>,v1=<hex>`. The hex is

@@ -283,12 +283,29 @@ describeWithDatabase("staff accounts at two organisations", () => {
     expect((await atTreaty(log)).map(({ action }) => action)).toEqual(["add staff account", "set staff permissions"]);
   });
 
-  it("removes the account at every organisation", async () => {
-    await account("jo@pauseai.uk", ["admin"]);
+  it("removes someone from this organisation alone, and the account once they're at none", async () => {
+    await account("jo@pauseai.uk", ["admin", "supporters"]);
+    await setDealsWith("jo@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
+    await atTreaty(() => account("jo@pauseai.uk", ["admin"]));
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
     await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
+    const token = await createSession("samuel.whitlock@pauseai.uk");
+    await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
+
+    // Off AI Treaty Now: still at PauseAI UK, with what they chose there, and still logged in.
+    expect(await atTreaty(() => removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
+    expect((await atTreaty(() => listStaffAccounts())).map((one) => one.email)).toEqual(["jo@pauseai.uk"]);
+    expect(await accountOf("samuel.whitlock@pauseai.uk")).toEqual({ permissions: ["supporters"] });
+    expect(await query("SELECT part FROM deals_with WHERE email = 'samuel.whitlock@pauseai.uk'")).toEqual([
+      { part: "supporters/broadcasts" },
+    ]);
+    expect(await sessionEmail(token)).toBe("samuel.whitlock@pauseai.uk");
+
+    // Off PauseAI UK too: at no organisation, so the account goes, and its sessions.
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("changed");
-    expect(await atTreaty(() => listStaffAccounts())).toEqual([]);
+    expect(await query("SELECT email FROM staff_accounts WHERE email = 'samuel.whitlock@pauseai.uk'")).toEqual([]);
+    expect(await query("SELECT email FROM deals_with")).toEqual([{ email: "jo@pauseai.uk" }]);
+    expect(await sessionEmail(token)).toBeUndefined();
   });
 });
 
@@ -306,11 +323,51 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
       ["jo@pauseai.uk", ["supporters"]],
       ["samuel.whitlock@pauseai.uk", []],
     ]);
-    expect(await atTreaty(() => listStaffAccounts())).toEqual([]);
+    // 0201 gives AI Treaty Now its first staff (below).
+    expect((await atTreaty(() => listStaffAccounts())).map((one) => one.email)).toEqual([
+      "admin@pauseai.uk",
+      "jo@pauseai.uk",
+    ]);
     expect(
       await query(
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'staff_accounts' AND column_name = 'permissions'",
       ),
     ).toEqual([]);
+  });
+});
+
+describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0200");
+
+  it("gives AI Treaty Now whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
+    await atTreaty(() =>
+      query(
+        `INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('march-2027-02', 'Jane Smith', 'jane@example.com', false)`,
+      ),
+    );
+    await query(
+      `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'x'), ('sam@pauseai.uk', 'x'),
+        ('ali@pauseai.uk', 'x'), ('kim@pauseai.uk', 'x')`,
+    );
+    await query(
+      `INSERT INTO staff_permissions (email, permissions, org_id) VALUES ('jo@pauseai.uk', '{supporters}', 1),
+        ('sam@pauseai.uk', '{supporters/people,outreach}', 1), ('ali@pauseai.uk', '{admin/accounts}', 1),
+        ('kim@pauseai.uk', '{outreach}', 1)`,
+    );
+    expect(migrate(db.url, { appliedUpTo: "0200" })).toContain("0201_organisation_keys");
+    expect((await atTreaty(() => listStaffAccounts())).map((one) => [one.email, one.permissions])).toEqual([
+      ["admin@pauseai.uk", ["admin", "supporters/people"]],
+      ["ali@pauseai.uk", ["admin"]],
+      ["jo@pauseai.uk", ["supporters/people"]],
+      ["sam@pauseai.uk", ["supporters/people"]],
+    ]);
+    expect(await atTreaty(() => query("SELECT email, part FROM deals_with ORDER BY email"))).toEqual([
+      { email: "admin@pauseai.uk", part: "admin/scheduled-jobs" },
+      { email: "ali@pauseai.uk", part: "admin/scheduled-jobs" },
+    ]);
+    // Not yet sent to the march's event, so the Luma import sends it once AI Treaty Now has a key.
+    expect(await atTreaty(() => query("SELECT event_id, status FROM form_entry_luma"))).toEqual([
+      { event_id: "evt-bIbpR6iCtyjwORE", status: "not-configured" },
+    ]);
   });
 });

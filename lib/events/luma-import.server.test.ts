@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { allResults, heldAtOnce } from "@/tests/at-once";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
@@ -1004,6 +1006,24 @@ describeWithDatabase("importLuma", () => {
       { event_id: "evt-oxford", owner: "sean@pauseai.uk" },
     ]);
     expect(sent.map((email) => email.To)).toEqual(["joseph@pauseai.uk", "sean@pauseai.uk"]);
+  });
+
+  it("at an organisation without Events, gives events no owners, and registers sign-ups its form kept for want of a key", async () => {
+    await addRow("staff_accounts", { email: "joseph@pauseai.uk", added_by: "admin@pauseai.uk" });
+    const luma = fakeLuma({ events: [event("evt-march", days(30))] });
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await importLuma("jo@pauseai.uk");
+      // Signed up long ago, before the organisation had a key: registered whenever it was.
+      const { id } = await addRow("form_entries", {
+        form: "march-2027-02",
+        email: "jane.smith@example.com",
+        created_at: sql("now() - interval '30 days'"),
+      });
+      await addRow("form_entry_luma", { entry_id: id, event_id: "evt-march", status: "not-configured" });
+      expect(await importLuma("jo@pauseai.uk")).toMatchObject({ registered: 1 });
+      expect(await query("SELECT count(*)::int AS n FROM event_owners")).toEqual([{ n: 0 }]);
+    });
+    expect(luma.added).toEqual(["evt-march:jane.smith@example.com"]);
   });
 
   it("copies each event, guest and contact once when runs overlap", async () => {

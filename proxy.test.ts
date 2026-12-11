@@ -5,18 +5,7 @@ import { NextRequest, type NextResponse } from "next/server";
 import { getRewrittenUrl, isRewrite, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { STAFF_IMAGES, TREATY_FILES, TREATY_IMAGES } from "@/lib/site-hosts";
-import type { Organisation } from "@/lib/organisations";
 import { config, proxy } from "./proxy";
-
-// Whether every organisation has staff pages, as AI Treaty Now has only in a build on fixture data.
-const staffPages = vi.hoisted(() => ({ everywhere: false }));
-vi.mock("@/lib/organisations", async (importActual) => {
-  const actual = await importActual<typeof import("@/lib/organisations")>();
-  return {
-    ...actual,
-    hasStaffPages: (organisation: Organisation) => staffPages.everywhere || actual.hasStaffPages(organisation),
-  };
-});
 
 /** A request with no Host, as a test's or a local server's that isn't either site's: both sites' pages. */
 function visit(path: string, cookie?: string) {
@@ -38,7 +27,6 @@ function rewrittenTo(res: NextResponse): string | null {
 beforeEach(() => vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk"));
 afterEach(() => {
   vi.unstubAllEnvs();
-  staffPages.everywhere = false;
 });
 
 describe("proxy", () => {
@@ -178,11 +166,7 @@ describe("proxy, by the organisation a request is for", () => {
     expect(rewrittenTo(visitAt("aitreaty.now", "/api/march/register"))).toBe("/ai-treaty-now/api/march/register");
   });
 
-  it("gives an organisation's address the staff check once it has staff pages, sending the login to its own address", () => {
-    expect(rewrittenTo(visitAt("aitreaty.now", "/staff/supporters/people"))).toBe(
-      "/ai-treaty-now/staff/supporters/people",
-    );
-    staffPages.everywhere = true;
+  it("gives an organisation's address the staff check where it has staff pages, sending the login to its own address", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     const res = visitAt("aitreaty.now", "/staff/supporters/people");
     expect(res.status).toBe(307);

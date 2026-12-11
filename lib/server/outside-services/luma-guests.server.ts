@@ -1,6 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
-import { organisationKey } from "@/lib/server/organisation-keys.server";
+import { organisationKey } from "@/lib/keys/keys.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
 import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";

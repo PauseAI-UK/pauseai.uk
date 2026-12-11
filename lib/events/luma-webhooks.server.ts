@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
-import { organisationKey } from "@/lib/server/organisation-keys.server";
+import { organisationKey } from "@/lib/keys/keys.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { recordOptOut, recordResubscribe } from "@/lib/supporters/opt-outs.server";
 
@@ -11,7 +11,7 @@ import { recordOptOut, recordResubscribe } from "@/lib/supporters/opt-outs.serve
 // or subscribed to it. Each organisation's calendar has a webhook of its own,
 // all at the one address, and Luma signs each request with its webhook's
 // secret, the organisation's key to "luma-webhook"
-// (lib/organisation-keys.ts), so the secret that signed it says whose it
+// (lib/keys/keys.ts), so the secret that signed it says whose it
 // is. Luma sends it again, three more times over seven minutes, unless it's
 // answered 2xx.
 

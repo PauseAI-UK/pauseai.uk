@@ -1,8 +1,7 @@
 import { importPath } from "@/lib/import-runs";
-import { jobOfOutside, variableOf, type KeyService, type OutsideService } from "@/lib/organisation-keys";
+import { jobOfOutside, variableOf, type OutsideService } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
-import type { KeyCheck } from "@/lib/server/key-checks.server";
-import type { KeySource } from "@/lib/server/organisation-keys.server";
+import type { KeyView } from "@/lib/keys/checks.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
 import { RunState } from "../jobs/RunBox";
@@ -14,9 +13,6 @@ import { StaffSentence } from "../ui/StaffMember";
 import { keysCopy } from "./copy";
 import styles from "./Keys.module.css";
 import PasteKey, { type PasteKeyAction } from "./PasteKey";
-
-/** What the Keys page shows of one key: where it comes from, and what asking the service with it came to. */
-export type KeyView = { service: KeyService; source: KeySource; check?: KeyCheck };
 
 /**
  * How the service stands, in words after a dot of its colour, as a job's

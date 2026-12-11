@@ -906,11 +906,21 @@ data is kept apart.
   in, or words that are a function of the organisation. An import from
   `lib/content/pauseai-uk/` in a feature's logic or components marks one
   to look at. A part no other organisation has is left as it is.
-- **AI Treaty Now's staff pages aren't open yet.** Its entry has parts only
-  in a build on fixture data (`organisations(fixtures)`), where the
-  storyboard pictures them, so on the live site it has none: its address
-  answers 404 for `/staff`. One job runs for it there, the import of the
-  postal codes its march's form checks a ZIP code against.
+- **Its keys to outside services are its own**, pasted into its Keys page
+  (`admin/keys`) and kept in `organisation_keys`, encrypted with
+  `ORG_KEYS_KEY` (`lib/keys/keys.ts`,
+  `lib/keys/keys.server.ts`). Code asks for one with
+  `organisationKey(service)`, never from `config`. Which services its page
+  asks for follows from its jobs. An organisation whose entry says
+  `environmentKeys` falls back on the environment's key for a service it
+  has none pasted for. Luma's key and webhook secret are kept this way; a
+  public page that reads Luma, such as the events list, still reads
+  PauseAI UK's from the environment, so it can be built ahead of time.
+  Luma's webhook is one address for every organisation, and the secret
+  that signed a call says whose it is.
+- **Its places are looked up only where its country's are**
+  (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
+  code's place is in the list the postal codes job loads.
 
 ### Naming and data
 

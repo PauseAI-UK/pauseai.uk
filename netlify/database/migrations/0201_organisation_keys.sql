@@ -4,7 +4,7 @@
 
 -- One row is an organisation's key to one service, such as Luma's, as an
 -- admin pasted it into its Keys page: encrypted with ORG_KEYS_KEY
--- (lib/server/organisation-keys.server.ts), so a copy of the database, such
+-- (lib/keys/keys.server.ts), so a copy of the database, such
 -- as a backup, can't use it.
 CREATE TABLE organisation_keys (
   org_id smallint NOT NULL DEFAULT coalesce(nullif(current_setting('app.org', true), ''), '1')::smallint
@@ -31,13 +31,14 @@ WHERE org_id = 2 AND form = 'march-2027-02'
 
 -- AI Treaty Now's staff pages open with PauseAI UK's people there: whoever
 -- can open PauseAI UK's Supporters' People can open AI Treaty Now's, and
--- PauseAI UK's admins are its admins, so someone can add its staff.
+-- PauseAI UK's admins are its admins, so someone can add its staff. Ticks
+-- are kept in alphabetical order, as the site keeps them.
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT email, permissions, 2 FROM (
   SELECT email,
     array_remove(ARRAY[
-      CASE WHEN permissions && ARRAY['supporters', 'supporters/people'] THEN 'supporters/people' END,
-      CASE WHEN permissions && ARRAY['admin', 'admin/accounts'] THEN 'admin' END
+      CASE WHEN permissions && ARRAY['admin', 'admin/accounts'] THEN 'admin' END,
+      CASE WHEN permissions && ARRAY['supporters', 'supporters/people'] THEN 'supporters/people' END
     ], NULL) AS permissions
   FROM staff_permissions WHERE org_id = 1
 ) AS at_pauseai_uk

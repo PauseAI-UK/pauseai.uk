@@ -45,6 +45,7 @@ const entries = () =>
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "0xsite");
   vi.stubEnv("TURNSTILE_SECRET_KEY", "0xreal");
+  vi.stubEnv("LUMA_API_KEY", "k");
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -74,7 +75,7 @@ describeWithDatabase("POST /register at AI Treaty Now's address", () => {
       },
       expect.objectContaining({ email: "sam@example.com", phone: null, consent: false }),
     ]);
-    expect(console.info).toHaveBeenCalledWith(expect.stringMatching(/^\[march\] Kept sign-up \d+\.$/));
+    expect(console.info).toHaveBeenCalledWith(expect.stringMatching(/^\[march\] Kept sign-up \d+: Luma added\.$/));
     expect(await treaty(() => query("SELECT matched_value FROM supporter_links ORDER BY 1"))).toEqual([
       { matched_value: "jane.smith@example.com" },
       { matched_value: "sam@example.com" },
@@ -82,6 +83,25 @@ describeWithDatabase("POST /register at AI Treaty Now's address", () => {
     // Nothing of it is PauseAI UK's.
     expect(await query("SELECT 1 FROM form_entries")).toEqual([]);
     expect(await query("SELECT 1 FROM supporters")).toEqual([]);
+  });
+
+  it("adds them to the march's Luma event, keeping what Luma said; or, with no Luma key yet, keeps them for the import to send", async () => {
+    let asked: unknown;
+    server.use(
+      http.post("https://public-api.luma.com/v1/events/guests/add", async ({ request }) => {
+        asked = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    expect(await register(person)).toEqual({ ok: true });
+    expect(asked).toMatchObject({ event_id: "evt-bIbpR6iCtyjwORE" });
+    vi.stubEnv("LUMA_API_KEY", "");
+    expect(await register({ ...person, email: "sam@example.com" })).toEqual({ ok: true });
+    expect(await treaty(() => query("SELECT event_id, status FROM form_entry_luma ORDER BY entry_id"))).toEqual([
+      { event_id: "evt-bIbpR6iCtyjwORE", status: "added" },
+      { event_id: "evt-bIbpR6iCtyjwORE", status: "not-configured" },
+    ]);
+    expect(console.error).toHaveBeenCalledWith(serverProblems.lumaNotConfigured().what);
   });
 
   it("is a yes to texts alone when the box is ticked, and no answer about email", async () => {

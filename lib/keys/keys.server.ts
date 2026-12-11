@@ -1,12 +1,12 @@
 import "server-only";
-import type { KeyService } from "@/lib/organisation-keys";
-import { logChange } from "./audit.server";
-import { config } from "./config.server";
-import { query, transaction } from "./db.server";
-import { currentOrganisation } from "./organisation.server";
-import { seal, unseal } from "./sealed.server";
+import type { KeyService } from "@/lib/keys/keys";
+import { logChange } from "@/lib/server/audit.server";
+import { config } from "@/lib/server/config.server";
+import { query, transaction } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import { seal, unseal } from "@/lib/server/sealed.server";
 
-// Each organisation's keys to outside services (lib/organisation-keys.ts):
+// Each organisation's keys to outside services (lib/keys/keys.ts):
 // rows of organisation_keys, which an admin pastes into its Keys page,
 // encrypted with ORG_KEYS_KEY, so a copy of the database can't use them. A
 // key can be replaced there, never read back. An organisation that reads
@@ -20,7 +20,7 @@ const KEPT_MS = 60_000;
 const kept = new Map<string, { key: string | undefined; until: number }>();
 
 /** The key in the environment for `service`, as config reads it. */
-function fromEnvironment(service: KeyService): string | undefined {
+export function fromEnvironment(service: KeyService): string | undefined {
   return service === "luma" ? config.lumaApiKey : config.lumaWebhookSecret;
 }
 

@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import type { KeyService } from "@/lib/organisation-keys";
+import type { KeyService } from "@/lib/keys/keys";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import { keysCopy } from "./copy";
 import styles from "./Keys.module.css";
