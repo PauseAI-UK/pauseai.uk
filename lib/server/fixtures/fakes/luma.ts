@@ -157,13 +157,14 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendar/get") {
-    // The calendar a key is for: the fixture's own key's is PauseAI UK's, a key a flow pastes in as AI Treaty
-    // Now's is its, and one starting "wrong" is no calendar's, as Luma refuses a key it doesn't know.
+    // The calendar a key is for: the fixture's own key's, and any key pasted in with "uk" in it, is PauseAI
+    // UK's; any other is AI Treaty Now's; and one starting "wrong" is no calendar's, as Luma refuses a key it
+    // doesn't know.
     const key = new Headers(init?.headers).get("x-luma-api-key") ?? "";
     if (key.startsWith("wrong")) return new Response('{"message":"Invalid API key"}', { status: 401 });
     return json({
       calendar:
-        key === "fixture"
+        key === "fixture" || /uk/i.test(key)
           ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
           : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" },
     });
