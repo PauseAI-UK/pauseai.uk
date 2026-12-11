@@ -36,8 +36,8 @@ const TREE = {
     { part: "sent-emails" },
     { part: "audit-log" },
     { part: "errors" },
-    { part: "accounts" },
     { part: "keys", added: "2026-12-14" },
+    { part: "accounts" },
   ],
 } as const satisfies Record<string, readonly { part: string; added?: string }[]>;
 

@@ -21,10 +21,10 @@ export const keysCopy = {
   stands: {
     // Before and after the calendar's name, a link to its page on Luma.
     works: { before: "Connected to the calendar ", after: "" },
-    none: "⁂ No key yet, so the site can't reach Luma",
-    unauthorised: "⁂ Luma refuses this key",
-    "rate-limited": "⁂ Luma is too busy to say whether the key works. Try again in a minute",
-    other: "⁂ Luma couldn't be reached to check the key",
+    none: "No key yet, so can't reach Luma",
+    unauthorised: "Luma refuses this key",
+    "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
+    other: "Luma couldn't be reached to check the key",
   } satisfies Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "works" | "none" | "other", unknown>,
   /** Each key's name, as its row's. */
   keys: { luma: "API key", "luma-webhook": "Webhook secret" } satisfies Record<KeyService, string>,
