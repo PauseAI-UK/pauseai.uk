@@ -4,8 +4,9 @@ import { HEALTH_HTTP_STATUS } from "@/lib/oversight/health";
 import { checkAllHealth } from "@/lib/oversight/health.server";
 
 /**
- * Every health check, group by group, for a person to read: bad, and 503,
- * when any is. The outside monitors each ask one group's address
+ * Every health check that runs for the organisation whose address it's
+ * asked at, group by group, for a person to read: bad, and 503, when any
+ * is. The outside monitors each ask one group's address
  * (app/api/health/[kind]/[group]).
  */
 export async function GET() {

@@ -12,8 +12,8 @@ import {
   goingWrong,
   type GroupFound,
   groupFound,
-  HEALTH_GROUP_NAMES,
-  HEALTH_GROUPS,
+  checksOf,
+  groupsOf,
   type HealthCheck,
   type HealthGroup,
   hoursBefore,
@@ -34,8 +34,9 @@ import {
 } from "./health";
 
 // The health checks, which /api/health answers an outside monitor with
-// (lib/oversight/health.ts has their groups and limits). Each reads what the
-// site has recorded of its own work and calls no outside service, so a
+// (lib/oversight/health.ts has their groups and limits), for the
+// organisation whose address it's asked at. Each reads what the site has
+// recorded of its organisation's work and calls no outside service, so a
 // monitor asking every few minutes costs a few small queries. None catches
 // an error: with the database down a check throws, the route answers 500,
 // and the monitor counts that as down, as it should.
@@ -189,12 +190,19 @@ const CHECKS: Record<HealthCheck, (now: Date) => Promise<Found>> = {
   "broadcast-replies": broadcastReplies,
 };
 
-/** One group's checks, run together, as its address answers. */
-export async function checkHealth(group: HealthGroup, now: Date): Promise<GroupFound> {
-  return groupFound(group, await Promise.all(HEALTH_GROUPS[group].map((check) => CHECKS[check](now))));
+/**
+ * One group's checks that run for the organisation (checksOf()), run
+ * together, as its address answers; none for a group with none, whose
+ * address is a 404 there.
+ */
+export async function checkHealth(group: HealthGroup, now: Date): Promise<GroupFound | undefined> {
+  const checks = checksOf(group, await currentOrganisation());
+  if (checks.length === 0) return undefined;
+  return groupFound(group, checks, await Promise.all(checks.map((check) => CHECKS[check](now))));
 }
 
-/** Every group's checks, as /api/health answers. */
+/** Every group's checks that run for the organisation, as /api/health answers. */
 export async function checkAllHealth(now: Date): Promise<GroupFound[]> {
-  return Promise.all(HEALTH_GROUP_NAMES.map((group) => checkHealth(group, now)));
+  const groups = groupsOf(await currentOrganisation());
+  return Promise.all(groups.map(async (group) => (await checkHealth(group, now))!));
 }
