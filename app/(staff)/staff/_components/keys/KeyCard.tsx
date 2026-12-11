@@ -86,13 +86,13 @@ export default function KeyCard({
         </span>
       }
     >
-      <p>
+      <p className={styles.status}>
+        <Stands main={views[0]} />
+      </p>
+      <p className={styles.usedBy}>
         {usedBy.before}
         <StaffLink href={importPath(jobOfOutside(outside))}>{usedBy.job}</StaffLink>
         {usedBy.after}
-      </p>
-      <p>
-        <Stands main={views[0]} />
       </p>
       <Rows>
         {views.map((view) => (

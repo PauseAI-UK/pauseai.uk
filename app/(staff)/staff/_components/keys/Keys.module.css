@@ -9,3 +9,13 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* How the service stands, under its name, and what its keys are for, quieter, as a job's card has them. */
+.status,
+.usedBy {
+  margin: 0;
+}
+
+.usedBy {
+  color: var(--text-secondary);
+}
