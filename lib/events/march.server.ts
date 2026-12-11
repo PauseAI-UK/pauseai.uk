@@ -1,5 +1,4 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
 import type { FeaturedGuest } from "@/lib/going";
 import type { FormName } from "@/lib/supporters/forms";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
@@ -8,23 +7,14 @@ import { getEventGoing } from "@/lib/server/outside-services/luma-public.server"
 // The next march's Luma event: the one the sign-up registers people for,
 // and whose guests it counts.
 
-/** The march's Luma event (https://luma.com/pauseai-april-27), which production registers people for and every deploy counts. */
-const MARCH_EVENT_ID = "evt-KUmBRhl5Kha9DKj";
+/** The march's Luma event (https://luma.com/pauseai-april-27), which every deploy registers people for and counts. */
+export const MARCH_EVENT_ID = "evt-KUmBRhl5Kha9DKj";
 
 /** The form its sign-ups are kept as (form_entries.form). */
 export const MARCH_FORM = "march-2027-04" satisfies FormName;
 
-/**
- * "Luma API Testing" (https://luma.com/qry332td), a test event on the PauseAI
- * UK calendar, which every other deploy registers people for, so the sign-up can be checked
- * end to end on a deploy preview without joining the march.
- */
-const TEST_EVENT_ID = "evt-hfOj1RR5K1gBNEW";
-
-/** The event this deploy registers people for. DEPLOY_CONTEXT is Netlify's CONTEXT, fixed at build time by next.config.ts. */
-export function marchEventId(): string {
-  return config.production ? MARCH_EVENT_ID : TEST_EVENT_ID;
-}
+/** The March for an AI Treaty's Luma event (https://luma.com/7r1zcvgt), on AI Treaty Now's calendar, which every deploy registers people for. */
+export const TREATY_MARCH_EVENT_ID = "evt-bIbpR6iCtyjwORE";
 
 /**
  * How many are going to the march, as getEventGuestCount counts them: the

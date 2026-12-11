@@ -617,7 +617,7 @@ export const FEATURES: Features = {
   email: [],
   accounts: ["email"],
   notes: ["accounts"],
-  events: ["accounts", "email", "supporters"],
+  events: ["accounts", "email", "supporters", "keys"],
   conferences: ["accounts", "email", "events", "supporters", "mailings"],
   supporters: ["accounts", "email", "politicians", "letters"],
   erasure: ["accounts", "email", "supporters", "letters"],
@@ -630,6 +630,8 @@ export const FEATURES: Features = {
   oversight: ["accounts", "email", "asks", "supporters", "politicians", "letters", "broadcasts"],
   dashboard: ["accounts", "asks", "supporters", "letters"],
   press: ["accounts", "email"],
+  // The Keys page, whose cards show a job's mark and how its run stands.
+  keys: ["accounts", "jobs"],
   jobs: [
     "accounts",
     "email",

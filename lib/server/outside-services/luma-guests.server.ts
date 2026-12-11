@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
-import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaKeyIfAny, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -274,7 +274,7 @@ export async function addLumaGuest(
   guest: NewGuest,
   timeoutMs = ADD_GUEST_TIMEOUT_MS,
 ): Promise<LumaAddGuestResult> {
-  const key = config.lumaApiKey;
+  const key = await lumaKeyIfAny();
   if (!key) return { status: "not-configured" };
 
   try {
@@ -300,7 +300,7 @@ export async function addLumaGuests(
   eventId: string,
   guests: NewGuest[],
 ): Promise<Map<string, LumaAddGuestResult["status"]>> {
-  const key = config.lumaApiKey;
+  const key = await lumaKeyIfAny();
   const statuses = new Map<string, LumaAddGuestResult["status"]>();
   for (let i = 0; i < guests.length; i += GUESTS_AT_ONCE) {
     const batch = guests.slice(i, i + GUESTS_AT_ONCE);

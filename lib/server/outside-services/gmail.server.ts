@@ -107,11 +107,17 @@ const LOGIN_SCOPES = ["openid", "email", "profile"];
 
 /**
  * Where to send someone logging in: Google's page to choose their account,
- * which comes back to `redirectUri` with a code and `state`. With fixtures,
- * straight back, with a code naming `fixtureAccount`, the account the
- * fixture's browser is signed in to.
+ * among those of `domains`, the organisation's staffDomains, which comes back
+ * to `redirectUri` with a code and `state`. With fixtures, straight back,
+ * with a code naming `fixtureAccount`, the account the fixture's browser is
+ * signed in to.
  */
-export function googleLoginUrl(redirectUri: string, state: string, fixtureAccount = "staff@pauseai.uk"): string {
+export function googleLoginUrl(
+  redirectUri: string,
+  state: string,
+  domains: readonly string[],
+  fixtureAccount = "staff@pauseai.uk",
+): string {
   if (config.fixtures) {
     return `${redirectUri}?${new URLSearchParams({ code: `fixture:${fixtureAccount}`, state })}`;
   }
@@ -120,8 +126,9 @@ export function googleLoginUrl(redirectUri: string, state: string, fixtureAccoun
     redirect_uri: redirectUri,
     response_type: "code",
     scope: LOGIN_SCOPES.join(" "),
-    // Google lists only the Workspace's pauseai.uk accounts (https://developers.google.com/identity/openid-connect/openid-connect#hd-param).
-    hd: "pauseai.uk",
+    // Google lists only the Workspace's accounts at the domain, or with more than one, any of its domains'
+    // (https://developers.google.com/identity/openid-connect/openid-connect#hd-param).
+    hd: domains.length === 1 ? domains[0] : "*",
     prompt: "select_account",
     state,
   })}`;

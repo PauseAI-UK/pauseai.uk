@@ -60,7 +60,7 @@ describeWithDatabase("POST /api/march/register", () => {
     };
     expect(await registerForMarch(full)).toEqual({ ok: true });
     expect(body).toEqual({
-      event_id: "evt-hfOj1RR5K1gBNEW",
+      event_id: "evt-KUmBRhl5Kha9DKj",
       guests: [{ email: "testy@example.org", name: "Testy McTestface" }],
     });
     expect(await entries()).toEqual([
@@ -73,7 +73,7 @@ describeWithDatabase("POST /api/march/register", () => {
         postcode: "LS1 1AA",
         consent: true,
         utmSource: "nl",
-        eventId: "evt-hfOj1RR5K1gBNEW",
+        eventId: "evt-KUmBRhl5Kha9DKj",
         status: "added",
       },
     ]);

@@ -38,6 +38,13 @@ const PATHS: Record<StaffPartId | "home" | "me" | "logout", ReactNode> = {
       <path d="M17.5 3.5l3 3L13 14l-3.5.5.5-3.5z" />
     </>
   ),
+  // A key.
+  "admin/keys": (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11 12l9-9M16 7l3 3M18.5 4.5l2 2" />
+    </>
+  ),
   // A calendar.
   "outreach/events": (
     <>
@@ -85,11 +92,11 @@ const PATHS: Record<StaffPartId | "home" | "me" | "logout", ReactNode> = {
       <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" />
     </>
   ),
-  // A key.
+  // One person, a staff member, where Supporters is two.
   "admin/accounts": (
     <>
-      <circle cx="8" cy="15" r="4" />
-      <path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2" />
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5" />
     </>
   ),
   // A clock with an arrow round it.

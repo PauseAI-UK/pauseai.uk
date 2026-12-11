@@ -4,7 +4,6 @@ import { notifications } from "@/tests/notifications";
 import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
 import { eventUntagged, notifyUntagged } from "./tag-notifications.server";
-import { LUMA_CALENDAR_MANAGE_URL } from "./tagging.server";
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";
 
@@ -29,7 +28,7 @@ const open = async () =>
 describeWithDatabase("events to tag", () => {
   useTestDatabase();
 
-  it("opens one for each event to tag, emailed once with where it is, shown as a strip to the calendar, until it's tagged or passes", async () => {
+  it("opens one for each event to tag, emailed once with where it is, shown as a strip to its page to manage on Luma, until it's tagged or passes", async () => {
     const sent = await notifications();
     await addEvent("kent", "Kent flyering", "Tunbridge Wells");
     await addEvent("mystery", "A mystery", null);
@@ -39,13 +38,13 @@ describeWithDatabase("events to tag", () => {
     expect(sent.map((email) => email.Subject)).toEqual([copy.title("Kent flyering"), copy.title("A mystery")]);
     expect(sent[0].TextBody).toContain("Tunbridge Wells");
     expect(sent[0].TextBody).toContain("https://luma.com/kent");
-    expect(sent[0].TextBody).toContain(LUMA_CALENDAR_MANAGE_URL);
+    expect(sent[0].TextBody).toContain("https://luma.com/event/manage/kent");
     expect(sent[1].TextBody).toContain(eventsCopy.events.online);
     expect(await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
         detail: copy.detail,
         action: copy.action,
-        href: LUMA_CALENDAR_MANAGE_URL,
+        href: "https://luma.com/event/manage/kent",
         tone: "blue",
       }),
       expect.objectContaining({ title: copy.title("A mystery") }),

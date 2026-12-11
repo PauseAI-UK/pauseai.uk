@@ -13,7 +13,7 @@ export const serverProblems = defineProblems("server", {
   // A march sign-up that couldn't be saved here. The visitor gets Luma's answer, worked or failed.
   signUpNotKept: "A march sign-up couldn't be kept",
   // A march sign-up with no Luma key set. The visitor is told it failed, and their details are kept.
-  lumaNotConfigured: "A march sign-up couldn't go to Luma, as LUMA_API_KEY isn't set",
+  lumaNotConfigured: "A march sign-up couldn't go to Luma, as its organisation has no Luma key",
   // The signatories list's API answers with an error.
   signatoriesUnread: "The signatories couldn't be read",
   // A request from Postmark or the march form that isn't JSON, treated as empty.

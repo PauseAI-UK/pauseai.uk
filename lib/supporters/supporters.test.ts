@@ -12,7 +12,7 @@ import {
   type SupporterDetails,
 } from "./supporters";
 import { supportersCopy } from "./copy";
-import { organisations, PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 
 it("counts a sign-up for any march as signing up for a march", () => {
   expect(signedUpForMarch(["luma", "march-2026-11"])).toBe(true);
@@ -57,7 +57,7 @@ it("gives the supporter at their own ID, and redirects a merged one's old ID to 
 it("shows of an organisation's other parts only those it has", () => {
   expect(supporterShows(PAUSEAI_UK_ORGANISATION)).toEqual({ events: true, letters: true, mps: true, broadcasts: true });
   // AI Treaty Now, as a build on fixture data has it, has Supporters' People alone of them.
-  const [, treaty] = organisations(true);
+  const treaty = TREATY_ORGANISATION;
   expect(supporterShows(treaty)).toEqual({ events: false, letters: false, mps: false, broadcasts: false });
   const some: Organisation = { ...treaty, parts: ["supporters", "outreach/events"] };
   expect(supporterShows(some)).toEqual({ events: true, letters: true, mps: false, broadcasts: true });

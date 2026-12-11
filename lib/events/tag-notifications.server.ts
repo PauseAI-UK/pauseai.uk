@@ -2,7 +2,7 @@ import "server-only";
 import { staffStart } from "@/lib/staff-time";
 import { lumaEvent } from "@/lib/email/notification-lookups.server";
 import { defineKind, ended, notify } from "@/lib/email/notify.server";
-import { LUMA_CALENDAR_MANAGE_URL, type UnclearEvent } from "./tagging.server";
+import type { UnclearEvent } from "./tagging.server";
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";
 
@@ -12,7 +12,7 @@ import { eventEmailsCopy } from "./sent-copy";
 
 const words = eventEmailsCopy.untagged;
 
-/** An event to tag: its name, when and where, and links to it on Luma and to the calendar, where it's tagged. */
+/** An event to tag: its name, when and where, and links to it on Luma and to its manage page there, where it's tagged. */
 export const eventUntagged = defineKind({
   kind: "event-untagged",
   look: lumaEvent,
@@ -23,7 +23,7 @@ export const eventUntagged = defineKind({
           title: words.title(event.name),
           detail: words.detail,
           action: words.action,
-          href: LUMA_CALENDAR_MANAGE_URL,
+          href: `https://luma.com/event/manage/${event.id}`,
           extra: [
             event.name,
             staffStart(event.startAt, organisation),

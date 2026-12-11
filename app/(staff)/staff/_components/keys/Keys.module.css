@@ -1,0 +1,56 @@
+/* The bubble a key is pasted into: wide enough for a key on one line. */
+.bubble {
+  --bubble-width: 24rem;
+}
+
+/* A card's title: the service's mark, then its name. */
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* How the service stands, under its name, and what its keys are for, quieter, as a job's card has them. */
+.status,
+.usedBy {
+  margin: 0;
+}
+
+.usedBy {
+  color: var(--text-secondary);
+}
+
+/* A key's name, and the "i" beside it. */
+.keyName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The bubble of how to get a key: room for the webhook's address. */
+.helpBubble {
+  --bubble-width: 26rem;
+}
+
+/* Its steps, in order, a little apart, in plain text, though the bubble is inside the key's name. */
+.steps {
+  font-weight: normal;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* The webhook's address, on a line of its own, with its copy button. */
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.address code {
+  overflow-wrap: anywhere;
+}

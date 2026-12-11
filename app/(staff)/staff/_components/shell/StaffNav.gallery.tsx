@@ -28,6 +28,7 @@ const PAGES: Record<StaffPageName, true> = {
   "admin/scheduled-jobs": true,
   "admin/audit-log": true,
   "admin/errors": true,
+  "admin/keys": true,
   "admin/accounts": true,
 };
 

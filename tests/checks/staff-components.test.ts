@@ -117,8 +117,10 @@ const STAYS: Record<string, string[]> = {
     "import-runs",
     "import-run-lists",
     "migrations-check",
-    // Which organisation the work in hand is for, which db.server.ts limits each query to.
+    // Which organisation the work in hand is for, which db.server.ts limits each query to, and its keys to
+    // outside services, which their bindings (outside-services/) read as they read config's.
     "organisation",
+    "organisation-keys",
     "page-loaders",
     "problems",
     "random-id",
@@ -131,6 +133,8 @@ const STAYS: Record<string, string[]> = {
     "audit",
     // Building a MIME message, which the Gmail binding (outside-services/) sends and the sending layer builds.
     "mime",
+    // A secret kept encrypted in the database: a Gmail token (lib/email/) and an organisation's key (lib/keys/).
+    "sealed",
     // The staff lists' search, downloads and saved filters, and opening a list with them, which each feature's
     // list hands its own definition.
     "saved-filters",

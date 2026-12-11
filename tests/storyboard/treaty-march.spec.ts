@@ -11,15 +11,20 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import { logInAsStaff, staffEmail } from "./login-steps";
 import { addStaffAccountAt, visitAs } from "./organisation-steps";
 import type { Section } from "./report/frames";
-import { hydrated, inView, press } from "./settle";
+import { hydrated, inView, openBubble, press } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
+import { addToLuma } from "@/lib/server/fixtures/flow-luma";
+import { lumaEvent } from "../luma-calendar";
+import { LUMA_DIR } from "../checkout.mjs";
+import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 
 export const section: Section = { name: "March for an AI Treaty", part: "Public site", order: 41 };
 
 // The March for an AI Treaty's form, at AI Treaty Now's own address: it
 // keeps each sign-up, which its staff see in their Supporters, and refuses a
-// ZIP code that isn't one once the country's are loaded. Each flow on its
-// own database.
+// ZIP code that isn't one once the country's are loaded; and once AI Treaty
+// Now has a Luma key, the Luma import sends Luma a sign-up kept without one.
+// Each flow on its own database.
 
 const treaty = TREATY_ORGANISATION;
 const copy = supportersCopy.supporters;
@@ -114,4 +119,54 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await expect(page.getByText(treatyRegisteredCopy.title)).toBeVisible();
   await inView(page.getByText(treatyRegisteredCopy.title));
   await frame(page, "That they're registered");
+});
+
+test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
+  story(
+    "An admin at AI Treaty Now opens its Keys. Its Luma card says there's no key yet, so the site can't reach Luma, and neither its API key nor its webhook's secret is set.",
+  );
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["admin"]);
+  // AI Treaty Now's calendar has the march alone.
+  addToLuma(
+    {
+      events: [
+        lumaEvent("evt-bIbpR6iCtyjwORE", "March for an AI Treaty", "2027-02-13T20:00:00Z", { city: "San Francisco" }),
+      ],
+      alone: true,
+    },
+    { scope: flowDatabase, dir: LUMA_DIR },
+  );
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
+  const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma}$`) });
+  await expect(card.getByText(keysCopy.stands.none)).toBeVisible();
+  const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
+  await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
+  await frame(page, "Its keys, before Luma's");
+
+  story(
+    "Before anyone sets it, Jane signs up on the march's page. She's told she's registered, as the site keeps her sign-up.",
+  );
+  await fillIn(page, "94103");
+  await page.getByRole("button", { name: form.submit, exact: true }).click();
+  await expect(page.getByText(treatyRegisteredCopy.title)).toBeVisible();
+
+  story(
+    "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for.",
+  );
+  await page.goto(`${BASE}/staff/admin/keys`);
+  const bubble = await openBubble(apiKey.getByRole("button", { name: keysCopy.paste.paste }));
+  await bubble.getByLabel(keysCopy.paste.label).fill("key-for-the-treaty");
+  await frame(page, "The key, pasted");
+  await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
+  await expect(card.getByRole("link", { name: "AI Treaty Now" })).toBeVisible();
+  await expect(card.getByText(/^Pasted by/).first()).toBeVisible();
+  await frame(page, "Luma connected");
+
+  story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
+  await card.getByRole("link", { name: keysCopy.usedBy.luma.job }).click();
+  await expect(page).toHaveURL(`${BASE}${importPath("import-luma")}`);
+  await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
+  await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();
+  await frame(page, "Jane, sent to Luma");
 });

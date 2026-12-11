@@ -2961,6 +2961,20 @@ ALTER TABLE public.opt_outs ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: organisation_keys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.organisation_keys (
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    service text NOT NULL,
+    secret bytea NOT NULL,
+    set_by text NOT NULL,
+    set_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY public.organisation_keys FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: organisations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4550,6 +4564,13 @@ ALTER TABLE ONLY public.opt_outs
 
 ALTER TABLE ONLY public.opt_outs
     ADD CONSTRAINT opt_outs_source_source_ref_key UNIQUE (source, source_ref, org_id);
+
+--
+-- Name: organisation_keys organisation_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.organisation_keys
+    ADD CONSTRAINT organisation_keys_pkey PRIMARY KEY (org_id, service);
 
 --
 -- Name: organisations organisations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -6409,6 +6430,13 @@ ALTER TABLE ONLY public.opt_outs
     ADD CONSTRAINT opt_outs_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: organisation_keys organisation_keys_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.organisation_keys
+    ADD CONSTRAINT organisation_keys_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: politician_addresses politician_addresses_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7131,6 +7159,12 @@ ALTER TABLE public.one_off_threads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.opt_outs ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: organisation_keys; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.organisation_keys ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ask_kind_statuses own_organisation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -7459,6 +7493,12 @@ CREATE POLICY own_organisation ON public.one_off_threads USING ((org_id = (curre
 --
 
 CREATE POLICY own_organisation ON public.opt_outs USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: organisation_keys own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.organisation_keys USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: politician_addresses own_organisation; Type: POLICY; Schema: public; Owner: -

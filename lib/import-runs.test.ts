@@ -65,9 +65,9 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(organisationsRunning("import-luma", [some, most])).toEqual([]);
   expect(organisationsRunning("import-civicrm", [most])).toEqual([most]);
   expect(jobsOf(most)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-luma" && job !== "tidy-logs"));
-  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now that alone.
+  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now the list, Luma and the tidying.
   expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
-  expect(jobsOf(TREATY_ORGANISATION)).toEqual(["import-postal-codes"]);
+  expect(jobsOf(TREATY_ORGANISATION)).toEqual(["import-luma", "tidy-logs", "import-postal-codes"]);
   expect(jobAt("civicrm", some)).toBe("import-civicrm");
   expect(jobAt("luma", some)).toBeUndefined();
   expect(jobAt("history", some)).toBeUndefined();

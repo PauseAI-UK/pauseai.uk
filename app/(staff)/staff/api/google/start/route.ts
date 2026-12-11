@@ -15,6 +15,7 @@ import {
   NEXT_PARAM,
 } from "@/lib/accounts/session";
 import { googleLoginUrl } from "@/lib/server/outside-services/gmail.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { siteUrl } from "@/lib/site-url.server";
 
 // Step one of logging in, from the login page's button, with "Keep me
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
     googleLoginUrl(
       siteUrl(GOOGLE_CALLBACK_PATH, request).href,
       state,
+      (await currentOrganisation()).staffDomains,
       request.cookies.get(FIXTURE_GOOGLE_ACCOUNT_COOKIE)?.value,
     ),
     303,

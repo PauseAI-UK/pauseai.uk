@@ -7,7 +7,8 @@ import { leavesNobody } from "./deals-with.server";
 import { counts, DEALS_WITH, type DealsWith } from "./deals-with";
 import { ADMIN_PART, canOpenSql, isAdmin } from "@/lib/staff-sections";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { currentOrganisation } from "@/lib/server/organisation.server";
+import { ORGANISATIONS } from "@/lib/organisations";
+import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
 
 // Who uses the staff pages (staff_accounts, the same person at every
 // organisation), and what each can open at this organisation
@@ -201,15 +202,17 @@ export async function setPermissions(
 }
 
 /**
- * Removes `email`'s account and ends their sessions, as `by`, logging it.
- * The account goes at every organisation, with what they could open and
- * chose at each (plans/organisations.md, "Staff accounts"). Refuses for the
- * last admin here, and the last on All for a part here; nothing to do for
- * an address with no account here.
+ * Takes `email` off this organisation, as `by`, logging it: what they could
+ * open here goes, and what they chose here, so their session no longer opens
+ * its staff pages, and logging in here again gives them its newStaff. Once
+ * they're at no organisation, the account goes too, with their sessions and
+ * Gmail (plans/organisations.md, "Staff accounts"). Refuses for the last
+ * admin here, and the last on All for a part here; nothing to do for an
+ * address with no account here.
  */
 export async function removeStaffAccount(email: string, by: string): Promise<AccountChange> {
   const [address] = normalise(email, []);
-  return transaction(async (db) => {
+  const change = await transaction(async (db): Promise<AccountChange> => {
     const [row] = await query<{ permissions: Permission[] }>(
       "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
@@ -218,9 +221,28 @@ export async function removeStaffAccount(email: string, by: string): Promise<Acc
     if (!row) return "unchanged";
     if (isAdmin(row.permissions) && (await wouldLeaveNoAdmin(address, db))) return "last-admin";
     if (await leavesNobody(address, null, db)) return "last";
-    await query("DELETE FROM staff_accounts WHERE email = $1", [address], db);
-    await query("DELETE FROM staff_sessions WHERE lower(email) = $1", [address], db);
+    for (const table of ["staff_permissions", "deals_with", "staff_nav_seen"]) {
+      await query(`DELETE FROM ${table} WHERE email = $1`, [address], db);
+    }
     await logChange(by, "remove staff account", { email: address, permissions: row.permissions }, db);
     return "changed";
   });
+  if (change === "changed" && !(await atAnyOrganisation(address))) {
+    await transaction(async (db) => {
+      await query("DELETE FROM staff_accounts WHERE email = $1", [address], db);
+      await query("DELETE FROM staff_sessions WHERE lower(email) = $1", [address], db);
+    });
+  }
+  return change;
+}
+
+/** Whether `address` can open anything at any organisation: has a row of staff_permissions at one. */
+async function atAnyOrganisation(address: string): Promise<boolean> {
+  for (const organisation of ORGANISATIONS) {
+    const rows = await inOrganisation(organisation, () =>
+      query("SELECT 1 FROM staff_permissions WHERE email = $1", [address]),
+    );
+    if (rows.length) return true;
+  }
+  return false;
 }

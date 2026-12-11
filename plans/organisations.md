@@ -140,7 +140,7 @@ CREATE TABLE staff_permissions (
 
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
 - **With nothing ticked,** a person gets the organisation's default (`newStaff` in its entry). At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts. A person's first login at an organisation, or an admin's Add staff there, gives them a row with it.
-- **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3b.
+- **Remove** on an organisation's Accounts page takes the person off that organisation alone: their ticks there go, and they're logged out. The account itself goes once they're at no organisation. Logging in there again gives them its default, as a first login does.
 - **When AI Treaty Now's staff pages open (phase 3b),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. The same migration makes each of PauseAI UK's admins an admin there, on All for every part of AI Treaty Now's that has notifications, so someone can add its staff and someone hears of a failed job. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
 - **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
@@ -295,26 +295,13 @@ What phase 3a leaves for later phases, found while building it:
 
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
 
-Everything here waits on a key or on something set up in another service.
+Built.
 
-The form adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again. Those who signed up during 3a are added then.
+What it leaves for later:
 
-`organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.
-
-AI Treaty Now's staff pages open at aitreaty.now/staff.
-
-- Its entry has its parts and its jobs on the live site, and the switch that gives it them only in a build on fixture data goes (`organisations(fixtures)` in `lib/organisations.ts`).
-- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those in its entry.
-- Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`). The live site already passes a login on to a deploy preview, in a note it signs. If the same can carry a login to aitreaty.now, nothing needs adding in Google's console and this moves to 3a. That's to be checked.
-- A migration gives it everyone who can open PauseAI UK's Supporters, and makes PauseAI UK's admins admins there, each on All ("Staff accounts").
-- Its supporters have no place on a map yet.
-
-Before it starts:
-
-- AI Treaty Now's Luma calendar, its key, and the march's event on it.
-- `ORG_KEYS_KEY` set in Netlify.
-- aitreaty.now's address to return to, added to Google's login.
-- `www.aitreaty.now` added in Netlify. Its certificate doesn't cover it today.
+- **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
+- **AI Treaty Now's Events pages** ("Later"). It runs the Luma import, without tagging events or giving them owners.
+- **Remove's words** on the Accounts page still say "Remove the account", though it takes the person off that organisation alone.
 
 ### Phase 4. States, ZIP codes and the map
 
@@ -403,6 +390,8 @@ No phase depends on these.
 - **Times in more than one zone.** One component shows every time on the staff pages, in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. It's built when an organisation works across zones.
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
+- **PauseAI UK's Luma key out of the environment.** Once its key is pasted into its Keys page and the page says it works, `LUMA_API_KEY` is deleted from Netlify, and the code stops reading it there for PauseAI UK.
+- **AI Treaty Now's Events pages.** It runs the Luma import from phase 3b, without the parts that are PauseAI UK's: tagging events by UK places, asking staff to tag the rest on PauseAI UK's calendar, and each event's default owner. Giving it Events makes those its own, with the item below.
 - **Events outside the UK.** An event's time zone is saved from Luma in a new column of `luma_events`, and its time is shown in that zone with the zone's label, on the staff pages and the public ones. Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
 
 ## Personal data

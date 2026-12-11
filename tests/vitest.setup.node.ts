@@ -7,6 +7,7 @@ import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
 import { resetFlowLuma } from "@/lib/server/fixtures/flow-luma";
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { setOrganisationOutsideRequests } from "@/lib/server/organisation.server";
+import type { KeyService } from "@/lib/keys/keys";
 
 // Unit tests choose their responses through MSW, and their clock with fake
 // timers. A DATA_FIXTURES=1 or FIXTURE_NOW inherited from a Playwright build
@@ -26,6 +27,19 @@ process.env.__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS = "true";
 // with inOrganisation(); the storyboard is what tests that the site's own
 // work outside a request is given its organisation.
 setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
+
+// A test reads an organisation's key to an outside service from the
+// environment it stubs, whichever organisation it works as, with no
+// database. The keys' own tests unmock this, to read them from the table
+// (lib/server/organisation-keys.server.test.ts).
+vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
+  const { config } = await import("@/lib/server/config.server");
+  return {
+    ...keys,
+    organisationKey: async (service: KeyService) => (service === "luma" ? config.lumaApiKey : config.lumaWebhookSecret),
+  };
+});
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

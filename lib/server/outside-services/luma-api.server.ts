@@ -1,5 +1,4 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
 import { readJsonIfAny } from "@/lib/server/json.server";
 import { notSet, type OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -7,8 +6,8 @@ import { outsideFetch, type Outside } from "./outside-fetch.server";
 
 const LUMA: Outside = { service: "luma", fake: lumaFake };
 
-// One page of a list from Luma's official API (LUMA_API_KEY, scoped to our
-// calendar), for the import, which pages through events, guests and
+// One page of a list from Luma's official API (the organisation's key,
+// scoped to its calendar), for the import, which pages through events, guests and
 // contacts. Luma allows 200 requests a minute, shared with the site's own
 // fetches, answers 429 beyond that, and says in every response how many are
 // left. Pages are capped at 50.
@@ -47,10 +46,22 @@ async function lumaRefusal(res: Response, path: string): Promise<OutsideFailure>
   return refusal("luma", res, { asked: path, said, ...(notAContact && { serviceCode: LUMA_NOT_A_CONTACT }) });
 }
 
-/** LUMA_API_KEY, or throws without it. */
-function lumaKey(): string {
-  if (!config.lumaApiKey) throw notSet("luma", "LUMA_API_KEY");
-  return config.lumaApiKey;
+/**
+ * The organisation's key to Luma, if it has one. The key store is loaded
+ * when it's first asked, not imported: the public pages' events import this
+ * binding, and the gallery's browser tests bundle them, where there's no
+ * database to load.
+ */
+export async function lumaKeyIfAny(): Promise<string | undefined> {
+  const { organisationKey } = await import("@/lib/server/organisation-keys.server");
+  return organisationKey("luma");
+}
+
+/** The organisation's key to Luma, or throws without one. */
+async function lumaKey(): Promise<string> {
+  const key = await lumaKeyIfAny();
+  if (!key) throw notSet("luma", "Luma's key");
+  return key;
 }
 
 /**
@@ -66,7 +77,7 @@ export async function lumaGet<T>(
   revalidate?: number,
 ): Promise<{ data: T; remaining?: number }> {
   const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}?${params}`, {
-    headers: { "x-luma-api-key": lumaKey(), accept: "application/json" },
+    headers: { "x-luma-api-key": await lumaKey(), accept: "application/json" },
     ...(revalidate === undefined ? { cache: "no-store" } : { next: { revalidate } }),
   });
   if (!res.ok) throw await lumaRefusal(res, path);
@@ -89,7 +100,7 @@ export async function lumaGetIfFound<T>(
   params: URLSearchParams,
 ): Promise<{ data: T | null; remaining?: number }> {
   const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}?${params}`, {
-    headers: { "x-luma-api-key": lumaKey(), accept: "application/json" },
+    headers: { "x-luma-api-key": await lumaKey(), accept: "application/json" },
     cache: "no-store",
   });
   if (res.status === 404) return { data: null, remaining: remainingOf(res) };
@@ -118,7 +129,7 @@ export async function lumaList<T>(path: string, params: URLSearchParams, revalid
 export async function lumaPost<T>(path: string, body: unknown): Promise<T> {
   const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}`, {
     method: "POST",
-    headers: { "x-luma-api-key": lumaKey(), "content-type": "application/json", accept: "application/json" },
+    headers: { "x-luma-api-key": await lumaKey(), "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
   });

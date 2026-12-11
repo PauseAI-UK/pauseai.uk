@@ -1,4 +1,4 @@
-import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -405,7 +405,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 
 describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
   // AI Treaty Now, as a build on fixture data has it: Supporters, and none of those.
-  const [, treaty] = organisations(true);
+  const treaty = TREATY_ORGANISATION;
 
   it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
     const keys = supporterColumns(supportersSearch({}), treaty).map((c) => c.key);

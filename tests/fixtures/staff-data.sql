@@ -1128,7 +1128,15 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT a.email, t.permissions, 2
 FROM (VALUES ('admin@pauseai.uk', '{supporters,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
-JOIN staff_accounts a USING (email);
+JOIN staff_accounts a USING (email)
+ON CONFLICT (email, org_id) DO UPDATE SET permissions = excluded.permissions;
+
+-- Its Luma webhook's secret, pasted into its Keys page, encrypted with the
+-- fixtures' ORG_KEYS_KEY (lib/server/fixtures/fixture-env.mjs), so its page
+-- has one key pasted and one still to set.
+INSERT INTO organisation_keys (org_id, service, secret, set_by, set_at) VALUES
+  (2, 'luma-webhook', '\x070707070707070707070707e73aa564103681c94356bc70204427ff536b273751bf6ff5b4e697c4ca62f8f4ba5bcebdd86583108669caa05a',
+   'admin@pauseai.uk', now() - interval '2 days');
 
 INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
   intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,

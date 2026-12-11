@@ -166,6 +166,10 @@ export const config = {
   get gmailTokenKey(): string | undefined {
     return value(process.env.GMAIL_TOKEN_KEY);
   },
+  /** 32 random bytes, in base64, that encrypt each organisation's keys to outside services (lib/server/organisation-keys.server.ts). */
+  get orgKeysKey(): string | undefined {
+    return value(process.env.ORG_KEYS_KEY);
+  },
   get stripeWallOfThanksKey(): string | undefined {
     return value(process.env.STRIPE_WALL_OF_THANKS_KEY);
   },

@@ -3,6 +3,7 @@ import {
   folderOf,
   organisationFor,
   organisationOfPath,
+  pathInApp,
   pathOnAnyAddress,
   requestHost,
   TREATY_HOST_PATTERN,
@@ -78,5 +79,13 @@ describe("pathOnAnyAddress", () => {
     expect(pathOnAnyAddress("/pauseai-uk-not")).toBe("/pauseai-uk-not");
     expect(pathOnAnyAddress("/ai-treaty-now")).toBe("/ai-treaty-now");
     expect(pathOnAnyAddress("/staff/supporters")).toBe("/staff/supporters");
+  });
+});
+
+describe("pathInApp", () => {
+  it("serves the staff pages as they are where an organisation has any, and from its folder, its 404, where it has none", () => {
+    expect(pathInApp(TREATY_ORGANISATION, "/staff/supporters/people")).toBe("/staff/supporters/people");
+    const none = { ...TREATY_ORGANISATION, parts: [] };
+    expect(pathInApp(none, "/staff/supporters/people")).toBe("/ai-treaty-now/staff/supporters/people");
   });
 });

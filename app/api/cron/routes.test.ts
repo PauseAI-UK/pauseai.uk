@@ -9,15 +9,6 @@ import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabas
 import { sql } from "@/tests/build";
 import { JOBS } from "@/lib/import-runs";
 
-// Whether every job runs for every organisation, as none runs for AI Treaty Now outside a build on fixture data.
-const jobs = vi.hoisted(() => ({ everywhere: false }));
-vi.mock("@/lib/import-runs", async (importActual) => {
-  const actual = await importActual<typeof import("@/lib/import-runs")>();
-  const organisationsRunning: typeof actual.organisationsRunning = (job, among) =>
-    jobs.everywhere && among ? [...among] : actual.organisationsRunning(job, among);
-  return { ...actual, organisationsRunning };
-});
-
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "s3cret");
   vi.stubEnv("CIVICRM_CHAPTER_KEY", "key");
@@ -25,10 +16,7 @@ beforeEach(() => {
   vi.stubEnv("CIVICRM_ACCESS_CLIENT_SECRET", "secret");
   vi.stubEnv("LUMA_API_KEY", "k");
 });
-afterEach(() => {
-  vi.unstubAllEnvs();
-  jobs.everywhere = false;
-});
+afterEach(() => vi.unstubAllEnvs());
 
 // Each job's own route, by its name.
 const ROUTES = import.meta.glob<{ POST: (request: Request) => Promise<Response> }>("./*/route.ts");
@@ -55,9 +43,9 @@ describeWithDatabase("POST /api/cron/<job>", () => {
   it("runs a job for the organisation the call names, or its address's when it names none, and refuses one there isn't, or one the job doesn't run for", async () => {
     expect((await tidy(JSON.stringify({ org: 99 }))).status).toBe(400);
     const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
-    expect((await tidy(forTreaty)).status).toBe(400);
+    // The Senedd's members are PauseAI UK's alone.
+    expect((await call("import-senedd", undefined, forTreaty)).status).toBe(400);
     expect(await queryAsOwner("SELECT 1 FROM import_runs")).toEqual([]);
-    jobs.everywhere = true;
     expect((await tidy(forTreaty)).status).toBe(200);
     expect((await tidy("")).status).toBe(200);
     expect(await queryAsOwner("SELECT org_id AS org, job FROM import_runs ORDER BY id")).toEqual([

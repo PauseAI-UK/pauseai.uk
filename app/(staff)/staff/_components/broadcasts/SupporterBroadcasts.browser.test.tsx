@@ -1,4 +1,4 @@
-import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -67,7 +67,7 @@ describe("SupporterBroadcasts", () => {
 
   it("is nothing at an organisation without broadcasts", async () => {
     // AI Treaty Now, as a build on fixture data has it.
-    const [, treaty] = organisations(true);
+    const treaty = TREATY_ORGANISATION;
     const { container } = await render(<SupporterBroadcasts organisation={treaty} broadcasts={[]} />);
     expect(container.textContent).toBe("");
   });

@@ -95,8 +95,8 @@ describe("consent", () => {
 });
 
 describe("logging in", () => {
-  it("asks Google for the address and name, offering pauseai.uk accounts to choose from", () => {
-    const url = new URL(googleLoginUrl("https://pauseai.uk/staff/api/google/callback", "st"));
+  it("asks Google for the address and name, offering the organisation's domain's accounts to choose from", () => {
+    const url = new URL(googleLoginUrl("https://pauseai.uk/staff/api/google/callback", "st", ["pauseai.uk"]));
     expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: "client-id",
@@ -107,14 +107,17 @@ describe("logging in", () => {
       prompt: "select_account",
       state: "st",
     });
+    // With more than one domain, Google offers any of the Workspace's.
+    const both = new URL(googleLoginUrl("https://aitreaty.now/cb", "st", ["pauseai.uk", "aitreaty.now"]));
+    expect(both.searchParams.get("hd")).toBe("*");
   });
 
   it("with fixtures, comes straight back with a code naming the browser's account, or staff@ if it has none", () => {
     vi.stubEnv("DATA_FIXTURES", "1");
-    expect(googleLoginUrl("https://pauseai.uk/cb", "st", "jo@pauseai.uk")).toBe(
+    expect(googleLoginUrl("https://pauseai.uk/cb", "st", ["pauseai.uk"], "jo@pauseai.uk")).toBe(
       "https://pauseai.uk/cb?code=fixture%3Ajo%40pauseai.uk&state=st",
     );
-    expect(googleLoginUrl("https://pauseai.uk/cb", "st")).toBe(
+    expect(googleLoginUrl("https://pauseai.uk/cb", "st", ["pauseai.uk"])).toBe(
       "https://pauseai.uk/cb?code=fixture%3Astaff%40pauseai.uk&state=st",
     );
   });

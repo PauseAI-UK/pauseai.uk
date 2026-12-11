@@ -1,6 +1,5 @@
-import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
+import { hasPart, postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
-import { site } from "@/lib/content/pauseai-uk/site";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
 import { pressCopy } from "@/lib/press/copy";
@@ -97,13 +96,12 @@ type About = {
   button: string;
 };
 
-/** Each job's, but the import of postal codes', whose words name them as the organisation's country does (about()). */
-const ABOUT: Record<Exclude<ImportJob, "import-postal-codes">, About> = {
-  "import-luma": {
-    intro: jobsCopy.luma.intro,
-    href: site.social.luma,
-    button: jobsCopy.luma.importNow,
-  },
+/**
+ * Each job's, but the import of postal codes', whose words name them as the
+ * organisation's country does, and Luma's, which reads the organisation's
+ * own calendar (about()).
+ */
+const ABOUT: Record<Exclude<ImportJob, "import-postal-codes" | "import-luma">, About> = {
   "import-parliament": politicianImport("import-parliament"),
   "import-scottish-parliament": politicianImport("import-scottish-parliament"),
   "import-senedd": politicianImport("import-senedd"),
@@ -167,6 +165,14 @@ function about(job: ImportJob, organisation: Organisation): About {
   const all: Record<ImportJob, About> = {
     ...ABOUT,
     "import-postal-codes": { intro: postalCodes.intro, href: GEONAMES, button: postalCodes.importNow },
+    "import-luma": {
+      intro: {
+        ...jobsCopy.luma.intro,
+        after: jobsCopy.luma.intro.after + (hasPart(organisation, "outreach/events") ? jobsCopy.luma.tags : ""),
+      },
+      href: organisation.lumaCalendar,
+      button: jobsCopy.luma.importNow,
+    },
   };
   return all[job];
 }
