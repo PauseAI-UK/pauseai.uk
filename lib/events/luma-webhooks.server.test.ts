@@ -7,8 +7,8 @@ import { recordLumaWebhook, signedByLuma } from "./luma-webhooks.server";
 
 // PauseAI UK's webhook secret is the environment's; AI Treaty Now's, pasted into its Keys page, another.
 const TREATY_SECRET = "treaty-webhook-secret";
-vi.mock("@/lib/keys/keys.server", async (importOriginal) => {
-  const keys = await importOriginal<typeof import("@/lib/keys/keys.server")>();
+vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
   const { currentOrganisation } = await import("@/lib/server/organisation.server");
   return {
     ...keys,

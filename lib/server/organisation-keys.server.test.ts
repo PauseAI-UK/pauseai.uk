@@ -3,10 +3,10 @@ import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { forgetKeys, keySource, organisationKey, pasteKey } from "./keys.server";
+import { forgetKeys, keySource, organisationKey, pasteKey } from "@/lib/server/organisation-keys.server";
 
 // The keys from the table, as the site reads them, not the environment's alone, as every other test does.
-vi.unmock("@/lib/keys/keys.server");
+vi.unmock("@/lib/server/organisation-keys.server");
 
 const KEY = Buffer.alloc(32, 2).toString("base64");
 

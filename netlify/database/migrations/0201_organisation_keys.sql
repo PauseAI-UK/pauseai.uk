@@ -4,7 +4,7 @@
 
 -- One row is an organisation's key to one service, such as Luma's, as an
 -- admin pasted it into its Keys page: encrypted with ORG_KEYS_KEY
--- (lib/keys/keys.server.ts), so a copy of the database, such
+-- (lib/server/organisation-keys.server.ts), so a copy of the database, such
 -- as a backup, can't use it.
 CREATE TABLE organisation_keys (
   org_id smallint NOT NULL DEFAULT coalesce(nullif(current_setting('app.org', true), ''), '1')::smallint

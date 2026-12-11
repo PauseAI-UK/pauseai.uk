@@ -909,7 +909,7 @@ data is kept apart.
 - **Its keys to outside services are its own**, pasted into its Keys page
   (`admin/keys`) and kept in `organisation_keys`, encrypted with
   `ORG_KEYS_KEY` (`lib/keys/keys.ts`,
-  `lib/keys/keys.server.ts`). Code asks for one with
+  `lib/server/organisation-keys.server.ts`). Code asks for one with
   `organisationKey(service)`, never from `config`. Which services its page
   asks for follows from its jobs. An organisation whose entry says
   `environmentKeys` falls back on the environment's key for a service it

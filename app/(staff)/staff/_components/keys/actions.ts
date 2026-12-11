@@ -5,7 +5,7 @@
 import { requireStaff } from "@/lib/accounts/auth.server";
 import type { FormResult } from "@/lib/form-result";
 import { servicesOf, type KeyService } from "@/lib/keys/keys";
-import { pasteKey } from "@/lib/keys/keys.server";
+import { pasteKey } from "@/lib/server/organisation-keys.server";
 import { ownText, typedText } from "@/lib/staff-forms";
 import { refreshStaff } from "../ui/refresh-staff";
 

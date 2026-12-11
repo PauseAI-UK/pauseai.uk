@@ -117,8 +117,10 @@ const STAYS: Record<string, string[]> = {
     "import-runs",
     "import-run-lists",
     "migrations-check",
-    // Which organisation the work in hand is for, which db.server.ts limits each query to.
+    // Which organisation the work in hand is for, which db.server.ts limits each query to, and its keys to
+    // outside services, which their bindings (outside-services/) read as they read config's.
     "organisation",
+    "organisation-keys",
     "page-loaders",
     "problems",
     "random-id",

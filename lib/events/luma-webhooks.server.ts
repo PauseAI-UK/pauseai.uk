@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
-import { organisationKey } from "@/lib/keys/keys.server";
+import { organisationKey } from "@/lib/server/organisation-keys.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { recordOptOut, recordResubscribe } from "@/lib/supporters/opt-outs.server";
 

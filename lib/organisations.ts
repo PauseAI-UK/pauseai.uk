@@ -86,7 +86,7 @@ export type Organisation = {
   /**
    * Whether a key to an outside service that isn't pasted into its Keys page
    * is read from the environment, as its keys were before it had the page
-   * (lib/keys/keys.server.ts).
+   * (lib/server/organisation-keys.server.ts).
    */
   environmentKeys: boolean;
   /** What a person can open here before an admin ticks anything for them, as their first login or Add staff gives them. */

@@ -1,7 +1,7 @@
 import "server-only";
 import { servicesByOutside, type KeyService, type OutsideService } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
-import { keySource, type KeySource } from "./keys.server";
+import { keySource, type KeySource } from "@/lib/server/organisation-keys.server";
 import { lumaCalendar } from "@/lib/server/outside-services/luma-calendar.server";
 import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 

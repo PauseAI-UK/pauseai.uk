@@ -31,9 +31,9 @@ setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
 // A test reads an organisation's key to an outside service from the
 // environment it stubs, whichever organisation it works as, with no
 // database. The keys' own tests unmock this, to read them from the table
-// (lib/keys/keys.server.test.ts).
-vi.mock("@/lib/keys/keys.server", async (importOriginal) => {
-  const keys = await importOriginal<typeof import("@/lib/keys/keys.server")>();
+// (lib/server/organisation-keys.server.test.ts).
+vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
   return { ...keys, organisationKey: async (service: KeyService) => keys.fromEnvironment(service) };
 });
 
