@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -29,7 +30,7 @@ const facts = () =>
 
 describe("AccountFacts", () => {
   it("says when and by whom the account was added, when it last logged in, and since when its Gmail is connected", async () => {
-    await render(<AccountFacts account={ALEX} remove={action().fn} />);
+    await render(<AccountFacts organisation={PAUSEAI_UK_ORGANISATION} account={ALEX} remove={action().fn} />);
     expect(facts()).toEqual([
       `${copy.added("23 Aug 2026")} ${accountsCopy.accounts.addedBy("admin@pauseai.uk")}`,
       `${copy.lastLogin} 22 Oct 2026, 09:00`,
@@ -40,6 +41,7 @@ describe("AccountFacts", () => {
   it("says its first login added it, that it has never logged in since, and nothing of a Gmail it hasn't", async () => {
     await render(
       <AccountFacts
+        organisation={PAUSEAI_UK_ORGANISATION}
         account={{ ...ALEX, addedBy: "login", lastLoginAt: null, gmailConnectedAt: null }}
         remove={action().fn}
       />,
@@ -52,7 +54,7 @@ describe("AccountFacts", () => {
 
   it("removes the account, pressed twice, sending its address", async () => {
     const remove = action();
-    await render(<AccountFacts account={ALEX} remove={remove.fn} />);
+    await render(<AccountFacts organisation={PAUSEAI_UK_ORGANISATION} account={ALEX} remove={remove.fn} />);
     // With timers faked, the seconds Confirm? waits for can't run out between the presses, however busy the machine.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     onTestFinished(() => {

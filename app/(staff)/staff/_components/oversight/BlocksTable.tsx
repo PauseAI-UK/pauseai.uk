@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import type { Block } from "@/lib/oversight/blocks.server";
@@ -63,9 +64,9 @@ function CutLink({ href, words }: { href: string; words: string }) {
 }
 
 /** Why it's blocked: the provider's words for an address; for a number, that WhatsApp refused, and when texts try it again. */
-function reasonWords(block: Block): string {
+function reasonWords(block: Block, organisation: Organisation): string {
   if (!block.triesFrom) return block.reason;
-  return block.triesFrom > now() ? copy.triesFrom(staffDate(block.triesFrom)) : copy.triesNext;
+  return block.triesFrom > now() ? copy.triesFrom(staffDate(block.triesFrom, organisation)) : copy.triesNext;
 }
 
 /**
@@ -78,13 +79,13 @@ function reasonWords(block: Block): string {
  * since when; and with `unblock`, the row's buttons: its history and the
  * way to unblock it, which a download leaves out.
  */
-export function blockColumns(unblock?: Unblock): ListColumn<Block>[] {
+export function blockColumns(organisation: Organisation, unblock?: Unblock): ListColumn<Block>[] {
   const columns: ListColumn<Block>[] = [
     {
       key: "address",
       label: copy.columns.address,
       text: (b) => b.address,
-      cell: (b) => (b.channel === "text" ? phoneWords(b.address) : b.address),
+      cell: (b) => (b.channel === "text" ? phoneWords(b.address, organisation.country) : b.address),
     },
     {
       key: "whose",
@@ -118,8 +119,8 @@ export function blockColumns(unblock?: Unblock): ListColumn<Block>[] {
     {
       key: "reason",
       label: copy.columns.reason,
-      text: reasonWords,
-      cell: (b) => <Reason reason={reasonWords(b)} />,
+      text: (b) => reasonWords(b, organisation),
+      cell: (b) => <Reason reason={reasonWords(b, organisation)} />,
     },
     {
       key: "sent",
@@ -141,7 +142,13 @@ export function blockColumns(unblock?: Unblock): ListColumn<Block>[] {
       },
     },
     { key: "refused", label: copy.columns.refused, short: true, text: (b) => b.refused, cell: (b) => b.refused },
-    { key: "since", label: copy.columns.since, short: true, text: (b) => b.since, cell: (b) => staffTime(b.since) },
+    {
+      key: "since",
+      label: copy.columns.since,
+      short: true,
+      text: (b) => b.since,
+      cell: (b) => staffTime(b.since, organisation),
+    },
   ];
   return unblock
     ? [
@@ -153,7 +160,7 @@ export function blockColumns(unblock?: Unblock): ListColumn<Block>[] {
           className: styles.ruled,
           // Its own empty heading, so its rule runs through the headings' row too.
           heading: <th key="history" className={styles.ruled} />,
-          cell: (b) => <BlockHistory block={b} />,
+          cell: (b) => <BlockHistory organisation={organisation} block={b} />,
         },
         { key: "unblock", label: "", end: true, cell: (b) => <UnblockBubble block={b} action={unblock} /> },
       ]
@@ -173,18 +180,20 @@ export default function BlocksTable({
   search,
   page,
   unblock,
+  organisation,
 }: {
   list: { total: number; blocks: Block[] };
   of: typeof BLOCKED_ADDRESSES_LIST;
   search: BlocksSearch;
   page: number;
   unblock: Unblock;
+  organisation: Organisation;
 }) {
   // Its URL from the first page: a link to another page or a sort sets its own.
   const kept = { ...search, page: "" };
   const { sort, dir, ...filtering } = kept;
   const current = of.sort({ sort, dir });
-  const columns = blockColumns(unblock).map((column) =>
+  const columns = blockColumns(organisation, unblock).map((column) =>
     Object.hasOwn(of.columns, column.key)
       ? {
           ...column,

@@ -1,4 +1,5 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -6,7 +7,7 @@ import type { SupporterChoices, SupportersPage } from "./records.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
 import { SUPPORTERS_LIST } from "./supporters-list";
 import { staffDate } from "@/lib/staff-time";
-import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
+import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES, supporterShows } from "./supporters";
 import { supportersCopy } from "./copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { listFilters, choicesOf } from "@/lib/staff-list-filters";
@@ -35,6 +36,8 @@ function nearWords(text: string, found: SupportersPage["near"]): string {
  */
 export type SupporterBarChoices = SupporterChoices & {
   near: string;
+  /** Whose list it is, for its choices' dates. */
+  organisation: Organisation;
   found?: SupportersPage["near"];
   channelIcon?: (way: Way) => ReactNode;
   /** What a Consent filter's list means, after it in a menu. */
@@ -53,13 +56,15 @@ export type SupporterBarChoices = SupporterChoices & {
  * the Place column shows but none is named after: how near somewhere,
  * their MP and their nation. Activities, consents, nations,
  * MPs and events can each be chosen more than once; a supporter has one
- * nation and one MP.
+ * nation and one MP. The filters by an event, a campaign and an MP are
+ * there only where the organisation has those parts (supporterShows()).
  */
 export const SUPPORTER_FILTERS = listFilters(
   SUPPORTERS_LIST,
-  ({ events, campaigns, mps, near, found, channelIcon, listHelp }: SupporterBarChoices) => {
+  ({ events, campaigns, mps, near, found, channelIcon, listHelp, organisation }: SupporterBarChoices) => {
     const copy = supportersCopy.supporters.filters;
     const { columns } = supportersCopy.supporters;
+    const shows = supporterShows(organisation);
     return {
       contact: {
         label: columns.subscriptions,
@@ -78,26 +83,30 @@ export const SUPPORTER_FILTERS = listFilters(
         label: columns.badges,
         options: SUPPORTER_BADGES.map((badge) => ({ value: badge, label: supportersCopy.supporters.badges[badge] })),
       },
-      event: {
-        label: copy.event,
-        searchable: true,
-        options: events.map((event) => ({
-          value: event.id,
-          label: event.name,
-          detail: staffDate(event.startAt),
-        })),
-      },
-      campaign: {
-        label: copy.campaign,
-        options: campaigns.map((campaign) => ({
-          value: campaign.slug,
-          label: campaign.title,
-          ...(campaign.lastLetterAt && { detail: staffDate(campaign.lastLetterAt) }),
-        })),
-      },
-      wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },
+      ...(shows.events && {
+        event: {
+          label: copy.event,
+          searchable: true,
+          options: events.map((event) => ({
+            value: event.id,
+            label: event.name,
+            detail: staffDate(event.startAt, organisation),
+          })),
+        },
+      }),
+      ...(shows.letters && {
+        campaign: {
+          label: copy.campaign,
+          options: campaigns.map((campaign) => ({
+            value: campaign.slug,
+            label: campaign.title,
+            ...(campaign.lastLetterAt && { detail: staffDate(campaign.lastLetterAt, organisation) }),
+          })),
+        },
+        wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },
+      }),
       first: { label: copy.first, options: WINDOW_OPTIONS },
-      registered: { label: copy.registered, options: WINDOW_OPTIONS, linkedOnly: true },
+      ...(shows.events && { registered: { label: copy.registered, options: WINDOW_OPTIONS, linkedOnly: true } }),
       unsubscribed: { label: copy.unsubscribed, options: WINDOW_OPTIONS, linkedOnly: true },
       near: {
         label: copy.near,
@@ -108,16 +117,18 @@ export const SUPPORTER_FILTERS = listFilters(
           distances: NEAR_MILES.map((n) => ({ value: String(n), label: copy.miles(n) })),
         },
       },
-      mp: {
-        label: politiciansCopy.politician.roles.commons,
-        oneEach: true,
-        searchable: true,
-        // Any MP, as a broadcast with fields about the reader's MP needs, until something's typed; then the MPs.
-        options: [
-          { value: ANY_MP, label: copy.anyMp, untyped: true, leftOut: copy.noMp },
-          ...mps.map((mp) => ({ value: String(mp.id), label: staffVocabulary.mpChoice(mp.name, mp.constituency) })),
-        ],
-      },
+      ...(shows.mps && {
+        mp: {
+          label: politiciansCopy.politician.roles.commons,
+          oneEach: true,
+          searchable: true,
+          // Any MP, as a broadcast with fields about the reader's MP needs, until something's typed; then the MPs.
+          options: [
+            { value: ANY_MP, label: copy.anyMp, untyped: true, leftOut: copy.noMp },
+            ...mps.map((mp) => ({ value: String(mp.id), label: staffVocabulary.mpChoice(mp.name, mp.constituency) })),
+          ],
+        },
+      }),
       nation: {
         label: politiciansCopy.politician.country,
         oneEach: true,

@@ -19,9 +19,11 @@ type Props = { searchParams: Promise<Partial<SupportersSearch>> };
 
 /** The list's title, with its filters: the Near filter as typed, not looked up. */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  await requireStaff("supporters/people");
+  const { organisation } = await requireStaff("supporters/people");
   const list = await openSavedList(supportersSavedList, await searchParams);
-  return { title: await list.title(async (search) => supporterWords(search, await supporterChoices())) };
+  return {
+    title: await list.title(async (search) => supporterWords(search, await supporterChoices(), organisation)),
+  };
 }
 
 /**
@@ -30,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
  * which a saved filter loaded keeps and the list can't change.
  */
 export default async function SupportersPage({ searchParams }: Props) {
-  await requireStaff("supporters/people");
+  const { organisation } = await requireStaff("supporters/people");
   const asked = await searchParams;
   const { saved } = await openSavedList(supportersSavedList, asked);
   const { choosing, params, needsEvents } = await withChoosing(saved.params, asked.broadcast);
@@ -48,6 +50,7 @@ export default async function SupportersPage({ searchParams }: Props) {
         <PageHead intro={supportersCopy.supporters.intro}>{supportersCopy.supporters.title}</PageHead>
         <ErasedNotice erased={search.erased} why={search.why} />
         <SupporterFilters
+          organisation={organisation}
           search={search}
           choices={choices}
           near={page.near}
@@ -59,6 +62,7 @@ export default async function SupportersPage({ searchParams }: Props) {
           }}
         />
         <SupportersTable
+          organisation={organisation}
           page={page}
           search={search}
           actions={<BroadcastSupporters search={search} total={page.total} action={newBroadcast} choosing={choosing} />}

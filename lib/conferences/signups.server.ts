@@ -1,6 +1,6 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
-import { site } from "@/lib/content/site";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
@@ -59,7 +59,7 @@ export async function conferenceForSignup(slug: string): Promise<SignupConferenc
 async function signedUp(id: number, email: string, db?: Queryable): Promise<boolean> {
   const rows = await query(
     `SELECT 1 FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
-     WHERE s.conference_id = $1 AND lower(trim(f.email)) = lower(trim($2)) LIMIT 1`,
+     WHERE s.conference_id = $1 AND f.email_lower = lower(trim($2)) LIMIT 1`,
     [id, email],
     db,
   );

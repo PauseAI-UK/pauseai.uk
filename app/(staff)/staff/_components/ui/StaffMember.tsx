@@ -4,16 +4,18 @@ import { staffMemberText } from "@/lib/staff-member";
 /**
  * A staff member, named as staffMemberText names them, free to break
  * before the @ so a narrow column wraps it there. Every staff page names a
- * staff member with it, or with StaffSentence in a sentence.
+ * staff member with it, or with StaffSentence in a sentence. `whole` keeps
+ * the address unbroken, for a place that cuts a long one short on its one
+ * line instead: Chrome breaks at a <wbr> even where the line can't wrap.
  */
-export default function StaffMember({ email }: { email: string }) {
+export default function StaffMember({ email, whole = false }: { email: string; whole?: boolean }) {
   const [name, domain] = staffMemberText(email).split(/(?=@)/);
   return (
     <span>
       {name}
       {domain && (
         <>
-          <wbr />
+          {!whole && <wbr />}
           {domain}
         </>
       )}

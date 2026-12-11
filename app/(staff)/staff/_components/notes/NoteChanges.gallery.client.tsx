@@ -4,7 +4,7 @@
 import NoteChanges from "./NoteChanges";
 import { NoteText } from "./Notes";
 import { exampleNotes } from "./Notes.examples";
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** A note's buttons, logged: Edit, which opens Save, Cancel and Delete, for its writer; Delete alone for an admin. */
 export function NoteChangesExample({ editable = true }: { editable?: boolean }) {

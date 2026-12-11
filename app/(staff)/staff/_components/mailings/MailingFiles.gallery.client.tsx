@@ -3,7 +3,7 @@
 // MailingFiles's examples, which log a file added or taken off (MailingFiles.gallery.tsx).
 import MailingFiles from "./MailingFiles";
 import { exampleWrittenMailing } from "./MailingWriter.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /**
  * A mailing's files: a PDF, an image and a file of no kind to draw; with the

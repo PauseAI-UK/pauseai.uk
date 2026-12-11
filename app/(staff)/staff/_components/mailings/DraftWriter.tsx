@@ -1,9 +1,10 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_ATTACHMENT_BYTES } from "@/lib/mailings/attachments";
-import { earliestRun, fromLondon, londonDayTime, SENDING } from "@/lib/staff-time";
+import { earliestRun, staffMoment, staffDayTime, SENDING } from "@/lib/staff-time";
 import type { MailingAttachmentSummary, SaveResult } from "@/lib/mailings/drafts.server";
 import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Field";
@@ -17,6 +18,7 @@ import TickIcon from "../ui/TickIcon";
 import styles from "./MailingWriter.module.css";
 import { mailingsCopy } from "./copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { staffNameOf } from "@/lib/organisation-names";
 
 // What a draft mailing's page and a draft message's page share: saving as
 // you type, its files, and its title with whether it's saved.
@@ -54,9 +56,10 @@ export type DraftActions = {
 export function DraftTitle({ title, saveState }: { title: string; saveState?: SaveState | "calculating" }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [titleGone, setTitleGone] = useState(false);
+  const staffName = staffNameOf(useOrganisation());
   useEffect(() => {
-    document.title = staffVocabulary.tabTitle(title);
-  }, [title]);
+    document.title = staffVocabulary.tabTitle(title, staffName);
+  }, [title, staffName]);
   useEffect(() => {
     // A browser with IntersectionObserver turned off never shows the bar.
     if (typeof IntersectionObserver === "undefined") return;
@@ -489,15 +492,16 @@ export function ProblemList({ problems, notes = [] }: { problems: string[]; note
 }
 
 /**
- * When a draft goes: London's day, hour and minutes, a run of the sending. A
+ * When a draft goes: the organisation's zone's day, hour and minutes, a run of the sending. A
  * day chosen without an hour is kept, showing, till there's an hour too,
  * which sets `dueAt`.
  */
 export function DueSection({ dueAt, onChange }: { dueAt: Date | null; onChange: (dueAt: Date) => void }) {
+  const organisation = useOrganisation();
   const [dayPicked, setDayPicked] = useState("");
   const when = dueAt
-    ? dueTime(dueAt)
-    : { day: dayPicked || londonDayTime(earliestRun()).day, hour: null, minute: SENDING.minutes[0] };
+    ? dueTime(dueAt, organisation)
+    : { day: dayPicked || staffDayTime(earliestRun(), organisation).day, hour: null, minute: SENDING.minutes[0] };
   return (
     <div className={styles.when}>
       <DueTimeFields
@@ -508,7 +512,7 @@ export function DueSection({ dueAt, onChange }: { dueAt: Date | null; onChange: 
         hourClass={styles.hour}
         onChange={(day, time) => {
           setDayPicked(day);
-          if (time) onChange(fromLondon(day, time.hour, time.minute));
+          if (time) onChange(staffMoment(day, time.hour, time.minute, organisation));
         }}
       />
     </div>

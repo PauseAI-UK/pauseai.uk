@@ -4,7 +4,7 @@
 import type { JSONContent } from "@tiptap/react";
 import { useId } from "react";
 import MailingEditor from "./MailingEditor";
-import { Controlled } from "@/app/(tools)/gallery/_components/wiring";
+import { Controlled } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The merge fields and who a part can be for, as a mailing to politicians offers them: two lords have no constituency. */
 const mailingFields = [

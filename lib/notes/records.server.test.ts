@@ -21,7 +21,7 @@ async function supporter(phone: string): Promise<number> {
   const entry = await addRow("form_entries", {
     form: "march-2026-11",
     email: `jane${id}@example.com`,
-    phone: phoneNumber(phone),
+    phone: phoneNumber(phone, "GB"),
   });
   await addRow("supporter_links", {
     supporter_id: id,

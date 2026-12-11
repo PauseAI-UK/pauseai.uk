@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import type { LetterDoc } from "@/lib/letters/format";
@@ -89,12 +90,14 @@ export default function LetterThread({
   link,
   showLetter,
   foot,
+  organisation,
 }: {
   thread: Thread;
   link?: ReactNode;
   /** The letter as it reads, a mailing's letter (MailingLetter). */
   showLetter: (letter: LetterDoc) => ReactNode;
   foot?: (message: ThreadMessage) => ReactNode;
+  organisation: Organisation;
 }) {
   const politician = named(thread.to.name, thread.to.email);
   const ours = thread.sentFrom
@@ -108,6 +111,7 @@ export default function LetterThread({
   return (
     <Thread link={inGmail}>
       <ThreadEmail
+        organisation={organisation}
         from={ours}
         to={politician}
         at={thread.sentAt}
@@ -129,6 +133,7 @@ export default function LetterThread({
       </ThreadEmail>
       {thread.messages.map((message) => (
         <ThreadEmail
+          organisation={organisation}
           key={message.id}
           from={named(message.fromName, message.fromAddress)}
           to={message.fromUs ? politician : ours}
@@ -166,10 +171,12 @@ export function SupporterLetterThread({
   letter,
   link,
   foot,
+  organisation,
 }: {
   letter: SupporterLetterDetails;
   link?: ReactNode;
   foot?: (message: ThreadMessage) => ReactNode;
+  organisation: Organisation;
 }) {
   const sender = named(letter.senderName, letter.senderEmail);
   const mp = named(letter.mpName, letter.mpEmail);
@@ -192,12 +199,13 @@ export function SupporterLetterThread({
       {sent ? (
         <LetterChanges {...email} sent={sent.text} draft={sent.draft} />
       ) : (
-        <ThreadEmail {...email} missing>
+        <ThreadEmail organisation={organisation} {...email} missing>
           <NoText note={copy.supporterNoText} link={link} />
         </ThreadEmail>
       )}
       {letter.messages.map((message) => (
         <ThreadEmail
+          organisation={organisation}
           key={message.id}
           from={named(message.fromName, message.fromAddress)}
           to={message.fromSupporter ? mp : sender}

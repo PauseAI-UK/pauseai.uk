@@ -4,12 +4,16 @@ import {
   IMPORT_JOBS,
   importPath,
   isImportJob,
+  jobAt,
   jobBySlug,
+  jobsOf,
   jobSchedule,
   nextRun,
+  organisationsRunning,
   runStatus,
   runTone,
 } from "./import-runs";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "./organisations";
 import {
   exampleFailedRun,
   exampleImportResult,
@@ -32,12 +36,14 @@ it("knows which jobs run on a schedule, and how often", () => {
   expect(jobSchedule("import-luma")).toBe("frequent");
   expect(jobSchedule("import-civicrm")).toBe("hourly");
   expect(jobSchedule("tidy-logs")).toBe("nightly");
+  expect(jobSchedule("import-postal-codes")).toBe("monthly");
 });
 
 it("knows when a job next runs, by its cron", () => {
   const now = new Date("2026-11-16T10:20:00Z");
   expect(nextRun("send-mailings", now)).toEqual(new Date("2026-11-16T10:33:00Z"));
   expect(nextRun("import-parliament", now)).toEqual(new Date("2026-11-17T06:21:00Z"));
+  expect(nextRun("import-postal-codes", now)).toEqual(new Date("2026-12-01T06:30:00Z"));
 });
 
 it("lists a job's newest run, or none", () => {
@@ -49,6 +55,22 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(importPath("import-parliament")).toBe("/staff/admin/scheduled-jobs/parliament");
   for (const job of IMPORT_JOBS) expect(jobBySlug(importPath(job).split("/").pop()!)).toBe(job);
   expect(jobBySlug("history")).toBeUndefined();
+  // An organisation has the jobs its entry lists, in the jobs' order, and only their pages.
+  const some: Organisation = { ...TREATY_ORGANISATION, jobs: ["tidy-logs", "import-civicrm"] };
+  expect(organisationsRunning("import-civicrm", [some, TREATY_ORGANISATION])).toEqual([some]);
+  expect(organisationsRunning("import-luma", [some, PAUSEAI_UK_ORGANISATION])).toEqual([PAUSEAI_UK_ORGANISATION]);
+  expect(jobsOf(some)).toEqual(["import-civicrm", "tidy-logs"]);
+  // One that lists the jobs it leaves out has every other.
+  const most: Organisation = { ...TREATY_ORGANISATION, jobs: { allBut: ["import-luma", "tidy-logs"] } };
+  expect(organisationsRunning("import-luma", [some, most])).toEqual([]);
+  expect(organisationsRunning("import-civicrm", [most])).toEqual([most]);
+  expect(jobsOf(most)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-luma" && job !== "tidy-logs"));
+  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now that alone.
+  expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
+  expect(jobsOf(TREATY_ORGANISATION)).toEqual(["import-postal-codes"]);
+  expect(jobAt("civicrm", some)).toBe("import-civicrm");
+  expect(jobAt("luma", some)).toBeUndefined();
+  expect(jobAt("history", some)).toBeUndefined();
 });
 
 it("says a run that left work for a later one is incomplete, in place of done or unchanged, but not failed", () => {

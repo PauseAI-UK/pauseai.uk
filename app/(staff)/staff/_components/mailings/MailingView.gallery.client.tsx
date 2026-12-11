@@ -1,11 +1,12 @@
 "use client";
 
 // MailingView's examples, which log what its buttons send (MailingView.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { FilterPills } from "./MailingParts";
 import MailingView, { MailingStanding } from "./MailingView";
 import { exampleWriterData, exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing, exampleMailings, exampleSending } from "./MailingsTable.examples";
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 
 /** A Server Action that does nothing, and is done. */
@@ -23,9 +24,10 @@ export function MailingViewExample({ state }: { state: "scheduled" | "sending" |
     <Logged>
       {(log) => (
         <MailingView
+          organisation={DEFAULT_ORGANISATION}
           mailing={state === "imported" ? exampleMailing : { ...exampleMailing, ...exampleMailings[0] }}
           written={state === "imported" ? undefined : { ...exampleWrittenMailing, state }}
-          who={<FilterPills data={exampleWriterData} />}
+          who={<FilterPills organisation={DEFAULT_ORGANISATION} data={exampleWriterData} />}
           asks={exampleAsks}
           stop={sends(log, "stopMailingNow")}
           reschedule={sends(log, "rescheduleMailingNow")}

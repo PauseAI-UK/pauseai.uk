@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { waitingRoomJoinCopy } from "@/lib/content/whatsapp";
+import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";

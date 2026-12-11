@@ -24,7 +24,8 @@ import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
 import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
+import { useOrganisation } from "@/components/layout/Organisation";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { supportersCopy } from "./copy";
 
 const copy = supportersCopy.signupUpload;
@@ -104,6 +105,7 @@ function NoticesLine({ n, input }: { n: number; input: Pick<SignupUploadInput, "
 
 /** The people, each with what will happen to them, those held back first, as they're what needs doing. */
 export function SignupPlanView({ plan }: { plan: SignupPlan }) {
+  const { country } = useOrganisation();
   const counts = signupPileCounts(plan);
   const fresh = plan.rows.filter((row) => row.newEntry);
   const shown = [...plan.rows].sort((a, b) => SIGNUP_PILES.indexOf(a.pile) - SIGNUP_PILES.indexOf(b.pile));
@@ -143,7 +145,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               <td>{row.line}</td>
               <td>{row.name}</td>
               {!whatsapp && <td className={styles.email}>{row.email}</td>}
-              <td className={styles.nowrap}>{row.phone && phoneWords(row.phone)}</td>
+              <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
               <td>
                 <Happens row={row} whatsapp={whatsapp} />

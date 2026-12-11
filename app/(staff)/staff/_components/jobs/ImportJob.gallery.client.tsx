@@ -1,9 +1,10 @@
 "use client";
 
 // ImportJob's examples, which log what's pressed (ImportJob.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { ImportJobPage } from "./ImportJob";
 import { exampleFailedRun, exampleImportResult, exampleRun } from "./RunList.examples";
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The time the examples are shown at, after their runs. */
 const NOW = new Date("2026-11-04T09:30:00Z");
@@ -22,6 +23,7 @@ export function ImportJobPageExample({
       {(log) =>
         never ? (
           <ImportJobPage
+            organisation={DEFAULT_ORGANISATION}
             job="import-controlai"
             runs={[]}
             run={loggedDone(log, "run")}
@@ -30,6 +32,7 @@ export function ImportJobPageExample({
           />
         ) : (
           <ImportJobPage
+            organisation={DEFAULT_ORGANISATION}
             now={NOW}
             job="import-parliament"
             running={running ? { startedBy: running, startedAt: new Date("2026-11-04T09:00:00Z") } : undefined}

@@ -1,4 +1,5 @@
-import { londonDayTime } from "./staff-time";
+import { localeOf, type Organisation } from "./organisations";
+import { staffDayTime } from "./staff-time";
 
 /** A heading of a list, and its items in order. */
 export type DatedGroup<T> = { key: string; heading: string; items: T[] };
@@ -13,20 +14,30 @@ function elevenBefore(month: string): string {
  * Things that happened, newest first, under their month for the twelve
  * months to `now`'s, and under their year before that, by `when`, an ISO
  * string: a time, or a day alone. A month or year with none has no heading.
- * Days are London's, as staffDate reads them. Those with no time, an empty
+ * Days are the organisation's zone's, as staffDate reads them, and a
+ * month's heading as its country writes one. Those with no time, an empty
  * string, go last under an empty heading.
  */
-export function monthsAndYears<T>(items: readonly T[], when: (item: T) => string, now: Date): DatedGroup<T>[] {
-  const months = elevenBefore(londonDayTime(now).day.slice(0, 7));
+export function monthsAndYears<T>(
+  items: readonly T[],
+  when: (item: T) => string,
+  now: Date,
+  organisation: Organisation,
+): DatedGroup<T>[] {
+  const months = elevenBefore(staffDayTime(now, organisation).day.slice(0, 7));
   const groups: DatedGroup<T>[] = [];
-  for (const item of [...items].sort((a, b) => when(b).localeCompare(when(a)))) {
-    // A day alone is midnight in UTC, which is the same day in London.
-    const at = when(item);
-    const month = at && londonDayTime(new Date(at)).day.slice(0, 7);
+  // A day alone is its own day, whatever the zone; a time is its day there.
+  const monthOf = (at: string) =>
+    at && (at.length === 10 ? at : staffDayTime(new Date(at), organisation).day).slice(0, 7);
+  // By month first, as a time early in a day is the month before's in a zone behind UTC, then newest first.
+  const dated = items
+    .map((item) => ({ item, at: when(item), month: monthOf(when(item)) }))
+    .sort((a, b) => b.month.localeCompare(a.month) || b.at.localeCompare(a.at));
+  for (const { item, month } of dated) {
     const byMonth = month >= months;
     const key = byMonth ? month : month.slice(0, 4);
     const heading = byMonth
-      ? new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
+      ? new Date(`${month}-15T12:00:00Z`).toLocaleDateString(localeOf(organisation), {
           month: "long",
           year: "numeric",
           timeZone: "UTC",

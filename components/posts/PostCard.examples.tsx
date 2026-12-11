@@ -1,5 +1,5 @@
-import { posts } from "@/lib/content/blog";
-import type { BlogPost } from "@/lib/content/posts";
+import { posts } from "@/lib/content/pauseai-uk/blog";
+import type { BlogPost } from "@/lib/content/pauseai-uk/posts";
 
 /**
  * A post with no image, by the organisation, for the blog's tests and the

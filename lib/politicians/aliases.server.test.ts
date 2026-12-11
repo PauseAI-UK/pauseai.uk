@@ -258,7 +258,7 @@ describeWithDatabase("a politician's aliases", () => {
       await query("SET LOCAL enable_seqscan = off", [], db);
       return query<{ "QUERY PLAN": unknown }>(`EXPLAIN (FORMAT JSON) ${notes}`, [polly.id], db);
     });
-    expect(JSON.stringify(plan)).toContain('"Index Name":"audit_log_address_adds"');
+    expect(JSON.stringify(plan)).toContain('"Index Name":"audit_log_politician"');
   });
 
   it("searches the kept mailboxes for each added address once, keeping its earlier mail", async () => {

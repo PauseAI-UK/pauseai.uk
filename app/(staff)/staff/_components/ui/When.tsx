@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import styles from "./When.module.css";
 
@@ -7,10 +8,18 @@ import styles from "./When.module.css";
  * the day alone. For a date beside or under other words in a cell; a
  * column of dates alone is a `short` one (ListFrame).
  */
-export default function When({ at, day = false }: { at: Date; day?: boolean }) {
+export default function When({
+  at,
+  day = false,
+  organisation,
+}: {
+  at: Date;
+  day?: boolean;
+  organisation: Organisation;
+}) {
   return (
     <time dateTime={new Date(at).toISOString()} className={styles.when}>
-      {day ? staffDate(at) : staffTime(at)}
+      {day ? staffDate(at, organisation) : staffTime(at, organisation)}
     </time>
   );
 }

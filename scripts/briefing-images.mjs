@@ -3,9 +3,9 @@
 // (docs/code-structure.md, "Adding a week's briefing"):
 //
 // - each drawing, an inline <svg> in a <figure>, as a PNG three times its
-//   size, in public/images/briefings/<name>.png, drawn in Chromium with the
+//   size, in public/pauseai-uk/images/briefings/<name>.png, drawn in Chromium with the
 //   design's font, Roboto, so its words sit where the designer put them;
-// - each country's flag missing from public/images/briefings/flags/, as
+// - each country's flag missing from public/pauseai-uk/images/briefings/flags/, as
 //   flagcdn.com's waving flag, set on the same 84 by 68 canvas as the others.
 //
 //   node scripts/briefing-images.mjs <file.html>                         # lists the drawings, makes nothing
@@ -19,7 +19,7 @@ import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 const SCALE = 3;
-const DIR = "public/images/briefings";
+const DIR = "public/pauseai-uk/images/briefings";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

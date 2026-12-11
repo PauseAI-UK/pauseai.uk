@@ -18,4 +18,4 @@ export const POLITICIAN_PHOTO_HOSTS = [
  * the made-up politicians' photos, at their made-up IDs, aren't on their
  * bodies' sites.
  */
-export const STAND_IN_PHOTO = "/images/stand-in-portrait.svg";
+export const STAND_IN_PHOTO = "/shared/images/stand-in-portrait.svg";

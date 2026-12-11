@@ -25,8 +25,8 @@ The Worker starts a container (`Dockerfile`, `container/`) with Postgres
 2. reads the dump's table of contents with `pg_restore --list`, which fails
    on a corrupt or truncated file;
 3. restores the dump into a scratch Postgres of its own, as "Restore a
-   backup" below does. There it counts the rows in every table, and finds
-   the newest row in some.
+   backup" below does, with both scripts. There it counts the rows in every
+   table, and finds the newest row in some.
 
 So every backup is proved to restore, and the counts describe what's in
 the backup, not the live database.
@@ -216,11 +216,20 @@ gunzip -c messages/<account>/<id>.eml.gz   # one message, as it came
 
 1. Find a dump's key. `latest.json` has the newest dump's.
 2. Download that dump.
-3. Restore it into an empty database with `pg_restore`.
+3. Restore it into an empty database with `pg_restore`, as a user that
+   skips row-level security, such as Netlify's owner (`BYPASSRLS`). The
+   restore rebuilds the kept supporters list, which the policies refuse to
+   anyone else.
 4. Run `container/restore-sequences.sql`. It sets each table's sequence to
    follow the table's highest ID, as the dump doesn't hold the sequences'
    values. If you skip it, the next new row clashes with an old one.
-5. To restore the messages, download the archive the manifest names
+5. Run `container/restore-grants.sql`, as the user the site will connect
+   as. It makes the role the site's queries run as, `site_queries`, and
+   gives it its rights, as the restore leaves out every grant. If you skip
+   it, every query the site makes fails. If the server has the role
+   already, that user must be the one that made it. Its warnings that no
+   privileges were granted on the extensions' functions are harmless.
+6. To restore the messages, download the archive the manifest names
    (`messages.key`) and put each file back in Netlify Blobs, in the
    site's `letter-replies` store, under its name in the archive. An
    archive is kept for 30 days, so an older dump has none.
@@ -232,6 +241,7 @@ npx wrangler r2 object get pauseai-uk-backups/dumps/2026-10-19T03-00-00Z.dump --
 createdb restored
 pg_restore --no-owner --no-privileges --dbname=restored backup.dump
 psql --dbname=restored --file=container/restore-sequences.sql
+psql --dbname=restored --file=container/restore-grants.sql
 npx wrangler r2 object get pauseai-uk-backups/messages/2026-10-19T03-00-00Z.tar --remote --file messages.tar
 mkdir messages && tar -xf messages.tar -C messages   # each message, gzipped, under its key
 ```

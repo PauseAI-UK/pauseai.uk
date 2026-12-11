@@ -1,5 +1,5 @@
 import { TEST_MPS } from "@/lib/politicians/test-mps";
-import { campaigns, copy as emailYourMpCopy } from "@/lib/content/email-your-mp";
+import { campaigns, copy as emailYourMpCopy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BILL_THANKS, openLookup, sentLetterId, SUBJECTS } from "./letter-steps";

@@ -24,10 +24,14 @@
 -- and whose link since then expired unused; each named by their Google
 -- account; and an account alone, who has never logged in, so has no name.
 -- The audit log has another, removed last month.
-INSERT INTO staff_accounts (email, name, permissions, added_by, added_at, last_login_at, last_seen_at) VALUES
-  ('jo@pauseai.uk', 'Jo Bloggs', '{admin/scheduled-jobs,outreach,politicians,supporters}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '3 hours', now() - interval '20 minutes'),
-  ('samuel.whitlock@pauseai.uk', 'Samuel Whitlock', '{admin/scheduled-jobs,outreach,politicians}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '2 days', now() - interval '2 days'),
-  ('policy@pauseai.uk', NULL, '{admin/scheduled-jobs,outreach,politicians}', 'admin@pauseai.uk', now() - interval '6 days', NULL, NULL);
+INSERT INTO staff_accounts (email, name, added_by, added_at, last_login_at, last_seen_at) VALUES
+  ('jo@pauseai.uk', 'Jo Bloggs', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '3 hours', now() - interval '20 minutes'),
+  ('samuel.whitlock@pauseai.uk', 'Samuel Whitlock', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '2 days', now() - interval '2 days'),
+  ('policy@pauseai.uk', NULL, 'admin@pauseai.uk', now() - interval '6 days', NULL, NULL);
+INSERT INTO staff_permissions (email, permissions) VALUES
+  ('jo@pauseai.uk', '{admin/scheduled-jobs,outreach,politicians,supporters}'),
+  ('samuel.whitlock@pauseai.uk', '{admin/scheduled-jobs,outreach,politicians}'),
+  ('policy@pauseai.uk', '{admin/scheduled-jobs,outreach,politicians}');
 INSERT INTO staff_sessions (token_hash, email, created_at, expires_at, remember, user_agent) VALUES
   ('seed-session-jo-kept', 'jo@pauseai.uk', now() - interval '3 days', now() + interval '27 days', true,
    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'),
@@ -1113,3 +1117,29 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recDummy'))) WHERE action = 'set status' AND details->>'note' = '' AND actor = 'samuel.whitlock@pauseai.uk';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZH'))) WHERE action = 'set status' AND details->>'note' = 'Confirmed by their office';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'))) WHERE action = 'set status' AND actor = 'airtable';
+
+-- -------------------------------------------------------- AI Treaty Now
+
+-- The second organisation (lib/organisations.ts), whose rows name it, as
+-- every row above is PauseAI UK's. The admin opens every part it has, and
+-- Jo its supporters. Its own supporters are CiviCRM contacts in the US:
+-- Dana and Luis on its list, Priya with a number, and Jane Fixture, by the
+-- same address as PauseAI UK's Jane, who is another supporter there.
+INSERT INTO staff_permissions (email, permissions, org_id)
+SELECT a.email, t.permissions, 2
+FROM (VALUES ('admin@pauseai.uk', '{supporters,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
+JOIN staff_accounts a USING (email);
+
+INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
+  intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
+  do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
+  newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, first_seen_at, org_id)
+SELECT c.id, c.email, c.first_name, c.last_name, c.city, c.postal_code, c.joined_date::date, c.intent,
+  c.phone, false, f, false, f, false, f, false, f, false, f, 'subscribed', f, 'not_on_list', f, f, 2
+FROM (VALUES
+  (9101, 'dana.treaty@example.com', 'Dana', 'Treaty', 'San Francisco', '94103', '2026-09-20', 'act_now', NULL),
+  (9102, 'luis.treaty@example.com', 'Luis', 'Treaty', 'Oakland', '94612', '2026-10-02', 'keep_informed', NULL),
+  (9103, 'priya.treaty@example.com', 'Priya', 'Treaty', 'Sacramento', '95816', '2026-10-11', 'volunteer', '+14155550100'),
+  (9104, 'jane.fixture@example.com', 'Jane', 'Fixture', 'Portland', '97204', '2026-10-14', 'act_now', NULL)
+) AS c(id, email, first_name, last_name, city, postal_code, joined_date, intent, phone),
+  (SELECT now() - interval '2 days' AS f) AS first;

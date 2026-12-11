@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 
 /** A mailing: one imported, with a page of its recipients; a draft, to write; or one scheduled or sent. */
 export default async function MailingPage({ params, searchParams }: Params) {
-  const { email } = await requireStaff("politicians/mailings");
+  const { email, organisation } = await requireStaff("politicians/mailings");
   const id = found(rowId((await params).id));
   const [data, here, watchers] = await Promise.all([
     mailingPageData(id, await searchParams, email),
@@ -48,6 +48,7 @@ export default async function MailingPage({ params, searchParams }: Params) {
   return (
     <Page kind="record" under="politicians/mailings" here={found(here)} corner={trailWatching(place.trail)}>
       <MailingFor
+        organisation={organisation}
         data={found(data)}
         watch={place.band}
         actions={{

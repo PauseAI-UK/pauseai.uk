@@ -1,6 +1,7 @@
 "use client";
 
 // MailingsOverview's examples, the list of mailings in its groups (MailingsOverview.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import MailingsOverview from "./MailingsOverview";
 import { mailingGroups } from "@/lib/mailings/groups";
 import { exampleDraft, exampleMailings, exampleScheduled, exampleSending } from "./MailingsTable.examples";
@@ -18,6 +19,7 @@ export function MailingsOverviewExample({ empty = false }: { empty?: boolean }) 
           done: [...exampleMailings, { ...exampleMailings[1], id: 9, sentAt: new Date("2025-07-09T10:00:00Z") }],
         },
         new Date(now),
+        DEFAULT_ORGANISATION,
       );
-  return <MailingsOverview groups={groups} now={now} />;
+  return <MailingsOverview organisation={DEFAULT_ORGANISATION} groups={groups} now={now} />;
 }

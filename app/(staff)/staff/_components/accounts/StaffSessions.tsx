@@ -1,3 +1,5 @@
+import { staffNameOf } from "@/lib/organisation-names";
+import type { Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import type { FormResult } from "@/lib/form-result";
@@ -28,10 +30,12 @@ const copy = accountsCopy.sessions;
 export default function StaffSessions({
   sessions,
   of,
+  organisation,
 }: {
   sessions: StaffSession[];
   /** The staff member whose sessions they are, and what ends them all. */
   of?: { email: string; end: (form: FormData) => Promise<FormResult<never>> };
+  organisation: Organisation;
 }) {
   const title = of ? accountsCopy.account.sessionsTitle : accountsCopy.me.sessionsTitle;
   return (
@@ -39,7 +43,7 @@ export default function StaffSessions({
       {of ? (
         sessions.length === 0 && <Muted>{accountsCopy.account.noSessions}</Muted>
       ) : (
-        <p className={styles.intro}>{copy.intro}</p>
+        <p className={styles.intro}>{copy.intro(staffNameOf(organisation))}</p>
       )}
       <Rows label={title}>
         {sessions.map((session) => (
@@ -48,11 +52,11 @@ export default function StaffSessions({
             second={
               <>
                 <span className={styles.fact}>
-                  {copy.started} <When at={session.startedAt} />
+                  {copy.started} <When organisation={organisation} at={session.startedAt} />
                 </span>
                 {" · "}
                 <span className={styles.fact}>
-                  {copy.ends} <When at={session.expiresAt} />
+                  {copy.ends} <When organisation={organisation} at={session.expiresAt} />
                 </span>
                 {session.remember && (
                   <>

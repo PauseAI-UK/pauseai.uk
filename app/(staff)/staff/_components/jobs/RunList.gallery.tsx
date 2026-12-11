@@ -1,5 +1,6 @@
-// RunList in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// RunList in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin and accounts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import RunList from "./RunList";
 import { exampleControlAiResult, exampleImportResult, exampleLumaResult, exampleRun } from "./RunList.examples";
 import StaffPage from "../ui/StaffPage";
@@ -20,6 +21,7 @@ export const runListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <RunList
+              organisation={DEFAULT_ORGANISATION}
               none="None"
               runs={[
                 luma(31, 0),
@@ -38,6 +40,7 @@ export const runListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <RunList
+              organisation={DEFAULT_ORGANISATION}
               none="None"
               runs={[
                 exampleRun("import-parliament", exampleImportResult, { id: 7, at: new Date("2026-11-03T06:21:00Z") }),
@@ -60,7 +63,7 @@ export const runListGallery: Example[] = [
         label: "None",
         render: () => (
           <StaffPage as="div">
-            <RunList runs={[]} none="An example line saying there are none." />
+            <RunList organisation={DEFAULT_ORGANISATION} runs={[]} none="An example line saying there are none." />
           </StaffPage>
         ),
       },

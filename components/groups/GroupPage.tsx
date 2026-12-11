@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import GroupEvents from "@/components/events/GroupEvents";
 import { ButtonAnchor, ButtonLink, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
 import FeatureCard from "@/components/ui/FeatureCard";
-import { groupNamed, type GroupName } from "@/lib/content/groups";
+import { groupNamed, type GroupName } from "@/lib/content/pauseai-uk/groups";
 import PageSection, { Lede, SectionHeader } from "@/components/ui/Section";
 import { PhotoCardBody, PhotoCardImage, photoCardClass } from "@/components/ui/PhotoCard";
 import styles from "./GroupPage.module.css";
@@ -84,7 +84,7 @@ function Band({ tone, children }: { tone?: "muted" | "white"; children: ReactNod
 }
 
 /**
- * A group's page, a local group's or an affinity group's (lib/content/groups.ts).
+ * A group's page, a local group's or an affinity group's (lib/content/pauseai-uk/groups.ts).
  * Every group's page has the same sections in the same order, with the same
  * headings: the hero, its events, what it does, what it has done, and how to
  * get in touch.

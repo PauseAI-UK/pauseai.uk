@@ -3,6 +3,7 @@ import { config } from "./config.server";
 import postgres from "postgres";
 import { flowDatabase } from "./flow-database.server";
 import { migrationsBehindMessage } from "./migrations-check.server";
+import { currentOrganisation } from "./organisation.server";
 import { note } from "./problems.server";
 import { timed } from "./request-timing.server";
 import { asText } from "./db-text";
@@ -11,6 +12,15 @@ import { render, Sql } from "./sql.server";
 // The only file that connects to the database (an Oxlint rule bans "postgres"
 // anywhere else). Netlify Database's Postgres, at NETLIFY_DB_URL, through
 // Postgres.js. Queries are plain SQL with $1-style parameters: no ORM.
+//
+// Every query is limited to one organisation's rows (lib/organisations.ts),
+// by row-level security (netlify/database/migrations/0197_organisations.sql).
+// Each goes in a transaction that opens by naming the organisation in the
+// setting app.org, and switching to the role the policies apply to,
+// site_queries: the site connects as the database's owner, whom they don't.
+// The opening and the query are sent together, so they cost one trip to the
+// database, as the query alone would. Both settings end with the
+// transaction, so the connection goes back to the pool as the owner's.
 
 let pool: postgres.Sql | undefined;
 
@@ -103,17 +113,25 @@ export function verifyFullUrl(connectionString: string): string {
   return connectionString.replace(/([?&]sslmode=)(prefer|require|verify-ca)(?=&|$)/, "$1verify-full");
 }
 
-async function warnIfBehind(db: Queryable): Promise<void> {
+async function warnIfBehind(db: postgres.Sql): Promise<void> {
   try {
-    const message = await migrationsBehindMessage(db);
+    const message = await migrationsBehindMessage((text) => db.unsafe(text));
     if (message) note(`\n⚠ ${message}\n`);
   } catch {
     // The database isn't reachable, or similar: the query that follows reports it.
   }
 }
 
-/** Something that runs a query: the pool, or a transaction's connection. */
-export type Queryable = Pick<postgres.Sql, "unsafe">;
+/**
+ * Names the organisation and switches to the site's role, for the rest of
+ * the transaction. Prepared, as the queries are.
+ */
+const OPENING = "SELECT set_config('app.org', $1, true), set_config('role', 'site_queries', true)";
+
+type Rows = readonly object[];
+
+/** A transaction's connection, as transaction() hands it to its work, for query() to run its queries on. */
+export type Queryable = { readonly run: (text: string, values: (string | null)[]) => Promise<Rows> };
 
 /** Runs one query, its text with $1-style parameters and their values, or a statement built with sql`…`, and returns its rows. */
 export async function query<Row extends object = Record<string, unknown>>(
@@ -133,17 +151,56 @@ export async function query<Row extends object = Record<string, unknown>>(
   const { text, values } =
     statement instanceof Sql ? render(statement) : { text: statement, values: (valuesOrDb as unknown[]) ?? [] };
   const on = statement instanceof Sql ? (valuesOrDb as Queryable | undefined) : db;
+  const asTexts = values.map(asText);
+  if (on) return [...(await on.run(text, asTexts))] as Row[];
+  const organisation = String((await currentOrganisation()).id);
   // Waiting for a connection from the pool counts as waiting on the database.
   // Each statement is prepared once on a connection and reused after.
   return timed(async () => {
-    const rows = await (on ?? (await getPool())).unsafe(text, values.map(asText), { prepare: true });
+    const pool = await getPool();
+    const [, rows] = await pool.batch([
+      pool.unsafe(OPENING, [organisation], { prepare: true }),
+      pool.unsafe(text, asTexts, { prepare: true }),
+    ]);
     return [...rows] as Row[];
   });
 }
 
-/** Runs `work` in a transaction, rolled back if it throws. */
+/**
+ * Runs `work` in a transaction, rolled back if it throws. Postgres.js waits
+ * for BEGIN before handing over the transaction, so the opening goes with
+ * its first query rather than costing a trip of its own.
+ */
 export async function transaction<T>(work: (db: Queryable) => Promise<T>): Promise<T> {
-  return (await (await getPool()).begin((db) => work(db))) as T;
+  const organisation = String((await currentOrganisation()).id);
+  const pool = await getPool();
+  return (await pool.begin((tx) => {
+    let opened = false;
+    const run = (text: string, values: (string | null)[]): Promise<Rows> =>
+      timed(async () => {
+        if (opened) return tx.unsafe(text, values, { prepare: true });
+        opened = true;
+        const [, rows] = await tx.batch([
+          tx.unsafe(OPENING, [organisation], { prepare: true }),
+          tx.unsafe(text, values, { prepare: true }),
+        ]);
+        return rows;
+      });
+    return work({ run });
+  })) as T;
+}
+
+/**
+ * Runs a query as the database's owner, whom the policies don't limit, on
+ * every organisation's rows: for the tests' and scripts' own housekeeping,
+ * such as emptying the tables. Never the site's: tests/checks/database.test.ts
+ * fails on its use anywhere else.
+ */
+export async function queryAsOwner<Row extends object = Record<string, unknown>>(
+  text: string,
+  values: unknown[] = [],
+): Promise<Row[]> {
+  return [...(await (await getPool()).unsafe(text, values.map(asText), { prepare: true }))] as Row[];
 }
 
 /** Closes the pools, so tests can switch databases or exit. */

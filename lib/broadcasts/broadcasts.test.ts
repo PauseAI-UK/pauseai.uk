@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { daysInWords, SENDING_DAYS } from "./days";
 import { EMPTY_MAILING_DOC, letterFor, type MailingDoc, type MailingInline } from "@/lib/mailings/doc";
@@ -312,12 +313,15 @@ describe("an event message's terms", () => {
 
 it("says what texts cost, and at what rate", () => {
   const cost = broadcastsCopy.broadcastPages.cost;
-  expect(textCost(100)).toEqual({ about: cost.text("4.58"), rate: cost.textRate(4.58, "1 Oct 2026") });
+  expect(textCost(100, PAUSEAI_UK_ORGANISATION)).toEqual({
+    about: cost.text("4.58"),
+    rate: cost.textRate(4.58, "1 Oct 2026"),
+  });
 });
 
 describe("a text's sender", () => {
   it("is the name, then the number, a dot between", () => {
-    expect(textSender("PauseAI UK", "+447700900000")).toBe("PauseAI UK · 07700 900000");
+    expect(textSender("PauseAI UK", "+447700900000", "GB")).toBe("PauseAI UK · 07700 900000");
   });
 });
 

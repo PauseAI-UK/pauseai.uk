@@ -2,6 +2,7 @@
 
 // A mailing's letter's thread on its page, on the client, as what opens an
 // answer (AnswerableReply's) is a function its Reply button is given.
+import { useOrganisation } from "@/components/layout/Organisation";
 import type { ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { named } from "@/lib/email-parsing/addresses";
@@ -23,11 +24,15 @@ const copy = mailingsCopy.answers;
 
 /** Who dealt with a message of a letter's thread: who said a reply needed nothing, and who sent our answer from its page. */
 export function ReplyDealt({ message }: { message: ThreadMessage }) {
+  const organisation = useOrganisation();
   return (
     <>
       {message.dealtBy && (
         <p className={styles.dealt}>
-          <StaffSentence words={(who) => copy.nothingDone(who, staffTime(message.dealtAt!))} email={message.dealtBy} />
+          <StaffSentence
+            words={(who) => copy.nothingDone(who, staffTime(message.dealtAt!, organisation))}
+            email={message.dealtBy}
+          />
         </p>
       )}
       {message.sentBy && (
@@ -76,6 +81,7 @@ export default function MailingReplyThread({
   deal: (form: FormData) => Promise<FormResult<"gone">>;
   answer: AnswerAction;
 }) {
+  const organisation = useOrganisation();
   const reply = waiting && thread.messages.find((message) => message.id === waiting.id);
   const theirs = latest && thread.messages.find((message) => message.id === latest.id);
   const last = thread.messages.at(-1);
@@ -109,7 +115,13 @@ export default function MailingReplyThread({
     };
 
   const shown = (write?: () => void) => (
-    <LetterThread thread={thread} link={link} showLetter={(doc) => <MailingLetter doc={doc} />} foot={foot(write)} />
+    <LetterThread
+      organisation={organisation}
+      thread={thread}
+      link={link}
+      showLetter={(doc) => <MailingLetter doc={doc} />}
+      foot={foot(write)}
+    />
   );
 
   if (!theirs || !canAnswer) return shown();

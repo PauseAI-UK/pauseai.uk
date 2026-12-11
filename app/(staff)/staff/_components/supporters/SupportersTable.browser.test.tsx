@@ -1,3 +1,4 @@
+import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -20,6 +21,7 @@ describe("SupportersTable", () => {
     const search = supportersSearch({ q: "j", page: "2" });
     await render(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={search}
         page={{
           supporters: exampleSupporterRows,
@@ -56,6 +58,7 @@ describe("SupportersTable", () => {
     const [jane, sam] = exampleSupporterRows;
     await render(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={supportersSearch({})}
         page={{
           supporters: [
@@ -79,16 +82,24 @@ describe("SupportersTable", () => {
       { ...sam, mp: null },
     ];
     const search = supportersSearch({ mp: "any" });
-    await render(<SupportersTable search={search} page={{ supporters: rows, total: 2, pages: 1 }} />);
+    await render(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search}
+        page={{ supporters: rows, total: 2, pages: 1 }}
+      />,
+    );
     await expect.element(page.getByText(copy.columns.mp, { exact: true })).toBeVisible();
     await expect
       .element(page.getByText("Mo Example", { exact: true }))
       .toHaveAccessibleDescription("Manchester Central");
-    const column = supporterColumns(search).find((c) => c.key === "mp")!;
+    const column = supporterColumns(search, PAUSEAI_UK_ORGANISATION).find((c) => c.key === "mp")!;
     expect(column.text!(rows[0])).toBe(staffVocabulary.mpChoice("Mo Example", "Manchester Central"));
     expect(column.text!(rows[1])).toBe("");
     // Leaving those with an MP out, there's none to say.
-    expect(supporterColumns(supportersSearch({ mp: "!any" })).map((c) => c.key)).not.toContain("mp");
+    expect(supporterColumns(supportersSearch({ mp: "!any" }), PAUSEAI_UK_ORGANISATION).map((c) => c.key)).not.toContain(
+      "mp",
+    );
   });
 
   it("adds how each stands at the events the Event filter finds, named when several, and when each wrote in its campaign", async () => {
@@ -106,7 +117,13 @@ describe("SupportersTable", () => {
       sam,
     ];
     const search = supportersSearch({ event: ["evt-1", "evt-2", "!evt-3"], campaign: "support-sobel-bill" });
-    await render(<SupportersTable search={search} page={{ supporters: rows, total: 2, pages: 1 }} />);
+    await render(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search}
+        page={{ supporters: rows, total: 2, pages: 1 }}
+      />,
+    );
     await expect.element(page.getByText(copy.columns.registrations, { exact: true })).toBeVisible();
     await expect.element(page.getByText("Oxford talk:")).toBeVisible();
     await expect
@@ -117,7 +134,7 @@ describe("SupportersTable", () => {
     // A download has them too.
     const text = (columns: ReturnType<typeof supporterColumns>, key: string, row: (typeof rows)[number]) =>
       columns.find((c) => c.key === key)!.text!(row);
-    const columns = supporterColumns(search);
+    const columns = supporterColumns(search, PAUSEAI_UK_ORGANISATION);
     expect(text(columns, "registrations", rows[0])).toBe(
       `Leeds meetup: ${copy.detail.registered}; Oxford talk: ${registrationStatus("waitlist")}`,
     );
@@ -125,22 +142,26 @@ describe("SupportersTable", () => {
     expect(text(columns, "wrote", rows[0])).toEqual(new Date("2026-10-03T09:00:00Z"));
     expect(text(columns, "wrote", rows[1])).toBeNull();
     // With one event, its status alone.
-    expect(text(supporterColumns(supportersSearch({ event: "evt-1" })), "registrations", rows[0])).toBe(
-      `${copy.detail.registered}; ${registrationStatus("waitlist")}`,
-    );
+    expect(
+      text(supporterColumns(supportersSearch({ event: "evt-1" }), PAUSEAI_UK_ORGANISATION), "registrations", rows[0]),
+    ).toBe(`${copy.detail.registered}; ${registrationStatus("waitlist")}`);
     // Neither filter, only an event left out, or those who didn't write: neither column.
     for (const params of [{}, { event: "!evt-1" }, { campaign: "support-sobel-bill", wrote: "no" }]) {
-      const keys = supporterColumns(supportersSearch(params)).map((c) => c.key);
+      const keys = supporterColumns(supportersSearch(params), PAUSEAI_UK_ORGANISATION).map((c) => c.key);
       expect(keys).not.toContain("registrations");
       expect(keys).not.toContain("wrote");
     }
     // The Nation filter leaving one out, or finding two, adds their nation after where they are; one found fixes it.
     for (const nation of [["!scotland"], ["wales", "scotland"]]) {
-      const keys = supporterColumns(supportersSearch({ nation })).map((c) => c.key);
+      const keys = supporterColumns(supportersSearch({ nation }), PAUSEAI_UK_ORGANISATION).map((c) => c.key);
       expect(keys.indexOf("nation")).toBe(keys.indexOf("place") + 1);
     }
-    expect(supporterColumns(supportersSearch({ nation: "wales" })).map((c) => c.key)).not.toContain("nation");
-    const nation = supporterColumns(supportersSearch({ nation: "!scotland" })).find((c) => c.key === "nation")!;
+    expect(
+      supporterColumns(supportersSearch({ nation: "wales" }), PAUSEAI_UK_ORGANISATION).map((c) => c.key),
+    ).not.toContain("nation");
+    const nation = supporterColumns(supportersSearch({ nation: "!scotland" }), PAUSEAI_UK_ORGANISATION).find(
+      (c) => c.key === "nation",
+    )!;
     const cardiff = {
       ...rows[0],
       place: { name: "Cardiff", basis: "city" as const, given: "Cardiff", country: "wales" },
@@ -154,6 +175,7 @@ describe("SupportersTable", () => {
     const copy = supportersCopy.supporters;
     await render(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={supportersSearch({ activity: "letter", sort: "events", dir: "desc" })}
         page={{ supporters: [exampleSupporterRows[0]], total: 1, pages: 1 }}
       />,
@@ -171,6 +193,7 @@ describe("SupportersTable", () => {
   it("on the first of one page, has no paging, and says when nobody is found", async () => {
     const { rerender } = await render(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={supportersSearch({})}
         page={{ supporters: [exampleSupporterRows[0]], total: 1, pages: 1 }}
       />,
@@ -179,6 +202,7 @@ describe("SupportersTable", () => {
     expect(page.getByRole("link", { name: staffVocabulary.paging.next }).all()).toHaveLength(0);
     await rerender(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={supportersSearch({ page: "2" })}
         page={{ supporters: [exampleSupporterRows[0]], total: 101, pages: 3 }}
       />,
@@ -190,17 +214,31 @@ describe("SupportersTable", () => {
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
       .toHaveAttribute("href", "/staff/supporters/people?page=3");
     const nobody = { supporters: [], total: 0, pages: 1 };
-    await rerender(<SupportersTable search={supportersSearch({})} page={nobody} />);
+    await rerender(
+      <SupportersTable organisation={PAUSEAI_UK_ORGANISATION} search={supportersSearch({})} page={nobody} />,
+    );
     await expect.element(page.getByRole("table").getByText(supportersCopy.supporters.none)).toBeVisible();
     await expect.element(page.getByText(supportersCopy.supporters.total(0))).toBeVisible();
     // Nothing is on, so there's nothing to clear.
     const clear = () => page.getByRole("table").getByRole("link", { name: staffVocabulary.resetFilters });
     expect(clear().all()).toHaveLength(0);
     // A search that finds nobody has the way to clear it, in the row.
-    await rerender(<SupportersTable search={supportersSearch({ q: "nobody", sort: "name" })} page={nobody} />);
+    await rerender(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={supportersSearch({ q: "nobody", sort: "name" })}
+        page={nobody}
+      />,
+    );
     await expect.element(clear()).toHaveAttribute("href", "/staff/supporters/people");
     // Not while choosing who a broadcast goes to, which the filters are for.
-    await rerender(<SupportersTable search={supportersSearch({ q: "nobody", broadcast: "5" })} page={nobody} />);
+    await rerender(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={supportersSearch({ q: "nobody", broadcast: "5" })}
+        page={nobody}
+      />,
+    );
     expect(clear().all()).toHaveLength(0);
   });
 });
@@ -215,19 +253,31 @@ describe("the supporters list's Email and Phone columns", () => {
     columns.find((c) => c.key === key)!.text!(row);
 
   it("shows neither without the Consent filter, and with it, the addresses and numbers whose answer it finds", async () => {
-    expect(supporterColumns(search([])).map((c) => c.key)).not.toEqual(expect.arrayContaining(["email"]));
-    expect(supporterColumns(search(["!email:newsletter:yes"])).map((c) => c.key)).not.toContain("email");
+    expect(supporterColumns(search([]), PAUSEAI_UK_ORGANISATION).map((c) => c.key)).not.toEqual(
+      expect.arrayContaining(["email"]),
+    );
+    expect(
+      supporterColumns(search(["!email:newsletter:yes"]), PAUSEAI_UK_ORGANISATION).map((c) => c.key),
+    ).not.toContain("email");
     // A value it can't read finds nothing to show.
-    expect(supporterColumns(search(["email:nonsense"])).map((c) => c.key)).not.toContain("email");
+    expect(supporterColumns(search(["email:nonsense"]), PAUSEAI_UK_ORGANISATION).map((c) => c.key)).not.toContain(
+      "email",
+    );
     // A topic's any answer, and a reason; each channel's column, of its own.
     const contact = ["email:events", "text:events", "email:newsletter:asked"];
-    const columns = supporterColumns(search(contact));
+    const columns = supporterColumns(search(contact), PAUSEAI_UK_ORGANISATION);
     const [jane] = exampleSupporterRows;
     expect(text(columns, "email", jane)).toBe("jane@example.com");
     expect(text(columns, "phone", jane)).toBe("+447700900001");
     expect(text(columns, "email", { ...jane, permissions: exampleBlockedPermissions })).toBe("gus@example.com");
     expect(text(columns, "phone", { ...jane, permissions: exampleBlockedPermissions })).toBe("");
-    await render(<SupportersTable search={search(contact)} page={{ supporters: [jane], total: 1, pages: 1 }} />);
+    await render(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search(contact)}
+        page={{ supporters: [jane], total: 1, pages: 1 }}
+      />,
+    );
     await expect.element(page.getByRole("cell", { name: "jane@example.com" })).toBeVisible();
     // A download keeps the number whole; the page shows it without the country code.
     await expect.element(page.getByRole("cell", { name: "07700 900001" })).toBeVisible();
@@ -239,6 +289,7 @@ describe("the supporters list's Email and Phone columns", () => {
     const row = (permissions: SupporterRow["permissions"]) => ({ ...sam, permissions });
     const { rerender } = await render(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={search(["text:volunteering", "call:volunteering"])}
         page={{ supporters: [row([text, { ...text, way: "call" }])], total: 1, pages: 1 }}
       />,
@@ -248,6 +299,7 @@ describe("the supporters list's Email and Phone columns", () => {
       .toHaveAttribute("href", "https://wa.me/447700900003");
     await rerender(
       <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={search(["call:volunteering"])}
         page={{ supporters: [row([{ ...text, way: "call" }])], total: 1, pages: 1 }}
       />,
@@ -259,7 +311,8 @@ describe("the supporters list's Email and Phone columns", () => {
 describe("the supporters list's Consent reason column", () => {
   const search = (contact: string[]) => supportersSearch({ contact });
   const reasons = supportersCopy.supporters.detail.permissions;
-  const column = (contact: string[]) => supporterColumns(search(contact)).find((c) => c.key === "consentReason");
+  const column = (contact: string[]) =>
+    supporterColumns(search(contact), PAUSEAI_UK_ORGANISATION).find((c) => c.key === "consentReason");
 
   it("is there only with the Consent filter, finding some rather than leaving them out", () => {
     expect(column([])).toBeUndefined();
@@ -284,7 +337,13 @@ describe("the supporters list's Consent reason column", () => {
     );
     // The filter on another topic finds none of hers.
     expect(column(["email:newsletter:unsubscribed"])!.text!(jane)).toBe("");
-    await render(<SupportersTable search={search(contact)} page={{ supporters: [jane], total: 1, pages: 1 }} />);
+    await render(
+      <SupportersTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search(contact)}
+        page={{ supporters: [jane], total: 1, pages: 1 }}
+      />,
+    );
     await expect
       .element(page.getByText(supportersCopy.supporters.columns.consentReason, { exact: true }))
       .toBeVisible();
@@ -327,7 +386,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
       place: { name: "Leeds", basis: "postcode" as const, given: "LS1", country: "england" },
     };
     // Without the Subscriptions filter, a card has no address or number.
-    expect(supporterContact({ contact: [] })(placed)).toMatchObject({
+    expect(supporterContact({ contact: [] }, PAUSEAI_UK_ORGANISATION)(placed)).toMatchObject({
       emails: [],
       phones: [],
       address: { locality: "Leeds", country: politiciansCopy.countries.england },
@@ -336,10 +395,50 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 
   it("says a supporters search's Near as typed when it wasn't looked up, and each filter by its chip's words", () => {
     const search = supportersSearch({ q: "jo", near: "LS1", activity: "member" });
-    expect(supporterWords(search, { events: [], campaigns: [], mps: [] })).toEqual([
+    expect(supporterWords(search, { events: [], campaigns: [], mps: [] }, PAUSEAI_UK_ORGANISATION)).toEqual([
       `${staffVocabulary.search}: jo`,
       `${supportersCopy.supporters.columns.badges}: ${supportersCopy.supporters.badges.member}`,
       `${supportersCopy.supporters.filters.near}: LS1`,
     ]);
+  });
+});
+
+describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
+  // AI Treaty Now, as a build on fixture data has it: Supporters, and none of those.
+  const [, treaty] = organisations(true);
+
+  it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
+    const keys = supporterColumns(supportersSearch({}), treaty).map((c) => c.key);
+    expect(keys).toEqual(["name", "place", "badges", "subscriptions", "notes", "first", "active"]);
+    const [jane] = exampleSupporterRows;
+    const { note } = supporterContact({ contact: [] }, treaty)(jane);
+    const { note: ukNote } = supporterContact({ contact: [] }, PAUSEAI_UK_ORGANISATION)(jane);
+    const counted = [supportersCopy.supporters.columns.events, supportersCopy.supporters.columns.letters];
+    expect(ukNote!.filter((line) => counted.some((label) => line.startsWith(`${label}:`)))).toHaveLength(2);
+    expect(note!.filter((line) => counted.some((label) => line.startsWith(`${label}:`)))).toEqual([]);
+    const [, sam] = exampleSupporterRows;
+    const [, , text] = sam.permissions;
+    await render(
+      <SupportersTable
+        organisation={treaty}
+        search={supportersSearch({ contact: ["text:volunteering"] })}
+        page={{ supporters: [{ ...sam, permissions: [{ ...text, address: "+14155550100" }] }], total: 1, pages: 1 }}
+      />,
+    );
+    await expect
+      .element(page.getByRole("link", { name: "(415) 555-0100" }))
+      .toHaveAttribute("href", "https://wa.me/14155550100");
+  });
+
+  it("offers no filter by an event, a campaign or an MP", () => {
+    const words = (organisation: typeof treaty) =>
+      supporterWords(
+        supportersSearch({ event: "evt-1", campaign: "a-campaign", mp: "any", registered: "7", first: "7" }),
+        { events: [], campaigns: [], mps: [] },
+        organisation,
+      );
+    // The filters it hasn't got say nothing, where PauseAI UK's each have a chip.
+    expect(words(treaty)).toHaveLength(1);
+    expect(words(PAUSEAI_UK_ORGANISATION)).toHaveLength(5);
   });
 });

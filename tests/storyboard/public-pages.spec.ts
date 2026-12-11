@@ -1,8 +1,10 @@
-import { isStaffRoute } from "../../app/sitemap";
-import { BLOG, posts } from "../../lib/content/blog";
-import { BRIEFINGS, briefings } from "../../lib/content/briefings";
-import { feedPath } from "../../lib/content/posts";
-import { DYNAMIC_EXAMPLES, ROUTES } from "../routes";
+import { BLOG, posts } from "../../lib/content/pauseai-uk/blog";
+import { BRIEFINGS, briefings } from "../../lib/content/pauseai-uk/briefings";
+import { feedPath } from "../../lib/content/pauseai-uk/posts";
+import { treatyMarch } from "../../lib/content/ai-treaty-now/march";
+import { TREATY_ORGANISATION } from "../../lib/organisations";
+import { DYNAMIC_EXAMPLES, isStaffRoute, ROUTES } from "../routes";
+import { visitAs } from "./organisation-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated } from "./settle";
@@ -17,7 +19,7 @@ export const section: Section = { name: "Every public page", part: "Public site"
 //
 // Hydration mismatches are silent by design here: app/layout.tsx sets
 // suppressHydrationWarning on both <html> and <body>, which hides the warning
-// that would otherwise announce one. Meanwhile app/(site)/page.tsx shuffles the hero
+// that would otherwise announce one. Meanwhile app/(sites)/pauseai-uk/(site)/page.tsx shuffles the hero
 // photos on the server on every render, and components/events/EventList.tsx computes
 // "Happening today" after mount specifically to avoid a day-boundary mismatch.
 // So the conditions for one exist and the usual alarm is muted. Each page
@@ -42,7 +44,7 @@ const MADE_CAMPAIGN = new Set(
     .map(([, route]) => route),
 );
 // AI Treaty Now's 404 answers 404: "AI Treaty Now's missing page", below, pictures it.
-const TREATY_MISSING = DYNAMIC_EXAMPLES["/march-for-an-ai-treaty/[...missing]"];
+const TREATY_MISSING = DYNAMIC_EXAMPLES["/ai-treaty-now/[...missing]"];
 const PUBLIC_ROUTES = ROUTES.filter(
   (route) =>
     !isStaffRoute(route) &&
@@ -93,6 +95,29 @@ test("AI Treaty Now's missing page", async ({ page }) => {
   await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
   await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
   await frame(page, "AI Treaty Now's page for an address it hasn't got");
+});
+
+test("AI Treaty Now at its own address", async ({ page }) => {
+  story(
+    "At aitreaty.now, the home page is the March for an AI Treaty's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address AI Treaty Now hasn't got.",
+  );
+  // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
+  await fakeTurnstile(page);
+  await visitAs(page, TREATY_ORGANISATION);
+  const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  expect(home?.status(), "status").toBe(200);
+  await hydrated(page);
+  await expect(page).toHaveTitle(new RegExp(treatyMarch.name));
+  await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Cookie consent" })).toHaveCount(0);
+  await frame(page, "Its home page");
+  // The browser logs the page's own 404 status as a failed load.
+  expectConsole(/404 \(Not Found\)/);
+  const donate = await page.goto(`${BASE}/donate`, { waitUntil: "domcontentloaded" });
+  expect(donate?.status(), "status").toBe(404);
+  await hydrated(page);
+  await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
+  await frame(page, "PauseAI UK's Donate page, at its address");
 });
 
 // An <a> tag's href in a page's HTML, as the server sends it.

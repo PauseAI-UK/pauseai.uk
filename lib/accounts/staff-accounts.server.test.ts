@@ -3,7 +3,10 @@ import type { SortDirection } from "@/lib/staff-sort";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession, sessionEmail } from "./auth.server";
-import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
+import { migrate } from "@/scripts/db-migrate.mjs";
+import { inOrganisation } from "@/lib/server/organisation.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import {
   accountOf,
   accountOnLogin,
@@ -29,6 +32,9 @@ const log = () =>
     "SELECT actor, action, details FROM audit_log ORDER BY id",
   );
 
+/** Does `work` as AI Treaty Now. */
+const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+
 describeWithDatabase("staff accounts", () => {
   useTestDatabase();
 
@@ -44,21 +50,23 @@ describeWithDatabase("staff accounts", () => {
   it("sorts by a column, those with nothing in it last either way, then by address", async () => {
     await addRows(
       "staff_accounts",
-      { email: "a@pauseai.uk", permissions: [], added_by: "x", added_at: "2026-01-02T00:00:00Z", last_seen_at: null },
+      { email: "a@pauseai.uk", added_by: "x", added_at: "2026-01-02T00:00:00Z", last_seen_at: null },
       {
         email: "b@pauseai.uk",
-        permissions: [],
         added_by: "x",
         added_at: "2026-01-03T00:00:00Z",
         last_seen_at: "2026-02-01T00:00:00Z",
       },
       {
         email: "c@pauseai.uk",
-        permissions: [],
         added_by: "x",
         added_at: "2026-01-01T00:00:00Z",
         last_seen_at: "2026-03-01T00:00:00Z",
       },
+    );
+    await addRows(
+      "staff_permissions",
+      ...["a", "b", "c"].map((letter) => ({ email: `${letter}@pauseai.uk`, permissions: [] })),
     );
     const emails = async (key: AccountSort, dir: SortDirection) =>
       (await listStaffAccounts({ key, dir })).map((account) => account.email[0]);
@@ -202,7 +210,7 @@ describeWithDatabase("staff accounts", () => {
     });
     expect(jo).toEqual((await listStaffAccounts())[0]);
     // Only the choices that count: not the section's All once the section's whole tick has gone.
-    await query("UPDATE staff_accounts SET permissions = '{supporters/broadcasts,outreach/press}'");
+    await query("UPDATE staff_permissions SET permissions = '{supporters/broadcasts,outreach/press}'");
     expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
       dealsWith: ["supporters/broadcasts", "outreach/press"],
     });
@@ -243,5 +251,66 @@ describeWithDatabase("staff accounts", () => {
     expect(await setPermissions("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("last-admin");
     expect(await admins()).toEqual(["samuel.whitlock@pauseai.uk"]);
+  });
+});
+
+describeWithDatabase("staff accounts at two organisations", () => {
+  useTestDatabase();
+
+  it("lists, ticks and counts admins for each organisation apart, while the account is one", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
+    await account("samuel.whitlock@pauseai.uk", ["supporters"]);
+    expect(await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
+    // Samuel is AI Treaty Now's only admin, and Jo isn't there at all.
+    expect(await atTreaty(() => setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk"))).toBe(
+      "changed",
+    );
+    expect(await atTreaty(() => listStaffAccounts())).toMatchObject([
+      { email: "samuel.whitlock@pauseai.uk", permissions: ["admin"], addedBy: "x" },
+    ]);
+    expect(await atTreaty(() => admins())).toEqual(["samuel.whitlock@pauseai.uk"]);
+    expect(await atTreaty(() => accountOf("jo@pauseai.uk"))).toBeUndefined();
+    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toBeUndefined();
+    expect(await atTreaty(() => setPermissions("jo@pauseai.uk", ["admin"], "samuel.whitlock@pauseai.uk"))).toBe("gone");
+    expect(await atTreaty(() => setPermissions("samuel.whitlock@pauseai.uk", [], "jo@pauseai.uk"))).toBe("last-admin");
+    // At PauseAI UK nothing has changed.
+    expect((await listStaffAccounts()).map((one) => [one.email, one.permissions])).toEqual([
+      ["jo@pauseai.uk", ["admin"]],
+      ["samuel.whitlock@pauseai.uk", ["supporters"]],
+    ]);
+    expect(await admins()).toEqual(["jo@pauseai.uk"]);
+    // Each change is in its own organisation's log.
+    expect((await atTreaty(log)).map(({ action }) => action)).toEqual(["add staff account", "set staff permissions"]);
+  });
+
+  it("removes the account at every organisation", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
+    await account("samuel.whitlock@pauseai.uk", ["supporters"]);
+    await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
+    expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("changed");
+    expect(await atTreaty(() => listStaffAccounts())).toEqual([]);
+  });
+});
+
+describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0198");
+
+  it("gives what each account could open to PauseAI UK, and leaves AI Treaty Now with nobody", async () => {
+    await query(
+      `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'x'),
+        ('samuel.whitlock@pauseai.uk', '{}', 'x')`,
+    );
+    expect(migrate(db.url, { appliedUpTo: "0198" })).toContain("0199_staff_permissions");
+    expect((await listStaffAccounts()).map((one) => [one.email, one.permissions])).toEqual([
+      ["admin@pauseai.uk", ["admin", "outreach", "politicians", "supporters"]],
+      ["jo@pauseai.uk", ["supporters"]],
+      ["samuel.whitlock@pauseai.uk", []],
+    ]);
+    expect(await atTreaty(() => listStaffAccounts())).toEqual([]);
+    expect(
+      await query(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'staff_accounts' AND column_name = 'permissions'",
+      ),
+    ).toEqual([]);
   });
 });

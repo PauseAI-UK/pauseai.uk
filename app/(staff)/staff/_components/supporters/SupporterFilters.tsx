@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
 import type { Params } from "@/lib/list-params";
@@ -20,18 +21,23 @@ const channelIcon = (way: Way) => <ChannelIcon channel={way} />;
  * The supporters list's filters on but the consents it finds, as pills: who a
  * broadcast is to, of those who said yes, the consents it leaves out too.
  */
-export function othersThanConsent(params: Params, choices: SupporterChoices): FilterPill[] {
-  return supporterPills(supportersSearch({ ...params, contact: consentLeftOut(params.contact) }), choices);
+export function othersThanConsent(params: Params, choices: SupporterChoices, organisation: Organisation): FilterPill[] {
+  return supporterPills(
+    supportersSearch({ ...params, contact: consentLeftOut(params.contact) }),
+    choices,
+    organisation,
+  );
 }
 
 /** The supporters list's search and filters that are on, as their chips say them, and whether each leaves out. */
 function supporterPills(
   search: SupportersSearch,
   choices: SupporterChoices,
+  organisation: Organisation,
   near?: SupportersPage["near"],
 ): FilterPill[] {
   return filterPills(
-    SUPPORTER_FILTERS({ ...choices, near: search.near, found: near }),
+    SUPPORTER_FILTERS({ ...choices, near: search.near, found: near, organisation }),
     supporterFiltersOf(search),
     "q",
   );
@@ -41,9 +47,10 @@ function supporterPills(
 export function supporterWords(
   search: SupportersSearch,
   choices: SupporterChoices,
+  organisation: Organisation,
   near?: SupportersPage["near"],
 ): string[] {
-  return supporterPills(search, choices, near).map((pill) => pill.words);
+  return supporterPills(search, choices, organisation, near).map((pill) => pill.words);
 }
 
 /**
@@ -59,6 +66,7 @@ export default function SupporterFilters({
   saved,
   lockConsent = false,
   openEvents = false,
+  organisation,
 }: {
   search: SupportersSearch;
   choices: SupporterChoices;
@@ -67,11 +75,18 @@ export default function SupporterFilters({
   lockConsent?: boolean;
   /** Whether the bar starts with the Event filter's choices open, as for an event message with no event yet. */
   openEvents?: boolean;
+  organisation: Organisation;
 }) {
   const listHelp = (list: List) => <ListHelp list={list} />;
-  const filters = SUPPORTER_FILTERS({ ...choices, near: search.near, found: near, channelIcon, listHelp }).map(
-    (filter) =>
-      lockConsent && filter.name === "contact" ? { ...filter, locked: supportersCopy.consentLocked } : filter,
+  const filters = SUPPORTER_FILTERS({
+    ...choices,
+    near: search.near,
+    found: near,
+    channelIcon,
+    listHelp,
+    organisation,
+  }).map((filter) =>
+    lockConsent && filter.name === "contact" ? { ...filter, locked: supportersCopy.consentLocked } : filter,
   );
   return (
     <FilterBar
@@ -87,8 +102,9 @@ export default function SupporterFilters({
           list: "supporters",
           values: { ...search, erased: "" },
           path: SUPPORTERS_LIST.path,
-          name: filteredName(supporterWords(search, choices, near)),
-          summary: (params) => supporterWords(supportersSearch(params), choices),
+          name: filteredName(supporterWords(search, choices, organisation, near)),
+          summary: (params) => supporterWords(supportersSearch(params), choices, organisation),
+          organisation,
         })
       }
     />

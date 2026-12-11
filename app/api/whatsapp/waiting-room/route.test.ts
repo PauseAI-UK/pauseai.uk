@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { waitingRoomJoinCopy } from "@/lib/content/whatsapp";
+import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { chatLink, joinMessage } from "@/lib/broadcasts/waiting-room";
 import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";

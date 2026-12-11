@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatPostDate, postAuthor } from "@/lib/content/posts";
-import type { Briefing } from "@/lib/content/briefings";
+import { formatPostDate, postAuthor } from "@/lib/content/pauseai-uk/posts";
+import type { Briefing } from "@/lib/content/pauseai-uk/briefings";
 import WeekCalendar from "./WeekCalendar";
 import styles from "./BriefingMasthead.module.css";
 
@@ -17,7 +17,7 @@ export default function BriefingMasthead({ briefing, card = false }: { briefing:
     <header className={styles.masthead}>
       <div className={styles.brand}>
         <Image
-          src="/images/logos/PauseAI-Logo-Orange-Black-Logo-Transparent.svg"
+          src="/pauseai-uk/images/logos/PauseAI-Logo-Orange-Black-Logo-Transparent.svg"
           alt="PauseAI"
           width={1124}
           height={446}

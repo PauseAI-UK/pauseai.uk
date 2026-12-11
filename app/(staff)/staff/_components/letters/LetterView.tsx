@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import type { ReactNode } from "react";
 import type { Ask } from "@/lib/asks/records.server";
@@ -69,6 +70,7 @@ export default function LetterView({
   asks,
   answer,
   children,
+  organisation,
 }: {
   letter: LetterDetails;
   politician: LetterPolitician;
@@ -76,6 +78,7 @@ export default function LetterView({
   asks: Ask[];
   answer: AnswerBox;
   children: ReactNode;
+  organisation: Organisation;
 }) {
   const slug = letter.kind === "supporter" ? letter.campaignAsk : letter.mailingAsk;
   const ask = asks.find((one) => one.slug === slug);
@@ -114,7 +117,7 @@ export default function LetterView({
         <Column span={3}>
           <AskCard letter={letter} ask={ask} answer={answer} />
           <Card look="log" title={lettersCopy.letters.detail.historyTitle} id="letter-history">
-            <LetterHistory events={historyOf(letter)} />
+            <LetterHistory organisation={organisation} events={historyOf(letter)} />
           </Card>
         </Column>
       </Grid>

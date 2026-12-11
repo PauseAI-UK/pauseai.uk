@@ -1,6 +1,6 @@
-// WaitingAnswer in the component gallery (app/(tools)/gallery/), in the staff broadcasts group
-// (app/(tools)/gallery/_examples/staff-broadcasts.tsx), shown on the waiting room's page, where it is.
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// WaitingAnswer in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff broadcasts group
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-broadcasts.tsx), shown on the waiting room's page, where it is.
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { WaitingRoomExample } from "./WaitingRoom.gallery.client";
 import { exampleHeld, exampleLink, exampleQuestion } from "./WaitingRoom.examples";

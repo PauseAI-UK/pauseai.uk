@@ -14,7 +14,7 @@ const STAFF_COMPONENTS = "app/(staff)/staff/_components";
 
 const STAYS: Record<string, string[]> = {
   [STAFF_COMPONENTS]: [
-    // A link to one of the public site's campaigns (lib/content/campaigns.ts), which supporters', politicians', letters'
+    // A link to one of the public site's campaigns (lib/content/pauseai-uk/campaigns.ts), which supporters', politicians', letters'
     // and the audit log's pages show: in campaigns', it would make politicians use campaigns, which use politicians.
     "CampaignName",
   ],
@@ -62,10 +62,18 @@ const STAYS: Record<string, string[]> = {
     "moved-nodes",
     "now",
     "phone",
+    "postal-codes",
     "postcodes",
     "site-url",
-    // Which of the two sites a request is for, PauseAI UK or AI Treaty Now, by its host: the proxy, next.config.ts and AI Treaty Now's pages read it.
+    // Which organisation's site a request is for, by its host, and where its pages are in the app: the proxy,
+    // next.config.ts and the sites' pages read it.
     "site-hosts",
+    // Each organisation's redirects, which the proxy answers.
+    "redirects",
+    // The organisations the site serves, which every query is limited to one of.
+    "organisations",
+    // What an organisation is called in the staff pages' words: its address, and its name as they say it.
+    "organisation-names",
     "slugs",
     "staff-time",
     "time-range",
@@ -109,6 +117,8 @@ const STAYS: Record<string, string[]> = {
     "import-runs",
     "import-run-lists",
     "migrations-check",
+    // Which organisation the work in hand is for, which db.server.ts limits each query to.
+    "organisation",
     "page-loaders",
     "problems",
     "random-id",

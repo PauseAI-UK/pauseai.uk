@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import {
   EVENT_LIST_SHOWS,
@@ -65,6 +66,7 @@ function List({
   where,
   staff,
   save,
+  organisation,
 }: {
   list: EventList;
   noOwner: boolean;
@@ -73,11 +75,12 @@ function List({
   where: string;
   staff: readonly string[];
   save: SaveEvent;
+  organisation: Organisation;
 }) {
   const line = (event: StaffEvent) => (
     <Row
       key={event.id}
-      lead={<span className={styles.day}>{staffDate(event.startAt)}</span>}
+      lead={<span className={styles.day}>{staffDate(event.startAt, organisation)}</span>}
       second={
         <span className={styles.detail}>
           <Detail event={event} grouping={grouping} needed={needed(event)} />
@@ -134,16 +137,18 @@ export default function EventColumns({
   staff,
   now,
   save,
+  organisation,
 }: {
   events: StaffEvent[];
   grouping: EventGrouping;
   staff: readonly string[];
   now: Date;
   save: SaveEvent;
+  organisation: Organisation;
 }) {
   if (events.length === 0) return <Empty>{copy.noneFound}</Empty>;
   const lists = grouping === "owner" ? eventsByOwner(events) : eventsByTag(events);
-  const needed = (event: StaffEvent) => ownerNeeded(event, now);
+  const needed = (event: StaffEvent) => ownerNeeded(event, now, organisation);
   return (
     <EventsEditing>
       <p className={styles.found}>
@@ -154,6 +159,7 @@ export default function EventColumns({
           <Column key={i} span={3}>
             {column.map((list) => (
               <List
+                organisation={organisation}
                 key={list.title}
                 list={list}
                 noOwner={grouping === "owner" && list.title === copy.noOwner && list.events.some(needed)}
@@ -181,9 +187,19 @@ export function EventsList(props: {
   staff: readonly string[];
   now: Date;
   save: SaveEvent;
+  organisation: Organisation;
 }) {
-  const { found, search, staff, now, save } = props;
+  const { found, search, staff, now, save, organisation } = props;
   const grouping = among([search.group], EVENT_GROUPINGS)[0];
   if (!grouping) return <EventsTable {...props} />;
-  return <EventColumns events={found.events} grouping={grouping} staff={staff} now={now} save={save} />;
+  return (
+    <EventColumns
+      organisation={organisation}
+      events={found.events}
+      grouping={grouping}
+      staff={staff}
+      now={now}
+      save={save}
+    />
+  );
 }

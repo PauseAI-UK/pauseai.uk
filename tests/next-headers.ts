@@ -30,6 +30,16 @@ export async function expectForbidden(work: () => Promise<unknown>): Promise<voi
     throw thrown instanceof Error ? thrown : new Error("expected forbidden()");
 }
 
+/** Runs `work` and passes if it called notFound(), as requireStaff() does for a part the organisation hasn't. */
+export async function expectNotFound(work: () => Promise<unknown>): Promise<void> {
+  const thrown = await work().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  if ((thrown as { digest?: string } | undefined)?.digest !== "NEXT_HTTP_ERROR_FALLBACK;404")
+    throw thrown instanceof Error ? thrown : new Error("expected notFound()");
+}
+
 /** Runs `work` and returns where it redirected to. Fails if it didn't. */
 export async function expectRedirect(work: () => Promise<unknown>): Promise<string> {
   try {

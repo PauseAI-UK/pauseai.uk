@@ -77,7 +77,7 @@ export async function keepReply(
     `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address,
        from_name, subject, at, from_us, blob_key, size, from_supporter)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-     ON CONFLICT (account, gmail_message_id) DO NOTHING RETURNING id`,
+     ON CONFLICT (org_id, account, gmail_message_id) DO NOTHING RETURNING id`,
     [
       letterId,
       account,
@@ -261,7 +261,7 @@ export async function claimOneOffs(letterId: number): Promise<number> {
         `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address,
            from_name, subject, at, from_us, blob_key, size, from_supporter)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-         ON CONFLICT (account, gmail_message_id) DO NOTHING RETURNING id`,
+         ON CONFLICT (org_id, account, gmail_message_id) DO NOTHING RETURNING id`,
         [
           letterId,
           message.account,

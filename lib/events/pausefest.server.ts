@@ -1,5 +1,5 @@
 import "server-only";
-import { pausefest, type FestLive } from "@/lib/content/pausefest";
+import { pausefest, type FestLive } from "@/lib/content/pauseai-uk/pausefest";
 import { timeRange } from "@/lib/time-range";
 import { getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
 
@@ -16,7 +16,7 @@ export async function getPauseFestLive(): Promise<Record<string, FestLive>> {
       return [
         event.lumaId,
         {
-          time: startAt && endAt ? timeRange(startAt, endAt) : null,
+          time: startAt && endAt ? timeRange(startAt, endAt, pausefest.timeZone) : null,
           going: event.hideGuests ? null : going,
         },
       ];

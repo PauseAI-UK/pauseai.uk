@@ -1,5 +1,6 @@
-// PermissionTiles in the component gallery (app/(tools)/gallery/), in the staff interface: admin and accounts (app/(tools)/gallery/_examples/staff-admin.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// PermissionTiles in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: admin and accounts (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import PermissionTiles, { ContactLink, GoingHelp, ListHelp } from "./PermissionTiles";
 import type { ContactPermission } from "@/lib/supporters/contact-permissions";
 import StaffPage from "../ui/StaffPage";
@@ -22,7 +23,11 @@ export const permissionTilesGallery: Example[] = [
         label: "Will and won't email, by topic, and a phone number we may not use",
         render: () => (
           <StaffPage as="div">
-            <PermissionTiles permissions={exampleSupporterDetails.permissions} luma={exampleSupporterDetails.luma} />
+            <PermissionTiles
+              organisation={DEFAULT_ORGANISATION}
+              permissions={exampleSupporterDetails.permissions}
+              luma={exampleSupporterDetails.luma}
+            />
           </StaffPage>
         ),
       },
@@ -31,6 +36,7 @@ export const permissionTilesGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PermissionTiles
+              organisation={DEFAULT_ORGANISATION}
               permissions={exampleMemberDetails.permissions.map((p) => (p.topic === "events" ? following : p))}
               luma={[following]}
             />
@@ -41,7 +47,10 @@ export const permissionTilesGallery: Example[] = [
         label: "A volunteer's phone number",
         render: () => (
           <StaffPage as="div">
-            <PermissionTiles permissions={exampleMemberDetails.permissions.slice(3)} />
+            <PermissionTiles
+              organisation={DEFAULT_ORGANISATION}
+              permissions={exampleMemberDetails.permissions.slice(3)}
+            />
           </StaffPage>
         ),
       },
@@ -49,7 +58,7 @@ export const permissionTilesGallery: Example[] = [
         label: "A blocked address",
         render: () => (
           <StaffPage as="div">
-            <PermissionTiles permissions={exampleBlockedPermissions} />
+            <PermissionTiles organisation={DEFAULT_ORGANISATION} permissions={exampleBlockedPermissions} />
           </StaffPage>
         ),
       },
@@ -92,13 +101,13 @@ export const permissionTilesGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <p>
-              <ContactLink address="jane.smith@example.com" way="email" />
+              <ContactLink address="jane.smith@example.com" way="email" country="GB" />
             </p>
             <p>
-              <ContactLink address="+447700900123" way="text" />
+              <ContactLink address="+447700900123" way="text" country="GB" />
             </p>
             <p>
-              <ContactLink address="+447700900123" way="call" />
+              <ContactLink address="+447700900123" way="call" country="GB" />
             </p>
           </StaffPage>
         ),

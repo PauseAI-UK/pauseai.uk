@@ -2,7 +2,7 @@
 
 // RollingTimes' examples, which keep or log what's chosen (RollingTimes.gallery.tsx).
 import { useState } from "react";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { AfterWhat } from "@/lib/broadcasts/rolling";
 import { ChangeRollingForm, HowItGoes, RollingRows } from "./RollingTimes";
 

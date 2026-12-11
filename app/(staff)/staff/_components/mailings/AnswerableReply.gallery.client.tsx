@@ -1,7 +1,8 @@
 "use client";
 
 // AnswerableReply's example, which logs the answer sent (AnswerableReply.gallery.tsx), and the answer MessageCopyView's uses.
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import ThreadEmail from "../letters/ThreadEmail";
 import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "./AnswerableReply";
 
@@ -28,6 +29,7 @@ export function AnswerableReplyExample({ opened = false }: { opened?: boolean })
         >
           {(write) => (
             <ThreadEmail
+              organisation={DEFAULT_ORGANISATION}
               from="jane@example.com"
               to="PauseAI UK <hello@pauseai.uk>"
               at={new Date("2026-11-07T09:30:00Z")}

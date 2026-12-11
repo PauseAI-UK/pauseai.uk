@@ -1,4 +1,6 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
 import { canOpenSql, type StaffPartId } from "@/lib/staff-sections";
@@ -91,8 +93,12 @@ export type OpenNotification = { id: number } & {
   [Column in AboutColumn as Column["read"]]: ValueOf<Column["type"]> | null;
 } & { facts: Facts };
 
-/** An email a notification is about, in a shared mailbox: what it is, in words, and where it is in Gmail. */
-export type NotificationMessage = { words: string; account: string; gmailMessageId: string };
+/**
+ * An email a notification is about, in a shared mailbox: what it is, in
+ * words, and where it is in Gmail; with `readAgain`, one of the letters
+ * inbox that its strip offers to read again.
+ */
+export type NotificationMessage = { words: string; account: string; gmailMessageId: string; readAgain?: boolean };
 
 /**
  * A notification's words, the same wherever it shows: its title, one line
@@ -118,8 +124,8 @@ export type OpenKind<Thing = unknown, Name extends NotificationKindName = Notifi
   kind: Name;
   /** What the words need, or null for one no longer true, which the sweep hasn't ended yet. */
   look(open: OpenNotification): Promise<Thing | null | undefined>;
-  /** Its words, or null for one no longer true. */
-  words(thing: Thing, facts: Facts): NotificationWords | null;
+  /** Its words, or null for one no longer true, its dates and times as `organisation`, whose notification it is, writes them. */
+  words(thing: Thing, facts: Facts, organisation: Organisation): NotificationWords | null;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
 };
@@ -145,7 +151,7 @@ export const endWhenGone =
 /** The words of `notification`, of `open`'s kind, or null for one no longer true. */
 async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<NotificationWords | null> {
   const thing = await open.look(notification);
-  return thing ? open.words(thing, notification.facts) : null;
+  return thing ? open.words(thing, notification.facts, await currentOrganisation()) : null;
 }
 
 /**
@@ -221,7 +227,7 @@ const aboutParameters = (first: number, typed = false): string[] => [
  * the notification `n`: waiting for it to work, refused, or bounced from it.
  */
 const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_people np ON np.id = l.notable_person_id
-  WHERE lower(np.email) = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
+  WHERE np.email_lower = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
 
 /**
  * Each kind, as a table `k`: the part it belongs to, "me" for one only ever
@@ -254,11 +260,11 @@ const EACH = `SELECT each.*, k.part FROM ${KINDS} CROSS JOIN LATERAL (
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
-    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d JOIN staff_accounts a ON a.email = d.email
+    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d JOIN staff_permissions a ON a.email = d.email
       WHERE d.part = k.part OR (d.part = split_part(k.part, '/', 1) AND d.part = ANY(a.permissions))
   ) each WHERE k.kind = n.kind
     AND CASE WHEN k.part = 'me' THEN each.email = n.gmail_account
-      ELSE EXISTS (SELECT 1 FROM staff_accounts a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;
+      ELSE EXISTS (SELECT 1 FROM staff_permissions a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;
 
 /**
  * The staff whose the notification `n` is, once each, with why: the reason
@@ -312,7 +318,7 @@ export async function notify(
     `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
      VALUES ($1, ${aboutParameters(2).slice(0, -1).join(", ")},
        ${factsAt}::jsonb || CASE WHEN ${job}::text IS NULL THEN '{}' ELSE jsonb_build_object('job', ${job}::text) END)
-     ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
+     ON CONFLICT (org_id, kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
        DO UPDATE SET facts = CASE WHEN ${quiet} THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,

@@ -17,7 +17,7 @@ it("leaves out of a phrase's list the forms without it", () => {
 });
 
 it("takes every form named for a march as a march's sign-up, and no other", () => {
-  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04"]);
+  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02"]);
   expect(WHATSAPP_FORMS).toEqual(["whatsapp-community", "whatsapp-join"]);
 });
 

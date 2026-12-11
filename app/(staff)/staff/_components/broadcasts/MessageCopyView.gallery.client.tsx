@@ -1,7 +1,8 @@
 "use client";
 
 // MessageCopyView's example, which logs what's done with a reply (MessageCopyView.gallery.tsx).
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import MessageCopyView from "./MessageCopyView";
 import type { DealAction } from "./ReplyActions";
 import type { ReactAction } from "./ReplyReactions";
@@ -86,7 +87,11 @@ export function MessageCopyViewExample({
   return (
     <Logged>
       {(log) => (
-        <MessageCopyView one={one} actions={{ deal: dealtWith(log), answer: sent(log), react: reactedTo(log) }} />
+        <MessageCopyView
+          organisation={DEFAULT_ORGANISATION}
+          one={one}
+          actions={{ deal: dealtWith(log), answer: sent(log), react: reactedTo(log) }}
+        />
       )}
     </Logged>
   );

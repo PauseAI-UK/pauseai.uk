@@ -1,7 +1,7 @@
 "use client";
 
 // NotificationsCard's examples that log what their forms do (NotificationsCard.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import Grid from "../ui/Grid";
 import NotificationsCard from "./NotificationsCard";
 import { NOTIFICATION_PARTS } from "@/lib/email/notification-kinds";

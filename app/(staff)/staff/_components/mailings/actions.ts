@@ -150,15 +150,15 @@ export async function stopMailingNow(form: FormData): Promise<FormResult<"gone">
 }
 
 /**
- * Changes when the form's scheduled mailing goes: its day and hour, in
- * London, which the form's own controls choose, so thrown when they're not
+ * Changes when the form's scheduled mailing goes: its day and hour, in the
+ * organisation's zone, which the form's own controls choose, so thrown when they're not
  * a time. Refused for a time that has passed, as one can while the form
  * stays open, and for a mailing no longer scheduled, or gone.
  */
 export async function rescheduleMailingNow(form: FormData): Promise<FormResult<"too-soon" | "gone">> {
-  const { email } = await requireStaff("politicians/mailings");
+  const { email, organisation } = await requireStaff("politicians/mailings");
   const id = ownId(form);
-  const dueAt = dueAtFrom(form);
+  const dueAt = dueAtFrom(form, organisation);
   if (!dueAt) throw new Error("A mailing's new time came as none the form offers");
   await toPoliticians(id);
   if (sendsAt(dueAt) <= now()) return refused("too-soon");

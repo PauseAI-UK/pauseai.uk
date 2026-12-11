@@ -38,7 +38,7 @@ export async function countCampaignReplies(request: Request | undefined): Promis
   const waiting = await query<{ campaignSlug: string; replies: number }>(
     `SELECT c.slug AS "campaignSlug", count(*)::int AS replies
      FROM letters_from_supporters s JOIN letters l ON l.id = s.id JOIN campaigns c ON c.slug = s.campaign
-     WHERE (${CAMPAIGN_LETTER_STATE}) = 'look' GROUP BY c.slug ORDER BY c.slug`,
+     WHERE (${CAMPAIGN_LETTER_STATE}) = 'look' GROUP BY c.org_id, c.slug ORDER BY c.slug`,
   );
   await countedReplies(campaignReplies, waiting, request);
 }

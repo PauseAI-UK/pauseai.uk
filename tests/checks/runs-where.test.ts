@@ -17,7 +17,9 @@ import { describe, expect, it } from "vitest";
 // is still a component; the gallery's examples (*.client.tsx, "use client"),
 // components with state; the fakes in lib/server/fixtures/, which the
 // storyboard loads outside the site, where "server-only" throws; and
-// lib/now.ts, the clock, which reads FIXTURE_NOW and runs in the browser too.
+// lib/now.ts, the clock, which reads FIXTURE_NOW and runs in the browser too;
+// and lib/organisations.ts, which reads FIXTURE_BUILD, a setting the build
+// writes into the browser's code as well (next.config.ts).
 
 const ROOT = join(__dirname, "..", "..");
 const DIRS = ["app", "components", "lib"];
@@ -41,7 +43,7 @@ const NEXT_FILES = new Set([
   "opengraph-image",
   "twitter-image",
 ]);
-const ANY_WHERE = ["lib/server/fixtures/", "lib/now.ts"];
+const ANY_WHERE = ["lib/server/fixtures/", "lib/now.ts", "lib/organisations.ts"];
 
 /** What only the server can reach: the database, the settings and the outside services' bindings. */
 const SERVER_ONLY_TARGET = /^lib\/server\/((db|sql|config)\.server|outside-services\/[^/]+\.server)$/;
@@ -209,5 +211,6 @@ describe("where code runs", { timeout: 60_000 }, () => {
     expect(misplaced("components/X.tsx", database)).toEqual([]);
     expect(misplaced("lib/server/fixtures/x.ts", `export const dir = process.env.DIR;`)).toEqual([]);
     expect(misplaced("lib/now.ts", `export const fixed = process.env.FIXTURE_NOW;`)).toEqual([]);
+    expect(misplaced("lib/organisations.ts", `export const fixtures = process.env.FIXTURE_BUILD;`)).toEqual([]);
   });
 });

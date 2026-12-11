@@ -1,8 +1,16 @@
+import type { Organisation } from "@/lib/organisations";
 import { Fragment } from "react";
 import { Tip } from "@/components/ui/Bubble";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { eventSlot, nightDays, nightList, nightWords, type BedState } from "@/lib/conferences/conferences";
+import {
+  eventSlot,
+  eventSlotParts,
+  nightDays,
+  nightList,
+  nightParts,
+  type BedState,
+} from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { supportersCopy } from "@/lib/supporters/copy";
@@ -99,14 +107,16 @@ export function SignupNights({
   bed,
   nights,
   offers,
+  organisation,
 }: {
   bed: BedState | null;
   nights: string[] | null;
   offers: readonly string[];
+  organisation: Organisation;
 }) {
   if (!nights) return bed === "approved" && <Muted>{copy.nightsNotSent}</Muted>;
   return (
-    <span className={styles.strip} role="img" aria-label={nightList(nights)}>
+    <span className={styles.strip} role="img" aria-label={nightList(nights, organisation)}>
       {offers.map((night) => (
         <span key={night} className={nights.includes(night) ? styles.chosen : styles.night} />
       ))}
@@ -118,13 +128,13 @@ export function SignupNights({
  * The heading over the sign-ups' nights (SignupNights): its name, then each
  * night the conference `offers`, its weekday over its day of the month.
  */
-export function NightsHeading({ offers }: { offers: readonly string[] }) {
+export function NightsHeading({ offers, organisation }: { offers: readonly string[]; organisation: Organisation }) {
   return (
     <th>
       {copy.nights}
       <span className={styles.strip}>
         {offers.map((night) => {
-          const [weekday, day] = nightWords(night).split(" ");
+          const { weekday, day } = nightParts(night, organisation);
           return (
             <span key={night} className={styles.day}>
               <span>{weekday}</span>
@@ -190,8 +200,8 @@ type EventColumn = SignupColumn & { going: number };
  * An event's heading over its column of sign-ups: the day it starts, over
  * the time, leading to the event's page, its name a tip on it.
  */
-function EventHeading({ event }: { event: EventColumn }) {
-  const [day, time] = eventSlot(event.startAt).split(" ");
+function EventHeading({ event, organisation }: { event: EventColumn; organisation: Organisation }) {
+  const { weekday: day, time } = eventSlotParts(event.startAt, organisation);
   return (
     <th>
       <Tip words={event.name} plain>
@@ -214,11 +224,12 @@ function EventHeading({ event }: { event: EventColumn }) {
  */
 export function signupEventColumns<Row extends { events: Record<string, SignupEventStatus> }>(
   events: EventColumn[],
+  organisation: Organisation,
 ): ListColumn<Row>[] {
   return events.map((event) => ({
     key: event.id,
-    label: eventSlot(event.startAt),
-    heading: <EventHeading key={event.id} event={event} />,
+    label: eventSlot(event.startAt, organisation),
+    heading: <EventHeading organisation={organisation} key={event.id} event={event} />,
     group: conferencesCopy.conference.events,
     groupHeading: <GroupHeading of="events" />,
     total: eventsCopy.events.lists.going(event.going),
@@ -235,7 +246,7 @@ type ConferenceEvent = SupporterSignup["conference"]["events"][number];
  * leading to its page, and when it is, to the minute, as two may share a
  * day.
  */
-function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[] {
+function eventColumns({ events }: SupporterSignup, organisation: Organisation): ListColumn<ConferenceEvent>[] {
   return [
     { key: "status", label: theirs.status, short: true, cell: (event) => <EventStatus status={events[event.id]} /> },
     {
@@ -244,7 +255,7 @@ function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[
       words: "name",
       cell: (event) => <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>,
     },
-    { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt) },
+    { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt, organisation) },
   ];
 }
 
@@ -254,12 +265,12 @@ function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[
  * band says its own, "5 nights: 4, 5, 6, 7, 8 Mar", or that they haven't
  * sent them, once the bed is approved.
  */
-function facts({ at, bed, nights }: SupporterSignup): string {
+function facts({ at, bed, nights }: SupporterSignup, organisation: Organisation): string {
   return [
-    `${copy.at} ${staffDate(at)}`,
+    `${copy.at} ${staffDate(at, organisation)}`,
     bed && `${copy.bed}: ${copy.beds[bed]}`,
     nights
-      ? conferencesCopy.conference.nightsOffered(nights.length, nightDays(nights))
+      ? conferencesCopy.conference.nightsOffered(nights.length, nightDays(nights, organisation))
       : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
   ]
     .filter(Boolean)
@@ -274,7 +285,13 @@ function facts({ at, bed, nights }: SupporterSignup): string {
  * events (eventColumns), which leaves these to this card. Nothing for
  * someone with none, as most have.
  */
-export default function SupporterSignups({ signups }: { signups: SupporterSignup[] }) {
+export default function SupporterSignups({
+  signups,
+  organisation,
+}: {
+  signups: SupporterSignup[];
+  organisation: Organisation;
+}) {
   if (signups.length === 0) return null;
   return (
     <Card title={conferencesCopy.supporter.title} id="conference-signups">
@@ -282,10 +299,10 @@ export default function SupporterSignups({ signups }: { signups: SupporterSignup
         <Fragment key={`${signup.conference.id} ${signup.at.toISOString()}`}>
           <p>
             <StaffLink href={conferenceHref(signup.conference.id)}>{signup.conference.name}</StaffLink>{" "}
-            <Muted>· {facts(signup)}</Muted>
+            <Muted>· {facts(signup, organisation)}</Muted>
           </p>
           <ListTable
-            columns={eventColumns(signup)}
+            columns={eventColumns(signup, organisation)}
             rows={signup.conference.events.filter((event) => signup.events[event.id])}
             rowKey={(event) => event.id}
           />

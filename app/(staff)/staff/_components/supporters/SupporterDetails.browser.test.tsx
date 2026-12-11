@@ -1,7 +1,8 @@
+import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import SupporterDetails from "./SupporterDetails";
 import { exampleMemberDetails, exampleSupporter, exampleSupporterDetails } from "./SupportersTable.examples";
 import { supportersCopy } from "./copy";
@@ -21,7 +22,9 @@ describe("SupporterDetails", () => {
       { ...registered, title: "Gone", eventAt: null },
       { ...registered, title: "Later", eventAt: new Date("2026-11-01T18:00:00Z") },
     ];
-    await render(<SupporterDetails supporter={{ ...exampleSupporterDetails, activity }} />);
+    await render(
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={{ ...exampleSupporterDetails, activity }} />,
+    );
     const events = page.getByRole("region", { name: supportersCopy.supporters.detail.eventsTitle, exact: false });
     expect(
       [...events.element().querySelectorAll("tbody tr")].map((tr) =>
@@ -46,6 +49,7 @@ describe("SupporterDetails", () => {
     ];
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{ ...exampleSupporterDetails, activity }}
         signupEvents={["https://luma.com/saturday", "https://luma.com/panel"]}
       />,
@@ -65,7 +69,9 @@ describe("SupporterDetails", () => {
 
   it("shows the band, whether we can contact them, their events and letters, then the history and all we hold", async () => {
     const copy = supportersCopy.supporters;
-    const first = await render(<SupporterDetails supporter={exampleSupporterDetails} />);
+    const first = await render(
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={exampleSupporterDetails} />,
+    );
     await expect.element(page.getByRole("heading", { level: 1, name: "Jane Example" })).toBeVisible();
     // In the band over the card: where she is, from her postcode, on a map; her MP; when she was active, and
     // how she first came; and how many events and letters, as plain numbers, the tables being just below.
@@ -174,6 +180,7 @@ describe("SupporterDetails", () => {
     // A letter for a campaign nobody runs any more, with no page to link: its name and status as stored.
     await first.rerender(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           activity: [
@@ -208,6 +215,7 @@ describe("SupporterDetails", () => {
     await first.unmount();
     const { unmount } = await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           summary: exampleSupporter,
@@ -249,7 +257,13 @@ describe("SupporterDetails", () => {
   });
 
   it("puts what it's given to erase them at the end of everything we hold", async () => {
-    await render(<SupporterDetails supporter={exampleSupporterDetails} erase={<button type="button">Erase</button>} />);
+    await render(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={exampleSupporterDetails}
+        erase={<button type="button">Erase</button>}
+      />,
+    );
     openHistory();
     expect(
       page.getByRole("button", { name: "Erase" }).element().closest("details")!.querySelector("#everything"),
@@ -259,6 +273,7 @@ describe("SupporterDetails", () => {
   it("says we can't contact someone we hold no address or number for", async () => {
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           summary: { ...exampleSupporterDetails.summary, emails: [], phones: [] },
@@ -274,6 +289,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           mp: null,
           letters: [
@@ -513,21 +529,31 @@ describe("SupporterDetails", () => {
       ...exampleSupporterDetails,
       summary: { ...exampleSupporter, place: { name: "Leicester", basis, given, country: "england" } },
     });
-    const { rerender } = await render(<SupporterDetails supporter={place("postcode", "LE1 1AA")} />);
+    const { rerender } = await render(
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("postcode", "LE1 1AA")} />,
+    );
     await expect.element(page.getByText("Leicester, England", { exact: true })).toBeVisible();
     await expect.element(page.getByText(copy.detail.placeFrom.postcode("LE1 1AA"), { exact: true })).toBeVisible();
-    await rerender(<SupporterDetails supporter={place("event", "PauseAI Leicester meetup")} />);
+    await rerender(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={place("event", "PauseAI Leicester meetup")}
+      />,
+    );
     await expect
       .element(page.getByText(copy.detail.placeFrom.event("PauseAI Leicester meetup"), { exact: true }))
       .toBeVisible();
-    await rerender(<SupporterDetails supporter={place("city", "Leicester")} />);
+    await rerender(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("city", "Leicester")} />);
     await expect.element(page.getByText(copy.detail.placeFrom.city(""), { exact: true })).toBeVisible();
-    await rerender(<SupporterDetails supporter={place("group", "PauseAI UK Leicester")} />);
+    await rerender(
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("group", "PauseAI UK Leicester")} />,
+    );
     await expect
       .element(page.getByText(copy.detail.placeFrom.group("PauseAI UK Leicester"), { exact: true }))
       .toBeVisible();
     await rerender(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           summary: { ...exampleSupporter, place: { name: null, basis: "city", given: "x", country: null } },
@@ -546,7 +572,9 @@ describe("SupporterDetails", () => {
       },
     });
     const map = () => document.querySelector("[class^=_band_] > svg");
-    const { rerender } = await render(<SupporterDetails supporter={at(53.8, -1.55)} />);
+    const { rerender } = await render(
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={at(53.8, -1.55)} />,
+    );
     expect(map()!.querySelector("path")!.getAttribute("d")).toMatch(/^M/);
     const dot = map()!.querySelector("circle")!;
     // Leeds is in the north of England: below the middle of the map's height, right of its middle.
@@ -560,7 +588,7 @@ describe("SupporterDetails", () => {
       [53.8, null],
       [undefined, undefined],
     ]) {
-      await rerender(<SupporterDetails supporter={at(latitude, longitude)} />);
+      await rerender(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={at(latitude, longitude)} />);
       expect(map()).toBeNull();
     }
   });
@@ -569,6 +597,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           summary: { ...exampleSupporter, place: { name: "Douglas", basis: "city", given: "Douglas", country: null } },
@@ -587,6 +616,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           identities: [
@@ -602,7 +632,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     const band = () => document.querySelector("dl")!.textContent!;
     const shown = (summary: typeof exampleSupporter) => (
-      <SupporterDetails supporter={{ ...exampleSupporterDetails, summary }} />
+      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={{ ...exampleSupporterDetails, summary }} />
     );
     const { rerender } = await render(shown({ ...exampleSupporter, sources: ["whatsapp-community"] }));
     await expect.element(page.getByText(copy.columns.badges, { exact: true })).toBeVisible();
@@ -617,6 +647,7 @@ describe("SupporterDetails", () => {
   it("says each year when we've known them across two, and one day when it's all they were seen", async () => {
     const known = (first: string, last: string) => (
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           summary: { ...exampleSupporter, firstSeenAt: new Date(first), lastActiveAt: new Date(last) },
@@ -634,20 +665,36 @@ describe("SupporterDetails", () => {
     const nothing = { ...exampleSupporterDetails, activity: [], letters: [] };
     const counts = () =>
       [...(document.querySelector("[class*=counts]")?.children ?? [])].map((count) => count.textContent);
-    const { rerender } = await render(<SupporterDetails supporter={nothing} />);
+    const { rerender } = await render(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={nothing} />);
     expect(counts()).toEqual([]);
-    await rerender(<SupporterDetails supporter={nothing} sentAndNoted={{ broadcasts: 3, notes: 1 }} />);
+    await rerender(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={nothing}
+        sentAndNoted={{ broadcasts: 3, notes: 1 }}
+      />,
+    );
     expect(counts()).toEqual([`3 ${copy.detail.broadcastsCounted(3)}`, `1 ${copy.detail.notesCounted(1)}`]);
   });
 
   it("says when there are no events or letters", async () => {
-    await render(<SupporterDetails supporter={{ ...exampleSupporterDetails, activity: [], letters: [] }} />);
+    await render(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={{ ...exampleSupporterDetails, activity: [], letters: [] }}
+      />,
+    );
     await expect.element(page.getByText(supportersCopy.supporters.detail.noEvents)).toBeVisible();
     await expect.element(page.getByText(supportersCopy.supporters.detail.noLetters)).toBeVisible();
   });
 
   it("with no history, still opens it, its count 0, to say so", async () => {
-    await render(<SupporterDetails supporter={{ ...exampleSupporterDetails, activity: [] }} />);
+    await render(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={{ ...exampleSupporterDetails, activity: [] }}
+      />,
+    );
     const title = supportersCopy.supporters.detail.activityTitle;
     const history = page.getByRole("heading", { name: title }).element().closest("details")!;
     expect(history.querySelector("summary")!.textContent).toBe(`${title} 0`);
@@ -659,6 +706,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
           identities: [
@@ -711,6 +759,7 @@ describe("SupporterDetails, a march sign-up", () => {
   it("says the form in the history, the link they came by and what Luma said, where there's either", async () => {
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleMemberDetails,
           activity: [
@@ -754,7 +803,7 @@ describe("SupporterDetails, a member", () => {
   const joined = exampleMemberDetails.activity[0];
 
   it("says their city, whether we'd contact them on each list, and how they joined in the history", async () => {
-    await render(<SupporterDetails supporter={exampleMemberDetails} />);
+    await render(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={exampleMemberDetails} />);
     openHistory();
     const held = [...document.getElementById("everything")!.closest("details")!.querySelectorAll("tbody tr")].map(
       (tr) => [...(tr as HTMLTableRowElement).cells].map((td) => td.textContent),
@@ -778,6 +827,7 @@ describe("SupporterDetails, a member", () => {
   it("words a join with less to say, and their leaving to the minute", async () => {
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleMemberDetails,
           activity: [
@@ -808,6 +858,7 @@ describe("SupporterDetails, a WhatsApp member", () => {
   it("holds no email for them, and says the group they're in, linked to its upload", async () => {
     await render(
       <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleMemberDetails,
           identities: [
@@ -840,5 +891,31 @@ describe("SupporterDetails, a WhatsApp member", () => {
       (tr) => (tr as HTMLTableRowElement).cells[1].textContent,
     );
     expect(held).toEqual([copy.detail.held.name]);
+  });
+
+  it("has no card of events or letters at an organisation without them, and writes a number and a postal code its country's way", async () => {
+    // AI Treaty Now, as a build on fixture data has it.
+    const [, treaty] = organisations(true);
+    const copy = supportersCopy.supporters;
+    const [contact] = exampleSupporterDetails.contacts;
+    await render(
+      <SupporterDetails
+        organisation={treaty}
+        supporter={{
+          ...exampleSupporterDetails,
+          contacts: [{ ...contact, phone: "+14155550100", postcode: "94103" }],
+        }}
+      />,
+    );
+    await expect.element(page.getByRole("heading", { level: 1, name: "Jane Example" })).toBeVisible();
+    expect(page.getByRole("heading", { name: copy.detail.eventsTitle }).query()).toBeNull();
+    expect(page.getByRole("heading", { name: copy.detail.lettersTitle }).query()).toBeNull();
+    await expect.element(page.getByRole("heading", { name: copy.detail.listsTitle })).toBeVisible();
+    openHistory();
+    const held = [...document.getElementById("everything")!.closest("details")!.querySelectorAll("tbody tr")].map(
+      (tr) => [...(tr as HTMLTableRowElement).cells].slice(1, 3).map((td) => td.textContent),
+    );
+    expect(held).toContainEqual([copy.detail.postcode, "94103"]);
+    expect(held.find(([what]) => what === copy.detail.phone)![1]).toContain("(415) 555-0100");
   });
 });

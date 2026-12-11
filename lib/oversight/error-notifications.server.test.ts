@@ -2,6 +2,8 @@ import { expect, it } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { notify, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { errorSeenKind } from "./error-notifications.server";
 import { oversightCopy } from "./copy";
 
@@ -39,19 +41,39 @@ describeWithDatabase("an error seen, as a notification", () => {
     const strips = await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk");
     expect(strips.map(({ title, detail, action, href }) => ({ title, detail, action, href }))).toEqual([
       {
-        title: words.server.title("It broke"),
-        detail: words.server.first,
+        title: "Error on pauseai.uk server: It broke",
+        detail: "Something new went wrong on pauseai.uk. You'll be emailed about it again at most once a day.",
         action: words.action,
         href: `/staff/admin/errors/${server}`,
       },
       {
-        title: words.browser.title("/staff/<n>"),
+        title: "Browser error on pauseai.uk: /staff/<n>",
         detail: words.browser.again(2, 3),
         action: words.action,
         href: `/staff/admin/errors/${browser}`,
       },
     ]);
     expect(JSON.stringify(strips)).not.toContain("Secret words");
+  });
+
+  it("names the address of the organisation whose staff it tells, each time it's told of the error", async () => {
+    const titles = async () => {
+      const id = await seen("route", "/api/thing", "It broke");
+      await notify(errorSeenKind, { error: id }, { happenings: 1 }, undefined);
+      await seen("browser-page", "/march", "Words");
+      const strips = await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk");
+      return strips.map(({ title, detail }) => ({ title, detail }));
+    };
+    expect(await inOrganisation(TREATY_ORGANISATION, titles)).toEqual([
+      {
+        title: "Error on aitreaty.now server: It broke",
+        detail: words.server.again("aitreaty.now", 1, 3),
+      },
+      { title: "Browser error on aitreaty.now: /march", detail: words.browser.first },
+    ]);
+    expect(words.server.again("pauseai.uk", 2, 3)).toBe(
+      "This is still going wrong on pauseai.uk. 2 more times since the last email about it, 3 in all.",
+    );
   });
 
   it("ends, at the sweep, each whose error is marked done, and goes with its error", async () => {

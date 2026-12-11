@@ -11,10 +11,14 @@ export const metadata: Metadata = { title: oversightCopy.errorsSeen.one.title };
 
 /** One error: what it is, whether it's done, and its latest happening as it was thrown. */
 export default async function ErrorSeenPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireStaff("admin/errors");
+  const { organisation } = await requireStaff("admin/errors");
   return (
     <Page kind="record" under="admin/errors" here={oversightCopy.errorsSeen.one.title}>
-      <ErrorSeenView error={found(await errorSeen((await params).id))} setDone={setErrorDoneNow} />
+      <ErrorSeenView
+        organisation={organisation}
+        error={found(await errorSeen((await params).id))}
+        setDone={setErrorDoneNow}
+      />
     </Page>
   );
 }

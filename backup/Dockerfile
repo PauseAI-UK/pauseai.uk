@@ -25,9 +25,10 @@ ENV PATH=/usr/lib/postgresql/18/bin:$PATH
 
 WORKDIR /app
 RUN echo '{"type": "module"}' > package.json
+# Every file in container/, but the tests, which .dockerignore leaves out.
 # COPY keeps each file's mode from the checkout, which may not let others
 # read it, and the node user below must.
-COPY --chmod=644 container/backup.ts container/messages.ts container/server.ts container/main.ts container/restore-sequences.sql ./
+COPY --chmod=644 container/ ./
 
 # Postgres won't run as root.
 USER node

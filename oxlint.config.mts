@@ -256,6 +256,8 @@ const SERVICES: Service[] = [
   },
   { name: "postcodes.io", files: ["postcodes.server.ts"], host: "api\\.postcodes\\.io" },
   { name: "Photon", files: ["photon.server.ts"], host: "photon\\.komoot\\.io" },
+  // GeoNames' files of postal codes, not links to geonames.org in pages.
+  { name: "GeoNames' postal codes", files: ["geonames.server.ts"], host: "download\\.geonames\\.org" },
   {
     name: "Anthropic's API",
     files: ["anthropic.server.ts"],
@@ -494,8 +496,8 @@ const DIRECT_DOM_EDITS = [
 // Written before the rule, and still editing the page directly. Take a file
 // off this list when it's converted; don't add to it.
 const UNCONVERTED_DOM_EDITS = [
-  "app/(site)/_components/HeroMarqueeEffects.tsx",
-  "app/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
+  "app/(sites)/pauseai-uk/(site)/_components/HeroMarqueeEffects.tsx",
+  "app/(sites)/pauseai-uk/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
   "components/layout/FooterYear.tsx",
   "components/layout/NoAnalytics.tsx",
 ];
@@ -561,6 +563,16 @@ const ROUTE_IMPORTS = [
       "That's another route's _components/. Share code between routes from components/ or lib/, or from a _components/ folder above both.",
   },
 ];
+// What the organisations' sites share, the sections in app/(sites)/_components/,
+// has no organisation's content of its own: each site's page hands a section
+// its words and pictures (docs/code-structure.md, "Organisations"). A type
+// from an organisation's content costs nothing at run time.
+const ORGANISATION_CONTENT = {
+  regex: "^@/lib/content/[^/]+/",
+  allowTypeImports: true,
+  message:
+    "What two sites share reads no organisation's content: the page that draws it hands it in. See LAYERS in oxlint.config.ts.",
+};
 // The site's code never imports tests/, which isn't part of the site: what a
 // fixture build answers with instead of the outside services is in
 // lib/server/fixtures/. The component gallery, a page of the site, is held
@@ -579,15 +591,15 @@ const COMPONENT_IMPORTS = {
   group: ["@/components", "@/components/**"],
   message: "lib/ is logic and data, without React components. See LAYERS in oxlint.config.ts.",
 };
-// A page that sends people elsewhere does it in next.config.ts's
-// redirects(), not with redirect() while rendering: on a click within the
+// A page that sends people elsewhere does it in its organisation's
+// redirects (lib/redirects.ts), not with redirect() while rendering: on a click within the
 // site, a page that redirects leaves the layout's header and footer with
 // nothing between them for a moment.
 const PAGE_REDIRECT = {
   name: "next/navigation",
   importNames: ["redirect", "permanentRedirect"],
   message:
-    "Send people elsewhere from next.config.ts's redirects(), or, for a redirect that depends on the request, a lib/ helper the page calls first: a page that redirects while rendering shows the layout empty for a moment on a client-side navigation.",
+    "Send people elsewhere from the organisation's redirects in lib/redirects.ts, or, for a redirect that depends on the request, a lib/ helper the page calls first: a page that redirects while rendering shows the layout empty for a moment on a client-side navigation.",
 };
 
 // The staff interface's features (docs/code-structure.md, "Feature folders").
@@ -717,13 +729,13 @@ export function importRules(layers: Layer[]): Override[] {
   return layers
     .map(({ files, ignores = [], patterns, paths = [] }): Override => ({
       files,
-      excludeFiles: ["**/*.test.{ts,tsx}", "app/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
+      excludeFiles: ["**/*.test.{ts,tsx}", "app/(sites)/pauseai-uk/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
       rules: {
         "site/ts-no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
       },
     }))
     .concat({
-      files: ["app/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
+      files: ["app/(sites)/pauseai-uk/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
       excludeFiles: ["**/*.test.{ts,tsx}"],
       rules: { "site/ts-no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
     });
@@ -731,6 +743,8 @@ export function importRules(layers: Layer[]): Override[] {
 const LAYERS: Layer[] = [
   { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"], patterns: ROUTE_IMPORTS },
   { files: ["app/**/page.tsx"], patterns: ROUTE_IMPORTS, paths: [PAGE_REDIRECT] },
+  // The sites' shared sections', after the first, whose list they'd replace, so they keep it.
+  { files: ["app/(sites)/_components/**/*.{ts,tsx}"], patterns: [...ROUTE_IMPORTS, ORGANISATION_CONTENT] },
   { files: ["lib/**/*.{ts,tsx}"], ignores: ["lib/content/**"], patterns: [...ROUTE_IMPORTS, COMPONENT_IMPORTS] },
   // The staff pages', after the two above, whose lists they'd replace, so they keep them.
   {
@@ -884,6 +898,8 @@ const SITE_CODE = [
   { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "proxy.ts"] },
   // The server's clock runs in the browser too, where config can't go.
   { files: ["lib/now.ts"], env: true },
+  // Whether the build is on fixture data, which the build writes into the browser's code too (next.config.ts).
+  { files: ["lib/organisations.ts"], env: true },
   // The browser's one way to ask the site's routes, and its telling the site of an error, which outlives the page.
   { files: ["lib/ask-server.ts", "lib/browser-errors.ts"], fetch: true },
   { files: ["app/(staff)/**/*.tsx"], staff: true },

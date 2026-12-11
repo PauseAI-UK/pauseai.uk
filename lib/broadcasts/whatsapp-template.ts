@@ -1,5 +1,5 @@
 import type { Topic } from "@/lib/supporters/contact-permissions";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { toText } from "@/lib/letters/format";
 import { fieldsIn, letterFor, type MailingDoc } from "@/lib/mailings/doc";
 

@@ -1,4 +1,4 @@
-import type { BlogPost } from "@/lib/content/posts";
+import type { BlogPost } from "@/lib/content/pauseai-uk/posts";
 import styles from "./PostBody.module.css";
 
 // A post's TL;DR and text.

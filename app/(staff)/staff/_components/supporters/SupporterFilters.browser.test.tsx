@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -35,7 +36,7 @@ describe("SupporterFilters", () => {
       erased: "1",
     });
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     const { lists, wayChips } = copy.filters;
     const label = copy.columns.subscriptions;
     // Consent's chips first, in its own place, each named for its way: those it finds, then those it leaves out; a
@@ -80,7 +81,7 @@ describe("SupporterFilters", () => {
   it("keeps Consent's own button while it only leaves out, a list chosen there keeping those", async () => {
     const { filter, ...search } = supportersSearch({ contact: `!${textLuma}` });
     void filter;
-    await render(<SupporterFilters search={search} choices={none} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={none} />);
     const label = copy.columns.subscriptions;
     const { lists, wayChips } = copy.filters;
     expect(chips()).toEqual([staffVocabulary.filters.notChip(wayChips.text, lists["updates-luma"])]);
@@ -93,7 +94,7 @@ describe("SupporterFilters", () => {
   it("puts what Consent finds before what it leaves out, whichever came first", async () => {
     const { filter, ...search } = supportersSearch({ contact: [`!${textLuma}`, "email:newsletter:yes"] });
     void filter;
-    await render(<SupporterFilters search={search} choices={none} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={none} />);
     const { lists, wayChips } = copy.filters;
     expect(chips()).toEqual([
       `${wayChips.email}: ${lists.updates}`,
@@ -109,7 +110,9 @@ describe("SupporterFilters", () => {
       broadcast: "3",
     });
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} lockConsent />);
+    await render(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} lockConsent />,
+    );
     const locked = [...document.querySelectorAll("[class*=locked]")];
     expect(locked.map((chip) => chip.textContent)).toEqual([`${wayChips.email}: ${lists.updates}`]);
     expect(locked[0].tagName).toBe("SPAN");
@@ -135,7 +138,15 @@ describe("SupporterFilters", () => {
   it("starts with the Event filter's choices open, ready to search, for an event message with no event yet", async () => {
     const { filter, ...search } = supportersSearch({});
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} lockConsent openEvents />);
+    await render(
+      <SupporterFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search}
+        choices={choices}
+        lockConsent
+        openEvents
+      />,
+    );
     const group = document.querySelector<HTMLDetailsElement>('details[name="filter-add"][data-value="event"]')!;
     expect(group.open).toBe(true);
     expect(group.closest("[popover]")!.matches(":popover-open")).toBe(true);
@@ -147,7 +158,7 @@ describe("SupporterFilters", () => {
   it("opens nothing by itself otherwise", async () => {
     const { filter, ...search } = supportersSearch({});
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     expect(document.querySelectorAll("details[open]")).toHaveLength(0);
     expect(document.querySelector(":popover-open")).toBeNull();
   });
@@ -155,7 +166,9 @@ describe("SupporterFilters", () => {
   it("while locked, leaves a value it doesn't know open when it's left out, marked as a not", async () => {
     const { filter, ...search } = supportersSearch({ contact: ["email:newsletter:yes", "!email:newsletter:asked"] });
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} lockConsent />);
+    await render(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} lockConsent />,
+    );
     const label = copy.columns.subscriptions;
     const out = [...document.querySelectorAll("button")].find((button) =>
       button.textContent?.startsWith(staffVocabulary.filters.notChip(label, "email:newsletter:asked")),
@@ -176,7 +189,7 @@ describe("SupporterFilters", () => {
   it("has a chip for a filter only a link turns on, to change or remove, though + Filter doesn't offer it", async () => {
     const { filter, ...search } = supportersSearch({ registered: "30" });
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     const chip = `${copy.filters.registered}: ${staffVocabulary.filters.lastDays(30)}`;
     const choicesOfChip = await menu(chip);
     expect(choicesOfChip.map(([text]) => text)).toContain(staffVocabulary.filters.lastDays(90));
@@ -193,7 +206,7 @@ describe("SupporterFilters", () => {
   it("offers the filters named after a column in the columns' order, then where they are, events by name and day", async () => {
     const { filter, ...search } = supportersSearch({});
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     expect([...document.querySelectorAll("#filter-add details > summary")].map((p) => p.textContent)).toEqual([
       copy.columns.badges,
@@ -231,20 +244,22 @@ describe("SupporterFilters", () => {
     const mo = staffVocabulary.mpChoice("Mo Manchester", "Manchester Central");
     const { filter, ...search } = supportersSearch({ mp: ["7", "x"] });
     void filter;
-    const { rerender } = await render(<SupporterFilters search={search} choices={choices} />);
+    const { rerender } = await render(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />,
+    );
     expect(chips()).toEqual([
       `${politiciansCopy.politician.roles.commons}: ${staffVocabulary.filters.anyOf([mo, "x"])}`,
     ]);
     const { filter: unused, ...unfiltered } = supportersSearch({});
     void unused;
-    await rerender(<SupporterFilters search={unfiltered} choices={choices} />);
+    await rerender(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={unfiltered} choices={choices} />);
     expect(await menu(staffVocabulary.filters.add)).toContainEqual([mo, "/staff/supporters/people?mp=7"]);
   });
 
   it("has a chip for the events they're at and one, marked, for those they're not", async () => {
     const { filter, ...search } = supportersSearch({ event: ["evt-1", "!evt-2"] });
     void filter;
-    await render(<SupporterFilters search={search} choices={choices} />);
+    await render(<SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={choices} />);
     // A chip names an event; its menu's choices have its day after it.
     const leeds = "Leeds social";
     const oxford = "Oxford talk";
@@ -273,22 +288,29 @@ describe("SupporterFilters", () => {
     };
     const { rerender } = await render(
       <SupporterFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={near("LS1")}
         choices={none}
         near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
       />,
     );
     expect(chips()).toEqual([`${copy.filters.near}: Leeds, ${copy.filters.miles(25)}`]);
-    await rerender(<SupporterFilters search={near("Atlantis")} choices={none} near={null} />);
+    await rerender(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={near("Atlantis")} choices={none} near={null} />,
+    );
     expect(chips()).toEqual([`${copy.filters.near}: ${copy.filters.notFound("Atlantis")}, ${copy.filters.miles(25)}`]);
-    await rerender(<SupporterFilters search={near("Leeds")} choices={none} near="failed" />);
+    await rerender(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={near("Leeds")} choices={none} near="failed" />,
+    );
     expect(chips()).toEqual([`${copy.filters.near}: ${copy.filters.failed("Leeds")}, ${copy.filters.miles(25)}`]);
   });
 
   it("joins a campaign, any the campaigns table has, and whether they wrote in it", async () => {
     const { filter, ...search } = supportersSearch({ campaign: "made-by-staff", wrote: "no" });
     void filter;
-    await render(<SupporterFilters search={search} choices={{ ...none, campaigns }} />);
+    await render(
+      <SupporterFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} choices={{ ...none, campaigns }} />,
+    );
     expect(chips()).toEqual(["Made by staff", copy.filters.wrote.no]);
     // Each campaign has its latest letter's day after it, and one with none has none.
     expect(await menu("Made by staff")).toEqual(

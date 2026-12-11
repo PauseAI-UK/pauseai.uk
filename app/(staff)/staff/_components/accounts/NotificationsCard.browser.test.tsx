@@ -54,7 +54,7 @@ describe("NotificationsCard", () => {
         save={save.fn}
       />,
     );
-    await expect.element(page.getByText(copy.intro)).toBeVisible();
+    await expect.element(page.getByText(copy.intro("orange"))).toBeVisible();
     expect([...document.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
       copy.columns.part,
       copy.columns.all,
@@ -114,7 +114,7 @@ describe("NotificationsCard", () => {
         save={save.fn}
       />,
     );
-    await expect.element(page.getByText(copy.introFor)).toBeVisible();
+    await expect.element(page.getByText(copy.introFor("orange"))).toBeVisible();
     expect(page.getByRole("checkbox").all()).toHaveLength(22);
     await expect.element(all("admin/errors")).toBeDisabled();
     await expect.element(all("outreach/events")).toBeEnabled();

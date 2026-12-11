@@ -6,6 +6,7 @@ import { startRunning } from "@/lib/server/import-runs.server";
 import { runningNow } from "@/lib/server/import-run-lists.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { startJob } from "./start-job.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 
 // Next's after() only works inside a request. Here it keeps what it's given, for each test to run when it says.
 const later = vi.hoisted(() => [] as (() => Promise<unknown>)[]);
@@ -43,7 +44,9 @@ describeWithDatabase("starting a staff member's run of a job", () => {
       }),
     );
     expect(await startJob("tidy-logs", "jo@pauseai.uk", undefined)).toBe(true);
-    expect(started).toEqual([{ job: "tidy-logs", startedBy: "jo@pauseai.uk", marked: true }]);
+    expect(started).toEqual([
+      { job: "tidy-logs", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "jo@pauseai.uk", marked: true },
+    ]);
     expect(await runningNow("tidy-logs")).toMatchObject({ startedBy: "jo@pauseai.uk" });
     expect(later).toEqual([]);
   });

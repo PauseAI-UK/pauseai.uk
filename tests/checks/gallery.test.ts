@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The component gallery (app/(tools)/gallery)
+// The component gallery (app/(sites)/pauseai-uk/(tools)/gallery)
 // shows every component, so the storyboard pictures each one. This fails on
 // an exported component that has no example there: a new one isn't done
 // until it's in the gallery. Which variants each needs is judged in review.
@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 // folder has its beside it. A group in _examples/ imports each file of
 // examples beside a component, as Next can't look for them as the page runs.
 const ROOT = join(__dirname, "..", "..");
-const GALLERY = join(ROOT, "app", "(tools)", "gallery");
+const GALLERY = join(ROOT, "app", "(sites)", "pauseai-uk", "(tools)", "gallery");
 const EXAMPLES = join(GALLERY, "_examples");
 const STAFF_COMPONENTS = join(ROOT, "app", "(staff)", "staff", "_components");
 

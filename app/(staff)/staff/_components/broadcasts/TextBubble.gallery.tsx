@@ -1,5 +1,5 @@
-// TextBubble in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// TextBubble in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff broadcasts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { exampleLinkCard, examplePictureId, examplePlace, exampleWhatsAppWords } from "./BroadcastWriter.examples";
 import TextBubble, { ChatBubble, ChatWall, LinkedText, MessageWords, TextMessage, TextWords } from "./TextBubble";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";

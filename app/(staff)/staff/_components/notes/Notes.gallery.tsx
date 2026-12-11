@@ -1,5 +1,5 @@
-// Notes in the component gallery (app/(tools)/gallery/), in the staff supporters group (app/(tools)/gallery/_examples/staff-supporters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// Notes in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { NoteEntryExample, NoteTextExample, NotesExample } from "./Notes.gallery.client";
 

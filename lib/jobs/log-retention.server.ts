@@ -29,12 +29,9 @@ const jobsThat = (schedule: JobSchedule) => IMPORT_JOBS.filter((job) => jobSched
 
 /** An audit log entry `a` that's part of a politician's history, while they're here. */
 const POLITICIAN_HISTORY = `(
-  (a.action IN (${auditActions("add politician", "edit politician", "remove politician")})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id::text = a.details->>'id'))
-  OR (a.action IN (${auditActions("set status", ...ADDRESS_ACTIONS)})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id::text = a.details->>'politicianId'))
-  OR (a.action IN (${auditActions("block address", "unblock address")})
-    AND EXISTS (SELECT 1 FROM notable_people n WHERE lower(n.email) = a.details->>'address')))`;
+  (a.action IN (${auditActions("add politician", "edit politician", "remove politician", "set status", ...ADDRESS_ACTIONS)})
+    AND EXISTS (SELECT 1 FROM notable_people n WHERE n.id = a.politician_id))
+  OR EXISTS (SELECT 1 FROM notable_people n WHERE n.email_lower = a.email_address))`;
 
 /**
  * One run of the tidying, kept in the import log: the logs (below), the
@@ -61,7 +58,10 @@ export async function tidyLogs(): Promise<{ importRuns: number; auditEntries: nu
          OR (r.job = ANY($1) AND r.at < now() - interval '1 month')
          OR (r.job = ANY($2) AND r.at < now() - interval '1 month'))
      RETURNING 1`,
-    [[...jobsThat("frequent"), ...jobsThat("quarter-hour"), ...jobsThat("hourly")], jobsThat("nightly")],
+    [
+      [...jobsThat("frequent"), ...jobsThat("quarter-hour"), ...jobsThat("hourly")],
+      [...jobsThat("nightly"), ...jobsThat("monthly")],
+    ],
   );
   const entries = await query(
     `DELETE FROM audit_log a WHERE a.at < now() - interval '1 month' AND NOT ${POLITICIAN_HISTORY} RETURNING 1`,

@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { Watch } from "../email/Watching";
 import type { MailingPageData } from "@/lib/mailings/pages.server";
 import { FilterPills } from "./MailingParts";
@@ -13,21 +14,31 @@ export default function MailingFor({
   data,
   actions,
   watch,
+  organisation,
 }: {
   data: MailingPageData;
   /** Watch, at the top right of one imported, scheduled or sent. */
   watch?: Watch;
   actions: MailingWriterActions & MailingViewActions;
+  organisation: Organisation;
 }) {
   if (data.kind === "imported") {
     return (
-      <MailingView mailing={data.mailing} asks={[]} stop={actions.stop} reschedule={actions.reschedule} watch={watch} />
+      <MailingView
+        organisation={organisation}
+        mailing={data.mailing}
+        asks={[]}
+        stop={actions.stop}
+        reschedule={actions.reschedule}
+        watch={watch}
+      />
     );
   }
-  const who = <FilterPills data={data} />;
+  const who = <FilterPills organisation={organisation} data={data} />;
   if (data.kind === "draft") return <MailingWriter data={data} draft={data.draft} who={who} actions={actions} />;
   return (
     <MailingView
+      organisation={organisation}
       mailing={data.mailing}
       written={data.written}
       who={who}

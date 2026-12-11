@@ -1,5 +1,6 @@
-// ThreadEmail in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// ThreadEmail in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import ThreadEmail from "./ThreadEmail";
 
@@ -20,7 +21,7 @@ export const threadEmailGallery: Example[] = [
         label: "A message of a thread: who from and to, when, its subject with an action at its right, over its text",
         render: () => (
           <StaffPage as="div">
-            <ThreadEmail {...exampleEmail} action={<a href="#">An action</a>}>
+            <ThreadEmail organisation={DEFAULT_ORGANISATION} {...exampleEmail} action={<a href="#">An action</a>}>
               Dear Mr McTestface, thank you.
             </ThreadEmail>
           </StaffPage>
@@ -30,7 +31,7 @@ export const threadEmailGallery: Example[] = [
         label: "One whose text isn't kept: no date, and a tinted body for the note in its place",
         render: () => (
           <StaffPage as="div">
-            <ThreadEmail {...exampleEmail} at={null} missing>
+            <ThreadEmail organisation={DEFAULT_ORGANISATION} {...exampleEmail} at={null} missing>
               {"The letter's text isn't kept."}
             </ThreadEmail>
           </StaffPage>

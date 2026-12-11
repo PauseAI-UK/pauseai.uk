@@ -1,7 +1,8 @@
 // A staff list's people as a vCard file (RFC 6350's version 3.0, which
 // phones, and WhatsApp Business through them, import): a card each, every
-// name starting "PauseAI <code> - ", the same code for the whole file, so
-// one search on a phone finds everyone one download added.
+// name starting with the organisation's and a code, "PauseAI <code> - ", the
+// same code for the whole file, so one search on a phone finds everyone one
+// download added.
 import { defaultRandom } from "./shuffle.server";
 
 /** What a card says of someone: the standard fields we have something for. */
@@ -49,9 +50,9 @@ function fold(line: string): string {
   return parts.join("\r\n ");
 }
 
-/** One card, named "PauseAI <code> - <name>", and its URL made absolute against `origin`. */
-function card(contact: Contact, code: string, origin: string): string {
-  const name = `PauseAI ${code} - ${contact.name || contact.emails[0] || ""}`.trim();
+/** One card, named "<whose> <code> - <name>", in the category `whose`, and its URL made absolute against `origin`. */
+function card(contact: Contact, code: string, origin: string, whose: string): string {
+  const name = `${whose} ${code} - ${contact.name || contact.emails[0] || ""}`.trim();
   const { address } = contact;
   const lines = [
     "BEGIN:VCARD",
@@ -70,13 +71,17 @@ function card(contact: Contact, code: string, origin: string): string {
     ...(contact.title ? [`TITLE:${escape(contact.title)}`] : []),
     ...(contact.note?.length ? [`NOTE:${escape(contact.note.join("\n"))}`] : []),
     ...(contact.url ? [`URL:${new URL(contact.url, origin)}`] : []),
-    "CATEGORIES:PauseAI",
+    `CATEGORIES:${escape(whose)}`,
     "END:VCARD",
   ];
   return lines.map(fold).join("\r\n");
 }
 
-/** Every contact as a card, in one file, named with `code`; links on the site at `origin`. */
-export function vcardFile(contacts: Contact[], code: string, origin: string): string {
-  return contacts.map((contact) => card(contact, code, origin)).join("\r\n") + "\r\n";
+/**
+ * Every contact as a card, in one file, named with `code` and with `whose`,
+ * the organisation's name as its staff pages say it (staffNameOf()); links
+ * on the site at `origin`.
+ */
+export function vcardFile(contacts: Contact[], code: string, origin: string, whose: string): string {
+  return contacts.map((contact) => card(contact, code, origin, whose)).join("\r\n") + "\r\n";
 }

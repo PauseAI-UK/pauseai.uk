@@ -1,4 +1,4 @@
-import { slowOrStopPct, type CountryRow, type ResponseKey } from "@/lib/content/aiSentiment2026";
+import { slowOrStopPct, type CountryRow, type ResponseKey } from "@/lib/content/pauseai-uk/aiSentiment2026";
 
 /** What the world map colours countries by: one response, or everyone opposed combined. */
 export type MapMetric = ResponseKey | "opposed_combined";

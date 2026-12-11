@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { ARRIVED, MAILING_FAILED, statusIn } from "@/lib/letters/status";
 import {
   LETTER_STATES,
@@ -169,7 +170,10 @@ export async function mailingsOverview(): Promise<{
 /** The mailings page: its groups (mailingGroups), and now, which says which year needn't be written. */
 export async function mailingsPage(): Promise<{ groups: MailingGroup[]; now: string }> {
   const at = now();
-  return { groups: mailingGroups(await mailingsOverview(), at), now: at.toISOString() };
+  return {
+    groups: mailingGroups(await mailingsOverview(), at, await currentOrganisation()),
+    now: at.toISOString(),
+  };
 }
 
 /** Who a mailing is to, or undefined for no such mailing. */

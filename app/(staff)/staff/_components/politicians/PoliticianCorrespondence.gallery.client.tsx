@@ -1,6 +1,7 @@
 "use client";
 
 // PoliticianCorrespondence's example, its threads worked out in the browser (PoliticianCorrespondence.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { exampleLetter } from "../letters/LettersTable.examples";
 import { correspondenceThreads } from "@/lib/politicians/threads";
 import PoliticianCorrespondence from "./PoliticianCorrespondence";
@@ -31,5 +32,5 @@ const exampleThreads = (count = 3) =>
   });
 
 export function PoliticianCorrespondenceExample({ count }: { count?: number }) {
-  return <PoliticianCorrespondence threads={exampleThreads(count)} />;
+  return <PoliticianCorrespondence organisation={DEFAULT_ORGANISATION} threads={exampleThreads(count)} />;
 }

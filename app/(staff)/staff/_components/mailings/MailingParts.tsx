@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { pickedWho } from "@/lib/mailings/picks";
 import type { Picked } from "@/lib/stored-filters";
 import { firstOf, valuesOf, type Params } from "@/lib/list-params";
@@ -35,7 +36,7 @@ function politicianPills(data: FilterWordsData, params: Params): FilterPill[] {
 }
 
 /** Who's ticked, as pills: the group a filter found and when, with those added and taken off; else their names. */
-function pickedPills(data: FilterWordsData, picked: Picked): FilterPill[] {
+function pickedPills(data: FilterWordsData, picked: Picked, organisation: Organisation): FilterPill[] {
   const name = (id: number) => data.names[id] ?? `#${id}`;
   const found = (words: string) => ({ words, not: false });
   const who = pickedWho(picked);
@@ -44,7 +45,7 @@ function pickedPills(data: FilterWordsData, picked: Picked): FilterPill[] {
     const group = politicianPills(data, from.params);
     return [
       ...(group.length ? group : [found(copy.everyone)]),
-      found(copy.pickedFrom(staffDate(new Date(from.at)), from.found.length)),
+      found(copy.pickedFrom(staffDate(new Date(from.at), organisation), from.found.length)),
       ...plus.map((id) => found(copy.pickedPlus(name(id)))),
       ...except.map((id) => ({ words: copy.pickedExcept(name(id)), not: true })),
     ];
@@ -61,9 +62,9 @@ function pickedPills(data: FilterWordsData, picked: Picked): FilterPill[] {
  * as pickedWho says them, or, for one from before ticks, its filter, as the
  * politicians list's chips say it.
  */
-export function FilterPills({ data }: { data: FilterWordsData }) {
+export function FilterPills({ data, organisation }: { data: FilterWordsData; organisation: Organisation }) {
   const { picked } = data.filter;
-  const pills = picked ? pickedPills(data, picked) : politicianPills(data, data.filter.params);
+  const pills = picked ? pickedPills(data, picked, organisation) : politicianPills(data, data.filter.params);
   if (pills.length === 0) {
     return <p className={styles.everyone}>{picked ? politiciansCopy.choosing.pickedNone : copy.everyone}</p>;
   }

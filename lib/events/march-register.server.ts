@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import type { MarchRegistration } from "@/lib/march-registration";
 import { serverProblems } from "@/lib/server/copy";
 import { addLumaGuest, type LumaAddGuestResult } from "@/lib/server/outside-services/luma-guests.server";
@@ -52,7 +52,7 @@ export async function onMarch(email: string): Promise<boolean> {
      WHERE g.event_id = $1 AND g.removed_at IS NULL AND g.approval_status <> 'declined' AND p.email = lower(trim($2))
      UNION ALL
      SELECT 1 FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
-     WHERE l.event_id = $1 AND l.status = 'added' AND lower(trim(f.email)) = lower(trim($2))
+     WHERE l.event_id = $1 AND l.status = 'added' AND f.email_lower = lower(trim($2))
      LIMIT 1`,
     [marchEventId(), email],
   );

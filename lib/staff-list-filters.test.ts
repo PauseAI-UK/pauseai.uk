@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { listFilters } from "./staff-list-filters";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
@@ -29,9 +30,14 @@ describe("listFilters", () => {
 
 describe("SUPPORTER_FILTERS", () => {
   const near = (found?: Parameters<typeof SUPPORTER_FILTERS>[0]["found"], text = "Leeds") =>
-    SUPPORTER_FILTERS({ events: [], campaigns: [], mps: [], near: text, found }).find(
-      (filter) => filter.name === "near",
-    )!.options;
+    SUPPORTER_FILTERS({
+      events: [],
+      campaigns: [],
+      mps: [],
+      organisation: PAUSEAI_UK_ORGANISATION,
+      near: text,
+      found,
+    }).find((filter) => filter.name === "near")!.options;
   const copy = supportersCopy.supporters.filters;
 
   it("says the Near filter's place as found, as typed before it's looked up, or that it couldn't be found", () => {
@@ -46,9 +52,14 @@ describe("SUPPORTER_FILTERS", () => {
 
   it("puts each list of the Consent filter under its way, with its channel's icon when it's given one", () => {
     const contact = (channelIcon?: (channel: string) => string) =>
-      SUPPORTER_FILTERS({ events: [], campaigns: [], mps: [], near: "", channelIcon }).find(
-        (filter) => filter.name === "contact",
-      )!;
+      SUPPORTER_FILTERS({
+        events: [],
+        campaigns: [],
+        mps: [],
+        organisation: PAUSEAI_UK_ORGANISATION,
+        near: "",
+        channelIcon,
+      }).find((filter) => filter.name === "contact")!;
     const { ways, wayChips } = copy;
     expect(contact().options[0].group).toEqual({ label: ways.email, icon: undefined, chip: wayChips.email });
     expect(contact((channel) => `icon of ${channel}`).options.map((option) => option.group)).toEqual([
@@ -60,7 +71,14 @@ describe("SUPPORTER_FILTERS", () => {
     expect(contact().options.map((option) => option.value)).toContain("text:newsletter:yes text:events:yes");
     expect(contact().repeat).toBe(true);
     expect(contact().oneAtATime).toBe(true);
-    const helped = SUPPORTER_FILTERS({ events: [], campaigns: [], mps: [], near: "", listHelp: (list) => `? ${list}` });
+    const helped = SUPPORTER_FILTERS({
+      events: [],
+      campaigns: [],
+      mps: [],
+      organisation: PAUSEAI_UK_ORGANISATION,
+      near: "",
+      listHelp: (list) => `? ${list}`,
+    });
     expect(helped.find((f) => f.name === "contact")!.options.map((option) => option.help)).toContain("? updates-luma");
   });
 });

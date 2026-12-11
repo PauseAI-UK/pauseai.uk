@@ -1,3 +1,4 @@
+import { localeOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import Watching, { type Watch } from "../email/Watching";
 import Tag from "@/components/ui/Tag";
@@ -6,7 +7,7 @@ import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { BroadcastPageData, BroadcastSummary, MessageRecipient } from "@/lib/broadcasts/pages.server";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
-import { londonWhen, londonWhenShort, sendsAt, staffClock, staffDate, staffTime } from "@/lib/staff-time";
+import { staffWhen, staffWhenShort, sendsAt, staffClock, staffDate, staffTime } from "@/lib/staff-time";
 import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { staffMemberText } from "@/lib/staff-member";
@@ -98,15 +99,15 @@ export function broadcastCounts(broadcast: BroadcastSummary): Count[] {
  * broadcast's bar: the word for it, and what it waits for or till when, as
  * the sending's next run after then, in London, with the day for one days off.
  */
-export function pauseInBrief(pause: SendingPause): { word: string; till: string } {
+export function pauseInBrief(pause: SendingPause, organisation: Organisation): { word: string; till: string } {
   const words = copy.paused;
   switch (pause.kind) {
     case "waiting":
       return { word: words.word, till: words.forCiviCrm };
     case "resting":
-      return { word: words.word, till: words.till(staffClock(sendsAt(pause.until))) };
+      return { word: words.word, till: words.till(staffClock(sendsAt(pause.until), organisation)) };
     case "held":
-      return { word: words.word, till: words.till(londonWhenShort(pause.until)) };
+      return { word: words.word, till: words.till(staffWhenShort(pause.until, organisation)) };
     case "limit":
       return { word: words.word, till: words.tillTomorrow };
     case "delayed":
@@ -115,20 +116,28 @@ export function pauseInBrief(pause: SendingPause): { word: string; till: string 
 }
 
 /** A pause in full, as its strip says it on a broadcast's page: till when as the sending's next run after then, as pauseInBrief says it. */
-function pauseInFull(pause: SendingPause): string {
+function pauseInFull(pause: SendingPause, organisation: Organisation): string {
   switch (pause.kind) {
     case "waiting":
       // One waiting for WhatsApp's approval has its own strip (BroadcastWaiting).
-      return copy.waiting(pause.reason === "pull" ? "pull" : "civicrm", staffDate(pause.endsAt), pause.said);
+      return copy.waiting(
+        pause.reason === "pull" ? "pull" : "civicrm",
+        staffDate(pause.endsAt, organisation),
+        pause.said,
+      );
     case "resting":
-      return copy.resting(staffTime(sendsAt(pause.until)));
+      return copy.resting(staffTime(sendsAt(pause.until), organisation));
     case "held":
       // When, as each held recipient's row under it says its own.
-      return copy.heldLeft(pause.held, staffTime(sendsAt(pause.until)), pause.stopsAt && staffDate(pause.stopsAt));
+      return copy.heldLeft(
+        pause.held,
+        staffTime(sendsAt(pause.until), organisation),
+        pause.stopsAt && staffDate(pause.stopsAt, organisation),
+      );
     case "limit":
       return pause.channel === "text" ? copy.moreTomorrowText : copy.moreTomorrow;
     case "delayed":
-      return copy.delayedLeft(pause.delayed, staffDate(pause.stopsAt));
+      return copy.delayedLeft(pause.delayed, staffDate(pause.stopsAt, organisation));
   }
 }
 
@@ -145,10 +154,12 @@ export function BroadcastWaiting({
   written,
   pause,
   resume,
+  organisation,
 }: {
   written: WrittenBroadcast;
   pause: SendingPause | null;
   resume?: ReactNode;
+  organisation: Organisation;
 }) {
   // The variant WhatsApp is reviewing, either of its template's.
   const template = [written.variant, written.textVersion?.variant].find((one) => one?.status === "pending");
@@ -157,7 +168,7 @@ export function BroadcastWaiting({
       <Strip tone="blue" waiting>
         {copy.approvalStrip(
           staffMemberText(template.createdBy!),
-          staffTime(template.requestedAt),
+          staffTime(template.requestedAt, organisation),
           new Date(written.dueAt!) <= now(),
         )}
       </Strip>
@@ -179,7 +190,7 @@ export function BroadcastWaiting({
   }
   return pause ? (
     <Strip tone="amber" waiting>
-      {pauseInFull(pause)}
+      {pauseInFull(pause, organisation)}
     </Strip>
   ) : null;
 }
@@ -198,6 +209,7 @@ export function copyWent(copyOf: Pick<MessageRecipient, "status" | "skipReason">
  */
 function recipientColumns(
   broadcast: BroadcastSummary,
+  organisation: Organisation,
   sorting?: { path: string; tab: string; current: SortSpec<RecipientSort> },
 ): ListColumn<MessageRecipient>[] {
   const sorts = (key: RecipientSort, label: string) =>
@@ -242,10 +254,10 @@ function recipientColumns(
             {/* On a phone, which has no room for the last column (Broadcasts.module.css). */}
             {r.changedAt && (
               <span className={styles.changedUnder}>
-                <Muted>{staffTime(r.changedAt)}</Muted>
+                <Muted>{staffTime(r.changedAt, organisation)}</Muted>
               </span>
             )}
-            {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill)))}</Muted>}
+            {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill), organisation))}</Muted>}
             {copyWent(r) && (
               <StaffLink href={`/staff/supporters/broadcasts/${broadcast.id}/${r.copyId}`}>{copy.threadLink}</StaffLink>
             )}
@@ -258,7 +270,7 @@ function recipientColumns(
       label: copy.columns.changed,
       short: true,
       ...sorts("changed", copy.columns.changed),
-      cell: (r) => r.changedAt && staffTime(r.changedAt),
+      cell: (r) => r.changedAt && staffTime(r.changedAt, organisation),
     },
   ];
 }
@@ -270,6 +282,7 @@ function BroadcastWords({
   parts,
   realMaps,
   cards,
+  organisation,
 }: {
   written: WrittenBroadcast;
   /** Each field's words (fieldWords). */
@@ -278,6 +291,7 @@ function BroadcastWords({
   realMaps: boolean;
   /** A text's link cards, by the address each is for. */
   cards: Record<string, LinkCard | null>;
+  organisation: Organisation;
 }) {
   if (written.channel === "text") {
     return (
@@ -286,7 +300,7 @@ function BroadcastWords({
           written={written}
           fields={fields}
           labels={parts}
-          time={staffClock(sendsAt(written.dueAt!))}
+          time={staffClock(sendsAt(written.dueAt!), organisation)}
           realMaps={realMaps}
           cards={cards}
         />
@@ -324,6 +338,7 @@ export default function BroadcastView({
   resume,
   copyIt,
   watch,
+  organisation,
 }: {
   data: Extract<BroadcastPageData, { kind: "written" }>;
   /** Who else it was for, as pills, or everyone who said yes (BroadcastWho). */
@@ -338,6 +353,7 @@ export default function BroadcastView({
   copyIt?: BroadcastAction;
   /** Who's watching, at its top right, then Copy, one line of words (Watching). */
   watch?: Watch;
+  organisation: Organisation;
 }) {
   const { summary, tab } = data;
   // All sent but for delayed emails, it's shown as sending, waiting on them (withPause), with Give up to stop
@@ -404,18 +420,20 @@ export default function BroadcastView({
               : mailingsCopy.mailingPages.sendBy.names[written.sendBy],
           )}
         >
-          {written.channel === "text" ? phoneWords(written.sentFrom!) : written.sentFrom}
+          {written.channel === "text" ? phoneWords(written.sentFrom!, organisation.country) : written.sentFrom}
         </BandFact>
         <BandFact label={copy.facts.to(summary.to)} detail={contact} tall>
           {who}
         </BandFact>
-        <MailingWhen mailing={summary} written={written} />
+        <MailingWhen organisation={organisation} mailing={summary} written={written} />
         {/* One that keeps adding people, whatever its state: who it goes to, and its last day. */}
         {rolling && (
           <BandFact
             label={copy.rolling.afterThat}
             detail={
-              written.endsAt ? copy.rolling.untilDay(shortDay(lastDay(written.endsAt))) : copy.rolling.untilStopped
+              written.endsAt
+                ? copy.rolling.untilDay(shortDay(lastDay(written.endsAt, organisation), localeOf(organisation)))
+                : copy.rolling.untilStopped
             }
           >
             {copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays)}
@@ -425,7 +443,9 @@ export default function BroadcastView({
         {!rolling && (scheduled || written.state === "sending") && (
           <BandFact label={copy.keepsTryingUntil}>
             {/* As the fact before it says its time: as the sending's run once scheduled, as it is once sending. */}
-            {(scheduled ? (at: Date) => londonWhen(at, "short") : staffTime)(
+            {(scheduled
+              ? (at: Date) => staffWhen(at, organisation, "short")
+              : (at: Date) => staffTime(at, organisation))(
               finishAt({ dueAt: written.dueAt!, finishMinutes: written.finishMinutes }),
             )}
           </BandFact>
@@ -445,7 +465,7 @@ export default function BroadcastView({
                   id={written.id}
                   afterDays={rolling.afterDays}
                   afterWhat={rolling.afterWhat}
-                  lastDay={written.endsAt && lastDay(written.endsAt)}
+                  lastDay={written.endsAt && lastDay(written.endsAt, organisation)}
                   events={eventNames}
                   action={reschedule}
                 />
@@ -476,12 +496,14 @@ export default function BroadcastView({
         paused={summary.pause ? copy.paused.bar(summary.sent + summary.failed, summary.to) : undefined}
       />
       <BroadcastWaiting
+        organisation={organisation}
         written={written}
         pause={summary.pause}
         resume={<ResumeBroadcast id={written.id} action={resume} says={copy.refusals.resume} atTop={["gone"]} />}
       />
       <Grid>
         <BroadcastWords
+          organisation={organisation}
           written={written}
           fields={data.fieldWords}
           parts={data.parts}
@@ -504,7 +526,11 @@ export default function BroadcastView({
               pageSize={data.pageSize}
               href={(n) => filtersPath(path, { tab: shown, ...sorted, ...pageParam(n) })}
               // One scheduled has no copies yet, so nothing to sort by but who.
-              columns={recipientColumns(summary, scheduled ? undefined : { path, tab: shown, current: data.sort })}
+              columns={recipientColumns(
+                summary,
+                organisation,
+                scheduled ? undefined : { path, tab: shown, current: data.sort },
+              )}
               rows={data.recipients}
               rowKey={(r) => r.copyId}
               empty={copy.noRecipients}

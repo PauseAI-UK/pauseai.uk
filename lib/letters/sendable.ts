@@ -7,4 +7,4 @@
 /** Each sendable letter's ID, as `l` a row of `letters`, for a query to order or narrow. */
 export const SENDABLE = `SELECT l.id::int AS id FROM letters l JOIN letters_from_supporters s USING (id) JOIN notable_people n ON n.id = l.notable_person_id
      WHERE l.status = 'queued' AND n.email IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email))`;
+       AND NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower)`;

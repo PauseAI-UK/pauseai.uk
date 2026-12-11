@@ -10,7 +10,7 @@ afterEach(() => vi.useRealTimers());
 
 const calendar = () => page.getByRole("dialog");
 /** A day's button in the calendar, by its full name ("Friday 30 October 2026", and today's ", today"). */
-const day = (d: string) => calendar().getByRole("button", { name: new RegExp(`^${longDay(d)}`) });
+const day = (d: string) => calendar().getByRole("button", { name: new RegExp(`^${longDay(d, "en-GB")}`) });
 const hidden = () => document.querySelector<HTMLInputElement>('input[type="hidden"]')!;
 
 /** A picker as a form's controlled field, with what it was last told. */
@@ -43,7 +43,7 @@ describe("DatePicker", () => {
     await expect.element(day("2026-10-30")).toHaveFocus();
     // Today, by name.
     await expect
-      .element(calendar().getByRole("button", { name: `${longDay("2026-10-29")}, today` }))
+      .element(calendar().getByRole("button", { name: `${longDay("2026-10-29", "en-GB")}, today` }))
       .toHaveAttribute("data-today");
     await day("2026-11-03").click();
     await expect.element(calendar()).not.toBeInTheDocument();

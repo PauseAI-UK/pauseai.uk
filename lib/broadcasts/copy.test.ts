@@ -14,6 +14,10 @@ it("ends WhatsApp's reason for refusing a template with one full stop, whether i
   }
 });
 
+it("says who sends the broadcasts, by the organisation's name as its staff pages say it", () => {
+  expect(broadcastsCopy.broadcastPages.intro("PauseAI")).toBe("Bulk emails and texts PauseAI sends to supporters");
+});
+
 it("says why a broadcast waits", () => {
   const waiting = broadcastsCopy.notifications.broadcastWaiting;
   expect(waiting.extra("civicrm", "Down", "3 Nov").join("\n")).toContain("CiviCRM said: Down");

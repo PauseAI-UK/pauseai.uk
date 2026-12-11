@@ -1,7 +1,7 @@
 "use client";
 
 // PoliticianWriting's examples that log each change (PoliticianWriting.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAliases, examplePolitician } from "./PoliticianTable.examples";
 import { AddressesBubble, SalutationBubble, type EditAction } from "./PoliticianWriting";
 

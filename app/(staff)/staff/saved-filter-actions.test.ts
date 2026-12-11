@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSavedFilter } from "@/lib/server/saved-filters.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { ALL_BUT_ADMIN, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "./saved-filter-actions";
 import { openSavedList } from "@/lib/server/saved-lists.server";
@@ -35,11 +35,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   beforeEach(async () => {
     requestCookies.clear();
     revalidatePath.mockClear();
-    await addRow("staff_accounts", {
-      email: JO,
-      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
-      added_by: "admin@pauseai.uk",
-    });
+    await addStaff(JO, ALL_BUT_ADMIN);
     requestCookies.set("staff_session", await createSession(JO));
   });
 
@@ -56,7 +52,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
 
   it("needs Supporters for that list, but not the others", async () => {
     const id = await createSavedFilter(SAVED.supporters, "Theirs", {}, JO);
-    await query("UPDATE staff_accounts SET permissions = '{politicians,outreach}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_permissions SET permissions = '{politicians,outreach}' WHERE email = $1", [JO]);
     const attempt = { list: "supporters", id: String(id), name: "New", back: "/staff/supporters/people?q=x" };
     for (const action of [saveFilter, updateFilter, renameFilter, deleteFilter]) {
       await expectForbidden(() => action(form(attempt)));

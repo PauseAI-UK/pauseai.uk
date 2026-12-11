@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /** One supporter: everything known of them, and what they did. */
 export default async function SupporterPage({ params }: Params) {
   const staff = await requireStaff("supporters/people");
+  const { organisation } = staff;
   const supporter = await supporterOf(params);
   const [notes, oneOffs, broadcasts, reason, signups] = await Promise.all([
     notesOn({ supporterId: supporter.summary.id }),
@@ -57,12 +58,13 @@ export default async function SupporterPage({ params }: Params) {
   return (
     <Page kind="record" under="supporters/people" here={supporterTitle(supporter.summary)}>
       <SupporterDetails
+        organisation={organisation}
         supporter={supporter}
         erase={<EraseLink supporterId={supporter.summary.id} />}
-        signups={<SupporterSignups signups={signups} />}
+        signups={<SupporterSignups organisation={organisation} signups={signups} />}
         signupEvents={signupEventLinks(signups)}
-        oneOffs={<OneOffTable threads={oneOffs} />}
-        messages={<SupporterBroadcasts broadcasts={broadcasts} />}
+        oneOffs={<OneOffTable organisation={organisation} threads={oneOffs} />}
+        messages={<SupporterBroadcasts organisation={organisation} broadcasts={broadcasts} />}
         sentAndNoted={{ broadcasts: broadcasts.length, notes: notes.length }}
         optOut={
           <>
@@ -80,6 +82,7 @@ export default async function SupporterPage({ params }: Params) {
         }
         notes={
           <Notes
+            organisation={organisation}
             notes={notes}
             supporterId={supporter.summary.id}
             reason={reason}

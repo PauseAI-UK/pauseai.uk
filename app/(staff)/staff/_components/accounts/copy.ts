@@ -1,27 +1,29 @@
 // Every word of logging in and of staff accounts that only the staff pages
 // show, with those the server uses too (lib/accounts/copy.ts). The Gmail
 // card on your own page has the sending layer's words (emailCopy.gmail).
-import { accountsCopy as wordsTheServerUses } from "@/lib/accounts/copy";
+import { accountsCopy as wordsTheServerUses, staffDomainsInWords } from "@/lib/accounts/copy";
 
 export const accountsCopy = {
   ...wordsTheServerUses,
   login: {
     title: "Staff log in",
-    intro: "Sign in with your pauseai.uk Google account.",
+    // Each names the organisation's staff domains, whose accounts can log in (staffDomainsInWords).
+    intro: (domains: readonly string[]) => `Sign in with your ${staffDomainsInWords(domains)} Google account.`,
     keep: "Keep me signed in",
     button: "Sign in with Google",
-    // Back from Google, when signing in didn't work, or the account chosen wasn't a pauseai.uk one.
+    // Back from Google, when signing in didn't work, or the account chosen wasn't at one of the staff domains.
     failed: "Signing in didn't work. Please try again.",
-    other: "Only pauseai.uk accounts can sign in. Choose your pauseai.uk account on Google's page.",
+    other: (domains: readonly string[]) =>
+      `Only ${staffDomainsInWords(domains)} accounts can sign in. Choose your ${staffDomainsInWords(domains)} account on Google's page.`,
     // On a local build without DATA_FIXTURES=1, which Google can't sign in to: the card takes an address, and prints a
     // link in the dev server's terminal. Then, the page says to look there.
     local: {
-      intro:
-        "This is a local build, so Google can't sign you in here. Type your pauseai.uk address and a link to sign in appears in the dev server's terminal.",
+      intro: (domains: readonly string[]) =>
+        `This is a local build, so Google can't sign you in here. Type your ${staffDomainsInWords(domains)} address and a link to sign in appears in the dev server's terminal.`,
       emailLabel: "Email",
       button: "Print a sign in link",
-      printed:
-        "If that's a pauseai.uk address, the link to sign in is in the dev server's terminal. Open it in this browser.",
+      printed: (domains: readonly string[]) =>
+        `If that's a ${staffDomainsInWords(domains)} address, the link to sign in is in the dev server's terminal. Open it in this browser.`,
     },
   },
   // Your own page: your sessions and your Gmail.
@@ -34,11 +36,12 @@ export const accountsCopy = {
   // of it, and whether it's emailed to them, then Save.
   notifications: {
     title: "Notifications",
-    intro:
-      'Your notifications show as orange numbers in the sidebar, and are emailed to you if you choose "Email". You\'re always notified about things you made and watch, tick "All" to be notified about everything in that part of the site.',
+    // `colour` is what the organisation's accent is called ("orange"), which a number of theirs is in, as others' are grey.
+    intro: (colour: string) =>
+      `Your notifications show as ${colour} numbers in the sidebar, and are emailed to you if you choose "Email". You're always notified about things you made and watch, tick "All" to be notified about everything in that part of the site.`,
     // On a staff member's page, for the admin looking, who chooses both for them.
-    introFor:
-      'Their notifications show as orange numbers in their sidebar, and are emailed to them if you choose "Email". They\'re always notified about things they made and watch, tick "All" to notify them about everything in that part of the site.',
+    introFor: (colour: string) =>
+      `Their notifications show as ${colour} numbers in their sidebar, and are emailed to them if you choose "Email". They're always notified about things they made and watch, tick "All" to notify them about everything in that part of the site.`,
     // Over the ticks: All, for every notification in a part, not only about what they watch; and whether it's emailed.
     // The first, over the parts, is for a screen reader alone, as the parts' names say it to the eye.
     columns: {
@@ -85,7 +88,8 @@ export const accountsCopy = {
   },
   // Your sessions, on your own page (/staff/me): one row each, and a way to end them all.
   sessions: {
-    intro: "You're logged into the PauseAI Staff pages on these devices.",
+    // With the organisation's name as its staff pages say it (staffNameOf()).
+    intro: (name: string) => `You're logged into the ${name} Staff pages on these devices.`,
     // Under a session's browser and system: each before its time, then, for one that is, that it's kept.
     started: "Logged in",
     ends: "Ends",

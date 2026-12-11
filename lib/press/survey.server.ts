@@ -100,7 +100,7 @@ async function search(until: number, gapMs: number): Promise<{ searched: number;
       for (const piece of answer.found) {
         const [added] = await query<{ id: number }>(
           `INSERT INTO press_finds (google_link, title, outlet_name, published, site) VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (google_link) DO NOTHING RETURNING id::int`,
+           ON CONFLICT (org_id, google_link) DO NOTHING RETURNING id::int`,
           [
             piece.googleLink,
             plain(piece.title, 300) ?? piece.googleLink,

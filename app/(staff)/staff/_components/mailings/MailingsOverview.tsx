@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
@@ -6,7 +7,7 @@ import type { MailingGroup } from "@/lib/mailings/groups";
 import { mailingWhen } from "@/lib/mailings/groups";
 import type { MailingBase, MailingSummary } from "@/lib/mailings/records.server";
 import { named } from "@/lib/email-parsing/addresses";
-import { dueIn, londonWhenShort, staffDate, staffDateSpan } from "@/lib/staff-time";
+import { dueIn, staffWhenShort, staffDate, staffDateSpan } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
 import { EveryCount, NeedsAndFine } from "./CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
@@ -105,14 +106,16 @@ function When({
   now,
   paused,
   going,
+  organisation,
 }: {
   mailing: MailingBase;
   year: string;
   now: Date;
   paused?: { word: string; till: string };
   going?: { word: string; till: string };
+  organisation: Organisation;
 }) {
-  if (mailing.state === "draft") return <Muted>{copy.savedAt(staffDate(mailing.updatedAt))}</Muted>;
+  if (mailing.state === "draft") return <Muted>{copy.savedAt(staffDate(mailing.updatedAt, organisation))}</Muted>;
   if (paused) {
     return (
       <span className={styles.dueIn}>
@@ -135,15 +138,18 @@ function When({
         <strong className={styles.due}>
           {mailing.state === "sending" ? copy.sendingNow : dueIn(mailing.dueAt!, now)}
         </strong>
-        <span>{londonWhenShort(mailing.dueAt!)}</span>
+        <span>{staffWhenShort(mailing.dueAt!, organisation)}</span>
       </span>
     );
   }
   // One that went out over days, from its first to its last.
-  const day = mailing.endedAt
-    ? staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt)!
-    : staffDate(mailingWhen(mailing));
-  return <>{day.endsWith(year) ? day.slice(0, -5) : day}</>;
+  return (
+    <>
+      {mailing.endedAt
+        ? staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt, organisation, year)!
+        : staffDate(mailingWhen(mailing), organisation, year)}
+    </>
+  );
 }
 
 /**
@@ -201,11 +207,13 @@ function Row<T extends MailingBase>({
   year,
   now,
   look,
+  organisation,
 }: {
   mailing: T;
   year: string;
   now: Date;
   look: OverviewLook<T>;
+  organisation: Organisation;
 }) {
   const href = `${look.base}/${mailing.id}`;
   // Its name, as a mail app shows it, before its address; with no name of its own, the address alone.
@@ -221,7 +229,16 @@ function Row<T extends MailingBase>({
   const paused = look.paused?.(mailing);
   return (
     <DatedRow
-      when={<When mailing={mailing} year={year} now={now} paused={paused} going={look.going?.(mailing)} />}
+      when={
+        <When
+          organisation={organisation}
+          mailing={mailing}
+          year={year}
+          now={now}
+          paused={paused}
+          going={look.going?.(mailing)}
+        />
+      }
       standing={<Standing mailing={mailing} href={href} look={look} paused={Boolean(paused)} />}
     >
       <RowTitle href={href} mark={look.mark?.(mailing)} after={look.after?.(mailing)}>
@@ -261,10 +278,12 @@ export default function MailingsOverview<T extends MailingBase = MailingSummary>
   groups,
   now,
   look = MAILINGS_LOOK as unknown as OverviewLook<T>,
+  organisation,
 }: {
   groups: MailingGroup<T>[];
   now: string;
   look?: OverviewLook<T>;
+  organisation: Organisation;
 }) {
   if (groups.length === 0) return <Empty>{look.none}</Empty>;
   const year = now.slice(0, 4);
@@ -273,7 +292,14 @@ export default function MailingsOverview<T extends MailingBase = MailingSummary>
       {groups.map((group) => (
         <RowGroup key={group.key} id={`mailings-${group.key}`} heading={group.heading}>
           {group.mailings.map((mailing) => (
-            <Row key={mailing.id} mailing={mailing} year={year} now={new Date(now)} look={look} />
+            <Row
+              key={mailing.id}
+              mailing={mailing}
+              year={year}
+              now={new Date(now)}
+              look={look}
+              organisation={organisation}
+            />
           ))}
         </RowGroup>
       ))}

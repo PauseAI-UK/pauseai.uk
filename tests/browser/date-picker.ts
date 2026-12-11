@@ -6,7 +6,7 @@ import { DATE_PICKER_WORDS } from "@/lib/content/date-picker";
 export async function chooseDay(button: Locator, day: string) {
   await button.click();
   const calendar = page.getByRole("dialog");
-  const target = calendar.getByRole("button", { name: new RegExp(`^${longDay(day)}`) });
+  const target = calendar.getByRole("button", { name: new RegExp(`^${longDay(day, "en-GB")}`) });
   while (!target.query()) await calendar.getByRole("button", { name: DATE_PICKER_WORDS.later }).click();
   await target.click();
 }

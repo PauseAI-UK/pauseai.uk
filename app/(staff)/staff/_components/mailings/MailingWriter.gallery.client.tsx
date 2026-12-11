@@ -1,6 +1,7 @@
 "use client";
 
 // MailingWriter's examples, which log what its buttons send (MailingWriter.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { FilterPills } from "./MailingParts";
 import MailingWriter from "./MailingWriter";
 import {
@@ -9,7 +10,7 @@ import {
   exampleWriterData,
   exampleWrittenMailing,
 } from "./MailingWriter.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The mailing pages' actions, each logged; saves go through, as a draft's would. */
 export function mailingActions(log: (name: string) => (...args: unknown[]) => void) {
@@ -49,7 +50,7 @@ export function MailingWriterExample({ draft }: { draft: boolean }) {
         <MailingWriter
           data={data}
           draft={draft ? exampleWrittenMailing : exampleFreshMailing}
-          who={<FilterPills data={data} />}
+          who={<FilterPills organisation={DEFAULT_ORGANISATION} data={data} />}
           actions={mailingActions(log)}
         />
       )}

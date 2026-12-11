@@ -1,19 +1,22 @@
 import "server-only";
 import type { AccountSort } from "./list-search";
-import { ADDED_BY_LOGIN, isStaffEmail, kept, NEW_ACCOUNT, type Permission } from "./permissions";
+import { ADDED_BY_LOGIN, isStaffEmail, kept, type Permission } from "./permissions";
 import type { SortSpec } from "@/lib/staff-sort";
 import { logChange } from "@/lib/server/audit.server";
 import { leavesNobody } from "./deals-with.server";
 import { counts, DEALS_WITH, type DealsWith } from "./deals-with";
 import { ADMIN_PART, canOpenSql, isAdmin } from "@/lib/staff-sections";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
-// Who uses the staff pages, and what each can open (staff_accounts): read
-// on every request by requireStaff(), kept by admins on
-// /staff/admin/accounts, each change in the audit log. Any pauseai.uk
-// address can log in, and gets an account with NEW_ACCOUNT ticked the first
-// time it does, so the mailbox decides who can log in. An admin is whoever
-// can open Staff accounts (ADMIN_PART).
+// Who uses the staff pages (staff_accounts, the same person at every
+// organisation), and what each can open at this organisation
+// (staff_permissions, one row for each organisation they work in): read on
+// every request by requireStaff(), kept by admins on /staff/admin/accounts,
+// each change in the audit log. Any pauseai.uk address can log in, and gets
+// an account, and a row here with the organisation's newStaff ticked, the
+// first time it does here, so the mailbox decides who can log in. An admin
+// is whoever can open Staff accounts (ADMIN_PART) here.
 
 export type StaffAccount = {
   email: string;
@@ -37,24 +40,30 @@ export type StaffAccount = {
   dealsWith: DealsWith[];
 };
 
-/** The account for `email`, if it has one. */
+/** The account for `email`, if it has one here. */
 export async function accountOf(email: string): Promise<{ permissions: Permission[] } | undefined> {
-  const [row] = await query<{ permissions: Permission[] }>("SELECT permissions FROM staff_accounts WHERE email = $1", [
-    email.trim().toLowerCase(),
-  ]);
+  const [row] = await query<{ permissions: Permission[] }>(
+    "SELECT permissions FROM staff_permissions WHERE email = $1",
+    [email.trim().toLowerCase()],
+  );
   return row;
 }
 
 /**
- * Gives `email` an account with NEW_ACCOUNT ticked if it has none, as `by`,
- * logging it. Returns whether it added one.
+ * Gives `email` an account here, with the organisation's newStaff ticked,
+ * if it has none, as `by`, logging it. Returns whether it added one.
  */
 async function addAccount(email: string, by: string, db: Queryable): Promise<boolean> {
-  const [address, to] = normalise(email, NEW_ACCOUNT);
+  const [address, to] = normalise(email, (await currentOrganisation()).newStaff);
+  await query(
+    "INSERT INTO staff_accounts (email, added_by) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING",
+    [address, by],
+    db,
+  );
   const added = await query(
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, $3)
-     ON CONFLICT (email) DO NOTHING RETURNING email`,
-    [address, to, by],
+    `INSERT INTO staff_permissions (email, permissions) VALUES ($1, $2)
+     ON CONFLICT (email, org_id) DO NOTHING RETURNING email`,
+    [address, to],
     db,
   );
   if (added.length)
@@ -62,19 +71,20 @@ async function addAccount(email: string, by: string, db: Queryable): Promise<boo
   return added.length > 0;
 }
 
-/** Gives `email` an account if it has none, as on its first login, logging it as added by its own login. */
+/** Gives `email` an account here if it has none, as on its first login, logging it as added by its own login. */
 export async function accountOnLogin(email: string): Promise<void> {
   await transaction((db) => addAccount(email, ADDED_BY_LOGIN, db));
 }
 
 /**
- * Add staff: gives `email` an account with NEW_ACCOUNT ticked, as `by`, for
- * them to tick more on its page. Refuses an address not at pauseai.uk; one
- * with an account already is left as it is.
+ * Add staff: gives `email` an account here with the organisation's
+ * newStaff ticked, as `by`, for them to tick more on its page. Refuses an
+ * address not at one of its staff domains; one with an account here already
+ * is left as it is.
  */
 export async function addStaffAccount(email: string, by: string): Promise<AccountChange> {
   const [address] = normalise(email, []);
-  if (!isStaffEmail(address)) return "not-pauseai";
+  if (!isStaffEmail(address, (await currentOrganisation()).staffDomains)) return "not-pauseai";
   return (await transaction((db) => addAccount(address, by, db))) ? "changed" : "unchanged";
 }
 
@@ -84,17 +94,18 @@ const SORT_COLUMNS: Record<AccountSort, string> = {
   lastSeen: "a.last_seen_at",
 };
 
-/** An account's columns, its sessions open and what it deals with, for a query of accounts (`a`) to add to. */
-const ACCOUNT_SELECT = `SELECT a.email, a.name, a.permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
+/** An account's columns, its sessions open and what it deals with, for a query of the accounts here (`a`) to add to. */
+const ACCOUNT_SELECT = `SELECT a.email, a.name, p.permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
        a.last_login_at AS "lastLoginAt", a.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
        a.gmail_connected_at AS "gmailConnectedAt",
        coalesce((SELECT array_agg(d.part ORDER BY array_position($1::text[], d.part))
                  FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
      FROM staff_accounts a
+     JOIN staff_permissions p ON p.email = a.email
      LEFT JOIN (SELECT lower(email) AS email, count(*)::int AS sessions FROM staff_sessions
                 WHERE expires_at > now() GROUP BY lower(email)) s ON s.email = a.email`;
 
-/** Every account, by address unless asked otherwise, with when it last logged in and was seen, and its sessions open. */
+/** Every account here, by address unless asked otherwise, with when it last logged in and was seen, and its sessions open. */
 export async function listStaffAccounts(
   sort: SortSpec<AccountSort> = { key: "email", dir: "asc" },
 ): Promise<StaffAccount[]> {
@@ -112,7 +123,7 @@ const counting = (account: StaffAccount): StaffAccount => ({
   dealsWith: account.dealsWith.filter((choice) => counts(account.permissions, choice)),
 });
 
-/** The account of `email`, as the list has it, if there is one. */
+/** The account of `email`, as the list has it, if it has one here. */
 export async function staffAccount(email: string): Promise<StaffAccount | undefined> {
   const [account] = await query<StaffAccount>(`${ACCOUNT_SELECT} WHERE a.email = $2`, [
     DEALS_WITH,
@@ -131,10 +142,10 @@ export async function endStaffSessions(email: string, by: string): Promise<numbe
   });
 }
 
-/** The addresses to ask for an account or a permission: every admin. */
+/** The addresses to ask for an account or a permission: every admin here. */
 export async function admins(db?: Queryable): Promise<string[]> {
   const rows = await query<{ email: string }>(
-    `SELECT email FROM staff_accounts WHERE ${canOpenSql("permissions", `'${ADMIN_PART}'`)} ORDER BY email`,
+    `SELECT email FROM staff_permissions WHERE ${canOpenSql("permissions", `'${ADMIN_PART}'`)} ORDER BY email`,
     [],
     db,
   );
@@ -153,18 +164,18 @@ function normalise(email: string, permissions: readonly Permission[]): [string, 
   return [email.trim().toLowerCase(), kept(permissions)];
 }
 
-/** Whether taking Staff accounts from `email` would leave nobody who can open it. */
+/** Whether taking Staff accounts from `email` would leave nobody here who can open it. */
 async function wouldLeaveNoAdmin(email: string, db: Queryable): Promise<boolean> {
   const others = (await admins(db)).filter((admin) => admin !== email);
   return others.length === 0;
 }
 
 /**
- * Sets what `email`'s account can open to exactly `permissions`, as `by`,
+ * Sets what `email`'s account can open here to exactly `permissions`, as `by`,
  * logging the change. Their choices of notifications are kept, and count
  * only while they can open their parts. Refuses to take Staff accounts from
  * the last who can open it, and to take a part from the last on All for
- * it; says "gone" for an account removed since the page loaded.
+ * it; says "gone" for an account removed here since the page loaded.
  */
 export async function setPermissions(
   email: string,
@@ -174,7 +185,7 @@ export async function setPermissions(
   const [address, to] = normalise(email, permissions);
   return transaction(async (db) => {
     const [row] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
       db,
     );
@@ -183,7 +194,7 @@ export async function setPermissions(
     if (from.join() === to.join()) return "unchanged";
     if (isAdmin(from) && !isAdmin(to) && (await wouldLeaveNoAdmin(address, db))) return "last-admin";
     if (await leavesNobody(address, { permissions: to }, db)) return "last";
-    await query("UPDATE staff_accounts SET permissions = $2 WHERE email = $1", [address, to], db);
+    await query("UPDATE staff_permissions SET permissions = $2 WHERE email = $1", [address, to], db);
     await logChange(by, "set staff permissions", { email: address, from, to }, db);
     return "changed";
   });
@@ -191,14 +202,16 @@ export async function setPermissions(
 
 /**
  * Removes `email`'s account and ends their sessions, as `by`, logging it.
- * Refuses for the last admin, and the last on All for a part; nothing
- * to do for an address with none.
+ * The account goes at every organisation, with what they could open and
+ * chose at each (plans/organisations.md, "Staff accounts"). Refuses for the
+ * last admin here, and the last on All for a part here; nothing to do for
+ * an address with no account here.
  */
 export async function removeStaffAccount(email: string, by: string): Promise<AccountChange> {
   const [address] = normalise(email, []);
   return transaction(async (db) => {
     const [row] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
       db,
     );

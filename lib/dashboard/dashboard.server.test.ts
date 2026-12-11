@@ -89,7 +89,7 @@ describeWithDatabase("dashboard", () => {
     // A mailing's letter this week, which the tile of supporters' letters leaves out.
     const [{ id: mailing }] = await query<{ id: number }>(
       `INSERT INTO mailings (title, airtable_field, audience, channel, state) VALUES ('M', 'dashboard', 'politicians', 'email', 'sent')
-       ON CONFLICT (airtable_field) DO UPDATE SET title = EXCLUDED.title RETURNING id::int`,
+       ON CONFLICT (org_id, airtable_field) DO UPDATE SET title = EXCLUDED.title RETURNING id::int`,
     );
     const { id: pauseai } = await addRow("letters", {
       notable_person_id: real,

@@ -3,7 +3,7 @@
 // MailingButtons's examples, which log what they send (MailingButtons.gallery.tsx).
 import ButtonRow from "@/components/ui/ButtonRow";
 import { CopyMailing, DeleteDraft, ResumeBroadcast, StopMailing } from "./MailingButtons";
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { mailingsCopy } from "./copy";
 
 /** A button's action that logs the form it's sent as `name`, and is done. */

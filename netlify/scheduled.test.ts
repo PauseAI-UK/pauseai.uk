@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { IMPORT_JOBS, JOBS, type JobSchedule, isImportJob, jobSchedule, NIGHTLY } from "@/lib/import-runs";
+import {
+  IMPORT_JOBS,
+  JOBS,
+  type JobSchedule,
+  isImportJob,
+  jobSchedule,
+  NIGHTLY,
+  organisationsRunning,
+} from "@/lib/import-runs";
 import { SENDING } from "@/lib/staff-time";
 import { callSite, hasSecret, startsJob } from "./scheduled";
+import { PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
+
+const UK = PAUSEAI_UK_ORGANISATION.id;
 
 beforeEach(() => {
   vi.stubEnv("URL", "https://pauseai.uk");
@@ -27,6 +38,8 @@ const functions = Object.fromEntries(
 /** How often a cron runs, in the words of lib/import-runs.ts. */
 function cronSchedule(cron: string): JobSchedule | undefined {
   const [minute, hour, ...rest] = cron.split(" ");
+  // One minute of one hour of the 1st.
+  if (rest.join(" ") === "1 * *" && /^\d+ \d+$/.test(`${minute} ${hour}`)) return "monthly";
   if (rest.join(" ") !== "* * *") return undefined;
   if (/^(\*|\d+-\d+)\/5$/.test(minute) && hour === "*") return "frequent";
   // Four minutes, 15 apart.
@@ -51,6 +64,9 @@ describe("the scheduled functions", () => {
     expect(cronSchedule("23 */2 * * *")).toBeUndefined();
     expect(cronSchedule("*/10 * * * *")).toBeUndefined();
     expect(cronSchedule("0 6 * * 1")).toBeUndefined();
+    expect(cronSchedule("30 6 1 * *")).toBe("monthly");
+    expect(cronSchedule("30 * 1 * *")).toBeUndefined();
+    expect(cronSchedule("30 6 1 1 *")).toBeUndefined();
   });
 
   it("are one for each job, named after it, running when the job says, as often as it says", () => {
@@ -76,8 +92,40 @@ describe("the scheduled functions", () => {
     for (const job of IMPORT_JOBS) {
       started.length = 0;
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
-      expect(started, job).toEqual([{ job, startedBy: NIGHTLY }]);
+      // Each for the organisations that run it: PauseAI UK, but for the list of postal codes, which is AI Treaty Now's.
+      expect(started, job).toEqual(organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY })));
+      expect(started, job).toHaveLength(1);
     }
+  });
+
+  it("start a job for each organisation whose entry lists it, all at once, failing loudly for any that won't", async () => {
+    const organisation = (id: number, jobs: Organisation["jobs"]): Organisation => ({
+      ...PAUSEAI_UK_ORGANISATION,
+      id,
+      name: `Organisation ${id}`,
+      origin: `https://${id}.example.org`,
+      otherHosts: [],
+      jobs,
+    });
+    const among = [
+      organisation(1, { allBut: [] }),
+      organisation(2, ["import-parliament", "send-mailings"]),
+      organisation(3, ["send-mailings"]),
+      organisation(4, ["import-luma"]),
+    ];
+    const started: unknown[] = [];
+    server.use(
+      http.post("https://pauseai.uk/.netlify/functions/run-job-background", async ({ request }) => {
+        const start = (await request.json()) as { org: number };
+        started.push(start.org);
+        return new HttpResponse(null, { status: start.org === 3 ? 500 : 202 });
+      }),
+    );
+    expect(await (await startsJob("import-parliament", among)()).text()).toBe("Started");
+    expect(started).toEqual([1, 2]);
+    started.length = 0;
+    await expect(startsJob("send-mailings", among)()).rejects.toThrow("didn't start for every organisation");
+    expect(started.sort()).toEqual([1, 2, 3]);
   });
 
   it("send at the times the staff pages offer a mailing", () => {
@@ -91,7 +139,9 @@ describe("the scheduled functions", () => {
         () => new HttpResponse(null, { status: 404 }),
       ),
     );
-    await expect(startsJob("import-luma")()).rejects.toThrow("run-job-background returned 404");
+    await expect(startsJob("import-luma")()).rejects.toMatchObject({
+      errors: [new Error(`run-job-background returned 404 for organisation ${UK}`)],
+    });
   });
 });
 
@@ -105,19 +155,19 @@ describe("callSite", () => {
         return HttpResponse.json({ importRuns: 0 });
       }),
     );
-    expect(JSON.parse(await callSite("https://pauseai.uk", { job: "tidy-logs", startedBy: NIGHTLY }))).toEqual({
-      importRuns: 0,
-    });
-    await callSite("https://pauseai.uk", { job: "tidy-logs", startedBy: "jo@pauseai.uk", marked: true });
+    expect(JSON.parse(await callSite("https://pauseai.uk", { job: "tidy-logs", org: UK, startedBy: NIGHTLY }))).toEqual(
+      { importRuns: 0 },
+    );
+    await callSite("https://pauseai.uk", { job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true });
     expect(asked).toEqual([
-      { startedBy: NIGHTLY, marked: false },
-      { startedBy: "jo@pauseai.uk", marked: true },
+      { org: UK, startedBy: NIGHTLY, marked: false },
+      { org: 2, startedBy: "jo@pauseai.uk", marked: true },
     ]);
   });
 
   it("fails loudly if the site does", async () => {
     server.use(http.post("https://pauseai.uk/api/cron/tidy-logs", () => new HttpResponse("nope", { status: 401 })));
-    await expect(callSite("https://pauseai.uk", { job: "tidy-logs", startedBy: NIGHTLY })).rejects.toThrow(
+    await expect(callSite("https://pauseai.uk", { job: "tidy-logs", org: UK, startedBy: NIGHTLY })).rejects.toThrow(
       "/api/cron/tidy-logs returned 401: nope",
     );
   });

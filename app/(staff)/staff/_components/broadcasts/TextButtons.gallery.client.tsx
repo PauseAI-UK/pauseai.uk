@@ -1,7 +1,7 @@
 "use client";
 
 // TextButtons' examples, which change as they're used (TextButtons.gallery.tsx).
-import { Controlled } from "@/app/(tools)/gallery/_components/wiring";
+import { Controlled } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { TextButton } from "@/lib/broadcasts/text-parts";
 import TextButtons from "./TextButtons";
 

@@ -9,7 +9,7 @@ import { LOCAL_LOGIN_PATH } from "./session";
 // Logging in on a local build without fixtures. Google sends people back
 // only to the live site, and the live site passes a login on only to a
 // deploy preview (lib/accounts/google-login.server.ts), so such a build
-// can't log in with Google. Instead the login page takes a pauseai.uk
+// can't log in with Google. Instead the login page takes a staff
 // address and prints a link in the dev server's terminal, which logs in
 // once, for LINK_MINUTES. Only someone who can read the terminal can use
 // it, so it's safe even where the dev server is reachable from elsewhere
@@ -32,16 +32,17 @@ export function localLogin(): boolean {
 
 /**
  * Prints a link that logs `email` in, keeping "Keep me signed in" and the
- * page to go to, if it's a pauseai.uk address; else says why there's none.
+ * page to go to, if it's at one of `domains`, the organisation's staff
+ * domains; else says why there's none.
  */
 export function printLoginLink(
   email: string,
-  { remember, next }: { remember: boolean; next: string },
+  { remember, next, domains }: { remember: boolean; next: string; domains: readonly string[] },
   request: Request,
   now = Date.now(),
 ): void {
-  if (!isStaffEmail(email)) {
-    note(`No login link: ${email} isn't a pauseai.uk address`);
+  if (!isStaffEmail(email, domains)) {
+    note(`No login link: ${email} isn't at ${domains.join(" or ")}`);
     return;
   }
   const token = randomBytes(32).toString("base64url");

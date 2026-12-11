@@ -1,3 +1,5 @@
+import { isStaffEmail } from "@/lib/accounts/permissions";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "@/lib/server/config.server";
 import { createSession } from "@/lib/accounts/auth.server";
@@ -13,7 +15,8 @@ export async function POST(request: NextRequest) {
   const form = await readFormIfAny(request);
   const email = form?.get("email");
   const next = afterLogin(form?.get(NEXT_PARAM));
-  if (typeof email !== "string" || !/^[^@\s]+@pauseai\.uk$/i.test(email.trim())) {
+  const { staffDomains } = await currentOrganisation();
+  if (typeof email !== "string" || !isStaffEmail(email.trim(), staffDomains)) {
     return new NextResponse(null, { status: 400 });
   }
   const response = NextResponse.redirect(siteUrl(next, request), 303);

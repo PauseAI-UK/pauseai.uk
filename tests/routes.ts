@@ -1,16 +1,18 @@
 // Every page on the site, for the storyboard (tests/storyboard/): the public
 // pages section loads each one; the staff section logs in first.
 //
-// Static routes come from the filesystem (the same walk app/sitemap.ts does),
+// Static routes come from the filesystem (the same walk PauseAI UK's sitemap does),
+// each at the address a fixture build serves it at (pathOnAnyAddress()),
 // including the unlisted tools and trackers. Dynamic routes are represented by
 // one example each: same template, so one instance catches template bugs.
 // tests/routes.test.ts fails if a dynamic route has no example here.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { discoverStaticRoutes } from "../app/sitemap";
-import { posts } from "@/lib/content/blog";
-import { briefings } from "@/lib/content/briefings";
-import { people, personSlug } from "@/lib/content/people";
+import { discoverStaticRoutes } from "../app/(sites)/pauseai-uk/sitemap";
+import { pathOnAnyAddress } from "@/lib/site-hosts";
+import { posts } from "@/lib/content/pauseai-uk/blog";
+import { briefings } from "@/lib/content/pauseai-uk/briefings";
+import { people, personSlug } from "@/lib/content/pauseai-uk/people";
 
 const APP_DIR = join(__dirname, "..", "app");
 
@@ -63,7 +65,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/contact-preferences/[token]": "/contact-preferences/seed-settings-jane",
   "/contact-preferences/m/[token]": "/contact-preferences/m/seed-unsubscribe-jane",
   // An address AI Treaty Now hasn't got: its own 404, under its header, which the proxy shows at aitreaty.now.
-  "/march-for-an-ai-treaty/[...missing]": "/march-for-an-ai-treaty/missing",
+  "/ai-treaty-now/[...missing]": "/ai-treaty-now/missing",
   // A group of the component gallery (fixture builds only).
   "/gallery/[group]": "/gallery/ui",
 };
@@ -75,12 +77,18 @@ export function discoverDynamicRoutes(dir = APP_DIR, base = ""): string[] {
     const isGroup = entry.name.startsWith("(") && entry.name.endsWith(")");
     const path = isGroup ? base : `${base}/${entry.name}`;
     // A page under a dynamic segment, such as /staff/supporters/people/[id]/erase, is dynamic too.
-    const here = path.includes("[") && readdirSync(join(dir, entry.name)).includes("page.tsx") ? [path] : [];
+    const here =
+      path.includes("[") && readdirSync(join(dir, entry.name)).includes("page.tsx") ? [pathOnAnyAddress(path)] : [];
     return [...here, ...discoverDynamicRoutes(join(dir, entry.name), path)];
   });
 }
 
 export const ROUTES: string[] = [
-  ...discoverStaticRoutes(APP_DIR).map((route) => route || "/"),
+  ...discoverStaticRoutes(APP_DIR).map((route) => pathOnAnyAddress(route || "/")),
   ...Object.values(DYNAMIC_EXAMPLES),
 ].sort();
+
+/** The staff interface, which nothing links to. */
+export function isStaffRoute(path: string): boolean {
+  return path === "/staff" || path.startsWith("/staff/");
+}

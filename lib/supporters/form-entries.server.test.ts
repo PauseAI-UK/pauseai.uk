@@ -468,7 +468,7 @@ describeWithDatabase("addFormEntry", () => {
     const entry = {
       name: "Jane",
       email: "Jane@Example.com",
-      phone: phoneNumber("07700 900000"),
+      phone: phoneNumber("07700 900000", "GB"),
       city: "Leeds",
       postcode: "LS1 1AA",
       consent: true,

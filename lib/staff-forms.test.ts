@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
   eraseFrom,
@@ -22,14 +23,14 @@ function form(fields: Record<string, string | Blob>) {
 
 describe("dueAtFrom", () => {
   it("reads a day, an hour and a minute the sending runs at in London, and refuses anything else", () => {
-    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14", minute: "33" }))).toEqual(
+    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14", minute: "33" }), PAUSEAI_UK_ORGANISATION)).toEqual(
       new Date("2026-07-03T13:33:00.000Z"),
     );
-    expect(dueAtFrom(form({ day: "3 July", hour: "14", minute: "3" }))).toBeUndefined();
-    expect(dueAtFrom(form({ day: "2026-07-03", hour: "24", minute: "3" }))).toBeUndefined();
-    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14", minute: "30" }))).toBeUndefined();
-    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14" }))).toBeUndefined();
-    expect(dueAtFrom(form({ hour: "14", minute: "3" }))).toBeUndefined();
+    expect(dueAtFrom(form({ day: "3 July", hour: "14", minute: "3" }), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+    expect(dueAtFrom(form({ day: "2026-07-03", hour: "24", minute: "3" }), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14", minute: "30" }), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+    expect(dueAtFrom(form({ day: "2026-07-03", hour: "14" }), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+    expect(dueAtFrom(form({ hour: "14", minute: "3" }), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   });
 });
 

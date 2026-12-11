@@ -7,7 +7,7 @@
 .picked {
   box-shadow:
     inset 4px 0 var(--accent),
-    inset 0 0 0 100vmax rgb(var(--pause-orange-rgb) / 0.4);
+    inset 0 0 0 100vmax rgb(var(--accent-rgb) / 0.4);
   animation: picked 1.4s 0.15s ease-in-out backwards;
 }
 
@@ -15,12 +15,12 @@
   0% {
     box-shadow:
       inset 4px 0 var(--accent),
-      inset 0 0 0 100vmax rgb(var(--pause-orange-rgb) / 0);
+      inset 0 0 0 100vmax rgb(var(--accent-rgb) / 0);
   }
 
   40% {
     box-shadow:
       inset 4px 0 var(--accent),
-      inset 0 0 0 100vmax rgb(var(--pause-orange-rgb) / 0.6);
+      inset 0 0 0 100vmax rgb(var(--accent-rgb) / 0.6);
   }
 }

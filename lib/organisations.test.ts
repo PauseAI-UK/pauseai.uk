@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import {
+  addressOn,
+  asksCookieConsent,
+  hasPart,
+  hasSeveralTimeZones,
+  hasStaffPages,
+  hostsOf,
+  localeOf,
+  postalCodeNameOf,
+  organisations,
+  ORGANISATIONS,
+  permissionsAt,
+  organisationById,
+  organisationOfHost,
+  PAUSEAI_UK_ORGANISATION,
+  TREATY_ORGANISATION,
+  type Organisation,
+} from "./organisations";
+
+describe("the organisations", () => {
+  it("each have an id and addresses of their own", () => {
+    const ids = ORGANISATIONS.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const hosts = ORGANISATIONS.flatMap((organisation) => hostsOf(organisation));
+    expect(new Set(hosts).size).toBe(hosts.length);
+  });
+
+  it("are found by an address of theirs, and by id", () => {
+    expect(hostsOf(TREATY_ORGANISATION)).toEqual(["aitreaty.now", "www.aitreaty.now"]);
+    expect(organisationOfHost("www.pauseai.uk")).toBe(PAUSEAI_UK_ORGANISATION);
+    expect(organisationOfHost("localhost")).toBeUndefined();
+    expect(organisationById(TREATY_ORGANISATION.id)).toBe(TREATY_ORGANISATION);
+    expect(() => organisationById(99)).toThrow("No organisation has the id 99");
+  });
+
+  it("have a part by having it, its section or every part", () => {
+    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    expect(hasPart(some, "supporters/people")).toBe(true);
+    expect(hasPart(some, "admin/errors")).toBe(true);
+    expect(hasPart(some, "supporters/broadcasts")).toBe(false);
+    expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
+    expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(false);
+  });
+
+  it("have staff pages by having a part, which AI Treaty Now has only in a build on fixture data", () => {
+    expect(hasStaffPages(PAUSEAI_UK_ORGANISATION)).toBe(true);
+    expect(hasStaffPages(TREATY_ORGANISATION)).toBe(false);
+    const [, treaty] = organisations(true);
+    expect(hasStaffPages(treaty)).toBe(true);
+    expect(hasPart(treaty, "supporters/people")).toBe(true);
+    expect(hasPart(treaty, "supporters/broadcasts")).toBe(false);
+    // Its jobs are listed one by one: the list of ZIP codes its form checks, on the live site too, and the tidying,
+    // and not the import from CiviCRM.
+    expect(treaty.jobs).toEqual(["tidy-logs", "import-postal-codes"]);
+    expect(TREATY_ORGANISATION.jobs).toEqual(["import-postal-codes"]);
+    expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
+    expect(organisations(false)).toEqual(ORGANISATIONS);
+  });
+
+  it("open for a person what they've ticked of the parts it has", () => {
+    expect(permissionsAt(PAUSEAI_UK_ORGANISATION, ["supporters", "admin/errors"])).toEqual([
+      "supporters",
+      "admin/errors",
+    ]);
+    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    expect(permissionsAt(some, ["supporters", "admin/errors", "outreach"])).toEqual([
+      "supporters/people",
+      "admin/errors",
+    ]);
+    expect(permissionsAt(some, [])).toEqual([]);
+  });
+
+  it("write dates their country's way, say a time's zone where it has several, and ask about cookies where its law does", () => {
+    expect(localeOf(PAUSEAI_UK_ORGANISATION)).toBe("en-GB");
+    expect(localeOf(TREATY_ORGANISATION)).toBe("en-US");
+    // What each calls a postal code, one and many.
+    expect(postalCodeNameOf(PAUSEAI_UK_ORGANISATION)).toEqual({ one: "postcode", many: "postcodes" });
+    expect(postalCodeNameOf(TREATY_ORGANISATION)).toEqual({ one: "ZIP code", many: "ZIP codes" });
+    expect(hasSeveralTimeZones(PAUSEAI_UK_ORGANISATION)).toBe(false);
+    expect(hasSeveralTimeZones(TREATY_ORGANISATION)).toBe(true);
+    expect(asksCookieConsent(PAUSEAI_UK_ORGANISATION)).toBe(true);
+    expect(asksCookieConsent(TREATY_ORGANISATION)).toBe(false);
+  });
+
+  it("are at the build's own address, but on the live site another organisation's is its own", () => {
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://pauseai.uk", true)).toBe("https://pauseai.uk");
+    expect(addressOn(TREATY_ORGANISATION, "https://pauseai.uk", true)).toBe("https://aitreaty.now");
+    const preview = "https://deploy-preview-1--pauseaiuk.netlify.app";
+    expect(addressOn(TREATY_ORGANISATION, preview, false)).toBe(preview);
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, "http://localhost:4278", false)).toBe("http://localhost:4278");
+  });
+});

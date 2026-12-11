@@ -1,5 +1,5 @@
 /* A post: its summary and its text, the page hero's width. The post's own
-   HTML (lib/content/blog.tsx, briefings.tsx) writes the quote and footnote
+   HTML (lib/content/pauseai-uk/blog.tsx, briefings.tsx) writes the quote and footnote
    classes, so those are global. */
 
 .inner {

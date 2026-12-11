@@ -1,6 +1,7 @@
 "use client";
 
 // BroadcastView's example of a broadcast's page (BroadcastView.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { FormResult } from "@/lib/form-result";
 import BroadcastView from "./BroadcastView";
 import { BroadcastContact, BroadcastWho } from "./BroadcastFor";
@@ -43,8 +44,15 @@ export function BroadcastViewExample({ kind }: { kind: "email" | "text" | "sched
           };
   return (
     <BroadcastView
+      organisation={DEFAULT_ORGANISATION}
       data={data}
-      who={<BroadcastWho params={exampleBroadcastData.filter.params} choices={exampleSupporterChoices} />}
+      who={
+        <BroadcastWho
+          organisation={DEFAULT_ORGANISATION}
+          params={exampleBroadcastData.filter.params}
+          choices={exampleSupporterChoices}
+        />
+      }
       contact={<BroadcastContact terms={data.written} />}
       stop={nothing}
       reschedule={nothing}

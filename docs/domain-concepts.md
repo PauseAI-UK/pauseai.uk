@@ -248,7 +248,7 @@ A campaign is one letter many supporters send, for an ask or for none
 come to a bill's debate. Each is keyed by its slug, which its page's URL
 and its letters use, and its row names its ask. Its page, the page's words
 and its attachments are in code (`campaigns` in
-`lib/content/email-your-mp.ts`). A campaign an MP can have done also names
+`lib/content/pauseai-uk/email-your-mp.ts`). A campaign an MP can have done also names
 the status of its ask that means they have. A test checks each campaign in
 code has a row with the same title and ask. pauseai.info's old campaigns
 have a row and no code.
@@ -277,7 +277,7 @@ shown the first campaign whose ask that MP hasn't met. So the last campaign
 is one nobody has done, and there's always one to move on to.
 
 A new campaign in the code is an entry in that list, its row in a
-migration, its page in `app/(site)/campaigns/<slug>/`, and a link in the
+migration, its page in `app/(sites)/pauseai-uk/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
@@ -294,7 +294,7 @@ in the code:
   answers are counted by it, and it can't be deleted. Until then Delete
   takes it and its letter's versions. Each one made, changed or deleted is
   logged.
-- Its public page, `/campaigns/<slug>` (`app/(site)/campaigns/[slug]/`),
+- Its public page, `/campaigns/<slug>` (`app/(sites)/pauseai-uk/(site)/campaigns/[slug]/`),
   is its title over the form, with no words or attachments of its own, and
   its write step is open once its first letter is published.
 - It isn't in the nav, and no other campaign's page moves anyone on to it,
@@ -310,7 +310,7 @@ people changed it. A campaign in the code or made by staff has a way to
 edit the letter there: the draft beside a preview for an MP, then Publish.
 One of pauseai.info's old campaigns has a version for each commit of its
 form that was live when a letter was written (`FORM_VERSIONS` in
-`lib/content/pauseai-info-form.ts`).
+`lib/content/pauseai-uk/pauseai-info-form.ts`).
 
 ## Letters
 
@@ -709,7 +709,7 @@ sends both.
   Its When is one sentence: send it to each person so many days after
   something they did, until a day staff pick, or with no last day, until
   staff stop it (`mailings.after_days`, `after_what`, and `ends_at`, the
-  end of that day in London).
+  end of that day in the organisation's time zone).
   - What it counts from is offered by its filters: when they signed up on
     Luma, for an event message or one with an Event filter, from their
     earliest sign-up for its events they're still going by; and when we
@@ -1086,7 +1086,7 @@ logged-in staff member's own address. The refresh token is kept encrypted
   job, at 3, 18, 33 and 48 minutes past every hour, starts each scheduled
   mailing that's due, all night too. A mailing's time is one of those
   runs, chosen by its hour and minutes (`SENDING` in `lib/staff-time.ts`),
-  between 06:00 and midnight in London; one due at another time goes on
+  between 06:00 and midnight in the organisation's time zone; one due at another time goes on
   the next run.
 
   Then the job sends the mailings' letters at Gmail's pace, 46 a minute (`GMAIL_SEND_GAP_MS`),
@@ -1319,6 +1319,7 @@ and when. `form` says which form:
 
 - `email-your-mp`;
 - a march's sign-up, named for its month (`march-2026-11`, `march-2027-04`);
+  AI Treaty Now's march's is one too (`march-2027-02`);
 - a conference's sign-up, named for the conference (`pausecon-london-2027`;
   "Conferences", below);
 - `paper-signup` ("Paper sign-ups", below);
@@ -1540,14 +1541,19 @@ asking again starts afresh.
 ## Phone numbers
 
 Every phone number is kept in international format, `+447700900123`, or not
-at all. `phoneNumber()` (`lib/phone.ts`) is the rule: it drops spaces,
-brackets, dots and dashes, gives a UK number from `0`, `44` or `+44 (0)` its
-`+44`, and turns `00` into `+`; any other number can't be read. Each way a
-number comes in uses it:
+at all. `phoneNumber()` (`lib/phone.ts`) is the rule, with each country's
+own rules from Google's phone number library (`libphonenumber-js`). It
+takes what was typed and the organisation's country. A number typed with
+no country code is read as one of that country's: at PauseAI UK a number
+from `0` gets `+44`, and at AI Treaty Now ten digits get `+1`. Spaces,
+brackets, dots and dashes go. A number of the wrong length for its country
+can't be read, nor one with anything else in it. Nothing can say whether
+anyone has a number, so one as long as its country's numbers get is taken
+as it is; a shorter one, which few are, has to be in a range the library
+knows. Each way a number comes in uses the rule:
 
-- the March form asks the person to fix one it can't read;
-- a paper sign-up or WhatsApp upload holds back its row (`bad-phone`), after
-  putting back a UK mobile's leading 0, which spreadsheets drop;
+- a march's form asks the person to fix one it can't read;
+- a paper sign-up or WhatsApp upload holds back its row (`bad-phone`);
 - the Luma and CiviCRM imports bring the person in without it, and say how
   many on the run's page, as it's theirs to fix.
 
@@ -1698,7 +1704,19 @@ same place.
 Each postcode and town is looked up at postcodes.io once, at the end of each
 Luma import (`lib/supporters/places.server.ts`), and a big import catches up
 over a few runs. Postcodes are kept in `postcode_places`, each with its
-constituency, and towns in `named_places`. A postcode's first half alone
+constituency, and towns in `named_places`.
+
+An organisation outside the UK has its country's postal codes as a list,
+loaded whole into its own `postcode_places` by the monthly job "Import
+postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
+file for the country (`lib/server/outside-services/geonames.server.ts`):
+each code with its place's name, its region, such as a US state, by its
+code, in the `country` column, and where it is. A new code is added and a
+changed one updated; none is taken away. A form that must have a real
+postal code, as the March for an AI Treaty's must a ZIP code, refuses one
+that isn't in the list (`inPostalCodeList()` in
+`lib/supporters/postal-codes.server.ts`). While the list is empty, before
+the job's first run, it takes any code of the right shape. A postcode's first half alone
 ("SE15") says roughly where someone is but not their constituency, so it
 gives no MP.
 
@@ -1752,8 +1770,8 @@ badge, and its part of erasure.
 Our events are Luma's, as the import copies them every 5 minutes
 (`luma_events`). The staff events page (`/staff/outreach/events`) lists
 our own on two tabs, Future and Past, with how many are going
-(`lib/events/list.ts`). An event is still to come until midnight in London
-on its day, however late it began (`stillToCome()`), so it's on Future all
+(`lib/events/list.ts`). An event is still to come until midnight in the
+organisation's time zone on its day, however late it began (`stillToCome()`), so it's on Future all
 that day. Group by shows what a tab finds as lists in place of the table:
 by the owner's address, with the events that have no owner first, or by
 Luma tag, so an event with two tags is in both.
@@ -1879,7 +1897,7 @@ does for one event. Whoever makes a conference starts watching it
 for it, as each march has its own, since each conference asks different
 questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`,
 which its page, `/pausecon-uk-2027`, leads to
-(`app/(march)/(pauseai-uk)/pausecon-uk-2027/`; its checks are
+(`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/`; its checks are
 `lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
@@ -1956,7 +1974,7 @@ the site's own (`lib/conferences/beds.server.ts`): it keeps the decision
 and emails the person, from hello@pauseai.uk. An approval's email has
 their own link to the conference's nights form, `/<slug>/nights/<token>`,
 which the conference's own code serves (PauseCon's is
-`app/(march)/(pauseai-uk)/pausecon-uk-2027/nights/`), as listed in
+`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/nights/`), as listed in
 `lib/conferences/nights-forms.ts`. A conference with none can't approve a
 bed, as the email's link would lead nowhere: the review says so, and the
 server refuses it. The sign-up keeps only the token's hash, so the
@@ -2435,7 +2453,8 @@ A new kind of email is a new purpose. It needs:
 
 A job that copies data in from outside: each body's members, ControlAI's
 letter and its statement, the EDM's signers, the Luma import, the CiviCRM
-import, the Gmail reading and the press survey. Two more jobs don't import
+import, the Gmail reading, the press survey, and a country's postal codes
+("Supporters", above). Two more jobs don't import
 but run on a schedule all the same, the 15-minute sending and the nightly
 tidying. `JOBS` in `lib/import-runs.ts` lists them all, each with its
 schedule. Whatever a scheduled job does, it goes here, despite the name
@@ -2472,7 +2491,7 @@ nightly):
 
 - for a 5-minute, 15-minute or hourly job, a week of runs, and a month of those that
   failed or had problems;
-- for a nightly job, a month of runs;
+- for a nightly or a monthly job, a month of runs;
 - for every job, its newest run and a held run.
 
 A job's page shows its runs under a heading for each day
@@ -2692,8 +2711,9 @@ with a key only it holds, and the preview logs them in to its own database
 (`docs/operations.md`, "Gmail and logging in").
 
 The first login gives an address a staff account (`staff_accounts`), added
-by `login`, which opens Press and Asks (`NEW_ACCOUNT` in
-`lib/accounts/permissions.ts`). Admins open more for it on
+by `login`, and what it can open at the organisation it logged in to
+(`staff_permissions`): at PauseAI UK, Press and Asks (`newStaff` in
+`lib/organisations.ts`). Admins open more for it on
 `/staff/admin/accounts`, where they can also add someone before their
 first login. To limit someone who's staying, untick what they can open
 rather than removing the account: after Remove, logging in again makes a
@@ -2710,8 +2730,9 @@ letters are in Supporters' people. The dashboard (`/staff`) and Your
 account (`/staff/me`) are outside the tree, and anyone logged in can open
 them.
 
-An admin ticks, for each account, the sections and parts it can open
-(`staff_accounts.permissions`), on its page's Permissions card, laid out
+An admin ticks, for each account, the sections and parts it can open at
+their organisation (`staff_permissions`, a row for each organisation the
+account works in), on its page's Permissions card, laid out
 like the sidebar. A section is kept by its name, and opens every part in
 it, a part added later too. A part is kept as `section/part`. An admin is
 whoever can open Staff accounts. `admin@pauseai.uk` starts with an account
@@ -2918,11 +2939,11 @@ the copy the import keeps is for the staff interface. Press coverage is
 rows in the database ("Press", below).
 
 **A group** has a page of its own, in the Groups menu. A local group is a
-place's (`lib/content/local-groups.ts`), with a pin on the home page's map.
+place's (`lib/content/pauseai-uk/local-groups.ts`), with a pin on the home page's map.
 An affinity group is of people with something else in common, such as
-parents or teachers (`lib/content/groups.ts`), and has no place. Every
+parents or teachers (`lib/content/pauseai-uk/groups.ts`), and has no place. Every
 group's page is the same component with the group's content
-(`lib/content/group-pages.ts`), and lists the group's events from the
+(`lib/content/pauseai-uk/group-pages.ts`), and lists the group's events from the
 calendar: a local group's by its place names in an event's name or address,
 an affinity group's by its name in the event's (`eventMatchers`). Every
 page ends with the same contact section: a sentence, then a button for the

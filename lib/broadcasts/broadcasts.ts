@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { contactStates, listOf, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
@@ -14,6 +15,7 @@ import {
 import { SENDING_DAYS, WAIT_DAYS } from "./days";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
+import type { Country } from "@/lib/organisations";
 import { staffDate } from "@/lib/staff-time";
 import {
   fieldName,
@@ -22,7 +24,7 @@ import {
   politicianValues,
   type PoliticianFields,
 } from "@/lib/politicians/letter-fields";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { anyAndNone, valuesOf, type Params, type ParamValue } from "@/lib/list-params";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import type { SortColumns } from "@/lib/staff-sort";
@@ -651,9 +653,9 @@ export const BROADCAST_SENDER = { name: "PauseAI UK", email: "hello@pauseai.uk" 
 /** The name a text appears from: the WhatsApp business account's. */
 export const TEXT_SENDER_NAME = "PauseAI UK";
 
-/** Who a text is from, on one line: the name, then its number, a dot between. */
-export function textSender(name: string, number: string): string {
-  return `${name} · ${phoneWords(number)}`;
+/** Who a text is from, on one line: the name, then its number as `country` writes it, a dot between. */
+export function textSender(name: string, number: string, country: Country): string {
+  return `${name} · ${phoneWords(number, country)}`;
 }
 
 /**
@@ -669,11 +671,11 @@ const TEXT_PENCE_EACH = 4.58;
 const TEXT_RATE_FROM = new Date("2026-10-01");
 
 /** What `n` texts cost, in words, and the rate it's worked out at and since when. An email's few pennies go unsaid. */
-export function textCost(n: number): { about: string; rate: string } {
+export function textCost(n: number, organisation: Organisation): { about: string; rate: string } {
   const copy = broadcastsCopy.broadcastPages.cost;
   return {
     about: copy.text(((n * TEXT_PENCE_EACH) / 100).toFixed(2)),
-    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM)),
+    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM, organisation)),
   };
 }
 

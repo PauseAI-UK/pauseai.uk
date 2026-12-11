@@ -1,5 +1,6 @@
+import type { Organisation } from "@/lib/organisations";
 import { addDays } from "@/lib/calendar-days";
-import { fromLondon, londonDayTime } from "@/lib/staff-time";
+import { staffMoment, staffDayTime } from "@/lib/staff-time";
 import type { Params } from "@/lib/list-params";
 import { eventsOf, toGoing, type BroadcastTerms } from "./broadcasts";
 
@@ -52,25 +53,26 @@ export function firstAfter(terms: Pick<BroadcastTerms, "topics">): AfterWhat {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The end of `day` (yyyy-mm-dd) in London: the moment the next day begins, which a rolling broadcast keeps as its end. */
-export function endOfDay(day: string): Date {
-  return fromLondon(addDays(day, 1), 0);
+/** The end of `day` (yyyy-mm-dd) in the organisation's zone: the moment the next day begins, which a rolling broadcast keeps as its end. */
+export function endOfDay(day: string, organisation: Organisation): Date {
+  return staffMoment(addDays(day, 1), 0, 0, organisation);
 }
 
 /**
  * The day a rolling event message starts with as its last, so it adds no
- * one after its events: the day in London of the last of `events` to start,
- * if that's `today` (yyyy-mm-dd) or after; none for none, or all past.
+ * one after its events: the day in the organisation's zone of the last of
+ * `events` to start, if that's `today` (yyyy-mm-dd) or after; none for
+ * none, or all past.
  */
-export function eventsLastDay(events: { startAt: Date }[], today: string): string | null {
-  const days = events.map((event) => londonDayTime(event.startAt).day).sort();
+export function eventsLastDay(events: { startAt: Date }[], today: string, organisation: Organisation): string | null {
+  const days = events.map((event) => staffDayTime(event.startAt, organisation).day).sort();
   const last = days.at(-1);
   return last && last >= today ? last : null;
 }
 
-/** The day (yyyy-mm-dd) in London that an end kept by endOfDay is the end of. */
-export function lastDay(endsAt: Date): string {
-  return londonDayTime(new Date(new Date(endsAt).getTime() - 1)).day;
+/** The day (yyyy-mm-dd) in the organisation's zone that an end kept by endOfDay is the end of. */
+export function lastDay(endsAt: Date, organisation: Organisation): string {
+  return staffDayTime(new Date(new Date(endsAt).getTime() - 1), organisation).day;
 }
 
 /** Whether someone who did what it counts from at `at` is past their days now (`now`). */

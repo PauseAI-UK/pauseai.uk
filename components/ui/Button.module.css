@@ -41,13 +41,13 @@
 .btn.primary {
   background: var(--accent);
   color: var(--white);
-  box-shadow: 0 2px 8px rgb(var(--pause-orange-rgb) / 0.25);
+  box-shadow: 0 2px 8px rgb(var(--accent-rgb) / 0.25);
 }
 
 .btn.primary:hover {
   background: var(--accent-strong);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgb(var(--pause-orange-rgb) / 0.3);
+  box-shadow: 0 4px 16px rgb(var(--accent-rgb) / 0.3);
 }
 
 /* A main button whose bubble is open (Bubble.tsx, the bubble just after
@@ -78,11 +78,11 @@
 .btn.light:hover {
   background: var(--white);
   color: var(--ink);
-  border-color: var(--pause-orange);
+  border-color: var(--accent);
 }
 
 .btn.light:hover {
-  box-shadow: 0 0 0 2px rgb(var(--pause-orange-rgb) / 0.35);
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35);
 }
 
 /* Something that can't be undone: red, and only red. */

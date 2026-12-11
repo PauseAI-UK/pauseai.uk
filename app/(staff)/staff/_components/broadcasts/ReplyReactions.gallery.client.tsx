@@ -1,7 +1,7 @@
 "use client";
 
 // ReplyReactions' examples, which log what's pressed (ReplyReactions.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import ReplyReactions, { OurReaction, standingOf } from "./ReplyReactions";
 import { exampleTextReactions, exampleUndeliveredReaction } from "./BroadcastWriter.examples";
 

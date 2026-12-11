@@ -1,7 +1,7 @@
 "use client";
 
 // Watching's examples, whose forms are logged (Watching.gallery.tsx).
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import StaffLink from "../ui/StaffLink";
 import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { WatchForm } from "./Watching";

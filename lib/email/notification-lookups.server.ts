@@ -1,6 +1,7 @@
 import "server-only";
 import { importPath, type ImportJob } from "@/lib/import-runs";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import { runWentWrong } from "@/lib/server/import-runs.server";
@@ -14,7 +15,7 @@ import type { OpenNotification } from "./notify.server";
 // sweep says nothing.
 
 /** A politician in office at the blocked address `b`. */
-export const POLITICIAN_AT = "JOIN notable_people p ON lower(p.email) = b.address AND p.status = 'in_office'";
+export const POLITICIAN_AT = "JOIN notable_people p ON p.email_lower = b.address AND p.status = 'in_office'";
 
 /**
  * A blocked address's politician in office, the first if several share it,
@@ -89,5 +90,6 @@ export async function disconnectedGmail({ gmailAccount }: OpenNotification) {
 /** A job: its title, its page, and how its newest run went wrong, if it did. */
 export async function jobOf({ facts }: Pick<OpenNotification, "facts">) {
   const job: ImportJob = facts.job!;
-  return { job, title: importRunsCopy.jobTitles[job], path: importPath(job), wrong: await runWentWrong(job) };
+  const title = jobTitle(job, await currentOrganisation());
+  return { job, title, path: importPath(job), wrong: await runWentWrong(job) };
 }

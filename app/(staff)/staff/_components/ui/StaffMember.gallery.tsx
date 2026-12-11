@@ -1,5 +1,5 @@
-// StaffMember in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// StaffMember in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffMember, { StaffSentence } from "./StaffMember";
 import StaffPage from "./StaffPage";
 
@@ -17,6 +17,16 @@ export const staffMemberGallery: Example[] = [
             </p>
             <p style={{ width: "8rem" }}>
               <StaffMember email="samuel.whitlock@pauseai.uk" />
+            </p>
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Whole, on one line that cuts it short, as the sidebar has your address",
+        render: () => (
+          <StaffPage as="div">
+            <p style={{ width: "8rem", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              <StaffMember email="samuel.whitlock@pauseai.uk" whole />
             </p>
           </StaffPage>
         ),

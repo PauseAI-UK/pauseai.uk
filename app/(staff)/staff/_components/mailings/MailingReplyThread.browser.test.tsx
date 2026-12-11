@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -132,7 +133,9 @@ describe("MailingReplyThread", () => {
     await render(<MailingReplyThreadExample dealt />);
     await expect.element(page.getByText(copy.sentBy("jo@pauseai.uk"))).toBeVisible();
     const [, , marked] = exampleDealtThread.messages;
-    await expect.element(page.getByText(copy.nothingDone("sam@pauseai.uk", staffTime(marked.dealtAt!)))).toBeVisible();
+    await expect
+      .element(page.getByText(copy.nothingDone("sam@pauseai.uk", staffTime(marked.dealtAt!, PAUSEAI_UK_ORGANISATION))))
+      .toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.nothing })).not.toBeInTheDocument();
     // Reply stays, under their reply, the last, though it's been dealt with.
     await page.getByRole("button", { name: copy.reply }).click();

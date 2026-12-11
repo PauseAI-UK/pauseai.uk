@@ -1,0 +1,336 @@
+// Email your MP's tool and the letter's steps
+// (app/(sites)/pauseai-uk/(site)/campaigns/_components/): finding the MP, writing the letter,
+// its preview and "sent", and the parts they're made of.
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import AttachmentChips from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/AttachmentChips";
+import { exampleMp } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/draft.examples";
+import { Column, Notice } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/FormParts";
+import LetterStep from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterStep";
+import MpCard from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/MpCard";
+import Required from "@/components/ui/Required";
+import type { Group } from "../_components/types";
+import {
+  ChangeDetailsExample,
+  EmailYourMpToolExample,
+  EmailYourMpToolTestMpsExample,
+  LetterEditorExample,
+  LetterFormExample,
+  LetterFormNoAttachmentsExample,
+  LetterPreviewExample,
+  LetterPreviewPlainExample,
+  LetterSentExample,
+  LetterWriteExample,
+  LetterWriteNotOpenExample,
+  LetterWriteSignedExample,
+  TurnstileExample,
+} from "./campaigns-letter.client";
+import { TextInput } from "@/components/ui/Controls";
+import { Field } from "@/components/ui/Field";
+
+const [letterToPm] = campaigns;
+
+export const campaignsLetter: Group = {
+  id: "campaigns-letter",
+  title: "Email your MP: the letter",
+  examples: [
+    {
+      name: "EmailYourMpTool",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/EmailYourMpTool.tsx",
+      variants: [
+        {
+          label: "Find my MP, filled in from the last lookup",
+          render: () => (
+            <div className="container">
+              <EmailYourMpToolExample />
+            </div>
+          ),
+        },
+        {
+          label: "With the test MPs' postcodes, as outside production",
+          render: () => (
+            <div className="container">
+              <EmailYourMpToolTestMpsExample />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "LetterStep",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterStep.tsx",
+      variants: [
+        {
+          label: "A heading and what's on the step",
+          render: () => (
+            <LetterStep title="An example step">
+              <p>What&rsquo;s on it, in one centred column.</p>
+            </LetterStep>
+          ),
+        },
+        {
+          label: "With something full width after it",
+          render: () => (
+            <LetterStep
+              title="An example step"
+              after={
+                <div className="container">
+                  <p>Something after the step, the page&rsquo;s full width.</p>
+                </div>
+              }
+            >
+              <p>What&rsquo;s on it.</p>
+            </LetterStep>
+          ),
+        },
+      ],
+    },
+    {
+      name: "ChangeDetails",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterWrite.tsx",
+      variants: [
+        {
+          label: "Above the letter's heading, back to the form",
+          render: () => <ChangeDetailsExample />,
+        },
+      ],
+    },
+    {
+      name: "LetterWrite",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterWrite.tsx",
+      variants: [
+        {
+          label: "The MP found, and the letter to them",
+          render: () => (
+            <div className="container">
+              <LetterWriteExample />
+            </div>
+          ),
+        },
+        {
+          label: "The bill's letter, to an MP who signed ControlAI's",
+          render: () => (
+            <div className="container">
+              <LetterWriteSignedExample />
+            </div>
+          ),
+        },
+        {
+          label: "A campaign whose letter isn't published yet",
+          render: () => (
+            <div className="container">
+              <LetterWriteNotOpenExample />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "LetterForm",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterForm.tsx",
+      variants: [
+        {
+          label: "With attachments",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterFormExample />
+              </Column>
+            </div>
+          ),
+        },
+        {
+          label: "Without attachments",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterFormNoAttachmentsExample />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "LetterEditor",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterEditor.tsx",
+      variants: [
+        {
+          label: "Paragraphs, bold, italic and a list",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterEditorExample />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "LetterPreview",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterPreview.tsx",
+      variants: [
+        {
+          label: "With attachments and the anti-spam check",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterPreviewExample />
+              </Column>
+            </div>
+          ),
+        },
+        {
+          label: "Without attachments or the check",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterPreviewPlainExample />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "LetterSent",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterSent.tsx",
+      variants: [
+        {
+          label: "Thanks, naming the MP",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterSentExample />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "MpCard",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/MpCard.tsx",
+      variants: [
+        {
+          label: "With their email",
+          render: () => (
+            <div className="container">
+              <Column>
+                <MpCard mp={exampleMp} />
+              </Column>
+            </div>
+          ),
+        },
+        {
+          label: "Without an email",
+          render: () => (
+            <div className="container">
+              <Column>
+                <MpCard mp={{ ...exampleMp, email: null }} />
+              </Column>
+            </div>
+          ),
+        },
+        {
+          label: "Whose address bounced",
+          render: () => (
+            <div className="container">
+              <Column>
+                <MpCard mp={{ ...exampleMp, unreachable: true }} />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "AttachmentChips",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/AttachmentChips.tsx",
+      variants: [
+        {
+          label: "In the form",
+          render: () => (
+            <div className="container">
+              <Column>
+                <AttachmentChips attachments={letterToPm.attachments} label="Attachments" />
+              </Column>
+            </div>
+          ),
+        },
+        {
+          label: "Ruled, under a letter",
+          render: () => (
+            <div className="container">
+              <Column>
+                <AttachmentChips attachments={letterToPm.attachments} label="Attachments" ruled />
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "Turnstile",
+      file: "components/ui/Turnstile.tsx",
+      variants: [
+        {
+          label: "Cloudflare's widget, stood in for here as in the flows",
+          render: () => (
+            <div className="container">
+              <TurnstileExample />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "Required",
+      file: "components/ui/Required.tsx",
+      variants: [
+        {
+          label: "A label's words, with the asterisk",
+          render: () => (
+            <div className="container">
+              <Field label={<Required>Example field</Required>}>
+                <TextInput name="example" required />
+              </Field>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "Column",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/FormParts.tsx",
+      variants: [
+        {
+          label: "The tool's one column",
+          render: () => (
+            <div className="container">
+              <Column>
+                <p>The letter&rsquo;s width, in line with the section&rsquo;s heading.</p>
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "Notice",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/FormParts.tsx",
+      variants: [
+        {
+          label: "A note with an orange edge",
+          render: () => (
+            <div className="container">
+              <Column>
+                <Notice>An example note, set apart.</Notice>
+              </Column>
+            </div>
+          ),
+        },
+      ],
+    },
+  ],
+};

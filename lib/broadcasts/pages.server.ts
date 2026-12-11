@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { MailingDoc, MailingRecipientValues } from "@/lib/mailings/doc";
 import { checkMailingDoc } from "@/lib/mailings/doc";
 import { conditionLabels, type MailingChoice } from "@/lib/mailings/fields";
@@ -226,6 +227,7 @@ export async function broadcastsPage(): Promise<{ groups: MailingGroup<Broadcast
         done: all.filter((m) => m.state !== "sending"),
       },
       at,
+      await currentOrganisation(),
     ),
     now: at.toISOString(),
   };
@@ -436,7 +438,7 @@ export async function newBroadcastPageData(
       count: 0,
       offLists: 0,
       countedFrom: {},
-      ...broadcastChoices([], parts, campaigns),
+      ...broadcastChoices([], parts, campaigns, await currentOrganisation()),
       sender,
       me,
       sends: channelSends("email"),

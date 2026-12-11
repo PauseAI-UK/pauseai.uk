@@ -1,8 +1,8 @@
-// CampaignName in the component gallery (app/(tools)/gallery/), in the staff interface: letters (app/(tools)/gallery/_examples/staff-letters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// CampaignName in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: letters (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import CampaignName from "./CampaignName";
 import StaffPage from "./ui/StaffPage";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 
 const [pm] = CAMPAIGN_NAMES;
 

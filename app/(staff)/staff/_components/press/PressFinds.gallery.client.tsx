@@ -1,7 +1,7 @@
 "use client";
 
 // The staff Press page's examples, whose buttons log what they send (PressFinds.gallery.tsx).
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { PressPage } from "@/lib/press/finds.server";
 import PressFinds, { AddPiece } from "./PressFinds";
 

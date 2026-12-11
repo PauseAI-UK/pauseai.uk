@@ -1,5 +1,5 @@
-// Logged in the component gallery (app/(tools)/gallery/), in the staff interface: admin and accounts (app/(tools)/gallery/_examples/staff-admin.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// Logged in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: admin and accounts (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { DotParts, LoggedJson } from "./Logged";
 import StaffPage from "./StaffPage";
 

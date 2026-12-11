@@ -1,9 +1,10 @@
+import type { Organisation } from "@/lib/organisations";
 import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../email/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
-import { campaignNamed, campaignPath } from "@/lib/content/campaigns";
+import { campaignNamed, campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
 import type { LettersSearch } from "@/lib/letters/list-search";
@@ -37,7 +38,7 @@ const copy = campaignsCopy.campaigns;
 const words = lettersCopy.letters;
 
 /** A campaign's letters' columns: the politician, with their seat, party and answer; who wrote it and when; how much was their own; how it went, leading to it. */
-const campaignLetterColumns: ListColumn<LetterSummary>[] = [
+const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
   {
     key: "politician",
     label: copy.columns.politician,
@@ -67,7 +68,7 @@ const campaignLetterColumns: ListColumn<LetterSummary>[] = [
           <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
         )}
         <Muted>
-          <When at={l.createdAt} day />
+          <When organisation={organisation} at={l.createdAt} day />
         </Muted>
       </span>
     ),
@@ -116,6 +117,7 @@ export type CampaignPageProps = {
   search: LettersSearch;
   /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
+  organisation: Organisation;
 };
 
 /**
@@ -144,6 +146,7 @@ export default function CampaignView({
   letters,
   search,
   watch,
+  organisation,
 }: CampaignPageProps) {
   const path = `/staff/supporters/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
@@ -184,8 +187,8 @@ export default function CampaignView({
             <CampaignAsk campaign={campaign} />
           )}
         </BandFact>
-        <BandFact label={copy.started}>{campaign.firstAt && staffDate(campaign.firstAt)}</BandFact>
-        <BandFact label={copy.last}>{campaign.lastAt && staffDate(campaign.lastAt)}</BandFact>
+        <BandFact label={copy.started}>{campaign.firstAt && staffDate(campaign.firstAt, organisation)}</BandFact>
+        <BandFact label={copy.last}>{campaign.lastAt && staffDate(campaign.lastAt, organisation)}</BandFact>
         <BandFact label={copy.publicPage}>
           <PublicPage campaign={campaign} />
         </BandFact>
@@ -259,7 +262,7 @@ export default function CampaignView({
             pages={letters.pages}
             pageSize={letters.pageSize}
             href={(n) => filtersPath(path, { ...filters, page: "" }, pageParam(n))}
-            columns={campaignLetterColumns}
+            columns={campaignLetterColumns(organisation)}
             rows={letters.letters}
             rowKey={(l) => l.id}
             empty={words.none}

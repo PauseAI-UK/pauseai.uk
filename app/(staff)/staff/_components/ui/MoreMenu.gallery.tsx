@@ -1,5 +1,5 @@
-// MoreMenu in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// MoreMenu in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { menuItemClass } from "./Menu";
 import MoreMenu from "./MoreMenu";
 import StaffPage from "./StaffPage";

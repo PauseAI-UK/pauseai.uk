@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, type Locator } from "vitest/browser";
@@ -16,7 +17,9 @@ describe("LetterHistory", () => {
   const history = () => page.getByRole("list", { name: copy.detail.historyTitle });
 
   it("shows each change newest first, in words, Sent tagged with what sent it, with a {} for those that recorded anything", async () => {
-    await render(<LetterHistory events={historyOf(exampleSupporterLetterDetails)} />);
+    await render(
+      <LetterHistory organisation={PAUSEAI_UK_ORGANISATION} events={historyOf(exampleSupporterLetterDetails)} />,
+    );
     const [bounced, sent, sending] = history().getByRole("listitem").all();
     expect(sending.element().textContent).toContain(copy.status.sending);
     expect(sending.getByRole("button").all()).toHaveLength(0);
@@ -33,6 +36,7 @@ describe("LetterHistory", () => {
   it("puts a reason, a notice and an uncertain match in words, and a reason it doesn't know as recorded", async () => {
     await render(
       <LetterHistory
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={[
           { at: new Date("2026-10-14T10:00:00Z"), status: "queued", details: { reason: "daily_limit" } },
           {
@@ -58,6 +62,7 @@ describe("LetterHistory", () => {
   it("says what Gmail said when it refused a letter, as it said it", async () => {
     await render(
       <LetterHistory
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={[{ at: new Date("2026-10-14T10:00:00Z"), status: "failed", details: { detail: "Invalid To header" } }]}
       />,
     );
@@ -97,7 +102,7 @@ describe("LetterHistory", () => {
         { at: new Date("2026-10-10T09:59:00Z"), status: "copy_held", details: {} },
       ],
     };
-    await render(<LetterHistory events={historyOf(letter)} />);
+    await render(<LetterHistory organisation={PAUSEAI_UK_ORGANISATION} events={historyOf(letter)} />);
     const items = history().element().querySelectorAll(":scope > li");
     const head = (item: Element) => item.querySelector("strong")!.textContent;
     expect([...items].map(head)).toEqual([
@@ -160,6 +165,7 @@ describe("LetterHistory", () => {
   it("puts each field a line, by name, in words where it has them; a status nobody knows as stored", async () => {
     await render(
       <LetterHistory
+        organisation={PAUSEAI_UK_ORGANISATION}
         events={[
           { at: new Date("2026-10-14T10:00:00Z"), status: "replied", details: { subject: "Thanks", spam: 0.1 } },
           {
@@ -193,7 +199,9 @@ describe("LetterHistory", () => {
   });
 
   it("shows who each reply and the letter were to, and under each reply what was done with it and why", async () => {
-    await render(<LetterHistory events={historyOf(exampleRepliedLetterDetails)} />);
+    await render(
+      <LetterHistory organisation={PAUSEAI_UK_ORGANISATION} events={historyOf(exampleRepliedLetterDetails)} />,
+    );
     const lists = (item: Locator) =>
       [...item.element().querySelectorAll("dl")].map((list) =>
         [...list.querySelectorAll("dt")].map((name) => [name.textContent, name.nextElementSibling!.textContent]),
@@ -233,7 +241,9 @@ describe("LetterHistory", () => {
   });
 
   it("for replies recorded before what was done with them was, the forwards logged, a failed one with why", async () => {
-    await render(<LetterHistory events={historyOf(exampleOlderRepliedLetterDetails)} />);
+    await render(
+      <LetterHistory organisation={PAUSEAI_UK_ORGANISATION} events={historyOf(exampleOlderRepliedLetterDetails)} />,
+    );
     const handling = (item: Locator) =>
       [...item.element().querySelectorAll("dl:nth-of-type(2) dt")].map((name) => [
         name.textContent,
@@ -258,7 +268,12 @@ describe("LetterHistory", () => {
       replyTo: "r@example.com",
       from: "f@example.com",
     };
-    await render(<LetterHistory events={[{ at: new Date("2026-10-14T10:00:00Z"), status: "replied", details }]} />);
+    await render(
+      <LetterHistory
+        organisation={PAUSEAI_UK_ORGANISATION}
+        events={[{ at: new Date("2026-10-14T10:00:00Z"), status: "replied", details }]}
+      />,
+    );
     const names = [...history().element().querySelectorAll("dt")].map((name) => name.textContent);
     const fields = copy.detail.fields;
     expect(names).toEqual([fields.from, fields.to, fields.cc, fields.replyTo, "spam"]);
@@ -273,7 +288,7 @@ describe("LetterHistory", () => {
   });
 
   it("says when nothing's recorded", async () => {
-    await render(<LetterHistory events={[]} />);
+    await render(<LetterHistory organisation={PAUSEAI_UK_ORGANISATION} events={[]} />);
     await expect.element(page.getByText(copy.detail.noHistory)).toBeVisible();
   });
 });
@@ -351,7 +366,12 @@ describe("historyOf", () => {
   });
 
   it("shows the label and the tag in its line", async () => {
-    await render(<LetterHistory events={historyOf({ ...airtable, createdAt: new Date("2026-10-12T08:00:00Z") })} />);
+    await render(
+      <LetterHistory
+        organisation={PAUSEAI_UK_ORGANISATION}
+        events={historyOf({ ...airtable, createdAt: new Date("2026-10-12T08:00:00Z") })}
+      />,
+    );
     const [sent, written] = page.getByRole("listitem").all();
     expect(sent.element().textContent).toContain(copy.status.sent);
     await expect.element(sent.getByText(copy.backends.airtable)).toBeVisible();

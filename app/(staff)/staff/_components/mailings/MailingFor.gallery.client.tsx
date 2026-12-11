@@ -1,10 +1,11 @@
 "use client";
 
 // MailingFor's examples, which log what its buttons send (MailingFor.gallery.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import MailingFor from "./MailingFor";
 import { exampleWriterData, exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing } from "./MailingsTable.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 
 import { mailingActions } from "./MailingWriter.gallery.client";
@@ -15,6 +16,7 @@ export function MailingForExample({ kind }: { kind: "draft" | "written" }) {
     <Logged>
       {(log) => (
         <MailingFor
+          organisation={DEFAULT_ORGANISATION}
           data={
             kind === "draft"
               ? { kind, draft: exampleWrittenMailing, ...exampleWriterData }

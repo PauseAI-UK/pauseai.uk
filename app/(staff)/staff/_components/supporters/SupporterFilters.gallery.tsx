@@ -1,7 +1,8 @@
-// SupporterFilters in the component gallery (app/(tools)/gallery/), in the staff supporters group
-// (app/(tools)/gallery/_examples/staff-supporters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+// SupporterFilters in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupporterFilters from "./SupporterFilters";
@@ -23,6 +24,7 @@ export const supporterFiltersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupporterFilters
+              organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({
                 q: "jane",
                 activity: ["registered", "member"],
@@ -54,6 +56,7 @@ export const supporterFiltersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupporterFilters
+              organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({ contact: "email:newsletter:yes", near: "LS1", broadcast: "3" })}
               choices={{ events: exampleEventChoices, campaigns: [], mps: [] }}
               lockConsent
@@ -66,6 +69,7 @@ export const supporterFiltersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupporterFilters
+              organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({ near: "Atlantis" })}
               choices={{ events: [], campaigns: [], mps: [] }}
               near={null}

@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
 
 const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
 
 // next.config.ts reads the environment once, when it's loaded, to decide
 // where CSP reports go. Each test loads a fresh copy under a given environment.
-async function loadConfig(env: { URL?: string; NODE_ENV?: string }) {
+async function loadConfig(env: { URL?: string; NODE_ENV?: string; DATA_FIXTURES?: string }) {
   vi.resetModules();
+  vi.stubEnv("DATA_FIXTURES", env.DATA_FIXTURES ?? "");
   vi.stubEnv("URL", env.URL ?? "");
   if (env.URL === undefined) delete process.env.URL;
   vi.stubEnv("NODE_ENV", env.NODE_ENV ?? "test");
@@ -53,10 +54,30 @@ describe("AI Treaty Now's headers", () => {
     const rules = await config.headers!();
     expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_TREATY });
     expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
-    expect(rules.filter((rule) => rule.source === "/tools/qr" || rule.source === "/")).toEqual([
-      expect.objectContaining({ missing: ON_TREATY }),
-      expect.objectContaining({ missing: ON_TREATY }),
-    ]);
+    const pages = ["/tools/qr", "/pauseai-uk/tools/qr", "/", "/pauseai-uk"];
+    expect(rules.filter((rule) => pages.includes(rule.source))).toEqual(
+      pages.map((source) => expect.objectContaining({ source, missing: ON_TREATY })),
+    );
+  });
+
+  it("let PauseAI UK's QR tool use the camera and its home page the location, at the page's address and its path in the app", async () => {
+    const config = await loadConfig({});
+    const rules = await config.headers!();
+    const policy = (source: string) => rules.find((rule) => rule.source === source)?.headers[0].value;
+    for (const source of ["/tools/qr", "/pauseai-uk/tools/qr"]) expect(policy(source)).toContain("camera=(self)");
+    for (const source of ["/", "/pauseai-uk"]) expect(policy(source)).toContain("geolocation=(self)");
+  });
+
+  it("are on a request a header names as its address too, in a build on fixture data alone", async () => {
+    const AS_TREATY = [{ type: "header", key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
+    const config = await loadConfig({ DATA_FIXTURES: "1" });
+    const rules = await config.headers!();
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_TREATY, ...AS_TREATY] });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
+    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_TREATY });
+    expect(rules[2].headers).toEqual(rules[1].headers);
+    expect(config.env).toMatchObject({ FIXTURE_BUILD: "1" });
+    expect((await loadConfig({})).env).toMatchObject({ FIXTURE_BUILD: "" });
   });
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
@@ -64,7 +85,9 @@ describe("AI Treaty Now's headers", () => {
     expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://aitreaty.now/api/csp-report"');
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
-    expect(policy).not.toMatch(/https:|pauseai/);
+    // Nothing from elsewhere but Turnstile, its form's spam check.
+    expect(policy.replaceAll("https://challenges.cloudflare.com", "")).not.toMatch(/https:|pauseai/);
+    expect(policy).toContain("frame-src https://challenges.cloudflare.com");
     expect(headers["X-Frame-Options"]).toBe("DENY");
   });
 
@@ -72,56 +95,6 @@ describe("AI Treaty Now's headers", () => {
     const headers = await headersFor({ NODE_ENV: "development" }, true);
     expect(headers["Reporting-Endpoints"]).toBeUndefined();
     expect(headers["Content-Security-Policy-Report-Only"]).not.toContain("report-to");
-  });
-});
-
-describe("redirects", () => {
-  it("are none of them under AI Treaty Now's addresses", async () => {
-    const redirects = await (await loadConfig({})).redirects!();
-    expect(redirects.length).toBeGreaterThan(0);
-    for (const redirect of redirects) expect(redirect.missing).toEqual(ON_TREATY);
-  });
-
-  it("keeps old story links, the campaigns-v2 links, PauseCon London 2027's, /campaigns to the first campaign, the Glasgow group's old path, the demonstrations' old /protests paths and malformed backlinks working", async () => {
-    const config = await loadConfig({});
-    // Each as PauseAI UK has it, without the condition that keeps it off AI Treaty Now.
-    const redirects = (await config.redirects!()).map(({ missing: _missing, ...redirect }) => redirect);
-    expect(redirects).toContainEqual({ source: "/stories", destination: "/people", permanent: true });
-    expect(redirects).toContainEqual({ source: "/stories/:slug", destination: "/people/:slug", permanent: true });
-    expect(redirects).toContainEqual({
-      source: "/campaigns-v2",
-      destination: `/campaigns/${campaigns[0].slug}`,
-      permanent: true,
-    });
-    expect(redirects).toContainEqual({
-      source: "/campaigns-v2/:path*",
-      destination: "/campaigns/:path*",
-      permanent: true,
-    });
-    for (const path of ["", "/api"]) {
-      expect(redirects).toContainEqual({
-        source: `${path}/pausecon-london-2027/:path*`,
-        destination: `${path}/pausecon-uk-2027/:path*`,
-        permanent: true,
-      });
-    }
-    expect(redirects).toContainEqual({ source: "/glasgow", destination: "/scotland", permanent: true });
-    expect(redirects).toContainEqual({
-      source: "/protests/:path+",
-      destination: "/demonstrations/:path+",
-      permanent: true,
-    });
-    expect(redirects.filter((r) => !r.permanent)).toEqual([
-      { source: "/demonstrations", destination: "/track-record", permanent: false },
-      { source: "/protests", destination: "/track-record", permanent: false },
-      { source: "/campaigns", destination: `/campaigns/${campaigns[0].slug}`, permanent: false },
-      { source: "/march", destination: "/demonstrations/march-against-ai-extinction-apr-27", permanent: false },
-      {
-        source: "/march-against-ai-extinction",
-        destination: "/demonstrations/march-against-ai-extinction-apr-27",
-        permanent: false,
-      },
-    ]);
   });
 });
 

@@ -4,9 +4,13 @@ What personal data the site holds, why, under which condition, who
 processes it, how long it's kept, and how someone gets it erased. This is
 the record of processing (UK GDPR Article 30) and, in "Assessment", the
 impact assessment for the supporters data. The public side is the privacy
-policy at `/privacy` (`app/(site)/privacy/_components/PrivacyPolicy.tsx`).
+policy at `/privacy` (`app/(sites)/pauseai-uk/(site)/privacy/_components/PrivacyPolicy.tsx`).
 
 The data controller is Safe AI Alliance Ltd, trading as PauseAI UK.
+
+This record is PauseAI UK's. The site also serves AI Treaty Now, whose
+data is kept apart from PauseAI UK's and is in a section of its own, "AI
+Treaty Now", below.
 
 ## The rule
 
@@ -156,7 +160,7 @@ campaign, is a broadcast under a list.
 | postcodes.io         | Turns a postcode into a constituency or a place, and a town's name into a place: what visitors type, supporters' postcodes and cities, and what staff search for; keeps nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | UK                          |
 | Anthropic            | Judges, with Claude, whether each news article the nightly press survey finds is coverage of us: its headline and the passages that mention us, which name public figures in their public role; and what kind of news site each new one is, from its name and address. And whether each reply to the WhatsApp waiting room reads as a real person, with the postcode and email in it: the reply's words alone, without their number or name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | US                          |
 | Airtable             | Holds the policy team's base, which the site reads nothing from. The politicians' markers, salutations and notes, PauseAI's emails to them and the letters sent through the earlier form ("Web form emails") were each copied from it once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | US                          |
-| Cloudflare Turnstile | The anti-spam check on the letter form and on asking for a link to the contact preferences page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | US                          |
+| Cloudflare Turnstile | The anti-spam check on the letter form, on asking for a link to the contact preferences page, and on AI Treaty Now's march's form                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | US                          |
 | Stripe               | Takes donations; holds each donor's name, email, address and payment details, and their answer to the wall of thanks question                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | See Stripe's privacy policy |
 
 Stichting PauseAI isn't a processor of ours. Its CiviCRM, Global's CRM, is
@@ -250,6 +254,43 @@ whatever the words of a run's problem held by accident.
 A request for a copy of someone's data is answered from the supporter's
 page, which shows everything held about them, plus the audit log's entries
 for their ID.
+
+## AI Treaty Now
+
+AI Treaty Now (aitreaty.now) is a second organisation the site serves
+(`lib/organisations.ts`). It works in the US, where it's fiscally sponsored
+by Nightingale Action. Every row the site holds for it carries its own
+organisation, and no query for one organisation reads another's rows
+(`docs/code-structure.md`, "Each organisation's rows"). Someone who signs
+up with both is a supporter of each, separately.
+
+What the site holds for it:
+
+| Data                                                                                                                                                                                                                               | Why                                                                                                                                     | Where                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Sign-ups for the March for an AI Treaty**: name and email, a phone number in international format where one was given, a ZIP code, whether they ticked the box to get texts, the `utm_source` of the link they came by, and when | To know how many to expect, to tell them about the march, and to text those who ticked the box, which is their written consent to texts | `form_entries`                                                    |
+| **Supporters**: the link between a person's sign-ups with the same email or the same mobile number, and when they were first and last seen                                                                                         | So staff see each person once                                                                                                           | `supporters`, `supporter_links`, and the kept list made from them |
+| **Staff's notes on a supporter**, and the log of what staff changed                                                                                                                                                                | As for PauseAI UK                                                                                                                       | `notes`, `audit_log`                                              |
+
+It holds nothing else of theirs: no letters, no events, and nothing from
+Luma or CiviCRM. The list of US ZIP codes its form checks one against comes
+from GeoNames, and is about places, not people.
+
+- **No email goes to them from the site**, and no text, until AI Treaty Now
+  has broadcasts. The form sends no confirmation.
+- **Its staff pages aren't open** on the live site, so only a developer
+  with the database can see its sign-ups for now.
+- **Processors:** Netlify, which hosts the site and its database, and
+  Cloudflare, which holds the nightly backup and runs Turnstile, the form's
+  anti-spam check ("Processors", above). GeoNames is sent nothing about
+  anyone.
+- **It has no privacy policy yet**, and its form links to none.
+- **Erasure:** a supporter of AI Treaty Now is erased from its Supporters
+  as PauseAI UK's is from PauseAI UK's ("Erasure and access", above), and
+  only from AI Treaty Now. Until its staff pages open, that takes a
+  developer.
+- **Retention:** as PauseAI UK's sign-ups, until the person asks to be
+  erased.
 
 ## Assessment
 

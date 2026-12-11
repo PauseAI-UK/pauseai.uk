@@ -12,7 +12,7 @@ import { supportersCopy } from "../../../../_components/supporters/copy";
  * for its filters; each download goes in the audit log.
  */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff("supporters/people");
+  const { email, organisation } = await requireStaff("supporters/people");
   return staffDownload(
     request,
     email,
@@ -24,10 +24,10 @@ export async function GET(request: NextRequest) {
       ]);
       return {
         what: supportersCopy.supporters.title,
-        filters: supporterWords(search, choices, near),
-        columns: supporterColumns(search),
+        filters: supporterWords(search, choices, organisation, near),
+        columns: supporterColumns(search, organisation),
         rows: supporters,
-        contact: supporterContact(search),
+        contact: supporterContact(search, organisation),
       };
     },
     "download supporters",

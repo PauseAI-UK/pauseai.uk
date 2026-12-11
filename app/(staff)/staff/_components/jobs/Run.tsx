@@ -1,3 +1,5 @@
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import type { FormResult } from "@/lib/form-result";
@@ -12,6 +14,7 @@ import type {
   PoliticianImport,
   Sending,
   Tidying,
+  PostalCodesImport,
   PressSurvey,
 } from "@/lib/import-run-types";
 import type { House } from "@/lib/politicians/filters";
@@ -44,7 +47,9 @@ function Politicians({ heading, politicians }: { heading: string; politicians: L
   if (politicians.length === 0) return null;
   const where = (p: Listed) => `${p.constituency ?? politiciansCopy.houses[p.house!]}: ${p.name}`;
   // In the order a person reads them, a number in a name as a number: Gone 2 before Gone 10.
-  const sorted = [...politicians].sort((a, b) => where(a).localeCompare(where(b), "en-GB", { numeric: true }));
+  const sorted = [...politicians].sort((a, b) =>
+    where(a).localeCompare(where(b), STAFF_WORDS_LOCALE, { numeric: true }),
+  );
   return (
     <>
       <h4>
@@ -110,13 +115,16 @@ function PoliticianImportRun({
   decide,
   open,
   variant,
+  organisation,
 }: {
   run: PoliticianImport;
   decide?: Decide;
   open?: boolean;
   variant?: Variant;
+  organisation: Organisation;
 }) {
-  if (run.status === "failed") return <RunBox run={run} summary={null} open={open} variant={variant} />;
+  if (run.status === "failed")
+    return <RunBox organisation={organisation} run={run} summary={null} open={open} variant={variant} />;
   const words = politiciansCopy.politicianImports;
   const { changes, vacant, relinked } = run.result;
   const { added, changed, left, renamed, unofficial, salutations } = changes;
@@ -126,6 +134,7 @@ function PoliticianImportRun({
   if (relinked) summary.push(words.relinked(relinked));
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       open={open}
       variant={variant}
@@ -163,13 +172,16 @@ function ControlAiStatementRun({
   run,
   open,
   variant,
+  organisation,
 }: {
   run: ControlAiStatementImport;
   open?: boolean;
   variant?: Variant;
+  organisation: Organisation;
 }) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : jobsCopy.controlAiStatement.result(run.result)}
       open={open}
@@ -179,9 +191,20 @@ function ControlAiStatementRun({
 }
 
 /** A copy of the EDM's signers: what it did. Signers it couldn't match are a problem of the run. */
-function EdmRun({ run, open, variant }: { run: EdmImport; open?: boolean; variant?: Variant }) {
+function EdmRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: EdmImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : jobsCopy.edm.result(run.result)}
       open={open}
@@ -191,9 +214,20 @@ function EdmRun({ run, open, variant }: { run: EdmImport; open?: boolean; varian
 }
 
 /** A call of the press survey: what it searched, found and read, and what's left to read. */
-function PressRun({ run, open, variant }: { run: PressSurvey; open?: boolean; variant?: Variant }) {
+function PressRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: PressSurvey;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : pressCopy.job.result(run.result)}
       open={open}
@@ -203,11 +237,28 @@ function PressRun({ run, open, variant }: { run: PressSurvey; open?: boolean; va
 }
 
 /** A copy of ControlAI's letter's signatories: what it did, and the names it couldn't place. */
-function ControlAiRun({ run, open, variant }: { run: ControlAiImport; open?: boolean; variant?: Variant }) {
-  if (run.status === "failed") return <RunBox run={run} summary={null} open={open} variant={variant} />;
+function ControlAiRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: ControlAiImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
+  if (run.status === "failed")
+    return <RunBox organisation={organisation} run={run} summary={null} open={open} variant={variant} />;
   const { result } = run;
   return (
-    <RunBox run={run} summary={jobsCopy.controlAi.result(result)} open={open} variant={variant}>
+    <RunBox
+      organisation={organisation}
+      run={run}
+      summary={jobsCopy.controlAi.result(result)}
+      open={open}
+      variant={variant}
+    >
       {result.problems.length > 0 && (
         <Table>
           <thead>
@@ -234,11 +285,23 @@ function ControlAiRun({ run, open, variant }: { run: ControlAiImport; open?: boo
 }
 
 /** A copy of the Luma calendar: the counts, the hosts changed, the sign-ups registered again, the places looked up, and why it stopped early if it did. */
-function LumaRun({ run, open, variant }: { run: LumaImport; open?: boolean; variant?: Variant }) {
-  if (run.status === "failed") return <RunBox run={run} summary={null} open={open} variant={variant} />;
+function LumaRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: LumaImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
+  if (run.status === "failed")
+    return <RunBox organisation={organisation} run={run} summary={null} open={open} variant={variant} />;
   const { stoppedBy, hostsChanged, contactPages, registered, eventsTagged, places } = run.result;
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       open={open}
       variant={variant}
@@ -258,9 +321,20 @@ function LumaRun({ run, open, variant }: { run: LumaImport; open?: boolean; vari
 }
 
 /** A pull from CiviCRM: the counts, and why nobody was marked gone, if no one was. */
-function CivicrmRun({ run, open, variant }: { run: CivicrmImport; open?: boolean; variant?: Variant }) {
+function CivicrmRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: CivicrmImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : jobsCopy.civicrm.result(run.result)}
       open={open}
@@ -277,10 +351,29 @@ function CivicrmRun({ run, open, variant }: { run: CivicrmImport; open?: boolean
  * found. One that stopped as another was reading says so, as the Luma
  * import's does.
  */
-function GmailRun({ run, open, variant }: { run: GmailReading; open?: boolean; variant?: Variant }) {
-  if (run.status === "failed") return <RunBox run={run} summary={null} open={open} variant={variant} />;
+function GmailRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: GmailReading;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
+  if (run.status === "failed")
+    return <RunBox organisation={organisation} run={run} summary={null} open={open} variant={variant} />;
   if (run.result.stoppedBy) {
-    return <RunBox run={run} summary={jobsCopy.luma.stoppedBy[run.result.stoppedBy]} open={open} variant={variant} />;
+    return (
+      <RunBox
+        organisation={organisation}
+        run={run}
+        summary={jobsCopy.luma.stoppedBy[run.result.stoppedBy]}
+        open={open}
+        variant={variant}
+      />
+    );
   }
   const words = jobsCopy.gmailReading;
   const inbox = lettersCopy.lettersInbox;
@@ -288,6 +381,7 @@ function GmailRun({ run, open, variant }: { run: GmailReading; open?: boolean; v
   const summary = words.result(accounts);
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={searched ? `${summary.replace(/\.?$/, ".")} ${words.searched(searched)}` : summary}
       open={open}
@@ -326,9 +420,20 @@ function GmailRun({ run, open, variant }: { run: GmailReading; open?: boolean; v
 }
 
 /** An hour's sending: the counts. */
-function SendingRun({ run, open, variant }: { run: Sending; open?: boolean; variant?: Variant }) {
+function SendingRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: Sending;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : jobsCopy.sending.result(run.result)}
       open={open}
@@ -338,11 +443,45 @@ function SendingRun({ run, open, variant }: { run: Sending; open?: boolean; vari
 }
 
 /** A night's tidying: the counts. */
-function TidyingRun({ run, open, variant }: { run: Tidying; open?: boolean; variant?: Variant }) {
+function TidyingRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: Tidying;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
   return (
     <RunBox
+      organisation={organisation}
       run={run}
       summary={run.status === "failed" ? null : jobsCopy.tidying.result(run.result)}
+      open={open}
+      variant={variant}
+    />
+  );
+}
+
+/** An import of a country's postal codes: the counts. */
+function PostalCodesRun({
+  run,
+  open,
+  variant,
+  organisation,
+}: {
+  run: PostalCodesImport;
+  open?: boolean;
+  variant?: Variant;
+  organisation: Organisation;
+}) {
+  return (
+    <RunBox
+      organisation={organisation}
+      run={run}
+      summary={run.status === "failed" ? null : jobsCopy.postalCodes(postalCodeNameOf(organisation)).result(run.result)}
       open={open}
       variant={variant}
     />
@@ -359,35 +498,41 @@ export default function Run({
   decide,
   open,
   variant,
+  organisation,
 }: {
   run: AnyImportRun;
   decide?: Decide;
   open?: boolean;
   variant?: Variant;
+  organisation: Organisation;
 }) {
   switch (run.job) {
     case "import-parliament":
     case "import-scottish-parliament":
     case "import-senedd":
     case "import-ni-assembly":
-      return <PoliticianImportRun run={run} decide={decide} open={open} variant={variant} />;
+      return (
+        <PoliticianImportRun organisation={organisation} run={run} decide={decide} open={open} variant={variant} />
+      );
     case "import-controlai":
-      return <ControlAiRun run={run} open={open} variant={variant} />;
+      return <ControlAiRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "import-controlai-statement":
-      return <ControlAiStatementRun run={run} open={open} variant={variant} />;
+      return <ControlAiStatementRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "import-edm":
-      return <EdmRun run={run} open={open} variant={variant} />;
+      return <EdmRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "import-press":
-      return <PressRun run={run} open={open} variant={variant} />;
+      return <PressRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "import-luma":
-      return <LumaRun run={run} open={open} variant={variant} />;
+      return <LumaRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "import-civicrm":
-      return <CivicrmRun run={run} open={open} variant={variant} />;
+      return <CivicrmRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "read-gmail":
-      return <GmailRun run={run} open={open} variant={variant} />;
+      return <GmailRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "send-mailings":
-      return <SendingRun run={run} open={open} variant={variant} />;
+      return <SendingRun organisation={organisation} run={run} open={open} variant={variant} />;
     case "tidy-logs":
-      return <TidyingRun run={run} open={open} variant={variant} />;
+      return <TidyingRun organisation={organisation} run={run} open={open} variant={variant} />;
+    case "import-postal-codes":
+      return <PostalCodesRun organisation={organisation} run={run} open={open} variant={variant} />;
   }
 }

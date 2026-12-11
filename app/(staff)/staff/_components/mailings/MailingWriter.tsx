@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonAnchor } from "@/components/ui/Button";
@@ -28,7 +29,7 @@ import { alreadyAnswered } from "@/lib/mailings/warnings";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { filtersPath, pairedValue, type Params } from "@/lib/list-params";
 import { INVITED, NEVER_ASKED } from "@/lib/asks/asks";
-import { londonWhen } from "@/lib/staff-time";
+import { staffWhen } from "@/lib/staff-time";
 import type { FormResult } from "@/lib/form-result";
 import type { WrittenMailing } from "@/lib/mailings/drafts.server";
 import type { WriterData } from "@/lib/mailings/pages.server";
@@ -171,6 +172,7 @@ export default function MailingWriter({
   who: ReactNode;
   actions: MailingWriterActions;
 }) {
+  const organisation = useOrganisation();
   const letterLabel = useId();
   const askHelp = `ask-help-${useId().replace(/\W/g, "")}`;
   const askId = useId();
@@ -517,7 +519,9 @@ export default function MailingWriter({
             </BandFact>
             {/* A mailing always goes by its account's Gmail. */}
             <BandFact label={facts.via}>{mailingsCopy.mailingPages.sendBy.names.gmail}</BandFact>
-            <BandFact label={facts.when}>{values.dueAt ? londonWhen(values.dueAt, "short") : facts.noTime}</BandFact>
+            <BandFact label={facts.when}>
+              {values.dueAt ? staffWhen(values.dueAt, organisation, "short") : facts.noTime}
+            </BandFact>
           </Facts>
           <div className={styles.send}>
             <ScheduleButton

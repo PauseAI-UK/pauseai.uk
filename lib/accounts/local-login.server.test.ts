@@ -7,7 +7,12 @@ const REQUEST = new Request("http://localhost:3000/staff/api/local-login");
 /** Prints a link for `email` and returns its token, from what was printed. */
 function printed(email: string, now = NOW): string | undefined {
   const info = vi.spyOn(console, "info").mockImplementation(() => {});
-  printLoginLink(email, { remember: true, next: "/staff/supporters/campaigns/letters" }, REQUEST, now);
+  printLoginLink(
+    email,
+    { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
+    REQUEST,
+    now,
+  );
   const line = String(info.mock.calls.at(-1)?.[0] ?? "");
   info.mockRestore();
   return line.match(/token=([\w-]+)$/)?.[1];
@@ -32,7 +37,12 @@ describe("logging in on a local build", () => {
   it("prints a link on this build that logs in once, as asked", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "local");
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    printLoginLink("jo@pauseai.uk", { remember: true, next: "/staff/supporters/campaigns/letters" }, REQUEST, NOW);
+    printLoginLink(
+      "jo@pauseai.uk",
+      { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
+      REQUEST,
+      NOW,
+    );
     expect(info.mock.calls[0][0]).toMatch(
       /^Log in as jo@pauseai\.uk: http:\/\/localhost:3000\/staff\/api\/local-login\?token=[\w-]{43}$/,
     );
@@ -56,8 +66,8 @@ describe("logging in on a local build", () => {
   it("prints none for an address outside pauseai.uk, and knows no other token", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "local");
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    printLoginLink("sam@gmail.com", { remember: false, next: "/staff" }, REQUEST, NOW);
-    expect(info).toHaveBeenCalledWith("No login link: sam@gmail.com isn't a pauseai.uk address");
+    printLoginLink("sam@gmail.com", { remember: false, next: "/staff", domains: ["pauseai.uk"] }, REQUEST, NOW);
+    expect(info).toHaveBeenCalledWith("No login link: sam@gmail.com isn't at pauseai.uk");
     info.mockRestore();
     expect(redeemLoginLink("made-up")).toBeUndefined();
   });

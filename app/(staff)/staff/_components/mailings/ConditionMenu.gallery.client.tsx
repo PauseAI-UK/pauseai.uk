@@ -1,7 +1,7 @@
 "use client";
 
 // ConditionMenu's examples, which log the condition chosen (ConditionMenu.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import ConditionMenu from "./ConditionMenu";
 

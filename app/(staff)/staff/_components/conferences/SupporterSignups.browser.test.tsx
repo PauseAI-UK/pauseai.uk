@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -18,7 +19,9 @@ describe("SupporterSignups", () => {
     const [first, other] = exampleSupporterSignups;
     // A second sign-up to the first conference, as someone under two addresses has: its bed approved, no nights yet.
     const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), nights: null };
-    const { container } = await render(<SupporterSignups signups={[again, first, other]} />);
+    const { container } = await render(
+      <SupporterSignups organisation={PAUSEAI_UK_ORGANISATION} signups={[again, first, other]} />,
+    );
     await expect.element(page.getByRole("heading", { level: 2, name: conferencesCopy.supporter.title })).toBeVisible();
     // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
     expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
@@ -51,7 +54,7 @@ describe("SupporterSignups", () => {
   });
 
   it("shows nothing for a supporter who has signed up for none", async () => {
-    const { container } = await render(<SupporterSignups signups={[]} />);
+    const { container } = await render(<SupporterSignups organisation={PAUSEAI_UK_ORGANISATION} signups={[]} />);
     expect(container.textContent).toBe("");
   });
 
@@ -80,16 +83,23 @@ describe("SupporterSignups", () => {
   it("says nights aren't sent yet only once the bed is approved", async () => {
     const { container } = await render(
       <>
-        <SignupNights bed="approved" nights={null} offers={OFFERS} />
-        <SignupNights bed="waiting" nights={null} offers={OFFERS} />
-        <SignupNights bed={null} nights={null} offers={OFFERS} />
+        <SignupNights organisation={PAUSEAI_UK_ORGANISATION} bed="approved" nights={null} offers={OFFERS} />
+        <SignupNights organisation={PAUSEAI_UK_ORGANISATION} bed="waiting" nights={null} offers={OFFERS} />
+        <SignupNights organisation={PAUSEAI_UK_ORGANISATION} bed={null} nights={null} offers={OFFERS} />
       </>,
     );
     expect(container.textContent).toBe(copy.nightsNotSent);
   });
 
   it("shows the nights sent as a square for each night offered, filled for those chosen, named for a screen reader", async () => {
-    await render(<SignupNights bed="approved" nights={["2027-02-26", "2027-02-28"]} offers={OFFERS} />);
+    await render(
+      <SignupNights
+        organisation={PAUSEAI_UK_ORGANISATION}
+        bed="approved"
+        nights={["2027-02-26", "2027-02-28"]}
+        offers={OFFERS}
+      />,
+    );
     const strip = page.getByRole("img", { name: "Fri 26 Feb, Sun 28 Feb" });
     await expect.element(strip).toBeVisible();
     const squares = [...strip.element().children].map((square) => getComputedStyle(square).backgroundColor);
@@ -105,7 +115,7 @@ describe("NightsHeading", () => {
       <table>
         <thead>
           <tr>
-            <NightsHeading offers={OFFERS} />
+            <NightsHeading organisation={PAUSEAI_UK_ORGANISATION} offers={OFFERS} />
           </tr>
         </thead>
       </table>,

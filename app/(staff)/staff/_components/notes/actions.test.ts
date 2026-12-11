@@ -25,7 +25,7 @@ function form(fields: Record<string, string>) {
 
 /** Sets what jo's account opens. */
 const ticks = (permissions: string[]) =>
-  query("UPDATE staff_accounts SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
+  query("UPDATE staff_permissions SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
 
 const bodies = () => query("SELECT body, written_by FROM notes ORDER BY id");
 

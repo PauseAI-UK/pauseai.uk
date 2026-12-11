@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/tests/fixtures/msw";
 import { startLumaImport } from "./netlify-functions.server";
 import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 
 const BACKGROUND = "https://pauseai.uk/.netlify/functions/run-job-background";
 
@@ -27,7 +28,9 @@ describe("startLumaImport", () => {
   }
 
   it("starts the background function on Netlify, with our secret, to import as the schedule would", async () => {
-    expect(await start()).toEqual([["Bearer secret", { job: "import-luma", startedBy: "nightly" }]]);
+    expect(await start()).toEqual([
+      ["Bearer secret", { job: "import-luma", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "nightly" }],
+    ]);
   });
 
   it("does nothing in a local build, without the secret, or without the site's address", async () => {

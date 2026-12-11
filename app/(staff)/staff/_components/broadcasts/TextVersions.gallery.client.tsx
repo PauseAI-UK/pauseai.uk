@@ -2,7 +2,7 @@
 
 // TextVersions' examples, whose tabs switch and whose × logs (TextVersions.gallery.tsx).
 import { useState } from "react";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import TextVersions, { type VersionSide } from "./TextVersions";
 
 export function TextVersionsExample({ templates }: { templates: number }) {

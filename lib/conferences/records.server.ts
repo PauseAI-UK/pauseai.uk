@@ -162,7 +162,7 @@ export async function createConference(
   return transaction(async (db) => {
     const [made] = await query<{ id: number }>(
       `INSERT INTO conferences (slug, name, nights, created_by) VALUES ($1, $2, $3::date[], lower($4))
-       ON CONFLICT (slug) DO NOTHING RETURNING id::int AS id`,
+       ON CONFLICT (org_id, slug) DO NOTHING RETURNING id::int AS id`,
       [slug, fields.name, fields.nights, by],
       db,
     );

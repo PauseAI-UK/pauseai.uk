@@ -1,7 +1,8 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesTable from "./ChangesTable";
@@ -21,7 +22,14 @@ describe("ChangesTable", () => {
 
   it("sorts by date, who and what, keeping the filters, and pages and downloads what they find", async () => {
     const search = changesSearch({ actor: ["sync"], sort: "actor", dir: "asc", page: "2", saved: "4" });
-    await render(<ChangesTable search={search} log={{ ...log(exampleChanges), pages: 3 }} page={2} />);
+    await render(
+      <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search}
+        log={{ ...log(exampleChanges), pages: 3 }}
+        page={2}
+      />,
+    );
     const copy = oversightCopy.changes;
     const heading = (name: string) =>
       [...document.querySelectorAll("th a")].find((a) => a.textContent!.includes(name))!.getAttribute("href");
@@ -44,6 +52,7 @@ describe("ChangesTable", () => {
     } as const;
     await render(
       <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({})}
         log={log([imported as unknown as (typeof exampleChanges)[number]])}
         page={1}
@@ -68,6 +77,7 @@ describe("ChangesTable", () => {
     } as const;
     await render(
       <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({})}
         log={log([applied as unknown as (typeof exampleChanges)[number]])}
         page={1}
@@ -79,7 +89,9 @@ describe("ChangesTable", () => {
 
   it("says whose address was added or removed", async () => {
     const entries = exampleChanges.filter((one) => /politician address/.test(one.action));
-    await render(<ChangesTable search={changesSearch({})} log={log(entries)} page={1} />);
+    await render(
+      <ChangesTable organisation={PAUSEAI_UK_ORGANISATION} search={changesSearch({})} log={log(entries)} page={1} />,
+    );
     const details = (n: number) => page.getByRole("row").nth(n).getByRole("cell").nth(4);
     expect(details(1).element().textContent).toBe("Polly Placeholder · polly@example.com");
     expect(details(2).element().textContent).toBe(`${oversightCopy.changes.gone("7")} · polly@example.com`);
@@ -95,6 +107,7 @@ describe("ChangesTable", () => {
     } as const;
     await render(
       <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({})}
         log={log([owner as unknown as (typeof exampleChanges)[number]])}
         page={1}
@@ -121,6 +134,7 @@ describe("ChangesTable", () => {
       }) as unknown as (typeof exampleChanges)[number];
     await render(
       <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({})}
         log={log([entry([], ["politicians/mailings", "outreach/press"]), entry(["press"], [])])}
         page={1}
@@ -137,14 +151,23 @@ describe("ChangesTable", () => {
   it("leaves a change of nothing out of an entry's fields", async () => {
     const edit = exampleChanges.find((one) => one.action === "edit politician")!;
     const empty = { ...edit, details: { ...edit.details, changed: {} } };
-    await render(<ChangesTable search={changesSearch({})} log={log([empty])} page={1} />);
+    await render(
+      <ChangesTable organisation={PAUSEAI_UK_ORGANISATION} search={changesSearch({})} log={log([empty])} page={1} />,
+    );
     const details = page.getByRole("row").nth(1).getByRole("cell").nth(4).element().textContent!;
     expect(details).not.toContain("·  ·");
     expect(details).not.toMatch(/·\s*·/);
   });
 
   it("lists who changed what, the day in a column of its own, and every field each logged, in words, linked where there's a page", async () => {
-    await render(<ChangesTable search={changesSearch({})} log={log(exampleChanges)} page={1} />);
+    await render(
+      <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={changesSearch({})}
+        log={log(exampleChanges)}
+        page={1}
+      />,
+    );
     const copy = oversightCopy.changes;
     const fields = politiciansCopy.fields;
     const labels = staffVocabulary.logged.labels;
@@ -214,7 +237,14 @@ describe("ChangesTable", () => {
   });
 
   it("opens each entry's details as logged from a button at the right", async () => {
-    await render(<ChangesTable search={changesSearch({})} log={log(exampleChanges.slice(4, 5))} page={1} />);
+    await render(
+      <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={changesSearch({})}
+        log={log(exampleChanges.slice(4, 5))}
+        page={1}
+      />,
+    );
     const json = page.getByText('"name": "Old MP"', { exact: false });
     await expect.element(json).not.toBeVisible();
     await page.getByRole("button", { name: staffVocabulary.logged.json }).click();
@@ -227,6 +257,7 @@ describe("the lists' paging", () => {
   it("leads the audit log through its pages, from the first when none is given", async () => {
     await render(
       <ChangesTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={changesSearch({})}
         log={{ changes: exampleChanges, total: 250, pages: 3, pageSize: 100 }}
         page={2}

@@ -1,13 +1,15 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { forbidden, redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import type { Permission } from "./permissions";
+import { hasPart, permissionsAt, type Organisation } from "@/lib/organisations";
 import { canOpen, partOf, type StaffPlace } from "@/lib/staff-sections";
 import { KEEP_DAYS, loginPath, SESSION_COOKIE, SESSION_HOURS, STAFF_PATH_HEADER } from "./session";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { logTiming } from "@/lib/server/request-timing.server";
 import { accountOnLogin } from "./staff-accounts.server";
 
@@ -71,7 +73,7 @@ const sessionOf = cache(async function sessionOf(
      )
      SELECT email, (SELECT count(*)::int FROM staff_sessions o
                     WHERE lower(o.email) = lower(session.email) AND o.expires_at > now()) AS sessions,
-       (SELECT a.permissions FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
+       (SELECT p.permissions FROM staff_permissions p WHERE p.email = lower(trim(session.email))) AS permissions
      FROM session`,
     [hash(token)],
   );
@@ -132,8 +134,18 @@ export async function deleteSession(token: string): Promise<void> {
   await query("DELETE FROM staff_sessions WHERE token_hash = $1", [hash(token)]);
 }
 
-/** The logged-in staff member: who, their session's token, their permissions, and how many sessions they have open. */
-export type Staff = { email: string; token: string; permissions: Permission[]; sessions: number };
+/**
+ * The logged-in staff member: who, their session's token, the organisation
+ * whose staff pages they're on, what they can open there (permissionsAt()),
+ * and how many sessions they have open.
+ */
+export type Staff = {
+  email: string;
+  token: string;
+  organisation: Organisation;
+  permissions: Permission[];
+  sessions: number;
+};
 
 /** The logged-in staff member, or, for anyone else or a session whose account has gone, the login page. */
 async function signedIn(): Promise<Staff> {
@@ -143,14 +155,22 @@ async function signedIn(): Promise<Staff> {
   const session = token ? await sessionOf(token) : undefined;
   const permissions = session?.permissions;
   if (!token || !session || !permissions) redirect(loginPath(asked.get(STAFF_PATH_HEADER) ?? undefined));
-  return { email: session.email, token, permissions, sessions: session.sessions };
+  const organisation = await currentOrganisation();
+  return {
+    email: session.email,
+    token,
+    organisation,
+    permissions: permissionsAt(organisation, permissions),
+    sessions: session.sessions,
+  };
 }
 
 /**
  * The logged-in staff member, with their permissions, on a page, download
  * or button in `place`: a part of the tree (lib/staff-sections.ts), or the
  * dashboard or Your account, which anyone logged in can open. Anyone else,
- * and a session whose account has gone, is sent to the login page. Someone
+ * and a session whose account has gone, is sent to the login page. A part
+ * the organisation hasn't is no page at all, a 404. Someone
  * who can't open the part gets the page that says so (forbidden.tsx beside
  * the signed-in pages' layout), which names the part of its address: a
  * page, at its own address; a button's press, at the part's, as the button
@@ -159,7 +179,9 @@ async function signedIn(): Promise<Staff> {
  */
 export async function requireStaff(place: StaffPlace): Promise<Staff> {
   const staff = await signedIn();
-  if (place === "dashboard" || place === "me" || canOpen(staff.permissions, place)) return staff;
+  if (place === "dashboard" || place === "me") return staff;
+  if (!hasPart(staff.organisation, place)) notFound();
+  if (canOpen(staff.permissions, place)) return staff;
   if ((await headers()).has("next-action")) redirect(partOf(place).href);
   forbidden();
 }

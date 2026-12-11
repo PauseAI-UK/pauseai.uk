@@ -22,7 +22,7 @@ function read(text: string): Read {
 }
 
 /** The people in a file, with `event` as the column linked to an event. */
-const rows = (text: string, event: string | null = null) => signupRows(read(text), event);
+const rows = (text: string, event: string | null = null) => signupRows(read(text), event, "GB");
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
 
@@ -287,6 +287,7 @@ describe("a WhatsApp group's file", () => {
         group(
           `Name,Phone\nJane  🌻,‪+44 7700 900123‬\n,7700900456\nNone,\nWords,call me\n${"x".repeat(101)},07700900789`,
         ),
+        "GB",
       ).map((row) => [row.name.length > 20 ? "long" : row.name, row.phone, row.problem?.kind ?? null]),
     ).toEqual([
       ["Jane 🌻", "+447700900123", null],
@@ -298,10 +299,10 @@ describe("a WhatsApp group's file", () => {
   });
 
   it("takes a member with no name column by their number", () => {
-    expect(whatsappRows(group("Phone\n07700900123")).map((row) => [row.name, row.email, row.postcode])).toEqual([
+    expect(whatsappRows(group("Phone\n07700900123"), "GB").map((row) => [row.name, row.email, row.postcode])).toEqual([
       ["", "", null],
     ]);
     // A row cut short has no name.
-    expect(whatsappRows(group("Phone,Name\n07700900123")).map((row) => row.name)).toEqual([""]);
+    expect(whatsappRows(group("Phone,Name\n07700900123"), "GB").map((row) => row.name)).toEqual([""]);
   });
 });

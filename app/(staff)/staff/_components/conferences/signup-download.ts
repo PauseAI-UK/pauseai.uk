@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { eventSlot, nightWords } from "@/lib/conferences/conferences";
 import type { ConferencePage } from "@/lib/conferences/records.server";
 import type { SignupToDownload } from "@/lib/conferences/signups";
@@ -17,7 +18,11 @@ const copy = conferencesCopy.conference.signups;
  * their forms asked that anyone answered, in the order they were first
  * asked; and when they signed up. Named for the conference.
  */
-export function signupsDownload(conference: ConferencePage, rows: SignupToDownload[]): Download<SignupToDownload> {
+export function signupsDownload(
+  conference: ConferencePage,
+  rows: SignupToDownload[],
+  organisation: Organisation,
+): Download<SignupToDownload> {
   const questions = [...new Set(rows.flatMap((row) => row.answers.map((answer) => answer.question)))];
   const columns: DownloadColumn<SignupToDownload>[] = [
     { key: "name", label: eventsCopy.event.columns.name, text: (row) => row.name },
@@ -25,13 +30,13 @@ export function signupsDownload(conference: ConferencePage, rows: SignupToDownlo
     { key: "phone", label: copy.phone, text: (row) => row.phone },
     ...conference.events.map((event) => ({
       key: event.id,
-      label: `${eventSlot(event.startAt)} ${event.name}`,
+      label: `${eventSlot(event.startAt, organisation)} ${event.name}`,
       text: (row: SignupToDownload) => (row.events[event.id] ? eventStatusWords(row.events[event.id]) : null),
     })),
     { key: "bed", label: copy.bed, text: (row) => row.bed && copy.beds[row.bed] },
     ...conference.nights.map((night) => ({
       key: night,
-      label: nightWords(night),
+      label: nightWords(night, organisation),
       text: (row: SignupToDownload) => (row.nights?.includes(night) ? copy.chosen : null),
     })),
     ...questions.map((question, i) => ({

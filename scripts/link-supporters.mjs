@@ -17,8 +17,11 @@ const jiti = createJiti(import.meta.url, {
 
 const { linkSupporters } = await jiti.import("@/lib/supporters/records.server.ts");
 const { closeDb } = await jiti.import("@/lib/server/db.server.ts");
+const { inOrganisation } = await jiti.import("@/lib/server/organisation.server.ts");
+const { ORGANISATIONS } = await jiti.import("@/lib/organisations.ts");
 try {
-  await linkSupporters(undefined, true);
+  // Each organisation's records make its own supporters.
+  for (const organisation of ORGANISATIONS) await inOrganisation(organisation, () => linkSupporters(undefined, true));
 } finally {
   await closeDb();
 }

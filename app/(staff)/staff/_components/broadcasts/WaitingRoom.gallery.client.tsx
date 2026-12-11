@@ -1,7 +1,8 @@
 "use client";
 
 // The WhatsApp waiting room's page, its buttons logged (WaitingRoom.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
@@ -22,8 +23,13 @@ export function WaitingRoomExample({
     <Logged>
       {(log) => (
         <>
-          <CommunityLinkButton link={link} setLink={(form) => (log("setLink")(form), Promise.resolve({ ok: true }))} />
+          <CommunityLinkButton
+            organisation={DEFAULT_ORGANISATION}
+            link={link}
+            setLink={(form) => (log("setLink")(form), Promise.resolve({ ok: true }))}
+          />
           <WaitingRoom
+            organisation={DEFAULT_ORGANISATION}
             state={state}
             people={people}
             counts={exampleCounts}
@@ -46,7 +52,11 @@ export function CommunityLinkButtonExample({ link }: { link?: CommunityLink }) {
   return (
     <Logged>
       {(log) => (
-        <CommunityLinkButton link={link} setLink={(form) => (log("setLink")(form), Promise.resolve({ ok: true }))} />
+        <CommunityLinkButton
+          organisation={DEFAULT_ORGANISATION}
+          link={link}
+          setLink={(form) => (log("setLink")(form), Promise.resolve({ ok: true }))}
+        />
       )}
     </Logged>
   );

@@ -1,14 +1,16 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { londonWhen } from "@/lib/staff-time";
+import { staffWhen } from "@/lib/staff-time";
 import { ChangeTimesFormExample, DraftFinishExample } from "./BroadcastTimes.gallery.client";
 import { mailingsCopy } from "../mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 const copy = broadcastsCopy.broadcastPages;
 const length = () => page.getByRole("combobox", { name: copy.keepsTryingFor });
-const until = (iso: string) => page.getByText(copy.untilWhen(londonWhen(new Date(iso), "short")));
+const until = (iso: string) =>
+  page.getByText(copy.untilWhen(staffWhen(new Date(iso), PAUSEAI_UK_ORGANISATION, "short")));
 
 describe("BroadcastTimes' examples in the gallery", () => {
   it("says a draft keeps trying seven days, and changes how long, saying until when, and why at length", async () => {

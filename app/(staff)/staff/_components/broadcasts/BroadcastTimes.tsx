@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useId, useState } from "react";
 import Bubble from "@/components/ui/Bubble";
 import { helpButtonClass } from "../ui/HelpButton";
@@ -7,7 +8,7 @@ import { Select } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { FINISH_CHOICES, finishAt, finishKept, MOST_FINISH_MINUTES } from "@/lib/broadcasts/broadcasts";
-import { earliestRun, fromLondon, londonDayTime, londonWhen, notTooSoon } from "@/lib/staff-time";
+import { earliestRun, staffMoment, staffDayTime, staffWhen, notTooSoon } from "@/lib/staff-time";
 import { DueTimeFields, dueTime } from "../mailings/DueTime";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import writer from "../mailings/MailingWriter.module.css";
@@ -36,6 +37,7 @@ function FinishChoice({
   onChange: (finishMinutes: number | null) => void;
   named?: boolean;
 }) {
+  const organisation = useOrganisation();
   const why = `keeps-trying-${useId()}`;
   return (
     <div className={own.keepsTrying}>
@@ -54,7 +56,7 @@ function FinishChoice({
           ))}
         </Select>
       </span>
-      <span>{copy.untilWhen(londonWhen(finishAt({ dueAt, finishMinutes }), "short"))}</span>
+      <span>{copy.untilWhen(staffWhen(finishAt({ dueAt, finishMinutes }), organisation, "short"))}</span>
       {/* Why it keeps trying, and what to choose, at length, a press away. */}
       <Bubble id={why} label="?" trigger={helpButtonClass()} name={copy.whyKeepsTrying} className={own.whyBubble}>
         {copy.keepsTryingWhy.map((paragraph) => (
@@ -97,10 +99,13 @@ export function ChangeTimesForm({
   scheduled: boolean;
   action: (form: FormData) => Promise<FormResult<"gone" | "too-soon">>;
 }) {
-  const [picked, setPicked] = useState(() => dueTime(dueAt));
+  const organisation = useOrganisation();
+  const [picked, setPicked] = useState(() => dueTime(dueAt, organisation));
   const [after, setAfter] = useState(finishMinutes);
-  const start = scheduled ? notTooSoon(picked, londonDayTime(earliestRun())) : dueTime(dueAt);
-  const due = fromLondon(start.day, start.hour, start.minute);
+  const start = scheduled
+    ? notTooSoon(picked, staffDayTime(earliestRun(), organisation))
+    : dueTime(dueAt, organisation);
+  const due = staffMoment(start.day, start.hour, start.minute, organisation);
   return (
     <ResultForm action={action} says={copy.refusals.reschedule} atTop={["gone"]} className={view.changeTime}>
       <input type="hidden" name="id" value={id} />

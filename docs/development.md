@@ -439,8 +439,8 @@ To go through the real login instead, press the card's button. The fixture
 build's Google comes straight back as staff@pauseai.uk, or as the address in
 the `fixture_google_account` cookie, if the browser has one, as the storyboard
 sets it. Any pauseai.uk address can log in, and the first time gets an
-account that opens Press and Asks (`NEW_ACCOUNT` in
-`lib/accounts/permissions.ts`). An admin gives it more on
+account that opens Press and Asks (PauseAI UK's `newStaff` in
+`lib/organisations.ts`). An admin gives it more on
 `/staff/admin/accounts`.
 
 You're then at `/staff`, logged in for a day, or for 30 days with "Keep me
@@ -514,7 +514,7 @@ march's, and `MARCH_FORM` beside it is the form its sign-ups are kept as.
 `MARCH_EVENT_ID` is the event's API ID (`evt-…`). To find one, open the
 event's manage page on Luma, where the ID is in the address
 (`luma.com/event/manage/evt-…`). A new march needs both constants changed,
-its facts in `lib/content/march.ts`, a page of its own, and a migration
+its facts in `lib/content/pauseai-uk/march.ts`, a page of its own, and a migration
 that allows its form.
 
 The live site registers people for the march's event. Other deploys
@@ -530,6 +530,13 @@ at throwaway mail services without saying so: it answers that none were
 skipped, but never adds them (mail.tm and Guerrilla Mail, tried in
 October 2026).
 
+The March for an AI Treaty's form, AI Treaty Now's, adds no one to Luma.
+It keeps each sign-up as a form entry of AI Treaty Now's
+(`TREATY_MARCH_FORM` in `lib/content/ai-treaty-now/march.tsx`), past
+Turnstile, through a route beside its page
+(`app/(sites)/ai-treaty-now/register/`). Locally
+the page is at `/ai-treaty-now`.
+
 ## Things that run on a schedule, or from outside
 
 None of these run under `npm run dev` by themselves. Call them by hand.
@@ -543,6 +550,7 @@ curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-parli
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-controlai    # ControlAI's letter's signatories
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-luma         # the Luma import; with fixtures, the fixture calendar
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/tidy-logs           # deletes what the import and audit logs no longer keep, and empty drafts
+curl -X POST -H "Authorization: Bearer dev" -H "Content-Type: application/json" -d '{"org": 2}' localhost:3000/api/cron/import-postal-codes   # AI Treaty Now's list of ZIP codes, from GeoNames; with fixtures, a few of them
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/send-mailings       # sends what the letters inbox has queued, then starts the mailings due and sends for a few seconds
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/read-gmail          # reads the connected Gmail accounts for replies and bounces, and relays the letters inbox's
 ```
@@ -626,6 +634,16 @@ In front of `next dev` is a proxy on this machine's network address. It's
 there because the session cookie is `Secure`, and a browser drops such a
 cookie over plain http from anywhere but localhost. The proxy strips
 `Secure`, and tells `next dev` each request came to localhost.
+
+The first link it prints serves every organisation's public pages and
+PauseAI UK's staff pages, as a deploy preview does. Each other
+organisation has a link of its own, on a port of its own, printed as "As
+aitreaty.now, at …": a second proxy that asks `next dev` to answer as that
+organisation's address (`FIXTURE_HOST_HEADER`, `docs/code-structure.md`,
+"Organisations"). So AI Treaty Now's link has the march as its home page,
+and its staff pages at `/staff`, where the dev login's admin@pauseai.uk
+opens every part it has. The links share their cookies, as they differ
+only by port, so a login at one is a login at the other.
 
 Once the site is up, the script opens the link in Playwright's Firefox
 (`npm run browsers`), logs in with the dev login, then prints
@@ -718,7 +736,7 @@ changing it:
 - **The hero's photos** are files served as they are, AVIF with a WebP for
   old browsers, not through the image service. After adding or changing
   one, `npm run data:hero-photos` makes its copies and its preview
-  (`lib/content/hero-photos.ts`).
+  (`lib/content/pauseai-uk/hero-photos.ts`).
 - **Each row's photos are fetched in the order a visitor meets them**
   (`wantedWhen` in `HomeHero.tsx`), and each one's place holds a blur of it
   until it arrives.
@@ -729,7 +747,7 @@ changing it:
   `HomeHero.tsx`).
 - **While the page loads, only what its first screen needs is fetched.** An
   inline script puts `data-loading` on `<html>` until the page's load event
-  (`app/(site)/_components/whileLoading.ts`), and styles hold back the
+  (`app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts`), and styles hold back the
   images further down while it's there. A browser left to itself fetches a
   CSS background at once, and any lazy image within a couple of screens. A
   new image below the first screen should wait the same way, if its place
@@ -742,7 +760,7 @@ changing it:
 
 ## Centring a person's photo
 
-The People page crops each photo to a square. `imageStyle` in `lib/content/people.ts` sets which part shows, as a
+The People page crops each photo to a square. `imageStyle` in `lib/content/pauseai-uk/people.ts` sets which part shows, as a
 `background-position`. A script can find the face and set it for you:
 
 ```bash
@@ -750,7 +768,7 @@ npm run data:story-image-detect-faces -- --dry-run Jane-Doe-Stories.jpg  # print
 npm run data:story-image-detect-faces -- Jane-Doe-Stories.jpg            # writes it to people.ts
 ```
 
-Name the file in `public/images/people/` that the person's `imageSrc`
+Name the file in `public/pauseai-uk/images/people/` that the person's `imageSrc`
 names. Always name one: with no file, the script resets every person's
 position, including ones set by hand.
 

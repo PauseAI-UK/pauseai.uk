@@ -1,13 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
-import { march, novemberMarch } from "@/lib/content/march";
-import { marchSignupCopy as copy } from "@/lib/content/march-signup";
+import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
+import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { atRest, hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "March sign-up", part: "Public site", order: 40 };
 
-// The marches' pages (app/(march)/). The next march's sign-up: the site's
+// The marches' pages (app/(sites)/pauseai-uk/(march)/). The next march's sign-up: the site's
 // header; the marks drawn in marker pen; the form, which adds the person to
 // the Luma event; and the card it turns into, in place: the share card. And
 // the page of the march before it, a record now it's over.
@@ -168,11 +168,11 @@ test("An invalid email address", async ({ page }) => {
 
 test("A phone number that can't be read", async ({ page }) => {
   story(
-    "Someone registers with a phone number that has no country code and isn't a UK one from 0, so it can't be texted. The form asks them to check it, and says how to write one.",
+    "Someone registers with a phone number that's a few digits short, so it can't be texted. The form asks them to check it, and says how to write one.",
   );
   await openSignup(page);
   await fillIn(page, madeUpAddress("Testy McTestface", 44, "example.org"));
-  await page.getByRole("textbox", { name: new RegExp(`^${copy.form.phone}\\b`) }).fill("7700 900123");
+  await page.getByRole("textbox", { name: new RegExp(`^${copy.form.phone}\\b`) }).fill("07700 9001");
   await page.getByRole("button", { name: copy.form.submit, exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText(copy.errors.phoneInvalid);
   await messageMidWindow(page);

@@ -1,7 +1,7 @@
 "use client";
 
 // AskForm's examples, which log a save or a delete (AskForm.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import AskForm from "./AskForm";
 import { exampleEditableAsk } from "./AsksList.examples";
 

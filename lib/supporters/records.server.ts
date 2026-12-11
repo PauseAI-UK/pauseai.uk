@@ -4,7 +4,7 @@ import { MP_CHOICES } from "./mp-choices.server";
 import { cache } from "react";
 import { windowStart } from "@/lib/time-windows";
 import { now } from "@/lib/now";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import type {
   NegatableSupporterFilter,
   SupporterActivity,
@@ -568,7 +568,7 @@ export const supporterChoices = cache(async function supporterChoices(): Promise
       `SELECT c.slug, c.title, max(l.created_at) AS "lastLetterAt",
          c.created_by IS NOT NULL OR c.slug = ANY($1) AS "onSite"
        FROM campaigns c LEFT JOIN letters_from_supporters s ON s.campaign = c.slug LEFT JOIN letters l ON l.id = s.id
-       GROUP BY c.slug ORDER BY max(l.created_at) DESC NULLS FIRST, c.created_at DESC NULLS LAST, c.slug`,
+       GROUP BY c.org_id, c.slug ORDER BY max(l.created_at) DESC NULLS FIRST, c.created_at DESC NULLS LAST, c.slug`,
       [CAMPAIGN_NAMES.map((campaign) => campaign.slug)],
     ),
     query<MpChoice>(`SELECT * FROM (${MP_CHOICES}) p ORDER BY p.name COLLATE english, p.constituency`),

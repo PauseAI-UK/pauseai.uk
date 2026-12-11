@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -71,6 +72,7 @@ export function savedFiltersProps({
   name,
   summary,
   actions,
+  organisation,
 }: {
   list: SavedList;
   state: SavedFiltersState;
@@ -79,6 +81,8 @@ export function savedFiltersProps({
   name: string;
   summary: (params: Params) => string[];
   actions: SavedFilterActions;
+  /** Whose list it is, for the day each filter was saved. */
+  organisation: Organisation;
 }): SavedFiltersProps {
   const carried = carriedParams(values);
   const { rows, loaded } = state;
@@ -89,7 +93,7 @@ export function savedFiltersProps({
       name: row.name,
       summary: summary(row.params).filter(Boolean).join(" · "),
       by: row.createdBy,
-      date: staffDate(row.createdAt),
+      date: staffDate(row.createdAt, organisation),
       href: savedFilterHref(path, row.id, row.params, carried),
     })),
     loaded: loaded && {

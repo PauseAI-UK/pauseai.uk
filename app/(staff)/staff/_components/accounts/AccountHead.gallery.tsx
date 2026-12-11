@@ -1,6 +1,7 @@
-// AccountHead in the component gallery (app/(tools)/gallery/), in the staff admin
-// group (app/(tools)/gallery/_examples/staff-admin.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// AccountHead in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin
+// group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import AccountHead from "./AccountHead";
 
@@ -33,8 +34,14 @@ export const accountHeadGallery: Example[] = [
     name: "AccountHead",
     file: "app/(staff)/staff/_components/accounts/AccountHead.tsx",
     variants: [
-      { label: "Their name, address and when last seen", render: () => <AccountHead account={ALEX} /> },
-      { label: "No name yet, never seen", render: () => <AccountHead account={NEW} /> },
+      {
+        label: "Their name, address and when last seen",
+        render: () => <AccountHead organisation={DEFAULT_ORGANISATION} account={ALEX} />,
+      },
+      {
+        label: "No name yet, never seen",
+        render: () => <AccountHead organisation={DEFAULT_ORGANISATION} account={NEW} />,
+      },
     ],
   },
 ];

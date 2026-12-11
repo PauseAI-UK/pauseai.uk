@@ -8,56 +8,10 @@ import {
   sessionCookie,
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
-import { siteFor, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
+import { hasStaffPages, organisationOfHost } from "@/lib/organisations";
+import { redirectFor, redirectsOf } from "@/lib/redirects";
+import { isStaffPath, organisationFor, pathInApp, requestHost } from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
-
-/** An address no page can have, as a folder whose name starts with an underscore is never a route: rewritten to it, a request gets PauseAI UK's 404. */
-const NO_PAGE = "/_no-page";
-
-/** Where the treaty's own 404 is: any address under its page that's no file of its own (`[...missing]`). */
-const TREATY_MISSING = `${TREATY_PATH}/missing`;
-
-/** AI Treaty Now's own files, served at its root from beside its page. */
-const TREATY_ROOT_FILES: Record<string, string> = {
-  "/robots.txt": `${TREATY_PATH}/robots.txt`,
-  "/sitemap.xml": `${TREATY_PATH}/sitemap.xml`,
-  "/favicon.ico": `${TREATY_IMAGES}/favicon/favicon.ico`,
-};
-
-/** Where AI Treaty Now's page's browser reports an error, and a policy broken. */
-const TREATY_REPORTS = ["/api/browser-error", "/api/csp-report"];
-
-/** The request, answered with the page at `pathname`, with its own query, its address unchanged. */
-function rewrite(request: NextRequest, pathname: string) {
-  const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  return NextResponse.rewrite(url);
-}
-
-/**
- * AI Treaty Now's addresses: its page at "/", its own robots.txt, sitemap
- * and icon, its pictures, the build's scripts, the fonts, and where its
- * browser reports. Its pictures are served as they are, so next/image's
- * service isn't among them. Anything else, PauseAI UK's pages and files
- * among them, and its page under its address in the app, is the treaty's
- * 404.
- */
-function treatyRoute(request: NextRequest): NextResponse {
-  const { pathname } = request.nextUrl;
-  if (pathname === "/") return rewrite(request, TREATY_PATH);
-  if (TREATY_ROOT_FILES[pathname]) return rewrite(request, TREATY_ROOT_FILES[pathname]);
-  const own =
-    (pathname.startsWith("/_next/") && pathname !== "/_next/image") ||
-    pathname.startsWith(`${TREATY_IMAGES}/`) ||
-    pathname.startsWith("/fonts/") ||
-    TREATY_REPORTS.includes(pathname);
-  return own ? NextResponse.next() : rewrite(request, TREATY_MISSING);
-}
-
-/** The treaty's page, its files and its pictures, which aren't PauseAI UK's: under pauseai.uk, a 404 like any address it has no page for. */
-function isTreatyOnly(pathname: string): boolean {
-  return pathname === TREATY_PATH || pathname.startsWith(`${TREATY_PATH}/`) || pathname.startsWith(`${TREATY_IMAGES}/`);
-}
 
 // Turns away anyone on /staff without a session cookie: pages go to the
 // login page, staff API routes get a 401. This is only the first, cheap
@@ -85,27 +39,45 @@ function staffRoute(request: NextRequest): NextResponse {
   return NextResponse.redirect(siteUrl(loginPath(pathname + search), request));
 }
 
-// Each site gets its own pages and nothing of the other's (lib/site-hosts.ts):
-// AI Treaty Now only the treaty's, and PauseAI UK none of them. Any other
-// address, such as a deploy preview's, has both. Then the staff check.
-export function proxy(request: NextRequest) {
-  const site = siteFor(request.headers);
-  if (site === "treaty") return treatyRoute(request);
-  if (site === "pauseai-uk" && isTreatyOnly(request.nextUrl.pathname)) return rewrite(request, NO_PAGE);
-  if (request.nextUrl.pathname === "/staff" || request.nextUrl.pathname.startsWith("/staff/"))
-    return staffRoute(request);
-  return NextResponse.next();
+/** The request, answered with the page at `pathname`, with its own query, its address unchanged. */
+function rewrite(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  return NextResponse.rewrite(url);
 }
 
-// Literals, as Next reads them before the build runs anything; proxy.test.ts
-// checks them against lib/site-hosts.ts. Every address of AI Treaty Now's, to
-// keep it to its own; under any other, only /staff and the treaty's page and
-// pictures, so a PauseAI UK page or picture never waits on this.
+// Every request but for a file of the build's or an organisation's comes
+// here, and is answered for the organisation whose address it was made to
+// (organisationFor(), lib/site-hosts.ts):
+//
+// - at an organisation's other address, such as with www, by the same path
+//   at its own;
+// - at an address it has a redirect for (lib/redirects.ts), by that, from
+//   the address as it was asked for;
+// - on the staff pages, by the staff check (staffRoute()), where the
+//   organisation has staff pages (hasStaffPages());
+// - on anything else, from its path in the app (pathInApp()): what every
+//   address shares, and the organisation's own folder, as it is, and the
+//   rest in its folder, where whatever isn't its own is its 404.
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const host = requestHost(request.headers);
+  const own = organisationOfHost(host);
+  if (own && host !== new URL(own.origin).host) {
+    return NextResponse.redirect(`${own.origin}${pathname}${search}`, 308);
+  }
+  const organisation = organisationFor(host, pathname);
+  const redirect = redirectFor(redirectsOf(organisation), pathname, search);
+  if (redirect) return NextResponse.redirect(siteUrl(redirect.location, request), redirect.permanent ? 308 : 307);
+  if (isStaffPath(pathname) && hasStaffPages(organisation)) return staffRoute(request);
+  const inApp = pathInApp(organisation, pathname);
+  return inApp === pathname ? NextResponse.next() : rewrite(request, inApp);
+}
+
+// A literal, as Next reads it before the build runs anything; proxy.test.ts
+// checks it. Every address but the build's own files and the fonts, and the
+// files in an organisation's folder (lib/site-hosts.ts, folderOf()): its
+// pictures, documents, films and maps, which any address may serve.
 export const config = {
-  matcher: [
-    "/staff/:path*",
-    "/march-for-an-ai-treaty/:path*",
-    "/images/ai-treaty-now/:path*",
-    { source: "/:path*", has: [{ type: "host", value: "(www\\.)?aitreaty\\.now" }] },
-  ],
+  matcher: ["/((?!_next/static/|_next/image|fonts/|shared/|[a-z0-9-]+/(?:images|pdfs|videos|data)/).*)"],
 };

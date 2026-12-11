@@ -344,7 +344,7 @@ export async function recordProblem(problem: DeliveryProblem, complained?: Compl
     if (problem.kind === "complaint") await complained?.({ ...problem, address }, id, db);
     const blocked = await query(
       `INSERT INTO email_blocks (address, problem_id) VALUES ($1, $2)
-       ON CONFLICT (address) DO UPDATE SET problem_id = EXCLUDED.problem_id
+       ON CONFLICT (org_id, address) DO UPDATE SET problem_id = EXCLUDED.problem_id
        WHERE $3 AND (SELECT kind FROM email_problems WHERE id = email_blocks.problem_id) <> 'complaint'
        RETURNING address`,
       [address, id, problem.kind === "complaint"],
@@ -427,7 +427,7 @@ const selectBlocks = (withSupporters: boolean) => `
     p.gmail_message_id IS NOT NULL AS "foundInGmail",
     CASE WHEN p.gmail_message_id IS NOT NULL THEN p.details->>'account' END AS mailbox,
     coalesce((SELECT json_agg(json_build_object('id', pol.id, 'name', pol.name, 'isTest', coalesce(seat.is_test, false)) ORDER BY pol.name COLLATE english)
-              FROM notable_people pol LEFT JOIN politicians seat ON seat.id = pol.id WHERE lower(pol.email) = b.address), '[]') AS politicians,
+              FROM notable_people pol LEFT JOIN politicians seat ON seat.id = pol.id WHERE pol.email_lower = b.address), '[]') AS politicians,
     (SELECT json_build_object('id', l.id, 'to', pol.name)
      FROM email_sends s JOIN letters l ON l.id = s.letter_id JOIN notable_people pol ON pol.id = l.notable_person_id
      WHERE s.message_id = p.message_id) AS letter,
@@ -447,7 +447,7 @@ export type EmailScope = "politicians" | "others";
 
 /** Whether `column` is a politician's address, or isn't, for `scope`. */
 export function inScope(column: string, scope: EmailScope): string {
-  return `${scope === "politicians" ? "" : "NOT "}EXISTS (SELECT 1 FROM notable_people pol WHERE lower(pol.email) = ${column})`;
+  return `${scope === "politicians" ? "" : "NOT "}EXISTS (SELECT 1 FROM notable_people pol WHERE pol.email_lower = ${column})`;
 }
 
 /** Whether an address is a politician's. */

@@ -1,9 +1,10 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { FORMS } from "@/lib/supporters/forms";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
-import { marchSignupCopy } from "@/lib/content/march-signup";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Reason, Topic } from "@/lib/supporters/contact-permissions";
 import { staffDate } from "@/lib/staff-time";
@@ -178,7 +179,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   // Its name, and its day said quietly after it.
-  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"))}`;
+  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"), PAUSEAI_UK_ORGANISATION)}`;
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
   await expect(menu.getByText(staffVocabulary.filters.exceptHeading)).toBeVisible();
   await frame(page, "Except, open");
@@ -237,7 +238,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(copy.total(1), { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await expect(page).toHaveTitle(
-    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.metaTitle}`,
+    `${staffVocabulary.filters.pageTitle(copy.title, `${mp}: ${mo}`)} - ${staffVocabulary.siteTitle("PauseAI")}`,
   );
   await frame(page, "Mo Example's constituents");
   story(
@@ -488,7 +489,10 @@ test("Merged by phone number", async ({ page, request, flowDatabase }) => {
      WHERE k.supporter_id > ${jane} ORDER BY k.supporter_id DESC LIMIT 1`,
   )[0].split("\t");
   runSql(flowDatabase, `UPDATE luma_guests SET phone = '+447700900001' WHERE user_id = '${guest}'`);
-  runSql(flowDatabase, "SELECT count(*) FROM merge_supporters_by_phone(); REFRESH MATERIALIZED VIEW supporters_list");
+  runSql(
+    flowDatabase,
+    "SELECT count(*) FROM merge_supporters_by_phone(); REFRESH MATERIALIZED VIEW supporters_list_all",
+  );
   story("The other supporter's page now goes to Jane's, which has both email addresses.");
   await logInWithSupporters(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/people/${other}`);

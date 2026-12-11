@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, footed, notifications } from "@/tests/notifications";
-import { query } from "@/lib/server/db.server";
+import { query, queryAsOwner } from "@/lib/server/db.server";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import {
   BROWSER_EMAILS_AN_HOUR,
   keepBrowserError,
@@ -25,8 +27,20 @@ vi.mock("next/server", async (importActual) => ({
   },
 }));
 
+// The address of the request in hand, as Next's headers() gives it; outside one, it throws as Next does.
+const request = vi.hoisted(() => ({ host: undefined as string | undefined }));
+vi.mock("next/headers", async (importActual) => ({
+  ...(await importActual<typeof import("next/headers")>()),
+  headers: async () => {
+    if (request.host === undefined) throw new Error("`headers` was called outside a request scope");
+    return new Headers({ host: request.host });
+  },
+}));
+
 const copy = oversightCopy.errorsSeen;
 const notice = copy.notification;
+/** PauseAI UK's address, whose staff these tests tell. */
+const SITE = "pauseai.uk";
 
 /** An error's email, as its notification makes it: the line saying what it is, then where and what, then the link. */
 const body = (detail: string, extra: string[], link: string) =>
@@ -70,6 +84,7 @@ const rows = () =>
 beforeEach(() => {
   held.work = [];
   held.outside = false;
+  request.host = undefined;
 });
 
 afterEach(() => {
@@ -177,8 +192,8 @@ describeWithDatabase("errors the server throws", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: ADMIN,
-        Subject: notice.server.title("No politician <n>"),
-        TextBody: body(notice.server.first, [place, "No politician <n>"], link),
+        Subject: notice.server.title(SITE, "No politician <n>"),
+        TextBody: body(notice.server.first(SITE), [place, "No politician <n>"], link),
       }),
     ]);
     expect(sent[0].TextBody).not.toContain("4127");
@@ -197,7 +212,7 @@ describeWithDatabase("errors the server throws", () => {
     expect(sent.map((email) => email.TextBody)).toEqual([
       expect.any(String),
       body(
-        notice.server.again(2, 3),
+        notice.server.again(SITE, 2, 3),
         [`${copy.kinds.render} /staff/politicians/people/[id]`, "It broke"],
         `https://pauseai.uk/staff/admin/errors/${id}`,
       ),
@@ -221,13 +236,15 @@ describeWithDatabase("errors the server throws", () => {
     const sent = await notifications();
     for (let n = 0; n < SERVER_EMAILS_AN_HOUR + 3; n++) await thrown(new Error(`Broke in way ${"x".repeat(n + 1)}`));
     expect(sent.map((email) => email.Subject)).toEqual(
-      Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) => notice.server.title(`Broke in way ${"x".repeat(n + 1)}`)),
+      Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) =>
+        notice.server.title(SITE, `Broke in way ${"x".repeat(n + 1)}`),
+      ),
     );
     expect(await open()).toHaveLength(SERVER_EMAILS_AN_HOUR + 3);
     // An hour on, the next new one is emailed about.
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '61 minutes'");
     await thrown(new Error("Broke later"));
-    expect(sent.at(-1)?.Subject).toBe(notice.server.title("Broke later"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title(SITE, "Broke later"));
   });
 
   it("keeps nothing in development, where the error is on the screen", async () => {
@@ -277,8 +294,8 @@ describeWithDatabase("problems reported outside a run", () => {
       expect.objectContaining({ code: "letters.unread", count: 1 }),
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      notice.server.title("Gmail wouldn't give message abc"),
-      notice.server.title("Gmail wouldn't give message abc"),
+      notice.server.title(SITE, "Gmail wouldn't give message abc"),
+      notice.server.title(SITE, "Gmail wouldn't give message abc"),
     ]);
   });
 
@@ -292,6 +309,61 @@ describeWithDatabase("problems reported outside a run", () => {
         latest: "Turnstile couldn't be reached: fetch failed",
       }),
     ]);
+  });
+});
+
+describeWithDatabase("whose an error is", () => {
+  useTestDatabase();
+
+  /** Each error's words and the id of the organisation it's filed under, null for none, whoever's rows they are. */
+  const filed = () =>
+    queryAsOwner<{ words: string; org: number | null }>("SELECT words, org_id AS org FROM errors_seen ORDER BY id");
+  const browser = (path: string) => ({
+    kind: "browser-page" as const,
+    name: "Error",
+    words: `On ${path}`,
+    stack: "",
+    path,
+  });
+
+  it("is the organisation's whose address it happened at, when it has an errors page", async () => {
+    await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "www.pauseai.uk" } }, PAGE);
+    request.host = "pauseai.uk";
+    await keepBrowserError(browser("/donate"), null);
+    expect(await filed()).toEqual([
+      { words: "At pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
+    ]);
+  });
+
+  it("is no organisation's when its own has no errors page, nor when there's no request, and each organisation with one is told", async () => {
+    const sent = await notifications();
+    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    // An address that serves both sites, as a deploy preview's does: the treaty's page is AI Treaty Now's.
+    request.host = "deploy-preview-1--pauseai-uk.netlify.app";
+    await keepBrowserError(browser("/ai-treaty-now"), null);
+    await keepBrowserError(browser("/donate"), null);
+    request.host = undefined;
+    held.outside = true;
+    keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached" });
+    await vi.waitFor(async () => expect(await filed()).toHaveLength(4));
+    expect(await filed()).toEqual([
+      { words: "At aitreaty.now", org: null },
+      { words: "On /ai-treaty-now", org: null },
+      { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "Turnstile couldn't be reached", org: null },
+    ]);
+    // PauseAI UK has an errors page, so its staff are told of each.
+    expect(sent).toHaveLength(4);
+    expect(await query("SELECT count(*)::int AS n FROM notifications WHERE kind = 'error-seen'")).toEqual([{ n: 4 }]);
+  });
+
+  it("is seen by its own organisation's staff, and one that's no organisation's by every organisation's", async () => {
+    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "pauseai.uk" } }, PAGE);
+    const seen = () => query<{ words: string }>("SELECT words FROM errors_seen ORDER BY id");
+    expect(await seen()).toEqual([{ words: "At aitreaty.now" }, { words: "At pauseai.uk" }]);
+    expect(await inOrganisation(TREATY_ORGANISATION, seen)).toEqual([{ words: "At aitreaty.now" }]);
   });
 });
 
@@ -337,7 +409,7 @@ describeWithDatabase("errors from browsers", () => {
     const link = `https://pauseai.uk/staff/admin/errors/${id}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: notice.browser.title("/staff/politicians/people/<n>"),
+        Subject: notice.browser.title(SITE, "/staff/politicians/people/<n>"),
         TextBody: body(notice.browser.first, [place], link),
       }),
     ]);
@@ -355,7 +427,7 @@ describeWithDatabase("errors from browsers", () => {
       await keepBrowserError(report(`Fell over ${"x".repeat(n + 1)}`), null);
     expect(sent).toHaveLength(BROWSER_EMAILS_AN_HOUR);
     await thrown(new Error("The server's own"));
-    expect(sent.at(-1)?.Subject).toBe(notice.server.title("The server's own"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title(SITE, "The server's own"));
   });
 
   it("keeps only so many new ones an hour, but still counts those it has", async () => {

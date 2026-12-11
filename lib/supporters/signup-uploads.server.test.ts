@@ -7,7 +7,7 @@ import { addRow, addRows, describeWithDatabase, importFromLuma, useTestDatabase 
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import type { FlowLumaContact, FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { notifications } from "@/tests/notifications";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { query } from "@/lib/server/db.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { getSupporter, linkSupporters } from "./records.server";
@@ -453,6 +453,7 @@ Jane 🌻,‪+44 7700 900123‬,ignored@example.com
 No number,,
 Words,call me,
 Local,612345678,
+Short,946 0000,
 Twice,07700 900555,
 Again,+447700900555,
 Gone,07700900999,
@@ -466,6 +467,7 @@ ${"x".repeat(101)},07700900444,`),
       ["No number", null, "held", "no-phone"],
       ["Words", null, "held", "bad-phone"],
       ["Local", null, "held", "bad-phone"],
+      ["Short", null, "held", "bad-phone"],
       ["Twice", "+447700900555", "held", "same-phone"],
       ["Again", "+447700900555", "held", "same-phone"],
       ["Gone", "+447700900999", "held", "erased"],

@@ -1,8 +1,9 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { londonWhen, staffDate, staffTime } from "@/lib/staff-time";
+import { staffWhen, staffDate, staffTime } from "@/lib/staff-time";
 import { refused } from "@/lib/form-result";
 import BroadcastView, { broadcastCounts, type BroadcastAction, type RetimeAction } from "./BroadcastView";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -54,6 +55,7 @@ describe("a broadcast's page", () => {
     const copied: FormData[] = [];
     await render(
       <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={exampleBroadcastSent}
         who={who}
         contact={null}
@@ -83,6 +85,7 @@ describe("a broadcast's page", () => {
     await render(
       <RefusalPlace>
         <BroadcastView
+          organisation={PAUSEAI_UK_ORGANISATION}
           data={scheduled}
           who={who}
           contact={null}
@@ -113,7 +116,15 @@ describe("a broadcast's page", () => {
   });
 
   it("gives an email's counts, each leading to those recipients, those sent first, its words and its recipients", async () => {
-    await render(<BroadcastView data={exampleBroadcastSent} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={exampleBroadcastSent}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect.element(page.getByRole("heading", { name: exampleBroadcastSent.written.subject })).toBeVisible();
     // Those that went and nothing more is known: Gmail never says what arrived.
     await expect
@@ -140,6 +151,7 @@ describe("a broadcast's page", () => {
   it("lists a tab, with its heading and the way back; pressing its count again shows everyone", async () => {
     await render(
       <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{ ...exampleBroadcastSent, tab: "error", pages: 2 }}
         who={who}
         contact={null}
@@ -162,7 +174,13 @@ describe("a broadcast's page", () => {
       { ...one, copyId: 32, status: "cancelled", state: "not-sent" as const, why: "cancelled", sentAt: null },
     ];
     await render(
-      <BroadcastView data={{ ...exampleBroadcastSent, recipients }} who={who} contact={null} {...actions} />,
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, recipients }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
     );
     await expect.element(page.getByText(stateWords.tags.scheduled!)).toBeVisible();
     await expect.element(page.getByRole("link", { name: copy.threadLink })).not.toBeInTheDocument();
@@ -170,10 +188,16 @@ describe("a broadcast's page", () => {
 
   it("sorts its recipients by who or by when each last changed, keeping the tab, and pages keep the sort", async () => {
     const { rerender } = await render(
-      <BroadcastView data={{ ...exampleBroadcastSent, tab: "error" }} who={who} contact={null} {...actions} />,
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, tab: "error" }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
     );
     // When each last changed: under how it went on a phone, which has no room for its column.
-    const when = staffTime(exampleBroadcastSent.recipients[0].changedAt!);
+    const when = staffTime(exampleBroadcastSent.recipients[0].changedAt!, PAUSEAI_UK_ORGANISATION);
     await page.viewport(390, 800);
     await expect
       .element(page.getByRole("cell", { name: new RegExp(`${stateWords.tags.read}.*${when}`) }))
@@ -191,6 +215,7 @@ describe("a broadcast's page", () => {
       .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=error&sort=who&dir=desc");
     await rerender(
       <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
         data={{ ...exampleBroadcastSent, sort: { key: "changed", dir: "desc" }, pages: 2 }}
         who={who}
         contact={null}
@@ -207,13 +232,29 @@ describe("a broadcast's page", () => {
   it("has nothing to sort one scheduled by", async () => {
     const written = { ...exampleBroadcastSent.written, state: "scheduled" as const };
     await page.viewport(1280, 800);
-    await render(<BroadcastView data={{ ...exampleBroadcastSent, written }} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, written }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect.element(page.getByRole("cell", { name: copy.columns.changed, exact: true })).toBeVisible();
     await expect.element(page.getByRole("link", { name: copy.columns.changed, exact: true })).not.toBeInTheDocument();
   });
 
   it("goes through the pages of everyone", async () => {
-    await render(<BroadcastView data={{ ...exampleBroadcastSent, pages: 2 }} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, pages: 2 }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
       .toHaveAttribute("href", "/staff/supporters/broadcasts/5?page=2");
@@ -225,7 +266,15 @@ describe("a broadcast's page", () => {
       fromName: "",
       attachments: [{ id: 1, filename: "Brief.pdf", contentType: "application/pdf", size: 10 }],
     };
-    await render(<BroadcastView data={{ ...exampleBroadcastSent, written }} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...exampleBroadcastSent, written }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect.element(page.getByText("Brief.pdf")).toBeVisible();
   });
 
@@ -245,7 +294,9 @@ describe("a broadcast's page", () => {
   };
 
   it("gives a text's read count, and the text as a bubble, its fields as chips", async () => {
-    await render(<BroadcastView data={text} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={text} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByRole("link", { name: `240 ${stateWords.counts.read}` })).toBeVisible();
     await expect.element(page.getByText(copy.textTitle)).toBeVisible();
     const words = page
@@ -273,7 +324,15 @@ describe("a broadcast's page", () => {
         variant: exampleVariant(8, null, { status: "draft", approvedAt: null }),
       },
     };
-    await render(<BroadcastView data={{ ...text, written }} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={{ ...text, written }}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     const words = page.getByRole("region", { name: copy.textTitle });
     await expect.element(words.getByText(examplePlace.name, { exact: true })).toBeVisible();
     await expect.element(words.getByText("I'm coming")).toBeVisible();
@@ -290,9 +349,13 @@ describe("a broadcast's page", () => {
       summary: { ...text.summary, state: "scheduled" as const },
       written: { ...text.written, state: "scheduled" as const, dueAt: new Date("2026-11-07T07:18:00Z") },
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect
-      .element(page.getByText(londonWhen(new Date("2026-11-07T07:18:00Z"), "short"), { exact: true }))
+      .element(
+        page.getByText(staffWhen(new Date("2026-11-07T07:18:00Z"), PAUSEAI_UK_ORGANISATION, "short"), { exact: true }),
+      )
       .toBeVisible();
     await expect.element(page.getByRole("link", { name: stateWords.counts.sent })).not.toBeInTheDocument();
     // Who the filters find now, as sending finds who it goes to.
@@ -306,7 +369,9 @@ describe("a broadcast's page", () => {
       summary: { ...exampleBroadcastSummary, state: "sending" as const },
       written: { ...exampleBroadcastSent.written, state: "sending" as const, title: "" },
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByRole("heading", { name: copy.untitled })).toBeVisible();
     await expect.element(button(mailingsCopy.mailingPages.stopSending)).toBeVisible();
   });
@@ -332,7 +397,9 @@ describe("a broadcast's page", () => {
         },
       ],
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByRole("group", { name: `3 ${stateWords.groups.toGo}` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `1 ${stateWords.counts.held}` }))
@@ -360,7 +427,9 @@ describe("a broadcast's page", () => {
         dueAt: new Date("2026-11-07T07:18:00Z"),
       },
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect.poll(() => document.body.textContent).toContain(copy.scheduledLine(290, "email", "hello@pauseai.uk"));
   });
 
@@ -377,11 +446,20 @@ describe("a broadcast's page", () => {
       return { ok: true as const };
     };
     const view = await render(
-      <BroadcastView data={scheduled} who={who} contact={null} {...actions} reschedule={reschedule} />,
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={scheduled}
+        who={who}
+        contact={null}
+        {...actions}
+        reschedule={reschedule}
+      />,
     );
     await expect.element(page.getByRole("term").filter({ hasText: copy.keepsTryingUntil })).toBeVisible();
     await expect
-      .element(page.getByText(londonWhen(new Date("2099-01-07T19:18:00Z"), "short"), { exact: true }))
+      .element(
+        page.getByText(staffWhen(new Date("2099-01-07T19:18:00Z"), PAUSEAI_UK_ORGANISATION, "short"), { exact: true }),
+      )
       .toBeVisible();
     await button(copy.changeTimes).click();
     await expect.element(page.getByRole("button", { name: mailingsCopy.mailingPages.day })).toBeVisible();
@@ -396,16 +474,28 @@ describe("a broadcast's page", () => {
       summary: { ...scheduled.summary, state: "sending" as const },
       written: { ...scheduled.written, state: "sending" as const },
     };
-    await view.rerender(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={sending} who={who} contact={null} {...actions} />,
+    );
     // As Started beside it says its time.
-    await expect.element(page.getByText(staffTime(new Date("2099-01-07T19:18:00Z")), { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText(staffTime(new Date("2099-01-07T19:18:00Z"), PAUSEAI_UK_ORGANISATION), { exact: true }))
+      .toBeVisible();
     await button(copy.changeTimes).click();
     await expect.element(page.getByRole("combobox", { name: copy.keepsTryingFor })).toBeVisible();
     await expect
       .element(page.getByRole("button", { name: mailingsCopy.mailingPages.day, exact: true }))
       .not.toBeInTheDocument();
     // Sent, it tries no more.
-    await view.rerender(<BroadcastView data={exampleBroadcastSent} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={exampleBroadcastSent}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect.element(page.getByRole("term").filter({ hasText: copy.keepsTryingUntil })).not.toBeInTheDocument();
   });
 
@@ -431,7 +521,14 @@ describe("a broadcast's page", () => {
       return { ok: true as const };
     };
     const view = await render(
-      <BroadcastView data={rolling} who={who} contact={null} {...actions} reschedule={reschedule} />,
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={rolling}
+        who={who}
+        contact={null}
+        {...actions}
+        reschedule={reschedule}
+      />,
     );
     await expect.element(page.getByText(copy.rolling.name)).toBeVisible();
     await expect.element(page.getByRole("term").filter({ hasText: copy.rolling.afterThat })).toBeVisible();
@@ -459,7 +556,9 @@ describe("a broadcast's page", () => {
       },
       written: { ...written, state: "sent" as const },
     };
-    await view.rerender(<BroadcastView data={sent} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={sent} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.rolling.thenWho("event-signup", 1))).toBeVisible();
     // Sent from its first day to its last.
     await expect.element(page.getByText("7 Jan – 24 Feb 2099", { exact: true })).toBeVisible();
@@ -471,7 +570,9 @@ describe("a broadcast's page", () => {
       ...sent,
       summary: { ...sent.summary, pause: { kind: "delayed" as const, delayed: 1, stopsAt: written.endsAt } },
     };
-    await view.rerender(<BroadcastView data={delayed} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={delayed} who={who} contact={null} {...actions} />,
+    );
     await expect.element(button(copy.giveUp)).toBeVisible();
     await expect.element(page.getByText(copy.rolling.name, { exact: true })).toBeVisible();
   });
@@ -490,7 +591,9 @@ describe("a broadcast's page", () => {
       summary: { ...exampleBroadcastSummary, state: "sending" as const },
       written,
     };
-    const view = await render(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    const view = await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={sending} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.rolling.soFar(exampleBroadcastSummary.sent))).toBeVisible();
     expect(page.getByRole("progressbar").query()).toBeNull();
     // With no last day, it goes on till it's stopped.
@@ -503,11 +606,15 @@ describe("a broadcast's page", () => {
         pause: { kind: "held" as const, held: 1, until: new Date("2099-01-08T10:00:00Z"), stopsAt: null },
       },
     };
-    await view.rerender(<BroadcastView data={held} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={held} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(/WhatsApp has delayed the last text/)).toBeVisible();
     expect(page.getByText(/give up on/).query()).toBeNull();
     // Change the times, with no last day, to choose one or none.
-    await view.rerender(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={sending} who={who} contact={null} {...actions} />,
+    );
     await button(copy.changeTimes).click();
     await expect
       .element(page.getByRole("button", { name: copy.rolling.lastDay }))
@@ -518,7 +625,9 @@ describe("a broadcast's page", () => {
       summary: { ...sending.summary, state: "scheduled" as const },
       written: { ...written, state: "scheduled" as const },
     };
-    await view.rerender(<BroadcastView data={scheduled} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={scheduled} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.rolling.startsNext)).toBeVisible();
     await expect.element(page.getByText(copy.rolling.recipientsNow)).toBeVisible();
   });
@@ -531,7 +640,9 @@ describe("a broadcast's page", () => {
       summary: { ...exampleBroadcastSummary, state: "scheduled" as const, pause },
       written: { ...exampleBroadcastSent.written, state: "scheduled" as const, dueAt: due },
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.standing.waiting)).toBeVisible();
   });
 
@@ -549,7 +660,9 @@ describe("a broadcast's page", () => {
         waitReason: "pull" as const,
       },
     };
-    await render(<BroadcastView data={data} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={data} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.waitingDue)).toBeVisible();
     // In place of how long till it sends.
     expect(document.body.textContent).not.toContain(mailingsCopy.mailingPages.sendsIn("").trim());
@@ -565,13 +678,17 @@ describe("a broadcast's page", () => {
     const { to } = exampleBroadcastSummary;
     const sent = exampleBroadcastSummary.sent + exampleBroadcastSummary.failed;
     const bar = () => page.getByRole("progressbar", { name: mailingsCopy.mailingPages.sentLabel }).element();
-    const view = await render(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    const view = await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={sending} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(mailingsCopy.mailingPages.sendingBar(sent, to))).toBeVisible();
     // The bar's tone is its class.
     const going = bar().className;
     const pause: SendingPause = { kind: "limit", channel: "email" };
     const paused = { ...sending, summary: { ...sending.summary, pause } };
-    await view.rerender(<BroadcastView data={paused} who={who} contact={null} {...actions} />);
+    await view.rerender(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={paused} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.moreTomorrow)).toBeVisible();
     await expect.element(page.getByText(copy.paused.bar(sent, to))).toBeVisible();
     expect(document.body.textContent).not.toContain(mailingsCopy.mailingPages.sendingBar(sent, to));
@@ -587,9 +704,13 @@ describe("a broadcast's page", () => {
       summary: { ...exampleBroadcastSummary, state: "sending" as const, pause },
     };
     const { sent, failed, to } = exampleBroadcastSummary;
-    await render(<BroadcastView data={waiting} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={waiting} who={who} contact={null} {...actions} />,
+    );
     await expect.element(page.getByText(copy.paused.bar(sent + failed, to))).toBeVisible();
-    await expect.element(page.getByText(copy.delayedLeft(45, staffDate(stopsAt)))).toBeVisible();
+    await expect
+      .element(page.getByText(copy.delayedLeft(45, staffDate(stopsAt, PAUSEAI_UK_ORGANISATION))))
+      .toBeVisible();
     await expect.element(page.getByText(mailingsCopy.mailingPages.started)).toBeVisible();
     await expect
       .element(page.getByRole("button", { name: mailingsCopy.mailingPages.stopSending }))
@@ -616,7 +737,14 @@ describe("a broadcast's page", () => {
     const resume = vi.fn<BroadcastAction>(async () => ({ ok: true }));
     const view = await render(
       <RefusalPlace>
-        <BroadcastView data={stopped("limit")} who={who} contact={null} {...actions} resume={resume} />
+        <BroadcastView
+          organisation={PAUSEAI_UK_ORGANISATION}
+          data={stopped("limit")}
+          who={who}
+          contact={null}
+          {...actions}
+          resume={resume}
+        />
       </RefusalPlace>,
     );
     await expect.element(page.getByText(copy.gaveUpLimit)).toBeVisible();
@@ -630,7 +758,15 @@ describe("a broadcast's page", () => {
     await button(mailingsCopy.mailingPages.resume).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.refusals.resume.gone);
     await view.unmount();
-    await render(<BroadcastView data={stopped("pull")} who={who} contact={null} {...actions} />);
+    await render(
+      <BroadcastView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        data={stopped("pull")}
+        who={who}
+        contact={null}
+        {...actions}
+      />,
+    );
     await expect.element(page.getByText(copy.gaveUp)).toBeVisible();
   });
 
@@ -756,23 +892,31 @@ describe("BroadcastWaiting", () => {
     const until = new Date("2026-11-11T07:43:00Z");
     const stopsAt = new Date("2026-11-14T07:18:00Z");
     const pauses: [SendingPause, string][] = [
-      [{ kind: "waiting", reason: "pull", said: null, endsAt }, copy.waiting("pull", staffDate(endsAt), null)],
+      [
+        { kind: "waiting", reason: "pull", said: null, endsAt },
+        copy.waiting("pull", staffDate(endsAt, PAUSEAI_UK_ORGANISATION), null),
+      ],
       [
         { kind: "waiting", reason: "civicrm", said: "Down", endsAt },
-        copy.waiting("civicrm", staffDate(endsAt), "Down"),
+        copy.waiting("civicrm", staffDate(endsAt, PAUSEAI_UK_ORGANISATION), "Down"),
       ],
       // Till the sending's next run after `until`.
       [{ kind: "resting", until }, copy.resting("11 Nov 2026, 07:48")],
-      [{ kind: "held", held: 20, until, stopsAt }, copy.heldLeft(20, "11 Nov 2026, 07:48", staffDate(stopsAt))],
+      [
+        { kind: "held", held: 20, until, stopsAt },
+        copy.heldLeft(20, "11 Nov 2026, 07:48", staffDate(stopsAt, PAUSEAI_UK_ORGANISATION)),
+      ],
       [{ kind: "limit", channel: "email" }, copy.moreTomorrow],
       [{ kind: "limit", channel: "text" }, copy.moreTomorrowText],
-      [{ kind: "delayed", delayed: 45, stopsAt }, copy.delayedLeft(45, staffDate(stopsAt))],
-      [{ kind: "delayed", delayed: 1, stopsAt }, copy.delayedLeft(1, staffDate(stopsAt))],
+      [{ kind: "delayed", delayed: 45, stopsAt }, copy.delayedLeft(45, staffDate(stopsAt, PAUSEAI_UK_ORGANISATION))],
+      [{ kind: "delayed", delayed: 1, stopsAt }, copy.delayedLeft(1, staffDate(stopsAt, PAUSEAI_UK_ORGANISATION))],
     ];
-    const view = await render(<BroadcastWaiting written={sending} pause={null} />);
+    const view = await render(
+      <BroadcastWaiting organisation={PAUSEAI_UK_ORGANISATION} written={sending} pause={null} />,
+    );
     expect(view.container.textContent).toBe("");
     for (const [pause, words] of pauses) {
-      await view.rerender(<BroadcastWaiting written={sending} pause={pause} />);
+      await view.rerender(<BroadcastWaiting organisation={PAUSEAI_UK_ORGANISATION} written={sending} pause={pause} />);
       await expect.element(page.getByText(words)).toBeVisible();
     }
   });
@@ -780,6 +924,7 @@ describe("BroadcastWaiting", () => {
   it("says that one stopped by itself, and why, whatever its pause was", async () => {
     const stopped = (waitReason: WrittenBroadcast["waitReason"]) => (
       <BroadcastWaiting
+        organisation={PAUSEAI_UK_ORGANISATION}
         written={{ ...exampleBroadcastEmail, state: "cancelled", gaveUp: true, waitReason }}
         pause={null}
       />
@@ -803,13 +948,21 @@ describe("BroadcastWaiting", () => {
   it("says, in blue, that one scheduled waits for WhatsApp to approve its template, before its time or after", async () => {
     const variant = exampleVariant(7, "Hi there", { status: "pending", approvedAt: null });
     const scheduled = (dueAt: Date) => (
-      <BroadcastWaiting written={{ ...exampleBroadcastText, state: "scheduled", dueAt, variant }} pause={null} />
+      <BroadcastWaiting
+        organisation={PAUSEAI_UK_ORGANISATION}
+        written={{ ...exampleBroadcastText, state: "scheduled", dueAt, variant }}
+        pause={null}
+      />
     );
     const by = staffMemberText(variant.createdBy!);
     const { rerender } = await render(scheduled(new Date("2099-01-01T09:18:00Z")));
-    await expect.element(page.getByText(copy.approvalStrip(by, staffTime(variant.requestedAt), false))).toBeVisible();
+    await expect
+      .element(page.getByText(copy.approvalStrip(by, staffTime(variant.requestedAt, PAUSEAI_UK_ORGANISATION), false)))
+      .toBeVisible();
     await rerender(scheduled(new Date("2020-01-01T09:18:00Z")));
-    await expect.element(page.getByText(copy.approvalStrip(by, staffTime(variant.requestedAt), true))).toBeVisible();
+    await expect
+      .element(page.getByText(copy.approvalStrip(by, staffTime(variant.requestedAt, PAUSEAI_UK_ORGANISATION), true)))
+      .toBeVisible();
   });
 
   it("says the same while WhatsApp reviews only its conditional variant, its default one approved", async () => {
@@ -832,10 +985,16 @@ describe("BroadcastWaiting", () => {
         variant: sent,
       },
     };
-    await render(<BroadcastWaiting written={written} pause={null} />);
+    await render(<BroadcastWaiting organisation={PAUSEAI_UK_ORGANISATION} written={written} pause={null} />);
     await expect
       .element(
-        page.getByText(copy.approvalStrip(staffMemberText("sam@pauseai.uk"), staffTime(sent.requestedAt), false)),
+        page.getByText(
+          copy.approvalStrip(
+            staffMemberText("sam@pauseai.uk"),
+            staffTime(sent.requestedAt, PAUSEAI_UK_ORGANISATION),
+            false,
+          ),
+        ),
       )
       .toBeVisible();
   });
@@ -845,18 +1004,26 @@ describe("pauseInBrief", () => {
   it("is the word for a pause, and what it waits for or till when, as the sending's next run in London", () => {
     const word = copy.paused.word;
     const until = new Date("2026-11-19T10:07:00Z");
-    expect(pauseInBrief({ kind: "waiting", reason: "pull", said: null, endsAt: until })).toEqual({
+    expect(
+      pauseInBrief({ kind: "waiting", reason: "pull", said: null, endsAt: until }, PAUSEAI_UK_ORGANISATION),
+    ).toEqual({
       word,
       till: copy.paused.forCiviCrm,
     });
     // The run after 10:07 is 10:18.
-    expect(pauseInBrief({ kind: "resting", until })).toEqual({ word, till: copy.paused.till("10:18") });
-    expect(pauseInBrief({ kind: "held", held: 2, until, stopsAt: until })).toEqual({
+    expect(pauseInBrief({ kind: "resting", until }, PAUSEAI_UK_ORGANISATION)).toEqual({
+      word,
+      till: copy.paused.till("10:18"),
+    });
+    expect(pauseInBrief({ kind: "held", held: 2, until, stopsAt: until }, PAUSEAI_UK_ORGANISATION)).toEqual({
       word,
       till: copy.paused.till("Thu 19 Nov, 10:18"),
     });
-    expect(pauseInBrief({ kind: "limit", channel: "text" })).toEqual({ word, till: copy.paused.tillTomorrow });
-    expect(pauseInBrief({ kind: "delayed", delayed: 2, stopsAt: until })).toEqual({
+    expect(pauseInBrief({ kind: "limit", channel: "text" }, PAUSEAI_UK_ORGANISATION)).toEqual({
+      word,
+      till: copy.paused.tillTomorrow,
+    });
+    expect(pauseInBrief({ kind: "delayed", delayed: 2, stopsAt: until }, PAUSEAI_UK_ORGANISATION)).toEqual({
       word,
       till: copy.paused.forDelayed,
     });

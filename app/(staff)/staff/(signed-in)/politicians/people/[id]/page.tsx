@@ -36,6 +36,7 @@ export default async function PoliticianPage({
   searchParams,
 }: Params & { searchParams: Promise<{ correspondence?: string | string[]; aliases?: string | string[] }> }) {
   const staff = await requireStaff("politicians/people");
+  const { organisation } = staff;
   const politician = found(await getPolitician(found(rowId((await params).id))));
   const query = await searchParams;
   const [asks, block, letters, fromPauseai, history, notes, oneOffs, messages, aliases] = await Promise.all([
@@ -52,6 +53,7 @@ export default async function PoliticianPage({
   return (
     <Page kind="record" under="politicians/people" here={politician.name}>
       <PoliticianDetails
+        organisation={organisation}
         politician={politician}
         asks={asks}
         setStatus={setAnswerAndCount}
@@ -75,6 +77,7 @@ export default async function PoliticianPage({
           add: addNoteNow,
           edit: editNoteNow,
           remove: deleteNoteNow,
+          organisation: staff.organisation,
         }}
       />
     </Page>

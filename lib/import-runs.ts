@@ -3,14 +3,16 @@
 // each job's name, schedule and page, and how a run's ending reads. The runs'
 // types are in ./import-run-types.ts.
 import { nextCronRun } from "./cron";
+import { ORGANISATIONS, type Organisation } from "./organisations";
 import type { AnyImportRun } from "./import-run-types";
 
 /**
- * How often a job runs on its own: every 5 minutes, every 15, hourly or
- * nightly, each by a scheduled function in netlify/functions/<job>/ whose
- * cron says the same (netlify/scheduled.test.ts).
+ * How often a job runs on its own: every 5 minutes, every 15, hourly,
+ * nightly or monthly, each by a scheduled function in
+ * netlify/functions/<job>/ whose cron says the same
+ * (netlify/scheduled.test.ts).
  */
-export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
+export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly" | "monthly";
 
 /**
  * Every job, by its name in the import log (`import_runs.job`): its page,
@@ -26,19 +28,47 @@ export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
  * overview lists them in this order.
  */
 export const JOBS = {
-  "import-luma": { slug: "luma", schedule: "frequent", cron: "2-59/5 * * * *", budgetMs: 20_000 },
+  "import-luma": {
+    slug: "luma",
+    schedule: "frequent",
+    cron: "2-59/5 * * * *",
+    budgetMs: 20_000,
+  },
   "import-civicrm": { slug: "civicrm", schedule: "hourly", cron: "49 * * * *" },
-  "read-gmail": { slug: "gmail", schedule: "frequent", cron: "*/5 * * * *" },
-  "send-mailings": { slug: "sending", schedule: "quarter-hour", cron: "3,18,33,48 * * * *", budgetMs: 8_000 },
+  "read-gmail": {
+    slug: "gmail",
+    schedule: "frequent",
+    cron: "*/5 * * * *",
+  },
+  "send-mailings": {
+    slug: "sending",
+    schedule: "quarter-hour",
+    cron: "3,18,33,48 * * * *",
+    budgetMs: 8_000,
+  },
   "import-parliament": { slug: "parliament", schedule: "nightly", cron: "21 6 * * *" },
-  "import-scottish-parliament": { slug: "scottish-parliament", schedule: "nightly", cron: "22 6 * * *" },
+  "import-scottish-parliament": {
+    slug: "scottish-parliament",
+    schedule: "nightly",
+    cron: "22 6 * * *",
+  },
   "import-senedd": { slug: "senedd", schedule: "nightly", cron: "23 6 * * *" },
   "import-ni-assembly": { slug: "ni-assembly", schedule: "nightly", cron: "24 6 * * *" },
   "import-controlai": { slug: "controlai", schedule: "nightly", cron: "25 6 * * *" },
-  "import-controlai-statement": { slug: "controlai-statement", schedule: "nightly", cron: "26 6 * * *" },
+  "import-controlai-statement": {
+    slug: "controlai-statement",
+    schedule: "nightly",
+    cron: "26 6 * * *",
+  },
   "import-edm": { slug: "edm", schedule: "nightly", cron: "28 6 * * *" },
-  "import-press": { slug: "press", schedule: "nightly", cron: "29 6 * * *", budgetMs: 22_000 },
+  "import-press": {
+    slug: "press",
+    schedule: "nightly",
+    cron: "29 6 * * *",
+    budgetMs: 22_000,
+  },
   "tidy-logs": { slug: "tidying", schedule: "nightly", cron: "27 6 * * *" },
+  "import-postal-codes": { slug: "postal-codes", schedule: "monthly", cron: "30 6 1 * *" },
 } as const satisfies Record<string, { slug: string; schedule: JobSchedule; cron: string; budgetMs?: number }>;
 
 export type ImportJob = keyof typeof JOBS;
@@ -112,4 +142,19 @@ export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red
   if (status === "failed") return "red";
   if (status === "held" || status === "incomplete" || status === "problems") return "amber";
   return run.status === "discarded" ? undefined : "green";
+}
+
+/** The organisations a job runs for: those whose entry lists it, or doesn't leave it out (their `jobs`, lib/organisations.ts), of `among`. */
+export function organisationsRunning(job: ImportJob, among: readonly Organisation[] = ORGANISATIONS): Organisation[] {
+  return among.filter(({ jobs }) => ("allBut" in jobs ? !jobs.allBut.includes(job) : jobs.includes(job)));
+}
+
+/** The jobs that run for `organisation`, in IMPORT_JOBS order. */
+export function jobsOf(organisation: Organisation): ImportJob[] {
+  return IMPORT_JOBS.filter((job) => organisationsRunning(job, [organisation]).length > 0);
+}
+
+/** The job a page's slug names, if it's one that runs for `organisation`. */
+export function jobAt(slug: string, organisation: Organisation): ImportJob | undefined {
+  return jobsOf(organisation).find((job) => JOBS[job].slug === slug);
 }

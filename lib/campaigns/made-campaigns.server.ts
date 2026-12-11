@@ -1,9 +1,9 @@
 import "server-only";
 import { watch } from "@/lib/email/watchers.server";
 import { cache } from "react";
-import type { Campaign } from "@/lib/content/email-your-mp";
-import { campaignPath } from "@/lib/content/campaigns";
-import { campaignBySlug } from "@/lib/content/email-your-mp";
+import type { Campaign } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
+import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
@@ -74,7 +74,7 @@ export async function createCampaign(
   return transaction(async (db) => {
     const [made] = await query(
       `INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES ($1, $2, $3, $4, now())
-       ON CONFLICT (slug) DO NOTHING RETURNING slug`,
+       ON CONFLICT (org_id, slug) DO NOTHING RETURNING slug`,
       [slug, fields.title, fields.ask, by],
       db,
     );

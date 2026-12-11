@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -23,6 +24,7 @@ describe("EventRecord", () => {
   it("shows the event's facts, its hosts and its page on Luma, and how many have each status", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={protest}
         questions={[]}
         guests={exampleGuests}
@@ -55,6 +57,7 @@ describe("EventRecord", () => {
   it("puts its Edit at the band's top right, beside the title", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={protest}
         questions={[]}
         guests={[]}
@@ -76,6 +79,7 @@ describe("EventRecord", () => {
   it("lists each guest with their status and dates, and the postcode, address, phone and Came from columns some have", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={protest}
         questions={[]}
         guests={exampleGuests}
@@ -120,6 +124,7 @@ describe("EventRecord", () => {
   it("leaves out the postcode, address, phone and Came from columns when no guest has one, and the questions when it asks none", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={protest}
         questions={[]}
         guests={exampleGuestsAnsweringNothing}
@@ -141,6 +146,7 @@ describe("EventRecord", () => {
   it("lists the questions it asks on Luma in a fold under its guests, each with what the site keeps of its answers", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={protest}
         questions={exampleQuestions}
         guests={exampleGuests}
@@ -174,6 +180,7 @@ describe("EventRecord", () => {
   it("says when no one has registered, and tags an event taken off Luma", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={removed}
         questions={[]}
         guests={[]}
@@ -192,6 +199,7 @@ describe("EventRecord", () => {
   it("says nothing of hosts for an event with none", async () => {
     await render(
       <EventRecord
+        organisation={PAUSEAI_UK_ORGANISATION}
         event={{ ...protest, venue: null, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
         questions={[]}
         guests={[]}

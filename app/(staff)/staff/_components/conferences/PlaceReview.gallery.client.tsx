@@ -1,7 +1,8 @@
 "use client";
 
 // A conference's review of places and beds, Approve and Decline logged (PlaceReview.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { PlaceReview as Review } from "@/lib/conferences/waiting";
 import PlaceReview from "./PlaceReview";
 
@@ -11,6 +12,7 @@ export function PlaceReviewExample({ review, nightsForm = true }: { review: Revi
     <Logged>
       {(log) => (
         <PlaceReview
+          organisation={DEFAULT_ORGANISATION}
           conference={{ id: 1, slug: "pausecon-2027" }}
           review={review}
           nightsForm={nightsForm}

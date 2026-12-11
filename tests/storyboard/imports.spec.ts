@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { exampleCivicrmResult, exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { type ImportJob, importPath } from "@/lib/import-runs";
@@ -17,7 +18,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { importRunsCopy, jobTitle } from "@/lib/import-runs-copy";
 import { supporterProblems } from "@/lib/supporters/copy";
 import { jobProblems } from "@/lib/jobs/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -306,7 +307,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
   await run.click();
   await expect(unchanged).toHaveCount(3);
   // One day's heading over every run: the fixture clock's day.
-  const day = page.getByRole("heading", { level: 2, name: staffDate(new Date(FIXTURE_NOW)) });
+  const day = page.getByRole("heading", { level: 2, name: staffDate(new Date(FIXTURE_NOW), PAUSEAI_UK_ORGANISATION) });
   await expect(day).toHaveCount(1);
   // Where the second run leaves the window depends on when its result arrives, so the frame starts at the day.
   await inView(day, { at: "start" });
@@ -321,7 +322,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
     .click();
   await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs`);
   const card = (job: ImportJob) =>
-    page.locator("section").filter({ has: page.getByRole("link", { name: importRunsCopy.jobTitles[job] }) });
+    page.locator("section").filter({ has: page.getByRole("link", { name: jobTitle(job, PAUSEAI_UK_ORGANISATION) }) });
   await expect(card("import-parliament").getByText(jobsCopy.runs.status.unchanged)).toBeVisible();
   await expect(card("import-controlai").getByText(jobsCopy.import.never)).toBeVisible();
   await frame(page, "The Scheduled jobs page");

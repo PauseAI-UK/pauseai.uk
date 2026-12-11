@@ -14,6 +14,7 @@ export const OUTSIDE_SERVICES = {
   blobs: "Netlify Blobs",
   civicrm: "CiviCRM",
   controlai: "ControlAI",
+  geonames: "GeoNames",
   gmail: "Gmail",
   "google-maps": "Google Maps",
   "google-news": "Google News",

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { affinityGroups, groupNamed, groups } from "@/lib/content/groups";
-import { localGroups } from "@/lib/content/local-groups";
-import { site } from "@/lib/content/site";
+import { affinityGroups, groupNamed, groups } from "@/lib/content/pauseai-uk/groups";
+import { localGroups } from "@/lib/content/pauseai-uk/local-groups";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { navigation } from "@/tests/browser/navigation";
 import CookieConsent, { cookieDomains, CookieSettingsLink } from "./CookieConsent";
 import Footer from "./Footer";

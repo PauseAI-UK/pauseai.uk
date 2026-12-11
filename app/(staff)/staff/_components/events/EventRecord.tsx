@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import Table from "@/components/ui/Table";
 import Tag, { type TagTone } from "@/components/ui/Tag";
@@ -48,11 +49,13 @@ function EventBand({
   counts,
   now,
   edit,
+  organisation,
 }: {
   event: StaffEvent;
   counts: GuestCount[];
   now: Date;
   edit: ReactNode;
+  organisation: Organisation;
 }) {
   const aside = (
     <Counts
@@ -79,15 +82,15 @@ function EventBand({
       }
       aside={aside}
     >
-      <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
+      <BandFact label={copy.columns.when}>{staffTime(event.startAt, organisation)}</BandFact>
       <BandFact label={copy.columns.venue}>
         <Venue event={event} />
       </BandFact>
       <BandFact label={copy.columns.tags}>
-        <Tags tags={event.tags} needed={ownerNeeded(event, now)} />
+        <Tags tags={event.tags} needed={ownerNeeded(event, now, organisation)} />
       </BandFact>
       <BandFact label={copy.owner}>
-        <Owner owner={event.owner} needed={ownerNeeded(event, now)} />
+        <Owner owner={event.owner} needed={ownerNeeded(event, now, organisation)} />
       </BandFact>
       <BandFact label={copy.doc}>
         <Doc doc={event.doc} />
@@ -118,12 +121,12 @@ function GuestName({ guest }: { guest: Guest }) {
  * those only when a guest has one, as only some events ask; then their
  * status on Luma, with when they registered and when that last changed.
  */
-function GuestsTable({ guests }: { guests: Guest[] }) {
+function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: Organisation }) {
   const shown = OPTIONAL.filter((column) => guests.some((guest) => guest[column]));
   const cell: Record<(typeof OPTIONAL)[number], (guest: Guest) => ReactNode> = {
     postcode: (guest) => guest.postcode,
     addressFirstLine: (guest) => guest.addressFirstLine,
-    phone: (guest) => guest.phone && phoneWords(guest.phone),
+    phone: (guest) => guest.phone && phoneWords(guest.phone, organisation.country),
     cameFrom: (guest) => guest.cameFrom,
   };
   return (
@@ -151,8 +154,8 @@ function GuestsTable({ guests }: { guests: Guest[] }) {
             <td>
               <Tag tone={GUEST_TONES[guest.status]}>{words.statuses[guest.status]}</Tag>
             </td>
-            <td>{staffDate(guest.registeredAt)}</td>
-            <td>{staffDate(guest.changedAt)}</td>
+            <td>{staffDate(guest.registeredAt, organisation)}</td>
+            <td>{staffDate(guest.changedAt, organisation)}</td>
           </tr>
         ))}
       </tbody>
@@ -192,17 +195,23 @@ export default function EventRecord({
   now,
   edit,
   broadcast,
+  organisation,
 }: EventPage & {
   now: Date;
   edit: ReactNode;
   broadcast: ReactNode;
+  organisation: Organisation;
 }) {
   return (
     <>
-      <EventBand event={event} counts={counts} now={now} edit={edit} />
+      <EventBand organisation={organisation} event={event} counts={counts} now={now} edit={edit} />
       <Grid>
         <Card span={6} title={words.guests} id="event-guests" action={broadcast}>
-          {guests.length > 0 ? <GuestsTable guests={guests} /> : <Empty>{words.noGuests}</Empty>}
+          {guests.length > 0 ? (
+            <GuestsTable organisation={organisation} guests={guests} />
+          ) : (
+            <Empty>{words.noGuests}</Empty>
+          )}
         </Card>
       </Grid>
       {questions.length > 0 && (

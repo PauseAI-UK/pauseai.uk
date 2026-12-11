@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -6,7 +7,7 @@ import { notify, sweepNotifications, type OpenNotification } from "@/lib/email/n
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import { fieldWords, finishAt, registeredFor, rejectionWords, templateWords, waitEndsAt } from "./broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import {
   broadcastGaveUp,
   broadcastWaiting,
@@ -90,13 +91,14 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
         reason === "approval"
           ? finishAt({ dueAt: DUE, finishMinutes })
           : waitEndsAt(SINCE, { dueAt: DUE, finishMinutes, endsAt: null, afterDays: null }),
+        PAUSEAI_UK_ORGANISATION,
       );
     for (const [id, reason, said] of [
       [civicrm, "civicrm", "Down"],
       [pull, "pull", null],
     ] as const) {
       const found = (await broadcastWaiting.look(open({ mailingId: id })))!;
-      expect(broadcastWaiting.words(found, {})).toEqual({
+      expect(broadcastWaiting.words(found, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
         title: words.broadcastWaiting.title("March day"),
         detail: words.broadcastWaiting.detail("March day", reason),
         action: words.seeBroadcast,
@@ -105,7 +107,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       });
     }
     const found = (await broadcastWaiting.look(open({ mailingId: approval })))!;
-    expect(broadcastWaiting.words(found, {})?.extra).toEqual(
+    expect(broadcastWaiting.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual(
       words.broadcastWaiting.extra("approval", null, stops(120, "approval")),
     );
   });
@@ -115,16 +117,23 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     // Waiting for a reason that isn't CiviCRM's or WhatsApp's approval, it's held back as far as staff can tell.
     const limited = await broadcast({ waiting_since: SINCE, wait_reason: "limit" }, { channel: "text" });
     const one = (await broadcastWaiting.look(open({ mailingId: told })))!;
-    expect(broadcastWaiting.words(one, { said: "Rate limit hit" })).toEqual({
+    expect(broadcastWaiting.words(one, { said: "Rate limit hit" }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.broadcastHeldBack.title("March day"),
-      detail: words.broadcastHeldBack.detail("March day", "email", staffTime(SINCE), "Rate limit hit"),
+      detail: words.broadcastHeldBack.detail(
+        "March day",
+        "email",
+        staffTime(SINCE, PAUSEAI_UK_ORGANISATION),
+        "Rate limit hit",
+      ),
       action: words.seeBroadcast,
       href: `/staff/supporters/broadcasts/${told}`,
-      extra: words.broadcastHeldBack.extra(staffTime(finishAt({ dueAt: DUE, finishMinutes: null }))),
+      extra: words.broadcastHeldBack.extra(
+        staffTime(finishAt({ dueAt: DUE, finishMinutes: null }), PAUSEAI_UK_ORGANISATION),
+      ),
     });
     const other = (await broadcastWaiting.look(open({ mailingId: limited })))!;
-    expect(broadcastWaiting.words(other, {})?.detail).toBe(
-      words.broadcastHeldBack.detail("March day", "text", staffTime(DUE), ""),
+    expect(broadcastWaiting.words(other, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
+      words.broadcastHeldBack.detail("March day", "text", staffTime(DUE, PAUSEAI_UK_ORGANISATION), ""),
     );
     // A rolling one with no last day never stops by itself, so says no time it would.
     const rolling = await broadcast(
@@ -132,7 +141,9 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       { state: "sending" },
     );
     const going = (await broadcastWaiting.look(open({ mailingId: rolling })))!;
-    expect(broadcastWaiting.words(going, {})?.extra).toEqual(broadcastsCopy.broadcastPages.rolling.heldBackNoEnd);
+    expect(broadcastWaiting.words(going, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual(
+      broadcastsCopy.broadcastPages.rolling.heldBackNoEnd,
+    );
   });
 
   it("finds no wait once a broadcast sends or stops, or for one gone, and the sweep ends it", async () => {
@@ -154,14 +165,16 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       { channel: "text", state: "cancelled" },
     );
     const found = (await broadcastGaveUp.look(open({ mailingId: id })))!;
-    expect(broadcastGaveUp.words(found, { people: 3 })).toEqual({
+    expect(broadcastGaveUp.words(found, { people: 3 }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.broadcastGaveUp.title("March day", "limit"),
       detail: words.broadcastGaveUp.detail("March day", "limit", "text"),
       action: words.broadcastGaveUp.action,
       href: `/staff/supporters/broadcasts/${id}`,
       extra: [words.broadcastGaveUp.notReached(3)],
     });
-    expect(broadcastGaveUp.words(found, {})?.extra).toEqual([words.broadcastGaveUp.notReached(0)]);
+    expect(broadcastGaveUp.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([
+      words.broadcastGaveUp.notReached(0),
+    ]);
     await notify(broadcastGaveUp, { mailing: id }, { people: 3 }, undefined);
     await sweepNotifications([broadcastGaveUp], undefined);
     expect(await opened()).toHaveLength(1);
@@ -182,7 +195,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     });
     const text = await textOn(template);
     const found = (await templateSubmitted.look(open({ templateId: template })))!;
-    expect(templateSubmitted.words(found, {})).toEqual({
+    expect(templateSubmitted.words(found, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templateSubmitted.title("march, march, for some"),
       detail: words.templateSubmitted.detail("jo@pauseai.uk"),
       action: words.templateSubmitted.action,
@@ -192,7 +205,9 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     // One made in WhatsApp Manager has no one who sent it.
     await query("UPDATE whatsapp_template_variants SET created_by = NULL");
     const unsent = (await templateSubmitted.look(open({ templateId: template })))!;
-    expect(templateSubmitted.words(unsent, {})?.detail).toBe(words.templateSubmitted.detail(""));
+    expect(templateSubmitted.words(unsent, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
+      words.templateSubmitted.detail(""),
+    );
     await notify(templateSubmitted, { template }, {}, undefined);
     await sweepNotifications([templateSubmitted], undefined);
     expect(await opened()).toHaveLength(1);
@@ -218,7 +233,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     await textOn(template, "sent");
     const draft = await textOn(template);
     const found = (await templateApproved.look(open({ templateId: template }, { variant: first })))!;
-    expect(templateApproved.words(found, {})).toEqual({
+    expect(templateApproved.words(found, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templateApproved.title("march"),
       detail: words.templateApproved.detail,
       action: words.templateApproved.action,
@@ -243,14 +258,14 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const text = await textOn(template);
     const found = (await templateRejected.look(open({ templateId: template }, { variant: first })))!;
     const link = `https://pauseai.uk/staff/supporters/broadcasts/${text}`;
-    expect(templateRejected.words(found, { texts: 2 })).toEqual({
+    expect(templateRejected.words(found, { texts: 2 }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templateRejected.title("march"),
       detail: words.templateRejected.detail(rejectionWords("SCAM")),
       action: words.updateTemplate,
       href: `/staff/supporters/broadcasts/${text}`,
       extra: [words.templateRejected.unscheduled(2), SAID, link],
     });
-    expect(templateRejected.words(found, {})?.extra).toEqual([SAID, link]);
+    expect(templateRejected.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([SAID, link]);
     // A variant it isn't asked about, or one in another state, isn't it.
     expect(await templateRejected.look(open({ templateId: template }, {}))).toBeNull();
     expect(await templateApproved.look(open({ templateId: template }, { variant: first }))).toBeNull();
@@ -275,13 +290,15 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const { first } = await variantsOf(template);
     const text = await textOn(template, "cancelled");
     const found = (await templateStopped.look(open({ templateId: template }, { variant: first })))!;
-    expect(templateStopped.words(found, { texts: 1 })).toEqual({
+    expect(templateStopped.words(found, { texts: 1 }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templatePaused.title("march"),
       detail: words.templatePaused.detail("march", 1),
       action: words.updateTemplate,
       href: `/staff/supporters/broadcasts/${text}`,
     });
-    expect(templateStopped.words(found, {})?.detail).toBe(words.templatePaused.detail("march", 0));
+    expect(templateStopped.words(found, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
+      words.templatePaused.detail("march", 0),
+    );
     await notify(templateStopped, { template }, { variant: first }, undefined);
     await sweepNotifications([templateStopped], undefined);
     expect(await opened()).toHaveLength(1);
@@ -296,13 +313,15 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const { first } = await variantsOf(template);
     const text = await textOn(template, "draft");
     const found = (await templateQuality.look(open({ templateId: template }, { variant: first, quality: "RED" })))!;
-    expect(templateQuality.words(found, { quality: "RED" })).toEqual({
+    expect(templateQuality.words(found, { quality: "RED" }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templateQuality.title("march"),
       detail: words.templateQuality.detail(true),
       action: words.seeBroadcast,
       href: `/staff/supporters/broadcasts/${text}`,
     });
-    expect(templateQuality.words(found, { quality: "YELLOW" })?.detail).toBe(words.templateQuality.detail(false));
+    expect(templateQuality.words(found, { quality: "YELLOW" }, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
+      words.templateQuality.detail(false),
+    );
     await notify(templateQuality, { template }, { variant: first, quality: "YELLOW" }, undefined);
     await sweepNotifications([templateQuality], undefined);
     expect(await opened()).toHaveLength(1);
@@ -316,7 +335,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     vi.stubEnv("WHATSAPP_ACCOUNT_ID", "1234");
     const alert = { field: "account_update", value: { event: "DISABLED_UPDATE" } };
     const found = (await whatsAppAlert.look(open({}, { alert })))!;
-    expect(whatsAppAlert.words(found, {})).toEqual({
+    expect(whatsAppAlert.words(found, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.whatsAppAlert.title("account_update"),
       detail: words.whatsAppAlert.detail("account_update"),
       action: words.whatsAppAlert.action,

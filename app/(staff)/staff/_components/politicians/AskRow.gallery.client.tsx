@@ -1,7 +1,7 @@
 "use client";
 
 // AskRow's examples, which log the answers set (AskRow.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 import AskRow, { AskRows, PoliticianAsks, SetAnswer } from "./AskRow";
 import { examplePolitician } from "./PoliticianTable.examples";

@@ -1,4 +1,4 @@
-import { whatsappJoinPath } from "@/lib/content/site";
+import { whatsappJoinPath } from "@/lib/content/pauseai-uk/site";
 import { ButtonLink } from "@/components/ui/Button";
 import styles from "./Closing.module.css";
 

@@ -42,7 +42,7 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
   await query(
     `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
      VALUES ($1, $2, $3, $4, $5, $6, true)
-     ON CONFLICT (postcode) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
+     ON CONFLICT (org_id, postcode) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
        place = EXCLUDED.place, country = EXCLUDED.country, constituency = EXCLUDED.constituency,
        constituency_checked = true, looked_up_at = now()`,
     [

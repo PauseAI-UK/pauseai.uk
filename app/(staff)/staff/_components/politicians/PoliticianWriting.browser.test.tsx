@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -133,11 +134,13 @@ describe("PoliticianWriting's examples in the gallery", () => {
     const at = new Date("2026-11-03T10:00:00Z");
     const { rerender } = await render(bubble({ by: "staff", staff: "jo@pauseai.uk", at, note: "Asked" }, vi.fn()));
     expect(part()).toContain(edit.mainIntro);
-    expect(part()).toContain(`Asked · ${politiciansCopy.politician.setBy("jo@pauseai.uk", staffDate(at))}`);
+    expect(part()).toContain(
+      `Asked · ${politiciansCopy.politician.setBy("jo@pauseai.uk", staffDate(at, PAUSEAI_UK_ORGANISATION))}`,
+    );
     // An edit from before notes: who and when alone.
     await rerender(bubble({ by: "staff", staff: "jo@pauseai.uk", at, note: "" }, vi.fn()));
     expect(part()).toContain(
-      `${examplePolitician.email}${politiciansCopy.politician.setBy("jo@pauseai.uk", staffDate(at))}`,
+      `${examplePolitician.email}${politiciansCopy.politician.setBy("jo@pauseai.uk", staffDate(at, PAUSEAI_UK_ORGANISATION))}`,
     );
     // Without a way to change it, the address alone, and where it came from.
     await rerender(bubble({ by: "body" }));

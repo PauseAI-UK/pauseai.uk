@@ -1,6 +1,7 @@
-// EventRecord in the component gallery (app/(tools)/gallery/), in the staff mailings
-// and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// EventRecord in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff mailings
+// and events group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import { EventRecordExample } from "./EventRecord.gallery.client";
@@ -21,6 +22,7 @@ export const eventRecordGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
+              organisation={DEFAULT_ORGANISATION}
               event={{ ...protest, customQuestions: true }}
               questions={exampleQuestions}
               guests={exampleGuests}
@@ -36,6 +38,7 @@ export const eventRecordGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
+              organisation={DEFAULT_ORGANISATION}
               event={protest}
               questions={[]}
               guests={exampleGuestsAnsweringNothing}
@@ -51,6 +54,7 @@ export const eventRecordGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
+              organisation={DEFAULT_ORGANISATION}
               event={removed}
               questions={[]}
               guests={[]}

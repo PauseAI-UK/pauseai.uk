@@ -1,5 +1,6 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
-import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
+import { pauseConNightsCopy as copy } from "@/lib/content/pauseai-uk/pausecon-nights";
 import { checkPauseConNights, offeredNights } from "./pausecon-nights";
 
 const OFFERED = ["2027-02-26", "2027-02-27", "2027-02-28"];
@@ -7,7 +8,7 @@ const jane = { emergency: "Sam Smith, 07700 900456", nights: ["2027-02-27"], con
 
 describe("offeredNights", () => {
   it("words each night by its day and date, the first and last with the organisers' notes", () => {
-    expect(offeredNights(OFFERED)).toEqual([
+    expect(offeredNights(OFFERED, PAUSEAI_UK_ORGANISATION)).toEqual([
       { night: "2027-02-26", day: "Friday 26 February", note: copy.nights.first },
       { night: "2027-02-27", day: "Saturday 27 February", note: null },
       { night: "2027-02-28", day: "Sunday 28 February", note: copy.nights.last },
@@ -15,8 +16,10 @@ describe("offeredNights", () => {
   });
 
   it("gives a night alone no note, and none at all nothing", () => {
-    expect(offeredNights(["2027-02-27"])).toEqual([{ night: "2027-02-27", day: "Saturday 27 February", note: null }]);
-    expect(offeredNights([])).toEqual([]);
+    expect(offeredNights(["2027-02-27"], PAUSEAI_UK_ORGANISATION)).toEqual([
+      { night: "2027-02-27", day: "Saturday 27 February", note: null },
+    ]);
+    expect(offeredNights([], PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });
 });
 

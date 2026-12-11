@@ -10,13 +10,13 @@ import { signupsDownload } from "../../../../../_components/conferences/signup-d
  * the audit log. A 404 for an address that names no conference.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { email } = await requireStaff("outreach/conferences");
+  const { email, organisation } = await requireStaff("outreach/conferences");
   const conference = await conferenceAt((await params).id);
   if (!conference) return new Response(null, { status: 404 });
   return staffDownload(
     request,
     email,
-    async () => signupsDownload(conference, await signupsToDownload(conference.id)),
+    async () => signupsDownload(conference, await signupsToDownload(conference.id), organisation),
     "download conference sign-ups",
   );
 }

@@ -275,7 +275,7 @@ describeWithDatabase("people waiting at a conference", () => {
     );
     // Jane signs up for the panel asking for a bed, then again under another address with the same number,
     // without one, so the site links both to her; and Tom asks for a bed alone. All three forms came at once.
-    const phone = phoneNumber("+447700900123");
+    const phone = phoneNumber("+447700900123", "GB");
     await signs("Jane Smith", "jane@example.com", ["evt-panel"], true, [{ question: "Why?", answer: "First" }], phone);
     await signs("Jane", "jane.s@example.com", ["evt-panel"], false, [{ question: "Why?", answer: "Second" }], phone);
     await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
@@ -371,7 +371,7 @@ describeWithDatabase("people waiting at a conference", () => {
     ];
     const id = await pausecon([...events([strikePlace]), big("evt-gone", "2027-05-01T12:00:00Z")]);
     // Jane asks for a bed, giving her number. Then one big event is taken off Luma, and her place at the strike.
-    await signs("Jane Smith", "jane@example.com", ["evt-lobby"], true, [], phoneNumber("+447700900123"));
+    await signs("Jane Smith", "jane@example.com", ["evt-lobby"], true, [], phoneNumber("+447700900123", "GB"));
     await importFromLumaLater({ events: events([]) });
     const [priya, jane] = await waitingFor(id);
     const march = { event: "evt-march", eventName: "The evt-march", startAt: new Date("2027-04-10T12:00:00Z") };

@@ -14,6 +14,7 @@ export function addTestMps(url: string, email: string): void;
 export function addFixtureData(url: string): void;
 export function adminAsNew(url: string): void;
 export function connectLettersInbox(url: string, email: string, key: string): void;
+export const NEW_STAFF: string[];
 export function resetDatabase(url: string, options?: { singleTransaction?: boolean; upTo?: string }): string;
 export function isLocal(url: string, env?: Record<string, string | undefined>): boolean;
 export function testServerUrl(env?: Record<string, string | undefined>, envFile?: string): string | undefined;

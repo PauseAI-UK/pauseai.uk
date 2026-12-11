@@ -1,13 +1,14 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
 import { phoneWords } from "@/lib/phone";
 import Tag from "@/components/ui/Tag";
-import { displayPostcode } from "@/lib/postcodes";
+import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { UK_MAP_HEIGHT, UK_MAP_WIDTH, ukMapPoint, ukOutline } from "@/lib/supporters/uk-map";
-import { dayOnly, eventsCounted, eventsOf, registrationStatus } from "@/lib/supporters/supporters";
+import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
 import type {
   SupporterActivity,
   SupporterDetails as Details,
@@ -42,7 +43,7 @@ type Held = { key: string; what: string; value: ReactNode; from: string; at: Dat
  * time, oldest first; a number no topic lets us use marked, the rest of
  * the addresses and numbers links.
  */
-function held(supporter: Details, usable: Set<string>): Held[] {
+function held(supporter: Details, usable: Set<string>, { country }: Organisation): Held[] {
   const d = copy.detail;
   const from = (source: SupporterSource) => copy.sources[source];
   // A value with no time first.
@@ -75,14 +76,14 @@ function held(supporter: Details, usable: Set<string>): Held[] {
     ...emails,
     ...each(d.phone, (c) =>
       c.phone === null ? null : usable.has(c.phone) ? (
-        <a href={`tel:${c.phone}`}>{phoneWords(c.phone)}</a>
+        <a href={`tel:${c.phone}`}>{phoneWords(c.phone, country)}</a>
       ) : (
         <>
-          {phoneWords(c.phone)} <Tag>{d.unusable}</Tag>
+          {phoneWords(c.phone, country)} <Tag>{d.unusable}</Tag>
         </>
       ),
     ),
-    ...each(d.postcode, (c) => (c.postcode === null ? null : displayPostcode(c.postcode))),
+    ...each(d.postcode, (c) => (c.postcode === null ? null : postalCodeWords(c.postcode, country))),
     ...each(d.addressFirstLine, (c) => c.addressFirstLine),
     ...each(d.city, (c) => c.city),
     // A WhatsApp group's town is its upload's, so their form entry's contact details don't have it.
@@ -104,8 +105,8 @@ function held(supporter: Details, usable: Set<string>): Held[] {
 }
 
 /** Everything we hold's columns: when, what it is, its value, and where it came from. */
-const heldColumns: ListColumn<Held>[] = [
-  { key: "at", label: copy.detail.held.columns.when, short: true, cell: (h) => h.at && staffDate(h.at) },
+const heldColumns = (organisation: Organisation): ListColumn<Held>[] => [
+  { key: "at", label: copy.detail.held.columns.when, short: true, cell: (h) => h.at && staffDate(h.at, organisation) },
   { key: "what", label: copy.detail.held.columns.what, short: true, cell: (h) => h.what },
   { key: "value", label: copy.detail.held.columns.value, cell: (h) => h.value },
   { key: "from", label: copy.detail.held.columns.from, cell: (h) => h.from },
@@ -235,8 +236,18 @@ function Subject({ item }: { item: SupporterActivity }) {
 }
 
 /** When we've known them (staffDateSpan), and the source they first came by. */
-function Active({ first, last, source }: { first: Date | null; last: Date | null; source?: SupporterSource }) {
-  const span = staffDateSpan(first, last);
+function Active({
+  first,
+  last,
+  source,
+  organisation,
+}: {
+  first: Date | null;
+  last: Date | null;
+  source?: SupporterSource;
+  organisation: Organisation;
+}) {
+  const span = staffDateSpan(first, last, organisation);
   if (!span) return null;
   return (
     <BandFact label={copy.detail.active} detail={source && copy.detail.firstCame[source]}>
@@ -269,7 +280,15 @@ type Counted = { events: number; letters: number; broadcasts: number; notes: num
  * staff wrote, the tables and cards of which are below, only those there
  * are any of.
  */
-function SupporterBand({ supporter, counted }: { supporter: Details; counted: Counted }) {
+function SupporterBand({
+  supporter,
+  counted,
+  organisation,
+}: {
+  supporter: Details;
+  counted: Counted;
+  organisation: Organisation;
+}) {
   const { summary, mp, identities } = supporter;
   const { place } = summary;
   const first = identities[0];
@@ -296,7 +315,12 @@ function SupporterBand({ supporter, counted }: { supporter: Details; counted: Co
           <StaffLink href={`/staff/politicians/people/${mp.id}`}>{mp.name}</StaffLink>
         </BandFact>
       )}
-      <Active first={summary.firstSeenAt} last={summary.lastActiveAt} source={first?.source} />
+      <Active
+        organisation={organisation}
+        first={summary.firstSeenAt}
+        last={summary.lastActiveAt}
+        source={first?.source}
+      />
       {supporterBadgeWords(summary) && (
         <BandFact label={copy.columns.badges} level>
           <SupporterBadges supporter={summary} large />
@@ -311,8 +335,8 @@ function SupporterBand({ supporter, counted }: { supporter: Details; counted: Co
  * registered or became host, their part in it, the registration's status
  * or that they host it, which event, and when it is.
  */
-const eventColumns: ListColumn<SupporterActivity>[] = [
-  { key: "at", label: copy.detail.columns.joined, short: true, cell: (a) => staffDate(a.at) },
+const eventColumns = (organisation: Organisation): ListColumn<SupporterActivity>[] => [
+  { key: "at", label: copy.detail.columns.joined, short: true, cell: (a) => staffDate(a.at, organisation) },
   {
     key: "status",
     label: copy.detail.columns.status,
@@ -328,7 +352,7 @@ const eventColumns: ListColumn<SupporterActivity>[] = [
     key: "eventAt",
     label: copy.detail.columns.eventDate,
     short: true,
-    cell: (a) => (a.eventAt ? staffDate(a.eventAt) : <Muted>–</Muted>),
+    cell: (a) => (a.eventAt ? staffDate(a.eventAt, organisation) : <Muted>–</Muted>),
   },
 ];
 
@@ -339,7 +363,7 @@ function eventsByDate(activity: SupporterActivity[]): SupporterActivity[] {
 }
 
 /** Their letters, newest first: how each stands, a link to its page, when it was sent, to whom, and in which campaign. */
-const letterColumns: ListColumn<SupporterLetter>[] = [
+const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[] => [
   {
     key: "letter",
     label: copy.detail.columns.letter,
@@ -357,7 +381,7 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
     key: "sent",
     label: copy.detail.columns.sent,
     short: true,
-    cell: (l) => (l.sentAt ? staffDate(l.sentAt) : <Muted>–</Muted>),
+    cell: (l) => (l.sentAt ? staffDate(l.sentAt, organisation) : <Muted>–</Muted>),
   },
   {
     key: "to",
@@ -378,7 +402,9 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
 
 /**
  * A supporter's page, laid out like a politician's: the band of what we've
- * worked out about them, with their name; then what they did, a card each:
+ * worked out about them, with their name; then what they did, a card each,
+ * the first two only where the organisation has events and letters to MPs
+ * (supporterShows()):
  * the events they registered for, but for a conference's that `signups` has (`signupEvents`), `signups`, their
  * letters, `messages` and `oneOffs`;
  * and beside those, the card of whether we'd contact them, a row per topic,
@@ -396,6 +422,7 @@ export default function SupporterDetails({
   sentAndNoted = { broadcasts: 0, notes: 0 },
   oneOffs,
   optOut,
+  organisation,
 }: {
   supporter: Details;
   erase?: ReactNode;
@@ -413,45 +440,53 @@ export default function SupporterDetails({
   oneOffs?: ReactNode;
   /** The form to record an opt-out they told staff of (OptOutForm), under their consents. */
   optOut?: ReactNode;
+  organisation: Organisation;
 }) {
   const { activity, permissions, letters } = supporter;
   const usable = new Set(permissions.filter((p) => p.channel === "phone" && p.send !== "no").map((p) => p.address));
-  const holding = held(supporter, usable);
+  const holding = held(supporter, usable, organisation);
   const events = eventsByDate(activity).filter((a) => a.kind === "luma-hosted" || !signupEvents.includes(a.href ?? ""));
+  const shows = supporterShows(organisation);
   return (
     <>
       <SupporterBand
+        organisation={organisation}
         supporter={supporter}
         counted={{ events: eventsCounted(activity), letters: letters.length, ...sentAndNoted }}
       />
 
       <Grid>
         <Column span={4}>
-          <Card title={copy.detail.eventsTitle} id="events">
-            {events.length ? (
-              <ListTable
-                columns={eventColumns}
-                rows={events}
-                rowKey={(a) => `${a.kind}${a.at.toISOString()}${a.title}`}
-              />
-            ) : (
-              <Empty>{copy.detail.noEvents}</Empty>
-            )}
-          </Card>
+          {shows.events && (
+            <Card title={copy.detail.eventsTitle} id="events">
+              {events.length ? (
+                <ListTable
+                  columns={eventColumns(organisation)}
+                  rows={events}
+                  rowKey={(a) => `${a.kind}${a.at.toISOString()}${a.title}`}
+                />
+              ) : (
+                <Empty>{copy.detail.noEvents}</Empty>
+              )}
+            </Card>
+          )}
           {signups}
-          <Card title={copy.detail.lettersTitle} id="letters">
-            {letters.length ? (
-              <ListTable columns={letterColumns} rows={letters} rowKey={(l) => l.id} />
-            ) : (
-              <Empty>{copy.detail.noLetters}</Empty>
-            )}
-          </Card>
+          {shows.letters && (
+            <Card title={copy.detail.lettersTitle} id="letters">
+              {letters.length ? (
+                <ListTable columns={letterColumns(organisation)} rows={letters} rowKey={(l) => l.id} />
+              ) : (
+                <Empty>{copy.detail.noLetters}</Empty>
+              )}
+            </Card>
+          )}
           {messages}
           {oneOffs}
         </Column>
         <Column span={2}>
           <Card look="aside" title={copy.detail.listsTitle} id="subscriptions">
             <PermissionTiles
+              organisation={organisation}
               permissions={permissions}
               luma={supporter.luma}
               none={
@@ -478,7 +513,9 @@ export default function SupporterDetails({
             <ol className={styles.history} aria-labelledby="history">
               {activity.map((item, i) => (
                 <li key={i}>
-                  <span className={styles.when}>{dayOnly(item) ? staffDate(item.at) : staffTime(item.at)}</span>
+                  <span className={styles.when}>
+                    {dayOnly(item) ? staffDate(item.at, organisation) : staffTime(item.at, organisation)}
+                  </span>
                   <span>
                     {copy.detail.kinds[item.kind]} <Subject item={item} />
                   </span>
@@ -492,7 +529,7 @@ export default function SupporterDetails({
             <h2 id="everything">{copy.detail.everythingTitle}</h2>{" "}
             <span className={styles.count}>{holding.length}</span>
           </summary>
-          <ListTable columns={heldColumns} rows={holding} rowKey={(h) => h.key} />
+          <ListTable columns={heldColumns(organisation)} rows={holding} rowKey={(h) => h.key} />
           {erase && <div className={styles.erase}>{erase}</div>}
         </details>
       </div>

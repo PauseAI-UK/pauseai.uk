@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * email those going.
  */
 export default async function EventPage({ params }: Params) {
-  await requireStaff("outreach/events");
+  const { organisation } = await requireStaff("outreach/events");
   const { id } = await params;
   const event = found(await eventPage(id));
   const audience = await eventAudience([event.event.id]);
@@ -35,6 +35,7 @@ export default async function EventPage({ params }: Params) {
     <Page kind="record" under="outreach/events" here={event.event.name}>
       <EventsEditing>
         <EventRecord
+          organisation={organisation}
           {...event}
           now={now()}
           edit={

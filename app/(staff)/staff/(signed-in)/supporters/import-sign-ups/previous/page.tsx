@@ -13,12 +13,12 @@ export const metadata: Metadata = { title: copy.uploads.title };
 
 /** The uploads so far, newest first, each leading to what it did. */
 export default async function PreviousSignupUploadsPage() {
-  await requireStaff("supporters/import-sign-ups");
+  const { organisation } = await requireStaff("supporters/import-sign-ups");
   const uploads = await listSignupUploads();
   return (
     <Page kind="month-list" under="supporters/import-sign-ups" here={copy.uploads.title}>
       <PageHead>{copy.uploads.title}</PageHead>
-      <SignupUploadsList uploads={uploads} now={now().toISOString()} />
+      <SignupUploadsList organisation={organisation} uploads={uploads} now={now().toISOString()} />
     </Page>
   );
 }

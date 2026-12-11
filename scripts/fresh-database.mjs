@@ -347,7 +347,9 @@ export function connectBroadcastMailbox(url, key) {
  * (LETTERS_INBOX), as someone logged in as it would on /staff/me: a staff
  * account holding the fixture's refresh token for it, encrypted with `key`
  * (GMAIL_TOKEN_KEY) as lib/email/gmail-tokens.server.ts does, read from the fake
- * mailbox's first history ID, under the name `name`.
+ * mailbox's first history ID, under the name `name`; opening at PauseAI UK,
+ * whose the row is with no organisation set, what a first login there gives
+ * (NEW_STAFF).
  */
 export function connectLettersInbox(url, email, key, name = "Letters") {
   const iv = randomBytes(12);
@@ -358,9 +360,13 @@ export function connectLettersInbox(url, email, key, name = "Letters") {
     url,
     "-c",
     `INSERT INTO staff_accounts (email, added_by, gmail_token, gmail_connected_at, gmail_history_id, gmail_name)
-     VALUES ('${email}', 'migration', '\\x${token}', now(), '1000', '${name}')`,
+     VALUES ('${email}', 'migration', '\\x${token}', now(), '1000', '${name}');
+     INSERT INTO staff_permissions (email, permissions) VALUES ('${email}', '{${NEW_STAFF.join(",")}}')`,
   );
 }
+
+/** PauseAI UK's newStaff (lib/organisations.ts), which scripts/fresh-database.test.ts checks this is. */
+export const NEW_STAFF = ["outreach/press", "politicians/asks"];
 
 //   node scripts/fresh-database.mjs <name> [--test-mp <email>]
 if (basename(process.argv[1] ?? "") === "fresh-database.mjs") {

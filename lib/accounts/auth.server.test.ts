@@ -1,7 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectForbidden, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
+import { expectForbidden, expectNotFound, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
 import { query } from "@/lib/server/db.server";
+import { inOrganisation } from "@/lib/server/organisation.server";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import {
   createSession,
   deleteSession,
@@ -79,7 +81,11 @@ describeWithDatabase("staff sessions", () => {
     await setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk");
     await createSession("samuel.whitlock@pauseai.uk");
     await createSession("jo@pauseai.uk");
-    expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
+    expect(
+      await query(
+        "SELECT a.email, p.permissions, a.added_by FROM staff_accounts a JOIN staff_permissions p USING (email) ORDER BY email",
+      ),
+    ).toEqual([
       { email: "jo@pauseai.uk", permissions: ["outreach/press", "politicians/asks"], added_by: "login" },
       { email: "samuel.whitlock@pauseai.uk", permissions: ["admin"], added_by: "jo@pauseai.uk" },
     ]);
@@ -94,12 +100,49 @@ describeWithDatabase("staff sessions", () => {
     ]);
   });
 
+  it("gives an account its first login at another organisation that organisation's ticks, keeping what it opens at the first", async () => {
+    await createSession("jo@pauseai.uk");
+    await setPermissions("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
+    const token = await createSession("jo@pauseai.uk");
+    requestCookies.set("staff_session", token);
+    // Jo has no row at AI Treaty Now yet, so their session there goes to the login page, which gives them one.
+    const atTreaty = () => inOrganisation(TREATY_ORGANISATION, () => requireStaff("dashboard"));
+    expect(await expectRedirect(atTreaty)).toBe("/staff/login");
+    await inOrganisation(TREATY_ORGANISATION, () => createSession("jo@pauseai.uk"));
+    expect(await atTreaty()).toMatchObject({ email: "jo@pauseai.uk", permissions: TREATY_ORGANISATION.newStaff });
+    expect(await requireStaff("supporters/people")).toMatchObject({ permissions: ["supporters"] });
+    expect(
+      await inOrganisation(TREATY_ORGANISATION, () =>
+        query("SELECT actor, action, details FROM audit_log WHERE action = 'add staff account'"),
+      ),
+    ).toEqual([{ actor: "jo@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } }]);
+  });
+
+  it("requireStaff opens only the parts an organisation has: a section's tick opens its parts of it, and a part it hasn't is no page", async () => {
+    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/accounts"] };
+    const token = await inOrganisation(some, () => createSession("jo@pauseai.uk"));
+    requestCookies.set("staff_session", token);
+    await inOrganisation(some, async () => {
+      await setPermissions("jo@pauseai.uk", ["supporters", "outreach"], "admin@pauseai.uk");
+      expect(await requireStaff("supporters/people")).toMatchObject({
+        organisation: some,
+        permissions: ["supporters/people"],
+      });
+      // A part it has that they can't open says so; one it hasn't is a 404, whatever they've ticked.
+      await expectForbidden(() => requireStaff("admin/accounts"));
+      await expectNotFound(() => requireStaff("supporters/broadcasts"));
+      await expectNotFound(() => requireStaff("outreach/events"));
+      expect(await requireStaff("dashboard")).toMatchObject({ permissions: ["supporters/people"] });
+    });
+  });
+
   it("requireStaff returns the staff member for a current session, in a place they can open", async () => {
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
     expect(await requireStaff("dashboard")).toEqual({
       email: "jo@pauseai.uk",
       token,
+      organisation: PAUSEAI_UK_ORGANISATION,
       permissions: ["outreach/press", "politicians/asks"],
       sessions: 1,
     });
@@ -107,7 +150,7 @@ describeWithDatabase("staff sessions", () => {
     expect(await requireStaff("outreach/press")).toMatchObject({ email: "jo@pauseai.uk" });
     await expectForbidden(() => requireStaff("outreach/events"));
     // A section's tick opens every part of it.
-    await query("UPDATE staff_accounts SET permissions = '{supporters}' WHERE email = 'jo@pauseai.uk'");
+    await query("UPDATE staff_permissions SET permissions = '{supporters}' WHERE email = 'jo@pauseai.uk'");
     expect(await requireStaff("supporters/waiting-room")).toMatchObject({ permissions: ["supporters"] });
     await expectForbidden(() => requireStaff("admin/errors"));
     expect(await staffViewing()).toMatchObject({ email: "jo@pauseai.uk" });
@@ -118,7 +161,7 @@ describeWithDatabase("staff sessions", () => {
 
   it("requireStaff sends a button's press in a part they can't open to that part's page, which says so", async () => {
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
-    await query("UPDATE staff_accounts SET permissions = '{outreach}' WHERE email = 'jo@pauseai.uk'");
+    await query("UPDATE staff_permissions SET permissions = '{outreach}' WHERE email = 'jo@pauseai.uk'");
     // Email those going, on an event's page, makes a broadcast: it's Broadcasts they need, not the page's Events.
     requestHeaders.set("x-staff-path", "/staff/outreach/events/evt-1");
     requestHeaders.set("next-action", "abc123");

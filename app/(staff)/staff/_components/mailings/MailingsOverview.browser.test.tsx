@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { dueIn } from "@/lib/staff-time";
 import { render } from "vitest-browser-react";
@@ -22,6 +23,7 @@ describe("MailingsOverview", () => {
       done: [...exampleMailings, { ...exampleMailings[1], id: 9, sentAt: new Date("2025-07-09T10:00:00Z") }],
     },
     new Date(now),
+    PAUSEAI_UK_ORGANISATION,
   );
   const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
 
@@ -29,7 +31,12 @@ describe("MailingsOverview", () => {
     const mailing = { ...exampleMailings[0], imported: true, sentFrom: null, fromName: null, oldLetters: true };
     await render(
       <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [mailing] }, new Date(now))}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        groups={mailingGroups(
+          { scheduled: [], sending: [], drafts: [], done: [mailing] },
+          new Date(now),
+          PAUSEAI_UK_ORGANISATION,
+        )}
         now={now}
       />,
     );
@@ -40,7 +47,12 @@ describe("MailingsOverview", () => {
     const mailing = { ...exampleMailings[0], imported: true, sentFrom: null, fromName: "Joseph", oldLetters: true };
     await render(
       <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [mailing] }, new Date(now))}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        groups={mailingGroups(
+          { scheduled: [], sending: [], drafts: [], done: [mailing] },
+          new Date(now),
+          PAUSEAI_UK_ORGANISATION,
+        )}
         now={now}
       />,
     );
@@ -49,7 +61,7 @@ describe("MailingsOverview", () => {
   });
 
   it("groups them: scheduled, sending, drafts, then by month, then by year, each row only what matters at its stage", async () => {
-    await render(<MailingsOverview groups={groups} now={now} />);
+    await render(<MailingsOverview organisation={PAUSEAI_UK_ORGANISATION} groups={groups} now={now} />);
     expect(
       page
         .getByRole("heading", { level: 2 })
@@ -122,7 +134,12 @@ describe("MailingsOverview", () => {
     };
     await render(
       <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [waiting] }, new Date(now))}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        groups={mailingGroups(
+          { scheduled: [], sending: [], drafts: [], done: [waiting] },
+          new Date(now),
+          PAUSEAI_UK_ORGANISATION,
+        )}
         now={now}
       />,
     );
@@ -139,7 +156,12 @@ describe("MailingsOverview", () => {
     };
     await render(
       <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [lone] }, new Date(now))}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        groups={mailingGroups(
+          { scheduled: [], sending: [], drafts: [], done: [lone] },
+          new Date(now),
+          PAUSEAI_UK_ORGANISATION,
+        )}
         now={now}
       />,
     );
@@ -157,7 +179,12 @@ describe("MailingsOverview", () => {
     };
     await render(
       <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [lone] }, new Date(now))}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        groups={mailingGroups(
+          { scheduled: [], sending: [], drafts: [], done: [lone] },
+          new Date(now),
+          PAUSEAI_UK_ORGANISATION,
+        )}
         now={now}
       />,
     );
@@ -167,7 +194,7 @@ describe("MailingsOverview", () => {
   });
 
   it("says when there are none", async () => {
-    await render(<MailingsOverview groups={[]} now={now} />);
+    await render(<MailingsOverview organisation={PAUSEAI_UK_ORGANISATION} groups={[]} now={now} />);
     await expect.element(page.getByText(mailingsCopy.mailings.none)).toBeVisible();
   });
 });

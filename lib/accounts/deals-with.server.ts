@@ -3,6 +3,8 @@ import type { Permission } from "./permissions";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
+import { permissionsAt } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type StaffSectionId } from "@/lib/staff-sections";
 import {
   counts,
@@ -27,15 +29,20 @@ import {
 /** One account, as leavesNobody() and the others on All weigh it. */
 type Dealer = { email: string; permissions: Permission[]; dealsWith: DealsWith[] };
 
-/** Every account, with what it can open and its choices of All, in `db`. */
+/**
+ * Every account here, with what it can open, of the parts the organisation
+ * has (permissionsAt()), and its choices of All, in `db`.
+ */
 async function dealers(db?: Queryable): Promise<Dealer[]> {
-  return query<Dealer>(
-    `SELECT a.email, a.permissions,
-       coalesce((SELECT array_agg(d.part) FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
-     FROM staff_accounts a ORDER BY a.email`,
+  const organisation = await currentOrganisation();
+  const rows = await query<Dealer>(
+    `SELECT p.email, p.permissions,
+       coalesce((SELECT array_agg(d.part) FROM deals_with d WHERE d.email = p.email), '{}') AS "dealsWith"
+     FROM staff_permissions p ORDER BY p.email`,
     [],
     db,
   );
+  return rows.map((row) => ({ ...row, permissions: permissionsAt(organisation, row.permissions) }));
 }
 
 /** Who is on All for each part, by address. */
@@ -67,7 +74,7 @@ export async function leavesNobody(
   change: Partial<Omit<Dealer, "email">> | null,
   db: Queryable,
 ): Promise<boolean> {
-  await query("LOCK TABLE deals_with, staff_accounts IN SHARE ROW EXCLUSIVE MODE", [], db);
+  await query("LOCK TABLE deals_with, staff_permissions IN SHARE ROW EXCLUSIVE MODE", [], db);
   const everyone = await dealers(db);
   const before = everyone.find((one) => one.email === email);
   if (!before) return false;
@@ -111,12 +118,13 @@ export async function setDealsWith(
   const address = email.trim().toLowerCase();
   return transaction(async (db) => {
     const [account] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
       db,
     );
     if (!account) return "gone";
-    const offered = offeredFor(account.permissions);
+    const permissions = permissionsAt(await currentOrganisation(), account.permissions);
+    const offered = offeredFor(permissions);
     const refused = choices.find((choice) => !offered.includes(choice));
     if (refused) throw new Error(`${address} can't deal with ${refused}`);
     const from = await dealsWithOf(address, db);
@@ -125,7 +133,7 @@ export async function setDealsWith(
     );
     if (await leavesNobody(address, { dealsWith: to }, db)) return "last";
     if (emailed) {
-      const parts = notificationPartsFor(account.permissions);
+      const parts = notificationPartsFor(permissions);
       await replaceNotEmailed(
         address,
         parts.filter((part) => !emailed.includes(part)),
@@ -185,9 +193,13 @@ export type NotificationChoices = {
   notEmailed: NotificationPartId[];
 };
 
-/** What `email`, with `permissions`, deals with, who else deals with each part, and what's emailed to them. */
-export async function notificationChoices(email: string, permissions: Permission[]): Promise<NotificationChoices> {
+/**
+ * What `email`, with `ticked` for them, deals with, of the parts the organisation has, who else deals with each
+ * part, and what's emailed to them.
+ */
+export async function notificationChoices(email: string, ticked: Permission[]): Promise<NotificationChoices> {
   const address = email.toLowerCase();
+  const permissions = permissionsAt(await currentOrganisation(), ticked);
   const [who, notEmailed, chosen] = await Promise.all([
     whoDealsWith(),
     notEmailedOf(address),

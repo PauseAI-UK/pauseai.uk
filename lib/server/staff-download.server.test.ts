@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DownloadAction } from "@/lib/audit-events";
 import { query } from "@/lib/server/db.server";
@@ -17,7 +18,14 @@ describe("downloadResponse", () => {
 
   it("gives CSV with a byte-order mark, named for what, its filters and when", async () => {
     vi.stubEnv("FIXTURE_NOW", "2026-10-27T14:30:00Z");
-    const response = downloadResponse("csv", "Politicians", ["Party Labour"], columns, [{ name: "Siân" }]);
+    const response = downloadResponse(
+      "csv",
+      "Politicians",
+      ["Party Labour"],
+      columns,
+      [{ name: "Siân" }],
+      PAUSEAI_UK_ORGANISATION,
+    );
     expect(response.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
     expect(response.headers.get("Content-Disposition")).toBe(
       'attachment; filename="politicians_party_labour_2026_10_27_1430.csv"',
@@ -31,11 +39,11 @@ describe("downloadResponse", () => {
 
   it("gives JSON, and cards made already", async () => {
     vi.stubEnv("FIXTURE_NOW", "2026-10-27T14:30:00Z");
-    const json = downloadResponse("json", "Politicians", [], columns, [{ name: "Ann" }]);
+    const json = downloadResponse("json", "Politicians", [], columns, [{ name: "Ann" }], PAUSEAI_UK_ORGANISATION);
     expect(json.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
     expect(json.headers.get("Content-Disposition")).toBe('attachment; filename="politicians_2026_10_27_1430.json"');
     expect(await json.json()).toEqual([{ name: "Ann" }]);
-    const vcf = downloadResponse("vcf", "Politicians", ["AB3D"], columns, [], "BEGIN:VCARD");
+    const vcf = downloadResponse("vcf", "Politicians", ["AB3D"], columns, [], PAUSEAI_UK_ORGANISATION, "BEGIN:VCARD");
     expect(vcf.headers.get("Content-Type")).toBe("text/vcard; charset=utf-8");
     expect(vcf.headers.get("Content-Disposition")).toBe('attachment; filename="politicians_ab3d_2026_10_27_1430.vcf"');
     expect(await vcf.text()).toBe("BEGIN:VCARD");

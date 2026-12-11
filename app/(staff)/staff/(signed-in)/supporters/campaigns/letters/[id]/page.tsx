@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * its history.
  */
 export default async function LetterPage({ params }: Params) {
-  await requireStaff("supporters/campaigns");
+  const { organisation } = await requireStaff("supporters/campaigns");
   const [letter, asks] = await Promise.all([letterOf(params), listAsks()]);
   const waiting = await campaignReplyWaiting(letter.id);
   const politician = found(await getPolitician(letter.politicianId));
@@ -46,6 +46,7 @@ export default async function LetterPage({ params }: Params) {
       here={lettersCopy.letters.crumb}
     >
       <LetterView
+        organisation={organisation}
         letter={letter}
         politician={politician}
         asks={asks}

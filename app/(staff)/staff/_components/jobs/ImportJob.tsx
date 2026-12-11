@@ -1,5 +1,6 @@
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
 import { pressCopy } from "@/lib/press/copy";
@@ -8,6 +9,7 @@ import type { RunningJob } from "@/lib/server/import-run-lists.server";
 import {
   IMPORT_JOBS,
   jobSchedule,
+  jobsOf,
   type ImportJob,
   importPath,
   nextRun,
@@ -34,7 +36,7 @@ import StaffLink from "../ui/StaffLink";
 import Band, { BandFact } from "../ui/Band";
 import { politiciansCopy } from "../politicians/copy";
 import { jobsCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
 import { StaffSentence } from "../ui/StaffMember";
 
 // Every import and check: the overview at /staff/admin/scheduled-jobs, a card each,
@@ -43,6 +45,9 @@ import { StaffSentence } from "../ui/StaffMember";
 const words = jobsCopy.import;
 
 const CIVICRM = "https://crm.pauseai.info/";
+
+/** GeoNames, whose postal codes are free to use with credit, which this link gives. */
+const GEONAMES = "https://www.geonames.org/";
 
 /** Where each job reads from, as its icon. */
 const SOURCES: Record<ImportJob, ImportSource> = {
@@ -59,6 +64,7 @@ const SOURCES: Record<ImportJob, ImportSource> = {
   "read-gmail": "gmail",
   "send-mailings": "sending",
   "tidy-logs": "database",
+  "import-postal-codes": "geonames",
 };
 
 /** Where each body documents the API its import reads. */
@@ -80,19 +86,19 @@ function politicianImport(job: PoliticianImportJob) {
   };
 }
 
-/** Each job's description, around a link to where it reads from, and its button and what to say before its first run. */
-const ABOUT: Record<
-  ImportJob,
-  {
-    intro: { before: string; link: string; after: string };
-    /** Where it reads from. */
-    href: string;
-    /** More of the intro, each part with a link of its own, for a job that works on more than one place. */
-    then?: { link: string; after: string; href: string }[];
-    also?: string;
-    button: string;
-  }
-> = {
+/** A job's description, around a link to where it reads from, and its button and what to say before its first run. */
+type About = {
+  intro: { before: string; link: string; after: string };
+  /** Where it reads from. */
+  href: string;
+  /** More of the intro, each part with a link of its own, for a job that works on more than one place. */
+  then?: { link: string; after: string; href: string }[];
+  also?: string;
+  button: string;
+};
+
+/** Each job's, but the import of postal codes', whose words name them as the organisation's country does (about()). */
+const ABOUT: Record<Exclude<ImportJob, "import-postal-codes">, About> = {
   "import-luma": {
     intro: jobsCopy.luma.intro,
     href: site.social.luma,
@@ -155,6 +161,16 @@ const ABOUT: Record<
   },
 };
 
+/** What a job does at `organisation`, and its button. */
+function about(job: ImportJob, organisation: Organisation): About {
+  const postalCodes = jobsCopy.postalCodes(postalCodeNameOf(organisation));
+  const all: Record<ImportJob, About> = {
+    ...ABOUT,
+    "import-postal-codes": { intro: postalCodes.intro, href: GEONAMES, button: postalCodes.importNow },
+  };
+  return all[job];
+}
+
 /** A link in a job's intro: to a staff page in this tab, or out of the site in a new one. */
 function IntroLink({ href, children }: { href: string; children: string }) {
   return href.startsWith("/staff") ? (
@@ -165,8 +181,8 @@ function IntroLink({ href, children }: { href: string; children: string }) {
 }
 
 /** What the job does, with its source linked. */
-function Intro({ job }: { job: ImportJob }) {
-  const { intro, href, then, also } = ABOUT[job];
+function Intro({ job, organisation }: { job: ImportJob; organisation: Organisation }) {
+  const { intro, href, then, also } = about(job, organisation);
   return (
     <>
       {intro.before}
@@ -184,16 +200,24 @@ function Intro({ job }: { job: ImportJob }) {
 }
 
 /** That a run of the job is going, and since when; or its newest run on a line (RunBox); or that it has never run. */
-function NewestRun({ run, running }: { run: AnyImportRun | undefined; running?: RunningJob }) {
+function NewestRun({
+  run,
+  running,
+  organisation,
+}: {
+  run: AnyImportRun | undefined;
+  running?: RunningJob;
+  organisation: Organisation;
+}) {
   if (running)
     return (
       <p className={boxes.line}>
         <RunState tone="blue">{jobsCopy.runs.status.running}</RunState>
-        <span className={boxes.when}>{staffTime(running.startedAt)}</span>
+        <span className={boxes.when}>{staffTime(running.startedAt, organisation)}</span>
       </p>
     );
   if (!run) return <p className={styles.never}>{words.never}</p>;
-  return <Run run={run} variant="line" />;
+  return <Run organisation={organisation} run={run} variant="line" />;
 }
 
 /** How the job stands, as its page's first fact: running, or how its newest run ended; nothing before its first. */
@@ -203,23 +227,25 @@ function jobState(run: AnyImportRun | undefined, running: RunningJob | undefined
 }
 
 /** When a job next runs after `now`, as the overview's cards end: "Runs again in 4 minutes · 11:15". */
-function untilNext(job: ImportJob, now: Date): string {
+function untilNext(job: ImportJob, now: Date, organisation: Organisation): string {
   const next = nextRun(job, now);
-  return words.runsAgain(dueIn(next, now), staffClock(next));
+  return words.runsAgain(dueIn(next, now), staffClock(next, organisation));
 }
 
 /** /staff/admin/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
 /** The overview's sections, each the jobs that run that often, in this order. */
-const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
+const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"] as const;
 
 /**
- * Every job, a card each, under a heading for how often it runs: every 5
- * minutes, every 15, hourly, then nightly; under the page's head.
+ * Every job that runs for the organisation (jobsOf()), a card each, under a
+ * heading for how often it runs: every 5 minutes, every 15, hourly,
+ * nightly, then monthly; under the page's head.
  */
 export function ImportOverview({
   newest,
   running,
   now,
+  organisation,
 }: {
   /** Each job's newest run, in IMPORT_JOBS order; undefined for one that has never run. */
   newest: (AnyImportRun | undefined)[];
@@ -227,23 +253,25 @@ export function ImportOverview({
   running: (RunningJob | undefined)[];
   /** The time the page shows, which each job's next run is after. */
   now: Date;
+  organisation: Organisation;
 }) {
+  const jobs = jobsOf(organisation);
   return (
     <>
-      {SCHEDULES.map((schedule) => (
+      {SCHEDULES.filter((schedule) => jobs.some((job) => jobSchedule(job) === schedule)).map((schedule) => (
         <Fragment key={schedule}>
           <h2>{words[schedule]}</h2>
           <ImportCards>
             {IMPORT_JOBS.map((job, i) =>
-              jobSchedule(job) === schedule ? (
+              jobSchedule(job) === schedule && jobs.includes(job) ? (
                 <ImportCard
                   key={job}
-                  title={importRunsCopy.jobTitles[job]}
+                  title={jobTitle(job, organisation)}
                   href={importPath(job)}
                   icon={<ImportIcon source={SOURCES[job]} />}
-                  next={untilNext(job, now)}
+                  next={untilNext(job, now, organisation)}
                 >
-                  <NewestRun run={newest[i]} running={running[i]} />
+                  <NewestRun organisation={organisation} run={newest[i]} running={running[i]} />
                 </ImportCard>
               ) : null,
             )}
@@ -266,6 +294,7 @@ export function ImportJobPage({
   run,
   decide,
   now,
+  organisation,
 }: {
   job: ImportJob;
   runs: AnyImportRun[];
@@ -277,35 +306,38 @@ export function ImportJobPage({
   decide: Decide;
   /** The time the page shows, which its next run is after. */
   now: Date;
+  organisation: Organisation;
 }): ReactNode {
   const next = nextRun(job, now);
   return (
     <>
       <Band
         lead={<ImportIcon source={SOURCES[job]} large />}
-        title={importRunsCopy.jobTitles[job]}
-        subtitle={<Intro job={job} />}
-        aside={<JobActions action={run} label={ABOUT[job].button} disabled={Boolean(running)} />}
+        title={jobTitle(job, organisation)}
+        subtitle={<Intro job={job} organisation={organisation} />}
+        aside={<JobActions action={run} label={about(job, organisation).button} disabled={Boolean(running)} />}
       >
         {/* One never run has neither: the list under it says so. */}
         <BandFact label={words.facts.now}>{jobState(runs[0], running)}</BandFact>
-        <BandFact label={words.facts.lastRun}>{runs[0] && staffTime(runs[0].at)}</BandFact>
-        <BandFact label={words.facts.nextRun}>{words.nextRunAt(dueIn(next, now), staffClock(next))}</BandFact>
+        <BandFact label={words.facts.lastRun}>{runs[0] && staffTime(runs[0].at, organisation)}</BandFact>
+        <BandFact label={words.facts.nextRun}>
+          {words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
+        </BandFact>
         <BandFact label={words.facts.runs}>{words[jobSchedule(job)]}</BandFact>
       </Band>
       {running && (
         <RunningNow>
           {running.startedBy === NIGHTLY ? (
-            words.runningScheduled(staffTime(running.startedAt))
+            words.runningScheduled(staffTime(running.startedAt, organisation))
           ) : (
             <StaffSentence
-              words={(who) => words.running(who, staffTime(running.startedAt))}
+              words={(who) => words.running(who, staffTime(running.startedAt, organisation))}
               email={running.startedBy}
             />
           )}
         </RunningNow>
       )}
-      <RunList runs={runs} none={words.never} decide={decide} running={running} />
+      <RunList organisation={organisation} runs={runs} none={words.never} decide={decide} running={running} />
     </>
   );
 }

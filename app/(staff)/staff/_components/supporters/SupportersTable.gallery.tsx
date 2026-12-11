@@ -1,6 +1,7 @@
-// SupportersTable in the component gallery (app/(tools)/gallery/), in the staff supporters group
-// (app/(tools)/gallery/_examples/staff-supporters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// SupportersTable in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupportersTable from "./SupportersTable";
@@ -16,6 +17,7 @@ export const supportersTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <SupportersTable
+              organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({ page: "2" })}
               page={{
                 supporters: exampleSupporterRows,
@@ -30,7 +32,11 @@ export const supportersTableGallery: Example[] = [
         label: "Nobody found",
         render: () => (
           <StaffPage as="div">
-            <SupportersTable search={supportersSearch({})} page={{ supporters: [], total: 0, pages: 1 }} />
+            <SupportersTable
+              organisation={DEFAULT_ORGANISATION}
+              search={supportersSearch({})}
+              page={{ supporters: [], total: 0, pages: 1 }}
+            />
           </StaffPage>
         ),
       },

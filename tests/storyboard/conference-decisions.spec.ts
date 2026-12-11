@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { conferenceCopy } from "@/lib/conferences/copy";
 import { conferenceEmailsCopy as emails } from "@/lib/conferences/sent-copy";
-import { pauseConNightsCopy as nights } from "@/lib/content/pausecon-nights";
+import { pauseConNightsCopy as nights } from "@/lib/content/pauseai-uk/pausecon-nights";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { addPauseCon, pauseConOnLuma, signUpByForm, type LumaPlace } from "./conference-steps";

@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { formatPostDate, ORGANISATION_AVATAR, postAuthor, type BlogPost, type PostSection } from "@/lib/content/posts";
+import {
+  formatPostDate,
+  ORGANISATION_AVATAR,
+  postAuthor,
+  type BlogPost,
+  type PostSection,
+} from "@/lib/content/pauseai-uk/posts";
 import { parseCssStyle } from "@/lib/storyRender";
 import PageHero from "@/components/ui/PageHero";
 import styles from "./PostHeader.module.css";

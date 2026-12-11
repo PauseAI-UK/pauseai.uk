@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -20,7 +21,7 @@ describe("AskView", () => {
     // Words larger than the page's own: the title, a heading of 2em, grows with them, and its picture with it.
     await render(
       <div style={{ fontSize: "24px" }}>
-        <AskView ask={exampleAskPage} />
+        <AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleAskPage} />
       </div>,
     );
     const title = page.getByRole("heading", { level: 1 }).element();
@@ -30,7 +31,7 @@ describe("AskView", () => {
   });
 
   it("leads with what they were asked to do and when, then its answers, then how we asked and its counts", async () => {
-    await render(<AskView ask={exampleAskPage} />);
+    await render(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleAskPage} />);
     // Said once, with its date: not "Asked them to sign" as well.
     expect(document.body.textContent).toContain(asksCopy.asks.toDoWhen.letter);
     expect(document.body.textContent).not.toContain(asksCopy.asks.askedThem("letter"));
@@ -46,18 +47,25 @@ describe("AskView", () => {
   });
 
   it("gives a letter the months of its letters, or with none the month typed, and an event its day", async () => {
-    const { rerender } = await render(<AskView ask={exampleAskPage} />);
+    const { rerender } = await render(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleAskPage} />);
     await says(asksCopy.asks.toDoWhen.letter);
     await says("Jun–Nov 2026");
-    await rerender(<AskView ask={{ ...exampleAskPage, date: "2026-06-01", firstLetter: null, lastLetter: null }} />);
+    await rerender(
+      <AskView
+        organisation={PAUSEAI_UK_ORGANISATION}
+        ask={{ ...exampleAskPage, date: "2026-06-01", firstLetter: null, lastLetter: null }}
+      />,
+    );
     await says("Jun 2026");
-    await rerender(<AskView ask={{ ...exampleAskPage, kind: "event", date: "2026-11-01" }} />);
+    await rerender(
+      <AskView organisation={PAUSEAI_UK_ORGANISATION} ask={{ ...exampleAskPage, kind: "event", date: "2026-11-01" }} />,
+    );
     await says(asksCopy.asks.toDoWhen.event);
     await says("1 Nov 2026");
   });
 
   it("gives those asked a column first, then each answer, each leading to them on the politicians list", async () => {
-    await render(<AskView ask={exampleAskPage} />);
+    await render(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleAskPage} />);
     const heads = [...document.querySelectorAll("h2")].map((h) => h.textContent);
     expect(heads.slice(0, 4)).toEqual([
       `${asksCopy.noReplyYet.letter} 37`,
@@ -84,19 +92,22 @@ describe("AskView", () => {
   });
 
   it("tags each other answer with what it was, and has no column of those asked when there are none", async () => {
-    await render(<AskView ask={exampleEventAskPage} />);
+    await render(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleEventAskPage} />);
     await says(`${asksCopy.statuses.other} 2`);
     await says("Tentatively said yes");
     expect(document.body.textContent).not.toContain(asksCopy.noReplyYet.event);
   });
 
   it("an event: Edit, a link on our site or another's, and when there's nothing", async () => {
-    const { rerender } = await render(<AskView ask={{ ...exampleEventAskPage, url: "/events" }} />);
+    const { rerender } = await render(
+      <AskView organisation={PAUSEAI_UK_ORGANISATION} ask={{ ...exampleEventAskPage, url: "/events" }} />,
+    );
     await expect.element(link(asksCopy.asks.edit)).toHaveAttribute("href", `${path}/edit`);
     // A link on our site is its page's name.
     await expect.element(link("events")).toHaveAttribute("href", "/events");
     await rerender(
       <AskView
+        organisation={PAUSEAI_UK_ORGANISATION}
         ask={{
           ...exampleAskPage,
           url: "https://example.org/letter",
@@ -113,9 +124,11 @@ describe("AskView", () => {
     await says(words.noWay);
     await says(words.none);
     // Nobody has answered, but some were asked: their column still shows, and for an event says they're invited.
-    await rerender(<AskView ask={{ ...exampleAskPage, counts: {} }} />);
+    await rerender(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={{ ...exampleAskPage, counts: {} }} />);
     await expect.element(link(`${asksCopy.noReplyYet.letter} 37`)).toBeVisible();
-    await rerender(<AskView ask={{ ...exampleAskPage, kind: "event", counts: {} }} />);
+    await rerender(
+      <AskView organisation={PAUSEAI_UK_ORGANISATION} ask={{ ...exampleAskPage, kind: "event", counts: {} }} />,
+    );
     await expect.element(link(`${asksCopy.noReplyYet.event} 37`)).toBeVisible();
   });
 });

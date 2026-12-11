@@ -26,7 +26,7 @@ body > main {
   flex: 1 0 auto;
 }
 
-/* While the home page loads (app/(site)/_components/whileLoading.ts), a
+/* While the home page loads (app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts), a
    photo set as an element's background waits: a browser fetches those at
    once, wherever on the page they are. The hero's own, on its <picture>s,
    are the previews the page opens on. */

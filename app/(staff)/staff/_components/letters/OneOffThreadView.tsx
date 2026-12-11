@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { mailboxes, named } from "@/lib/email-parsing/addresses";
@@ -88,7 +89,13 @@ function politicianFacts(people: OneOffThread["people"]): ReactNode[] {
  * forward's carried messages rebuilt before it, oldest first, each marked as
  * rebuilt; beside them, the politicians it's linked to.
  */
-export default function OneOffThreadView({ thread }: { thread: OneOffThread }) {
+export default function OneOffThreadView({
+  thread,
+  organisation,
+}: {
+  thread: OneOffThread;
+  organisation: Organisation;
+}) {
   return (
     <>
       <PageHead facts={politicianFacts(thread.people)}>{copy.between(thread.participants)}</PageHead>
@@ -104,6 +111,7 @@ export default function OneOffThreadView({ thread }: { thread: OneOffThread }) {
               <Fragment key={message.id}>
                 {message.forwarded.map((rebuilt, i) => (
                   <ThreadEmail
+                    organisation={organisation}
                     key={i}
                     from={
                       <Mailbox
@@ -123,6 +131,7 @@ export default function OneOffThreadView({ thread }: { thread: OneOffThread }) {
                   </ThreadEmail>
                 ))}
                 <ThreadEmail
+                  organisation={organisation}
                   from={
                     <Mailbox name={message.fromName} address={message.fromAddress} politicians={message.politicians} />
                   }

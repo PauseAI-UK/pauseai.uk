@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
@@ -537,7 +538,7 @@ describeWithDatabase("staff in the waiting room", () => {
     }
     expect(await open()).toEqual([]);
     // Its words, though its page lists them, so it shows no strip.
-    expect(waitingRoomWaits.words(3, {})).toEqual({
+    expect(waitingRoomWaits.words(3, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: notified.title,
       detail: notified.detail(3),
       action: notified.action,

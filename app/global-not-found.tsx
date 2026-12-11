@@ -3,7 +3,7 @@ import NotFoundMain from "@/components/layout/NotFoundMain";
 import SiteChrome from "@/components/layout/SiteChrome";
 import SiteFrame from "@/components/layout/SiteFrame";
 import { analyticsEnabled } from "@/lib/analytics.server";
-import { siteMetadata } from "@/lib/content/site-metadata";
+import { siteMetadata } from "@/lib/content/pauseai-uk/site-metadata";
 
 export const metadata = siteMetadata;
 

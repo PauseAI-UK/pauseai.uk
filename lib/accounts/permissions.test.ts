@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaffEmail, kept, NEW_ACCOUNT } from "./permissions";
+import { isStaffEmail, kept } from "./permissions";
 
 describe("permissions", () => {
   it("keeps ticks once each, in order, leaving out a part its ticked section opens", () => {
@@ -9,11 +9,17 @@ describe("permissions", () => {
       "supporters",
     ]);
     expect(kept([])).toEqual([]);
-    expect(kept(NEW_ACCOUNT)).toEqual(["outreach/press", "politicians/asks"]);
   });
 
-  it("knows an address at pauseai.uk and nothing else", () => {
-    expect(isStaffEmail("jo@pauseai.uk")).toBe(true);
-    expect(isStaffEmail("jo@sub.pauseai.uk")).toBe(false);
+  it("takes an address at one of an organisation's staff domains, exactly, and nothing else", () => {
+    const domains = ["pauseai.uk", "aitreaty.now"];
+    expect(isStaffEmail("jo@pauseai.uk", domains)).toBe(true);
+    expect(isStaffEmail("Jo@AITreaty.Now", domains)).toBe(true);
+    expect(isStaffEmail("jo@sub.pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("jo@pauseai.uk", ["aitreaty.now"])).toBe(false);
+    expect(isStaffEmail("jo@pauseai.uk@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("jo bloggs@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("@pauseai.uk", domains)).toBe(false);
+    expect(isStaffEmail("pauseai.uk", domains)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
-// Pills in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// Pills in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import Pills from "./Pills";
 import StaffPage from "./StaffPage";
 

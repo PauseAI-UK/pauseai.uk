@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { campaigns, copy } from "@/lib/content/email-your-mp";
-import { site } from "@/lib/content/site";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { BILL_THANKS, fillLetter, letterIdOf, lookUpTestMp, openLookup, sendLetter, SUBJECTS } from "./letter-steps";
 import { MPS_PROXY, sentEmail } from "./letters-inbox-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";

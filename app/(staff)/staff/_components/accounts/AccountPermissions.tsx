@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { Checkbox } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { kept, type Permission } from "@/lib/accounts/permissions";
 import type { FormResult } from "@/lib/form-result";
-import { STAFF_TREE } from "@/lib/staff-sections";
+import { treeOf } from "@/lib/organisations";
 import { Card } from "../ui/Grid";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { shellCopy } from "../shell/copy";
@@ -14,7 +15,8 @@ import { accountsCopy } from "./copy";
 
 /**
  * What a staff member can open, a card of their page, for an admin, laid
- * out like the sidebar: a tick on each section's heading, which opens every
+ * out like the sidebar, with the sections and parts the organisation has
+ * (treeOf()): a tick on each section's heading, which opens every
  * part in it, a part added later too, and under it, set in, a tick for each
  * of its parts, in a group named by the section, as a part may share its
  * section's name. While a section is ticked its parts show ticked and can't
@@ -33,6 +35,7 @@ export default function AccountPermissions({
   save: (form: FormData) => Promise<FormResult<never>>;
 }) {
   const copy = accountsCopy.account;
+  const tree = treeOf(useOrganisation());
   const [ticked, setTicked] = useState<readonly Permission[]>(permissions);
   const changed = kept(ticked).join() !== kept(permissions).join();
   const toggle = (one: Permission, on: boolean) =>
@@ -42,7 +45,7 @@ export default function AccountPermissions({
       <ResultForm key={permissions.join()} action={save} says={{}} className={styles.form}>
         <input type="hidden" name="email" value={email} />
         <div className={styles.tree}>
-          {STAFF_TREE.map(({ id: section, parts }) => {
+          {tree.map(({ id: section, parts }) => {
             const whole = ticked.includes(section);
             return (
               <div key={section} className={styles.section}>

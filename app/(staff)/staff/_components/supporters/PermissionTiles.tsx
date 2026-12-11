@@ -1,3 +1,4 @@
+import type { Country, Organisation } from "@/lib/organisations";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -27,8 +28,8 @@ const copy = supportersCopy.supporters.detail.permissions;
  * blocked address's is what blocked it, or nothing for a cause the copy has
  * no words for.
  */
-export function permissionReason(permission: ContactPermission): string {
-  const when = permission.at ? staffDate(permission.at) : "";
+export function permissionReason(permission: ContactPermission, organisation: Organisation): string {
+  const when = permission.at ? staffDate(permission.at, organisation) : "";
   if (permission.reason === "blocked") return copy.blockedBecause[permission.source ?? ""]?.(when) ?? "";
   const source = copy.sources[permission.source ?? ""] ?? copy.otherSource;
   return copy.reasons[permission.reason](when, source, permission.topic, permission.source);
@@ -108,12 +109,14 @@ export function GoingHelp() {
  * WhatsApp, which is how we text, or, for a call or a number's texts and
  * calls alike, to ring.
  */
-export function ContactLink({ address, way }: { address: string; way: Channel | Way }) {
+export function ContactLink({ address, way, country }: { address: string; way: Channel | Way; country: Country }) {
   if (way === "email") return <a href={`mailto:${address}`}>{address}</a>;
   if (way === "text") {
-    return <ExternalLink href={`https://wa.me/${address.replace(/\D/g, "")}`}>{phoneWords(address)}</ExternalLink>;
+    return (
+      <ExternalLink href={`https://wa.me/${address.replace(/\D/g, "")}`}>{phoneWords(address, country)}</ExternalLink>
+    );
   }
-  return <a href={`tel:${address}`}>{phoneWords(address)}</a>;
+  return <a href={`tel:${address}`}>{phoneWords(address, country)}</a>;
 }
 
 /**
@@ -127,23 +130,32 @@ function Address({
   icon,
   address,
   link,
+  country,
 }: {
   channel: Channel;
   icon: Channel | Way;
   address: string;
   link: boolean;
+  /** The country whose way a number is written. */
+  country: Country;
 }) {
   return (
     <span className={styles.address}>
       <ChannelIcon channel={icon} label={copy[channel]} />
-      {link ? <ContactLink address={address} way={icon} /> : channel === "email" ? address : phoneWords(address)}
+      {link ? (
+        <ContactLink address={address} way={icon} country={country} />
+      ) : channel === "email" ? (
+        address
+      ) : (
+        phoneWords(address, country)
+      )}
     </span>
   );
 }
 
 /** Why an answer is what it is; after a blocked address's, the link to Blocked addresses. */
-function Reason({ permission }: { permission: ContactPermission }) {
-  const words = permissionReason(permission);
+function Reason({ permission, organisation }: { permission: ContactPermission; organisation: Organisation }) {
+  const words = permissionReason(permission, organisation);
   const blocked = permission.reason === "blocked";
   return (
     <span className={styles.reason}>
@@ -203,7 +215,15 @@ function listAnswers(list: List, permissions: ContactPermission[]): ContactPermi
  * where from and when. A number that can be texted and called alike, or
  * neither, for the same reason, has one line for both, a lozenge each.
  */
-function ListRow({ list, permissions }: { list: List; permissions: ContactPermission[] }) {
+function ListRow({
+  list,
+  permissions,
+  organisation,
+}: {
+  list: List;
+  permissions: ContactPermission[];
+  organisation: Organisation;
+}) {
   const id = `why-${list}`;
   return (
     <li className={styles.item}>
@@ -220,6 +240,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
               channel={permission.channel}
               icon={both ? "phone" : permission.way}
               address={permission.address}
+              country={organisation.country}
               link={permission.send === "yes"}
             />
             <span className={styles.tags}>
@@ -230,7 +251,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
               ))}
             </span>
           </span>
-          <Reason permission={permission} />
+          <Reason organisation={organisation} permission={permission} />
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
@@ -247,7 +268,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
  * since when, or what took it off and when. The address isn't a link, as
  * it's Luma that writes to it.
  */
-function LumaRow({ answers }: { answers: ContactPermission[] }) {
+function LumaRow({ answers, organisation }: { answers: ContactPermission[]; organisation: Organisation }) {
   const id = "why-luma";
   return (
     <li className={styles.item}>
@@ -260,14 +281,20 @@ function LumaRow({ answers }: { answers: ContactPermission[] }) {
       {answers.map((answer) => (
         <span key={answer.address} className={styles.answer} data-send={answer.send}>
           <span className={styles.line}>
-            <Address channel="email" icon="email" address={answer.address} link={false} />
+            <Address
+              channel="email"
+              icon="email"
+              address={answer.address}
+              link={false}
+              country={organisation.country}
+            />
             <span className={styles.tags}>
               <Tag tone={answer.send === "yes" ? "green" : undefined}>
                 {answer.send === "yes" ? copy.luma.on : copy.luma.off}
               </Tag>
             </span>
           </span>
-          <Reason permission={answer} />
+          <Reason organisation={organisation} permission={answer} />
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
@@ -291,21 +318,23 @@ export default function PermissionTiles({
   permissions,
   luma = [],
   none,
+  organisation,
 }: {
   permissions: ContactPermission[];
   luma?: ContactPermission[];
   none?: ReactNode;
+  organisation: Organisation;
 }) {
   const byWay = (a: ContactPermission, b: ContactPermission) => WAYS.indexOf(a.way) - WAYS.indexOf(b.way);
   const rows = LISTS.flatMap((list) => {
     const own = listAnswers(list, permissions).sort(byWay);
-    return own.length > 0 ? [<ListRow key={list} list={list} permissions={own} />] : [];
+    return own.length > 0 ? [<ListRow organisation={organisation} key={list} list={list} permissions={own} />] : [];
   });
   if (rows.length === 0 && luma.length === 0) return none;
   return (
     <ul className={styles.list}>
       {rows}
-      {luma.length > 0 && <LumaRow answers={luma} />}
+      {luma.length > 0 && <LumaRow organisation={organisation} answers={luma} />}
     </ul>
   );
 }

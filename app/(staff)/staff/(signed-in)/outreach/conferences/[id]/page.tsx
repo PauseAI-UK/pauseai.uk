@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
  */
 export default async function ConferencePage({ params, searchParams }: Params) {
   const staff = await requireStaff("outreach/conferences");
+  const { organisation } = staff;
   const conference = found(await conferencePage(await staffConferenceId((await params).id, conferenceHref)));
   const [audience, watchers, signups, waiting, counts] = await Promise.all([
     eventAudience(conference.events.map((event) => event.id)),
@@ -47,6 +48,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
       here={conference.name}
       head={
         <ConferenceBand
+          organisation={organisation}
           conference={conference}
           placesWaiting={waiting}
           counts={counts}
@@ -61,6 +63,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
       }
     >
       <ConferenceView
+        organisation={organisation}
         conference={conference}
         signups={signups}
         fixtures={config.fixtures}

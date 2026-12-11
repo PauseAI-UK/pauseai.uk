@@ -7,13 +7,19 @@ import { runningNow } from "@/lib/server/import-run-lists.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { addRow, addStaff, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { decideImport, runJobNow } from "./actions";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
+import { decideImport, readAgainNow, runJobNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
+// Reading an email again is the letters inbox's own, tested with it (lib/letters/letters-inbox-reading.server.test.ts).
+const { readAgain } = vi.hoisted(() => ({ readAgain: vi.fn() }));
+vi.mock("@/lib/jobs/inbox-notifications.server", async (actual) => ({
+  ...(await actual<typeof import("@/lib/jobs/inbox-notifications.server")>()),
+  readAgain,
+}));
 // Next's after() only works inside a request. Here it keeps what it's given, for each test to run when it says.
 const later = vi.hoisted(() => [] as (() => Promise<unknown>)[]);
 vi.mock("next/server", async (importActual) => ({
@@ -59,6 +65,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
       () => runJobNow("check-mps"),
       () => runJobNow("nothing"),
       () => decideImport(form({ id: "1", job: "import-parliament", decision: "apply" })),
+      () => readAgainNow(form({ message: "m1" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
@@ -237,5 +244,19 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     await afterwards();
     expect(await runs()).toHaveLength(1);
     expect(await query("SELECT 1 FROM job_presses")).toEqual([]);
+  });
+
+  it("Read again reads an email again for those who open Correspondence; done once relayed, else refused with what it made of it", async () => {
+    await query("UPDATE staff_permissions SET permissions = '{}' WHERE email = 'jo@pauseai.uk'");
+    await expectForbidden(() => readAgainNow(form({ message: "m1" })));
+    expect(readAgain).not.toHaveBeenCalled();
+    await query(
+      "UPDATE staff_permissions SET permissions = '{politicians/correspondence}' WHERE email = 'jo@pauseai.uk'",
+    );
+    readAgain.mockResolvedValueOnce("stranger").mockResolvedValueOnce("relayed");
+    expect(await readAgainNow(form({ message: " m1 " }))).toEqual({ ok: false, reason: "stranger" });
+    expect(readAgain).toHaveBeenCalledWith("m1");
+    expect(await readAgainNow(form({ message: "m1" }))).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 });

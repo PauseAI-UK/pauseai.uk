@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import IconButton from "@/components/ui/IconButton";
 import { useSave } from "@/components/ui/useSave";
@@ -137,11 +138,12 @@ export const standingOf = (reactions: BroadcastReaction[]) => reactions.findLast
  * it, if it said so.
  */
 export function OurReaction({ reaction, className }: { reaction: BroadcastReaction; className: string }) {
+  const organisation = useOrganisation();
   const failure = reaction.events.find((event) => event.kind === "failed");
   return (
     <p className={className}>
       <StaffSentence
-        words={(who) => copy.reactedBy(reaction.emoji, who, staffTime(reaction.sentAt))}
+        words={(who) => copy.reactedBy(reaction.emoji, who, staffTime(reaction.sentAt, organisation))}
         email={reaction.sentBy}
       />
       {failure && (

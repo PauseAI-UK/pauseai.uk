@@ -1,7 +1,8 @@
 "use client";
 
 // EventColumns' examples that log what their edit forms do (EventColumns.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { EventGrouping } from "@/lib/events/list-terms";
 import EventColumns, { EventsList } from "./EventColumns";
 import { exampleEventsNow, exampleEventsTab, exampleEventsToCome, exampleStaff } from "./EventsTable.examples";
@@ -12,6 +13,7 @@ export function EventColumnsExample({ grouping, none = false }: { grouping: Even
     <Logged>
       {(log) => (
         <EventColumns
+          organisation={DEFAULT_ORGANISATION}
           events={none ? [] : exampleEventsToCome}
           grouping={grouping}
           staff={exampleStaff}
@@ -33,6 +35,7 @@ export function EventsListExample({ params = {} }: { params?: Parameters<typeof 
     <Logged>
       {(log) => (
         <EventsList
+          organisation={DEFAULT_ORGANISATION}
           found={found}
           search={search}
           staff={exampleStaff}

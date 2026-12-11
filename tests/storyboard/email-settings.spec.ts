@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
-import { marchSignupCopy } from "@/lib/content/march-signup";
+import { emailSettingsCopy as copy } from "@/lib/content/pauseai-uk/email-settings";
+import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { newestEmail } from "./outbox-steps";

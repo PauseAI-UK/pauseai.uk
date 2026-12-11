@@ -23,7 +23,7 @@ const statusCount = async () => (await query<{ n: number }>("SELECT count(*)::in
 
 /** Sets what jo's account opens. */
 const ticks = (permissions: string[]) =>
-  query("UPDATE staff_accounts SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
+  query("UPDATE staff_permissions SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
 
 describeWithDatabase("oversight's Server Actions", () => {
   useTestDatabase();

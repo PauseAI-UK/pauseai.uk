@@ -10,6 +10,12 @@ describe("StaffMember", () => {
     expect(document.querySelector("span")!.innerHTML).toBe("jo<wbr>@pauseai.uk");
   });
 
+  it("keeps the address whole where it's asked to, for a line that cuts it short", async () => {
+    await render(<StaffMember email="jo@pauseai.uk" whole />);
+    await expect.element(page.getByText("jo@pauseai.uk")).toBeVisible();
+    expect(document.querySelector("wbr")).toBeNull();
+  });
+
   it("names one with no @, such as a job, as it is", async () => {
     await render(<StaffMember email="nightly" />);
     await expect.element(page.getByText("nightly")).toBeVisible();

@@ -5,6 +5,8 @@ import { server } from "./fixtures/msw";
 import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
 import { resetFlowLuma } from "@/lib/server/fixtures/flow-luma";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { setOrganisationOutsideRequests } from "@/lib/server/organisation.server";
 
 // Unit tests choose their responses through MSW, and their clock with fake
 // timers. A DATA_FIXTURES=1 or FIXTURE_NOW inherited from a Playwright build
@@ -20,6 +22,10 @@ delete process.env.LUMA_DIR;
 // Next sets this from next.config.ts's experimental.authInterrupts, which
 // forbidden() needs, as requireStaff() calls it for a part someone can't open.
 process.env.__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS = "true";
+// The tests run outside a request, as PauseAI UK unless they say otherwise
+// with inOrganisation(); the storyboard is what tests that the site's own
+// work outside a request is given its organisation.
+setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

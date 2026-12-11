@@ -1,7 +1,8 @@
 "use client";
 
 // MyGmail's example that logs Disconnect (MyGmail.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleGmailAccount } from "../letters/LetterThread.examples";
 import MyGmail from "./MyGmail";
 
@@ -11,6 +12,7 @@ export function MyGmailExample({ connected, outcome = "" }: { connected: boolean
     <Logged>
       {(log) => (
         <MyGmail
+          organisation={DEFAULT_ORGANISATION}
           me="jo@pauseai.uk"
           account={connected ? exampleGmailAccount : undefined}
           outcome={outcome}

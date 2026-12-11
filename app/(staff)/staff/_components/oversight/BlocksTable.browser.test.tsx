@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -39,6 +40,7 @@ function action(answer: Awaited<ReturnType<Unblock>> = { ok: true }) {
 function table(blocks: Block[], unblock: Unblock = action().fn) {
   return render(
     <BlocksTable
+      organisation={PAUSEAI_UK_ORGANISATION}
       list={{ total: blocks.length, blocks }}
       page={1}
       of={BLOCKED_ADDRESSES_LIST}
@@ -170,7 +172,8 @@ describe("BlocksTable", () => {
   });
 
   it("says texts try a number again from a day to come, or with the next text once that's past", () => {
-    const reason = (triesFrom: Date) => values(blockColumns(), { ...exampleNumber, triesFrom }).reason;
+    const reason = (triesFrom: Date) =>
+      values(blockColumns(PAUSEAI_UK_ORGANISATION), { ...exampleNumber, triesFrom }).reason;
     expect(reason(new Date("2099-01-02T10:00:00Z"))).toBe(copy.triesFrom("2 Jan 2099"));
     expect(reason(new Date("2000-01-02T10:00:00Z"))).toBe(copy.triesNext);
   });
@@ -226,6 +229,7 @@ describe("BlocksTable", () => {
   it("shows a page of them, and the way to the others", async () => {
     await render(
       <BlocksTable
+        organisation={PAUSEAI_UK_ORGANISATION}
         list={{ total: BLOCKS_PAGE_SIZE + 1, blocks: [listed(exampleBlock)] }}
         page={2}
         of={BLOCKED_ADDRESSES_LIST}
@@ -250,7 +254,7 @@ const values = <Row,>(columns: DownloadColumn<Row>[], row: Row) =>
 
 describe("each list's download values and contact cards", () => {
   it("blocked addresses: whose, and the email that found them out, or nothing", () => {
-    const columns = blockColumns();
+    const columns = blockColumns(PAUSEAI_UK_ORGANISATION);
     expect(values(columns, listed(exampleBlock))).toMatchObject({
       whose: "Bouncy McTestface MP",
       sent: copy.foundBy.letter,

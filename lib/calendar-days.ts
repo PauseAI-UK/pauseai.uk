@@ -27,35 +27,35 @@ export function weeksFrom(monday: string, weeks: number): string[][] {
   return Array.from({ length: weeks }, (_, week) => Array.from({ length: 7 }, (_, d) => addDays(monday, week * 7 + d)));
 }
 
-/** Today, in London, where the site's people are. */
-export function today(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+/** Today, in `timeZone`, the organisation's, where its people are. */
+export function today(timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
 }
 
 // Without the comma after the weekday that some versions of Intl put in.
-const format = (day: string, options: Intl.DateTimeFormatOptions) =>
+const format = (day: string, locale: string, options: Intl.DateTimeFormatOptions) =>
   toDate(day)
-    .toLocaleDateString("en-GB", { ...options, timeZone: "UTC" })
+    .toLocaleDateString(locale, { ...options, timeZone: "UTC" })
     .replace(",", "");
 
-/** A day as the picker's button shows it: "Fri 30 Oct 2026". */
-export function shortDay(day: string): string {
-  return format(day, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+/** A day as the picker's button shows it, as `locale`, the organisation's country's, writes it: "Fri 30 Oct 2026". */
+export function shortDay(day: string, locale: string): string {
+  return format(day, locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 /** A day in full, for a screen reader: "Friday 30 October 2026". */
-export function longDay(day: string): string {
-  return format(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export function longDay(day: string, locale: string): string {
+  return format(day, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
 /** A day's month, short: "Oct". */
-export function shortMonth(day: string): string {
-  return format(day, { month: "short" });
+export function shortMonth(day: string, locale: string): string {
+  return format(day, locale, { month: "short" });
 }
 
 /** The months a run of days spans, as the calendar's heading: "October 2026", "October – November 2026", or across a new year "December 2026 – January 2027". */
-export function monthsBetween(first: string, last: string): string {
-  const month = (day: string) => format(day, { month: "long" });
+export function monthsBetween(first: string, last: string, locale: string): string {
+  const month = (day: string) => format(day, locale, { month: "long" });
   const year = (day: string) => day.slice(0, 4);
   if (first.slice(0, 7) === last.slice(0, 7)) return `${month(first)} ${year(first)}`;
   if (year(first) === year(last)) return `${month(first)} – ${month(last)} ${year(last)}`;

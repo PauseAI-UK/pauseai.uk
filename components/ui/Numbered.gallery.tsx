@@ -1,6 +1,6 @@
-// Numbered in the component gallery (app/(tools)/gallery/), with the staff interface's kit, whose steps use it most
-// (app/(tools)/gallery/_examples/staff-kit.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// Numbered in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), with the staff interface's kit, whose steps use it most
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import Grid, { Card } from "@/app/(staff)/staff/_components/ui/Grid";
 import Numbered from "./Numbered";
 import StaffPage from "@/app/(staff)/staff/_components/ui/StaffPage";

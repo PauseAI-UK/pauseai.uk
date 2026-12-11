@@ -1,10 +1,12 @@
 // The staff events list's terms (./list-terms.ts) applied to our events
 // as lib/events/staff-events.server.ts lists them. There are few enough events
 // to filter and sort them all here, rather than in SQL.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
+import type { Organisation } from "@/lib/organisations";
 import { BIG_EVENTS_TAG, ONLINE_TAG } from "./tags";
 import type { SearchedEvent, StaffEvent } from "./staff-events-list.server";
 import { windowStart } from "@/lib/time-windows";
-import { londonDayTime } from "@/lib/staff-time";
+import { staffDayTime } from "@/lib/staff-time";
 import { EVENT_SORTS, NO_OWNER, type EventFilter, type EventSort, type NegatableEventFilter } from "./list-terms";
 import { eventsCopy } from "./copy";
 import { eventVenue } from "./venue";
@@ -52,7 +54,7 @@ function passes(event: StaffEvent, filter: EventFilter): boolean {
 }
 
 /** English order, as the database's `COLLATE english` sorts: accented letters among the plain ones. */
-const ENGLISH = new Intl.Collator("en-GB");
+const ENGLISH = new Intl.Collator(STAFF_WORDS_LOCALE);
 
 /** What an event sorts by, for a column: when, its name, its venue, how many are going, its owner, or its doc, none first. */
 function sortValue(event: StaffEvent, key: EventSort): string | number {
@@ -78,16 +80,20 @@ function searchFinds(event: SearchedEvent, search: string): boolean {
 
 /**
  * Whether an event starting at `startAt` is still to come at `now`: it is
- * until the end of its day in London, so one on today stays on the Future tab,
+ * until the end of its day in the organisation's zone, so one on today stays on the Future tab,
  * however late it began, and moves to Past at midnight.
  */
-export function stillToCome(startAt: Date, now: Date): boolean {
-  return londonDayTime(startAt).day >= londonDayTime(now).day;
+export function stillToCome(startAt: Date, now: Date, organisation: Organisation): boolean {
+  return staffDayTime(startAt, organisation).day >= staffDayTime(now, organisation).day;
 }
 
 /** Whether an event needs an owner at `now`: it's still to come, and on Luma. */
-export function ownerNeeded(event: Pick<StaffEvent, "startAt" | "removed">, now: Date): boolean {
-  return stillToCome(event.startAt, now) && !event.removed;
+export function ownerNeeded(
+  event: Pick<StaffEvent, "startAt" | "removed">,
+  now: Date,
+  organisation: Organisation,
+): boolean {
+  return stillToCome(event.startAt, now, organisation) && !event.removed;
 }
 
 /**
@@ -99,6 +105,7 @@ export function findEvents<E extends SearchedEvent>(
   events: readonly E[],
   filter: EventFilter,
   now: Date,
+  organisation: Organisation,
 ): Omit<EventsFound, "events"> & { events: E[] } {
   const search = filter.search?.toLowerCase();
   const heldSince = filter.heldDays && windowStart(filter.heldDays);
@@ -106,7 +113,8 @@ export function findEvents<E extends SearchedEvent>(
     events.filter(
       (event) =>
         // How many were held, as the dashboard's tile counts them, includes those that began earlier today.
-        (stillToCome(event.startAt, now) === (filter.tab === "future") || (filter.tab === "past" && heldSince)) &&
+        (stillToCome(event.startAt, now, organisation) === (filter.tab === "future") ||
+          (filter.tab === "past" && heldSince)) &&
         (!heldSince || (event.startAt >= heldSince && event.startAt <= now)) &&
         (!search || searchFinds(event, search)) &&
         event.removed === removed &&

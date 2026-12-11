@@ -9,7 +9,7 @@ import {
   exampleCampaignDraft,
   exampleMps,
 } from "./CampaignLetterWriter.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The bill's draft letter, its actions logged; saves go through, as a draft's would. */
 export function CampaignLetterWriterExample() {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useOrganisation } from "@/components/layout/Organisation";
 import Bubble from "@/components/ui/Bubble";
 import { Checkbox } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -9,6 +10,7 @@ import { Muted } from "@/components/ui/Text";
 import { DEALS_WITH, type DealsWith, kindsIn } from "@/lib/accounts/deals-with";
 import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
 import type { FormResult } from "@/lib/form-result";
+import { hasPart } from "@/lib/organisations";
 import { staffMemberText } from "@/lib/staff-member";
 import { sectionOf, STAFF_SECTIONS, type StaffSectionId } from "@/lib/staff-sections";
 import { Card } from "../ui/Grid";
@@ -96,7 +98,9 @@ function Choices({ allowed, sections: whole, dealsWith, others, notEmailed, of, 
   const copy = accountsCopy.notifications;
   const [all, setAll] = useState(dealsWith);
   const [quiet, setQuiet] = useState(notEmailed);
-  const parts = of ? NOTIFICATION_PARTS : allowed;
+  const organisation = useOrganisation();
+  // An admin sees every part the organisation has; anyone else, those they can open.
+  const parts = of ? NOTIFICATION_PARTS.filter((part) => hasPart(organisation, part)) : allowed;
   const changed =
     DEALS_WITH.some((choice) => all.includes(choice) !== dealsWith.includes(choice)) ||
     parts.some((part) => quiet.includes(part) !== notEmailed.includes(part));
@@ -119,7 +123,7 @@ function Choices({ allowed, sections: whole, dealsWith, others, notEmailed, of, 
   })).filter(({ rows }) => rows.length > 0);
   return (
     <Card span={4} title={copy.title} id="notifications">
-      <p className={styles.intro}>{of ? copy.introFor : copy.intro}</p>
+      <p className={styles.intro}>{(of ? copy.introFor : copy.intro)(organisation.accentName)}</p>
       <ResultForm
         action={send}
         says={{ gone: accountsCopy.account.gone, last: accountsCopy.accounts.lastOnAll }}

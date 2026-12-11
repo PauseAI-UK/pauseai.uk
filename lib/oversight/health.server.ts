@@ -1,5 +1,6 @@
 import "server-only";
-import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
+import { jobsOf, type ImportJob } from "@/lib/import-runs";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
 import { SENDABLE } from "@/lib/letters/sendable";
 import {
@@ -46,22 +47,23 @@ async function database(): Promise<Found> {
 }
 
 /**
- * Every scheduled job has run when it was due (lateJob), and hasn't gone
+ * Every scheduled job that runs for the organisation has run when it was due (lateJob), and hasn't gone
  * wrong at its last few times (goingWrong), from each job's newest runs. A
  * run has gone wrong when it failed or recorded a problem.
  */
 async function jobs(now: Date): Promise<Found> {
+  const own = jobsOf(await currentOrganisation());
   const rows = await query<RunSeen & { job: ImportJob }>(
     `SELECT j.job, r.at, r.wrong FROM unnest($1::text[]) AS j(job)
      CROSS JOIN LATERAL (
        SELECT at, id, (status = 'failed' OR problems <> '[]'::jsonb) AS wrong FROM import_runs
        WHERE job = j.job ORDER BY at DESC, id DESC LIMIT $2) r
      ORDER BY j.job, r.at DESC, r.id DESC`,
-    [IMPORT_JOBS, RUNS_READ],
+    [own, RUNS_READ],
   );
   const runsOf = (job: ImportJob) => rows.filter((row) => row.job === job);
-  const late = IMPORT_JOBS.flatMap((job) => lateJob(job, runsOf(job)[0], now) ?? []);
-  const wrong = IMPORT_JOBS.filter((job) => goingWrong(runsOf(job))).map((job) => ({ job, runs: WRONG_IN_A_ROW }));
+  const late = own.flatMap((job) => lateJob(job, runsOf(job)[0], now) ?? []);
+  const wrong = own.filter((job) => goingWrong(runsOf(job))).map((job) => ({ job, runs: WRONG_IN_A_ROW }));
   return { status: late.length || wrong.length ? "bad" : "ok", late, goingWrong: wrong };
 }
 

@@ -1,5 +1,6 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { beforeEach, expect, it, vi } from "vitest";
-import { campaigns, copy } from "@/lib/content/email-your-mp";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
   addRow,
@@ -386,7 +387,11 @@ describeWithDatabase("the asks list's price", () => {
     ran.queries = [];
     await asksWithCounts();
     const [list] = ran.queries;
-    const [plan] = await query<{ "QUERY PLAN": [{ Plan: { "Total Cost": number } }] }>(`EXPLAIN (FORMAT JSON) ${list}`);
+    // Its one parameter is the organisation's time zone, which its letters' days are read in.
+    const [plan] = await query<{ "QUERY PLAN": [{ Plan: { "Total Cost": number } }] }>(
+      `EXPLAIN (FORMAT JSON) ${list}`,
+      [PAUSEAI_UK_ORGANISATION.timeZone],
+    );
     // jit_above_cost's default (docs/code-structure.md, "How fast a query has to be").
     expect(plan["QUERY PLAN"][0].Plan["Total Cost"]).toBeLessThan(100_000);
   });

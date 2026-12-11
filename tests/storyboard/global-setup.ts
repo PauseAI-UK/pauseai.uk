@@ -84,6 +84,9 @@ export default async function globalSetup(): Promise<void> {
     `CREATE SCHEMA fixture;
      CREATE FUNCTION fixture.now() RETURNS timestamptz LANGUAGE sql IMMUTABLE
        AS $$ SELECT '${FIXTURE_NOW}'::timestamptz $$;
+     -- The site's queries run as site_queries (lib/server/db.server.ts), which passes over a schema it can't use,
+     -- and would read the real clock.
+     GRANT USAGE ON SCHEMA fixture TO site_queries;
      DO $$
      DECLARE col record;
      BEGIN

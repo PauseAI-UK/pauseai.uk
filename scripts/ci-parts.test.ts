@@ -33,7 +33,7 @@ describe("flowsForPart", () => {
 describe("reachedForCi", () => {
   // A site of a home page and a letters page, and the flows that open them.
   const FILES: Record<string, string> = {
-    "app/(site)/page.tsx": `import "@/components/Hero";\nexport default 1;`,
+    "app/(sites)/pauseai-uk/(site)/page.tsx": `import "@/components/Hero";\nexport default 1;`,
     "components/Hero.tsx": `export default 1;`,
     "app/(staff)/staff/supporters/campaigns/letters/page.tsx": `import "@/lib/letters";\nexport default 1;`,
     "lib/letters.ts": `export default 1;`,

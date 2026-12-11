@@ -1,7 +1,8 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { refused } from "@/lib/form-result";
@@ -52,15 +53,31 @@ describe("PoliticianDetails", () => {
   const openFolds = () => document.querySelectorAll("details").forEach((fold) => (fold.open = true));
 
   it("shows their photo from their body's site first in the band, if it has one, by way of the image CDN", async () => {
-    const { rerender } = await render(<PoliticianDetails politician={MP} unblock={vi.fn()} {...none} />);
+    const { rerender } = await render(
+      <PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} politician={MP} unblock={vi.fn()} {...none} />,
+    );
     expect(document.querySelector("h1")!.closest("div")!.parentElement!.querySelector("img")).toBeNull();
     const theirs = "https://members-api.parliament.uk/api/Members/1/Portrait";
-    await rerender(<PoliticianDetails politician={{ ...MP, photoUrl: theirs }} unblock={vi.fn()} {...none} />);
+    await rerender(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={{ ...MP, photoUrl: theirs }}
+        unblock={vi.fn()}
+        {...none}
+      />,
+    );
     const cdn = document.querySelector<HTMLImageElement>("img")!;
     expect(new URL(cdn.src).pathname).toBe("/_next/image");
     expect(new URL(cdn.src).searchParams.get("url")).toBe(theirs);
     // A picture of the site's own, to see it load here, where there's no image CDN: an SVG goes as it is.
-    await rerender(<PoliticianDetails politician={{ ...MP, photoUrl: STAND_IN_PHOTO }} unblock={vi.fn()} {...none} />);
+    await rerender(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={{ ...MP, photoUrl: STAND_IN_PHOTO }}
+        unblock={vi.fn()}
+        {...none}
+      />,
+    );
     const photo = document.querySelector<HTMLImageElement>(`img[src='${STAND_IN_PHOTO}']`)!;
     // Unnamed, as their name is the title beside it.
     expect(photo.alt).toBe("");
@@ -75,6 +92,7 @@ describe("PoliticianDetails", () => {
   it("heads the page with a band of who they are, beside counts, then their correspondence beside their asks and notes", async () => {
     const { rerender } = await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, airtableId: null, officialId: null, email: null }}
         unblock={vi.fn()}
         {...none}
@@ -130,6 +148,7 @@ describe("PoliticianDetails", () => {
     // A personal connection is a tag too; none of the rest is there for someone without them.
     await rerender(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, importantTarget: false, personalConnection: true, country: null }}
         unblock={vi.fn()}
         {...none}
@@ -141,6 +160,7 @@ describe("PoliticianDetails", () => {
   it("links their address, to write to them, and has no party or country for someone with none", async () => {
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, party: "", country: null, status: "retired" }}
         unblock={vi.fn()}
         {...none}
@@ -153,6 +173,7 @@ describe("PoliticianDetails", () => {
   it("sets a Lord's email from the bubble on it in the band, saying why it's theirs to set while they have none", async () => {
     const lord = (email: string | null) => (
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, house: "lords", constituency: null, email }}
         unblock={vi.fn()}
         editDetails={vi.fn()}
@@ -175,6 +196,7 @@ describe("PoliticianDetails", () => {
   it("shows a test politician's salutation, as a letter to them starts, with no edit", async () => {
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, isTest: true }}
         unblock={vi.fn()}
         editDetails={vi.fn()}
@@ -192,7 +214,13 @@ describe("PoliticianDetails", () => {
     const { fn, sent } = action();
     const politician = { ...MP, salutation: MP.name, salutationToCheck: true, importantTarget: false };
     const { rerender } = await render(
-      <PoliticianDetails politician={politician} unblock={vi.fn()} editDetails={fn} {...none} />,
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={politician}
+        unblock={vi.fn()}
+        editDetails={fn}
+        {...none}
+      />,
     );
     const words = politiciansCopy.politician.editDetails;
     await page.getByRole("button", { name: words.edit }).click();
@@ -206,14 +234,24 @@ describe("PoliticianDetails", () => {
       expect(sent).toEqual([{ politicianId: String(MP.id), salutation: "Ms Placeholder", note: "Her website" }]),
     );
     // Without a way to change it, the salutation alone.
-    await rerender(<PoliticianDetails politician={politician} unblock={vi.fn()} {...none} />);
+    await rerender(
+      <PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} politician={politician} unblock={vi.fn()} {...none} />,
+    );
     await expect.element(page.getByText(words.dear(MP.name))).toBeVisible();
     await expect.element(page.getByRole("button", { name: words.edit })).not.toBeInTheDocument();
   });
 
   it("saves a salutation from its bubble, which stays open when the server refuses it", async () => {
     const editDetails = vi.fn(async () => refused("note"));
-    await render(<PoliticianDetails politician={MP} unblock={vi.fn()} editDetails={editDetails} {...none} />);
+    await render(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={MP}
+        unblock={vi.fn()}
+        editDetails={editDetails}
+        {...none}
+      />,
+    );
     const words = politiciansCopy.politician.editDetails;
     await page.getByRole("button", { name: words.edit }).click();
     await page.getByRole("textbox", { name: words.note }).fill("Her letters");
@@ -224,7 +262,15 @@ describe("PoliticianDetails", () => {
 
   it("turns a marker on or off with its switch in the Marks card", async () => {
     const { fn, sent } = action();
-    await render(<PoliticianDetails politician={MP} unblock={vi.fn()} setMark={fn} {...none} />);
+    await render(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={MP}
+        unblock={vi.fn()}
+        setMark={fn}
+        {...none}
+      />,
+    );
     const important = page.getByRole("switch", { name: politiciansCopy.politician.importantTarget });
     await expect.element(important).toHaveAttribute("aria-checked", "true");
     await page.getByRole("switch", { name: politiciansCopy.politician.personalConnection }).click();
@@ -244,7 +290,14 @@ describe("PoliticianDetails", () => {
       [{ ...MP, officialId: null }, politiciansCopy.politician.sources.airtable, undefined],
       [{ ...MP, airtableId: null, officialId: null, isTest: true }, politiciansCopy.politician.sources.test, undefined],
     ] as const) {
-      const { unmount } = await render(<PoliticianDetails politician={politician} unblock={vi.fn()} {...none} />);
+      const { unmount } = await render(
+        <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
+          politician={politician}
+          unblock={vi.fn()}
+          {...none}
+        />,
+      );
       await expect
         .element(page.getByText(politiciansCopy.politician.source, { exact: false }))
         .toHaveTextContent(`${politiciansCopy.politician.source} ${source}`);
@@ -262,6 +315,7 @@ describe("PoliticianDetails", () => {
   it("drafts a note in a notes card with nothing in it yet", async () => {
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={MP}
         unblock={vi.fn()}
         {...none}
@@ -272,6 +326,7 @@ describe("PoliticianDetails", () => {
           add: vi.fn(),
           edit: vi.fn(),
           remove: vi.fn(),
+          organisation: PAUSEAI_UK_ORGANISATION,
         }}
       />,
     );
@@ -289,6 +344,7 @@ describe("PoliticianDetails", () => {
     const add = vi.fn<AddNote>(async () => ({ ok: true }));
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={MP}
         unblock={vi.fn()}
         {...none}
@@ -299,6 +355,7 @@ describe("PoliticianDetails", () => {
           add,
           edit: vi.fn(),
           remove: vi.fn(),
+          organisation: PAUSEAI_UK_ORGANISATION,
         }}
       />,
     );
@@ -309,7 +366,7 @@ describe("PoliticianDetails", () => {
     openFolds();
     const history = page.getByRole("list", { name: politiciansCopy.politician.historyTitle }).getByRole("listitem");
     expect(history.nth(0).element().textContent).toContain(
-      `${staffTime(exampleNotes[0].createdAt)}${exampleNotes[0].body} · ${notesCopy.notes.kind} · jo@pauseai.uk`,
+      `${staffTime(exampleNotes[0].createdAt, PAUSEAI_UK_ORGANISATION)}${exampleNotes[0].body} · ${notesCopy.notes.kind} · jo@pauseai.uk`,
     );
     expect(history.nth(0).getByRole("button").query()).toBeNull();
     // Write a note drafts it at the top of the card, and goes while it's there.
@@ -366,6 +423,7 @@ describe("PoliticianDetails", () => {
     it("says who wrote and when, a supporter as a constituent, a real reply marked, an automatic one not, and when nothing came back", async () => {
       await render(
         <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
           {...none}
           politician={MP}
           unblock={vi.fn()}
@@ -439,6 +497,7 @@ describe("PoliticianDetails", () => {
     it("heads them by month and year, and opens the rest in place, a month not named twice", async () => {
       await render(
         <PoliticianCorrespondence
+          organisation={PAUSEAI_UK_ORGANISATION}
           threads={Array.from({ length: 10 }, (_, i) => ({
             key: `t${i}`,
             kind: "oneOff" as const,
@@ -466,12 +525,19 @@ describe("PoliticianDetails", () => {
     });
 
     it("says when there's nothing, and shows the band's counts only when there are any, leading to All emails", async () => {
-      const { rerender } = await render(<PoliticianDetails {...none} politician={MP} unblock={vi.fn()} />);
+      const { rerender } = await render(
+        <PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...none} politician={MP} unblock={vi.fn()} />,
+      );
       await expect.element(region().getByText(words.none)).toBeVisible();
       expect(page.getByRole("link", { name: politiciansCopy.politician.band.emailsToThem }).query()).toBeNull();
       expect(page.getByRole("link", { name: politiciansCopy.politician.band.emailsFromThem }).query()).toBeNull();
       await rerender(
-        <PoliticianDetails {...none} politician={{ ...MP, emailsToThem: 3, emailsFromThem: 2 }} unblock={vi.fn()} />,
+        <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
+          {...none}
+          politician={{ ...MP, emailsToThem: 3, emailsFromThem: 2 }}
+          unblock={vi.fn()}
+        />,
       );
       await expect
         .element(page.getByRole("link", { name: `3 ${politiciansCopy.politician.band.emailsToThem}` }))
@@ -494,11 +560,11 @@ describe("PoliticianDetails", () => {
           letters: { 21: [step("2026-10-13T08:00:00Z", "supporter"), step("2026-10-14T09:00:00Z", "them")] },
         }),
       };
-      const { rerender } = await render(<PoliticianDetails {...props} />);
+      const { rerender } = await render(<PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
       const tile = page.getByRole("link", { name: `1 ${politiciansCopy.politician.band.emailsFromThem}` });
       await expect.element(region().getByRole("link", { name: "Unanswered one" })).toBeVisible();
       expect(tile.element().getAttribute("aria-current")).toBeNull();
-      await rerender(<PoliticianDetails {...props} onlyReplies />);
+      await rerender(<PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...props} onlyReplies />);
       await expect.element(region().getByRole("link", { name: pm.title })).toBeVisible();
       expect(region().getByRole("link", { name: "Unanswered one" }).query()).toBeNull();
       await expect.element(tile).toHaveAttribute("aria-current", "true");
@@ -517,16 +583,16 @@ describe("PoliticianDetails", () => {
       });
       const all = page.getByRole("link", { name: words.allEmails });
       const replies = page.getByRole("link", { name: words.repliesOnly });
-      const { rerender } = await render(<PoliticianDetails {...props} />);
+      const { rerender } = await render(<PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
       await expect.element(region()).toBeVisible();
       expect(replies.query()).toBeNull();
-      await rerender(<PoliticianDetails {...props} messages={replied} />);
+      await rerender(<PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...props} messages={replied} />);
       await expect.element(all).toHaveAttribute("aria-current", "page");
       await expect.element(all).toHaveAttribute("href", `/staff/politicians/people/${MP.id}#correspondence-title`);
       await expect
         .element(replies)
         .toHaveAttribute("href", `/staff/politicians/people/${MP.id}?correspondence=replies#correspondence-title`);
-      await rerender(<PoliticianDetails {...props} onlyReplies />);
+      await rerender(<PoliticianDetails organisation={PAUSEAI_UK_ORGANISATION} {...props} onlyReplies />);
       await expect.element(replies).toHaveAttribute("aria-current", "page");
       expect(all.element().getAttribute("aria-current")).toBeNull();
       await expect.element(region().getByText(words.none)).toBeVisible();
@@ -535,6 +601,7 @@ describe("PoliticianDetails", () => {
     it("names someone else's thread in the history", async () => {
       await render(
         <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
           {...none}
           politician={MP}
           unblock={vi.fn()}
@@ -572,6 +639,7 @@ describe("PoliticianDetails", () => {
     it("says a constituent wrote a supporter's letter, by its campaign and status, and shows a thread with someone else in it", async () => {
       await render(
         <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
           {...none}
           politician={MP}
           unblock={vi.fn()}
@@ -603,7 +671,14 @@ describe("PoliticianDetails", () => {
       [{ ...MP, house: "lords", constituency: null }, role(roles.lords, null, true)],
       [{ ...MP, status: "died" }, role(roles.commons, MP.constituency, false)],
     ] as const) {
-      const { unmount } = await render(<PoliticianDetails politician={politician} unblock={vi.fn()} {...none} />);
+      const { unmount } = await render(
+        <PoliticianDetails
+          organisation={PAUSEAI_UK_ORGANISATION}
+          politician={politician}
+          unblock={vi.fn()}
+          {...none}
+        />,
+      );
       await expect.element(page.getByText(words, { exact: true })).toBeVisible();
       await unmount();
     }
@@ -626,11 +701,23 @@ describe("PoliticianDetails", () => {
         .closest("details")!
         .querySelector("ol")!;
     const { rerender } = await render(
-      <PoliticianDetails politician={MP} unblock={vi.fn()} {...none} history={changes} />,
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={MP}
+        unblock={vi.fn()}
+        {...none}
+        history={changes}
+      />,
     );
     expect(timeline().className).not.toMatch(/ended/);
     await rerender(
-      <PoliticianDetails politician={{ ...MP, status: "retired" }} unblock={vi.fn()} {...none} history={changes} />,
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={{ ...MP, status: "retired" }}
+        unblock={vi.fn()}
+        {...none}
+        history={changes}
+      />,
     );
     expect(timeline().className).toMatch(/ended/);
   });
@@ -646,6 +733,7 @@ describe("PoliticianDetails", () => {
     };
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         pauseaiLetters={[
           { ...fromPauseai, id: 11, at: new Date("2026-10-03T08:00:00Z"), personalised: true },
@@ -831,6 +919,7 @@ describe("PoliticianDetails", () => {
     const signed = { ...MP.statuses["frontier-ai-letter"], note: "By email" };
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         politician={{ ...MP, statuses: { ...MP.statuses, "frontier-ai-letter": signed } }}
         setStatus={fn}
@@ -903,6 +992,7 @@ describe("PoliticianDetails", () => {
     const other = { ...MP.statuses["frontier-ai-letter"], status: "other" as const, date: null };
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[bare]}
         politician={{ ...MP, statuses: { "go-to-parliament-oct-2026": other } }}
@@ -920,7 +1010,15 @@ describe("PoliticianDetails", () => {
 
   it("has no row for a letter they haven't answered, and records a decline from Add another answer", async () => {
     const { fn, sent } = action();
-    await render(<PoliticianDetails {...none} politician={{ ...MP, statuses: {} }} setStatus={fn} unblock={vi.fn()} />);
+    await render(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...none}
+        politician={{ ...MP, statuses: {} }}
+        setStatus={fn}
+        unblock={vi.fn()}
+      />,
+    );
     expect(page.getByRole("group", { name: ask("frontier-ai-letter").title }).query()).toBeNull();
     await page.getByRole("button", { name: politiciansCopy.politician.otherAsk }).click();
     await page
@@ -962,6 +1060,7 @@ describe("PoliticianDetails", () => {
     const written = { "frontier-ai-letter": new Date("2026-10-12T09:00:00Z") };
     const details = (statuses: typeof MP.statuses) => (
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         politician={{ ...MP, statuses, askedByLetter: written }}
         setStatus={fn}
@@ -1023,6 +1122,7 @@ describe("PoliticianDetails", () => {
     };
     const details = (statuses: typeof MP.statuses, askedByLetter: Record<string, Date> = {}) => (
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[event]}
         politician={{ ...MP, statuses, askedByLetter }}
@@ -1083,6 +1183,7 @@ describe("PoliticianDetails", () => {
     });
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         politician={MP}
         unblock={vi.fn()}
@@ -1115,6 +1216,7 @@ describe("PoliticianDetails", () => {
     });
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         politician={MP}
         unblock={vi.fn()}
@@ -1136,6 +1238,7 @@ describe("PoliticianDetails", () => {
     const declined = { ...MP.statuses["frontier-ai-letter"], status: "declined" as const };
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         politician={{ ...MP, statuses: { "frontier-ai-letter": declined } }}
         setStatus={vi.fn()}
@@ -1158,6 +1261,7 @@ describe("PoliticianDetails", () => {
     const { fn, sent } = action();
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[event]}
         politician={{ ...MP, statuses: {} }}
@@ -1185,6 +1289,7 @@ describe("PoliticianDetails", () => {
     // Going: ticked in green, the form starting from their answer.
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[event]}
         politician={{
@@ -1206,6 +1311,7 @@ describe("PoliticianDetails", () => {
     const { fn, sent } = action();
     const details = (statuses: typeof MP.statuses) => (
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[ask("controlai-letter"), dome, fair]}
         politician={{ ...MP, statuses }}
@@ -1280,6 +1386,7 @@ describe("PoliticianDetails", () => {
     const scrolled = vi.spyOn(window, "scrollBy");
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...none}
         asks={[dome, fair]}
         politician={{ ...MP, statuses: { "village-fair-nov-2026": going } }}
@@ -1311,6 +1418,7 @@ describe("PoliticianDetails", () => {
     const { fn, sent } = action();
     const { rerender } = await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, emailBlocked: true }}
         block={{ ...exampleBlock, address: MP.email! }}
         unblock={fn}
@@ -1347,6 +1455,7 @@ describe("PoliticianDetails", () => {
     expect(notice.element().textContent).not.toContain(copy.wrong.before);
     await rerender(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, isTest: true, emailBlocked: true }}
         block={{ ...exampleBlock, address: MP.email! }}
         unblock={fn}
@@ -1357,6 +1466,7 @@ describe("PoliticianDetails", () => {
     expect(notice.element().textContent).not.toContain(copy.wrong.before);
     await rerender(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, emailBlocked: true }}
         block={{ ...exampleBlock, address: MP.email! }}
         unblock={fn}
@@ -1376,6 +1486,7 @@ describe("PoliticianDetails", () => {
     // A complaint can't be unblocked here: no advice on fixing it, and no form.
     await rerender(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={{ ...MP, emailBlocked: true }}
         block={{ ...exampleBlock, address: MP.email!, canReset: false }}
         unblock={fn}
@@ -1399,6 +1510,7 @@ describe("PoliticianDetails", () => {
         {...none}
         aliases={exampleAliases}
         aliasActions={aliases}
+        organisation={PAUSEAI_UK_ORGANISATION}
         {...props}
       />
     );
@@ -1422,7 +1534,7 @@ describe("PoliticianDetails", () => {
     await expect
       .element(
         page.getByText(
-          `${exampleAliases.added[0].note} · ${words.addedBy("jo@pauseai.uk", staffDate(exampleAliases.added[0].at))}`,
+          `${exampleAliases.added[0].note} · ${words.addedBy("jo@pauseai.uk", staffDate(exampleAliases.added[0].at, PAUSEAI_UK_ORGANISATION))}`,
         ),
       )
       .toBeVisible();
@@ -1459,7 +1571,9 @@ describe("PoliticianDetails", () => {
     );
     const newest = [...bubble.querySelectorAll("li")].at(-1)!;
     expect(newest.textContent).toContain("polly.new@example.com");
-    expect(newest.textContent).toContain(`polly.new@example.com${words.addedBy("jo@pauseai.uk", staffDate(later))}`);
+    expect(newest.textContent).toContain(
+      `polly.new@example.com${words.addedBy("jo@pauseai.uk", staffDate(later, PAUSEAI_UK_ORGANISATION))}`,
+    );
     expect(newest.hasAttribute("data-pulse")).toBe(true);
     // Led here, as from the blocked address's strip, it opens at once.
     await rerender(<div />);
@@ -1469,7 +1583,15 @@ describe("PoliticianDetails", () => {
     await rerender(details({ politician: { ...MP, email: null }, aliases: { ...exampleAliases, email: null } }));
     await expect.element(page.getByRole("button", { name: words.add })).not.toBeInTheDocument();
     // Without what changes them, the email alone.
-    await rerender(<PoliticianDetails politician={MP} unblock={vi.fn()} {...none} aliases={exampleAliases} />);
+    await rerender(
+      <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        politician={MP}
+        unblock={vi.fn()}
+        {...none}
+        aliases={exampleAliases}
+      />,
+    );
     expect(page.getByRole("button", { name: words.more(7) }).query()).toBeNull();
   });
 
@@ -1477,6 +1599,7 @@ describe("PoliticianDetails", () => {
     const link = (name: string) => page.getByRole("link", { name, exact: true });
     await render(
       <PoliticianDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
         politician={examplePolitician}
         asks={[]}
         setStatus={vi.fn()}

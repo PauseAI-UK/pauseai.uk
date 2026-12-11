@@ -1,5 +1,6 @@
 import "server-only";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
 import { createHash } from "node:crypto";
 import { now } from "@/lib/now";
@@ -59,16 +60,16 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
     lower("SELECT DISTINCT email FROM supporter_identity WHERE email = ANY($1::text[])", [emails]),
     lower("SELECT address AS email FROM email_blocks WHERE address = ANY($1::text[])", [emails]),
     lower(
-      `SELECT DISTINCT lower(trim(email)) AS email FROM form_entries
-       WHERE form = 'paper-signup' AND lower(trim(email)) = ANY($1::text[]) AND created_at = $2`,
+      `SELECT DISTINCT email_lower AS email FROM form_entries
+       WHERE form = 'paper-signup' AND email_lower = ANY($1::text[]) AND created_at = $2`,
       [emails, entryTime(input.signedOn)],
     ),
     lower(
       `SELECT p.email FROM luma_guests g JOIN luma_people p USING (user_id)
        WHERE g.event_id = $1 AND g.removed_at IS NULL AND g.approval_status <> 'declined' AND p.email = ANY($2::text[])
        UNION
-       SELECT lower(trim(f.email)) FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
-       WHERE l.event_id = $1 AND l.status = 'added' AND lower(trim(f.email)) = ANY($2::text[])`,
+       SELECT f.email_lower FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
+       WHERE l.event_id = $1 AND l.status = 'added' AND f.email_lower = ANY($2::text[])`,
       [input.eventId, emails],
     ),
     query<{ given: string; number: string; held: boolean }>(
@@ -114,7 +115,7 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
   const event = events.find((choice) => choice.id === input.eventId);
   if (!fits || (input.eventId && !event)) return { ok: false, reason: "bad-choice" };
 
-  const read = signupRows(file, input.eventId ? input.eventColumn : null);
+  const read = signupRows(file, input.eventId ? input.eventColumn : null, (await currentOrganisation()).country);
   const held = await whatWeHold(read, input);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
@@ -169,7 +170,7 @@ async function planWhatsappUpload(
   input: SignupUploadInput,
   file: Extract<SignupFileRead, { ok: true }>,
 ): Promise<SignupPlan> {
-  const read = whatsappRows(file);
+  const read = whatsappRows(file, (await currentOrganisation()).country);
   const held = await query<{ number: string; known: boolean; erased: boolean; uploaded: boolean }>(
     `SELECT number,
        EXISTS (SELECT 1 FROM supporter_contact c WHERE c.phone = number) AS known,

@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -17,7 +18,13 @@ describe("PoliticianFilters", () => {
 
   it("is nothing where hidden, as on the tab of those ticked", async () => {
     const { container } = await render(
-      <PoliticianFilters search={emptyPoliticiansSearch} asks={exampleAsks} parties={[]} hidden />,
+      <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={emptyPoliticiansSearch}
+        asks={exampleAsks}
+        parties={[]}
+        hidden
+      />,
     );
     expect(container.innerHTML).toBe("");
   });
@@ -36,7 +43,14 @@ describe("PoliticianFilters", () => {
   };
 
   it("has a chip for each filter on, the ask and its answer one, and Clear filters keeping the house", async () => {
-    await render(<PoliticianFilters search={search} asks={exampleAsks} parties={["Green", "Labour"]} />);
+    await render(
+      <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={search}
+        asks={exampleAsks}
+        parties={["Green", "Labour"]}
+      />,
+    );
     const edinburgh = ask("edinburgh-conference-2026").title;
     expect(chips()).toEqual([
       `${politiciansCopy.fields.party}: Labour`,
@@ -93,7 +107,14 @@ describe("PoliticianFilters", () => {
   });
 
   it("offers an answer only once there's an ask", async () => {
-    await render(<PoliticianFilters search={emptyPoliticiansSearch} asks={exampleAsks} parties={["Green"]} />);
+    await render(
+      <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={emptyPoliticiansSearch}
+        asks={exampleAsks}
+        parties={["Green"]}
+      />,
+    );
     const groups = () => [...document.querySelectorAll("#filter-add details > summary")].map((p) => p.textContent);
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     expect(groups()).toEqual([
@@ -111,6 +132,7 @@ describe("PoliticianFilters", () => {
   it("says a letter's invited and never in a letter's words", async () => {
     await render(
       <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={{ ...emptyPoliticiansSearch, ask: ["frontier-ai-letter"], answer: ["frontier-ai-letter.never"] }}
         asks={exampleAsks}
         parties={[]}
@@ -125,6 +147,7 @@ describe("PoliticianFilters", () => {
   it("finds everyone asked until one way is chosen, and says any reply as such", async () => {
     const { rerender } = await render(
       <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={{ ...emptyPoliticiansSearch, ask: ["frontier-ai-letter"] }}
         asks={exampleAsks}
         parties={[]}
@@ -133,6 +156,7 @@ describe("PoliticianFilters", () => {
     expect(chips()).toEqual([ask("frontier-ai-letter").title, asksCopy.everyoneAsked.letter]);
     await rerender(
       <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={{ ...emptyPoliticiansSearch, ask: ["frontier-ai-letter"], answer: ["frontier-ai-letter.replied"] }}
         asks={exampleAsks}
         parties={[]}
@@ -152,7 +176,9 @@ describe("PoliticianFilters, more than one ask", () => {
   const declinedOrGoing = staffVocabulary.filters.anyOf([asksCopy.statuses.declined, asksCopy.statuses.going]);
 
   it("has a chip for each ask, with what it finds of it or, dotted, leaves out", async () => {
-    await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
+    await render(
+      <PoliticianFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} asks={exampleAsks} parties={[]} />,
+    );
     expect(chips()).toEqual([letter, asksCopy.statuses.signed, edinburgh, declinedOrGoing]);
     const out = [...document.querySelectorAll("button")].find((b) => b.textContent === declinedOrGoing)!;
     expect(out.className).toMatch(/not/);
@@ -165,7 +191,9 @@ describe("PoliticianFilters, more than one ask", () => {
   });
 
   it("offers no way to turn an answer round, as its other answers say the rest", async () => {
-    await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
+    await render(
+      <PoliticianFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} asks={exampleAsks} parties={[]} />,
+    );
     for (const chip of [asksCopy.statuses.signed, declinedOrGoing]) {
       const words = (await menu(chip)).map(([text]) => text);
       expect(words).not.toContain(staffVocabulary.filters.exceptThis);
@@ -174,7 +202,9 @@ describe("PoliticianFilters, more than one ask", () => {
   });
 
   it("removes an ask with its answers, and swaps one for another not chosen", async () => {
-    await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
+    await render(
+      <PoliticianFilters organisation={PAUSEAI_UK_ORGANISATION} search={search} asks={exampleAsks} parties={[]} />,
+    );
     const chip = await menu(edinburgh);
     expect(chip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe(
       "/staff/politicians/people?ask=frontier-ai-letter&answer=frontier-ai-letter.signed",
@@ -194,6 +224,7 @@ describe("PoliticianFilters, chosen more than once", () => {
   it("has one chip for the parties, which opens as boxes and removes them", async () => {
     await render(
       <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={{ ...emptyPoliticiansSearch, party: ["Green", "Labour"] }}
         asks={exampleAsks}
         parties={["Green", "Labour", "Reform UK"]}
@@ -214,7 +245,12 @@ describe("PoliticianFilters, chosen more than once", () => {
 
   it("removes the last of a repeated filter altogether", async () => {
     await render(
-      <PoliticianFilters search={{ ...emptyPoliticiansSearch, flag: ["important"] }} asks={exampleAsks} parties={[]} />,
+      <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
+        search={{ ...emptyPoliticiansSearch, flag: ["important"] }}
+        asks={exampleAsks}
+        parties={[]}
+      />,
     );
     const chip = `${politiciansCopy.politicians.flag}: ${staffVocabulary.politicianFlags.important}`;
     expect((await menu(chip)).find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe(

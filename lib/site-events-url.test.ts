@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localGroups } from "@/lib/content/local-groups";
+import { localGroups } from "@/lib/content/pauseai-uk/local-groups";
 import { ANYWHERE } from "./site-events";
 import { eventsFromQuery, eventsQueryValue, withEventsQuery } from "./site-events-url";
 

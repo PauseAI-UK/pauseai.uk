@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
   exampleFailedRun,
@@ -78,6 +79,7 @@ describe("a job's page", () => {
     const days = runLog(
       [luma(5, stopped), luma(4), luma(3), quietLuma(2), quietLuma(6), quietLuma(1, new Date("2026-11-02T12:00:00Z"))],
       false,
+      PAUSEAI_UK_ORGANISATION,
     );
     expect(kinds(days)).toEqual([
       ["run", 1],
@@ -94,21 +96,24 @@ describe("a job's page", () => {
   });
 
   it("opens none while a press runs, as that's the job's state", () => {
-    const [first, second] = flat(runLog([luma(2, stopped), luma(1)], true));
+    const [first, second] = flat(runLog([luma(2, stopped), luma(1)], true, PAUSEAI_UK_ORGANISATION));
     expect(first).toMatchObject({ kind: "run", open: false });
     expect(second).toMatchObject({ kind: "run", open: false });
   });
 
   it("folds routine runs past the most recent into one, but never a run of its own", () => {
     const routine = Array.from({ length: 20 }, (_, id) => luma(id));
-    expect(kinds(runLog(routine, false))).toEqual([...Array.from({ length: 13 }, () => ["run", 1]), ["folded", 7]]);
+    expect(kinds(runLog(routine, false, PAUSEAI_UK_ORGANISATION))).toEqual([
+      ...Array.from({ length: 13 }, () => ["run", 1]),
+      ["folded", 7],
+    ]);
     const rare = [1, 2, 3, 4, 5, 6].map((id) => exampleRun("import-parliament", exampleImportResult, { id }));
-    expect(kinds(runLog(rare, false))).toEqual(Array.from({ length: 6 }, () => ["run", 1]));
+    expect(kinds(runLog(rare, false, PAUSEAI_UK_ORGANISATION))).toEqual(Array.from({ length: 6 }, () => ["run", 1]));
   });
 
   it("doesn't gather across a run of its own", () => {
     const routine = Array.from({ length: 13 }, (_, id) => luma(100 + id));
-    const entries = runLog([...routine, luma(5), luma(3, stopped), luma(2), gmail(9)], false);
+    const entries = runLog([...routine, luma(5), luma(3, stopped), luma(2), gmail(9)], false, PAUSEAI_UK_ORGANISATION);
     expect(kinds(entries).slice(-3)).toEqual([
       ["folded", 1],
       ["run", 1],

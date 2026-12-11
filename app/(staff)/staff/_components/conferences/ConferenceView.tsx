@@ -1,3 +1,4 @@
+import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { conferencePath, daysSpanned, nightDays } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
@@ -67,6 +68,7 @@ function signupColumns(
   id: number,
   current: SortSpec<SignupSort>,
   fixtures: boolean,
+  organisation: Organisation,
 ): ListColumn<ConferenceSignup>[] {
   const sorts = (key: SignupSort, label: string) => (
     <SortHeading key={key} sortKey={key} current={current} href={sortHref(path, {}, SIGNUP_SORTS, current, key)}>
@@ -86,7 +88,7 @@ function signupColumns(
           <StaffLink href={`/staff/supporters/people/${signup.supporter}`}>{signup.name}</StaffLink>
         ),
     },
-    ...signupEventColumns<ConferenceSignup>(events),
+    ...signupEventColumns<ConferenceSignup>(events, organisation),
     {
       key: "bed",
       label: copy.signups.bed,
@@ -100,18 +102,20 @@ function signupColumns(
     {
       key: "nights",
       label: copy.signups.nights,
-      heading: <NightsHeading key="nights" offers={offers} />,
+      heading: <NightsHeading organisation={organisation} key="nights" offers={offers} />,
       group: copy.signups.bed,
       total: <NightsTotal offers={offers} beds={beds} />,
       short: true,
-      cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} offers={offers} />,
+      cell: (signup) => (
+        <SignupNights organisation={organisation} bed={signup.bed} nights={signup.nights} offers={offers} />
+      ),
     },
     {
       key: "at",
       label: copy.signups.at,
       heading: sorts("at", copy.signups.at),
       short: true,
-      cell: (signup) => staffDate(signup.at),
+      cell: (signup) => staffDate(signup.at, organisation),
     },
     {
       key: "review",
@@ -165,6 +169,7 @@ export function ConferenceBand({
   placesWaiting,
   counts,
   watch,
+  organisation,
 }: {
   conference: ConferencePage;
   /** How many people wait for a place at one of its events. */
@@ -173,6 +178,7 @@ export function ConferenceBand({
   counts: SignupCounts;
   /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
+  organisation: Organisation;
 }) {
   const { events, nights } = conference;
   const path = conferenceHref(conference.id);
@@ -212,11 +218,11 @@ export function ConferenceBand({
       }
     >
       <BandFact label={copy.when}>
-        {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt)}
+        {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt, organisation)}
       </BandFact>
       <BandFact label={copy.events}>{events.length}</BandFact>
       <BandFact label={copy.nights}>
-        {nights.length > 0 ? copy.nightsOffered(nights.length, nightDays(nights)) : copy.noNights}
+        {nights.length > 0 ? copy.nightsOffered(nights.length, nightDays(nights, organisation)) : copy.noNights}
       </BandFact>
       <BandFact label={copy.publicPage}>
         <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
@@ -239,6 +245,7 @@ export default function ConferenceView({
   signups,
   broadcast,
   fixtures = false,
+  organisation,
 }: {
   conference: ConferencePage;
   /** A page of its sign-ups. */
@@ -246,6 +253,7 @@ export default function ConferenceView({
   broadcast: ReactNode;
   /** Whether this is a fixture build, whose sign-ups link to each approved bed's nights form. */
   fixtures?: boolean;
+  organisation: Organisation;
 }) {
   const { events } = conference;
   const path = conferenceHref(conference.id);
@@ -293,6 +301,7 @@ export default function ConferenceView({
               conference.id,
               signups.sort,
               fixtures,
+              organisation,
             )}
             rows={signups.signups}
             rowKey={(signup) => signup.key}

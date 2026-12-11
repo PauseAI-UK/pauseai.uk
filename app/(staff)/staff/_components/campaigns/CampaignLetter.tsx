@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useState } from "react";
 import { Select } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
@@ -42,19 +43,20 @@ export default function CampaignLetter({
   /** Whether its letter is staff's to write: one in the code, or one they made. */
   staffWrite?: boolean;
 }) {
+  const organisation = useOrganisation();
   const [key, setKey] = useState(versions[0]?.key ?? "");
   const [choosing, setChoosing] = useState(false);
   const version = versions.find((one) => one.key === key);
   // As a choice in the list, which can only be words.
   const line = (one: CampaignVersion) =>
     one.body
-      ? copy.versionLine(one.from && staffDate(one.from), one.by && staffMemberText(one.by), one.letters)
+      ? copy.versionLine(one.from && staffDate(one.from, organisation), one.by && staffMemberText(one.by), one.letters)
       : copy.beforeVersions(one.letters);
   // Under the letter, naming whoever published it as staff pages do.
   const shown = (one: CampaignVersion) =>
     one.body && one.by ? (
       <StaffSentence
-        words={(who) => copy.versionLine(one.from && staffDate(one.from), who, one.letters)}
+        words={(who) => copy.versionLine(one.from && staffDate(one.from, organisation), who, one.letters)}
         email={one.by}
       />
     ) : (
@@ -107,11 +109,11 @@ export default function CampaignLetter({
           <Muted>
             {unpublished.updatedBy ? (
               <StaffSentence
-                words={(who) => copy.unpublished(staffDate(unpublished.updatedAt), who)}
+                words={(who) => copy.unpublished(staffDate(unpublished.updatedAt, organisation), who)}
                 email={unpublished.updatedBy}
               />
             ) : (
-              copy.unpublished(staffDate(unpublished.updatedAt), null)
+              copy.unpublished(staffDate(unpublished.updatedAt, organisation), null)
             )}
           </Muted>
         </p>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { STAFF_IMAGES } from "@/lib/site-hosts";
 import type { ReactNode } from "react";
 import styles from "./ImportIcon.module.css";
 import { Tip } from "@/components/ui/Bubble";
@@ -16,14 +17,16 @@ export type ImportSource =
   | "controlai"
   | "database"
   | "sending"
-  | "news";
+  | "news"
+  | "geonames";
 
 // Each service's own mark, in its own colours: Gmail's M, and Luma's
 // star, CiviCRM's triangle and ControlAI's box, their own pictures from
 // luma.com, civicrm.org and controlai.com, as Luma's is shaded and the others
 // have no flat copy to hand. Our own database, no one's, is a stack of discs;
 // our sending, by several services, a paper plane, as the sidebar's Mailings;
-// the news, searched for coverage, a folded newspaper.
+// the news, searched for coverage, a folded newspaper. GeoNames' is its own
+// mark, a globe, from geonames.org.
 const MARKS: Record<ImportSource, ReactNode> = {
   gmail: (
     <svg viewBox="52 42 88 66">
@@ -34,9 +37,9 @@ const MARKS: Record<ImportSource, ReactNode> = {
       <path fill="var(--brand-gmail-dark-red)" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2" />
     </svg>
   ),
-  luma: <Image src="/images/logos/luma.png" alt="" width={36} height={36} />,
-  civicrm: <Image src="/images/logos/civicrm.png" alt="" width={36} height={35} />,
-  controlai: <Image src="/images/logos/controlai.png" alt="" width={36} height={36} />,
+  luma: <Image src={`${STAFF_IMAGES}/luma.png`} alt="" width={36} height={36} />,
+  civicrm: <Image src={`${STAFF_IMAGES}/civicrm.png`} alt="" width={36} height={35} />,
+  controlai: <Image src={`${STAFF_IMAGES}/controlai.png`} alt="" width={36} height={36} />,
   // Each body by its building, plainly, in one colour: Parliament by the
   // Elizabeth Tower, its clock cut out; the Scottish Parliament by Holyrood's
   // leaf-shaped roofs over its front; the Senedd by its wavy roof over its
@@ -95,6 +98,7 @@ const MARKS: Record<ImportSource, ReactNode> = {
       <path d="M8 8h6M8 12h6M8 16h4" />
     </svg>
   ),
+  geonames: <Image src={`${STAFF_IMAGES}/geonames.png`} alt="" width={36} height={36} />,
 };
 
 /** Where an import reads from, as its mark on a tile, named for screen readers and in a tip (ui/Bubble's Tip). */

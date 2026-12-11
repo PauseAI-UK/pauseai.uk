@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -56,6 +57,7 @@ async function bar(values: Record<string, string | string[]>, state: Partial<Sav
         name: filteredName(["House of Commons", "", "Party: Labour"]),
         summary: (params) => [String(params.party), ""],
         actions: did,
+        organisation: PAUSEAI_UK_ORGANISATION,
       })}
     />,
   );
@@ -271,6 +273,7 @@ describe("each list's saved filters", () => {
   it("on politicians, are said in its words, and start named after them", async () => {
     await render(
       <PoliticianFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={{ ...emptyPoliticiansSearch, party: ["Labour"], house: "commons" }}
         asks={[]}
         parties={["Labour"]}
@@ -291,6 +294,7 @@ describe("each list's saved filters", () => {
     void filter;
     await render(
       <SupporterFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={search}
         choices={{ events: [], campaigns: [], mps: [] }}
         saved={{ state: state({ q: "jo" }), actions: actions() }}
@@ -311,6 +315,7 @@ describe("each list's saved filters", () => {
     const search = eventsSearch({ q: "talk", group: "tag", page: "2" });
     await render(
       <EventFilters
+        organisation={PAUSEAI_UK_ORGANISATION}
         search={search}
         choices={{ staff: [], tags: ["Talk"] }}
         saved={{

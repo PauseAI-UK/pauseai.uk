@@ -1,6 +1,7 @@
-// PoliticianFilters in the component gallery (app/(tools)/gallery/), in the staff politicians group
-// (app/(tools)/gallery/_examples/staff-politicians.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// PoliticianFilters in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff politicians group
+// (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-politicians.tsx).
+import { DEFAULT_ORGANISATION } from "@/lib/organisations";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import PoliticianFilters from "./PoliticianFilters";
 import { emptyPoliticiansSearch } from "./PoliticianTable.examples";
@@ -18,8 +19,14 @@ export const politicianFiltersGallery: Example[] = [
         label: "Empty, filled in, and an ask with no answer chosen",
         render: () => (
           <StaffPage as="div">
-            <PoliticianFilters search={emptyPoliticiansSearch} asks={exampleAsks} parties={parties} />
             <PoliticianFilters
+              organisation={DEFAULT_ORGANISATION}
+              search={emptyPoliticiansSearch}
+              asks={exampleAsks}
+              parties={parties}
+            />
+            <PoliticianFilters
+              organisation={DEFAULT_ORGANISATION}
               search={{
                 ...emptyPoliticiansSearch,
                 q: "example",
@@ -40,6 +47,7 @@ export const politicianFiltersGallery: Example[] = [
               parties={parties}
             />
             <PoliticianFilters
+              organisation={DEFAULT_ORGANISATION}
               search={{ ...emptyPoliticiansSearch, ask: ["edinburgh-conference-2026"] }}
               asks={exampleAsks}
               parties={parties}

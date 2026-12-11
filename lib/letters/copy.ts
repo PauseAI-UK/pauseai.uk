@@ -4,6 +4,7 @@
 // something sent to many went, and the problems and notifications of
 // sending letters. The staff pages' own are in
 // app/(staff)/staff/_components/letters/copy.ts.
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
@@ -231,8 +232,25 @@ export const lettersCopy = {
     // Gmail.
     alert: {
       title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
-      detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      detail:
+        "Open each in Gmail. If it's from an MP's office at an address we don't know, add the address to the politician's page, then press Read again on the Correspondence page and it will be relayed. Otherwise deal with it by hand: forward it, answer it, or leave it.",
       line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}.`,
+    },
+    // After Open in Gmail on each line of the strip: reads the email again, as if it had just arrived. Relayed, its
+    // line goes; otherwise what reading it made of it, beside the button.
+    readAgain: {
+      button: "Read again",
+      refusals: {
+        gone: "Someone has relayed or dismissed this email since you opened the page.",
+        noted: "It needs nothing doing, so it wasn't relayed.",
+        spam: "Gmail has it in Spam, so it wasn't relayed.",
+        unknown_proxy: "It's addressed to a proxy address we don't have, so it can't be relayed.",
+        no_proxy: "It isn't addressed to any of our proxy addresses, so it can't be relayed.",
+        stranger: "We still don't know the sender. Add their address to the politician's page, then try again.",
+        not_verified: "Gmail couldn't confirm who sent it, so it wasn't relayed.",
+        over_cap: "Its letter has had too many emails relayed this hour. Try again later.",
+        bounce: "It's a bounce of an email we didn't send, so there's nothing to relay.",
+      },
     },
   },
   oneOff: {
@@ -253,7 +271,9 @@ export const lettersCopy = {
     thread: "The thread",
     // A thread's page's title: who wrote in it, "with" the one when only one did.
     between: (who: string[]) =>
-      who.length === 1 ? `Thread with ${who[0]}` : `Thread between ${new Intl.ListFormat("en-GB").format(who)}`,
+      who.length === 1
+        ? `Thread with ${who[0]}`
+        : `Thread between ${new Intl.ListFormat(STAFF_WORDS_LOCALE).format(who)}`,
     // A thread's own step of the trail above its page: the title's first word.
     crumb: "Thread",
     unreadable: "This message couldn't be read.",
@@ -319,8 +339,8 @@ export const lettersCopy = {
     // On its page, its counts in groups, each under its total: those that went, those still to go, and those that didn't.
     groups: { went: "went", toGo: "still to go", gone: "didn't go" },
     // In a list, after the counts that need a look, the rest folded behind how many are fine; or all.
-    andFine: (n: number) => `and ${n.toLocaleString("en-GB")} fine`,
-    allFine: (n: number) => `all ${n.toLocaleString("en-GB")} fine`,
+    andFine: (n: number) => `and ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
+    allFine: (n: number) => `all ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
     // A recipient's one tag: its state, and why, by state and why (state:why), or its state alone.
     tags: {
       queued: "Queued",

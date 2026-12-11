@@ -1,43 +1,131 @@
-// The two sites this app serves, each on its own addresses: PauseAI UK, and
-// AI Treaty Now, the March for an AI Treaty's site. proxy.ts sends each
-// request to its site's pages and nothing else, and next.config.ts gives each
-// its own headers and redirects.
+import { FIXTURE_HOST_HEADER } from "./server/fixtures/fixture-env.mjs";
+import {
+  DEFAULT_ORGANISATION,
+  FIXTURE_BUILD,
+  hasStaffPages,
+  hostsOf,
+  organisationOfHost,
+  ORGANISATIONS,
+  PAUSEAI_UK_ORGANISATION,
+  servesApi,
+  TREATY_ORGANISATION,
+  type Organisation,
+} from "./organisations";
 
-/** Which site a request is for. "both" is any other address, such as a deploy preview or a local server, which serves every page of each, the treaty's at TREATY_PATH. */
-export type SiteFor = "treaty" | "pauseai-uk" | "both";
+// The sites this app serves, each on its organisation's addresses
+// (lib/organisations.ts). Each organisation's pages are in a folder of the
+// app named by its slug, app/(sites)/<slug>/, and its files in one of
+// public/ named the same, so both are under the one path, folderOf(). The
+// proxy (proxy.ts) puts a request to an organisation's address into its
+// folder, and next.config.ts gives each address its own headers.
 
 /** AI Treaty Now's addresses. */
-export const TREATY_HOSTS = ["aitreaty.now", "www.aitreaty.now"];
+export const TREATY_HOSTS = hostsOf(TREATY_ORGANISATION);
 
 /** The same, as a pattern for next.config.ts's `has` and `missing` conditions, which match a request's host against it. */
 export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
 
 /** AI Treaty Now's own address, for its links and where its browsers report. */
-export const TREATY_ORIGIN = "https://aitreaty.now";
+export const TREATY_ORIGIN = TREATY_ORGANISATION.origin;
 
-/** PauseAI UK's addresses. */
-const PAUSEAI_UK_HOSTS = ["pauseai.uk", "www.pauseai.uk"];
+/**
+ * Where an organisation's pages are in the app, and its files: the path of
+ * its folder, named by its slug. Its pages are app/(sites)/<slug>/, its
+ * pictures public/<slug>/images/ and, where it has any, its documents in
+ * pdfs/, its films in videos/ and its maps in data/.
+ */
+export const folderOf = (organisation: Organisation) => `/${organisation.slug}`;
 
-/** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
-export const TREATY_PATH = "/march-for-an-ai-treaty";
+/** PauseAI UK's folder. */
+export const PAUSEAI_UK_FILES = folderOf(PAUSEAI_UK_ORGANISATION);
 
-/** The folder of every picture and icon AI Treaty Now's page loads, which no PauseAI UK page uses. */
-export const TREATY_IMAGES = "/images/ai-treaty-now";
+/** AI Treaty Now's folder. */
+export const TREATY_FILES = folderOf(TREATY_ORGANISATION);
+
+/** The folder of every picture and icon AI Treaty Now's page loads. */
+export const TREATY_IMAGES = `${TREATY_FILES}/images`;
+
+/** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
+export const STAFF_IMAGES = "/shared/images";
 
 /**
  * The address a request was made to, without its port: its Host, which the
  * CDN routes and caches by. Never a header such as X-Forwarded-Host, which
  * anyone can send: a pauseai.uk address answered as the treaty's could be
- * cached as that address's page.
+ * cached as that address's page. Only a build on fixture data (`fixtures`),
+ * which has one address of its own and no real organisation's, goes by
+ * FIXTURE_HOST_HEADER where a request has it, so the storyboard and a
+ * served branch can ask as any organisation's address.
  */
-export function requestHost(headers: Headers): string {
-  return (headers.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
+export function requestHost(headers: Headers, fixtures = FIXTURE_BUILD): string {
+  const host = (fixtures && headers.get(FIXTURE_HOST_HEADER)) || (headers.get("host") ?? "");
+  return host.replace(/:\d+$/, "").toLowerCase();
 }
 
-/** Which site a request is for, by the address it was made to. */
-export function siteFor(headers: Headers): SiteFor {
-  const host = requestHost(headers);
-  if (TREATY_HOSTS.includes(host)) return "treaty";
-  if (PAUSEAI_UK_HOSTS.includes(host)) return "pauseai-uk";
-  return "both";
+/** The organisation whose folder `path` is in, or none. */
+export function organisationOfPath(path: string): Organisation | undefined {
+  return ORGANISATIONS.find((organisation) => {
+    const folder = folderOf(organisation);
+    return path === folder || path.startsWith(`${folder}/`);
+  });
+}
+
+/**
+ * The organisation a request to `host` for `path` is for: its address's.
+ * Any other address, such as a deploy preview's or a local server's, serves
+ * every organisation's pages: each under its folder, and the one any
+ * address works as at the top too. So there it's the one whose folder the
+ * path is in, else that one.
+ */
+export function organisationFor(host: string, path = "/"): Organisation {
+  return organisationOfHost(host) ?? organisationOfPath(path) ?? DEFAULT_ORGANISATION;
+}
+
+/**
+ * Where the page at `appPath` in the app is at an address that's no
+ * organisation's, such as a deploy preview's or a local server's: the one
+ * any address works as has its pages at the top, and every other its own
+ * under its folder (proxy.ts).
+ */
+export function pathOnAnyAddress(appPath: string): string {
+  const folder = folderOf(DEFAULT_ORGANISATION);
+  if (appPath === folder) return "/";
+  return appPath.startsWith(`${folder}/`) ? appPath.slice(folder.length) : appPath;
+}
+
+/** Where a browser reports an error, and a policy broken, from any organisation's pages. */
+const REPORTS = ["/api/browser-error", "/api/csp-report"];
+
+/** Each organisation's own files at the top of its address, from its folder. */
+const ROOT_FILES: Record<string, string> = { "/favicon.ico": "/images/favicon/favicon.ico" };
+
+/** Whether `pathname` is a staff page's, or a staff route's. */
+export const isStaffPath = (pathname: string) => pathname === "/staff" || pathname.startsWith("/staff/");
+
+/**
+ * Whether `organisation`'s address serves `pathname` as it is: what every
+ * address shares (the build's scripts and resized pictures, the fonts, and
+ * the pictures any organisation's staff pages show), its staff pages where
+ * it has any, the API where it serves it (servesApi()), and where a
+ * browser reports at any, and its own folder.
+ */
+function servesAsIs(organisation: Organisation, pathname: string): boolean {
+  if (["/_next/", "/fonts/", "/shared/"].some((start) => pathname.startsWith(start))) return true;
+  if (isStaffPath(pathname)) return hasStaffPages(organisation);
+  if (pathname.startsWith("/api/")) return servesApi(organisation) || REPORTS.includes(pathname);
+  return organisationOfPath(pathname) === organisation;
+}
+
+/**
+ * The path in the app that answers a request for `pathname` at
+ * `organisation`'s address (proxy.ts): the same, where the address serves
+ * it as it is (servesAsIs()), else that path in the organisation's folder,
+ * where whatever isn't its own is its 404. "/" is its folder's page, and
+ * its icon is in its pictures.
+ */
+export function pathInApp(organisation: Organisation, pathname: string): string {
+  if (servesAsIs(organisation, pathname)) return pathname;
+  const folder = folderOf(organisation);
+  const file = ROOT_FILES[pathname];
+  return file ? `${folder}${file}` : `${folder}${pathname === "/" ? "" : pathname}`;
 }

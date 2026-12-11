@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -15,7 +16,7 @@ const log = () => page.getByRole("list", { name: "Event log" }).getByRole("listi
 describe("Run", () => {
   it("says in a Gmail read how many one-off emails it kept", async () => {
     const accounts = [{ account: "policy@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0, oneOffs: 2 }];
-    await render(<Run run={exampleRun("read-gmail", { accounts })} open />);
+    await render(<Run organisation={PAUSEAI_UK_ORGANISATION} run={exampleRun("read-gmail", { accounts })} open />);
     await says(jobsCopy.gmailReading.oneOffs(2));
   });
 
@@ -23,7 +24,7 @@ describe("Run", () => {
     const accounts = [
       { account: "hello@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0, answers: 2, caughtUp: true },
     ];
-    await render(<Run run={exampleRun("read-gmail", { accounts })} open />);
+    await render(<Run organisation={PAUSEAI_UK_ORGANISATION} run={exampleRun("read-gmail", { accounts })} open />);
     await says(jobsCopy.gmailReading.answers(2));
     await says(jobsCopy.gmailReading.caughtUp);
   });
