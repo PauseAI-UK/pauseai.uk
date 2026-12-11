@@ -4,11 +4,11 @@ import type { KeyCheck } from "@/lib/server/key-checks.server";
 import type { KeySource } from "@/lib/server/organisation-keys.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
+import { RunState } from "../jobs/RunBox";
 import ExternalLink from "../ui/ExternalLink";
 import { Card } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
 import { StaffSentence } from "../ui/StaffMember";
-import Strip from "../ui/Strip";
 import { keysCopy } from "./copy";
 import styles from "./Keys.module.css";
 import PasteKey, { type PasteKeyAction } from "./PasteKey";
@@ -17,27 +17,26 @@ import PasteKey, { type PasteKeyAction } from "./PasteKey";
 export type KeyView = { service: KeyService; source: KeySource; check?: KeyCheck };
 
 /**
- * How the service stands, as a strip: green, what it named, linked to its
- * page there, where asking it with its main key worked; red where it
- * didn't; amber where there's no key to ask with.
+ * How the service stands, in words after a dot of its colour, as a job's
+ * run says how it ended: green, what it named, linked to its page there,
+ * where asking it with its main key worked; red where it didn't; amber
+ * where there's no key to ask with.
  */
 function Stands({ main }: { main: KeyView }) {
   const { stands } = keysCopy;
-  if (main.source.from === "none") return <Strip tone="amber">{stands.none}</Strip>;
+  if (main.source.from === "none") return <RunState tone="amber">{stands.none}</RunState>;
   const check = main.check!;
   if (check.works) {
     return (
-      <Strip tone="green">
-        <span>
-          {stands.works.before}
-          <ExternalLink href={check.link}>{check.said}</ExternalLink>
-          {stands.works.after}
-        </span>
-      </Strip>
+      <RunState tone="green">
+        {stands.works.before}
+        <ExternalLink href={check.link}>{check.said}</ExternalLink>
+        {stands.works.after}
+      </RunState>
     );
   }
   const said = check.kind === "unauthorised" || check.kind === "rate-limited" ? stands[check.kind] : stands.other;
-  return <Strip tone="red">{said}</Strip>;
+  return <RunState tone="red">{said}</RunState>;
 }
 
 /** Where a key comes from, under its name. */
@@ -83,7 +82,9 @@ export default function KeyCard({
         </span>
       }
     >
-      <Stands main={views[0]} />
+      <p>
+        <Stands main={views[0]} />
+      </p>
       <Rows>
         {views.map((view) => (
           <Row
