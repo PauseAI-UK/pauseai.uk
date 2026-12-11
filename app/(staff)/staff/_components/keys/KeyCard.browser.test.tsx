@@ -26,7 +26,12 @@ describe("KeyCard", () => {
   it("names the calendar Luma gives the key, linked, who pasted it, and what the keys are for", async () => {
     await card({
       source: PASTED,
-      check: { works: true, said: "AI Treaty Now", link: "https://luma.com/aitreaty.now" },
+      check: {
+        works: true,
+        said: "AI Treaty Now",
+        link: "https://luma.com/aitreaty.now",
+        manage: "https://luma.com/calendar/manage/cal-1",
+      },
     });
     await expect.element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma}$`) })).toBeVisible();
     await expect
@@ -44,7 +49,12 @@ describe("KeyCard", () => {
   it("says a key comes from Netlify till one is pasted, and that there's no key", async () => {
     await card({
       source: { from: "environment" },
-      check: { works: true, said: "PauseAI UK", link: "https://luma.com/pauseai" },
+      check: {
+        works: true,
+        said: "PauseAI UK",
+        link: "https://luma.com/pauseai",
+        manage: "https://luma.com/calendar/manage/cal-1",
+      },
     });
     await expect.element(page.getByText(keysCopy.source.environment("LUMA_API_KEY"))).toBeVisible();
     await card({ source: { from: "none" } });

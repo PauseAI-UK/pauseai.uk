@@ -165,8 +165,8 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     return json({
       calendar:
         key === "fixture" || /uk/i.test(key)
-          ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
-          : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" },
+          ? { name: "PauseAI UK", url: "https://luma.com/pauseai", id: "cal-pauseai-uk" }
+          : { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now", id: "cal-ai-treaty-now" },
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {

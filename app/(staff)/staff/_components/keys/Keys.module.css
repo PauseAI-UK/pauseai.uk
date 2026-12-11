@@ -20,13 +20,21 @@
   color: var(--text-secondary);
 }
 
-/* The bubble of how to get a service's keys: room for the webhook's address. */
+/* A key's name, and the "i" beside it. */
+.keyName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The bubble of how to get a key: room for the webhook's address. */
 .helpBubble {
   --bubble-width: 26rem;
 }
 
-/* Its steps, in order, a little apart. */
+/* Its steps, in order, a little apart, in plain text, though the bubble is inside the key's name. */
 .steps {
+  font-weight: normal;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

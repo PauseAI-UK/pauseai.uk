@@ -32,7 +32,15 @@ export const keyCardGallery: Example[] = [
       {
         label: "Both keys pasted, and Luma names the calendar",
         render: card(
-          { source: PASTED, check: { works: true, said: "AI Treaty Now", link: "https://luma.com/aitreaty.now" } },
+          {
+            source: PASTED,
+            check: {
+              works: true,
+              said: "AI Treaty Now",
+              link: "https://luma.com/aitreaty.now",
+              manage: "https://luma.com/calendar/manage/cal-1",
+            },
+          },
           { source: PASTED },
         ),
       },
@@ -41,7 +49,12 @@ export const keyCardGallery: Example[] = [
         render: card(
           {
             source: { from: "environment" },
-            check: { works: true, said: "PauseAI UK", link: "https://luma.com/pauseai" },
+            check: {
+              works: true,
+              said: "PauseAI UK",
+              link: "https://luma.com/pauseai",
+              manage: "https://luma.com/calendar/manage/cal-1",
+            },
           },
           { source: { from: "environment" } },
         ),

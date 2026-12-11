@@ -1,8 +1,15 @@
 import { importPath } from "@/lib/import-runs";
-import { jobOfOutside, lumaWebhookAddress, variableOf, type OutsideService } from "@/lib/keys/keys";
-import { lumaManagePage, type Organisation } from "@/lib/organisations";
+import {
+  jobOfOutside,
+  LUMA_CALENDARS,
+  lumaWebhookAddress,
+  variableOf,
+  type KeyService,
+  type OutsideService,
+} from "@/lib/keys/keys";
+import type { Organisation } from "@/lib/organisations";
 import { BubbleBox } from "@/components/ui/Bubble";
-import type { KeyView } from "@/lib/keys/checks.server";
+import type { KeyCheck, KeyView } from "@/lib/keys/checks.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
 import { RunState } from "../jobs/RunBox";
@@ -55,36 +62,44 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
   return keysCopy.source.none;
 }
 
-/** The id of the bubble of how to get Luma's keys, which the "i" beside its name opens. */
-const HELP = "keys-help-luma";
-
 /**
- * How to get Luma's keys, in the bubble the "i" beside its name opens, drawn
- * in the card's body rather than its heading: the calendar's manage page on
- * Luma, linked, then where each key is made there, with the address its
- * webhook sends to, to copy.
+ * A key's name, with an "i" beside it that opens how to get it: where to go
+ * on Luma, linked to the calendar's manage page where `check`, its first
+ * key's, says which calendar it is, else to the calendars Luma lists; then
+ * what to do there, with the address a webhook sends to, to copy.
  */
-function Help({ organisation }: { organisation: Organisation }) {
-  const help = keysCopy.help.luma;
+function KeyName({ service, check }: { service: KeyService; check?: KeyCheck }) {
+  const { help } = keysCopy;
+  const id = `keys-help-${service}`;
+  const open = check?.works ? { ...help.open, href: check.manage } : { ...help.find, href: LUMA_CALENDARS };
   const address = lumaWebhookAddress();
   return (
-    <BubbleBox id={HELP} className={styles.helpBubble}>
-      <ol className={styles.steps}>
-        <li>
-          {help.open.before}
-          <ExternalLink href={lumaManagePage(organisation)}>{help.open.link}</ExternalLink>
-          {help.open.after}
-        </li>
-        <li>{help.apiKey}</li>
-        <li>
-          {help.webhook}
-          <span className={styles.address}>
-            <code>{address}</code>
-            <CopyButton text={address} label={help.copy} copied={help.copied} close={help.close} />
-          </span>
-        </li>
-      </ol>
-    </BubbleBox>
+    <>
+      <span className={styles.keyName}>
+        {keysCopy.keys[service]}
+        <HelpButton bubble={id} name={help.keys[service].name}>
+          i
+        </HelpButton>
+      </span>
+      <BubbleBox id={id} className={styles.helpBubble}>
+        <ol className={styles.steps}>
+          <li>
+            {open.before}
+            <ExternalLink href={open.href}>{open.link}</ExternalLink>
+            {open.after}
+          </li>
+          <li>
+            {help.keys[service].step}
+            {service === "luma-webhook" && (
+              <span className={styles.address}>
+                <code>{address}</code>
+                <CopyButton text={address} label={help.copy} copied={help.copied} close={help.close} />
+              </span>
+            )}
+          </li>
+        </ol>
+      </BubbleBox>
+    </>
   );
 }
 
@@ -115,13 +130,9 @@ export default function KeyCard({
         <span className={styles.title}>
           <ImportIcon source={outside} />
           {keysCopy.outside[outside]}
-          <HelpButton bubble={HELP} name={keysCopy.help.luma.name}>
-            i
-          </HelpButton>
         </span>
       }
     >
-      <Help organisation={organisation} />
       <p className={styles.status}>
         <Stands main={views[0]} />
       </p>
@@ -137,7 +148,7 @@ export default function KeyCard({
             second={<Source view={view} organisation={organisation} />}
             end={<PasteKey service={view.service} replacing={view.source.from !== "none"} paste={paste} />}
           >
-            {keysCopy.keys[view.service]}
+            <KeyName service={view.service} check={views[0].check} />
           </Row>
         ))}
       </Rows>

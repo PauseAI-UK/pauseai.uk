@@ -9,24 +9,30 @@ export const keysCopy = {
   intro: "Keys for the services the site connects to",
   /** Each outside service's name, as its card's title. */
   outside: { luma: "Luma" } satisfies Record<OutsideService, string>,
-  /** How to get each service's keys, in the bubble its card's "i" opens beside its name: steps, in order. */
+  /**
+   * How to get each key, in the bubble the "i" beside its name opens: where
+   * to go on Luma, then what to do there. Where to go links the calendar's
+   * manage page, which a key that works says; with none, the calendars Luma
+   * lists.
+   */
   help: {
-    luma: {
-      name: "⁂ How to get Luma's keys",
-      // The link goes to the calendar's manage page on Luma.
-      open: {
-        before: "⁂ On Luma, open the calendar's ",
-        link: "manage page",
-        after: ", then Settings, then Developer.",
-      },
-      apiKey: "⁂ Under API keys, add a key, and set it here as the API key.",
-      webhook:
-        "⁂ Under Webhooks, add one for this address that sends Calendar Person Subscribed and Calendar Person Unsubscribed. Set its secret here as the webhook secret.",
-      copy: "⁂ Copy",
-      copied: "⁂ Copied",
-      close: "⁂ Close",
+    open: { before: "⁂ On Luma, open the calendar's ", link: "manage page", after: ", then Settings, then Developer." },
+    find: {
+      before: "On Luma, open ",
+      link: "your calendars",
+      after: ", choose this organisation's, then Settings, then Developer.",
     },
-  } satisfies Record<OutsideService, unknown>,
+    keys: {
+      luma: { name: "⁂ How to get Luma's API key", step: "⁂ Under API keys, add a key, and set it here." },
+      "luma-webhook": {
+        name: "⁂ How to get Luma's webhook secret",
+        step: "Under Webhooks, add one for this address, sending Calendar Person Subscribed and Calendar Person Unsubscribed. Set its secret here.",
+      },
+    } satisfies Record<KeyService, { name: string; step: string }>,
+    copy: "Copy",
+    copied: "⁂ Copied",
+    close: "⁂ Close",
+  },
   /** What the site uses its keys for, under its card's title, around a link to the job that uses them. */
   usedBy: {
     luma: {

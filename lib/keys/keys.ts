@@ -50,3 +50,6 @@ export function jobOfOutside(outside: OutsideService): ImportJob {
 export function lumaWebhookAddress(): string {
   return new URL("/api/luma/webhook", ORGANISATIONS.find(servesApi)!.origin).href;
 }
+
+/** Luma's list of the calendars someone manages, to find one by before its key is known. */
+export const LUMA_CALENDARS = "https://luma.com/home/calendars";
