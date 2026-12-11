@@ -263,7 +263,7 @@ What it leaves for later:
 
 - **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
 
-### Phase 4. States, ZIP codes, the map and Events
+### Phase 4. States, ZIP codes, the map, Events and health checks
 
 #### States, ZIP codes and the map
 
@@ -285,6 +285,17 @@ AI Treaty Now gains `outreach/events`. What in Events is PauseAI UK's becomes ea
 - **The owner's email** is from the organisation's name, not "PauseAI UK".
 - **The Events page's link to Luma** is the organisation's calendar (`lumaCalendar` in its entry).
 - **Each event's time zone** is kept from Luma in a new column of `luma_events`, `time_zone`, which holds the zone's name, such as `America/Los_Angeles`. The import's next full pass fills it for events already there. Every time of an event on the staff pages, and in their emails, is shown in its own zone. Its zone's abbreviation is beside it when that isn't the organisation's zone: the march is "Feb 13, 2027, 12:00 PM" at AI Treaty Now, and one of PauseAI UK's in New York is "10:00 EDT" beside its date. A few of PauseAI UK's events have been outside London's zone.
+
+#### Health checks
+
+The health checks are asked at each organisation's address, and each reads that organisation's rows. aitreaty.now serves none of the API today, so its health addresses are 404s and nothing watches AI Treaty Now.
+
+- aitreaty.now answers `/api/health` and its groups.
+- Each check belongs to the part whose work it watches, as a notification does, and runs only for an organisation with that part. Today a check with no rows at all is red, so at AI Treaty Now new CiviCRM people, letters written and replies to letters would always be red. The database and jobs checks run for every organisation.
+- A group with none of an organisation's checks is a 404 at its address, and `/api/health` lists only its groups.
+- Nothing checks the march form's sign-ups yet. That's for later.
+
+After it's deployed: a monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs`, named as its organisation's (`docs/operations.md`, "The health checks").
 
 Before it starts: nothing.
 
@@ -386,7 +397,3 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
 | Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording |
 | Privacy policy | has one | none until SMS needs one (phase 8) |
-
-## Open questions
-
-Q2. What do the health checks ask for a second organisation? UptimeRobot asks `/api/health` at pauseai.uk, so each check reads PauseAI UK's rows alone (`lib/oversight/health.server.ts`, `docs/operations.md`, "The health checks"). Nothing checks AI Treaty Now's jobs, sending or sign-ups once it has them. The checks also expect every job and every product, such as letters to politicians, which an organisation with only some parts hasn't. To look at before AI Treaty Now's first job runs (phase 3).
