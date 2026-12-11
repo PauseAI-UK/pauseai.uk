@@ -12,8 +12,8 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 // site's role can read it; and they fail on the site's code querying as the
 // owner, whom the policies don't limit.
 
-/** The tables that belong to no organisation: the list of them, and staff's accounts and logins. */
-const EVERY_ORGANISATIONS = ["organisations", "staff_accounts", "staff_sessions"];
+/** The tables that belong to no organisation: the list of them, and staff's accounts. */
+const EVERY_ORGANISATIONS = ["organisations", "staff_accounts"];
 
 /**
  * The tables whose rows can belong to no organisation, and so have no
@@ -147,8 +147,8 @@ describe("what a table lacks", () => {
     expect(lacking({ ...good, policies: [...good.policies, { using: "true", check: "true" }] })).toEqual([
       "supporters: the policy own_organisation",
     ]);
-    expect(lacking({ ...good, name: "staff_sessions" })).toEqual([
-      "staff_sessions: no org_id, as it's every organisation's",
+    expect(lacking({ ...good, name: "staff_accounts" })).toEqual([
+      "staff_accounts: no org_id, as it's every organisation's",
     ]);
   });
 });

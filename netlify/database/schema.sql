@@ -3338,8 +3338,6 @@ CREATE TABLE public.staff_accounts (
     email text NOT NULL,
     added_by text NOT NULL,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
-    last_login_at timestamp with time zone,
-    last_seen_at timestamp with time zone,
     gmail_token bytea,
     gmail_connected_at timestamp with time zone,
     gmail_history_id text,
@@ -3370,7 +3368,9 @@ ALTER TABLE ONLY public.staff_nav_seen FORCE ROW LEVEL SECURITY;
 CREATE TABLE public.staff_permissions (
     email text NOT NULL,
     permissions text[] NOT NULL,
-    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    last_login_at timestamp with time zone,
+    last_seen_at timestamp with time zone
 );
 
 ALTER TABLE ONLY public.staff_permissions FORCE ROW LEVEL SECURITY;
@@ -3385,8 +3385,11 @@ CREATE TABLE public.staff_sessions (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     remember boolean DEFAULT false NOT NULL,
-    user_agent text
+    user_agent text,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
 );
+
+ALTER TABLE ONLY public.staff_sessions FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: supporter_first_seen; Type: VIEW; Schema: public; Owner: -
@@ -6640,6 +6643,13 @@ ALTER TABLE ONLY public.staff_permissions
     ADD CONSTRAINT staff_permissions_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: staff_sessions staff_sessions_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_sessions
+    ADD CONSTRAINT staff_sessions_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: supporter_links supporter_links_civicrm_contact_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7603,6 +7613,12 @@ CREATE POLICY own_organisation ON public.staff_nav_seen USING ((org_id = (curren
 CREATE POLICY own_organisation ON public.staff_permissions USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
+-- Name: staff_sessions own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.staff_sessions USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
 -- Name: supporter_links own_organisation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -7781,6 +7797,12 @@ ALTER TABLE public.staff_nav_seen ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.staff_permissions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_sessions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.staff_sessions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: supporter_links; Type: ROW SECURITY; Schema: public; Owner: -

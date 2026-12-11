@@ -105,11 +105,15 @@ describeWithDatabase("staff sessions", () => {
     await setPermissions("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
-    // Jo has no row at AI Treaty Now yet, so their session there goes to the login page, which gives them one.
+    // A session is PauseAI UK's, so at AI Treaty Now it goes to the login page, which gives Jo a row there.
     const atTreaty = () => inOrganisation(TREATY_ORGANISATION, () => requireStaff("dashboard"));
     expect(await expectRedirect(atTreaty)).toBe("/staff/login");
-    await inOrganisation(TREATY_ORGANISATION, () => createSession("jo@pauseai.uk"));
+    requestCookies.set(
+      "staff_session",
+      await inOrganisation(TREATY_ORGANISATION, () => createSession("jo@pauseai.uk")),
+    );
     expect(await atTreaty()).toMatchObject({ email: "jo@pauseai.uk", permissions: TREATY_ORGANISATION.newStaff });
+    requestCookies.set("staff_session", token);
     expect(await requireStaff("supporters/people")).toMatchObject({ permissions: ["supporters"] });
     expect(
       await inOrganisation(TREATY_ORGANISATION, () =>

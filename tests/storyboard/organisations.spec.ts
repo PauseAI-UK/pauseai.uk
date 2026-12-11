@@ -108,9 +108,9 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await expect(notes.getByRole("listitem")).toHaveCount(1);
   await frame(page, "Jane's page at PauseAI UK, with the note");
 
-  story("At AI Treaty Now's address they see its supporters alone: nobody who is only PauseAI UK's.");
+  story("They log in at AI Treaty Now's address too, and see its supporters alone: nobody who is only PauseAI UK's.");
   await visitAs(page, treaty);
-  await page.goto(`${BASE}/staff/supporters/people`);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dana Treaty" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Alex Fixture" })).toHaveCount(0);

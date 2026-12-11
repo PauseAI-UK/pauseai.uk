@@ -2769,9 +2769,12 @@ name in the shell's copy and its icon, and needs no migration: whoever has
 its section ticked can open it at once.
 
 The accounts page shows when each account last logged in and was last
-seen. Those are kept on the account (`last_login_at`, `last_seen_at`), as
-sessions are deleted when they end. It lists the account's open sessions
-too, which an admin can end. A staff member's address in the navigation
+seen at that organisation. Those are kept on the person's row there in
+`staff_permissions` (`last_login_at`, `last_seen_at`), as sessions are
+deleted when they end. It lists the person's open sessions at that
+organisation too, which an admin can end. A session is the organisation's
+whose address it was begun at, so logging someone out everywhere, or
+removing them, ends their sessions at that organisation alone. A staff member's address in the navigation
 links to their own page (`/staff/me`). It has their sessions, where they
 can end them all, their notifications ("Notifications", below), and their
 Gmail, which they connect there to send mailings from ("Mailings to

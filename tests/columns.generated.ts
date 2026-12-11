@@ -840,8 +840,6 @@ export type Insert = {
     email: string;
     added_by: string;
     added_at?: string | Date;
-    last_login_at?: string | Date | null;
-    last_seen_at?: string | Date | null;
     gmail_token?: Buffer | null;
     gmail_connected_at?: string | Date | null;
     gmail_history_id?: string | null;
@@ -858,6 +856,8 @@ export type Insert = {
     email: string;
     permissions: string[];
     org_id?: number;
+    last_login_at?: string | Date | null;
+    last_seen_at?: string | Date | null;
   };
   staff_sessions: {
     token_hash: string;
@@ -866,6 +866,7 @@ export type Insert = {
     expires_at: string | Date;
     remember?: boolean;
     user_agent?: string | null;
+    org_id?: number;
   };
   supporter_links: {
     id?: number;

@@ -198,3 +198,4 @@
 0199_staff_permissions.sql
 0200_treaty_march_sign_ups.sql
 0201_organisation_keys.sql
+0202_staff_sessions_within_organisations.sql
