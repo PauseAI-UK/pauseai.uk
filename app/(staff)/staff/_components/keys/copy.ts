@@ -6,7 +6,7 @@ import type { FailureKind } from "@/lib/server/outside-services/outside-failure.
 
 export const keysCopy = {
   title: "Keys",
-  intro: "⁂ Keys to the services the site works with, kept encrypted",
+  intro: "Keys for the services the site connects to",
   /** Each outside service's name, as its card's title. */
   outside: { luma: "Luma" } satisfies Record<OutsideService, string>,
   /** What the site uses its keys for, under its card's title, around a link to the job that uses them. */
