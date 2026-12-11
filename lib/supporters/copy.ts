@@ -12,7 +12,7 @@ export const supportersCopy = {
   supporters: {
     title: "Supporters",
     // Under the title.
-    intro: "⁂ Everyone who has signed up or taken part",
+    intro: "Everyone who has signed up or taken part",
     none: "Nobody found.",
     // Over the list: how many there are.
     total: (total: number) => count(total, "supporter", "supporters"),

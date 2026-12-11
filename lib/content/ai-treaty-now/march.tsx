@@ -120,9 +120,9 @@ export const treatyFormCopy: MarchFormCopy = {
 
 /** What takes the form's place once someone has registered: that they have, and that they'll hear from us at `email`. */
 export const treatyRegisteredCopy = {
-  title: "⁂ You’re registered. Thank you!",
+  title: "You’re registered. Thank you!",
   detail: (email: string) =>
-    `⁂ We’ll send updates about the march to ${email}. See you on ${treatyMarch.dateLong} in ${treatyMarch.city}!`,
+    `We’ll send updates about the march to ${email}. See you on ${treatyMarch.dateLong} in ${treatyMarch.city}!`,
 };
 
 /**
