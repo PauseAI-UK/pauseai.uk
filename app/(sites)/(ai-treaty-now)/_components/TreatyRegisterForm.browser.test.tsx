@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import { treatyFormCopy, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { TREATY_REGISTER_PATH } from "@/lib/site-hosts";
-import TreatyRegisterForm, { registerForTreatyMarch, stay } from "./TreatyRegisterForm";
+import TreatyRegisterForm, { registerForTreatyMarch } from "./TreatyRegisterForm";
 
 async function fillIn() {
   await page.getByLabelText("Full name").fill("Jane Smith");
@@ -46,7 +46,12 @@ describe("TreatyRegisterForm", () => {
     await expect.element(page.getByText(treatyRegisteredCopy.title)).toBeVisible();
     await expect.element(page.getByText(treatyRegisteredCopy.detail("jane.smith@example.com"))).toBeVisible();
     expect(page.getByRole("button", { name: "Register" }).query()).toBeNull();
-    expect(document.activeElement).toBe(page.getByText(treatyRegisteredCopy.title).element().closest("[tabindex]"));
+    const note = page.getByText(treatyRegisteredCopy.title).element().closest<HTMLElement>("[tabindex]")!;
+    await expect.poll(() => document.activeElement).toBe(note);
+    // Large, as it's all its card says.
+    expect(parseFloat(getComputedStyle(page.getByText(treatyRegisteredCopy.title).element()).fontSize)).toBeGreaterThan(
+      22,
+    );
     expect(sent).toEqual([expect.objectContaining({ email: "jane.smith@example.com", postcode: "94103" })]);
   });
 
@@ -80,9 +85,5 @@ describe("TreatyRegisterForm", () => {
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
     });
-  });
-
-  it("does nothing when its card is told it has left, as it stays still", () => {
-    expect(stay()).toBeUndefined();
   });
 });

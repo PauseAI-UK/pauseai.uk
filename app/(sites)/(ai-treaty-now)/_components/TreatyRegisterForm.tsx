@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { cardMotionProps } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
+import SignupCards from "../../_components/SignupCards";
 import SignupDone from "../../_components/SignupDone";
 import SignupForm from "../../_components/SignupForm";
 import { postJson } from "@/lib/ask-server";
@@ -19,16 +20,14 @@ export function registerForTreatyMarch(input: unknown): Promise<MarchRegisterRes
   return postJson(TREATY_REGISTER_PATH, input);
 }
 
-/** What the form does once its card has swapped out: nothing, as its card stays still. */
-export const stay = () => {};
-
 /**
- * The March for an AI Treaty's form, in the marches' register band: it
- * keeps each sign-up, past the spam check when `turnstileSiteKey` is set,
- * and once someone has registered, says so in its place, with the address
- * they gave. Its card is light, whatever band it's in. It has no count of
- * who's registered, nor a privacy policy to link to yet. `register` sends
- * the form: the march's own route unless a test gives one.
+ * The March for an AI Treaty's form, in the marches' register band
+ * (SignupCards): it keeps each sign-up, past the spam check when
+ * `turnstileSiteKey` is set, and once someone has registered, a card says
+ * so in its place, large, with the address they gave. Its cards are light,
+ * whatever band they're in. It has no count of who's registered, nor a
+ * privacy policy to link to yet. `register` sends the form: the march's
+ * own route unless a test gives one.
  */
 export default function TreatyRegisterForm({
   turnstileSiteKey,
@@ -37,37 +36,29 @@ export default function TreatyRegisterForm({
   turnstileSiteKey?: string;
   register?: (input: unknown) => Promise<MarchRegisterResult>;
 }) {
-  const [email, setEmail] = useState<string>();
-  const done = useRef<HTMLDivElement>(null);
-
-  // The button pressed has gone with the form, so focus goes to what took its place, for a screen reader to say.
-  useEffect(() => {
-    if (email === undefined) return;
-    done.current!.querySelector<HTMLElement>("[data-focus-first]")!.focus();
-  }, [email]);
-
   return (
     <div className={styles.light}>
-      <div className={m("card-wrap")}>
-        {email === undefined ? (
+      <SignupCards
+        form={(card) => (
           <SignupForm
             signups={null}
             register={register}
-            onRegistered={setEmail}
-            motion="still"
-            onLeft={stay}
             copy={treatyFormCopy}
             lumaUrl={treatyMarch.lumaUrl}
             privacyHref={null}
             asks={treatyFormAsks}
             turnstileSiteKey={turnstileSiteKey}
+            {...card}
           />
-        ) : (
-          <div ref={done} className={m("share-panel")}>
-            <SignupDone title={treatyRegisteredCopy.title}>{treatyRegisteredCopy.detail(email)}</SignupDone>
+        )}
+        after={({ email, motion, onLeft }) => (
+          <div className={m("share-panel")} {...cardMotionProps(motion, onLeft)}>
+            <SignupDone title={treatyRegisteredCopy.title} large>
+              {treatyRegisteredCopy.detail(email)}
+            </SignupDone>
           </div>
         )}
-      </div>
+      />
     </div>
   );
 }

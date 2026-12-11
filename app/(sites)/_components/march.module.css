@@ -1141,6 +1141,30 @@ svg:has(+ .marked-highlight) path {
 .share-registered-detail strong {
   font-weight: 700;
 }
+/* Large, where it's all its card says: the tick and the title a heading's
+   size, with room around them. */
+.share-registered-large {
+  gap: 20px;
+  padding-block: 16px;
+}
+.share-registered-large .share-registered-mark {
+  width: 48px;
+  height: 48px;
+  border-width: 3px;
+}
+.share-registered-large .share-registered-mark .share-icon {
+  width: 28px;
+  height: 28px;
+}
+.share-registered-large .share-registered-title {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.share-registered-large .share-registered-detail {
+  margin-top: 10px;
+  font-size: clamp(17px, 1.39vw, 20px);
+}
 
 /* ─── Why to share ─── */
 .share-panel h2 {

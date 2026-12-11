@@ -364,6 +364,16 @@ export const marchSignup: Group = {
       ],
     },
     {
+      name: "SignupCards",
+      file: "app/(sites)/_components/SignupCards.tsx",
+      variants: [
+        {
+          label: "A march's form, then what comes after it, swapped in its place once someone registers",
+          render: () => <TreatyRegisterFormExample />,
+        },
+      ],
+    },
+    {
       name: "SignupDone",
       file: "app/(sites)/_components/SignupDone.tsx",
       variants: [
@@ -374,6 +384,19 @@ export const marchSignup: Group = {
               <div style={{ maxWidth: 560, padding: 24 }}>
                 <div className={m("share-panel")}>
                   <SignupDone title="You’re registered">We’ll write to testy@example.org.</SignupDone>
+                </div>
+              </div>,
+            ),
+        },
+        {
+          label: "Large, where it's all its card says",
+          render: () =>
+            inTreaty(
+              <div style={{ maxWidth: 560, padding: 24 }}>
+                <div className={m("share-panel")}>
+                  <SignupDone title="You’re registered" large>
+                    We’ll write to testy@example.org.
+                  </SignupDone>
                 </div>
               </div>,
             ),
