@@ -1,14 +1,6 @@
-/* Under the email's line, with what reading made of it beside the button, wrapping under it where there's no room. */
+/* On the email's line, after its link in Gmail, a little apart; what reading made of it goes on a line of its own
+   under it, so the button stays where it is. */
 .form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  min-width: 0;
-  margin-top: var(--space-1);
-}
-
-/* Each part shrinks to the strip's width, so a long reason wraps rather than widening the strip's words. */
-.form > * {
-  min-width: 0;
+  display: inline;
+  margin-left: var(--space-2);
 }
