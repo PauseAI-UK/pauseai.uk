@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("proxy", () => {
-  it("runs on every address but the build's files, the fonts, the staff pages' pictures and each organisation's files", () => {
+  it("runs on every address but the build's files, the fonts, the staff pages' pictures, each organisation's files and Netlify's functions", () => {
     const matches = (url: string, host = "pauseai.uk") =>
       unstable_doesMiddlewareMatch({ config, url, headers: { host } });
     for (const host of ["pauseai.uk", "aitreaty.now", "www.aitreaty.now", "localhost"]) {
@@ -47,6 +47,7 @@ describe("proxy", () => {
         "/pauseai-uk/images/march-signup/hero-march.jpg",
         `${TREATY_IMAGES}/hero/hero-march.jpg`,
         "/pauseai-uk/pdfs/Donor-Prospectus.pdf",
+        "/.netlify/functions/run-job-background",
       ]) {
         expect(matches(path, host)).toBe(false);
       }
