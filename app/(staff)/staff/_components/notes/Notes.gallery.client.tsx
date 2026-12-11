@@ -4,7 +4,7 @@
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import Notes, { NoteEntry, NoteText } from "./Notes";
 import { exampleNoteAdmin, exampleNotes, exampleNotesAt, exampleNoteWriter } from "./Notes.examples";
-import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /**
  * A supporter's notes, their forms logged, as Jo sees them, who can change

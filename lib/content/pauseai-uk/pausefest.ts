@@ -1,5 +1,5 @@
 // PauseFest, 20–23 November 2026: four days of action in London around the
-// March Against AI Extinction, for its page (app/(sites)/(pauseai-uk)/(site)/pausefest-london-2026).
+// March Against AI Extinction, for its page (app/(sites)/pauseai-uk/(site)/pausefest-london-2026).
 // The events, times and places are the PauseAI UK Luma calendar's, the words
 // its flyer's.
 import type { EventGoing } from "@/lib/going";

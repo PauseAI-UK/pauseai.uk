@@ -1,6 +1,6 @@
-// OptOutForm in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff supporters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-supporters.tsx), and
-// UnsubscribeForm in the staff broadcasts group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-broadcasts.tsx).
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+// OptOutForm in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx), and
+// UnsubscribeForm in the staff broadcasts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { ReplyActionsExample } from "../broadcasts/ReplyActions.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import { OptOutFormExample } from "./OptOutForm.gallery.client";

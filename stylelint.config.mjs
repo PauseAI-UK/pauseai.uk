@@ -32,7 +32,7 @@ const UNCONVERTED_UI_SIZES = [
 
 /** The CSS that may use vertical-align, as it lines its own things up and has been checked by eye. */
 const VERTICAL_ALIGN_VETTED = [
-  "app/(sites)/(pauseai-uk)/(site)/_components/PressMarquee.module.css",
+  "app/(sites)/pauseai-uk/(site)/_components/PressMarquee.module.css",
   "app/(staff)/staff/_components/jobs/ImportIcon.module.css",
   "app/(staff)/staff/_components/supporters/SignupUpload.module.css",
   "app/(staff)/staff/_components/dashboard/StackedBars.module.css",

@@ -2,7 +2,7 @@
 
 // PoliticiansList's examples that log what choosing who a mailing is for does (PoliticiansList.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged, type Log } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import {
   emptyPoliticiansSearch,
   exampleChoosing,

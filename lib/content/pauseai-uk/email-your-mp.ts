@@ -1,6 +1,6 @@
 // The Email your MP campaigns: what the form and the server need to know about
 // each, and every word the tool shows or sends. Each campaign's page has its
-// own words (app/(sites)/(pauseai-uk)/(site)/campaigns/<slug>/page.tsx).
+// own words (app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx).
 
 // Relative, as next.config.ts imports this file and its loader resolves only its own "@/" imports.
 import { CONTROLAI_LETTER_ASK, FRONTIER_AI_LETTER_ASK, type AskStatus, type AskStatuses } from "@/lib/asks/asks";
@@ -20,7 +20,7 @@ export type Attachment = {
 
 type CampaignCommon = {
   /**
-   * The page is app/(sites)/(pauseai-uk)/(site)/campaigns/<slug>/page.tsx, which has the
+   * The page is app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx, which has the
    * page's own words. Letters in the database are keyed by it, and each
    * campaign has a row in the campaigns table, with the same title and ask.
    */

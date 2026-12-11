@@ -65,8 +65,11 @@ const STAYS: Record<string, string[]> = {
     "postal-codes",
     "postcodes",
     "site-url",
-    // Which of the two sites a request is for, PauseAI UK or AI Treaty Now, by its host: the proxy, next.config.ts and AI Treaty Now's pages read it.
+    // Which organisation's site a request is for, by its host, and where its pages are in the app: the proxy,
+    // next.config.ts and the sites' pages read it.
     "site-hosts",
+    // Each organisation's redirects, which the proxy answers.
+    "redirects",
     // The organisations the site serves, which every query is limited to one of.
     "organisations",
     // What an organisation is called in the staff pages' words: its address, and its name as they say it.

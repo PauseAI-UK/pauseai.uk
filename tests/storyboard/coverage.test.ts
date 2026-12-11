@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { pathOnAnyAddress } from "@/lib/site-hosts";
 
 // A mild check that the storyboard's reach is written down: docs/testing.md
 // ("What the storyboard covers") names every spec file and every route
@@ -13,10 +14,10 @@ const ROOT = join(__dirname, "..", "..");
 const docs = readFileSync(join(ROOT, "docs", "testing.md"), "utf8");
 const list = docs.slice(docs.indexOf("### What the storyboard covers"), docs.indexOf("## The database"));
 
-/** The URL paths of every route handler under app/, e.g. "/api/signatories". */
+/** The URL paths of every route handler under app/, e.g. "/api/signatories", as a fixture build serves each (pathOnAnyAddress()). */
 function routeHandlers(dir = join(ROOT, "app"), base = ""): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.isFile()) return entry.name === "route.ts" ? [base || "/"] : [];
+    if (entry.isFile()) return entry.name === "route.ts" ? [pathOnAnyAddress(base || "/")] : [];
     const isGroup = entry.name.startsWith("(") && entry.name.endsWith(")");
     return routeHandlers(join(dir, entry.name), isGroup ? base : `${base}/${entry.name}`);
   });

@@ -4,7 +4,7 @@ import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { hashOf } from "@/lib/supporters/email-settings.server";
-import { GET } from "@/app/write/[token]/[slug]/route";
+import { GET } from "@/app/(sites)/pauseai-uk/(site)/write/[token]/[slug]/route";
 import { HAS_MP } from "./broadcasts";
 import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { withWriteLinks, writeLinkPath } from "./write-links.server";

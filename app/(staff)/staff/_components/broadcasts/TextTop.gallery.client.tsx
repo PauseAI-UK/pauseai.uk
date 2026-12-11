@@ -1,7 +1,7 @@
 "use client";
 
 // TextTop's examples, which change as they're used and log finding places and uploading pictures (TextTop.gallery.tsx).
-import { Controlled, Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Controlled, Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { TextHeader, TextPlace } from "@/lib/broadcasts/text-parts";
 import TextTop from "./TextTop";
 import { examplePictureId, examplePlace } from "./BroadcastWriter.examples";

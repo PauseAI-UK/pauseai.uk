@@ -20,7 +20,7 @@ const config: KnipConfig = {
         "scripts/record-requests.mjs",
         "scripts/briefing-images.mjs",
         "scripts/link-supporters.mjs",
-        "!app/[(]sites[)]/[(]pauseai-uk[)]/[(]tools[)]/gallery/**",
+        "!app/[(]sites[)]/pauseai-uk/[(]tools[)]/gallery/**",
         "!**/*.gallery{,.client}.tsx",
       ],
       // The component gallery imports every component, so it would make them all
@@ -29,7 +29,7 @@ const config: KnipConfig = {
       // every component has an example there.
       project: [
         "**/*.{js,mjs,cjs,ts,tsx}",
-        "!app/[(]sites[)]/[(]pauseai-uk[)]/[(]tools[)]/gallery/**",
+        "!app/[(]sites[)]/pauseai-uk/[(]tools[)]/gallery/**",
         "!**/*.gallery{,.client}.tsx",
       ],
       ignoreDependencies: [

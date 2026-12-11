@@ -1,7 +1,7 @@
-// MailingParts in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff mailings and events
-// group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-mailings-events.tsx).
+// MailingParts in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff mailings and events
+// group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { FilterPills } from "./MailingParts";
 import { examplePickedGroup, examplePickedList, exampleWriterData } from "./MailingWriter.examples";
 import StaffPage from "../ui/StaffPage";

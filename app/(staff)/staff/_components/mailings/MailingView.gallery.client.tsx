@@ -6,7 +6,7 @@ import { FilterPills } from "./MailingParts";
 import MailingView, { MailingStanding } from "./MailingView";
 import { exampleWriterData, exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing, exampleMailings, exampleSending } from "./MailingsTable.examples";
-import { Logged, type Log } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 
 /** A Server Action that does nothing, and is done. */

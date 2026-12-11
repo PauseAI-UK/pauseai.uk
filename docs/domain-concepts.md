@@ -277,7 +277,7 @@ shown the first campaign whose ask that MP hasn't met. So the last campaign
 is one nobody has done, and there's always one to move on to.
 
 A new campaign in the code is an entry in that list, its row in a
-migration, its page in `app/(sites)/(pauseai-uk)/(site)/campaigns/<slug>/`, and a link in the
+migration, its page in `app/(sites)/pauseai-uk/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
@@ -294,7 +294,7 @@ in the code:
   answers are counted by it, and it can't be deleted. Until then Delete
   takes it and its letter's versions. Each one made, changed or deleted is
   logged.
-- Its public page, `/campaigns/<slug>` (`app/(sites)/(pauseai-uk)/(site)/campaigns/[slug]/`),
+- Its public page, `/campaigns/<slug>` (`app/(sites)/pauseai-uk/(site)/campaigns/[slug]/`),
   is its title over the form, with no words or attachments of its own, and
   its write step is open once its first letter is published.
 - It isn't in the nav, and no other campaign's page moves anyone on to it,
@@ -1897,7 +1897,7 @@ does for one event. Whoever makes a conference starts watching it
 for it, as each march has its own, since each conference asks different
 questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`,
 which its page, `/pausecon-uk-2027`, leads to
-(`app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/`; its checks are
+(`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/`; its checks are
 `lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
@@ -1974,7 +1974,7 @@ the site's own (`lib/conferences/beds.server.ts`): it keeps the decision
 and emails the person, from hello@pauseai.uk. An approval's email has
 their own link to the conference's nights form, `/<slug>/nights/<token>`,
 which the conference's own code serves (PauseCon's is
-`app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/nights/`), as listed in
+`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/nights/`), as listed in
 `lib/conferences/nights-forms.ts`. A conference with none can't approve a
 bed, as the email's link would lead nowhere: the review says so, and the
 server refuses it. The sign-up keeps only the token's hash, so the

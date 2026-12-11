@@ -1,5 +1,5 @@
-// LetterChanges in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff letters group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-letters.tsx).
-import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+// LetterChanges in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
+import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { exampleEmail } from "./ThreadEmail.gallery";
 import { exampleProxiedLetterDetails } from "./LettersTable.examples";
 import StaffPage from "../ui/StaffPage";

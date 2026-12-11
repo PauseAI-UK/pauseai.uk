@@ -1,7 +1,7 @@
 "use client";
 
 // PoliticianMarks's example that logs each marker's press (PoliticianMarks.gallery.tsx).
-import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import PoliticianMarks from "./PoliticianMarks";
 import { examplePolitician } from "./PoliticianTable.examples";
 

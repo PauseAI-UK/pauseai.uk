@@ -7,7 +7,7 @@ import { lintMadeUp } from "./oxlint";
 // section's words and pictures are handed in by each site's page. Tried on
 // made-up files, with the repo's own settings.
 const SHARED = "app/(sites)/_components/MadeUp.tsx";
-const OWN = "app/(sites)/(pauseai-uk)/(march)/_components/MadeUp.tsx";
+const OWN = "app/(sites)/pauseai-uk/(march)/_components/MadeUp.tsx";
 
 /** A file importing each of `imports`, one to a line, and using it. */
 const importing = (imports: string[]) =>

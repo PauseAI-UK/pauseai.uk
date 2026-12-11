@@ -341,7 +341,7 @@ describeWithDatabase("whose an error is", () => {
     await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
     // An address that serves both sites, as a deploy preview's does: the treaty's page is AI Treaty Now's.
     request.host = "deploy-preview-1--pauseai-uk.netlify.app";
-    await keepBrowserError(browser("/march-for-an-ai-treaty"), null);
+    await keepBrowserError(browser("/ai-treaty-now"), null);
     await keepBrowserError(browser("/donate"), null);
     request.host = undefined;
     held.outside = true;
@@ -349,7 +349,7 @@ describeWithDatabase("whose an error is", () => {
     await vi.waitFor(async () => expect(await filed()).toHaveLength(4));
     expect(await filed()).toEqual([
       { words: "At aitreaty.now", org: null },
-      { words: "On /march-for-an-ai-treaty", org: null },
+      { words: "On /ai-treaty-now", org: null },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
       { words: "Turnstile couldn't be reached", org: null },
     ]);

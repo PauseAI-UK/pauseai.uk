@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { ChangeTimeForm, DueTimeFields } from "./DueTime";
 import { SENDING } from "@/lib/staff-time";
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** A mailing's day, hour and minutes, today with no hour chosen: the hours too soon can't be, nor the minutes till one is. */
 export function DueTimeFieldsExample() {

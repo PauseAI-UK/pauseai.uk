@@ -5,7 +5,7 @@ import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import MailingFor from "./MailingFor";
 import { exampleWriterData, exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing } from "./MailingsTable.examples";
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { exampleAsks } from "../asks/AsksList.examples";
 
 import { mailingActions } from "./MailingWriter.gallery.client";

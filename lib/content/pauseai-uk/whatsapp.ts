@@ -1,4 +1,4 @@
-// The WhatsApp page's words (app/(sites)/(pauseai-uk)/(site)/whatsapp), which every button for
+// The WhatsApp page's words (app/(sites)/pauseai-uk/(site)/whatsapp), which every button for
 // the community leads to, for joining it by a chat with our number.
 
 export const waitingRoomJoinCopy = {

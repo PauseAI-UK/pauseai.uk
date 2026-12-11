@@ -1,5 +1,5 @@
 // The March for an AI Treaty in San Francisco, a site of its own
-// (app/(sites)/(ai-treaty-now)/), on the marches' pages' sections: its facts, and the words
+// (app/(sites)/ai-treaty-now/), on the marches' pages' sections: its facts, and the words
 // it says in place of the UK march's.
 import { TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
 import type { MarchFormAsks } from "@/lib/march-registration";

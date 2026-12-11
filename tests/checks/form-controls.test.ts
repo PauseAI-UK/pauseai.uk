@@ -15,17 +15,17 @@ const OWN_CONTROLS: Record<string, string> = {
   "components/ui/Controls.tsx": "the kit's controls themselves",
   "app/(staff)/staff/_components/politicians/PickBox.tsx":
     "a tick box with no words beside it, saved as it's clicked, or part ticked",
-  "app/(sites)/(pauseai-uk)/(tools)/tools/collateral/_components/Slider.tsx":
+  "app/(sites)/pauseai-uk/(tools)/tools/collateral/_components/Slider.tsx":
     "a range slider, the one control the kit hasn't",
   "components/tools/kit/Choices.tsx": "a choice card, with its checkbox in its corner",
   "app/(staff)/staff/_components/broadcasts/TextTop.tsx":
     "a place's name and address under its map, words that wrap as WhatsApp's do, not boxes",
-  "app/(sites)/(pauseai-uk)/(site)/campaigns/_components/LetterForm.tsx":
+  "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterForm.tsx":
     "the honeypot field, hidden from people for bots to fill",
   "app/(sites)/_components/SignupForm.tsx": "the march sign-up's fields, drawn to match the site's, and its honeypot",
-  "app/(sites)/(pauseai-uk)/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":
+  "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":
     "the report's own controls, styled as a set with its bespoke dropdown",
-  "app/(sites)/(pauseai-uk)/(site)/global-ai-sentiment-2026/_components/DemographicsExplorer.tsx":
+  "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/DemographicsExplorer.tsx":
     "the report's own controls, styled as a set with its bespoke dropdown",
 };
 

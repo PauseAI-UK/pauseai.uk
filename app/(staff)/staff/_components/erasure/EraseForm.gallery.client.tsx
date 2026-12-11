@@ -1,7 +1,7 @@
 "use client";
 
 // EraseForm's example that logs its Server Action (EraseForm.gallery.tsx).
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import EraseForm from "./EraseForm";
 
 /** The erase page's form, its Erase logged, and answered as done. */

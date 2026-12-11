@@ -54,7 +54,7 @@ start`), so it is slower. Use it only for what Vitest can't see:
 - **Only code that runs on the live site is in the report.** The fakes
   that answer for outside services in a fixture build
   (`lib/server/fixtures/`), the tests' own helpers (`tests/`) and the
-  gallery's examples (`app/(sites)/(pauseai-uk)/(tools)/gallery/`, and each
+  gallery's examples (`app/(sites)/pauseai-uk/(tools)/gallery/`, and each
   `*.gallery.tsx` beside its component) are left out. The gallery's guard,
   which keeps it out of the live site, stays in. A fake that flows rely on
   still has tests of how it behaves, but none just to reach its lines.
@@ -1153,17 +1153,17 @@ nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
-- `/march-for-an-ai-treaty/register`: `treaty-march`: signing up for the March for an AI Treaty, and a ZIP code it won't take. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
+- `/ai-treaty-now/register`, AI Treaty Now's `/register`: `treaty-march`: signing up for the March for an AI Treaty, and a ZIP code it won't take. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
 - `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
-- `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/(pauseai-uk)/(site)/contact-preferences/actions.test.ts`).
+- `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/pauseai-uk/(site)/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
   - `campaigns`: both routes turn away a post without Postmark's credentials, and a bounce for an email that isn't a letter changes nothing.
   - `letters`, `mailings` and `permissions`: Postmark's bounce payloads, for a letter, a mailing's letters and an email we can't place.
   - `replies`: a reply to an old letter's own address.
 - `/api/signatories`: `staff-navigation`: setting a status, then reading the public list.
-- `/march-for-an-ai-treaty/robots.txt`, `/march-for-an-ai-treaty/sitemap.xml`: AI Treaty Now's `/robots.txt` and `/sitemap.xml`, which the proxy serves at aitreaty.now. A crawler reads them, not a person, so no flow drives them; Vitest-tested beside them.
+- `/robots.txt`, `/ai-treaty-now/robots.txt`, `/ai-treaty-now/sitemap.xml`: each site's `/robots.txt`, and AI Treaty Now's `/sitemap.xml`, which the proxy serves from its folder at its address. A crawler reads them, not a person, so no flow drives them; Vitest-tested beside them.
 - `/blog/feed.xml`, `/campaigns/briefings/feed.xml`: `public-pages`: each feed, its type and entries, and its link in the head of its section's index and a post's page.
 - `/api/cron/<job>`, each scheduled job's run, a route for each (`jobRoute()` in `lib/jobs/job-route.server.ts`), Vitest-tested beside them for every job:
   - `/api/cron/import-parliament`, `/api/cron/import-scottish-parliament`, `/api/cron/import-senedd`, `/api/cron/import-ni-assembly`: `importPoliticians()` in `tests/storyboard/politician-steps.ts`, at the start of the staff flows that need politicians, which then gives them their Airtable records' details; `imports` runs Parliament's again to hold it.
@@ -1243,7 +1243,7 @@ pages are noindex.
   - A component in a staff feature's folder
     (`app/(staff)/staff/_components/<feature>/`) has its examples beside
     it. The rest may have them in the gallery's
-    `app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/<group>.tsx`, and those needing state or
+    `app/(sites)/pauseai-uk/(tools)/gallery/_examples/<group>.tsx`, and those needing state or
     callbacks in the `.client.tsx` beside that.
   - Example data that the gallery and the component's tests share, or
     that other features' examples build on, is in `Component.examples.ts`
@@ -1425,7 +1425,7 @@ rerun them once "Build CI's image" has passed. Both workflows are in
   varies.
 - A new component ships with its `*.browser.test.tsx` in the same PR.
 - **A new component gets an example in the component gallery**
-  (`Component.gallery.tsx` beside it, or `app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/`;
+  (`Component.gallery.tsx` beside it, or `app/(sites)/pauseai-uk/(tools)/gallery/_examples/`;
   one per major variant), or
   `tests/checks/gallery.test.ts` fails. Look at it there on both viewports
   before calling it done ("The component gallery", above); the storyboard

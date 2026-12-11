@@ -146,7 +146,7 @@
   transition: transform 0.5s ease;
 }
 
-/* While the home page loads (app/(sites)/(pauseai-uk)/(site)/_components/whileLoading.ts), an
+/* While the home page loads (app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts), an
    event's picture isn't drawn, so the browser doesn't fetch it alongside the
    top of the page. Its square is kept for it. */
 :global(html[data-loading]) img.image {

@@ -10,7 +10,7 @@ import {
   exampleWriterData,
   exampleWrittenMailing,
 } from "./MailingWriter.examples";
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 
 /** The mailing pages' actions, each logged; saves go through, as a draft's would. */
 export function mailingActions(log: (name: string) => (...args: unknown[]) => void) {

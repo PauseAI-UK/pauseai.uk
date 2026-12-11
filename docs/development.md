@@ -534,8 +534,8 @@ The March for an AI Treaty's form, AI Treaty Now's, adds no one to Luma.
 It keeps each sign-up as a form entry of AI Treaty Now's
 (`TREATY_MARCH_FORM` in `lib/content/ai-treaty-now/march.tsx`), past
 Turnstile, through a route beside its page
-(`app/(sites)/(ai-treaty-now)/march-for-an-ai-treaty/register/`). Locally
-it's at `/march-for-an-ai-treaty`.
+(`app/(sites)/ai-treaty-now/register/`). Locally
+the page is at `/ai-treaty-now`.
 
 ## Things that run on a schedule, or from outside
 
@@ -747,7 +747,7 @@ changing it:
   `HomeHero.tsx`).
 - **While the page loads, only what its first screen needs is fetched.** An
   inline script puts `data-loading` on `<html>` until the page's load event
-  (`app/(sites)/(pauseai-uk)/(site)/_components/whileLoading.ts`), and styles hold back the
+  (`app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts`), and styles hold back the
   images further down while it's there. A browser left to itself fetches a
   CSS background at once, and any lazy image within a couple of screens. A
   new image below the first screen should wait the same way, if its place

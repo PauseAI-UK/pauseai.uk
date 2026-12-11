@@ -19,7 +19,7 @@ export const site = {
 };
 
 /**
- * The WhatsApp community's page (app/(sites)/(pauseai-uk)/(site)/whatsapp), with where the
+ * The WhatsApp community's page (app/(sites)/pauseai-uk/(site)/whatsapp), with where the
  * button for it is, such as `footer` or a group's page, as its utm_source,
  * which analytics records. No page holds the community's own link.
  */

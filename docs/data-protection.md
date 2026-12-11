@@ -4,7 +4,7 @@ What personal data the site holds, why, under which condition, who
 processes it, how long it's kept, and how someone gets it erased. This is
 the record of processing (UK GDPR Article 30) and, in "Assessment", the
 impact assessment for the supporters data. The public side is the privacy
-policy at `/privacy` (`app/(sites)/(pauseai-uk)/(site)/privacy/_components/PrivacyPolicy.tsx`).
+policy at `/privacy` (`app/(sites)/pauseai-uk/(site)/privacy/_components/PrivacyPolicy.tsx`).
 
 The data controller is Safe AI Alliance Ltd, trading as PauseAI UK.
 

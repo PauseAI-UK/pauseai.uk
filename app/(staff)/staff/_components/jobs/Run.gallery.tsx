@@ -1,5 +1,5 @@
-// Run in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff admin and accounts group (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-admin.tsx).
-import type { Example, Variant } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+// Run in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin and accounts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import type { Example, Variant } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import Run from "./Run";
 import {

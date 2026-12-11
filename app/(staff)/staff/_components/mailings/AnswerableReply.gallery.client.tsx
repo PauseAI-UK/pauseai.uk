@@ -2,7 +2,7 @@
 
 // AnswerableReply's example, which logs the answer sent (AnswerableReply.gallery.tsx), and the answer MessageCopyView's uses.
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import ThreadEmail from "../letters/ThreadEmail";
 import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "./AnswerableReply";
 

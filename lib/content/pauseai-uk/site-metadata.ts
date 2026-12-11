@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 // PauseAI UK's metadata, every page's unless the page says otherwise: the
 // root layout's, and the 404 for an address no page has (app/global-not-found.tsx).
-// AI Treaty Now's layout replaces it key by key (app/(sites)/(ai-treaty-now)/layout.tsx).
+// AI Treaty Now's layout replaces it key by key (app/(sites)/ai-treaty-now/layout.tsx).
 export const siteMetadata: Metadata = {
   metadataBase: new URL("https://pauseai.uk"),
   title: {

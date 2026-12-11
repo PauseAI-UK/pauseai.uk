@@ -2,7 +2,7 @@
 
 // DeleteTwice's examples that keep state or log what's pressed (DeleteTwice.gallery.tsx).
 import { DeleteTwice } from "./DeleteTwice";
-import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import { refused } from "@/lib/form-result";
 
 /** A delete pressed twice, logged; one that can't be pressed; and one that's refused, saying why under itself. */
