@@ -110,7 +110,7 @@ export const treatyFormCopy: MarchFormCopy = {
     },
     postcode: {
       missing: "⁂ Please enter your ZIP code.",
-      invalid: "⁂ Please enter a five-digit ZIP code.",
+      invalid: "Please enter a five-digit ZIP code.",
       unknown: "⁂ We don’t know that ZIP code. Please check it.",
     },
   },
