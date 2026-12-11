@@ -448,7 +448,10 @@ describe("RunList", () => {
         none="None"
       />,
     );
-    await expect.element(page.getByText(jobsCopy.postalCodes.result(result), { exact: false })).toBeVisible();
+    // PauseAI UK's country calls them postcodes.
+    const words = jobsCopy.postalCodes({ one: "postcode", many: "postcodes" });
+    await expect.element(page.getByText(words.result(result), { exact: false })).toBeVisible();
+    expect(words.result(result)).toContain("41483 postcodes");
     await expect.element(page.getByText(jobsCopy.runs.error("GeoNames answered 503"), { exact: false })).toBeVisible();
   });
 

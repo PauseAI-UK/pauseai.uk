@@ -18,7 +18,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { importRunsCopy, jobTitle } from "@/lib/import-runs-copy";
 import { supporterProblems } from "@/lib/supporters/copy";
 import { jobProblems } from "@/lib/jobs/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -322,7 +322,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
     .click();
   await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs`);
   const card = (job: ImportJob) =>
-    page.locator("section").filter({ has: page.getByRole("link", { name: importRunsCopy.jobTitles[job] }) });
+    page.locator("section").filter({ has: page.getByRole("link", { name: jobTitle(job, PAUSEAI_UK_ORGANISATION) }) });
   await expect(card("import-parliament").getByText(jobsCopy.runs.status.unchanged)).toBeVisible();
   await expect(card("import-controlai").getByText(jobsCopy.import.never)).toBeVisible();
   await frame(page, "The Scheduled jobs page");

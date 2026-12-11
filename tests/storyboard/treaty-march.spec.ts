@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { treatyFormCopy as form, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import { importPath } from "@/lib/import-runs";
-import { importRunsCopy } from "@/lib/import-runs-copy";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { jobTitle } from "@/lib/import-runs-copy";
+import { postalCodeNameOf, TREATY_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { FORMS } from "@/lib/supporters/forms";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
@@ -23,6 +23,8 @@ export const section: Section = { name: "March for an AI Treaty", part: "Public 
 
 const treaty = TREATY_ORGANISATION;
 const copy = supportersCopy.supporters;
+/** The import of postal codes' words at AI Treaty Now, which call them ZIP codes. */
+const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(treaty));
 
 /** The march's page at aitreaty.now, its form in view, filled in as Jane Smith with `zip`. */
 async function fillIn(page: Page, zip: string) {
@@ -91,11 +93,11 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/scheduled-jobs");
   await expect(page.getByRole("heading", { name: jobsCopy.import.monthly })).toBeVisible();
-  await page.getByRole("link", { name: importRunsCopy.jobTitles["import-postal-codes"] }).click();
+  await page.getByRole("link", { name: jobTitle("import-postal-codes", treaty) }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("import-postal-codes")}`);
-  await press(page.getByRole("button", { name: jobsCopy.postalCodes.importNow }));
+  await press(page.getByRole("button", { name: zipCodes.importNow }));
   // The fixture's file: five ZIP codes, one of them twice.
-  await expect(page.getByText(jobsCopy.postalCodes.result({ codes: 5, added: 5, changed: 0 }))).toBeVisible();
+  await expect(page.getByText(zipCodes.result({ codes: 5, added: 5, changed: 0 }))).toBeVisible();
   await frame(page, "The import of postal codes, run");
 
   story("Someone then gives the march's form a ZIP code that isn't one. The form asks them to check it.");

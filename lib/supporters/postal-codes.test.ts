@@ -22,6 +22,14 @@ describe("readPostalCodes", () => {
     ]);
   });
 
+  it("gives a code as it's kept, without the space some countries write in theirs, in capitals", () => {
+    const file = [
+      line("SE", "624 66", "Fårö", "Gotland", "I", "", "", "", "", 57.9, 19.1, 4),
+      line("CA", "k1a", "Ottawa", "Ontario", "ON", "", "", "", "", 45.4, -75.7, 4),
+    ].join("\n");
+    expect(readPostalCodes(file).map((each) => each.code)).toEqual(["62466", "K1A"]);
+  });
+
   it("keeps the first place of a code the file has twice", () => {
     const file = [
       line("US", "94103", "San Francisco", "California", "CA", "", "", "", "", 37.7725, -122.4147, 4),

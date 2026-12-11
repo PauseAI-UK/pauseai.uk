@@ -1,5 +1,5 @@
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import type { Organisation } from "@/lib/organisations";
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import type { FormResult } from "@/lib/form-result";
@@ -481,7 +481,7 @@ function PostalCodesRun({
     <RunBox
       organisation={organisation}
       run={run}
-      summary={run.status === "failed" ? null : jobsCopy.postalCodes.result(run.result)}
+      summary={run.status === "failed" ? null : jobsCopy.postalCodes(postalCodeNameOf(organisation)).result(run.result)}
       open={open}
       variant={variant}
     />

@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, postalCodeNameOf, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -250,7 +250,10 @@ describe("ImportJobPage", () => {
     expect(link(3)).toBe("https://crm.pauseai.info/");
     // The postal codes' card links GeoNames, which is the credit its data asks for.
     expect(link(13)).toBe("https://www.geonames.org/");
-    expect(cards[13].textContent).toBe(Object.values(jobsCopy.postalCodes.intro).join(""));
+    // Its words call the codes what the organisation's country does.
+    const postcodes = jobsCopy.postalCodes(postalCodeNameOf(PAUSEAI_UK_ORGANISATION));
+    expect(cards[13].textContent).toBe(Object.values(postcodes.intro).join(""));
+    expect(cards[13].textContent).toContain("every postcode in the country");
     expect(link(1)).toBe("/staff/me");
     expect([...cards[2].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/staff/supporters/campaigns",

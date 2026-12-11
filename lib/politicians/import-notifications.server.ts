@@ -1,6 +1,7 @@
 import "server-only";
 import { importPath } from "@/lib/import-runs";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { jobTitle } from "@/lib/import-runs-copy";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
 import { defineKind, ended } from "@/lib/email/notify.server";
 import { importChangeCount, type ImportChanges } from "./import-changes";
@@ -26,10 +27,10 @@ export const importHeld = defineKind({
   kind: "import-held",
   look: async ({ facts }) => {
     const changes = await heldChanges(facts.job!);
-    return changes && { job: facts.job!, changes };
+    return changes && { job: facts.job!, title: jobTitle(facts.job!, await currentOrganisation()), changes };
   },
-  words: ({ job, changes }) => ({
-    title: words.title(importRunsCopy.jobTitles[job], importChangeCount(changes)),
+  words: ({ job, title, changes }) => ({
+    title: words.title(title, importChangeCount(changes)),
     detail: words.detail,
     action: words.action,
     href: importPath(job),

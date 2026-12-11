@@ -21,13 +21,27 @@ import {
 /**
  * What differs by country (plans/organisations.md, "What differs by
  * country"): how its dates, times and numbers are written, whether it has
- * more than one time zone, so a time has to say which it's in, and whether
- * a site has to ask before it sets a cookie.
+ * more than one time zone, so a time has to say which it's in, whether
+ * a site has to ask before it sets a cookie, and what it calls a postal
+ * code, one and many.
  */
 const COUNTRIES = {
-  GB: { locale: "en-GB", timeZones: "one", cookieConsent: true },
-  US: { locale: "en-US", timeZones: "several", cookieConsent: false },
-} as const satisfies Record<string, { locale: string; timeZones: "one" | "several"; cookieConsent: boolean }>;
+  GB: {
+    locale: "en-GB",
+    timeZones: "one",
+    cookieConsent: true,
+    postalCode: { one: "postcode", many: "postcodes" },
+  },
+  US: {
+    locale: "en-US",
+    timeZones: "several",
+    cookieConsent: false,
+    postalCode: { one: "ZIP code", many: "ZIP codes" },
+  },
+} as const satisfies Record<
+  string,
+  { locale: string; timeZones: "one" | "several"; cookieConsent: boolean; postalCode: { one: string; many: string } }
+>;
 
 export type Country = keyof typeof COUNTRIES;
 
@@ -181,6 +195,11 @@ export function hasSeveralTimeZones(organisation: Organisation): boolean {
 /** Whether an organisation's site has to ask before it sets a cookie that isn't needed, as its country's law has it. */
 export function asksCookieConsent(organisation: Organisation): boolean {
   return COUNTRIES[organisation.country].cookieConsent;
+}
+
+/** What an organisation's country calls a postal code, one and many, as the staff pages' words say it: "ZIP code", "ZIP codes". */
+export function postalCodeNameOf(organisation: Organisation): { one: string; many: string } {
+  return COUNTRIES[organisation.country].postalCode;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

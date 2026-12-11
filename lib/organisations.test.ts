@@ -7,6 +7,7 @@ import {
   hasStaffPages,
   hostsOf,
   localeOf,
+  postalCodeNameOf,
   organisations,
   ORGANISATIONS,
   permissionsAt,
@@ -73,6 +74,9 @@ describe("the organisations", () => {
   it("write dates their country's way, say a time's zone where it has several, and ask about cookies where its law does", () => {
     expect(localeOf(PAUSEAI_UK_ORGANISATION)).toBe("en-GB");
     expect(localeOf(TREATY_ORGANISATION)).toBe("en-US");
+    // What each calls a postal code, one and many.
+    expect(postalCodeNameOf(PAUSEAI_UK_ORGANISATION)).toEqual({ one: "postcode", many: "postcodes" });
+    expect(postalCodeNameOf(TREATY_ORGANISATION)).toEqual({ one: "ZIP code", many: "ZIP codes" });
     expect(hasSeveralTimeZones(PAUSEAI_UK_ORGANISATION)).toBe(false);
     expect(hasSeveralTimeZones(TREATY_ORGANISATION)).toBe(true);
     expect(asksCookieConsent(PAUSEAI_UK_ORGANISATION)).toBe(true);
