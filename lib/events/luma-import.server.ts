@@ -424,7 +424,10 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
     const guests = entries
       .map((guest) => ({ ...guest, registeredAt: guestSince(guest) }))
       .filter((guest): guest is EventGuest & { registeredAt: string } => guest.registeredAt !== null);
-    const { rows: unique, unread } = withNumbersRead([...new Map(guests.map((guest) => [guest.id, guest])).values()]);
+    const { rows: unique, unread } = withNumbersRead(
+      [...new Map(guests.map((guest) => [guest.id, guest])).values()],
+      (await currentOrganisation()).country,
+    );
     if (unread > 0) problem(eventProblems.numbersUnread({ unread, event: outsideId(eventId) }));
     // Each added once it's known, as other lists add theirs in the meantime.
     const people = await upsertPeople(unique);

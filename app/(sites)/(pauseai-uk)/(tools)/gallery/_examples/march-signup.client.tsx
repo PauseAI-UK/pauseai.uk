@@ -2,8 +2,10 @@
 
 // The march sign-up's examples that call back: the cards, whose callbacks
 // log, and the form and the register band, whose register is a stand-in
-// that logs what it's sent and says Luma failed, so the form stays put.
-import { marchFormCopy } from "@/lib/content/march-form";
+// that logs what it's sent and says Luma failed, so the form stays put. The
+// March for an AI Treaty's form's stand-in takes the sign-up, so its note
+// that they're registered takes the form's place.
+import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import MarchSignupFrame from "@/app/(sites)/_components/MarchSignupFrame";
@@ -13,6 +15,8 @@ import ShareCard from "@/app/(sites)/(pauseai-uk)/(march)/_components/ShareCard"
 import SignupFlow from "@/app/(sites)/(pauseai-uk)/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
+import TreatyRegisterForm from "@/app/(sites)/(ai-treaty-now)/_components/TreatyRegisterForm";
+import treaty from "@/app/(sites)/(ai-treaty-now)/treaty.module.css";
 import type { ReactNode } from "react";
 import { Logged } from "../_components/wiring";
 
@@ -62,6 +66,7 @@ export function SignupFormExample() {
             copy={marchFormCopy}
             lumaUrl={march.lumaUrl}
             privacyHref="/privacy"
+            asks={marchFormAsks}
           />,
         )
       }
@@ -82,6 +87,26 @@ export function ShareCardExample() {
           />,
         )
       }
+    </Logged>
+  );
+}
+
+/** The March for an AI Treaty's form, in its site's red and blue, sent to a stand-in that takes every sign-up. */
+export function TreatyRegisterFormExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <div className={treaty.colours}>
+          {card(
+            <TreatyRegisterForm
+              register={async (input) => {
+                log("register")(input);
+                return { ok: true };
+              }}
+            />,
+          )}
+        </div>
+      )}
     </Logged>
   );
 }

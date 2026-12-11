@@ -79,7 +79,9 @@ const LOOK = (organisation: Organisation): OverviewLook<BroadcastSummary> => ({
   lead: (broadcast) => copy.channels[broadcast.channel],
   // A text's number, which isn't an address to put in <>.
   from: (broadcast) =>
-    broadcast.channel === "text" ? textSender(broadcast.fromName!, broadcast.sentFrom!) : undefined,
+    broadcast.channel === "text"
+      ? textSender(broadcast.fromName!, broadcast.sentFrom!, organisation.country)
+      : undefined,
 });
 
 /** The list of broadcasts, emails and texts together, as the list of mailings is, each row with its channel. */

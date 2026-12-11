@@ -15,6 +15,7 @@ import {
 import { SENDING_DAYS, WAIT_DAYS } from "./days";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
+import type { Country } from "@/lib/organisations";
 import { staffDate } from "@/lib/staff-time";
 import {
   fieldName,
@@ -652,9 +653,9 @@ export const BROADCAST_SENDER = { name: "PauseAI UK", email: "hello@pauseai.uk" 
 /** The name a text appears from: the WhatsApp business account's. */
 export const TEXT_SENDER_NAME = "PauseAI UK";
 
-/** Who a text is from, on one line: the name, then its number, a dot between. */
-export function textSender(name: string, number: string): string {
-  return `${name} · ${phoneWords(number)}`;
+/** Who a text is from, on one line: the name, then its number as `country` writes it, a dot between. */
+export function textSender(name: string, number: string, country: Country): string {
+  return `${name} · ${phoneWords(number, country)}`;
 }
 
 /**

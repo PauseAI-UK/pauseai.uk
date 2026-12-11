@@ -3,6 +3,7 @@
 // the server, where they count: the route can be posted to directly. What
 // passes is handed to the shared code every conference's form calls
 // (./signups.server.ts).
+import type { Country } from "@/lib/organisations";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { Refused, RefusedFields } from "@/lib/form-result";
@@ -146,12 +147,14 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * Everyone says Yes or No to the march; Yes is given back as `march`, for
  * them to be signed up for it.
  * Once accommodation has closed (not `bedsOpen`), a bed asked for is
- * refused, as from a form opened before it closed.
+ * refused, as from a form opened before it closed. A phone number typed
+ * with no country code is read as one of `country`'s, the organisation's.
  */
 export function checkPauseConSignup(
   input: unknown,
   events: Record<PauseConDay, SignupEvent>,
   bedsOpen: boolean,
+  country: Country,
 ): { ok: true; signup: NewSignup; march: boolean } | PauseConInvalid {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const ticked: unknown[] = Array.isArray(raw.days) ? raw.days : [];
@@ -160,7 +163,7 @@ export function checkPauseConSignup(
   const name = text(raw.name);
   const email = text(raw.email);
   const typedPhone = text(raw.phone);
-  const phone = phoneNumber(typedPhone);
+  const phone = phoneNumber(typedPhone, country);
   const where = text(raw.postcode);
   const address = text(raw.address);
   const access = text(raw.access);

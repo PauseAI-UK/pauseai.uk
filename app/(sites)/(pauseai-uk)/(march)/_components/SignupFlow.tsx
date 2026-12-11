@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { march } from "@/lib/content/pauseai-uk/march";
-import { marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
+import { marchFormAsks, marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import type { CardMotion } from "../../../_components/card-motion";
 import { m } from "../../../_components/classes";
@@ -77,6 +77,7 @@ export default function SignupFlow({
           copy={copy}
           lumaUrl={lumaUrl}
           privacyHref="/privacy"
+          asks={marchFormAsks}
           onRegistered={(given) => {
             setEmail(given);
             goTo("share");

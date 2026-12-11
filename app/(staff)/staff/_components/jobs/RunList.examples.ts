@@ -12,6 +12,7 @@ import type {
   PoliticianImportResult,
   SendingResult,
   TidyingResult,
+  PostalCodesResult,
   PressSurveyResult,
 } from "@/lib/import-run-types";
 import type { Problem } from "@/lib/problems";
@@ -26,6 +27,7 @@ type Results = Record<PoliticianImportJob, PoliticianImportResult> & {
   "read-gmail": GmailReadResult;
   "send-mailings": SendingResult;
   "tidy-logs": TidyingResult;
+  "import-postal-codes": PostalCodesResult;
 };
 /** A job's runs: the run type whose jobs include it, as the bodies' imports share one. */
 type RunOf<Job extends ImportJob> = AnyImportRun extends infer Run

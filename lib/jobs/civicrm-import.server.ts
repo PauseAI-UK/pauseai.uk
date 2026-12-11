@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { CivicrmImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
@@ -190,7 +191,7 @@ export async function importCivicrm(startedBy: string): Promise<CivicrmImportRes
     // Ours first, so the pull already has them.
     const updates = await sendCivicrmUpdates(key);
     const sentAny = updates.sent + updates.refused + updates.unanswered > 0;
-    const { rows: contacts, unread } = withNumbersRead(await pullContacts(key));
+    const { rows: contacts, unread } = withNumbersRead(await pullContacts(key), (await currentOrganisation()).country);
     if (unread > 0) problem(jobProblems.civicrmNumbersUnread({ count: unread }));
     return transaction(async (db) => {
       const [{ before }] = await query<{ before: number }>(

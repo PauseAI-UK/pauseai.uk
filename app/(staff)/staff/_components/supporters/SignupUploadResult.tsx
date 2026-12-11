@@ -85,8 +85,10 @@ export function SignupUploadHead({
 /** What an upload did: each person still held from it, with what Luma said; a WhatsApp member by their name and number alone. */
 export default function SignupUploadResult({
   upload,
+  organisation,
 }: {
   upload: NonNullable<Awaited<ReturnType<typeof getSignupUpload>>>;
+  organisation: Organisation;
 }) {
   const whatsapp = upload.kind === "whatsapp";
   return (
@@ -119,7 +121,7 @@ export default function SignupUploadResult({
                     )}
                   </td>
                   {!whatsapp && <td className={styles.email}>{person.email}</td>}
-                  <td className={styles.nowrap}>{person.phone && phoneWords(person.phone)}</td>
+                  <td className={styles.nowrap}>{person.phone && phoneWords(person.phone, organisation.country)}</td>
                   {!whatsapp && <td>{person.postcode}</td>}
                   <td className={styles.happens}>
                     <Happened person={person} whatsapp={whatsapp} />

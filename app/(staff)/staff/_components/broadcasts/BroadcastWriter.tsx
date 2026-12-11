@@ -536,7 +536,7 @@ function BroadcastPreview({
     : !data.sends || !data.textNumber
       ? copy.testVia.textOff
       : theirs.words === "chosen"
-        ? copy.testVia.text(phoneWords(data.textNumber))
+        ? copy.testVia.text(phoneWords(data.textNumber, organisation.country))
         : copy.testVia.textNew;
   // How the last test copy went: one whose send broke didn't go, whatever the one before it did.
   const testLine = broke ? copy.testFailed : sent && (sent.to ? copy.testSent(sent.to) : copy.testFailed);
@@ -1042,7 +1042,7 @@ export default function BroadcastWriter({
   const fromLine = email ? named(fromName, draft.sentFrom!) : TEXT_SENDER_NAME;
   // In Send, as the broadcast's page has it: the address, or a text's WhatsApp number once there is one, the
   // name under it; with no number yet, the name alone.
-  const fromAddress = email ? draft.sentFrom! : data.textNumber && phoneWords(data.textNumber);
+  const fromAddress = email ? draft.sentFrom! : data.textNumber && phoneWords(data.textNumber, organisation.country);
   // A WhatsApp broadcast is called what its template is.
   const name = template ? template.name : values.title;
   const title = email ? values.subject.trim() || copy.newTitle.email : name.trim() || copy.newTitle.text;
@@ -1417,7 +1417,10 @@ export default function BroadcastWriter({
                     <Muted>
                       {data.textNumber ? (
                         <span className={own.number}>
-                          {mailingsCopy.mailingPages.fromOption(phoneWords(data.textNumber), copy.textBy)}
+                          {mailingsCopy.mailingPages.fromOption(
+                            phoneWords(data.textNumber, organisation.country),
+                            copy.textBy,
+                          )}
                         </span>
                       ) : (
                         copy.noNumber

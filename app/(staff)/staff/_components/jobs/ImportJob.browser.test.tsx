@@ -5,7 +5,7 @@ import { page } from "vitest/browser";
 import { IMPORT_JOBS, jobSchedule, NIGHTLY, type ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 
-const SCHEDULE_ORDER = ["frequent", "quarter-hour", "hourly", "nightly"];
+const SCHEDULE_ORDER = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"];
 import { staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { ImportJobPage, ImportOverview } from "./ImportJob";
@@ -248,6 +248,9 @@ describe("ImportJobPage", () => {
     // CiviCRM's card links CiviCRM; Gmail's leads to where it's connected; the sending's to the campaigns' letters
     // and the mailings, the tidying's to the audit log, the mailings and the errors.
     expect(link(3)).toBe("https://crm.pauseai.info/");
+    // The postal codes' card links GeoNames, which is the credit its data asks for.
+    expect(link(13)).toBe("https://www.geonames.org/");
+    expect(cards[13].textContent).toBe(Object.values(jobsCopy.postalCodes.intro).join(""));
     expect(link(1)).toBe("/staff/me");
     expect([...cards[2].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/staff/supporters/campaigns",

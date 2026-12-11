@@ -86,7 +86,9 @@ describe("AI Treaty Now's headers", () => {
     expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://aitreaty.now/api/csp-report"');
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
-    expect(policy).not.toMatch(/https:|pauseai/);
+    // Nothing from elsewhere but Turnstile, its form's spam check.
+    expect(policy.replaceAll("https://challenges.cloudflare.com", "")).not.toMatch(/https:|pauseai/);
+    expect(policy).toContain("frame-src https://challenges.cloudflare.com");
     expect(headers["X-Frame-Options"]).toBe("DENY");
   });
 

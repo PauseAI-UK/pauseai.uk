@@ -22,6 +22,7 @@ export const importRunsCopy = {
     "read-gmail": "Replies, bounces and one-off emails from Gmail",
     "send-mailings": "Outgoing messages by Gmail, Postmark and WhatsApp",
     "tidy-logs": "Old logs, drafts and errors",
+    "import-postal-codes": "⁂ Postal codes from GeoNames",
   } satisfies Record<ImportJob, string>,
   // A job's run going wrong, as a notification (lib/email/job-notifications.server.ts): one that failed, and one
   // that reported problems its run before didn't. Each one's title, and how it clears; for the email, the error or

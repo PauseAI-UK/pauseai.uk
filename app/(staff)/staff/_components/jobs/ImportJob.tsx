@@ -46,6 +46,9 @@ const words = jobsCopy.import;
 
 const CIVICRM = "https://crm.pauseai.info/";
 
+/** GeoNames, whose postal codes are free to use with credit, which this link gives. */
+const GEONAMES = "https://www.geonames.org/";
+
 /** Where each job reads from, as its icon. */
 const SOURCES: Record<ImportJob, ImportSource> = {
   "import-luma": "luma",
@@ -61,6 +64,7 @@ const SOURCES: Record<ImportJob, ImportSource> = {
   "read-gmail": "gmail",
   "send-mailings": "sending",
   "tidy-logs": "database",
+  "import-postal-codes": "places",
 };
 
 /** Where each body documents the API its import reads. */
@@ -155,6 +159,11 @@ const ABOUT: Record<
     ],
     button: jobsCopy.tidying.tidyNow,
   },
+  "import-postal-codes": {
+    intro: jobsCopy.postalCodes.intro,
+    href: GEONAMES,
+    button: jobsCopy.postalCodes.importNow,
+  },
 };
 
 /** A link in a job's intro: to a staff page in this tab, or out of the site in a new one. */
@@ -220,12 +229,12 @@ function untilNext(job: ImportJob, now: Date, organisation: Organisation): strin
 
 /** /staff/admin/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
 /** The overview's sections, each the jobs that run that often, in this order. */
-const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
+const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"] as const;
 
 /**
  * Every job that runs for the organisation (jobsOf()), a card each, under a
- * heading for how often it runs: every 5 minutes, every 15, hourly, then
- * nightly; under the page's head.
+ * heading for how often it runs: every 5 minutes, every 15, hourly,
+ * nightly, then monthly; under the page's head.
  */
 export function ImportOverview({
   newest,

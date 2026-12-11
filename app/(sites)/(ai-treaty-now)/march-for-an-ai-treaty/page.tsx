@@ -10,6 +10,7 @@ import {
   treatyPress,
   treatyStaircasePhotos,
 } from "@/lib/content/ai-treaty-now/march";
+import { config } from "@/lib/server/config.server";
 import TreatyHero from "../_components/TreatyHero";
 import TreatyMarching from "../_components/TreatyMarching";
 import TreatyRegisterForm from "../_components/TreatyRegisterForm";
@@ -17,7 +18,7 @@ import styles from "../treaty.module.css";
 
 // The March for an AI Treaty's landing page: the marches' sign-up, in San
 // Francisco, without how many have registered, as there's no Luma event to
-// ask. What we want and Register for the march are bands of its blue. Why
+// ask. Its form keeps each sign-up, past the spam check. What we want and Register for the march are bands of its blue. Why
 // we're marching's and On the day's headings turn white as their red
 // highlights draw in.
 export default function TreatyPage() {
@@ -36,7 +37,7 @@ export default function TreatyPage() {
         <SignupDay march={treatyMarch} involved={treatyInvolved} />
       </div>
       <div className={styles["blue-band"]}>
-        <SignupRegister form={<TreatyRegisterForm />} movement="We are" />
+        <SignupRegister form={<TreatyRegisterForm turnstileSiteKey={config.turnstileSiteKey} />} movement="We are" />
       </div>
     </main>
   );

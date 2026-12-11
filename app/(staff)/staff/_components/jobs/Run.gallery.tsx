@@ -216,6 +216,18 @@ const RUNS: Record<ImportJob, Variant> = {
       </StaffPage>
     ),
   },
+  "import-postal-codes": {
+    label: "An import of a country's postal codes",
+    render: () => (
+      <StaffPage as="div">
+        <Run
+          organisation={DEFAULT_ORGANISATION}
+          run={exampleRun("import-postal-codes", { codes: 41483, added: 12, changed: 3 })}
+          open
+        />
+      </StaffPage>
+    ),
+  },
 };
 
 export const runGallery: Example[] = [

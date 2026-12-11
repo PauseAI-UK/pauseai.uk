@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import {
   checkPauseConSignup,
   PAUSECON_DAYS,
@@ -42,7 +43,8 @@ export async function pauseConIsOpen(): Promise<boolean> {
 export async function signUpForPauseCon(input: unknown, request?: Request): Promise<PauseConSignupResult> {
   const open = await pauseCon();
   if (!open) return { ok: false, reason: "not-open" };
-  const check = checkPauseConSignup(input, open.events, pauseConBedsOpen(now()));
+  const { country } = await currentOrganisation();
+  const check = checkPauseConSignup(input, open.events, pauseConBedsOpen(now()), country);
   if (!check.ok) return check;
   const result = await signUp(open.conference, PAUSECON_FORM, check.signup, request);
   if (!result.ok) return result;

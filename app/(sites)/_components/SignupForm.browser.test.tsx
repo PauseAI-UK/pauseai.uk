@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { marchFormCopy } from "@/lib/content/march-form";
+import type { TurnstileApi } from "@/components/ui/Turnstile";
+import { treatyFormAsks, treatyFormCopy } from "@/lib/content/ai-treaty-now/march";
+import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
+import { spamCheckCopy } from "@/lib/content/spam-check";
 import { march } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import type { MarchRegisterResult } from "@/lib/march-registration";
@@ -16,7 +19,26 @@ const formProps = {
   copy: marchFormCopy,
   lumaUrl: march.lumaUrl,
   privacyHref: "/privacy",
+  asks: marchFormAsks,
 };
+
+/** The form as the March for an AI Treaty has it: a ZIP code it must have, no city, and a tick for texts. */
+const treatyProps = { ...formProps, copy: treatyFormCopy, lumaUrl: "", privacyHref: null, asks: treatyFormAsks };
+
+/** How many times the stand-in for Turnstile has handed over a token. */
+let checks = 0;
+
+/** A stand-in for Turnstile's script that hands over `token` as each widget is drawn. */
+function fakeTurnstile(token: string) {
+  (window as Window & { turnstile?: TurnstileApi }).turnstile = {
+    render: (_element, options) => {
+      (options.callback as (token: string) => void)(token);
+      checks++;
+      return "fake";
+    },
+    remove: () => {},
+  };
+}
 
 async function fillIn() {
   await page.getByLabelText("Full name").fill("Testy McTestface");
@@ -37,6 +59,8 @@ beforeEach(() => {
 
 afterEach(() => {
   delete (window as GtagWindow).gtag;
+  delete (window as Window & { turnstile?: TurnstileApi }).turnstile;
+  checks = 0;
 });
 
 describe("SignupForm", () => {
@@ -92,6 +116,7 @@ describe("SignupForm", () => {
         consent: false,
         utmSource: "",
         website: "",
+        turnstileToken: "",
       },
     ]);
     expect(pushed()).toEqual([]);
@@ -130,7 +155,7 @@ describe("SignupForm", () => {
     );
     await fillIn();
     await page.getByRole("button", { name: "Register" }).click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent(marchSignupCopy.errors.phoneInvalid);
+    await expect.element(page.getByRole("alert")).toHaveTextContent(marchFormCopy.wrong.phone.invalid);
     expect(page.getByRole("alert").element().textContent).not.toContain("full name");
   });
 
@@ -173,5 +198,97 @@ describe("SignupForm", () => {
     await expect.element(page.getByRole("button", { name: "Register" })).toBeVisible();
     expect(page.getByText(marchSignupCopy.form.privacy).query()).toBeNull();
     expect(page.getByRole("link", { name: "privacy policy" }).query()).toBeNull();
+  });
+
+  it("asks for a city and a postcode it needn't have, with its tick box at its foot, for updates", async () => {
+    await render(<SignupForm {...formProps} register={async () => ({ ok: true })} />);
+    await expect.element(page.getByLabelText(/City/)).toBeVisible();
+    expect(page.getByLabelText(/Postcode/).element()).not.toBeRequired();
+    await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode (Optional)");
+    const box = page.getByRole("checkbox", { name: marchFormCopy.consent }).element();
+    // After the postcode, as the last thing asked.
+    expect(
+      page
+        .getByLabelText(/Postcode/)
+        .element()
+        .compareDocumentPosition(box),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("asks for no city and a postal code it must have, with its tick box under the phone number, for texts", async () => {
+    const sent: unknown[] = [];
+    await render(
+      <SignupForm
+        {...treatyProps}
+        register={async (input) => {
+          sent.push(input);
+          return { ok: true };
+        }}
+      />,
+    );
+    expect(page.getByLabelText(/City/).query()).toBeNull();
+    const zip = page.getByLabelText("ZIP code");
+    expect(zip.element()).toBeRequired();
+    await expect.element(zip).toHaveAccessibleName("ZIP code");
+    const box = page.getByRole("checkbox", { name: treatyFormCopy.consent });
+    await expect.element(box).not.toBeChecked();
+    // Between the phone number and the ZIP code.
+    expect(page.getByLabelText(/Phone/).element().compareDocumentPosition(box.element())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(zip.element().compareDocumentPosition(box.element())).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    await fillIn();
+    await zip.fill("94103");
+    await box.click();
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.poll(() => sent).toEqual([expect.objectContaining({ city: "", postcode: "94103", consent: true })]);
+  });
+
+  it("says what to fix in the postal code, in the form's own words", async () => {
+    await render(
+      <SignupForm
+        {...treatyProps}
+        register={async () => ({ ok: false, reason: "invalid", fields: { postcode: "unknown" } })}
+      />,
+    );
+    await fillIn();
+    await page.getByLabelText("ZIP code").fill("00000");
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(treatyFormCopy.wrong.postcode.unknown);
+    expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
+  });
+
+  it("has no spam check without a site key", async () => {
+    fakeTurnstile("token-1");
+    await render(<SignupForm {...formProps} register={async () => ({ ok: true })} />);
+    await expect.element(page.getByRole("button", { name: "Register" })).toBeVisible();
+    expect(checks).toBe(0);
+  });
+
+  it("sends the spam check's token, says why the check refused, and checks again for the next send", async () => {
+    fakeTurnstile("token-1");
+    const answers: MarchRegisterResult[] = [{ ok: false, reason: "spam-failed" }, { ok: true }];
+    const sent: unknown[] = [];
+    await render(
+      <SignupForm
+        {...formProps}
+        turnstileSiteKey="site"
+        register={async (input) => {
+          sent.push(input);
+          return answers.shift()!;
+        }}
+      />,
+    );
+    await expect.poll(() => checks).toBe(1);
+    fakeTurnstile("token-2");
+    await fillIn();
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(spamCheckCopy.refused["spam-failed"]);
+    expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
+    expect(sent[0]).toMatchObject({ turnstileToken: "token-1" });
+    // Its tokens are single use, so the check is drawn again.
+    await expect.poll(() => checks).toBe(2);
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.poll(() => sent[1]).toMatchObject({ turnstileToken: "token-2" });
   });
 });

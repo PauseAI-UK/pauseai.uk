@@ -168,11 +168,11 @@ test("An invalid email address", async ({ page }) => {
 
 test("A phone number that can't be read", async ({ page }) => {
   story(
-    "Someone registers with a phone number that has no country code and isn't a UK one from 0, so it can't be texted. The form asks them to check it, and says how to write one.",
+    "Someone registers with a phone number that's a few digits short, so it can't be texted. The form asks them to check it, and says how to write one.",
   );
   await openSignup(page);
   await fillIn(page, madeUpAddress("Testy McTestface", 44, "example.org"));
-  await page.getByRole("textbox", { name: new RegExp(`^${copy.form.phone}\\b`) }).fill("7700 900123");
+  await page.getByRole("textbox", { name: new RegExp(`^${copy.form.phone}\\b`) }).fill("07700 9001");
   await page.getByRole("button", { name: copy.form.submit, exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText(copy.errors.phoneInvalid);
   await messageMidWindow(page);

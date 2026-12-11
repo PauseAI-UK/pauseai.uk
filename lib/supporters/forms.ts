@@ -42,21 +42,26 @@ export type FormWords = {
 /** A form's phrases that are words alone. */
 type Phrase = "name" | "yesToThem" | "from" | "firstCame" | "when" | "where";
 
-/** A march's sign-up, whichever march it was for, as the person is told of it. */
-const MARCH_SIGNUP = {
+/** The sign-up of a march called `march`, whichever of its marches it was for, as the person is told of it. */
+const marchSignup = (march: string) => ({
   yes: (when: string) => `Ticked the box on the march sign-up, ${when}`,
-  yesToThem: "you ticked the box when you signed up for the March Against AI Extinction.",
+  yesToThem: `you ticked the box when you signed up for the ${march}.`,
   from: "the march sign-up",
   firstCame: "first came by signing up for the march",
-  when: "when you signed up for the March Against AI Extinction",
-  where: "the March Against AI Extinction sign-up",
-};
+  when: `when you signed up for the ${march}`,
+  where: `the ${march} sign-up`,
+});
+
+/** PauseAI UK's marches' sign-ups. */
+const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
 
 /**
- * The forms: Email your MP, pauseai.info's old letter form, each march's
- * sign-up, a paper sign-up, an upload of our WhatsApp community as an admin
- * exports it, its waiting room, which is joining the community too, as
- * the person sees it, and a conference's sign-up. The dashboard's chart stacks them in this order and
+ * Every organisation's forms, each the organisation's whose row of the
+ * `forms` table it is: Email your MP, pauseai.info's old letter form, each
+ * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
+ * an admin exports it, its waiting room, which is joining the community
+ * too, as the person sees it, a conference's sign-up, and AI Treaty Now's
+ * march's sign-up. The dashboard's chart stacks them in this order and
  * colours each by its place, so a new form goes last.
  */
 export const FORMS = {
@@ -121,6 +126,8 @@ export const FORMS = {
     when: "when you signed up for PauseCon UK 2027",
     where: "the PauseCon UK 2027 sign-up",
   },
+  // AI Treaty Now's, the March for an AI Treaty's, whose box is for texts alone.
+  "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March for an AI Treaty") },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */

@@ -11,6 +11,7 @@ import {
   TREATY_HOSTS,
   TREATY_IMAGES,
   TREATY_PATH,
+  TREATY_REGISTER_PATH,
 } from "@/lib/site-hosts";
 import type { Organisation } from "@/lib/organisations";
 import { config, proxy } from "./proxy";
@@ -157,11 +158,12 @@ describe("proxy, by the site a request is for", () => {
     expect(at("/favicon.ico")).toBe(`${TREATY_IMAGES}/favicon/favicon.ico`);
   });
 
-  it("lets AI Treaty Now's page load its pictures, the build's scripts and the fonts, and report from the browser", () => {
+  it("lets AI Treaty Now's page load its pictures, the build's scripts and the fonts, send its form, and report from the browser", () => {
     for (const path of [
       `${TREATY_IMAGES}/hero/hero-march.jpg`,
       "/_next/static/chunks/main.js",
       "/fonts/inter-latin-wght-normal.woff2",
+      TREATY_REGISTER_PATH,
       "/api/browser-error",
       "/api/csp-report",
     ]) {
@@ -211,6 +213,7 @@ describe("proxy, by the site a request is for", () => {
     for (const path of [
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,
+      TREATY_REGISTER_PATH,
       `${TREATY_IMAGES}/logo/AI-Treaty-Now-Wide-Logo.svg`,
     ]) {
       const res = visitAt("pauseai.uk", path);

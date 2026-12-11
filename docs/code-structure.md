@@ -835,9 +835,10 @@ data is kept apart.
   Accounts page offers its tree alone (`treeOf()`). Code that reads
   `staff_permissions` itself, as who deals with what does, passes the
   ticks through `permissionsAt()` first.
-- **Its jobs are listed in its entry** (`jobs`), one by one: a job reads an
-  outside service with the organisation's own account there, which having
-  a part of the staff pages doesn't say. The schedule starts a job for each
+- **Its jobs are listed in its entry** (`jobs`), one by one, or as every
+  job but those it names: a job reads an outside service with the
+  organisation's own account there, which having a part of the staff pages
+  doesn't say. The schedule starts a job for each
   organisation that lists it (`organisationsRunning()` in
   `lib/import-runs.ts`), its route refuses any other, and the Scheduled
   jobs page shows those alone (`jobsOf()`).
@@ -873,6 +874,15 @@ data is kept apart.
   other build reads it. The storyboard's flows set it with `visitAs()`
   (`tests/storyboard/organisation-steps.ts`), and `npm run serve` gives each
   organisation a link of its own that adds it.
+- **Its country decides how what people type is read**: a phone number
+  with no country code (`phoneNumber()` in `lib/phone.ts`) and a postal
+  code (`postalCode()` in `lib/postal-codes.ts`), and how the staff pages
+  write each. The caller hands the organisation's `country` to both.
+- **Its other parts show on Supporters only where it has them.** The
+  supporters list and a supporter's page show events, letters to MPs, an
+  MP and broadcasts, and filter by them, where the organisation has the
+  part each comes from (`supporterShows()` in
+  `lib/supporters/supporters.ts`).
 - **A part is generalised when a second organisation gets it.** The staff
   pages were written when PauseAI UK was the only organisation, so a part
   can still hold what is PauseAI UK's alone. Some of it is logic, such as
@@ -887,7 +897,8 @@ data is kept apart.
 - **AI Treaty Now's staff pages aren't open yet.** Its entry has parts only
   in a build on fixture data (`organisations(fixtures)`), where the
   storyboard pictures them, so on the live site it has none: its address
-  answers 404 for `/staff`, and no job runs for it.
+  answers 404 for `/staff`. One job runs for it there, the import of the
+  postal codes its march's form checks a ZIP code against.
 
 ### Naming and data
 
@@ -1274,7 +1285,10 @@ around the sub-site's frame. The March for an AI Treaty's are in
 `(ai-treaty-now)/` (below).
 
 A shared section has no organisation's words or pictures of its own: the
-page that draws it hands them in. PauseAI UK's are in `march-words.tsx`,
+page that draws it hands them in. The form is one: each march hands it its
+words (`MarchFormCopy`) and what it asks (`MarchFormAsks` in
+`lib/march-registration.ts`), such as whether it has to have a postal
+code, and the route that takes it checks it by the same. PauseAI UK's are in `march-words.tsx`,
 in `(pauseai-uk)/(march)/_components/`, beside the sections only its
 marches have: the share card and the cards' flow, the turnouts, and a past
 march's hero and end. AI Treaty Now's are in
@@ -1316,7 +1330,11 @@ above:
   own in the group's `_components/`. Its stylesheet, `treaty.module.css`
   there, turns the orange and the accent to its red and the buttons to its
   blue (`--treaty-red` and `--treaty-blue` in `styles/tokens.css`). Its
-  form registers no one, and says registering isn't open yet.
+  form is the marches' (`SignupForm`), asking what `treatyFormAsks` says,
+  and is sent to a route beside its page
+  (`app/(sites)/(ai-treaty-now)/march-for-an-ai-treaty/register/`), which
+  keeps the sign-up as one of AI Treaty Now's form entries
+  (`docs/domain-concepts.md`, "Form entries").
 - **Marker pen.** `Marker` draws a hand-drawn underline, circle or
   highlight in the orange with rough-notation. An underline is there from
   the start; a circle or highlight draws in once its words are a third of

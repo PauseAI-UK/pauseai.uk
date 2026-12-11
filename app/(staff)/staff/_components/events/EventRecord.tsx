@@ -126,7 +126,7 @@ function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: 
   const cell: Record<(typeof OPTIONAL)[number], (guest: Guest) => ReactNode> = {
     postcode: (guest) => guest.postcode,
     addressFirstLine: (guest) => guest.addressFirstLine,
-    phone: (guest) => guest.phone && phoneWords(guest.phone),
+    phone: (guest) => guest.phone && phoneWords(guest.phone, organisation.country),
     cameFrom: (guest) => guest.cameFrom,
   };
   return (

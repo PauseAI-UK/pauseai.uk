@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import type { Country, Organisation } from "@/lib/organisations";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -109,12 +109,14 @@ export function GoingHelp() {
  * WhatsApp, which is how we text, or, for a call or a number's texts and
  * calls alike, to ring.
  */
-export function ContactLink({ address, way }: { address: string; way: Channel | Way }) {
+export function ContactLink({ address, way, country }: { address: string; way: Channel | Way; country: Country }) {
   if (way === "email") return <a href={`mailto:${address}`}>{address}</a>;
   if (way === "text") {
-    return <ExternalLink href={`https://wa.me/${address.replace(/\D/g, "")}`}>{phoneWords(address)}</ExternalLink>;
+    return (
+      <ExternalLink href={`https://wa.me/${address.replace(/\D/g, "")}`}>{phoneWords(address, country)}</ExternalLink>
+    );
   }
-  return <a href={`tel:${address}`}>{phoneWords(address)}</a>;
+  return <a href={`tel:${address}`}>{phoneWords(address, country)}</a>;
 }
 
 /**
@@ -128,16 +130,25 @@ function Address({
   icon,
   address,
   link,
+  country,
 }: {
   channel: Channel;
   icon: Channel | Way;
   address: string;
   link: boolean;
+  /** The country whose way a number is written. */
+  country: Country;
 }) {
   return (
     <span className={styles.address}>
       <ChannelIcon channel={icon} label={copy[channel]} />
-      {link ? <ContactLink address={address} way={icon} /> : channel === "email" ? address : phoneWords(address)}
+      {link ? (
+        <ContactLink address={address} way={icon} country={country} />
+      ) : channel === "email" ? (
+        address
+      ) : (
+        phoneWords(address, country)
+      )}
     </span>
   );
 }
@@ -229,6 +240,7 @@ function ListRow({
               channel={permission.channel}
               icon={both ? "phone" : permission.way}
               address={permission.address}
+              country={organisation.country}
               link={permission.send === "yes"}
             />
             <span className={styles.tags}>
@@ -269,7 +281,13 @@ function LumaRow({ answers, organisation }: { answers: ContactPermission[]; orga
       {answers.map((answer) => (
         <span key={answer.address} className={styles.answer} data-send={answer.send}>
           <span className={styles.line}>
-            <Address channel="email" icon="email" address={answer.address} link={false} />
+            <Address
+              channel="email"
+              icon="email"
+              address={answer.address}
+              link={false}
+              country={organisation.country}
+            />
             <span className={styles.tags}>
               <Tag tone={answer.send === "yes" ? "green" : undefined}>
                 {answer.send === "yes" ? copy.luma.on : copy.luma.off}

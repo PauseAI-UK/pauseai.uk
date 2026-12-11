@@ -5,6 +5,7 @@ import { AI_IMPACTS_SURVEY_URL, marchSignupCopy, type ShareSource } from "@/lib/
 import { track } from "../../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../../_components/card-motion";
 import { m } from "../../../_components/classes";
+import SignupDone from "../../../_components/SignupDone";
 
 const copy = marchSignupCopy.share;
 const enc = encodeURIComponent;
@@ -172,18 +173,10 @@ export default function ShareCard({
 
   return (
     <div className={m("share-panel")} {...cardMotionProps(motion, onLeft)}>
-      {/* That it went through, first: focus lands here after the swap, so a screen reader says it first too. */}
-      <div className={m("share-registered")} tabIndex={-1} data-focus-first>
-        <span className={m("share-registered-mark")}>
-          <Icon name="check" />
-        </span>
-        <div>
-          <p className={m("share-registered-title")}>{copy.registered}</p>
-          <p className={m("share-registered-detail")}>
-            {copy.inTouch(email)} <strong>{copy.seeYou}</strong>
-          </p>
-        </div>
-      </div>
+      {/* That it went through, first. */}
+      <SignupDone title={copy.registered}>
+        {copy.inTouch(email)} <strong>{copy.seeYou}</strong>
+      </SignupDone>
       <h2 className={m("subheading")}>{copy.title}</h2>
       <p className={m("share-text")}>
         {copy.impact.before}

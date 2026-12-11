@@ -99,6 +99,7 @@ export default defineConfig({
             "topojson-client",
             "pdf-lib",
             "jszip",
+            "libphonenumber-js",
             "qrcode-generator",
             "jsqr",
             "rough-notation",

@@ -6,6 +6,22 @@ import type { ContactPermission, ContactState } from "./contact-permissions";
 import type { SortDirection } from "@/lib/staff-sort";
 import { supportersCopy } from "./copy";
 import { FORM_NAMES, MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
+import { hasPart, type Organisation } from "@/lib/organisations";
+
+/**
+ * What the supporters list and a supporter's page show of an organisation's
+ * other parts, each only where it has the part: the events people
+ * registered for, their letters to MPs, which campaigns keep, their MP,
+ * and the broadcasts they were sent.
+ */
+export function supporterShows(organisation: Organisation) {
+  return {
+    events: hasPart(organisation, "outreach/events"),
+    letters: hasPart(organisation, "supporters/campaigns"),
+    mps: hasPart(organisation, "politicians/people"),
+    broadcasts: hasPart(organisation, "supporters/broadcasts"),
+  };
+}
 
 /** Where a supporter came from: Luma, CiviCRM's UK chapter contacts (the members), or one of our forms (./forms.ts). */
 export const SUPPORTER_SOURCES = ["luma", "civicrm", ...FORM_NAMES] as const;

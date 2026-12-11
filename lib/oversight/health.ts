@@ -54,6 +54,7 @@ const LATE_AFTER_MS: Record<JobSchedule, number> = {
   "quarter-hour": 45 * MINUTE,
   hourly: 2 * HOUR,
   nightly: 3 * HOUR,
+  monthly: 3 * HOUR,
 };
 
 /** How many scheduled times in a row a job goes wrong at before it's bad. One is routine, and staff get its email. */

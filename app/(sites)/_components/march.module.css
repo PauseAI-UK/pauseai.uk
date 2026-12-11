@@ -1099,6 +1099,12 @@ svg:has(+ .marked-highlight) path {
   padding-bottom: 24px;
   border-bottom: 1px solid var(--border);
 }
+/* Alone in its card, on a march with nothing to share after it, it has no
+   rule under it. */
+.share-registered:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .share-registered-mark {
   flex: 0 0 auto;
   display: grid;

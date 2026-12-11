@@ -256,6 +256,8 @@ const SERVICES: Service[] = [
   },
   { name: "postcodes.io", files: ["postcodes.server.ts"], host: "api\\.postcodes\\.io" },
   { name: "Photon", files: ["photon.server.ts"], host: "photon\\.komoot\\.io" },
+  // GeoNames' files of postal codes, not links to geonames.org in pages.
+  { name: "GeoNames' postal codes", files: ["geonames.server.ts"], host: "download\\.geonames\\.org" },
   {
     name: "Anthropic's API",
     files: ["anthropic.server.ts"],

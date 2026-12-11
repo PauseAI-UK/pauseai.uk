@@ -71,6 +71,7 @@ export const jobsCopy = {
     database: "Database",
     sending: "Gmail, Postmark and WhatsApp",
     news: "Google News",
+    places: "GeoNames",
     luma: "Luma",
     civicrm: "CiviCRM",
     gmail: "Gmail",
@@ -81,5 +82,6 @@ export const jobsCopy = {
     frequent: "Every 5 minutes",
     "quarter-hour": "Every 15 minutes",
     hourly: "Hourly",
+    monthly: "Monthly",
   },
 };

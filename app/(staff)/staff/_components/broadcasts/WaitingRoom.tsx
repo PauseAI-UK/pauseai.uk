@@ -31,8 +31,9 @@ export type WaitingRoomActions = WaitingAnswerActions & {
   setLink: (form: FormData) => Promise<FormResult<"not-a-link">>;
 };
 
-/** Who someone is: their WhatsApp name, else their number as people here write it. */
-const whoOf = (person: WaitingPerson) => person.profileName || phoneWords(person.number);
+/** Who someone is: their WhatsApp name, else their number as people in the organisation's country write it. */
+const whoOf = (person: WaitingPerson, { country }: Organisation) =>
+  person.profileName || phoneWords(person.number, country);
 
 /** Who decided, and when: a staff member, or the check. */
 function Decided({ person, organisation }: { person: WaitingPerson; organisation: Organisation }) {
@@ -108,7 +109,7 @@ function Person({
   organisation: Organisation;
 }) {
   const facts = [
-    phoneWords(person.number),
+    phoneWords(person.number, organisation.country),
     person.cameFrom && cameFromWords(person.cameFrom),
     staffTime(person.askedAt, organisation),
   ];
@@ -119,9 +120,9 @@ function Person({
       half
       title={
         person.supporterId ? (
-          <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>{whoOf(person)}</StaffLink>
+          <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>{whoOf(person, organisation)}</StaffLink>
         ) : (
-          whoOf(person)
+          whoOf(person, organisation)
         )
       }
       second={replyLine(person)}

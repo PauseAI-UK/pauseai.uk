@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { organisations, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -400,5 +400,45 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
       `${supportersCopy.supporters.columns.badges}: ${supportersCopy.supporters.badges.member}`,
       `${supportersCopy.supporters.filters.near}: LS1`,
     ]);
+  });
+});
+
+describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
+  // AI Treaty Now, as a build on fixture data has it: Supporters, and none of those.
+  const [, treaty] = organisations(true);
+
+  it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
+    const keys = supporterColumns(supportersSearch({}), treaty).map((c) => c.key);
+    expect(keys).toEqual(["name", "place", "badges", "subscriptions", "notes", "first", "active"]);
+    const [jane] = exampleSupporterRows;
+    const { note } = supporterContact({ contact: [] }, treaty)(jane);
+    const { note: ukNote } = supporterContact({ contact: [] }, PAUSEAI_UK_ORGANISATION)(jane);
+    const counted = [supportersCopy.supporters.columns.events, supportersCopy.supporters.columns.letters];
+    expect(ukNote!.filter((line) => counted.some((label) => line.startsWith(`${label}:`)))).toHaveLength(2);
+    expect(note!.filter((line) => counted.some((label) => line.startsWith(`${label}:`)))).toEqual([]);
+    const [, sam] = exampleSupporterRows;
+    const [, , text] = sam.permissions;
+    await render(
+      <SupportersTable
+        organisation={treaty}
+        search={supportersSearch({ contact: ["text:volunteering"] })}
+        page={{ supporters: [{ ...sam, permissions: [{ ...text, address: "+14155550100" }] }], total: 1, pages: 1 }}
+      />,
+    );
+    await expect
+      .element(page.getByRole("link", { name: "(415) 555-0100" }))
+      .toHaveAttribute("href", "https://wa.me/14155550100");
+  });
+
+  it("offers no filter by an event, a campaign or an MP", () => {
+    const words = (organisation: typeof treaty) =>
+      supporterWords(
+        supportersSearch({ event: "evt-1", campaign: "a-campaign", mp: "any", registered: "7", first: "7" }),
+        { events: [], campaigns: [], mps: [] },
+        organisation,
+      );
+    // The filters it hasn't got say nothing, where PauseAI UK's each have a chip.
+    expect(words(treaty)).toHaveLength(1);
+    expect(words(PAUSEAI_UK_ORGANISATION)).toHaveLength(5);
   });
 });

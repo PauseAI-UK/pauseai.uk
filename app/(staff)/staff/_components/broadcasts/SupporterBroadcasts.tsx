@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { hasPart, type Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import type { SupporterBroadcastRow } from "@/lib/broadcasts/supporter-pages.server";
 import { staffDate } from "@/lib/staff-time";
@@ -49,7 +49,7 @@ const COLUMNS = (organisation: Organisation): ListColumn<SupporterBroadcastRow>[
   },
 ];
 
-/** The broadcasts a supporter was sent, a card of their page, newest first: each name leads to the broadcast, and its link to this supporter's copy. */
+/** The broadcasts a supporter was sent, a card of their page, newest first: each name leads to the broadcast, and its link to this supporter's copy. Nothing where the organisation has no broadcasts. */
 export default function SupporterBroadcasts({
   broadcasts,
   organisation,
@@ -57,6 +57,7 @@ export default function SupporterBroadcasts({
   broadcasts: SupporterBroadcastRow[];
   organisation: Organisation;
 }) {
+  if (!hasPart(organisation, "supporters/broadcasts")) return null;
   return (
     <Card title={copy.supporterTitle} id="broadcasts">
       {broadcasts.length ? (

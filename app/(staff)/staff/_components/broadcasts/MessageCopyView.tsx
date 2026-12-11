@@ -128,7 +128,7 @@ const RECEIPTS = new Set(["delivered", "read", "failed", "bounced"]);
  * said became of it under it. Our reply is its own line, so a reply's being
  * answered isn't another.
  */
-function historyOf(one: MessageCopy): HistoryEntry[] {
+function historyOf(one: MessageCopy, { country }: Organisation): HistoryEntry[] {
   const entry = (event: MessageCopy["events"][number]): HistoryEntry => ({
     at: event.at,
     status: event.kind,
@@ -141,7 +141,8 @@ function historyOf(one: MessageCopy): HistoryEntry[] {
     if (one.channel !== "text") return address;
     // Every number in it is ours or theirs.
     const whose = address === one.sentFrom ? one.fromName : one.name;
-    return whose ? copy.replies.numberOf(whose, phoneWords(address)) : phoneWords(address);
+    const number = phoneWords(address, country);
+    return whose ? copy.replies.numberOf(whose, number) : number;
   };
   const ourAddress = shown(one.sentFrom);
   // What a reply came back by, and ours went by: WhatsApp for a text, and for an email the mailbox's Gmail; and its tag.
@@ -331,7 +332,7 @@ export default function MessageCopyView({
         </Column>
         <Column span={3}>
           <Card look="log" title={lettersCopy.letters.detail.historyTitle} id="letter-history">
-            <LetterHistory organisation={organisation} events={historyOf(one)} />
+            <LetterHistory organisation={organisation} events={historyOf(one, organisation)} />
           </Card>
         </Column>
       </Grid>

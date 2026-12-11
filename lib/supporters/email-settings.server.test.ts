@@ -51,7 +51,7 @@ async function jane(consent = true) {
   await addFormEntry("march-2027-04", {
     name: "Jane Smith",
     email: JANE,
-    phone: phoneNumber("07700 900123"),
+    phone: phoneNumber("07700 900123", "GB"),
     city: null,
     postcode: null,
     consent,
@@ -304,7 +304,7 @@ describeWithDatabase("the contact preferences page", () => {
     await addFormEntry("march-2026-11", {
       name: "Jane Smith",
       email: JANE,
-      phone: phoneNumber("07700 900456"),
+      phone: phoneNumber("07700 900456", "GB"),
       city: null,
       postcode: null,
       consent: true,

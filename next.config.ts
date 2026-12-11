@@ -58,8 +58,9 @@ const REPORT_ORIGIN = process.env.URL ?? (process.env.NODE_ENV === "production" 
 // (dynamic) response, which this mostly-static site doesn't have. Enforcing
 // the policy with 'unsafe-inline' still present would buy little against XSS,
 // so treat nonces as a prerequisite for flipping this to enforcing.
-// Cloudflare Turnstile, the anti-spam check on the Email your MP form: its
-// script, the frame it draws the widget in, and the requests it makes.
+// Cloudflare Turnstile, the anti-spam check on the forms that keep what
+// they're sent: its script, the frame it draws the widget in, and the
+// requests it makes.
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 const contentSecurityPolicy = [
@@ -86,14 +87,16 @@ const contentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-// AI Treaty Now's page loads nothing from anywhere but its own address.
+// AI Treaty Now's page loads nothing from anywhere but its own address,
+// but for Turnstile, its form's anti-spam check.
 const treatyContentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  "connect-src 'self'",
+  `connect-src 'self' ${TURNSTILE}`,
+  `frame-src ${TURNSTILE}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

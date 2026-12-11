@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { cache } from "react";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import {
@@ -179,8 +180,8 @@ function paramsWithout(params: Params, details: string[]): Params {
  * Takes supporter `id`'s names, emails, phone numbers and postcodes out of
  * every saved filter's name and typed parameters, as `by`, in an erasure's
  * transaction, before their records go. It matches each exactly, ignoring
- * case, so a misspelling or part of a name stays; a UK number as people
- * write it too (phoneWords()), with its spaces or without, as staff search
+ * case, so a misspelling or part of a name stays; a number as people in
+ * the organisation's country write it too (phoneWords()), with its spaces or without, as staff search
  * by it so.
  */
 export async function eraseFromSavedFilters(id: number, by: string, db: Queryable): Promise<void> {
@@ -194,7 +195,8 @@ export async function eraseFromSavedFilters(id: number, by: string, db: Queryabl
     [id],
     db,
   );
-  const written = found.filter(isInternational).map(phoneWords);
+  const { country } = await currentOrganisation();
+  const written = found.filter(isInternational).map((number) => phoneWords(number, country));
   const details = [...new Set([...found, ...written.flatMap((words) => [words, words.replace(/ /g, "")])])];
   const filters = await query<{ id: number; name: string; params: Params }>(
     "SELECT id::int AS id, name, params FROM saved_filters FOR UPDATE",

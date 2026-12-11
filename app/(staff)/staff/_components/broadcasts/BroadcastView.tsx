@@ -420,7 +420,7 @@ export default function BroadcastView({
               : mailingsCopy.mailingPages.sendBy.names[written.sendBy],
           )}
         >
-          {written.channel === "text" ? phoneWords(written.sentFrom!) : written.sentFrom}
+          {written.channel === "text" ? phoneWords(written.sentFrom!, organisation.country) : written.sentFrom}
         </BandFact>
         <BandFact label={copy.facts.to(summary.to)} detail={contact} tall>
           {who}

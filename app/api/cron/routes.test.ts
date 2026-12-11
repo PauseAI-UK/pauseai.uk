@@ -168,6 +168,18 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     });
   });
 
+  it("loads the postal codes of the country of an organisation that keeps a list, and not PauseAI UK's", async () => {
+    const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
+    const res = await call("import-postal-codes", undefined, forTreaty);
+    // The fixture's file of the US's: five ZIP codes, one of them twice.
+    expect(await res.json()).toEqual({ codes: 5, added: 5, changed: 0 });
+    expect(await queryAsOwner("SELECT DISTINCT org_id AS org FROM postcode_places")).toEqual([
+      { org: TREATY_ORGANISATION.id },
+    ]);
+    // PauseAI UK looks its postcodes up one at a time, so the job doesn't run for it.
+    expect((await call("import-postal-codes")).status).toBe(400);
+  });
+
   it("tidies the logs and the empty drafts, and says how much went", async () => {
     await addRows("import_runs", { at: sql("now() - interval '8 days'") }, { at: sql("now()") });
     await addRow("mailings", {

@@ -26,6 +26,7 @@ vi.mock("./controlai-statement-import.server", () => ({ importControlAiStatement
 vi.mock("./edm-import.server", () => ({ importEdm: job("importEdm") }));
 vi.mock("@/lib/press/survey.server", () => ({ runPressSurvey: job("runPressSurvey") }));
 vi.mock("./log-retention.server", () => ({ runTidying: job("runTidying") }));
+vi.mock("./postal-codes-import.server", () => ({ importPostalCodes: job("importPostalCodes") }));
 
 const { runJob } = await import("./jobs.server");
 
@@ -50,5 +51,6 @@ it("runs each job with its own function, as who started it, with the request whe
     ["importEdm", "jo@pauseai.uk"],
     ["runPressSurvey", "jo@pauseai.uk", request],
     ["runTidying", "jo@pauseai.uk"],
+    ["importPostalCodes", "jo@pauseai.uk"],
   ]);
 });

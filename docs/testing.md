@@ -1109,6 +1109,7 @@ story. A route handler's line names the flow that drives it, or says why
 nothing does.
 
 - `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. AI Treaty Now's 404, for an address it hasn't got, and its site at its own address: the march as its home page, with no cookie banner, and a page of PauseAI UK's its 404.
+- `treaty-march.spec.ts`: The March for an AI Treaty's form, at AI Treaty Now's own address: a sign-up, with a ZIP code and the box for texts ticked, kept and seen by its staff in their Supporters, on a list and a page without the parts it hasn't got; and an admin running the import of postal codes, after which the form refuses a ZIP code that isn't one.
 - `organisations.spec.ts`: A second organisation's staff pages, AI Treaty Now's, at its own address: its accent and logo, the parts, jobs and permission ticks it has, a part it hasn't as a 404, and its sidebar folded to its mark; and its supporters apart from PauseAI UK's, the same person a supporter of each.
 - `campaigns.spec.ts`: Email your MP, end to end: the postcode, the letter in its editor, the preview, the sent page and the letter the MP gets; a broadcast's link to write to your MP (`/write/[token]/[slug]`); the draft kept through Edit, back and reload; a refused letter, and the pages opened out of order; each campaign, in the nav, in search and in the sitemap; the old `/campaigns-v2` links redirecting; and the special test MPs.
 - `briefings.spec.ts`: The briefings: the Campaigns menu's link to them, the index of cards, a briefing on its sheet with its calendar, budget and signatories charts, a source from its mark, and back; a briefing's diagrams, which scroll sideways on a phone, its table of what each text covers and a story set apart; a narrow diagram beside a story, which fits a phone, and a list in two columns.
@@ -1152,6 +1153,7 @@ nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
+- `/march-for-an-ai-treaty/register`: `treaty-march`: signing up for the March for an AI Treaty, and a ZIP code it won't take. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
 - `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
@@ -1166,6 +1168,7 @@ nothing does.
 - `/api/cron/<job>`, each scheduled job's run, a route for each (`jobRoute()` in `lib/jobs/job-route.server.ts`), Vitest-tested beside them for every job:
   - `/api/cron/import-parliament`, `/api/cron/import-scottish-parliament`, `/api/cron/import-senedd`, `/api/cron/import-ni-assembly`: `importPoliticians()` in `tests/storyboard/politician-steps.ts`, at the start of the staff flows that need politicians, which then gives them their Airtable records' details; `imports` runs Parliament's again to hold it.
   - `/api/cron/import-controlai`, `/api/cron/import-controlai-statement`, `/api/cron/import-edm`: Not driven. The `staff-navigation` and `politicians` sections run them through their buttons.
+  - `/api/cron/import-postal-codes`: Not driven. The `treaty-march` section runs it through its button.
   - `/api/cron/tidy-logs`: Not driven: nothing a person sees changes but its run on its own page.
   - `/api/cron/send-mailings`:
     - `mailings`: a mailing scheduled from your Gmail, then started and sent by the job.

@@ -173,6 +173,18 @@ export const jobsCopy = {
     result: (r: { importRuns: number; auditEntries: number; drafts: number; errors?: number }) =>
       `Deleted ${count(r.importRuns, "run", "runs")}, ${r.auditEntries} audit log ${plural(r.auditEntries, "entry", "entries")}, ${count(r.drafts, "draft", "drafts")} and ${count(r.errors ?? 0, "error", "errors")}.`,
   },
+  // The monthly import of the country's postal codes (lib/jobs/postal-codes-import.server.ts).
+  postalCodes: {
+    title: importRunsCopy.jobTitles["import-postal-codes"],
+    intro: {
+      before: "⁂ Imports every postal code in the country, with its town and where it is, from ",
+      link: "GeoNames",
+      after: ". A sign-up form checks the code someone gives against them.",
+    },
+    importNow: "⁂ Import postal codes now",
+    result: (r: { codes: number; added: number; changed: number }) =>
+      `⁂ ${count(r.codes, "postal code", "postal codes")}; ${r.added} added, ${r.changed} changed.`,
+  },
   // The hourly pull of Global's UK chapter contacts from CiviCRM (lib/jobs/civicrm-import.server.ts).
   civicrm: {
     title: importRunsCopy.jobTitles["import-civicrm"],
