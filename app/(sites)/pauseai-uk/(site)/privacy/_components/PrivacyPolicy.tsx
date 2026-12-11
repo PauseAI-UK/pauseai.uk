@@ -86,6 +86,7 @@ export default function PrivacyPolicy() {
         <li>Your letter to your MP while you write it, until you close the tab.</li>
         <li>Your PauseCon sign-up while you fill it in, until you close the tab.</li>
         <li>Your designs in the collateral maker, until you clear your browser&apos;s data.</li>
+        <li>Your choice about cookies, until you change it or clear your browser&apos;s data.</li>
       </ul>
 
       <h2>Events and Luma</h2>
