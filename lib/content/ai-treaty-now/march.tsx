@@ -105,8 +105,10 @@ export const treatyFormCopy: MarchFormCopy = {
   wrong: {
     name: marchFormCopy.wrong.name,
     email: marchFormCopy.wrong.email,
+    // A number it can't read: ten digits for the US, or + and its country code for anywhere else.
     phone: {
-      invalid: "⁂ Please check your phone number. For a number outside the US, start with + and the country code.",
+      invalid:
+        "Please check your phone number. Give all ten digits for a US number, or start with + and the country code.",
     },
     postcode: {
       missing: "Please enter your ZIP code.",
