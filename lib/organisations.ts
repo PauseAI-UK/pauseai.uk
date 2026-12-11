@@ -90,7 +90,7 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       jobs: "all",
       newStaff: ["outreach/press", "politicians/asks"],
       staffTitle: {
-        mark: { src: "/images/pauseai-uk/logos/Pause-Symbol.svg", width: 616, height: 616 },
+        mark: { src: "/pauseai-uk/images/logos/Pause-Symbol.svg", width: 616, height: 616 },
         name: "PauseAI",
       },
     },
@@ -108,8 +108,8 @@ export function organisations(fixtures: boolean): readonly [Organisation, Organi
       jobs: fixtures ? ["tidy-logs"] : [],
       newStaff: [],
       staffTitle: {
-        mark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
-        wordmark: { src: "/images/ai-treaty-now/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+        mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
+        wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
       },
     },
   ];

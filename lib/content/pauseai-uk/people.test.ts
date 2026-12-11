@@ -74,10 +74,10 @@ describe("personMetadata", () => {
       openGraph: {
         title: "Jane Doe",
         description: "I really care.",
-        images: [{ url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
+        images: [{ url: "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
         url: "https://pauseai.uk/people/jane-doe/",
       },
-      twitter: { images: ["/images/pauseai-uk/open-graph/open-graph-1600-840.jpg"] },
+      twitter: { images: ["/pauseai-uk/images/open-graph/open-graph-1600-840.jpg"] },
       alternates: { canonical: "/people/jane-doe" },
     });
   });

@@ -96,7 +96,7 @@ async function attachments(campaignSlug: string) {
   return Promise.all(
     (campaignBySlug(campaignSlug)?.attachments ?? []).map(async ({ file }) => ({
       Name: file,
-      Content: (await readFile(join(process.cwd(), "public", "pdfs", "pauseai-uk", file))).toString("base64"),
+      Content: (await readFile(join(process.cwd(), "public", "pauseai-uk", "pdfs", file))).toString("base64"),
       ContentType: "application/pdf",
     })),
   );

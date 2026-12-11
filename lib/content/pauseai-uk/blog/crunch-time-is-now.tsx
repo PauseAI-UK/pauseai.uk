@@ -8,7 +8,7 @@ const post: BlogPost = {
   author: "Lachlan Ewart",
   tldr: "A week of headlines has put AI risk in the public eye, and that is when decisions get made. Email your MP, volunteer, join the London protest, and spread the word now.",
   cover: {
-    src: "/images/pauseai-uk/front-page-hero-optimized/june-2025-protest-closeup.webp",
+    src: "/pauseai-uk/images/front-page-hero-optimized/june-2025-protest-closeup.webp",
     alt: "PauseAI protesters in London holding placards, one reading: Just don't build AGI",
     width: 800,
     height: 450,

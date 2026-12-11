@@ -6,7 +6,7 @@ import { geoMercator, geoPath, type GeoProjection } from "d3-geo";
 import { feature } from "topojson-client";
 import type { FeatureCollection } from "geojson";
 import type { Topology } from "topojson-specification";
-import topology from "@/public/data/pauseai-uk/uk-local-groups-map.topo.json";
+import topology from "@/public/pauseai-uk/data/uk-local-groups-map.topo.json";
 
 /** The map's size, in its own units: as tall as the country is, for its width. */
 export const UK_MAP_WIDTH = 60;

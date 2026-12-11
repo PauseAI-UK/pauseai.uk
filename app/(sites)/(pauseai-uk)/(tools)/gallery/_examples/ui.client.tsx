@@ -9,8 +9,8 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Logged } from "../_components/wiring";
 
 const PHOTOS = [
-  "/images/pauseai-uk/fundraising/brussels-panel-thumb.jpg",
-  "/images/pauseai-uk/fundraising/brussels-discussion-thumb.jpg",
+  "/pauseai-uk/images/fundraising/brussels-panel-thumb.jpg",
+  "/pauseai-uk/images/fundraising/brussels-discussion-thumb.jpg",
 ];
 
 /**

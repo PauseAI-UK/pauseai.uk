@@ -178,7 +178,7 @@ export const marchSignup: Group = {
             inFrame(
               <div style={{ position: "relative", height: 320, overflow: "hidden", background: "var(--text)" }}>
                 <HeroPhoto
-                  src="/images/pauseai-uk/march-signup/hero-march.jpg"
+                  src="/pauseai-uk/images/march-signup/hero-march.jpg"
                   width={1524}
                   height={716}
                   focus={56}

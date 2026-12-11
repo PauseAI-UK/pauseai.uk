@@ -14,7 +14,7 @@ import { site } from "./site";
  * structured data.
  */
 export const ORGANISATION_AUTHOR = "PauseAI UK";
-export const ORGANISATION_AVATAR = "/images/pauseai-uk/logos/Pause-Symbol.svg";
+export const ORGANISATION_AVATAR = "/pauseai-uk/images/logos/Pause-Symbol.svg";
 
 // Deliberately minimal: each post is plain JSX in a file of its own, no
 // markdown pipeline or CMS.
@@ -163,13 +163,13 @@ export function postMetadata(post: BlogPost, section: PostSection): Metadata {
       images: [
         image
           ? { url: image.src, width: image.width, height: image.height, alt: image.alt }
-          : { url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 },
+          : { url: "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 },
       ],
       url: `https://pauseai.uk${section.path}/${post.slug}/`,
       type: "article",
     },
     twitter: {
-      images: [image ? image.src : "/images/pauseai-uk/open-graph/open-graph-1600-840.jpg"],
+      images: [image ? image.src : "/pauseai-uk/images/open-graph/open-graph-1600-840.jpg"],
     },
     alternates: { canonical: `${section.path}/${post.slug}`, ...feedLink(section) },
   };
@@ -187,14 +187,14 @@ export function postJsonLd(post: BlogPost, section: PostSection) {
     datePublished: post.date,
     url: `${site.url}${section.path}/${post.slug}`,
     mainEntityOfPage: `${site.url}${section.path}/${post.slug}`,
-    image: `${site.url}${image?.src ?? "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg"}`,
+    image: `${site.url}${image?.src ?? "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg"}`,
     author: author
       ? { "@type": "Person", name: post.author, url: `${site.url}/people/${author.slug}` }
       : { "@type": "Organization", name: post.author },
     publisher: {
       "@type": "Organization",
       name: "PauseAI UK",
-      logo: { "@type": "ImageObject", url: `${site.url}/images/pauseai-uk/favicon/web-app-manifest-512x512.png` },
+      logo: { "@type": "ImageObject", url: `${site.url}/pauseai-uk/images/favicon/web-app-manifest-512x512.png` },
     },
   };
 }

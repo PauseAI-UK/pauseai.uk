@@ -11,7 +11,7 @@
 //   npm run data:hero-photos            # the AVIFs missing, or older than their WebP
 //   npm run data:hero-photos -- --all   # every AVIF again
 //
-// Each `<name>.webp` in public/images/pauseai-uk/front-page-hero-optimized/ gets a
+// Each `<name>.webp` in public/pauseai-uk/images/front-page-hero-optimized/ gets a
 // `<name>.avif` beside it, at most MAX_HEIGHT tall. A row of the hero is at
 // most about 320px tall, 215px on a phone, so that's enough for a screen with
 // two or three pixels to the point. It gets a `<name>-1x.avif` too, at most
@@ -27,7 +27,7 @@ import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 
-const FOLDER = join("public", "images", "pauseai-uk", "front-page-hero-optimized");
+const FOLDER = join("public", "pauseai-uk", "images", "front-page-hero-optimized");
 const PREVIEWS = join("lib", "content", "pauseai-uk", "hero-photo-previews.json");
 const PREVIEW_WIDTH = 24;
 const MAX_HEIGHT = 640;

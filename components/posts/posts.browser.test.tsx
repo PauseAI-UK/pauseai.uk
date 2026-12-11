@@ -12,11 +12,11 @@ import PostList from "./PostList";
 
 // Authors of each kind, whatever the real people happen to be.
 const { named, framed, noPhoto } = vi.hoisted(() => ({
-  named: { name: "Ada Test", paragraphs: [], imageSrc: "/images/pauseai-uk/people/ada.jpg" } as Person,
+  named: { name: "Ada Test", paragraphs: [], imageSrc: "/pauseai-uk/images/people/ada.jpg" } as Person,
   framed: {
     name: "Bea Test",
     paragraphs: [],
-    imageSrc: "/images/pauseai-uk/people/bea.jpg",
+    imageSrc: "/pauseai-uk/images/people/bea.jpg",
     imageStyle: "background-position: 10% 20%;",
   } as Person,
   noPhoto: { name: "Cy Test", paragraphs: [] } as Person,
@@ -79,8 +79,8 @@ describe("PostList", () => {
 
 describe("PostCard", () => {
   it("shows a photo filling the frame, and a diagram whole", async () => {
-    const photo = post({ cover: { src: "/images/pauseai-uk/x.jpg", width: 10, height: 10 } });
-    const diagram = post({ slug: "d", cover: { src: "/images/pauseai-uk/x.png", width: 10, height: 10 } });
+    const photo = post({ cover: { src: "/pauseai-uk/images/x.jpg", width: 10, height: 10 } });
+    const diagram = post({ slug: "d", cover: { src: "/pauseai-uk/images/x.png", width: 10, height: 10 } });
     const { container } = await render(
       <>
         <PostCard post={photo} section={BLOG} variant="lead" />

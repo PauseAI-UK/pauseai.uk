@@ -18,7 +18,7 @@ export default function DonateIntro({ donors }: { donors: ThankedDonor[] }) {
 
           <div className={styles.photo}>
             <Image
-              src="/images/pauseai-uk/bristol-launch.webp"
+              src="/pauseai-uk/images/bristol-launch.webp"
               alt="PauseAI UK volunteers at a community event"
               width={1200}
               height={685}
@@ -31,7 +31,7 @@ export default function DonateIntro({ donors }: { donors: ThankedDonor[] }) {
               PauseAI UK runs entirely on donations. We use our funding to pay for event venues, merchandise,
               administrative software and staff salaries. PauseAI Global has covered our costs so far, but from mid-2026
               we need to fund ourselves. You can see our full expenses and projected costs in our{" "}
-              <a className="inline-link" href="/pdfs/pauseai-uk/Donor-Prospectus.pdf" target="_blank" rel="noreferrer">
+              <a className="inline-link" href="/pauseai-uk/pdfs/Donor-Prospectus.pdf" target="_blank" rel="noreferrer">
                 Donor Prospectus
               </a>
               .
@@ -47,13 +47,13 @@ export default function DonateIntro({ donors }: { donors: ThankedDonor[] }) {
               </Link>
               <a
                 className={`${styles.link} ${styles.doc}`}
-                href="/pdfs/pauseai-uk/Donor-Prospectus.pdf"
+                href="/pauseai-uk/pdfs/Donor-Prospectus.pdf"
                 target="_blank"
                 rel="noreferrer"
               >
                 <Image
                   className={styles.thumb}
-                  src="/pdfs/pauseai-uk/Donor-Prospectus-thumb.jpg"
+                  src="/pauseai-uk/pdfs/Donor-Prospectus-thumb.jpg"
                   alt="Donor prospectus cover"
                   width={500}
                   height={707}

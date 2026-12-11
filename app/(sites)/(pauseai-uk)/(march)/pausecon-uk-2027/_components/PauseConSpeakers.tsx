@@ -6,7 +6,7 @@ import styles from "./pausecon.module.css";
 /**
  * Some who have spoken at a PauseCon: what they are, and which PauseCons
  * they spoke at, where the organisers have said; and their photo, a file
- * of public/images/pauseai-uk/pausecon-speakers/. The photos are pausecon.org's of
+ * of public/pauseai-uk/images/pausecon-speakers/. The photos are pausecon.org's of
  * them, a parliamentarian's official portrait from Parliament or the European Parliament, Tim
  * Gowers's from Cambridge's mathematics faculty, Andrea Miotti's from ControlAI's site and John
  * Sherman's own profile photo.
@@ -116,7 +116,7 @@ export default function PauseConSpeakers() {
             <li key={name} className={styles.person}>
               <Image
                 className={styles.portrait}
-                src={`/images/pauseai-uk/pausecon-speakers/${photo}.jpg`}
+                src={`/pauseai-uk/images/pausecon-speakers/${photo}.jpg`}
                 alt=""
                 width={72}
                 height={72}

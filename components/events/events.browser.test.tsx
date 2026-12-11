@@ -255,7 +255,7 @@ describe("GoingFaces", () => {
     const { container } = await render(
       <GoingFaces
         guests={[
-          { name: "Jane Smith", avatar: "/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg" },
+          { name: "Jane Smith", avatar: "/pauseai-uk/images/logos/PauseAI-Logo-Transparent.svg" },
           ...["Sam", "Alex", "Priya", "Tom", "Ruth", "Omar"].map((name) => ({ name, avatar: null })),
         ]}
       />,

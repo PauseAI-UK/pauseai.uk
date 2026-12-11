@@ -12,7 +12,7 @@ const post: BlogPost = {
     <>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/ai-ceos.jpg"
+          src="/pauseai-uk/images/blog/ai-ceos.jpg"
           alt="Side-by-side photos of three AI company leaders speaking at public events"
           width={1200}
           height={773}

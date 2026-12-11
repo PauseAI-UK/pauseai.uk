@@ -5,7 +5,7 @@
 // static/open-letter/signatories-square.json, unchanged, as it was when the
 // page moved here (last updated 16 September 2025). Its portrait paths are the
 // old site's (/portraits/signatories/<house>/<name>.jpg); the processed
-// portraits are in public/images/pauseai-uk/dear-sir-demis-2025/portraits/, under the
+// portraits are in public/pauseai-uk/images/dear-sir-demis-2025/portraits/, under the
 // same <house>/<name>.jpg.
 
 import signatoriesData from "@/data/dear_sir_demis_2025_signatories.json";
@@ -35,7 +35,7 @@ export type DemisLetterOrganisation = {
 
 export const DEMIS_LETTER_SIGNATORIES: DemisLetterSignatory[] = signatoriesData;
 
-const PORTRAITS_DIR = "/images/pauseai-uk/dear-sir-demis-2025/portraits/";
+const PORTRAITS_DIR = "/pauseai-uk/images/dear-sir-demis-2025/portraits/";
 const OLD_PORTRAITS_DIR = "/portraits/signatories/";
 
 /** Where a signatory's portrait is served from, or null without one. */
@@ -78,18 +78,18 @@ const ORGANISATIONS: DemisLetterOrganisation[] = [
   {
     name: "Open Rights Group",
     website: "https://www.openrightsgroup.org/",
-    logo: { src: "/images/pauseai-uk/dear-sir-demis-2025/logos/open-rights-group.png", width: 600, height: 224 },
+    logo: { src: "/pauseai-uk/images/dear-sir-demis-2025/logos/open-rights-group.png", width: 600, height: 224 },
   },
   {
     name: "Connected by Data",
     website: "https://connectedbydata.org/",
-    logo: { src: "/images/pauseai-uk/dear-sir-demis-2025/logos/connected-by-data.png", width: 1390, height: 364 },
+    logo: { src: "/pauseai-uk/images/dear-sir-demis-2025/logos/connected-by-data.png", width: 1390, height: 364 },
   },
   {
     name: "Safe AI for Children Alliance",
     website: "https://www.safeaiforchildren.org/",
     logo: {
-      src: "/images/pauseai-uk/dear-sir-demis-2025/logos/safe-ai-for-children-alliance.png",
+      src: "/pauseai-uk/images/dear-sir-demis-2025/logos/safe-ai-for-children-alliance.png",
       width: 1535,
       height: 1327,
     },
@@ -97,7 +97,7 @@ const ORGANISATIONS: DemisLetterOrganisation[] = [
   {
     name: "Open Data Manchester",
     website: "https://www.opendatamanchester.org.uk/",
-    logo: { src: "/images/pauseai-uk/dear-sir-demis-2025/logos/open-data-manchester.png", width: 667, height: 173 },
+    logo: { src: "/pauseai-uk/images/dear-sir-demis-2025/logos/open-data-manchester.png", width: 667, height: 173 },
   },
 ];
 
@@ -117,38 +117,38 @@ export function demisLetterOrganisations(signatories = DEMIS_LETTER_SIGNATORIES)
 export const DEMIS_LETTER_QUOTES: DemisLetterQuote[] = [
   {
     name: "Lord Browne of Ladyton",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/lords/browne.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/lords/browne.jpg",
     quote:
       "If leading companies like Google treat these commitments as optional, we risk a dangerous race to deploy increasingly powerful AI without proper safeguards.",
   },
   {
     name: "Baroness Kidron",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/lords/kidron.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/lords/kidron.jpg",
     quote:
       "Voluntary safety promises only work if they're transparent. It is important to understand the timeline, know the identity of those who have tested it, and have faith in the process.",
   },
   {
     name: "The Lord Bishop of Oxford",
     displayName: "Right Revd Dr Steven Croft",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/lords/oxford.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/lords/oxford.jpg",
     quote:
       "Ethics cannot be an afterthought in AI development. Google's failure to honor their safety commitments betrays the trust necessary for responsible innovation.",
   },
   {
     name: "Baroness Chakrabarti",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/lords/chakrabarti.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/lords/chakrabarti.jpg",
     quote:
       "AI safety commitments without transparency are meaningless. The public has a right to know how these powerful systems are tested.",
   },
   {
     name: "Ben Lake MP",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/commons/ben_lake.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/commons/ben_lake.jpg",
     quote:
       "AI safety isn't just for Silicon Valley to decide. Google must be transparent about who tests their systems.",
   },
   {
     name: "Sir Desmond Swayne TD MP",
-    portrait: "/images/pauseai-uk/dear-sir-demis-2025/portraits/commons/desmond_swayne.jpg",
+    portrait: "/pauseai-uk/images/dear-sir-demis-2025/portraits/commons/desmond_swayne.jpg",
     quote:
       "Big Tech shouldn't be above the commitments they make. Google must come clean about their AI safety testing.",
   },

@@ -47,7 +47,7 @@ describe("the letter to Sir Demis's signatories", () => {
 describe("demisLetterPortraitPath", () => {
   it("moves the old site's portrait path to this site's", () => {
     expect(demisLetterPortraitPath({ portrait: "/portraits/signatories/lords/kidron.jpg" })).toBe(
-      "/images/pauseai-uk/dear-sir-demis-2025/portraits/lords/kidron.jpg",
+      "/pauseai-uk/images/dear-sir-demis-2025/portraits/lords/kidron.jpg",
     );
   });
 

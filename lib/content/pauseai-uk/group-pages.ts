@@ -57,7 +57,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
           newTab: true,
         },
       ],
-      photo: "/images/pauseai-uk/local-groups/scotland/GlasgowUniUnion.jpg",
+      photo: "/pauseai-uk/images/local-groups/scotland/GlasgowUniUnion.jpg",
     },
     activities: {
       gridStyle: { gridTemplateColumns: "1fr" },
@@ -65,7 +65,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         {
           title: "AI Risk – A Conversation We All Need to Have",
           text: "A public discussion unpacking the risks and responsibilities around advanced AI systems, featuring local voices and hands-on conversation.",
-          image: "/images/pauseai-uk/local-groups/scotland/GlasgowUniUnion.jpg",
+          image: "/pauseai-uk/images/local-groups/scotland/GlasgowUniUnion.jpg",
           href: "https://luma.com/5bmd6rx8",
           style: { maxWidth: 480 },
         },
@@ -97,7 +97,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         },
         { ...MANCHESTER_CHAT, variant: "ghost" },
       ],
-      photo: "/images/pauseai-uk/local-groups/manchester/manchester_public.jpg",
+      photo: "/pauseai-uk/images/local-groups/manchester/manchester_public.jpg",
       photoStyle: {
         backgroundSize: "cover, 110% auto",
         backgroundPosition: "center, center 22%",
@@ -110,20 +110,20 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         {
           title: "PauseAI Manchester Film Night",
           text: "A screening of an AI x-risk video with popcorn and vegan snacks, followed by group conversation about how we respond to advanced AI.",
-          image: "/images/pauseai-uk/local-groups/manchester/movie_night.jpg",
+          image: "/pauseai-uk/images/local-groups/manchester/movie_night.jpg",
           href: "https://luma.com/p8saolij",
         },
         {
           title: "PauseAI x EA: Discussion Group",
           text: "A friendly intro discussion on political solutions to existential risk from AI — covering whether pausing development and political action are effective strategies for reducing AI risk.",
-          image: "/images/pauseai-uk/local-groups/manchester/discussion_group.jpg",
+          image: "/pauseai-uk/images/local-groups/manchester/discussion_group.jpg",
           imagePosition: "center 42%",
           href: "https://luma.com/5dv44ate",
         },
         {
           title: "PauseAI Manchester Coworking",
           text: "Casual coworking sessions where members come together to work on outreach, write to MPs, plan campaigns, and chat about AI safety over coffee.",
-          image: "/images/pauseai-uk/local-groups/manchester/coworking_event.jpg",
+          image: "/pauseai-uk/images/local-groups/manchester/coworking_event.jpg",
         },
       ],
     },
@@ -142,7 +142,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
     hero: {
       lede: "A new group bringing AI safety conversations and action to Bristol and the wider West of England.",
       actions: [{ ...whatsapp("west-of-england"), variant: "primary" }, WEST_OF_ENGLAND_LINKS],
-      photo: "/images/pauseai-uk/local-groups/west-of-england/bristol-launch.jpg",
+      photo: "/pauseai-uk/images/local-groups/west-of-england/bristol-launch.jpg",
       photoStyle: {
         backgroundSize: "cover, cover",
         backgroundPosition: "center, center",
@@ -166,7 +166,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { label: "Join our Discord", href: "https://discord.com", variant: "ghost" },
         { label: "Join the WhatsApp community", href: "/#get-involved", variant: "ghost", internal: true },
       ],
-      photo: "/images/pauseai-uk/local-groups/leicester/london-2025-protest.jpg",
+      photo: "/pauseai-uk/images/local-groups/leicester/london-2025-protest.jpg",
       badge: "Join in on protests!",
     },
     features: {
@@ -183,12 +183,12 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         {
           title: "PauseAI Leicester Launch",
           text: "The launch event for the Leicester group, bringing together students and locals to discuss AI safety.",
-          image: "/images/pauseai-uk/local-groups/leicester/SirBobBurgessBuilding.jpg",
+          image: "/pauseai-uk/images/local-groups/leicester/SirBobBurgessBuilding.jpg",
         },
         {
           title: "Film Night: The AI Doc",
           text: "We watched The AI Doc together in the cosy cinema room with popcorn and discussion.",
-          image: "/images/pauseai-uk/local-groups/leicester/the-ai-doc-poster.jpg",
+          image: "/pauseai-uk/images/local-groups/leicester/the-ai-doc-poster.jpg",
         },
       ],
     },
@@ -209,7 +209,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { ...whatsapp("cambridge"), variant: "primary" },
         { label: `Email ${CAMBRIDGE_EMAIL}`, href: `mailto:${CAMBRIDGE_EMAIL}`, variant: "ghost" },
       ],
-      photo: "/images/pauseai-uk/local-groups/cambridge/hero.webp",
+      photo: "/pauseai-uk/images/local-groups/cambridge/hero.webp",
       illustration: true,
     },
     contact: {
@@ -229,7 +229,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { label: "Email oxford@pauseai.info", href: "mailto:oxford@pauseai.info", variant: "primary" },
         { label: "Join national chat", href: "/#get-involved", variant: "ghost", internal: true },
       ],
-      photo: "/images/pauseai-uk/local-groups/oxford/PauseAI Oxford.jpg",
+      photo: "/pauseai-uk/images/local-groups/oxford/PauseAI Oxford.jpg",
       badge: "Academic & community bridge",
     },
     activities: {
@@ -238,13 +238,13 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         {
           title: "PauseAI Oxford Launch: Why AI will cause human extinction",
           text: "The inaugural PauseAI Oxford event, exploring existential risk from advanced AI systems.",
-          image: "/images/pauseai-uk/local-groups/oxford/ReubenCollege.jpg",
+          image: "/pauseai-uk/images/local-groups/oxford/ReubenCollege.jpg",
           href: "https://luma.com/5li0gx6b",
         },
         {
           title: "How to Pause AI Development – Talk + social",
           text: "A talk on practical strategies for slowing unsafe AI development, followed by drinks and discussion.",
-          image: "/images/pauseai-uk/local-groups/oxford/ReubenBar.jpg",
+          image: "/pauseai-uk/images/local-groups/oxford/ReubenBar.jpg",
           href: "https://luma.com/lqnts0io",
         },
       ],
@@ -266,7 +266,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { ...whatsapp("london"), variant: "primary" },
         { ...EMAIL_THE_TEAM, variant: "ghost" },
       ],
-      photo: "/images/pauseai-uk/book-launch-2025/G1kOF_EXMAA7yfX.jpeg",
+      photo: "/pauseai-uk/images/book-launch-2025/G1kOF_EXMAA7yfX.jpeg",
       badge: "Central meetups & actions",
     },
     contact: {
@@ -283,7 +283,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { ...whatsapp("parents"), variant: "primary" },
         { ...EMAIL_THE_TEAM, variant: "ghost" },
       ],
-      photo: "/images/pauseai-uk/groups/parents-hero.webp",
+      photo: "/pauseai-uk/images/groups/parents-hero.webp",
       illustration: true,
       badge: "Make your voice heard",
     },
@@ -301,7 +301,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
         { ...whatsapp("teachers"), variant: "primary" },
         { ...EMAIL_THE_TEAM, variant: "ghost" },
       ],
-      photo: "/images/pauseai-uk/groups/teachers-hero.webp",
+      photo: "/pauseai-uk/images/groups/teachers-hero.webp",
       illustration: true,
       badge: "Make your voice heard",
     },
@@ -320,13 +320,13 @@ export function groupMetadata(name: GroupName, description: string): Metadata {
     openGraph: {
       title: words.title,
       description,
-      images: [{ url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
+      images: [{ url: "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
       url: `https://pauseai.uk${href}`,
     },
     twitter: {
       title: words.title,
       description,
-      images: ["/images/pauseai-uk/open-graph/open-graph-1080-1080.jpg"],
+      images: ["/pauseai-uk/images/open-graph/open-graph-1080-1080.jpg"],
     },
     alternates: { canonical: href },
   };

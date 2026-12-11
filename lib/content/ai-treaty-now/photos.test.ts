@@ -10,10 +10,10 @@ const inPublic = (path: string) => existsSync(join("public", path));
 
 describe("AI Treaty Now's ready-made photos", () => {
   it("are a photo's copies at each width, AVIF and WebP, the widest WebP its fallback", () => {
-    expect(readyPhoto("/images/pauseai-uk/x/crowd.jpg", [640, 1080])).toEqual({
-      avif: "/images/pauseai-uk/x/crowd-640.avif 640w, /images/pauseai-uk/x/crowd-1080.avif 1080w",
-      webp: "/images/pauseai-uk/x/crowd-640.webp 640w, /images/pauseai-uk/x/crowd-1080.webp 1080w",
-      src: "/images/pauseai-uk/x/crowd-1080.webp",
+    expect(readyPhoto("/pauseai-uk/images/x/crowd.jpg", [640, 1080])).toEqual({
+      avif: "/pauseai-uk/images/x/crowd-640.avif 640w, /pauseai-uk/images/x/crowd-1080.avif 1080w",
+      webp: "/pauseai-uk/images/x/crowd-640.webp 640w, /pauseai-uk/images/x/crowd-1080.webp 1080w",
+      src: "/pauseai-uk/images/x/crowd-1080.webp",
     });
   });
 
@@ -23,9 +23,9 @@ describe("AI Treaty Now's ready-made photos", () => {
   });
 
   it("are a logo's copies at a height", () => {
-    expect(readyLogo("/images/pauseai-uk/x/logo.png", 176)).toEqual({
-      avif: "/images/pauseai-uk/x/logo-176h.avif",
-      webp: "/images/pauseai-uk/x/logo-176h.webp",
+    expect(readyLogo("/pauseai-uk/images/x/logo.png", 176)).toEqual({
+      avif: "/pauseai-uk/images/x/logo-176h.avif",
+      webp: "/pauseai-uk/images/x/logo-176h.webp",
     });
   });
 

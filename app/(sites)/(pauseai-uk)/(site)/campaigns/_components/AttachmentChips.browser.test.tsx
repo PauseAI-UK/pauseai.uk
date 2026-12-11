@@ -12,13 +12,13 @@ describe("AttachmentChips", () => {
     for (const attachment of attachments) {
       const name = `${attachment.title} ${attachment.subtitle} ${attachment.file}`;
       const link = page.getByRole("link", { name, exact: true });
-      await expect.element(link).toHaveAttribute("href", `/pdfs/pauseai-uk/${attachment.file}`);
+      await expect.element(link).toHaveAttribute("href", `/pauseai-uk/pdfs/${attachment.file}`);
       await expect.element(link).toHaveAttribute("target", "_blank");
     }
     const thumbnails = [...container.querySelectorAll("img")].map((img) => img.getAttribute("src"));
     expect(thumbnails).toHaveLength(attachments.length);
     attachments.forEach((attachment, i) =>
-      expect(thumbnails[i]).toContain(encodeURIComponent(`/pdfs/pauseai-uk/${attachment.thumbnail}`)),
+      expect(thumbnails[i]).toContain(encodeURIComponent(`/pauseai-uk/pdfs/${attachment.thumbnail}`)),
     );
   });
 });

@@ -83,7 +83,7 @@ export default function ChangeSteps() {
             </Link>{" "}
             signed by 60 UK lawmakers criticised Google DeepMind for{" "}
             <a
-              href="/pdfs/pauseai-uk/PauseAI-Open-Letter-Background-Information.pdf"
+              href="/pauseai-uk/pdfs/PauseAI-Open-Letter-Background-Information.pdf"
               className="inline-link"
               target="_blank"
               rel="noreferrer"
@@ -177,7 +177,7 @@ export default function ChangeSteps() {
           <h3>Brand and messaging</h3>
           <figure className={styles.figure}>
             <Image
-              src="/images/pauseai-uk/logos/Square-Safety-Before-Superintelligence.jpg"
+              src="/pauseai-uk/images/logos/Square-Safety-Before-Superintelligence.jpg"
               alt="Safety Before Superintelligence — PauseAI campaign image"
               width={1080}
               height={1080}

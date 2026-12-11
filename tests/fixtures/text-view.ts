@@ -9,7 +9,7 @@
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Our picture on WhatsApp: PauseAI's pause symbol (public/images/pauseai-uk/logos/Pause-Symbol.svg), drawn small. */
+/** Our picture on WhatsApp: PauseAI's pause symbol (public/pauseai-uk/images/logos/Pause-Symbol.svg), drawn small. */
 const PICTURE = `<svg viewBox="0 0 616 616" width="40" height="40" aria-hidden="true"><circle cx="308" cy="308" r="308" fill="#FF9416"/><rect x="194" y="176" width="77" height="274" rx="2" fill="#fff"/><rect x="339" y="176" width="77" height="274" rx="2" fill="#fff"/></svg>`;
 
 const STYLE = `

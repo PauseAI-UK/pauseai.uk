@@ -1,4 +1,4 @@
-// The photos in the home page's scrolling hero, from public/images/pauseai-uk/front-page-hero-optimized/.
+// The photos in the home page's scrolling hero, from public/pauseai-uk/images/front-page-hero-optimized/.
 // [src, alt, intrinsic width, intrinsic height] — the dimensions give each
 // photo its shape before it loads; actual display size is driven by the CSS
 // (height: 100%; width: auto) on the track's images (HomeHero.module.css).

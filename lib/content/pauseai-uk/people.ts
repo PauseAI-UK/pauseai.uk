@@ -31,7 +31,7 @@ export type Person = NamedPerson | AnonymousPerson;
 export const people: Person[] = [
   {
     name: "Harry Turnbull",
-    imageSrc: "/images/pauseai-uk/people/Harry-Turnbull-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Harry-Turnbull-Stories.jpg",
     paragraphs: [
       "In the summer of 2025, I was in the process of buying a flat and had gotten to the point of signing the mortgage documents. Looking at the monthly payments stretched across 30 years, I started thinking seriously about my future as a software engineer.",
       "AI has changed my work dramatically over the last couple of years. Almost everything I did as a junior engineer when I started is now automated, and the job market reflects that. I realised that if I lost my job, finding another would be very hard. The AI available today can already do most of what I do, and it shows no sign of slowing down. Across a 30 year mortgage term, the odds of being able to consistently find work felt vanishingly small.",
@@ -42,7 +42,7 @@ export const people: Person[] = [
   },
   {
     name: "Laiba Rehman",
-    imageSrc: "/images/pauseai-uk/people/Laiba-Rehman-Stories.jpeg",
+    imageSrc: "/pauseai-uk/images/people/Laiba-Rehman-Stories.jpeg",
     paragraphs: [
       "In September of 2025, I lost my faith and began truly grappling with the idea of death for the first time. My interests turned toward extending youth and life for all humanity, especially for my loved ones and me, until I read <em>If Anyone Builds It, Everyone Dies</em> and realised AI could evolve to the point of causing human extinction before ageing would even become something I'd need to worry about. Unlike ageing, preventing extinction risk from AI has clear handholds that don't require years of scientific study to grasp. Volunteering for PauseAI helps me feel less afraid as I know my work is directly contributing to humanity's chances of survival.",
     ],
@@ -75,7 +75,7 @@ export const people: Person[] = [
   },
   {
     name: "Simon Paul Jenkins",
-    imageSrc: "/images/pauseai-uk/people/Simon-Paul-Jenkins-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Simon-Paul-Jenkins-Stories.jpg",
     paragraphs: [
       "I'm a university lecturer based in the UK. One of my biggest worries about AI is the very real possibility of extinction risk - the thought that everything that humanity has built over thousands of years could all be lost in just the next few years. It makes me quite angry and frightened to think that these tech billionaires are rolling the dice with humanity's future. We are all in this together and we need to cooperate to take control of our future. We might be the only intelligence there is in the universe, and it would be a dreadful tragedy to squander it all unthinkingly.",
     ],
@@ -94,7 +94,7 @@ export const people: Person[] = [
   },
   {
     name: "Adrians Skapars",
-    imageSrc: "/images/pauseai-uk/people/Adrians-Skapars-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Adrians-Skapars-Stories.jpg",
     paragraphs: [
       "I found out about AI risks during my university studies and the evidence seemed compelling. The power of these systems is just trending up and up and up, where throwing data and computers at the problem just seems to keep working. Instead of joining this industry boom, I decided to go start a PhD to do the research needed to keep these systems actually safe, but found the current state of security appalling! Its like alchemy. We understand how to grow these systems but not how they actually solve the problems they do, or what patterns they learned from the data. This is a bit worrying when the systems start doing things like blackmailing their creators and trying to break out of their hosting computers (look it up, this actually has happened)! I am way less confident now that my research will be able to positively contribute to the project of not losing control of AI and have just started pleading with my representatives and other researchers to please help slow it all down.",
       "I used to have a poster on my wall that had 52 boxes left-to-right and 100 rows down, representing each week of your life, if you lived a 100 years. Realistically, I knew most people live to around 80, but that was still so many boxes to live! Nowadays, I get a nagging feeling in my head that I won't even reach the end of my 30s, like I'm still just trying to pretend that everything is okay and that life will go on as usual. It gets awkward when talking about starting a family, or when my girlfriend talks about what retirement will be like. I wish I could go back to being so hopeful about the future. I still think all of humanity's problems could be solved if we just have enough time but, without political action, we will run out of time.",
@@ -113,7 +113,7 @@ export const people: Person[] = [
   },
   {
     name: "Sergi Lange-Soler",
-    imageSrc: "/images/pauseai-uk/people/Sergi-Lange-Soler-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Sergi-Lange-Soler-Stories.jpg",
     paragraphs: [
       "I joined PauseAI because I think AI safety is the most important problem facing the world right now.",
       "It can be hard to grasp the severity of the situation, because current models still merely feel like a tool. But many people don't realise that AI companies are making them more and more autonomous – their goal is to make AI agents that can pursue goals by themselves for months or years. And it's working. METR's time horizons research suggests that the maximum length of tasks that AI models can complete autonomously is doubling every 3.5 months! What if they end up having goals that conflict with human interests? We don't currently have a reliable way of telling what the true aims of an AI system will be.",
@@ -124,7 +124,7 @@ export const people: Person[] = [
   },
   {
     name: "Ceri Barnes",
-    imageSrc: "/images/pauseai-uk/people/Ceri-Barnes-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Ceri-Barnes-Stories.jpg",
     paragraphs: [
       "I work as an animation producer and as a coach mostly for freelancers. In animation if I am making a TV series, say, for Disney, the BBC or Netflix there might be 100 artists including writers, technicians, voice actors, engineers, animators, compositors, production crew involved in making it for 18 months to 2 years. People train on these shows, i've often brought people in at starter level and they are now senior very experienced well trained professionals.. Generative A.I threatens all of these careers and the hopes and dreams of careers making animated stories of thousands of students now in University (some of whom I teach). It's a mimic of past ideas, NOT a generator of new ideas the result of human to human uplift.. I see A.I. generated images everywhere. I talk to my students and teams about 'nourishment' ALOT. what they take in - not just food but aurally and visually, even down to what they wear that's comfortable and they feel like themselves in say in a studio. People generally are seeing too much content so much of it now is A.I. is confusing, overwhelming and worrying. for our society as a whole it is simply not healthy. And as a coach particularly for creative freelancers their career paths are crumbling as AI 'Solutions' take over. The solution almost always being budgetary, the solution to almost always the cost of human work. If I could turn off Chat GPT in 2022 and not have AI at all, I would. We have so very many problems to solve in our world why are we allowing 8 billionaires to change society and work so profoundly? People need occupations. the 'grunt' work is the TRAINING GROUND for young people finding the joy of working for money, a home, a future.",
     ],
@@ -186,7 +186,7 @@ export const people: Person[] = [
   },
   {
     name: "Lachlan Ewart",
-    imageSrc: "/images/pauseai-uk/people/Lachlan-Ewart-Stories.jpeg",
+    imageSrc: "/pauseai-uk/images/people/Lachlan-Ewart-Stories.jpeg",
     paragraphs: [
       "I learned about the risks of AI at university, and the more I read, the more I was convinced that this was one of the biggest issues we face today as a species. I am worried that super-powerful AI will come in a very short time, maybe before 2035, and I don't think we are currently on track to control it sufficiently - we are facing a real risk of extinction. I think that doing anything to nudge our trajectory towards a more safe future is absolutely worth it, and I am hopeful that we can all make it through.",
     ],
@@ -194,7 +194,7 @@ export const people: Person[] = [
   },
   {
     name: "Abi Palmer",
-    imageSrc: "/images/pauseai-uk/people/Abi-Palmer-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Abi-Palmer-Stories.jpg",
     paragraphs: [
       "Hi, I’m Abi and I’m a researcher based in Wales. When I talk to my loved ones about AI, the conversation is often filled with a sense of loss: loss of opportunity, loss of nature, loss of human agency and imagination, and most of all, loss of control. People are being told that they don’t have a say in their own futures – that they have no choice but to accept whatever AI companies unleash on us. I don’t accept that. The rise of AI affects us all, and so we should all demand a voice in the conversation. That’s why I’m volunteering for Pause AI.",
     ],
@@ -202,7 +202,7 @@ export const people: Person[] = [
   },
   {
     name: "Riley Hall",
-    imageSrc: "/images/pauseai-uk/people/Riley-Hall-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Riley-Hall-Stories.jpg",
     paragraphs: [
       "I think AI's rapid development is a very serious threat our institutions should be taking more seriously. I joined PauseAI because I see that superintelligence would likely be misaligned and lead to catastrophe. We cannot afford to take that risk, and PauseAI are pushing for real action to pause frontier development. I also love being creative, and find AI's increasingly intrusive demolition of human artistry deeply tragic, and want to help build a better framework for AI governance as a whole.",
     ],
@@ -210,7 +210,7 @@ export const people: Person[] = [
   },
   {
     name: "Annabelle Collins",
-    imageSrc: "/images/pauseai-uk/people/Annabelle-Collins-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Annabelle-Collins-Stories.jpg",
     paragraphs: [
       "I have been keeping an eye on this since the end of 2022.",
       "In 2023 I really got deep into learning about how AI was being developed and the risks. My friends and family told me not to worry. I think they worried I had AI psychosis. I definitely did! I hoped I did. It wasn't like the models were that good at maths, and lots of people were saying LLMs would never be able to do maths. (At time of writing in 2026, the Millennium problems have started to fall.)",
@@ -233,7 +233,7 @@ export const people: Person[] = [
   },
   {
     name: "Philip Johnstone",
-    imageSrc: "/images/pauseai-uk/people/Philip-Johnstone-Stories.jpg",
+    imageSrc: "/pauseai-uk/images/people/Philip-Johnstone-Stories.jpg",
     paragraphs: [
       "I work as an electrical engineering lecturer with screenwriting as a creative outlet.",
       "I was first awakened to the potential impact of AI on society when I read Ray Kurzweil's The Singularity is Near. I continued my research on the subject over the years, becoming increasingly alarmed as reality started to catch up with prediction.",
@@ -313,11 +313,11 @@ export function personMetadata(person: Person): Metadata {
     openGraph: {
       title,
       description,
-      images: [{ url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
+      images: [{ url: "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
       url: `https://pauseai.uk/people/${personSlug(person)}/`,
     },
     twitter: {
-      images: ["/images/pauseai-uk/open-graph/open-graph-1600-840.jpg"],
+      images: ["/pauseai-uk/images/open-graph/open-graph-1600-840.jpg"],
     },
     alternates: { canonical: `/people/${personSlug(person)}` },
   };

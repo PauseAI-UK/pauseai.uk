@@ -17,11 +17,11 @@ const COLUMNS = [
   ["staircase-june-2025-3.jpg", "staircase-february-2026-1.jpg"],
   ["staircase-september-2026-1.jpg", "staircase-september-2026-2.jpg"],
   ["staircase-february-2026-2.jpg", "staircase-september-2026-3.jpg"],
-].map((column) => column.map((photo) => `/images/pauseai-uk/march-signup/${photo}`));
+].map((column) => column.map((photo) => `/pauseai-uk/images/march-signup/${photo}`));
 
 /*
  * Coverage of PauseAI's protests and of the movement: each outlet's wordmark
- * in the body text's grey (public/images/pauseai-uk/march-signup/press, from Wikimedia
+ * in the body text's grey (public/pauseai-uk/images/march-signup/press, from Wikimedia
  * Commons, The Independent's from English Wikipedia), linked to the story
  * the march's Luma page cites. `logo` is the wordmark's path, `h` its height, set by eye so wide
  * and stacked marks weigh the same, and `phoneH` its height on a phone.
@@ -102,7 +102,7 @@ const PRESS: PressStory[] = (
       phoneH: 12,
     },
   ] satisfies PressStory[]
-).map((story) => ({ ...story, logo: `/images/pauseai-uk/march-signup/press/${story.logo}` }));
+).map((story) => ({ ...story, logo: `/pauseai-uk/images/march-signup/press/${story.logo}` }));
 
 /** A staircase photo's path, or its ready-made copies' fallback, to key it by. */
 const photoKey = (photo: string | ReadyPhoto) => (typeof photo === "string" ? photo : photo.src);

@@ -336,7 +336,7 @@ export const briefingsKit: Group = {
               <BriefingBox title="Good news!" tone="good">
                 <p>Some good news.</p>
                 <BriefingPicture
-                  src="/images/pauseai-uk/briefings/chest-x-ray.svg"
+                  src="/pauseai-uk/images/briefings/chest-x-ray.svg"
                   alt="A pencil drawing of a chest X-ray"
                   width={300}
                   height={320}
@@ -357,7 +357,7 @@ export const briefingsKit: Group = {
               <BriefingBox title="Risks, incidents & security" tone="risk">
                 <p>A story the diagram explains.</p>
                 <BriefingFigure
-                  src="/images/pauseai-uk/briefings/nvidia-chip-network.png"
+                  src="/pauseai-uk/images/briefings/nvidia-chip-network.png"
                   alt="A diagram of a network of companies"
                   width={2048}
                   height={753}
@@ -378,7 +378,7 @@ export const briefingsKit: Group = {
                 <BriefingColumns layout="figure">
                   <p>A story the diagram beside it explains.</p>
                   <BriefingFigure
-                    src="/images/pauseai-uk/briefings/regulator-at-every-stage.png"
+                    src="/pauseai-uk/images/briefings/regulator-at-every-stage.png"
                     alt="A diagram of a regulator acting at each stage of a model's life"
                     width={1140}
                     height={978}

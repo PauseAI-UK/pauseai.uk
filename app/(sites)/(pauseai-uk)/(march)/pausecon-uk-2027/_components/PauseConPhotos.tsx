@@ -16,7 +16,7 @@ export default function PauseConPhotos() {
       {PHOTOS.map((photo) => (
         <Image
           key={photo}
-          src={`/images/pauseai-uk/pausecon/${photo}.jpg`}
+          src={`/pauseai-uk/images/pausecon/${photo}.jpg`}
           alt=""
           width={1200}
           height={800}

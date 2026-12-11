@@ -3,7 +3,6 @@ import {
   DEFAULT_ORGANISATION,
   FIXTURE_BUILD,
   hostsOf,
-  ORGANISATIONS,
   organisationOfHost,
   PAUSEAI_UK_ORGANISATION,
   TREATY_ORGANISATION,
@@ -34,26 +33,24 @@ const PAUSEAI_UK_HOSTS = hostsOf(PAUSEAI_UK_ORGANISATION);
 export const TREATY_PATH = "/march-for-an-ai-treaty";
 
 /**
- * The folders of an organisation's own files in public/, each named by its
- * slug: its pictures in images/, and where it has any, its documents in
- * pdfs/, its films in videos/ and its maps in data/.
+ * An organisation's folder of its own files in public/, named by its slug,
+ * as the address they're served at: its pictures in images/ there, and
+ * where it has any, its documents in pdfs/, its films in videos/ and its
+ * maps in data/.
  */
-export const ORGANISATION_FOLDERS = ORGANISATIONS.map((organisation) => organisation.slug);
+const filesOf = (organisation: Organisation) => `/${organisation.slug}`;
 
-/** PauseAI UK's folder of them. */
-export const PAUSEAI_UK_FOLDER = PAUSEAI_UK_ORGANISATION.slug;
+/** PauseAI UK's files. */
+export const PAUSEAI_UK_FILES = filesOf(PAUSEAI_UK_ORGANISATION);
 
-/** The folder of every picture and icon AI Treaty Now's page loads, which no PauseAI UK page uses. */
-export const TREATY_IMAGES = `/images/${TREATY_ORGANISATION.slug}`;
+/** AI Treaty Now's files, which no PauseAI UK page uses. */
+export const TREATY_FILES = filesOf(TREATY_ORGANISATION);
 
-/** The folder in images/ that's no organisation's: the staff pages' pictures. */
-const STAFF_FOLDER = "staff";
+/** The folder of every picture and icon AI Treaty Now's page loads. */
+export const TREATY_IMAGES = `${TREATY_FILES}/images`;
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
-export const STAFF_IMAGES = `/images/${STAFF_FOLDER}`;
-
-/** Every folder in images/: each organisation's, and the staff pages'. No picture is outside them. */
-export const IMAGE_FOLDERS = [...ORGANISATION_FOLDERS, STAFF_FOLDER];
+export const STAFF_IMAGES = "/shared/images";
 
 /**
  * The address a request was made to, without its port: its Host, which the

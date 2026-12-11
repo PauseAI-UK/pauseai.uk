@@ -12,9 +12,9 @@ import { EntryItem, TimelineList } from "@/app/(sites)/(pauseai-uk)/(site)/track
 import { novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
 import type { Group } from "../_components/types";
 
-const DIR = "/images/pauseai-uk/fundraising";
-const SEPT = "/images/pauseai-uk/pausecon-london-sept-2026";
-const DOWNING = "/images/pauseai-uk/downing-street-protest-sept-2026";
+const DIR = "/pauseai-uk/images/fundraising";
+const SEPT = "/pauseai-uk/images/pausecon-london-sept-2026";
+const DOWNING = "/pauseai-uk/images/downing-street-protest-sept-2026";
 const SIZES = "(max-width: 768px) 100vw, 25vw";
 
 /** A shot of one of the site's photos, by its folder and name: the thumbnail opens the full size. */
@@ -253,8 +253,8 @@ export const trackRecord: Group = {
             <InGallery>
               <Photos count={1}>
                 <Shot
-                  href="/images/pauseai-uk/fundraising/time-article.png"
-                  src="/images/pauseai-uk/fundraising/time-article.png"
+                  href="/pauseai-uk/images/fundraising/time-article.png"
+                  src="/pauseai-uk/images/fundraising/time-article.png"
                   alt="An example screenshot, shown whole"
                   sizes="(max-width: 768px) 100vw, 640px"
                   width={1600}

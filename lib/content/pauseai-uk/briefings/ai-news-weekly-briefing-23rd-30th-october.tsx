@@ -240,7 +240,7 @@ const briefing = defineBriefing({
           </p>
           <p>11.5% of patients receive faster diagnosis and wait for follow-up CT scans have fallen.{cite(2)}</p>
           <BriefingPicture
-            src="/images/pauseai-uk/briefings/chest-x-ray.svg"
+            src="/pauseai-uk/images/briefings/chest-x-ray.svg"
             alt="A pencil drawing of a chest X-ray, a spot on one lung flagged by AI"
             width={300}
             height={320}

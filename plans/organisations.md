@@ -141,7 +141,7 @@ CREATE TABLE staff_permissions (
 - **The Accounts page** is today's page, at each organisation's address. It shows who can open that organisation and what. Its admins add people and tick permissions for it alone.
 - **With nothing ticked,** a person gets the organisation's default (`newStaff` in its entry). At PauseAI UK that's Press and Asks, as today. At AI Treaty Now it's the dashboard and Your account, which are outside the tree of parts. A person's first login at an organisation, or an admin's Add staff there, gives them a row with it.
 - **Remove** on the Accounts page deletes the whole account, at every organisation, as it does today. In phase 1 only PauseAI UK has staff pages, so nobody sees a difference. What Remove does on a second organisation's Accounts page is decided in phase 3.
-- **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. Later, a new person is added to one organisation only.
+- **When AI Treaty Now's staff pages open (phase 3),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. The same migration makes each of PauseAI UK's admins an admin there, on All for every part of AI Treaty Now's that has notifications, so someone can add its staff and someone hears of a failed job. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
 - **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
@@ -198,6 +198,8 @@ An organisation lists what it has the way an admin ticks what a person can open.
 
 `requireStaff()` refuses a page in a part the organisation doesn't have, so that page is a 404 at its address.
 
+A part is generalised in the phase that first gives it to a second organisation, in its logic and in its words. Until then it can hold what is PauseAI UK's alone, such as MPs, the three topics and "written to their MP", because no other organisation's staff can open it (`docs/code-structure.md`, "Organisations").
+
 ### Design
 
 `styles/tokens.css` keeps the sizes, spacing and type scale that every page uses. Each organisation has a theme, which is its colours, fonts and logo.
@@ -225,10 +227,10 @@ app/(sites)/(pauseai-uk)/     PauseAI UK's pages, in (site), (tools) and (march)
 app/(sites)/(ai-treaty-now)/  AI Treaty Now's
 app/(sites)/_components/      the marches' sections, which both sites use
 lib/content/<organisation>/
-public/images/<organisation>/   and public/pdfs/, videos/ and data/ likewise
+public/<organisation>/        its images/, pdfs/, videos/ and data/
 ```
 
-The words of components that any site or the staff pages use, such as the spam check's, are at the top of `lib/content/`. The pictures the staff pages show whatever the organisation are in `public/images/staff/`.
+The words of components that any site or the staff pages use, such as the spam check's, are at the top of `lib/content/`. The pictures the staff pages show whatever the organisation are in `public/shared/images/`.
 
 ### Texts
 
@@ -274,9 +276,9 @@ What phase 2 leaves for phase 3, found while building it:
 - **Its jobs.** Each organisation's entry lists the jobs that run for it (`jobs`), as it does its parts. AI Treaty Now's is the nightly tidying alone, in a build on fixture data. The import from CiviCRM isn't on it: it reads the UK chapter's contacts with the environment's key, and the US one will differ (phase 5), if it's turned on at all.
 - **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
 - **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
-- **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
+- **Nobody is an admin at AI Treaty Now, or on All** for its parts. Phase 3's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
 - **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
-- **PauseAI UK's content in every organisation's code.** The staff pages, the features' logic and the marches' shared sections import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words, its march. Each is a thing an organisation has its own of, to be handed in or read from its entry as the phase that needs it arrives.
+- **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
 
 ### Phase 3. The march's form
 

@@ -7,7 +7,7 @@ const post: BlogPost = {
   author: "Philip Johnstone",
   tldr: "Why do so few people see superintelligent AI as an existential threat? Partly because they haven\u2019t heard what the people building it say they are building: a new species to merge with or succeed us.",
   cover: {
-    src: "/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-gates-crowd.jpg",
+    src: "/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-gates-crowd.jpg",
     alt: "PauseAI protesters with placards at the Downing Street gates, September 2026",
     width: 1600,
     height: 1067,

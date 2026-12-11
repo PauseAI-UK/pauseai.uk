@@ -96,7 +96,7 @@ const briefing = defineBriefing({
             </ul>
           </div>
           <BriefingFigure
-            src="/images/pauseai-uk/briefings/regulator-at-every-stage.png"
+            src="/pauseai-uk/images/briefings/regulator-at-every-stage.png"
             alt="Diagram: MPs want a regulator that can act at every stage of a model’s life. Training: pause risky training runs. Release decision: delay or prohibit a model release. In service: withdraw services if risks uncontained. Material change: fresh assessment on material change."
             width={1140}
             height={978}
@@ -147,7 +147,7 @@ const briefing = defineBriefing({
               London.{cite(4)}
             </p>
             <BriefingFigure
-              src="/images/pauseai-uk/briefings/march-route-london.png"
+              src="/pauseai-uk/images/briefings/march-route-london.png"
               alt="London march, Saturday 21 November, 12 to 3pm, from All Souls’ Place to Downing Street"
               width={1140}
               height={252}

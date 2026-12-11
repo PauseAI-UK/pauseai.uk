@@ -58,7 +58,7 @@ export default function PauseConProgramme() {
 
         <Image
           className={styles.photo}
-          src="/images/pauseai-uk/pausecon/london-2026-group-cheering.jpg"
+          src="/pauseai-uk/images/pausecon/london-2026-group-cheering.jpg"
           alt=""
           width={2400}
           height={999}

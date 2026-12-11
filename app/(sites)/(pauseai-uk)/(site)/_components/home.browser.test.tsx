@@ -35,7 +35,7 @@ describe("HomeHero", () => {
     // Each is served as its AVIF copy, with the WebP for a browser that can't show one.
     const first = tracks[0].querySelector("picture")!;
     const webp = first.querySelector("img")!.getAttribute("src")!;
-    expect(webp).toMatch(/^\/images\/pauseai-uk\/front-page-hero-optimized\/.+\.webp$/);
+    expect(webp).toMatch(/^\/pauseai-uk\/images\/front-page-hero-optimized\/.+\.webp$/);
     expect(first.querySelector("source")).toHaveAttribute("type", "image/avif");
     // A screen with one pixel to the point gets a smaller copy.
     const avifs = `${webp.replace(/\.webp$/, "-1x.avif")} 1x, ${webp.replace(/\.webp$/, ".avif")} 2x`;
@@ -127,7 +127,7 @@ describe("while the home page loads", () => {
       <main>
         <HomeHero />
         <PressMarquee />
-        <div data-testid="card" style={{ backgroundImage: "url(/images/pauseai-uk/logos/Pause-Symbol.svg)" }} />
+        <div data-testid="card" style={{ backgroundImage: "url(/pauseai-uk/images/logos/Pause-Symbol.svg)" }} />
       </main>,
     );
     const logos = [...container.querySelectorAll("#news img")];
@@ -197,7 +197,7 @@ describe("home page sections", () => {
     const items: PressLogo[] = [
       {
         outlet: "The Example Times",
-        logoSrc: "/images/pauseai-uk/x.svg",
+        logoSrc: "/pauseai-uk/images/x.svg",
         logoHeight: 30,
         logoIntrinsicWidth: 200,
         logoIntrinsicHeight: 50,

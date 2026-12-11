@@ -51,7 +51,7 @@ describe("LetterForm", () => {
     for (const attachment of letterToPm.attachments) {
       await expect
         .element(page.getByRole("link", { name: new RegExp(attachment.title) }))
-        .toHaveAttribute("href", `/pdfs/pauseai-uk/${attachment.file}`);
+        .toHaveAttribute("href", `/pauseai-uk/pdfs/${attachment.file}`);
     }
   });
 

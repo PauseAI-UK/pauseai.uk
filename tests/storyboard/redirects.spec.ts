@@ -30,7 +30,7 @@ const REDIRECTS = [
   {
     name: "a backlink with a space in the PDF filename",
     from: "/pdfs/Donor%20Prospectus.pdf",
-    to: "/pdfs/pauseai-uk/Donor-Prospectus.pdf",
+    to: "/pauseai-uk/pdfs/Donor-Prospectus.pdf",
   },
   {
     name: "a crawled URL with the destination concatenated onto itself",
@@ -40,37 +40,47 @@ const REDIRECTS = [
   {
     name: "a picture's address from before PauseAI UK's pictures had a folder",
     from: "/images/logos/Pause-Symbol.svg",
-    to: "/images/pauseai-uk/logos/Pause-Symbol.svg",
+    to: "/pauseai-uk/images/logos/Pause-Symbol.svg",
   },
   {
     name: "a picture that was in no folder at all",
     from: "/images/bristol-launch.webp",
-    to: "/images/pauseai-uk/bristol-launch.webp",
+    to: "/pauseai-uk/images/bristol-launch.webp",
   },
   {
     name: "a picture whose name has a space",
     from: "/images/local-groups/oxford/PauseAI%20Oxford.png",
-    to: "/images/pauseai-uk/local-groups/oxford/PauseAI%20Oxford.png",
+    to: "/pauseai-uk/images/local-groups/oxford/PauseAI%20Oxford.png",
   },
   {
     name: "a document's address from before PauseAI UK's documents had a folder",
     from: "/pdfs/Frontier-AI-Open-Letter.pdf",
-    to: "/pdfs/pauseai-uk/Frontier-AI-Open-Letter.pdf",
+    to: "/pauseai-uk/pdfs/Frontier-AI-Open-Letter.pdf",
   },
   {
     name: "the November march's film, likewise",
     from: "/videos/march-against-ai-extinction-nov-26.mp4",
-    to: "/videos/pauseai-uk/march-against-ai-extinction-nov-26.mp4",
+    to: "/pauseai-uk/videos/march-against-ai-extinction-nov-26.mp4",
   },
   {
     name: "the local groups' map, likewise",
     from: "/data/uk-local-groups-map.topo.json",
-    to: "/data/pauseai-uk/uk-local-groups-map.topo.json",
+    to: "/pauseai-uk/data/uk-local-groups-map.topo.json",
   },
   {
     name: "PauseAI UK's icon, now among its pictures",
     from: "/favicon/favicon.svg",
-    to: "/images/pauseai-uk/favicon/favicon.svg",
+    to: "/pauseai-uk/images/favicon/favicon.svg",
+  },
+  {
+    name: "one of AI Treaty Now's pictures, from before each organisation had one folder",
+    from: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg",
+    to: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg",
+  },
+  {
+    name: "one of the staff pages' pictures, likewise",
+    from: "/images/staff/luma.png",
+    to: "/shared/images/luma.png",
   },
   {
     name: "the Glasgow local group's old path, since it became the Scotland local group",

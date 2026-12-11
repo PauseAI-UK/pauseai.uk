@@ -17,7 +17,7 @@ export default function PauseFestHero() {
           </p>
           <Image
             className={styles.logo}
-            src="/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg"
+            src="/pauseai-uk/images/logos/PauseAI-Logo-Transparent.svg"
             alt="PauseAI"
             width={178}
             height={48}
@@ -27,7 +27,7 @@ export default function PauseFestHero() {
       </div>
       <div className={styles.photo}>
         <Image
-          src="/images/pauseai-uk/march-signup/protest-pauseai-banner.jpg"
+          src="/pauseai-uk/images/march-signup/protest-pauseai-banner.jpg"
           alt="Marchers behind a PauseAI banner, holding placards"
           fill
           sizes="100vw"

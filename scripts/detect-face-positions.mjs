@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Detects the largest face in each photo under public/images/pauseai-uk/people/ and
+// Detects the largest face in each photo under public/pauseai-uk/images/people/ and
 // writes a suggested `background-position` into the matching person's
 // `imageStyle` in lib/content/pauseai-uk/people.ts (the .person-avatar /
 // .person-detail-avatar square crop). Re-run after adding/replacing a
@@ -25,7 +25,7 @@ async function decodeImage(filePath) {
 }
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const peopleDir = path.join(rootDir, "public/images/pauseai-uk/people");
+const peopleDir = path.join(rootDir, "public/pauseai-uk/images/people");
 const peopleTsPath = path.join(rootDir, "lib/content/pauseai-uk/people.ts");
 
 // The `people` array is a plain JSON-compatible literal inside people.ts.

@@ -7,7 +7,7 @@ import { HERO_PHOTO_FADE_SCRIPT } from "./heroPhotoFade";
 import styles from "./HomeHero.module.css";
 import { WHILE_LOADING_SCRIPT } from "./whileLoading";
 
-const PHOTOS = "/images/pauseai-uk/front-page-hero-optimized";
+const PHOTOS = "/pauseai-uk/images/front-page-hero-optimized";
 
 /**
  * A photo's AVIF copies, which scripts/hero-photos-avif.mjs makes beside its

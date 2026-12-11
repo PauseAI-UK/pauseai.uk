@@ -136,7 +136,7 @@ describe("TimelineList", () => {
             <TimelineEntry key={id} id={id} month="May" year="2025" title={id}>
               <div style={{ height: 600 }}>
                 <Shot
-                  href={`/images/pauseai-uk/${id}.jpg`}
+                  href={`/pauseai-uk/images/${id}.jpg`}
                   src={PIXEL}
                   alt={id === "b" ? "" : `Photo ${id}`}
                   sizes="25vw"
@@ -145,7 +145,7 @@ describe("TimelineList", () => {
             </TimelineEntry>
           ))}
           <TimelineEntry id="d" month="May" year="2025" title="d">
-            <ShotLink className="" href="/images/pauseai-uk/d.jpg" alt="Photo d">
+            <ShotLink className="" href="/pauseai-uk/images/d.jpg" alt="Photo d">
               Text only
             </ShotLink>
           </TimelineEntry>
@@ -164,34 +164,34 @@ describe("TimelineList", () => {
 
   it("opens a photo full size, steps through them, and closes", async () => {
     const { container } = await render(<Entries />);
-    const shot = (id: string) => container.querySelector(`a[href="/images/pauseai-uk/${id}.jpg"]`) as HTMLElement;
+    const shot = (id: string) => container.querySelector(`a[href="/pauseai-uk/images/${id}.jpg"]`) as HTMLElement;
     await expect.element(dialog()).not.toBeInTheDocument();
 
     shot("a").click();
     await expect.element(dialog()).toBeVisible();
     // The photo doesn't exist, so it never loads, and stays hidden.
     expect(opacity()).toBe("0");
-    await expect.poll(shown).toBe("/images/pauseai-uk/a.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/a.jpg");
     expect(photo().alt).toBe("Photo a");
 
     press("Next");
-    await expect.poll(shown).toBe("/images/pauseai-uk/b.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/b.jpg");
     expect(photo().alt).toBe("");
     press("Previous");
     press("Previous");
     // Wraps round to the last shot.
-    await expect.poll(shown).toBe("/images/pauseai-uk/d.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/d.jpg");
 
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(shown).toBe("/images/pauseai-uk/a.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/a.jpg");
     await userEvent.keyboard("{ArrowLeft}");
-    await expect.poll(shown).toBe("/images/pauseai-uk/d.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/d.jpg");
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog()).not.toBeInTheDocument();
 
     // A click on the photo leaves it open; one on the backdrop closes it.
     shot("c").click();
-    await expect.poll(shown).toBe("/images/pauseai-uk/c.jpg");
+    await expect.poll(shown).toBe("/pauseai-uk/images/c.jpg");
     photo().click();
     await expect.element(dialog()).toBeInTheDocument();
     (dialog().element() as HTMLElement).click();

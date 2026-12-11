@@ -11,7 +11,7 @@ const post: BlogPost = {
     <>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/burnham-downing-street.jpg"
+          src="/pauseai-uk/images/blog/burnham-downing-street.jpg"
           alt="Prime Minister Andy Burnham arriving at the door of 10 Downing Street"
           width={960}
           height={640}

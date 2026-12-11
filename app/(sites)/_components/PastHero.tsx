@@ -31,7 +31,7 @@ export default function PastHero({
   return (
     <section className={m("hero hero-past")}>
       <div className={m("hero-backdrop")}>
-        <Image src="/images/pauseai-uk/march-nov-26/march-photo.jpg" alt="" fill sizes="100vw" priority />
+        <Image src="/pauseai-uk/images/march-nov-26/march-photo.jpg" alt="" fill sizes="100vw" priority />
       </div>
       <div className={`container ${m("hero-inner hero-two")}`}>
         <div className={m("hero-words")}>

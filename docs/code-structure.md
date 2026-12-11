@@ -53,8 +53,9 @@ lib/                      logic, data and words; no React state
   *.ts                    small helpers, how a staff list and form are made, the public site's helpers
 styles/                   the two global stylesheets (Styling, below)
 public/                   files served as they are
-  <kind>/<organisation>/  a site's files in images/, pdfs/, videos/ and data/;
-                          images/staff/ has the pictures every organisation's staff pages show
+  <organisation>/         a site's files: images/, and pdfs/, videos/ and data/ where it has any
+  shared/images/          the pictures every organisation's staff pages show
+  fonts/                  the fonts every page uses
 data/                     the survey figures and signatories lib/content/ imports
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
@@ -847,18 +848,19 @@ data is kept apart.
   words, or a picture of its name, with the mark for the folded sidebar
   (`StaffNav`). The staff pages' design is otherwise the same for every
   organisation. A picture every organisation's staff pages show, such as a
-  job's icon, is in `public/images/staff/`, which the proxy serves at each
+  job's icon, is in `public/shared/images/`, which the proxy serves at each
   one's address.
 - **Its public site is in folders named by its slug**: its pages in
-  `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/`, and its
-  files in `public/`, by kind: `images/<slug>/`, which has its icons too,
-  `pdfs/<slug>/`, `videos/<slug>/` and `data/<slug>/`. What two sites share
-  is beside the folders: the marches' sections in
-  `app/(sites)/_components/`, and the words of components any site or the
-  staff pages use, such as the spam check's and `plural()`, at the top of
-  `lib/content/`. A file's address outside every such folder, such as
-  `/images/…` or `/pdfs/…`, as PauseAI UK's were given out, redirects to
-  the same file in its folder (`next.config.ts`).
+  `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/` and its
+  files in `public/<slug>/`, by kind there: `images/`, which has its icons
+  too, `pdfs/`, `videos/` and `data/`. What two sites share is beside the
+  folders: the marches' sections in `app/(sites)/_components/`, the words
+  of components any site or the staff pages use, such as the spam check's
+  and `plural()`, at the top of `lib/content/`, and the pictures every
+  organisation's staff pages show in `public/shared/images/`. A file's
+  address from before the organisations had folders, such as `/images/…`
+  or `/pdfs/…`, redirects to the same file where it is now
+  (`next.config.ts`).
 - **Its address.** `proxy.ts` gives each organisation's address its own
   pages and nothing of another's (`lib/site-hosts.ts`), and the staff
   pages where it has any (`hasStaffPages()`). An address that is no
@@ -870,6 +872,17 @@ data is kept apart.
   other build reads it. The storyboard's flows set it with `visitAs()`
   (`tests/storyboard/organisation-steps.ts`), and `npm run serve` gives each
   organisation a link of its own that adds it.
+- **A part is generalised when a second organisation gets it.** The staff
+  pages were written when PauseAI UK was the only organisation, so a part
+  can still hold what is PauseAI UK's alone. Some of it is logic, such as
+  MPs and constituencies, the three topics a person can hear about, and
+  who an email is from. Some of it is words, such as "written to their MP".
+  Before a part is added to another organisation's `parts`, go through its
+  pages, its logic and its copy, and make each such thing the
+  organisation's own: a setting in its entry, something the caller hands
+  in, or words that are a function of the organisation. An import from
+  `lib/content/pauseai-uk/` in a feature's logic or components marks one
+  to look at. A part no other organisation has is left as it is.
 - **AI Treaty Now's staff pages aren't open yet.** Its entry has parts only
   in a build on fixture data (`organisations(fixtures)`), where the
   storyboard pictures them, so on the live site it has none: its address
@@ -1234,7 +1247,7 @@ written the same way, so the briefings stay alike:
 6. **Its pictures**: `node scripts/briefing-images.mjs <file.html>` lists
    the drawings; name them, in that order, with `--figures`, and give the
    flags' two-letter codes with `--flags`. It writes each drawing as a PNG
-   in `public/images/pauseai-uk/briefings/`, in the design's font, and prints the
+   in `public/pauseai-uk/images/briefings/`, in the design's font, and prints the
    width and height for its `BriefingFigure`, and adds any flag missing
    from `flags/`. A figure's `alt` says what the drawing says.
 7. **Something the kit lacks** is a new piece, or a variant of one, in

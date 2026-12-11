@@ -119,7 +119,7 @@ const post: BlogPost = {
       </p>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/monitor-rejection-sampling.png"
+          src="/pauseai-uk/images/blog/monitor-rejection-sampling.png"
           alt="Diagram of monitor outcomes before and after rejection sampling against the monitor: bad behaviour the monitor misses grows to dominate"
           width={1258}
           height={347}

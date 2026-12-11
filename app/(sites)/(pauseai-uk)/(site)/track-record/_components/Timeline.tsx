@@ -56,14 +56,14 @@ export default function Timeline() {
             </EntryText>
             <Photos count={2}>
               <Shot
-                href="/images/pauseai-uk/parliament-conference-nov-2026/panel.jpg"
-                src="/images/pauseai-uk/parliament-conference-nov-2026/panel-thumb.jpg"
+                href="/pauseai-uk/images/parliament-conference-nov-2026/panel.jpg"
+                src="/pauseai-uk/images/parliament-conference-nov-2026/panel-thumb.jpg"
                 alt="Panellists at microphones in a wood-panelled committee room at the Palace of Westminster"
                 sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 375px"
               />
               <Shot
-                href="/images/pauseai-uk/front-page-hero-optimized/parliament-nov-2026-question.webp"
-                src="/images/pauseai-uk/front-page-hero-optimized/parliament-nov-2026-question.webp"
+                href="/pauseai-uk/images/front-page-hero-optimized/parliament-nov-2026-question.webp"
+                src="/pauseai-uk/images/front-page-hero-optimized/parliament-nov-2026-question.webp"
                 alt="An audience member holding a microphone to ask the panel a question at the November parliamentary conference"
                 sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 375px"
               />
@@ -138,26 +138,26 @@ export default function Timeline() {
             </EntryText>
             <Photos count={4}>
               <Shot
-                href="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-audience.jpg"
-                src="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-audience-thumb.jpg"
+                href="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-audience.jpg"
+                src="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-audience-thumb.jpg"
                 alt="The audience in the Playfair Library, between its columns and busts, facing the panel and a screen"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-panel.jpg"
-                src="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-panel-thumb.jpg"
+                href="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-panel.jpg"
+                src="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-panel-thumb.jpg"
                 alt="Three panellists at a table, one of them speaking"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-check-in.jpg"
-                src="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-check-in-thumb.jpg"
+                href="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-check-in.jpg"
+                src="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-check-in-thumb.jpg"
                 alt="Volunteers in PauseAI T-shirts checking in a guest at the door"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-group.jpg"
-                src="/images/pauseai-uk/edinburgh-conference-nov-2026/edinburgh-group-thumb.jpg"
+                href="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-group.jpg"
+                src="/pauseai-uk/images/edinburgh-conference-nov-2026/edinburgh-group-thumb.jpg"
                 alt="Speakers, volunteers and guests behind a PauseAI banner in the Playfair Library"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
@@ -199,26 +199,26 @@ export default function Timeline() {
             </EntryText>
             <Photos count={4}>
               <Shot
-                href="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-discussion.jpg"
-                src="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-discussion-thumb.jpg"
+                href="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-discussion.jpg"
+                src="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-discussion-thumb.jpg"
                 alt="A panellist speaking into a microphone beside the others at the table"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-room.jpg"
-                src="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-room-thumb.jpg"
+                href="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-room.jpg"
+                src="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-room-thumb.jpg"
                 alt="The audience in a lecture theatre watching the panel at the front"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-speakers.jpg"
-                src="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-speakers-thumb.jpg"
+                href="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-speakers.jpg"
+                src="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-speakers-thumb.jpg"
                 alt="The panel speakers and organisers standing together in the lecture theatre"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <Shot
-                href="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-table.jpg"
-                src="/images/pauseai-uk/oxford-panel-oct-2026/oxford-panel-table-thumb.jpg"
+                href="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-table.jpg"
+                src="/pauseai-uk/images/oxford-panel-oct-2026/oxford-panel-table-thumb.jpg"
                 alt="The panel seated at a table in front of a Keble College slide"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
@@ -276,26 +276,26 @@ export default function Timeline() {
             </EntryText>
             <Photos count={4}>
               <Shot
-                href="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-group.jpg"
-                src="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-group-thumb.jpg"
+                href="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-group.jpg"
+                src="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-group-thumb.jpg"
                 alt="Protesters holding a PauseAI banner, placards and a Wheel of P(doom) in front of the gates of Downing Street"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
               <Shot
-                href="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-banner.jpg"
-                src="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-banner-thumb.jpg"
+                href="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-banner.jpg"
+                src="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-banner-thumb.jpg"
                 alt="Protesters holding a PauseAI banner and placards outside Downing Street"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
               <Shot
-                href="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-march.jpg"
-                src="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-march-thumb.jpg"
+                href="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-march.jpg"
+                src="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-march-thumb.jpg"
                 alt="Volunteers in orange T-shirts chanting and carrying PauseAI signs"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
               <Shot
-                href="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-burnham-sign.jpg"
-                src="/images/pauseai-uk/downing-street-protest-sept-2026/downing-street-burnham-sign-thumb.jpg"
+                href="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-burnham-sign.jpg"
+                src="/pauseai-uk/images/downing-street-protest-sept-2026/downing-street-burnham-sign-thumb.jpg"
                 alt="A protester holding a sign reading Burnham, block AI oblivion"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
@@ -345,20 +345,20 @@ export default function Timeline() {
             </EntryText>
             <Photos count={3}>
               <Shot
-                href="/images/pauseai-uk/pausecon-london-sept-2026/parliament-conference-hall.jpg"
-                src="/images/pauseai-uk/pausecon-london-sept-2026/parliament-conference-hall-thumb.jpg"
+                href="/pauseai-uk/images/pausecon-london-sept-2026/parliament-conference-hall.jpg"
+                src="/pauseai-uk/images/pausecon-london-sept-2026/parliament-conference-hall-thumb.jpg"
                 alt="Attendees seated for the Parliamentary conference in the Palace of Westminster"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/pausecon-london-sept-2026/parliament-conference-panel.jpg"
-                src="/images/pauseai-uk/pausecon-london-sept-2026/parliament-conference-panel-thumb.jpg"
+                href="/pauseai-uk/images/pausecon-london-sept-2026/parliament-conference-panel.jpg"
+                src="/pauseai-uk/images/pausecon-london-sept-2026/parliament-conference-panel-thumb.jpg"
                 alt="Speakers and organisers of the Parliamentary conference gathered at the panel table"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/pausecon-london-sept-2026/pausecon-london-group.jpg"
-                src="/images/pauseai-uk/pausecon-london-sept-2026/pausecon-london-group-thumb.jpg"
+                href="/pauseai-uk/images/pausecon-london-sept-2026/pausecon-london-group.jpg"
+                src="/pauseai-uk/images/pausecon-london-sept-2026/pausecon-london-group-thumb.jpg"
                 alt="PauseCon London attendees gathered for a group photo"
                 sizes="(max-width: 768px) 100vw, 66vw"
                 wide
@@ -407,20 +407,20 @@ export default function Timeline() {
             </EntryText>
             <Photos count={3}>
               <Shot
-                href="/images/pauseai-uk/parliament-june-2026/volunteers.jpg"
-                src="/images/pauseai-uk/parliament-june-2026/volunteers.jpg"
+                href="/pauseai-uk/images/parliament-june-2026/volunteers.jpg"
+                src="/pauseai-uk/images/parliament-june-2026/volunteers.jpg"
                 alt="PauseAI UK Director Joseph Miller and three volunteers in the House of Commons"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/parliament-june-2026/jeremy-corbyn.jpg"
-                src="/images/pauseai-uk/parliament-june-2026/jeremy-corbyn.jpg"
+                href="/pauseai-uk/images/parliament-june-2026/jeremy-corbyn.jpg"
+                src="/pauseai-uk/images/parliament-june-2026/jeremy-corbyn.jpg"
                 alt="PauseAI UK Board member David Wood with MP Jeremy Corbyn"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/parliament-june-2026/group-landscape.jpg"
-                src="/images/pauseai-uk/parliament-june-2026/group-landscape.jpg"
+                href="/pauseai-uk/images/parliament-june-2026/group-landscape.jpg"
+                src="/pauseai-uk/images/parliament-june-2026/group-landscape.jpg"
                 alt="PauseAI volunteers gathered on the steps in the House of Commons"
                 sizes="(max-width: 768px) 100vw, 66vw"
                 wide
@@ -478,20 +478,20 @@ export default function Timeline() {
             </EntryText>
             <Photos count={3}>
               <Shot
-                href="/images/pauseai-uk/fundraising/march-feb2026-banner.jpg"
-                src="/images/pauseai-uk/fundraising/march-feb2026-banner-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/march-feb2026-banner.jpg"
+                src="/pauseai-uk/images/fundraising/march-feb2026-banner-thumb.jpg"
                 alt="PauseAI banner at the head of the March for AI Safety"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/march-feb2026-deepmind-walkby.jpg"
-                src="/images/pauseai-uk/fundraising/march-feb2026-deepmind-walkby-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/march-feb2026-deepmind-walkby.jpg"
+                src="/pauseai-uk/images/fundraising/march-feb2026-deepmind-walkby-thumb.jpg"
                 alt="Marchers walking past DeepMind offices"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/march-feb2026-maxime-speech.jpg"
-                src="/images/pauseai-uk/fundraising/march-feb2026-maxime-speech-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/march-feb2026-maxime-speech.jpg"
+                src="/pauseai-uk/images/fundraising/march-feb2026-maxime-speech-thumb.jpg"
                 alt="Maxime speaking to the protest audience"
                 sizes="(max-width: 768px) 100vw, 66vw"
                 wide
@@ -536,27 +536,27 @@ export default function Timeline() {
             </EntryText>
             <Photos count={4}>
               <Shot
-                href="/images/pauseai-uk/fundraising/brussels-benifei-russell.jpg"
-                src="/images/pauseai-uk/fundraising/brussels-benifei-russell-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/brussels-benifei-russell.jpg"
+                src="/pauseai-uk/images/fundraising/brussels-benifei-russell-thumb.jpg"
                 alt="Panel with Benifei and Russell at PauseCon Brussels"
                 sizes="(max-width: 768px) 100vw, 25vw"
                 tall
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/brussels-panel.jpg"
-                src="/images/pauseai-uk/fundraising/brussels-panel-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/brussels-panel.jpg"
+                src="/pauseai-uk/images/fundraising/brussels-panel-thumb.jpg"
                 alt="PauseCon Brussels panel in the European Parliament"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/brussels-discussion.jpg"
-                src="/images/pauseai-uk/fundraising/brussels-discussion-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/brussels-discussion.jpg"
+                src="/pauseai-uk/images/fundraising/brussels-discussion-thumb.jpg"
                 alt="Attendees discussing during PauseCon Brussels"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/brussels-russell-interview.jpg"
-                src="/images/pauseai-uk/fundraising/brussels-russell-interview-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/brussels-russell-interview.jpg"
+                src="/pauseai-uk/images/fundraising/brussels-russell-interview-thumb.jpg"
                 alt="Stuart Russell interview at PauseCon Brussels"
                 sizes="(max-width: 768px) 100vw, 25vw"
               />
@@ -582,8 +582,8 @@ export default function Timeline() {
             </EntryText>
             <Photos count={1}>
               <Shot
-                href="/images/pauseai-uk/fundraising/westminster-hall.jpg"
-                src="/images/pauseai-uk/fundraising/westminster-hall-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/westminster-hall.jpg"
+                src="/pauseai-uk/images/fundraising/westminster-hall-thumb.jpg"
                 alt="MP speaking during the Westminster Hall debate on AI safety"
                 sizes="(max-width: 768px) 100vw, 640px"
                 width={960}
@@ -617,8 +617,8 @@ export default function Timeline() {
             </EntryText>
             <Photos count={1}>
               <Shot
-                href="/images/pauseai-uk/fundraising/documentary-scott-wiener.jpg"
-                src="/images/pauseai-uk/fundraising/documentary-scott-wiener-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/documentary-scott-wiener.jpg"
+                src="/pauseai-uk/images/fundraising/documentary-scott-wiener-thumb.jpg"
                 alt="Scott Wiener on screen during the Parliament screening"
                 sizes="(max-width: 768px) 100vw, 640px"
                 width={960}
@@ -637,8 +637,8 @@ export default function Timeline() {
             </EntryText>
             <Photos count={1}>
               <Shot
-                href="/images/pauseai-uk/fundraising/book-launch-alistair.jpg"
-                src="/images/pauseai-uk/fundraising/book-launch-alistair-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/book-launch-alistair.jpg"
+                src="/pauseai-uk/images/fundraising/book-launch-alistair-thumb.jpg"
                 alt="Alistair reading at the September book launch party"
                 sizes="(max-width: 768px) 100vw, 640px"
                 width={960}
@@ -679,8 +679,8 @@ export default function Timeline() {
             </EntryText>
             <Photos count={1}>
               <Shot
-                href="/images/pauseai-uk/fundraising/time-article.png"
-                src="/images/pauseai-uk/fundraising/time-article.png"
+                href="/pauseai-uk/images/fundraising/time-article.png"
+                src="/pauseai-uk/images/fundraising/time-article.png"
                 alt="TIME article: 60 U.K. Lawmakers Accuse Google of Breaking AI Safety Pledge"
                 sizes="(max-width: 768px) 100vw, 640px"
                 width={1600}
@@ -709,20 +709,20 @@ export default function Timeline() {
             </EntryText>
             <Photos count={3}>
               <Shot
-                href="/images/pauseai-uk/fundraising/pausecon-london-discussion.jpg"
-                src="/images/pauseai-uk/fundraising/pausecon-london-discussion-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/pausecon-london-discussion.jpg"
+                src="/pauseai-uk/images/fundraising/pausecon-london-discussion-thumb.jpg"
                 alt="PauseCon London attendees in discussion"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/pausecon-london-ella-workshop.jpg"
-                src="/images/pauseai-uk/fundraising/pausecon-london-ella-workshop-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/pausecon-london-ella-workshop.jpg"
+                src="/pauseai-uk/images/fundraising/pausecon-london-ella-workshop-thumb.jpg"
                 alt="Ella leading a workshop at PauseCon London"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />
               <Shot
-                href="/images/pauseai-uk/fundraising/connor-leahy-speaking.jpg"
-                src="/images/pauseai-uk/fundraising/connor-leahy-speaking-thumb.jpg"
+                href="/pauseai-uk/images/fundraising/connor-leahy-speaking.jpg"
+                src="/pauseai-uk/images/fundraising/connor-leahy-speaking-thumb.jpg"
                 alt="Connor Leahy speaking at PauseCon London"
                 sizes="(max-width: 768px) 100vw, 33vw"
               />

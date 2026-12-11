@@ -10,7 +10,7 @@ export default function JobsArticle() {
         <section className={`${styles.introSection} ${styles.intro}`}>
           <div className={styles.photo}>
             <Image
-              src="/images/pauseai-uk/front-page-hero-optimized/pausecon-brussels-discussion.webp"
+              src="/pauseai-uk/images/front-page-hero-optimized/pausecon-brussels-discussion.webp"
               alt="PauseCon Brussels discussion"
               width={800}
               height={534}

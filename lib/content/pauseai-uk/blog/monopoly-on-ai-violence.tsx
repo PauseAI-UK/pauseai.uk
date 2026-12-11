@@ -11,7 +11,7 @@ const post: BlogPost = {
     <>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/ukraine-drones.jpg"
+          src="/pauseai-uk/images/blog/ukraine-drones.jpg"
           alt="A soldier in winter camouflage carrying a large military drone along a snowy road"
           width={1200}
           height={800}

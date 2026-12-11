@@ -78,7 +78,7 @@ describe("HeroMarqueeEffects", () => {
   it("measures a track again once a slow photo loads, or fails, and ignores tracks without a copy", async () => {
     await render(
       <>
-        <Marquee src="/images/pauseai-uk/logos/Pause-Symbol.svg?slow" />
+        <Marquee src="/pauseai-uk/images/logos/Pause-Symbol.svg?slow" />
         <Marquee src="/no-such-image.png" />
         <Marquee withCopy={false} />
         <HeroMarqueeEffects />
@@ -129,8 +129,8 @@ describe("HeroMarqueeEffects", () => {
       new Promise((resolve) => img.addEventListener("load", resolve, { once: true }));
     animate.mockClear();
     const both = Promise.all([loaded(photo), loaded(elsewhere)]);
-    photo.src = "/images/pauseai-uk/logos/Pause-Symbol.svg?fade";
-    elsewhere.src = "/images/pauseai-uk/logos/Pause-Symbol.svg?elsewhere";
+    photo.src = "/pauseai-uk/images/logos/Pause-Symbol.svg?fade";
+    elsewhere.src = "/pauseai-uk/images/logos/Pause-Symbol.svg?elsewhere";
     await both;
     expect(animate.mock.contexts).toEqual([photo]);
     expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "ease-out" });

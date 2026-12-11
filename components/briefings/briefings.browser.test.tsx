@@ -222,7 +222,7 @@ describe("BriefingFigure", () => {
     <BriefingSheet>
       <BriefingBox title="Risks" tone="risk">
         <BriefingFigure
-          src="/images/pauseai-uk/briefings/nvidia-chip-network.png"
+          src="/pauseai-uk/images/briefings/nvidia-chip-network.png"
           alt="A diagram"
           width={2048}
           height={753}
@@ -260,7 +260,7 @@ describe("BriefingFigure", () => {
           <BriefingColumns layout="figure">
             <p>A story</p>
             <BriefingFigure
-              src="/images/pauseai-uk/briefings/regulator-at-every-stage.png"
+              src="/pauseai-uk/images/briefings/regulator-at-every-stage.png"
               alt="A narrow diagram"
               width={1140}
               height={978}
@@ -403,7 +403,7 @@ describe("BriefingPicture", () => {
       <div style={{ display: "grid", width: 500, height: 600 }}>
         <BriefingBox title="Good news" tone="good">
           <p>News</p>
-          <BriefingPicture src="/images/pauseai-uk/briefings/chest-x-ray.svg" alt="An X-ray" width={300} height={320} />
+          <BriefingPicture src="/pauseai-uk/images/briefings/chest-x-ray.svg" alt="An X-ray" width={300} height={320} />
         </BriefingBox>
       </div>,
     );

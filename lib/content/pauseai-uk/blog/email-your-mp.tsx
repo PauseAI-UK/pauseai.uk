@@ -15,7 +15,7 @@ const post: BlogPost = {
     </em>
   ),
   cover: {
-    src: "/images/pauseai-uk/front-page-hero-optimized/letter-writing.webp",
+    src: "/pauseai-uk/images/front-page-hero-optimized/letter-writing.webp",
     alt: "Volunteers writing letters to their MPs around a table at a PauseAI UK letter-writing session",
     width: 800,
     height: 837,

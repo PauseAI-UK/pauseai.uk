@@ -11,7 +11,7 @@ const post: BlogPost = {
     <>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/missing-strategy-diplomacy.jpg"
+          src="/pauseai-uk/images/blog/missing-strategy-diplomacy.jpg"
           alt="Empty chairs around a round white conference table"
           width={1200}
           height={630}

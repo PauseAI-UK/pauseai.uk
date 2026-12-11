@@ -8,7 +8,7 @@ const post: BlogPost = {
   author: "Riley Hall",
   tldr: "Britain can't build frontier AI, but it can use its soft power and diplomatic position to push for an international treaty that pauses the race to superintelligence.",
   cover: {
-    src: "/images/pauseai-uk/blog/AI-Safety-Summit-2023.jpg",
+    src: "/pauseai-uk/images/blog/AI-Safety-Summit-2023.jpg",
     alt: "World leaders and tech executives lined up for the family photo at the AI Safety Summit at Bletchley Park, November 2023",
     width: 1280,
     height: 720,

@@ -652,7 +652,7 @@ function readers(context, path) {
  * the root) as somewhere to read from. Under public/, a folder's name after
  * a slash is an address, such as a link to /people/, which reads nothing
  * there, and in quotes it can be any word ("person", "people"). Only its
- * served path (`/images/pauseai-uk/people/`) counts, or its name as a part of a path
+ * served path (`/pauseai-uk/images/people/`) counts, or its name as a part of a path
  * joined from parts that names "public" too.
  */
 function namesPathFolder(text, folders) {

@@ -16,7 +16,7 @@ describe("marchEventJsonLd", () => {
       offers: { url: "https://luma.com/pauseai-nov26", price: "0" },
       url: "https://pauseai.uk/demonstrations/march-against-ai-extinction-nov-26/",
     });
-    expect(data.image).toEqual(["https://pauseai.uk/images/pauseai-uk/march-nov-26/luma-cover.webp"]);
+    expect(data.image).toEqual(["https://pauseai.uk/pauseai-uk/images/march-nov-26/luma-cover.webp"]);
   });
 
   it("places a march whose route isn't settled in London alone", () => {

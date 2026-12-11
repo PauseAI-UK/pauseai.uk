@@ -23,7 +23,7 @@ export default function PauseConHero() {
     <>
       <section className={m("hero")}>
         <HeroPhoto
-          src="/images/pauseai-uk/pausecon-london-sept-2026/parliament-conference-hall.jpg"
+          src="/pauseai-uk/images/pausecon-london-sept-2026/parliament-conference-hall.jpg"
           width={2400}
           height={1600}
           focus={50}

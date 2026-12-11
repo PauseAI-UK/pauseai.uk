@@ -27,7 +27,7 @@ export default function SignupHero({
   // The woman with the sign is 56% of the way across the photo.
   photo = (
     <HeroPhoto
-      src="/images/pauseai-uk/march-signup/hero-march.jpg"
+      src="/pauseai-uk/images/march-signup/hero-march.jpg"
       width={1524}
       height={716}
       focus={56}

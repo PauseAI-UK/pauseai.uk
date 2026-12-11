@@ -19,8 +19,8 @@ export const metadata = pageMetadata({
   openGraph: { title: `${march.name} — ${march.dateLong}` },
   // Made by scripts/march-preview.mjs.
   images: {
-    openGraph: { url: "/images/pauseai-uk/march-signup/apr-27/open-graph-1200-630.jpg", width: 1200, height: 630 },
-    twitter: "/images/pauseai-uk/march-signup/apr-27/open-graph-1600-840.jpg",
+    openGraph: { url: "/pauseai-uk/images/march-signup/apr-27/open-graph-1200-630.jpg", width: 1200, height: 630 },
+    twitter: "/pauseai-uk/images/march-signup/apr-27/open-graph-1600-840.jpg",
   },
 });
 

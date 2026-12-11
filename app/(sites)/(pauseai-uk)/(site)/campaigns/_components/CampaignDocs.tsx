@@ -15,7 +15,7 @@ export default function CampaignDocs({ children }: { children: ReactNode }) {
 }
 
 type DocCardProps = {
-  /** File name in public/pdfs/pauseai-uk/, with a .jpg of the same name beside it. */
+  /** File name in public/pauseai-uk/pdfs/, with a .jpg of the same name beside it. */
   file: string;
   /** "Open letter". */
   kind?: string;
@@ -27,9 +27,9 @@ type DocCardProps = {
 /** One document, opened as a PDF. */
 export function DocCard({ file, kind, title, cta }: DocCardProps) {
   return (
-    <a className={styles.docCard} href={`/pdfs/pauseai-uk/${file}`} target="_blank" rel="noreferrer">
+    <a className={styles.docCard} href={`/pauseai-uk/pdfs/${file}`} target="_blank" rel="noreferrer">
       <Image
-        src={`/pdfs/pauseai-uk/${file.replace(/\.pdf$/, ".jpg")}`}
+        src={`/pauseai-uk/pdfs/${file.replace(/\.pdf$/, ".jpg")}`}
         alt=""
         width={2550}
         height={3300}

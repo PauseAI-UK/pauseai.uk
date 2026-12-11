@@ -12,7 +12,7 @@
 //   npm run data:treaty-photos            # the copies missing, or older than their photo
 //   npm run data:treaty-photos -- --all   # every copy again
 //
-// A photo `<name>.<ext>` in a folder of public/images/ai-treaty-now/ gets
+// A photo `<name>.<ext>` in a folder of public/ai-treaty-now/images/ gets
 // `<name>-<width>.avif` and `<name>-<width>.webp` beside it, a logo
 // `<name>-<height>h.avif` and `.webp`. The previews, a couple of hundred
 // bytes each, go in lib/content/ai-treaty-now/photo-previews.json, to be part of the
@@ -23,7 +23,7 @@ import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, parse } from "node:path";
 import sharp from "sharp";
 
-const ROOT = join("public", "images", "ai-treaty-now");
+const ROOT = join("public", "ai-treaty-now", "images");
 const PREVIEWS = join("lib", "content", "ai-treaty-now", "photo-previews.json");
 const PREVIEW_WIDTH = 24;
 

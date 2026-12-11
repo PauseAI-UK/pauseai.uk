@@ -92,7 +92,7 @@ export default function WorldMap() {
 
   useEffect(() => {
     let cancelled = false;
-    getJson<Topology>("/data/pauseai-uk/world-countries-50m.topo.json")
+    getJson<Topology>("/pauseai-uk/data/world-countries-50m.topo.json")
       .then((topology) => {
         if (cancelled) return;
         const geo = feature(topology, topology.objects.countries) as unknown as FeatureCollection<

@@ -72,7 +72,7 @@ const briefing = defineBriefing({
           with him.{cite(6)}
         </p>
         <BriefingFigure
-          src="/images/pauseai-uk/briefings/nvidia-chip-network.png"
+          src="/pauseai-uk/images/briefings/nvidia-chip-network.png"
           alt="Diagram of the reported affairs and the chip pathway from Nvidia via Megaspeed and Speedmatrix to China"
           width={2048}
           height={753}
@@ -206,7 +206,7 @@ const briefing = defineBriefing({
           speedup coming from other factors such as increased compute or hiring.{cite(15)}
         </p>
         <BriefingFigure
-          src="/images/pauseai-uk/briefings/metr-ai-research-pace.png"
+          src="/pauseai-uk/images/briefings/metr-ai-research-pace.png"
           alt="METR figure: AI R&D pace at Anthropic and the illustrative acceleration curve"
           width={2048}
           height={803}

@@ -127,7 +127,7 @@ const post: BlogPost = {
       </p>
       <figure>
         <Image
-          src="/images/pauseai-uk/blog/china-pause-game-theory.png"
+          src="/pauseai-uk/images/blog/china-pause-game-theory.png"
           alt="Payoff matrix for the West and China each choosing whether to pause AI development: if both pause, the world goes well; in every other combination, everyone dies"
           width={1600}
           height={942}

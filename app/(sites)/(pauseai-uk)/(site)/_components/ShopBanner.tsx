@@ -22,7 +22,7 @@ export default function ShopBanner() {
           </div>
           <a className={styles.imageLink} href={site.shopUrl} target="_blank" rel="noreferrer">
             <Image
-              src="/images/pauseai-uk/fourthwall.avif"
+              src="/pauseai-uk/images/fourthwall.avif"
               alt="PauseAI merchandise"
               className={styles.image}
               width={1536}

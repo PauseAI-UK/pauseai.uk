@@ -11,7 +11,7 @@ const post: BlogPost = {
     <>
       <figure>
         <Image
-          src="/images/pauseai-uk/parliament-conference-sep-2026/audience.jpg"
+          src="/pauseai-uk/images/parliament-conference-sep-2026/audience.jpg"
           alt="A packed committee room in the Houses of Parliament, with attendees at wooden benches on both sides of the central aisle turned to face the camera"
           width={1280}
           height={853}
@@ -64,7 +64,7 @@ const post: BlogPost = {
       </p>
       <figure>
         <Image
-          src="/images/pauseai-uk/parliament-conference-sep-2026/speakers.jpg"
+          src="/pauseai-uk/images/parliament-conference-sep-2026/speakers.jpg"
           alt="The panel seated at a long wooden bench in a wood-panelled committee room in the Houses of Parliament, with PauseAI UK organisers standing behind them"
           width={1280}
           height={640}

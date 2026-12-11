@@ -47,15 +47,15 @@ export default function PressKit({ coverage }: { coverage: CoverageItem[] }) {
               High-resolution logos for editorial use. For photos of events or protests, contact the press team above.
             </p>
             <div className={styles.assets}>
-              <a className={styles.assetCard} href="/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg" download>
-                <Image src="/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg" alt="" width={178} height={48} />
+              <a className={styles.assetCard} href="/pauseai-uk/images/logos/PauseAI-Logo-Transparent.svg" download>
+                <Image src="/pauseai-uk/images/logos/PauseAI-Logo-Transparent.svg" alt="" width={178} height={48} />
                 <span className={styles.assetCardLabel}>
                   Wordmark
                   <span className={styles.assetCardFormat}>SVG, transparent</span>
                 </span>
               </a>
-              <a className={styles.assetCard} href="/images/pauseai-uk/logos/Pause-Symbol.svg" download>
-                <Image src="/images/pauseai-uk/logos/Pause-Symbol.svg" alt="" width={616} height={616} />
+              <a className={styles.assetCard} href="/pauseai-uk/images/logos/Pause-Symbol.svg" download>
+                <Image src="/pauseai-uk/images/logos/Pause-Symbol.svg" alt="" width={616} height={616} />
                 <span className={styles.assetCardLabel}>
                   Symbol
                   <span className={styles.assetCardFormat}>SVG, transparent</span>

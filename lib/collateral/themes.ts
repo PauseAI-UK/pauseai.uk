@@ -29,7 +29,7 @@ export interface Theme {
 const ORANGE_TEXT = "#A65A00";
 export const CREAM = "#FDF8F3";
 
-const LOGO_DIR = "/images/pauseai-uk/logos/collateral";
+const LOGO_DIR = "/pauseai-uk/images/logos/collateral";
 
 export const THEMES: Theme[] = [
   {

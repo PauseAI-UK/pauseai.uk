@@ -43,7 +43,7 @@ const TONES: Record<"plain" | "muted" | "white", "muted" | "white" | undefined> 
   white: "white",
 };
 
-const PHOTO = "/images/pauseai-uk/fundraising/brussels-panel-thumb.jpg";
+const PHOTO = "/pauseai-uk/images/fundraising/brussels-panel-thumb.jpg";
 
 export const ui: Group = {
   id: "ui",

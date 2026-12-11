@@ -760,7 +760,7 @@ npm run data:story-image-detect-faces -- --dry-run Jane-Doe-Stories.jpg  # print
 npm run data:story-image-detect-faces -- Jane-Doe-Stories.jpg            # writes it to people.ts
 ```
 
-Name the file in `public/images/pauseai-uk/people/` that the person's `imageSrc`
+Name the file in `public/pauseai-uk/images/people/` that the person's `imageSrc`
 names. Always name one: with no file, the script resets every person's
 position, including ones set by hand.
 

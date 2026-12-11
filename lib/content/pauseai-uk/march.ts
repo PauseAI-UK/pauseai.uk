@@ -55,13 +55,13 @@ export const novemberMarch: March = {
   time: "12:00 PM - 3:00 PM",
   city: "Central London",
   // The Luma event's cover photo.
-  image: "/images/pauseai-uk/march-nov-26/luma-cover.webp",
+  image: "/pauseai-uk/images/march-nov-26/luma-cover.webp",
 };
 
 /** The film of the November 2026 march, for its page and the track record: the file, and a photo of the march to show until it's played. */
 export const novemberMarchFilm = {
-  src: "/videos/pauseai-uk/march-against-ai-extinction-nov-26.mp4",
-  poster: "/images/pauseai-uk/march-nov-26/film-poster.jpg",
+  src: "/pauseai-uk/videos/march-against-ai-extinction-nov-26.mp4",
+  poster: "/pauseai-uk/images/march-nov-26/film-poster.jpg",
   label: "Film of the March Against AI Extinction, 21 November 2026",
 };
 
@@ -83,7 +83,7 @@ export const march: March = {
   time: "12:00 PM - 3:00 PM",
   city: "London",
   // The sign-up's hero photo.
-  image: "/images/pauseai-uk/march-signup/hero-march.jpg",
+  image: "/pauseai-uk/images/march-signup/hero-march.jpg",
 };
 
 /**

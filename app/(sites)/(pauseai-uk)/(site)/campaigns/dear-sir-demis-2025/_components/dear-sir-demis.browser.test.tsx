@@ -66,7 +66,7 @@ describe("the letter to Sir Demis Hassabis", () => {
     await render(<DemisLetterBackground />);
     await expect
       .element(page.getByRole("link", { name: "Background Information" }))
-      .toHaveAttribute("href", "/pdfs/pauseai-uk/PauseAI-Open-Letter-Background-Information.pdf");
+      .toHaveAttribute("href", "/pauseai-uk/pdfs/PauseAI-Open-Letter-Background-Information.pdf");
   });
 
   it("sends visitors to email their MP in the campaign running now, and says who to contact", async () => {

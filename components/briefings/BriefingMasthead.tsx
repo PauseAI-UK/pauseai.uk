@@ -17,7 +17,7 @@ export default function BriefingMasthead({ briefing, card = false }: { briefing:
     <header className={styles.masthead}>
       <div className={styles.brand}>
         <Image
-          src="/images/pauseai-uk/logos/PauseAI-Logo-Orange-Black-Logo-Transparent.svg"
+          src="/pauseai-uk/images/logos/PauseAI-Logo-Orange-Black-Logo-Transparent.svg"
           alt="PauseAI"
           width={1124}
           height={446}

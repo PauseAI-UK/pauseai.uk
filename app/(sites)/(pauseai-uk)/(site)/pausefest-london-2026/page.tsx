@@ -10,8 +10,8 @@ export const metadata = pageMetadata({
   path: pausefest.path,
   // PauseFest's poster, in the shape link previews are drawn.
   images: {
-    openGraph: { url: "/images/pauseai-uk/pausefest-london-2026/link-preview-1200-630.jpg", width: 1200, height: 630 },
-    twitter: "/images/pauseai-uk/pausefest-london-2026/link-preview-1200-630.jpg",
+    openGraph: { url: "/pauseai-uk/images/pausefest-london-2026/link-preview-1200-630.jpg", width: 1200, height: 630 },
+    twitter: "/pauseai-uk/images/pausefest-london-2026/link-preview-1200-630.jpg",
   },
 });
 

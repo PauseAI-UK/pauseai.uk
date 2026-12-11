@@ -92,7 +92,7 @@ describe("Programme", () => {
           place: "An example place",
           href: "/events",
           lumaId: "evt-example",
-          image: "/images/pauseai-uk/march-nov-26/luma-cover.webp",
+          image: "/pauseai-uk/images/march-nov-26/luma-cover.webp",
         },
       ],
     };
@@ -104,7 +104,7 @@ describe("Programme", () => {
 });
 
 describe("Going", () => {
-  const jane = { name: "Jane Smith", avatar: "/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg" };
+  const jane = { name: "Jane Smith", avatar: "/pauseai-uk/images/logos/PauseAI-Logo-Transparent.svg" };
   const sam = { name: "Sam Jones", avatar: null };
 
   it("shows each featured guest's photo, or their initial, and names the first two and how many others", async () => {

@@ -45,13 +45,13 @@ describe("groupMetadata", () => {
       openGraph: {
         title: "PauseAI Oxford",
         description: "About Oxford.",
-        images: [{ url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
+        images: [{ url: "/pauseai-uk/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
         url: "https://pauseai.uk/oxford",
       },
       twitter: {
         title: "PauseAI Oxford",
         description: "About Oxford.",
-        images: ["/images/pauseai-uk/open-graph/open-graph-1080-1080.jpg"],
+        images: ["/pauseai-uk/images/open-graph/open-graph-1080-1080.jpg"],
       },
       alternates: { canonical: "/oxford" },
     });
