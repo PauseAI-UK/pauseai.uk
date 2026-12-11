@@ -301,7 +301,6 @@ What it leaves for later:
 
 - **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
 - **AI Treaty Now's Events pages** ("Later"). It runs the Luma import, without tagging events or giving them owners.
-- **Remove's words** on the Accounts page still say "Remove the account", though it takes the person off that organisation alone.
 
 ### Phase 4. States, ZIP codes and the map
 
