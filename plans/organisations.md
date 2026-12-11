@@ -295,26 +295,13 @@ What phase 3a leaves for later phases, found while building it:
 
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
 
-Everything here waits on a key or on something set up in another service.
+Built.
 
-The form adds the person to the march's event on AI Treaty Now's own Luma calendar. If Luma fails, the sign-up is kept and Luma is tried again. Those who signed up during 3a are added then.
+What it leaves for later:
 
-`organisation_keys`, its encryption and the Keys page are built ("Each organisation's keys"). Luma's key and webhook secret move into it, for both organisations.
-
-AI Treaty Now's staff pages open at aitreaty.now/staff.
-
-- Its entry has its parts and its jobs on the live site, and the switch that gives it them only in a build on fixture data goes (`organisations(fixtures)` in `lib/organisations.ts`).
-- They have a login, the existing Supporters list and supporter pages, and Admin's Accounts, Keys and Scheduled jobs pages. Every other staff page is a 404. Scheduled jobs lists only the jobs that run for AI Treaty Now, which are those in its entry.
-- Google's login takes the organisation's own address and domains. Today it's limited to the pauseai.uk domain, with the live address fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`). The live site already passes a login on to a deploy preview, in a note it signs. If the same can carry a login to aitreaty.now, nothing needs adding in Google's console and this moves to 3a. That's to be checked.
-- A migration gives it everyone who can open PauseAI UK's Supporters, and makes PauseAI UK's admins admins there, each on All ("Staff accounts").
-- Its supporters have no place on a map yet.
-
-Before it starts:
-
-- AI Treaty Now's Luma calendar, its key, and the march's event on it.
-- `ORG_KEYS_KEY` set in Netlify.
-- aitreaty.now's address to return to, added to Google's login.
-- `www.aitreaty.now` added in Netlify. Its certificate doesn't cover it today.
+- **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
+- **AI Treaty Now's Events pages** ("Later"). It runs the Luma import, without tagging events or giving them owners.
+- **Remove's words** on the Accounts page still say "Remove the account", though it takes the person off that organisation alone.
 
 ### Phase 4. States, ZIP codes and the map
 
