@@ -181,7 +181,7 @@ export const jobsCopy = {
       link: "GeoNames",
       after: ".",
     },
-    importNow: `⁂ Import ${name.many} now`,
+    importNow: `Import ${name.many} now`,
     result: (r: { codes: number; added: number; changed: number }) =>
       `${count(r.codes, name.one, name.many)}; ${r.added} added, ${r.changed} changed.`,
   }),

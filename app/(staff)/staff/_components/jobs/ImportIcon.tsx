@@ -18,15 +18,15 @@ export type ImportSource =
   | "database"
   | "sending"
   | "news"
-  | "places";
+  | "geonames";
 
 // Each service's own mark, in its own colours: Gmail's M, and Luma's
 // star, CiviCRM's triangle and ControlAI's box, their own pictures from
 // luma.com, civicrm.org and controlai.com, as Luma's is shaded and the others
 // have no flat copy to hand. Our own database, no one's, is a stack of discs;
 // our sending, by several services, a paper plane, as the sidebar's Mailings;
-// the news, searched for coverage, a folded newspaper; places, such as a
-// country's postal codes, a pin on a map.
+// the news, searched for coverage, a folded newspaper. GeoNames' is its own
+// mark, a globe, from geonames.org.
 const MARKS: Record<ImportSource, ReactNode> = {
   gmail: (
     <svg viewBox="52 42 88 66">
@@ -98,12 +98,7 @@ const MARKS: Record<ImportSource, ReactNode> = {
       <path d="M8 8h6M8 12h6M8 16h4" />
     </svg>
   ),
-  places: (
-    <svg viewBox="0 0 24 24" className={styles.line}>
-      <path d="M12 21.5s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
-      <circle cx="12" cy="10.5" r="2.3" />
-    </svg>
-  ),
+  geonames: <Image src={`${STAFF_IMAGES}/geonames.png`} alt="" width={36} height={36} />,
 };
 
 /** Where an import reads from, as its mark on a tile, named for screen readers and in a tip (ui/Bubble's Tip). */

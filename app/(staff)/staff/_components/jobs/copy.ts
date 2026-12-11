@@ -71,7 +71,7 @@ export const jobsCopy = {
     database: "Database",
     sending: "Gmail, Postmark and WhatsApp",
     news: "Google News",
-    places: "GeoNames",
+    geonames: "GeoNames",
     luma: "Luma",
     civicrm: "CiviCRM",
     gmail: "Gmail",

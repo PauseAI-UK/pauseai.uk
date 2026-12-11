@@ -64,7 +64,7 @@ const SOURCES: Record<ImportJob, ImportSource> = {
   "read-gmail": "gmail",
   "send-mailings": "sending",
   "tidy-logs": "database",
-  "import-postal-codes": "places",
+  "import-postal-codes": "geonames",
 };
 
 /** Where each body documents the API its import reads. */
