@@ -94,7 +94,7 @@ export const treatyFormCopy: MarchFormCopy = {
   postcodeHint: "For district-based campaigns",
   // What US carriers' guidance asks a box that agrees to texts to say: who the texts are from, that message and
   // data rates may apply, and that replying STOP ends them. How often they come, and HELP, are for the first text.
-  consent: "⁂ Text me updates from AI Treaty Now. Message and data rates may apply. Reply STOP to stop.",
+  consent: "Text me updates from AI Treaty Now. Message and data rates may apply. Reply STOP to stop.",
   honeypot: "Leave this empty",
   submit: "Register",
   submitting: "Registering…",
