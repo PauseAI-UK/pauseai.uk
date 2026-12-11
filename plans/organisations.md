@@ -213,7 +213,7 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 - Each becomes the organisation's own time zone. AI Treaty Now's is Pacific time, as its first march is on the west coast.
 - Dates and times are written the country's way: "9 Dec 2026, 14:30" in the UK, and "Dec 9, 2026, 2:30 PM" in the US, where the 24-hour clock is little used.
 - In a country with more than one time zone, every time has its zone beside it: "Feb 13, 2027, 11:00 AM PT". PauseAI UK's times stay without one.
-- An event's own time zone isn't kept today. Luma sends an event's start as a moment in UTC, which is stored exactly, and its time zone beside it, which isn't stored. The public events list shows each event in its own zone, straight from Luma, without naming the zone. The staff pages show it in London's. That stays until an organisation outside the UK gets Events ("Later").
+- An event's own time zone isn't kept today. Luma sends an event's start as a moment in UTC, which is stored exactly, and its time zone beside it, which isn't stored. The public events list shows each event in its own zone, straight from Luma, without naming the zone. The staff pages show it in the organisation's. Phase 4 keeps it and shows it.
 
 ## Code layout
 
@@ -300,9 +300,10 @@ Built.
 What it leaves for later:
 
 - **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
-- **AI Treaty Now's Events pages** ("Later"). It runs the Luma import, without tagging events or giving them owners.
 
-### Phase 4. States, ZIP codes and the map
+### Phase 4. States, ZIP codes, the map and Events
+
+#### States, ZIP codes and the map
 
 - A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
 - A US ZIP code is looked up in the list loaded in phase 3a. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
@@ -310,6 +311,18 @@ What it leaves for later:
 - The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
 - A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
 - A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
+- Luma names an event's region in full ("California"), and the postal codes list as a two-letter code ("CA"). Which one `region` holds is still to be decided.
+
+#### Events
+
+AI Treaty Now gains `outreach/events`. What in Events is PauseAI UK's becomes each organisation's:
+
+- **Owners.** An event's default owner, and the rules that give an event in a place its owner (Oxford's is Sean), move from `lib/events/owners.ts` into the organisation's entry. AI Treaty Now's default is Joseph, with no rules.
+- **Tags.** Which of the calendar's tags means Online, and which are kinds of event rather than places (Big events), move into the organisation's entry. A calendar with no tags isn't tagged, so its events open no notification asking someone to tag them. AI Treaty Now's has none.
+- **Words for places.** Tagging knows a place by other words for it, such as Edinburgh for Scotland (`PLACES_OF_TAGS` in `lib/events/tags.ts`). PauseAI UK's local groups already keep such words, which put calendar events on a group's page (`eventMatchers` in `lib/content/pauseai-uk/local-groups.ts`). The two lists become one, the local groups'.
+- **The owner's email** is from the organisation's name, not "PauseAI UK".
+- **The Events page's link to Luma** is the organisation's calendar (`lumaCalendar` in its entry).
+- **Each event's time zone** is kept from Luma in a new column of `luma_events`, `time_zone`, which holds the zone's name, such as `America/Los_Angeles`. The import's next full pass fills it for events already there. Every time of an event on the staff pages, and in their emails, is shown in its own zone. Its zone's abbreviation is beside it when that isn't the organisation's zone: the march is "Feb 13, 2027, 12:00 PM" at AI Treaty Now, and one of PauseAI UK's in New York is "10:00 EDT" beside its date. A few of PauseAI UK's events have been outside London's zone.
 
 Before it starts: nothing.
 
@@ -390,8 +403,6 @@ No phase depends on these.
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
 - **PauseAI UK's Luma key out of the environment.** Once its key is pasted into its Keys page and the page says it works, `LUMA_API_KEY` is deleted from Netlify, and the code stops reading it there for PauseAI UK.
-- **AI Treaty Now's Events pages.** It runs the Luma import from phase 3b, without the parts that are PauseAI UK's: tagging events by UK places, asking staff to tag the rest on PauseAI UK's calendar, and each event's default owner. Giving it Events makes those its own, with the item below.
-- **Events outside the UK.** An event's time zone is saved from Luma in a new column of `luma_events`, and its time is shown in that zone with the zone's label, on the staff pages and the public ones. Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
 
 ## Personal data
 
