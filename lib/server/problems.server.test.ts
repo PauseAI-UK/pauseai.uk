@@ -4,11 +4,15 @@ import { OutsideFailure } from "./outside-services/outside-failure.server";
 import { describeError, keptError, note, problem, registerProblemKeeper } from "./problems.server";
 import { currentRun, inRun } from "./run-store.server";
 
-const letters = defineProblems("letters", {
-  notSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent`,
-  noInbox: "The letters inbox isn't set",
-  inRun: (p: { run: "a" | "b" }) => `In run ${p.run}`,
-});
+const letters = defineProblems(
+  "letters",
+  {
+    notSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent`,
+    noInbox: "The letters inbox isn't set",
+    inRun: (p: { run: "a" | "b" }) => `In run ${p.run}`,
+  },
+  { amber: ["noInbox"] },
+);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -24,12 +28,18 @@ it("hands a problem outside a run to what keeps errors, but not one staff were t
   problem(letters.noInbox(), undefined, { told: true });
   await inRun(async () => problem(letters.noInbox()));
   expect(kept).toEqual([
-    { code: "letters.notSent", values: { letter: 12 }, what: "Letter 12 couldn't be sent", said: "no database" },
-    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set" },
+    {
+      code: "letters.notSent",
+      values: { letter: 12 },
+      what: "Letter 12 couldn't be sent",
+      tone: "red",
+      said: "no database",
+    },
+    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set", tone: "amber" },
   ]);
 });
 
-it("keeps a declared problem on the run by its code, values and sentence, with the error's words", async () => {
+it("keeps a declared problem on the run by its code, values, sentence and colour, with the error's words", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   const kept = await inRun(async (run) => {
     problem(letters.notSent({ letter: 4127 }), new Error("fetch failed", { cause: new Error("timeout") }));
@@ -42,10 +52,11 @@ it("keeps a declared problem on the run by its code, values and sentence, with t
       code: "letters.notSent",
       values: { letter: 4127 },
       what: "Letter 4127 couldn't be sent",
+      tone: "red",
       said: "fetch failed (timeout)",
     },
-    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set" },
-    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set", told: true },
+    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set", tone: "amber" },
+    { code: "letters.noInbox", values: {}, what: "The letters inbox isn't set", tone: "amber", told: true },
   ]);
   expect(logged.mock.calls).toEqual([
     ["Letter 4127 couldn't be sent", "fetch failed (timeout)"],

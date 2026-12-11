@@ -5,6 +5,7 @@
 import { nextCronRun } from "./cron";
 import { ORGANISATIONS, type Organisation } from "./organisations";
 import type { AnyImportRun } from "./import-run-types";
+import { problemTone } from "./problems";
 
 /**
  * How often a job runs on its own: every 5 minutes, every 15, hourly,
@@ -135,11 +136,16 @@ export function runStatus(run: AnyImportRun): string {
   return run.status;
 }
 
-/** How a run ended, as a colour: green when it went well, changing something or nothing; amber held, with problems or with more to do; red failed; none when it was discarded, or never ran. */
+/**
+ * How a run ended, as a colour: green when it went well, changing something
+ * or nothing; amber held, with more to do, or with problems that are all
+ * amber; red failed, or with a red problem (ProblemTone); none when it was
+ * discarded, or never ran.
+ */
 export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red" | undefined {
   if (!run) return undefined;
   const status = runStatus(run);
-  if (status === "failed") return "red";
+  if (status === "failed" || run.problems.some((p) => problemTone(p) === "red")) return "red";
   if (status === "held" || status === "incomplete" || status === "problems") return "amber";
   return run.status === "discarded" ? undefined : "green";
 }

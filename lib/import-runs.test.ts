@@ -94,10 +94,15 @@ it("says a run that went wrong along the way had problems, whatever else it did,
   expect(runStatus(exampleFailedRun("read-gmail", "boom", { problems }))).toBe("failed");
 });
 
-it("colours a run by how it ended: green done, applied or unchanged, amber held, stopped short or with problems, red failed, none otherwise", () => {
+it("colours a run by how it ended: green done, applied or unchanged, amber held, stopped short or with amber problems, red failed or with a red problem, none otherwise", () => {
+  const amber = { code: "jobs.civicrmNumbersUnread", what: "Badly formatted", tone: "amber" as const };
+  const red = { code: "jobs.couldntRead", what: "Couldn't read", tone: "red" as const };
+  expect(runTone(exampleRun("import-parliament", exampleImportResult, { problems: [amber] }))).toBe("amber");
+  expect(runTone(exampleRun("import-parliament", exampleImportResult, { problems: [amber, red] }))).toBe("red");
+  // One kept before problems had colours is red.
   expect(
     runTone(exampleRun("import-parliament", exampleImportResult, { problems: [{ what: "Parliament was slow" }] })),
-  ).toBe("amber");
+  ).toBe("red");
   expect(runTone(exampleRun("import-parliament", exampleImportResult))).toBe("green");
   expect(runTone(exampleRun("import-parliament", exampleImportResult, { status: "applied" }))).toBe("green");
   expect(runTone(exampleHeldImport)).toBe("amber");

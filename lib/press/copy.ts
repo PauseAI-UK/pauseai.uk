@@ -29,21 +29,25 @@ export const pressCopy = {
   },
 };
 
-export const pressProblems = defineProblems("press", {
-  // Google News didn't answer a search of the week after `after`, or answered with something that isn't its feed.
-  // That week, and those after it, are searched again the next night.
-  searchFailed: (p: { after: SafeText }) =>
-    `Google News didn't answer a search for the week after ${p.after}, we'll try again tomorrow`,
-  // A find's link couldn't be turned into its article's address, or its page couldn't be read. It's tried again the
-  // next time, and after three tries left for staff to read themselves.
-  findNotRead: (p: { find: number }) => `Couldn't read press find ${p.find}`,
-  // Google blocked us partway through a run; the articles left are read next run.
-  googleBlocked: "Google blocked us partway through, so some articles weren't read. They'll be read next run",
-  // The LLM (Claude) couldn't be asked about the news sites a run met first, so their finds are sorted as tier 3 for
-  // now; they're asked about again next run.
-  sourcesNotJudged: (p: { sites: number }) =>
-    `Couldn't ask the LLM about ${p.sites} new news sites, so their finds are sorted as other news for now`,
-  // The LLM (Claude) didn't answer for the finds read in a run, so they wait for staff without its verdict.
-  notJudged: (p: { finds: number }) =>
-    `Couldn't reach the LLM. ${p.finds} articles are waiting for you to judge yourself`,
-});
+export const pressProblems = defineProblems(
+  "press",
+  {
+    // Google News didn't answer a search of the week after `after`, or answered with something that isn't its feed.
+    // That week, and those after it, are searched again the next night.
+    searchFailed: (p: { after: SafeText }) =>
+      `Google News didn't answer a search for the week after ${p.after}, we'll try again tomorrow`,
+    // A find's link couldn't be turned into its article's address, or its page couldn't be read. It's tried again the
+    // next time, and after three tries left for staff to read themselves.
+    findNotRead: (p: { find: number }) => `Couldn't read press find ${p.find}`,
+    // Google blocked us partway through a run; the articles left are read next run.
+    googleBlocked: "Google blocked us partway through, so some articles weren't read. They'll be read next run",
+    // The LLM (Claude) couldn't be asked about the news sites a run met first, so their finds are sorted as tier 3 for
+    // now; they're asked about again next run.
+    sourcesNotJudged: (p: { sites: number }) =>
+      `Couldn't ask the LLM about ${p.sites} new news sites, so their finds are sorted as other news for now`,
+    // The LLM (Claude) didn't answer for the finds read in a run, so they wait for staff without its verdict.
+    notJudged: (p: { finds: number }) =>
+      `Couldn't reach the LLM. ${p.finds} articles are waiting for you to judge yourself`,
+  },
+  { amber: ["findNotRead", "sourcesNotJudged"] },
+);
