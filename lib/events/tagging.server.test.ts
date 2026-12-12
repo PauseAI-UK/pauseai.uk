@@ -21,11 +21,14 @@ const API = "https://public-api.luma.com/v1/calendars/event-tags";
 const CALENDAR_TAGS = ["Big events", "London", "Online", "Oxford"];
 
 /** Luma's tags, answering each apply as `apply` says, noting what it was asked for. */
-function fakeLuma(apply: (tag: string) => Response = () => HttpResponse.json({ applied_count: 1, skipped_count: 0 })) {
+function fakeLuma(
+  apply: (tag: string) => Response = () => HttpResponse.json({ applied_count: 1, skipped_count: 0 }),
+  tags = CALENDAR_TAGS,
+) {
   const applied: { tag: string; event_ids: string[] }[] = [];
   server.use(
     http.get(`${API}/list`, () =>
-      HttpResponse.json({ entries: CALENDAR_TAGS.map((name) => ({ id: `tag-${name}`, name })), has_more: false }),
+      HttpResponse.json({ entries: tags.map((name) => ({ id: `tag-${name}`, name })), has_more: false }),
     ),
     http.post(`${API}/apply`, async ({ request }) => {
       const body = (await request.json()) as { tag: string; event_ids: string[] };
@@ -67,6 +70,16 @@ describeWithDatabase("tagging upcoming events", () => {
     vi.stubEnv("LUMA_API_KEY", "key");
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("settles every event on a calendar with no tags with none, asking nobody to tag them", async () => {
+    const applied = fakeLuma(undefined, []);
+    await addEvent("a-oxford");
+    await addEvent("b-nowhere", { city: "Norwich" });
+    expect(await tagUpcomingEvents()).toEqual({ tagged: 0, requests: 1, unclear: [] });
+    expect(applied).toEqual([]);
+    expect(await kept("a-oxford")).toEqual({ tags: [], checked: true });
+    expect(await kept("b-nowhere")).toEqual({ tags: [], checked: true });
+  });
 
   it("applies a clear event's tags on Luma and keeps them, once", async () => {
     const applied = fakeLuma();

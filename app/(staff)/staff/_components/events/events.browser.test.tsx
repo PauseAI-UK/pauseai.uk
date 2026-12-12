@@ -1,8 +1,7 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { site } from "@/lib/content/pauseai-uk/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import EventColumns, { EventsList } from "./EventColumns";
 import type { SaveEvent } from "./EventEdit";
@@ -178,6 +177,38 @@ describe("EventsTable", () => {
     );
     await expect.element(row("Protest").getByRole("cell").nth(6).getByText(copy.noOwner)).not.toHaveClass(/missing/);
     await expect.element(row("Protest").getByText(copy.removed)).toBeVisible();
+  });
+
+  it("doesn't call one to come with no tag an error where the organisation's calendar has no tags", async () => {
+    const [soon] = exampleEvents;
+    const untagged = { ...soon, tags: [], taggedOnline: false, calendarTagged: false };
+    await render(
+      <EventsTable
+        organisation={TREATY_ORGANISATION}
+        found={{ events: [untagged], total: 1, pages: 1, removed: 0 }}
+        search={exampleEventsTab().search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(row("Protest").getByRole("cell").nth(3).getByText(copy.noTag)).not.toHaveClass(/missing/);
+  });
+
+  it("calls one to come with no tag an error where the calendar tags its events", async () => {
+    const [soon] = exampleEvents;
+    const untagged = { ...soon, tags: [], taggedOnline: false };
+    await render(
+      <EventsTable
+        organisation={PAUSEAI_UK_ORGANISATION}
+        found={{ events: [untagged], total: 1, pages: 1, removed: 0 }}
+        search={exampleEventsTab().search}
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(row("Protest").getByRole("cell").nth(3).getByText(copy.noTag)).toHaveClass(/missing/);
   });
 
   it("still calls one earlier today with no owner an error", async () => {
@@ -423,6 +454,21 @@ describe("EventColumns", () => {
     await expect.element(page.getByRole("link", { name: "London panel" })).toBeVisible();
   });
 
+  it("doesn't call one with no tag an error where the organisation's calendar has no tags", async () => {
+    const [soon] = exampleEvents;
+    await render(
+      <EventColumns
+        organisation={TREATY_ORGANISATION}
+        events={[{ ...soon, tags: [], taggedOnline: false, calendarTagged: false }]}
+        grouping="owner"
+        staff={exampleStaff}
+        now={exampleEventsNow}
+        save={noAction}
+      />,
+    );
+    await expect.element(page.getByText(copy.noTag)).not.toHaveClass(/missing/);
+  });
+
   it("has no fold on a list of five or fewer", async () => {
     await render(
       <EventColumns
@@ -631,10 +677,12 @@ describe("EventFilters", () => {
 });
 
 describe("EventsIntro", () => {
-  it("says what the page lists, and links to our calendar on Luma, where the events come from", async () => {
-    const { container } = await render(<EventsIntro />);
+  it("says what the page lists, and links to the organisation's calendar on Luma, where the events come from", async () => {
+    const { container } = await render(<EventsIntro organisation={TREATY_ORGANISATION} />);
     expect(container.textContent).toBe(`${copy.intro.before}${copy.intro.link}`);
-    await expect.element(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
+    await expect
+      .element(page.getByRole("link", { name: copy.intro.link }))
+      .toHaveAttribute("href", TREATY_ORGANISATION.lumaCalendar);
   });
 });
 

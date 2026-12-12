@@ -159,12 +159,23 @@ describe("proxy, by the organisation a request is for", () => {
     expect(rewrittenTo(visitAt("pauseai.uk", `${TREATY_FILES}-not`))).toBe(`/pauseai-uk${TREATY_FILES}-not`);
   });
 
-  it("serves the API at PauseAI UK's address, and at AI Treaty Now's only where its browser reports", () => {
+  it("serves the API at PauseAI UK's address, and at AI Treaty Now's only the routes that are no one site's", () => {
     expect(rewrittenTo(visitAt("pauseai.uk", "/api/march/register"))).toBeNull();
-    for (const path of ["/api/browser-error", "/api/csp-report"]) {
+    const everyAddress = [
+      "/api/browser-error",
+      "/api/csp-report",
+      "/api/luma/webhook",
+      "/api/health",
+      "/api/health/technical/database-and-jobs",
+    ];
+    for (const path of everyAddress) {
       expect(rewrittenTo(visitAt("aitreaty.now", path))).toBeNull();
+      expect(rewrittenTo(visitAt("pauseai.uk", path))).toBeNull();
     }
     expect(rewrittenTo(visitAt("aitreaty.now", "/api/march/register"))).toBe("/ai-treaty-now/api/march/register");
+    // Only the route, and those under it, not one whose name starts the same.
+    expect(rewrittenTo(visitAt("aitreaty.now", "/api/healthy"))).toBe("/ai-treaty-now/api/healthy");
+    expect(rewrittenTo(visitAt("aitreaty.now", "/api/luma/webhooks"))).toBe("/ai-treaty-now/api/luma/webhooks");
   });
 
   it("gives an organisation's address the staff check where it has staff pages, sending the login to its own address", () => {

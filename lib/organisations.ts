@@ -1,4 +1,5 @@
 import type { ImportJob } from "./import-runs";
+import { UK_NATIONS, US_STATES } from "./content/regions";
 import {
   canOpen,
   STAFF_PARTS,
@@ -23,7 +24,8 @@ import {
  * country"): how its dates, times and numbers are written, whether it has
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
- * code, one and many, and whether its supporters' postal codes and towns
+ * code, one and many, what it calls the regions its places are in, with
+ * each one's name by its code (lib/content/regions.ts), and whether its supporters' postal codes and towns
  * are looked up for where they are, which only the UK's are, at
  * postcodes.io (lib/supporters/places.server.ts).
  */
@@ -33,6 +35,7 @@ const COUNTRIES = {
     timeZones: "one",
     cookieConsent: true,
     postalCode: { one: "postcode", many: "postcodes" },
+    region: { label: "Nation", names: UK_NATIONS },
     placesLookedUp: true,
   },
   US: {
@@ -40,6 +43,7 @@ const COUNTRIES = {
     timeZones: "several",
     cookieConsent: false,
     postalCode: { one: "ZIP code", many: "ZIP codes" },
+    region: { label: "State", names: US_STATES },
     placesLookedUp: false,
   },
 } as const satisfies Record<
@@ -49,6 +53,7 @@ const COUNTRIES = {
     timeZones: "one" | "several";
     cookieConsent: boolean;
     postalCode: { one: string; many: string };
+    region: { label: string; names: Readonly<Record<string, string>> };
     placesLookedUp: boolean;
   }
 >;
@@ -85,6 +90,8 @@ export type Organisation = {
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
   /** Its calendar's page on Luma, which its Luma import reads. */
   lumaCalendar: string;
+  /** Who owns its events, and what its calendar's tags mean, for its Events part. */
+  events: EventSettings;
   /**
    * Whether a key to an outside service that isn't pasted into its Keys page
    * is read from the environment, as its keys were before it had the page
@@ -104,6 +111,33 @@ export type Organisation = {
   staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
 };
 
+/**
+ * An organisation's events (lib/events/): who owns one when nobody on staff
+ * has chosen, and what its Luma calendar's tags mean.
+ */
+export type EventSettings = {
+  /**
+   * Who owns an event when nobody on staff has chosen: the first rule whose
+   * place the event is in, by its city or one of its tags, or else the
+   * default owner (lib/events/owners.ts).
+   */
+  owners: { default: string; byPlace: readonly { place: string; owner: string }[] };
+  /**
+   * The tags that aren't places, by their names on its calendar, or null
+   * for one it hasn't: renaming one there means renaming it here, or it's
+   * taken for a place. `online` is for events held online, `bigEvents` for
+   * those people come to from far away.
+   */
+  onlineTag: string | null;
+  bigEventsTag: string | null;
+  /**
+   * Words that mean a place tag without naming it, for places with no tag of
+   * their own that past events show belong to one: a word of an event's
+   * name or city, or its region (lib/events/tags.ts).
+   */
+  placeWords: Readonly<Record<string, readonly string[]>>;
+};
+
 /** The organisations, in the order of their ids. */
 export const ORGANISATIONS: readonly [Organisation, Organisation] = [
   {
@@ -119,6 +153,18 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
     jobs: { allBut: ["import-postal-codes"] },
     lumaCalendar: "https://luma.com/pauseai.uk",
+    events: {
+      owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
+      onlineTag: "Online",
+      bigEventsTag: "Big events",
+      placeWords: {
+        Oxford: ["Oxfordshire"],
+        // Luma gives its city as Tunbridge Wells or Royal Tunbridge Wells.
+        Kent: ["Tunbridge Wells"],
+        "West of England": ["Bristol", "Southwest"],
+        Scotland: ["Edinburgh", "Glasgow"],
+      },
+    },
     environmentKeys: true,
     newStaff: ["outreach/press", "politicians/asks"],
     accentName: "orange",
@@ -136,11 +182,18 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     country: "US",
     timeZone: "America/Los_Angeles",
     staffDomains: ["pauseai.uk"],
-    parts: ["supporters/people", "admin/scheduled-jobs", "admin/accounts", "admin/keys"],
+    parts: ["supporters/people", "outreach/events", "admin/scheduled-jobs", "admin/accounts", "admin/keys"],
     // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
     // calendar, and registers again anyone its march's form couldn't.
     jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
     lumaCalendar: "https://luma.com/aitreaty.now",
+    // Its calendar has no tags, so its events aren't tagged.
+    events: {
+      owners: { default: "joseph@pauseai.uk", byPlace: [] },
+      onlineTag: null,
+      bigEventsTag: null,
+      placeWords: {},
+    },
     environmentKeys: false,
     newStaff: [],
     accentName: "blue",
@@ -219,6 +272,20 @@ export function postalCodeNameOf(organisation: Organisation): { one: string; man
 export function servesApi(organisation: Organisation): boolean {
   return organisation === DEFAULT_ORGANISATION;
 }
+
+/**
+ * What an organisation's country calls the regions its places are in, as a
+ * column or filter of the staff pages is labelled ("Nation", "State"), and
+ * each one's name by the code a place is kept with.
+ */
+export function regionsOf(organisation: Organisation): { label: string; names: Readonly<Record<string, string>> } {
+  return COUNTRIES[organisation.country].region;
+}
+
+/** Every region's code, of every country, for reading one from an address. */
+export const REGION_CODES: readonly string[] = Object.values(COUNTRIES).flatMap((country) =>
+  Object.keys(country.region.names),
+);
 
 /** Whether an organisation's supporters' postal codes and towns are looked up for where they are. */
 export function looksUpPlaces(organisation: Organisation): boolean {

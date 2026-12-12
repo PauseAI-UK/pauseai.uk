@@ -353,10 +353,12 @@ CREATE TABLE public.luma_events (
     region text GENERATED ALWAYS AS ((location ->> 'region'::text)) STORED,
     questions text[],
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    time_zone text,
     CONSTRAINT luma_events_access_check CHECK ((access = ANY (ARRAY['manage'::text, 'view'::text]))),
     CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
     CONSTRAINT luma_events_location_check CHECK ((jsonb_typeof(location) = 'object'::text)),
     CONSTRAINT luma_events_location_visibility_check CHECK ((location_visibility = ANY (ARRAY['public'::text, 'guests-only'::text]))),
+    CONSTRAINT luma_events_time_zone_check CHECK ((time_zone <> ''::text)),
     CONSTRAINT luma_events_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members-only'::text, 'private'::text])))
 );
 

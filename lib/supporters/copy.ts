@@ -25,7 +25,9 @@ export const supportersCopy = {
       // Whether we have a phone number, or an email, for them.
       // The Near filter: a postcode or a town, and how far from it.
       near: "Near",
-      nearPlaceholder: "Postcode or town",
+      // As the organisation's country calls a postal code, and with a town where its places are looked up.
+      nearPlaceholder: (postalCode: string, towns: boolean) =>
+        `${postalCode[0].toUpperCase()}${postalCode.slice(1)}${towns ? " or town" : ""}`,
       miles: (n: number) => `${n} miles`,
       // The MP filter's choice before anything's typed: those whose postcode finds an MP in office.
       anyMp: "Has any MP",
@@ -275,11 +277,11 @@ export const supportersCopy = {
       // Where they are, and what it's from: their postcode, a city they gave, or an event's place.
       place: "Place",
       placeFrom: {
-        postcode: (given: string) => `from their postcode, ${given}`,
+        postcode: (given: string, postalCode: string) => `from their ${postalCode}, ${given}`,
         city: () => "from the city they gave",
         event: (given: string) => `from where ${given} was`,
         group: (given: string) => `from the WhatsApp group ${given}`,
-      } as Record<string, (given: string) => string>,
+      } as Record<string, (given: string, postalCode: string) => string>,
       // In the band at the top: their MP, linked to their page, how they first came, under when they were active,
       // and how many events they registered for and letters they wrote, each linked to its table.
       theirMp: "Their MP",

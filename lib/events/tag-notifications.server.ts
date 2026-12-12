@@ -26,7 +26,7 @@ export const eventUntagged = defineKind({
           href: `https://luma.com/event/manage/${event.id}`,
           extra: [
             event.name,
-            staffStart(event.startAt, organisation),
+            staffStart(event.startAt, organisation, event.timeZone),
             event.city ?? eventsCopy.events.online,
             words.page(event.url),
           ],

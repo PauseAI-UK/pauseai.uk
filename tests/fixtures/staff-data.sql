@@ -1127,7 +1127,7 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 -- same address as PauseAI UK's Jane, who is another supporter there.
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT a.email, t.permissions, 2
-FROM (VALUES ('admin@pauseai.uk', '{supporters,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
+FROM (VALUES ('admin@pauseai.uk', '{supporters,outreach,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
 JOIN staff_accounts a USING (email)
 ON CONFLICT (email, org_id) DO UPDATE SET permissions = excluded.permissions;
 
@@ -1137,6 +1137,20 @@ ON CONFLICT (email, org_id) DO UPDATE SET permissions = excluded.permissions;
 INSERT INTO organisation_keys (org_id, service, secret, set_by, set_at) VALUES
   (2, 'luma-webhook', '\x070707070707070707070707e73aa564103681c94356bc70204427ff536b273751bf6ff5b4e697c4ca62f8f4ba5bcebdd86583108669caa05a',
    'admin@pauseai.uk', now() - interval '2 days');
+
+-- Its events, on its own calendar, which has no tags: the march in San
+-- Francisco, in Pacific time, as its staff pages are, and a teach-in in New
+-- York, in Eastern time, whose times say so.
+INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at,
+  guests_synced_at, location_type, time_zone, org_id) VALUES
+  ('evt-fixture-treaty-march', 'March for an AI Treaty', 'fixture-treaty-march', now() + interval '60 days', 'manage',
+   '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
+   37.7793, -122.4193, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
+   'America/Los_Angeles', 2),
+  ('evt-fixture-treaty-teach-in', 'Treaty teach-in', 'fixture-treaty-teach-in', now() + interval '40 days', 'manage',
+   '{"city": "New York", "address": "Washington Square, New York", "region": "New York", "country": "United States"}',
+   40.7308, -73.9973, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
+   'America/New_York', 2);
 
 INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
   intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,

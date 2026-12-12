@@ -213,7 +213,7 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 - Each becomes the organisation's own time zone. AI Treaty Now's is Pacific time, as its first march is on the west coast.
 - Dates and times are written the country's way: "9 Dec 2026, 14:30" in the UK, and "Dec 9, 2026, 2:30 PM" in the US, where the 24-hour clock is little used.
 - In a country with more than one time zone, every time has its zone beside it: "Feb 13, 2027, 11:00 AM PT". PauseAI UK's times stay without one.
-- An event's own time zone isn't kept today. Luma sends an event's start as a moment in UTC, which is stored exactly, and its time zone beside it, which isn't stored. The public events list shows each event in its own zone, straight from Luma, without naming the zone. The staff pages show it in London's. That stays until an organisation outside the UK gets Events ("Later").
+- An event's own time zone is kept from Luma, and the staff pages show its times in it, naming the zone where it isn't the organisation's: "10:00 GMT-5" at PauseAI UK for one in New York. The public events list shows each event in its own zone, straight from Luma, without naming the zone.
 
 ## Code layout
 
@@ -241,57 +241,19 @@ In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code cha
 
 ## Phases
 
-Each phase is one or more pull requests. The form keeps its sign-ups after phases 1 to 3a. AI Treaty Now's staff see them, and Luma has them, after 3b.
+Each phase is one or more pull requests.
 
 ### Phase 1. Organisations in the database
 
-Nobody sees a change. Both organisations are in the list, but PauseAI UK is the only one with data, staff pages or jobs. Everything here is described under "Database".
-
-What it builds:
-
-- `lib/organisations.ts`, with both organisations, and the `organisations` table with their ids.
-- The code knows the organisation of every query. A request's is the one whose address it was made to. An address that is no organisation's own, such as a deploy preview's or a local server's, counts as PauseAI UK's, except AI Treaty Now's page there. A job's run and a webhook's call are told theirs. Tests and fixture builds run as PauseAI UK unless they say otherwise.
-- `org_id`, its default and its policy on every table but `organisations`, `staff_accounts` and `staff_sessions`. Every row there today becomes PauseAI UK's.
-- The `site_queries` role, with rights to every table, sequence, view and function the site uses, and to those made later (`ALTER DEFAULT PRIVILEGES`). `db.server.ts` starts every transaction with the opening statements.
-- Unique keys, foreign keys and upserts gain `org_id`. The views are set to `security_invoker`. `supporters_list` goes behind a view ("What else changes").
-- `staff_permissions`, filled from `staff_accounts.permissions`, which then goes. The Accounts page reads and writes it for PauseAI UK. The default for someone with no row is in the organisation's entry.
-- A job's schedule makes a separate call for each organisation whose entry lists the job, all at once. Each call is a run of its own, with its own row in the job history and its own time limit, so one failing doesn't stop another. Only PauseAI UK has parts yet, so each job still runs once.
-- The checks in CI ("Checks in CI"), and a test that the same email in two organisations stays two supporters.
-- Query times in production, compared before and after, from the timing the site already keeps (`lib/server/request-timing.server.ts`).
-
-What it leaves for later phases: what an organisation's parts decide, and its look and time zone (phase 2); AI Treaty Now's staff pages and `organisation_keys` (phase 3b); `gmail_connections` (phase 6).
-
-It's one pull request, with three migrations: the rules, the keys, and staff's permissions. Netlify applies a deploy's migration a little before its code goes live, so for those minutes the code before runs on the database after. Some of its writes fail, and so do staff pages and logins, as `staff_accounts.permissions` has gone. That short gap is accepted. If the build failed after the migration was applied, the gap would last until a fix was deployed, so the deploy preview is seen to build and work before merging.
-
-Before it starts: nothing.
+Built.
 
 ### Phase 2. Staff pages and code layout
 
 Built.
 
-What phase 2 leaves for phase 3, found while building it:
-
-- **AI Treaty Now's parts** are in its entry only in a build on fixture data, where the storyboard pictures its staff pages, and so is the nightly tidying. 3b gives it them on the live site. The one job it has there now is the import of postal codes. The import from CiviCRM isn't among them, and won't be: CiviCRM stays PauseAI UK's alone (phase 5).
-- **Nobody is an admin at AI Treaty Now, or on All** for its parts. 3b's migration gives it PauseAI UK's admins, each on All ("Staff accounts").
-- **Staff domains.** Who can log in is the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address, until 3b.
-- **PauseAI UK's content in the staff pages' code.** The staff pages and the features' logic import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words. Each is generalised when its part is given to a second organisation ("Parts").
-
 ### Phase 3a. The march's form keeps its sign-ups
 
 Built.
-
-After it's deployed:
-
-- Someone runs "Import postal codes" once for AI Treaty Now (`docs/operations.md`, "Set up outside the code"). Until then the form takes any five digits as a ZIP code.
-
-What phase 3a leaves for later phases, found while building it:
-
-- **The form adds no one to Luma.** 3b does, and adds those who signed up during 3a.
-- **A failed import of postal codes tells no one.** A job's failure is emailed to whoever is on All for Scheduled jobs at the organisation, and AI Treaty Now has nobody until 3b's migration. The list stays as it was, and the form goes on checking against it.
-- **A phone number is taken if it's the right length for its country.** Google's library can also say whether a number is in a range that's in use, but it says no of the 07700 900… numbers every fixture uses, and its ranges are always a little behind, so an import would drop real numbers. Only a number shorter than its country's usual length has to be in a known range.
-- **A supporter's page at AI Treaty Now has nothing on its left,** where Events, Letters to MPs and Broadcasts are at PauseAI UK. It fills as AI Treaty Now gains parts.
-- **Words on Supporters that are still the UK's,** each waiting for the phase that makes its part AI Treaty Now's: "Postcode" and the Nation filter (phase 4), the lists and what they mean ("Everyone who wants to hear from PauseAI UK", phase 6), and a number's link, which opens WhatsApp (phase 7).
-- **The state is in `postcode_places.country`,** as the two-letter code GeoNames gives ("CA"), until phase 4 renames the column `region`.
 
 ### Phase 3b. Luma, keys and AI Treaty Now's staff pages
 
@@ -300,17 +262,25 @@ Built.
 What it leaves for later:
 
 - **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
-- **AI Treaty Now's Events pages** ("Later"). It runs the Luma import, without tagging events or giving them owners.
-- **Remove's words** on the Accounts page still say "Remove the account", though it takes the person off that organisation alone.
 
-### Phase 4. States, ZIP codes and the map
+### Phase 4. States, ZIP codes, the map, Events, and webhooks and health checks at each address
 
-- A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from.
-- A US ZIP code is looked up in the list loaded in phase 3a. PauseAI UK keeps postcodes.io, which only knows the UK. The list is checked against the ZIP codes people have given, for any it lacks.
-- The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode.
-- The `country` column of `postcode_places` and `named_places` holds the UK nation today. It's renamed `region`, and holds the state for a US organisation.
-- A US supporter's page shows their state and ZIP code. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
-- A supporter's page shows where they are on a small map of the US, placed by their ZIP code's coordinates, as a UK supporter's does on a map of the UK (`lib/supporters/uk-map.ts`). The map is chosen by the organisation's country. The UK's is an outline from Natural Earth's public-domain data, drawn with d3-geo, and the US's comes from the same source, with Alaska and Hawaii set beside the mainland.
+Built.
+
+After it's deployed:
+
+- A monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs` (`docs/operations.md`, "The health checks").
+- AI Treaty Now's Luma webhook moved to `https://aitreaty.now/api/luma/webhook`.
+
+What it leaves for later:
+
+- **The `country` column of `postcode_places` and `named_places` keeps its name,** though it holds a US state too. A rename can't be made backward compatible, as the code before a deploy reads the old name while its migration has already run, and the column feeds six views and a function. The code calls it a place's region (`regionsOf()`).
+- **Two lists of words for PauseAI UK's places.** Tagging's (`placeWords` in its entry) and the local groups' (`eventMatchers` in `lib/content/pauseai-uk/local-groups.ts`) weren't made one: tagging's has Kent, which has a tag but no group page, and the group pages match on more words than tagging should.
+- **`supporter_place` names PauseAI UK's tags,** Big events and Online, as events that don't place a supporter. AI Treaty Now's calendar has no tags, so it makes no difference yet.
+- **The Near filter at AI Treaty Now finds a ZIP code,** not a town.
+- **ZIP codes people give that the list lacks** aren't looked for. The form refuses one, so only an import (phase 5) could bring one.
+- **Times outside Events,** such as a conference's events and an import of sign-ups' event, are in the organisation's zone.
+- **Nothing checks the march form's sign-ups.**
 
 Before it starts: nothing.
 
@@ -334,6 +304,7 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
 - Broadcasts go through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account.
 - Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
 - Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
+- The supporters list's lists and what they mean, such as "Everyone who wants to hear from PauseAI UK", become the organisation's.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
 - The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
 - Postmark's keys move into `organisation_keys`, for both organisations.
@@ -357,11 +328,12 @@ Before it starts:
 
 ### Phase 7. Text providers
 
-WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. Three things written for WhatsApp in the UK change with it:
+WhatsApp becomes one provider ("Texts"), and PauseAI UK's texts work as before. Four things written for WhatsApp in the UK change with it:
 
 - WhatsApp's keys move into `organisation_keys`. Today there's one number and one community link.
 - A text broadcast's cost is shown in pounds, from Meta's price list in pounds.
 - A number starting `+447` is taken to be a mobile that can get texts. That becomes a question for the phone number library, by country. In the US a mobile can't be told from a landline by its number, so there the provider's refusal is what marks a number as unable to get texts.
+- A phone number's link on a supporter's page opens WhatsApp. It opens the organisation's provider.
 
 Before it starts: nothing.
 
@@ -391,8 +363,6 @@ No phase depends on these.
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
 - **PauseAI UK's Luma key out of the environment.** Once its key is pasted into its Keys page and the page says it works, `LUMA_API_KEY` is deleted from Netlify, and the code stops reading it there for PauseAI UK.
-- **AI Treaty Now's Events pages.** It runs the Luma import from phase 3b, without the parts that are PauseAI UK's: tagging events by UK places, asking staff to tag the rest on PauseAI UK's calendar, and each event's default owner. Giving it Events makes those its own, with the item below.
-- **Events outside the UK.** An event's time zone is saved from Luma in a new column of `luma_events`, and its time is shown in that zone with the zone's label, on the staff pages and the public ones. Each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
 
 ## Personal data
 
@@ -412,7 +382,3 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
 | Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording |
 | Privacy policy | has one | none until SMS needs one (phase 8) |
-
-## Open questions
-
-Q2. What do the health checks ask for a second organisation? UptimeRobot asks `/api/health` at pauseai.uk, so each check reads PauseAI UK's rows alone (`lib/oversight/health.server.ts`, `docs/operations.md`, "The health checks"). Nothing checks AI Treaty Now's jobs, sending or sign-ups once it has them. The checks also expect every job and every product, such as letters to politicians, which an organisation with only some parts hasn't. To look at before AI Treaty Now's first job runs (phase 3).

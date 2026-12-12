@@ -1,4 +1,5 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -78,7 +79,9 @@ describe("SupporterDetails", () => {
     const band = page.getByText(copy.detail.theirMp).element().closest("[class^=_band_]")!;
     expect(band.querySelector("svg circle")).not.toBeNull();
     await expect.element(page.getByText("Manchester, England", { exact: true })).toBeVisible();
-    await expect.element(page.getByText(copy.detail.placeFrom.postcode("M1 1AE"), { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText(copy.detail.placeFrom.postcode("M1 1AE", "postcode"), { exact: true }))
+      .toBeVisible();
     expect(band.querySelector("a[href='/staff/politicians/people/1']")!.textContent).toBe("Polly Placeholder");
     expect(band.textContent).toContain("Manchester Central · Labour (Co-op)");
     expect(band.textContent).toContain(copy.detail.firstCame.luma);
@@ -533,7 +536,9 @@ describe("SupporterDetails", () => {
       <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("postcode", "LE1 1AA")} />,
     );
     await expect.element(page.getByText("Leicester, England", { exact: true })).toBeVisible();
-    await expect.element(page.getByText(copy.detail.placeFrom.postcode("LE1 1AA"), { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText(copy.detail.placeFrom.postcode("LE1 1AA", "postcode"), { exact: true }))
+      .toBeVisible();
     await rerender(
       <SupporterDetails
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -541,15 +546,15 @@ describe("SupporterDetails", () => {
       />,
     );
     await expect
-      .element(page.getByText(copy.detail.placeFrom.event("PauseAI Leicester meetup"), { exact: true }))
+      .element(page.getByText(copy.detail.placeFrom.event("PauseAI Leicester meetup", "postcode"), { exact: true }))
       .toBeVisible();
     await rerender(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("city", "Leicester")} />);
-    await expect.element(page.getByText(copy.detail.placeFrom.city(""), { exact: true })).toBeVisible();
+    await expect.element(page.getByText(copy.detail.placeFrom.city("", "postcode"), { exact: true })).toBeVisible();
     await rerender(
       <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("group", "PauseAI UK Leicester")} />,
     );
     await expect
-      .element(page.getByText(copy.detail.placeFrom.group("PauseAI UK Leicester"), { exact: true }))
+      .element(page.getByText(copy.detail.placeFrom.group("PauseAI UK Leicester", "postcode"), { exact: true }))
       .toBeVisible();
     await rerender(
       <SupporterDetails
@@ -894,8 +899,7 @@ describe("SupporterDetails, a WhatsApp member", () => {
   });
 
   it("has no card of events or letters at an organisation without them, and writes a number and a postal code its country's way", async () => {
-    // AI Treaty Now, as a build on fixture data has it.
-    const treaty = TREATY_ORGANISATION;
+    const treaty = WITHOUT_EVENTS;
     const copy = supportersCopy.supporters;
     const [contact] = exampleSupporterDetails.contacts;
     await render(

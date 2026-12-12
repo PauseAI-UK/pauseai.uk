@@ -12,6 +12,8 @@ import {
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
 import { query } from "@/lib/server/db.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { HEALTH_GROUP_NAMES, type HealthCheck, type HealthGroup } from "./health";
 import { checkAllHealth, checkHealth } from "./health.server";
 
@@ -21,7 +23,7 @@ const ago = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
 
 /** What one check of a group found. */
 async function found(group: HealthGroup, check: HealthCheck) {
-  return (await checkHealth(group, NOW)).checks[check];
+  return (await checkHealth(group, NOW))!.checks[check];
 }
 
 /** A run of `job` at `at`: one that went right, failed, or recorded a problem. */
@@ -123,6 +125,19 @@ describeWithDatabase("the health checks", () => {
     const groups = await checkAllHealth(NOW);
     expect(groups.map((group) => group.group)).toEqual(HEALTH_GROUP_NAMES);
     expect(Object.keys(groups[4].checks)).toEqual(["letter-replies", "mailing-replies", "broadcast-replies"]);
+  });
+
+  it("answers, for an organisation with only some parts, only the groups and checks of what it has", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      const groups = await checkAllHealth(NOW);
+      expect(groups.map((group) => group.group)).toEqual([
+        "technical/database-and-jobs",
+        "technical/sending",
+        "product/sign-ups",
+      ]);
+      expect(Object.keys(groups[1].checks)).toEqual(["email-sending"]);
+      expect(await checkHealth("product/letters-written", NOW)).toBeUndefined();
+    });
   });
 
   it("finds the database answering", async () => {
@@ -300,7 +315,7 @@ describeWithDatabase("the health checks", () => {
     });
     // Then Sam registers for another.
     await signedUp("evt-2", "Sam", 1);
-    expect((await checkHealth("product/sign-ups", NOW)).status).toBe("ok");
+    expect((await checkHealth("product/sign-ups", NOW))!.status).toBe("ok");
   });
 
   it("finds the letters quiet when no supporter has written for four days", async () => {

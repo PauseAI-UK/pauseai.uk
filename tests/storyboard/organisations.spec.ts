@@ -1,10 +1,16 @@
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { regionsOf, TREATY_ORGANISATION } from "@/lib/organisations";
+import { eventsCopy } from "@/lib/events/copy";
+import { eventHref } from "@/lib/staff-sections";
 import { importPath } from "@/lib/import-runs";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
-import { addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
+import { addLumaKeyAt, addPostalCodesAt, addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
+import { addToLuma } from "@/lib/server/fixtures/flow-luma";
+import { lumaEvent } from "../luma-calendar";
+import { LUMA_DIR } from "../checkout.mjs";
+import { addFilter } from "./list-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -16,8 +22,9 @@ import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy"
 export const section: Section = { name: "Organisations", part: "Staff pages", order: 145 };
 
 // A second organisation's staff pages, AI Treaty Now's, at its own address:
-// its look, the parts it has, and its supporters, apart from PauseAI UK's.
-// Each flow on its own database.
+// its look, the parts it has, and its supporters and events, apart from
+// PauseAI UK's, each where its own country has them. Each flow on its own
+// database.
 
 const treaty = TREATY_ORGANISATION;
 const copy = supportersCopy.supporters;
@@ -128,4 +135,87 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await page.getByRole("button", { name: staffVocabulary.search }).click();
   await expect(page.getByText(supportersWords.supporters.total(0))).toBeVisible();
   await frame(page, "Nobody found");
+});
+
+test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) => {
+  story(
+    "AI Treaty Now's supporters are in the US, where a place is in a state. Dana gave a ZIP code in San Francisco, and Luis one in New York. Someone who opens its Supporters filters them by state.",
+  );
+  addPostalCodesAt(flowDatabase, treaty, [
+    { code: "94103", place: "San Francisco", region: "CA", latitude: 37.7725, longitude: -122.4147 },
+    { code: "10001", place: "New York", region: "NY", latitude: 40.7484, longitude: -73.9967 },
+  ]);
+  addSupportersAt(flowDatabase, treaty, [
+    { first: "Dana", last: "Treaty", email: "dana.treaty@example.com", postalCode: "94103" },
+    { first: "Luis", last: "Treaty", email: "luis.treaty@example.com", postalCode: "10001" },
+  ]);
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  const states = regionsOf(treaty);
+  await addFilter(page, states.label, states.names.CA);
+  await expect(page.getByRole("link", { name: "Dana Treaty" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Luis Treaty" })).toHaveCount(0);
+  await frame(page, "Its supporters in California");
+
+  story("Dana's page says where she is, from her ZIP code, and shows it on a map of the US.");
+  await page.getByRole("link", { name: "Dana Treaty" }).click();
+  await expect(page.getByText(`San Francisco, ${states.names.CA}`)).toBeVisible();
+  await expect(page.getByText(copy.detail.placeFrom.postcode("94103", "ZIP code"), { exact: true })).toBeVisible();
+  await frame(page, "Dana's page");
+});
+
+test("AI Treaty Now's events", async ({ page, request, flowDatabase }) => {
+  story(
+    "AI Treaty Now has Events, from its own calendar on Luma, which has no tags: the march in San Francisco, and a teach-in in New York. Its Luma import has run. Someone who opens Outreach there opens Events.",
+  );
+  addToLuma(
+    {
+      events: [
+        lumaEvent(
+          "evt-treaty-march",
+          "March for an AI Treaty",
+          "2030-02-13T20:00:00Z",
+          { city: "San Francisco" },
+          {
+            timezone: "America/Los_Angeles",
+          },
+        ),
+        lumaEvent(
+          "evt-treaty-teach-in",
+          "Treaty teach-in",
+          "2030-01-25T02:00:00Z",
+          { city: "New York" },
+          {
+            timezone: "America/New_York",
+          },
+        ),
+      ],
+      alone: true,
+    },
+    { scope: flowDatabase, dir: LUMA_DIR },
+  );
+  addLumaKeyAt(flowDatabase, treaty);
+  const run = await request.post(`${BASE}/api/cron/import-luma`, {
+    headers: { Authorization: "Bearer fixture-cron-secret" },
+    data: { org: treaty.id },
+  });
+  expect(run.ok()).toBe(true);
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["outreach"]);
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/outreach/events");
+  await expect(page.getByRole("link", { name: "March for an AI Treaty" })).toBeVisible();
+  await expect(page.getByRole("link", { name: eventsCopy.events.intro.link })).toHaveAttribute(
+    "href",
+    treaty.lumaCalendar,
+  );
+  await frame(page, "Its events");
+
+  story(
+    "The teach-in's time is New York's, where it is, which says so, as AI Treaty Now's staff pages are in Pacific time.",
+  );
+  await page.getByRole("link", { name: "Treaty teach-in" }).click();
+  await expect(page).toHaveURL(`${BASE}${eventHref("evt-treaty-teach-in")}`);
+  await expect(page.getByText("Jan 24, 2030, 9:00 PM EST")).toBeVisible();
+  await frame(page, "The teach-in, in New York's time");
 });

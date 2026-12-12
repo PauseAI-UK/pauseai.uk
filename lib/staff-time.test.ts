@@ -194,6 +194,30 @@ it("says when something starts, in its zone, with its year", () => {
   expect(staffStart(new Date("2027-02-13T19:00:00Z"), US)).toBe("Sat Feb 13, 2027, 11:00 AM PT");
 });
 
+describe("an event's times, in its own zone", () => {
+  const teachIn = new Date("2027-01-25T02:00:00Z");
+
+  it("are in the event's zone, named where it isn't the organisation's", () => {
+    // 21:00 in New York the day before: its day, its time, and its zone.
+    expect(staffStart(teachIn, US, "America/New_York")).toBe("Sun Jan 24, 2027, 9:00 PM EST");
+    expect(staffTime(teachIn, UK, "America/New_York")).toBe("24 Jan 2027, 21:00 GMT-5");
+    expect(staffDate(teachIn, UK, undefined, "America/New_York")).toBe("24 Jan 2027");
+    expect(staffClock(new Date("2027-03-14T14:00:00Z"), UK, "Europe/Brussels")).toBe("15:00 CET");
+  });
+
+  it("are as the organisation's own where the event's zone is its, or not known", () => {
+    expect(staffStart(teachIn, US, "America/Los_Angeles")).toBe(staffStart(teachIn, US));
+    expect(staffTime(teachIn, UK, UK.timeZone)).toBe("25 Jan 2027, 02:00");
+    expect(staffTime(teachIn, UK, null)).toBe("25 Jan 2027, 02:00");
+  });
+
+  it("are held together with their zone in some words", () => {
+    expect(datesHeldTogether("On 24 Jan 2027, 21:00 GMT-5 in New York")).toBe(
+      "On 24\u00a0Jan\u00a02027,\u00a021:00\u00a0GMT-5 in New York",
+    );
+  });
+});
+
 it("says how long till something: minutes within the hour, hours within two days, then days; or that it's due", () => {
   const from = new Date("2026-11-16T12:00:00Z");
   const at = (minutes: number) => dueIn(new Date(from.getTime() + minutes * 60_000), from);

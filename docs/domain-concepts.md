@@ -1816,8 +1816,9 @@ before. It says who gave the event to them and from whom, and the page
 says whom it emailed.
 
 At the end of each import, every event still to come with no owner gets one
-by the rules in `lib/events/owners.ts`: by the place in its city or Luma
-tags, or else a default owner. Each owner is emailed once, listing the
+by the organisation's rules (`owners` in its entry in `lib/organisations.ts`,
+read by `lib/events/owners.ts`): by the place in its city or Luma tags, or
+else its default owner. Each owner is emailed once, listing the
 events they were given. Someone the rules name who has no staff account
 gets nothing. The event then stays with no owner, and the page shows that
 as an error until someone takes it (not once it's past, or taken off
@@ -1963,7 +1964,7 @@ events' card leaves those events out, so each is listed once.
 **Places and beds.** Staff decide both on the conference's review
 (`/staff/outreach/conferences/<id>/review`), one registration at a time,
 from a queue of every one waiting for either. Under the person's answers,
-the review lists the big events to come, those tagged Big events on Luma
+the review lists the big events to come, those with the organisation's tag for them on Luma (Big events)
 but the conference's own, with where they stand for each, such as whether
 someone asking for a bed has registered for the march.
 `BIG_EVENTS_LEFT_OUT` in `lib/conferences/waiting.server.ts` names those

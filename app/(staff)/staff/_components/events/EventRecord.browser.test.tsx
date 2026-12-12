@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -52,6 +52,26 @@ describe("EventRecord", () => {
     expect(counts).toContain(`1 ${words.counted.waitlist}`);
     expect(counts).toContain(`1 ${words.counted.declined}`);
     expect(document.body.textContent).not.toContain(copy.removed);
+  });
+
+  it("calls no tag an error only where the organisation's calendar tags its events", async () => {
+    const record = (event: typeof protest, organisation = PAUSEAI_UK_ORGANISATION) => (
+      <EventRecord
+        organisation={organisation}
+        event={event}
+        questions={[]}
+        guests={[]}
+        counts={exampleCounts([])}
+        now={exampleEventsNow}
+        edit={null}
+        broadcast={null}
+      />
+    );
+    const untagged = { ...protest, tags: [], taggedOnline: false };
+    const { rerender } = await render(record(untagged));
+    await expect.element(page.getByText(copy.noTag)).toHaveClass(/missing/);
+    await rerender(record({ ...untagged, calendarTagged: false }, TREATY_ORGANISATION));
+    await expect.element(page.getByText(copy.noTag)).not.toHaveClass(/missing/);
   });
 
   it("puts its Edit at the band's top right, beside the title", async () => {

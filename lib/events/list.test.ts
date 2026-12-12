@@ -20,11 +20,14 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   name: `Event ${id}`,
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-12-01T18:00:00.000Z"),
+  timeZone: null,
   venue: null,
   city: "London",
   // Online when it has no city.
   locationType: more.city === null ? "meet" : "offline",
   tags: [],
+  taggedOnline: (more.tags ?? []).includes("Online"),
+  calendarTagged: true,
   removed: false,
   visibility: "public",
   requireApproval: false,
@@ -352,7 +355,7 @@ describe("eventsByTag", () => {
       event("big", { tags: ["Big events", "London"] }),
       event("scotland-call", { city: null, tags: ["Online", "Scotland"] }),
     ];
-    expect(titles(eventsByTag(events))).toEqual([
+    expect(titles(eventsByTag(events, PAUSEAI_UK_ORGANISATION.events))).toEqual([
       ["London", ["big"]],
       ["Scotland", ["scotland-call"]],
       ["Big events", ["big"]],
@@ -362,8 +365,12 @@ describe("eventsByTag", () => {
   });
 
   it("puts one with no tags under No tag, online or not", () => {
-    expect(titles(eventsByTag([event("a", { city: null, tags: [] })]))).toEqual([["No tag", ["a"]]]);
-    expect(titles(eventsByTag([event("a", { city: "Leeds", tags: [] })]))).toEqual([["No tag", ["a"]]]);
+    expect(titles(eventsByTag([event("a", { city: null, tags: [] })], PAUSEAI_UK_ORGANISATION.events))).toEqual([
+      ["No tag", ["a"]],
+    ]);
+    expect(titles(eventsByTag([event("a", { city: "Leeds", tags: [] })], PAUSEAI_UK_ORGANISATION.events))).toEqual([
+      ["No tag", ["a"]],
+    ]);
   });
 });
 

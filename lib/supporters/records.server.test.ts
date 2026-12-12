@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
 import {
@@ -853,6 +855,22 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     ).toMatchObject({
       total: 0,
       near: "failed",
+    });
+  });
+
+  it("finds a place for the Near filter in the organisation's list of postal codes where its places aren't looked up", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await addRow("postcode_places", {
+        postcode: "94103",
+        place: "San Francisco",
+        country: "CA",
+        latitude: 37.7725,
+        longitude: -122.4147,
+      });
+      const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "94103", miles: 25 } });
+      expect(near).toMatchObject({ total: 0, near: { place: "San Francisco", country: "CA" } });
+      const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 25 } });
+      expect(nowhere).toMatchObject({ total: 0, near: null });
     });
   });
 

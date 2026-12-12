@@ -3,7 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
-import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import {
+  addStaff as addStaffHere,
+  addRow,
+  describeWithDatabase,
+  importFromLuma,
+  useTestDatabase,
+} from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { sql } from "@/tests/build";
 import { query, transaction } from "@/lib/server/db.server";
@@ -57,10 +63,9 @@ async function addEvent(
   });
 }
 
+/** Gives each of `emails` a staff account here, as the organisation's staff, whom an event can be given to. */
 async function addStaff(...emails: string[]) {
-  for (const email of emails) {
-    await addRow("staff_accounts", { email, added_by: "admin@pauseai.uk" });
-  }
+  for (const email of emails) await addStaffHere(email, ["outreach"]);
 }
 
 /** A guest of `eventId` on Luma, approved unless said otherwise. */
@@ -151,10 +156,13 @@ describeWithDatabase("staff events", () => {
         name: "Event evt-soon",
         url: "https://luma.com/evt-soon",
         startAt: new Date("2026-11-10T18:00:00.000Z"),
+        timeZone: null,
         venue: "Friends House",
         city: "London",
         locationType: "offline",
         tags: ["London"],
+        taggedOnline: false,
+        calendarTagged: true,
         removed: false,
         visibility: "public",
         requireApproval: false,

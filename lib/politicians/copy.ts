@@ -8,6 +8,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 import { count, plural } from "@/lib/content/plural";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { UK_NATIONS } from "@/lib/content/regions";
 
 /** Each body, as a sentence names it after its start. */
 const bodyNames: Record<Body, string> = {
@@ -363,12 +364,7 @@ export const politiciansCopy = {
     other: "Other",
   } as Record<string, string>,
   // The nations, by their values (./filters.ts): the politicians' and the supporters' lists filter by them.
-  countries: {
-    england: "England",
-    scotland: "Scotland",
-    wales: "Wales",
-    "northern-ireland": "Northern Ireland",
-  } as Record<string, string>,
+  countries: UK_NATIONS,
   // A politician's fields, as the list's columns, the form, a logged change and a letter's merge fields name them.
   fields: {
     name: "Name",
