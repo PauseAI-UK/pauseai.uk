@@ -112,13 +112,14 @@ describe("ConferenceView", () => {
       `${words.at} ▼ ▲`,
       words.approval,
     ]);
-    // Under the headings, totals of every sign-up: how many going to each event, and how many beds each night needs.
+    // Under the headings, totals of every sign-up: how many going to each event, how many beds are approved, and how
+    // many beds each night needs.
     expect([...table(SIGNUPS).querySelectorAll("thead tr:last-child td")].map((td) => td.textContent)).toEqual([
       "",
       "212 going",
       "240 going",
       "96 going",
-      "",
+      words.approved(2),
       "110",
       "",
       "",

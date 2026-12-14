@@ -115,6 +115,8 @@ export type SignupsPage = {
   signups: ConferenceSignup[];
   /** How many approved beds each night needs, from every sign-up, not just this page's, by night (yyyy-mm-dd); a night with none isn't there. */
   beds: Record<string, number>;
+  /** How many sign-ups, of every page, have their bed approved, whether or not they've sent their nights. */
+  approved: number;
   total: number;
   sort: SortSpec<SignupSort>;
   page: number;

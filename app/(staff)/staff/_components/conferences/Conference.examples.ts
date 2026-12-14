@@ -202,6 +202,7 @@ export const exampleConferenceEmpty: ConferencePage = {
 export const exampleSignupsPage: SignupsPage = {
   signups: exampleSignups,
   beds: { "2027-02-26": 1, "2027-02-27": 1 },
+  approved: 2,
   total: exampleSignups.length,
   sort: { key: "at", dir: "desc" },
   page: 1,

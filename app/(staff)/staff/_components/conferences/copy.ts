@@ -61,6 +61,8 @@ export const conferencesCopy = {
       // Under each night the conference offers, in the nights' heading, how many approved beds it needs, said in full
       // to a screen reader and on hover.
       bedsOn: (beds: number) => count(beds, "bed", "beds"),
+      // Under the accommodation's marks, in the same row, how many have their bed approved, nights sent or not.
+      approved: (n: number) => `⁂ ${n} approved`,
       at: "Signed up",
       // In the download alone: the email and number they gave, and in a night's column, for a night they chose.
       email: "Email",

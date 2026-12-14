@@ -52,7 +52,8 @@ const copy = conferencesCopy.conference;
  * under a heading of those nights, or that they haven't yet, once the bed
  * is approved; and when they signed up. Under the headings, totals of
  * every sign-up, not just the page shown, as the count over the table is:
- * how many are going to each event, and how many `beds` each night needs.
+ * how many are going to each event, how many have their bed `approved`,
+ * and how many `beds` each night needs.
  * Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
  * each with an arrow while it's `current`; for one waiting for a place
@@ -64,6 +65,7 @@ function signupColumns(
   events: ConferenceEvent[],
   offers: readonly string[],
   beds: Record<string, number>,
+  approved: number,
   path: string,
   id: number,
   current: SortSpec<SignupSort>,
@@ -97,6 +99,7 @@ function signupColumns(
       heading: <th key="bed" aria-label={copy.signups.bed} />,
       group: copy.signups.bed,
       groupHeading: <GroupHeading of="accommodation" />,
+      total: copy.signups.approved(approved),
       cell: (signup) => <BedMark bed={signup.bed} />,
     },
     {
@@ -297,6 +300,7 @@ export default function ConferenceView({
               events,
               conference.nights,
               signups.beds,
+              signups.approved,
               path,
               conference.id,
               signups.sort,
