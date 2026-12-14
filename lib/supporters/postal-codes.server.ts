@@ -33,7 +33,7 @@ export async function placeInPostalCodeList(typed: string, country: Country): Pr
   const code = postalCode(typed, country);
   if (!code) return null;
   const [found] = await query<FoundPlace>(
-    `SELECT latitude, longitude, place, country FROM postcode_places WHERE postcode = $1 AND latitude IS NOT NULL`,
+    `SELECT latitude, longitude, place, region FROM postcode_places WHERE postcode = $1 AND latitude IS NOT NULL`,
     [code],
   );
   return found ?? null;
@@ -50,12 +50,12 @@ export async function storePostalCodes(
 ): Promise<{ added: number; changed: number }> {
   // xmax is 0 on a row this statement inserted, and the transaction's ID on one it updated.
   const written = await query<{ added: boolean }>(
-    `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
+    `INSERT INTO postcode_places (postcode, latitude, longitude, place, region)
      SELECT * FROM unnest($1::text[], $2::float8[], $3::float8[], $4::text[], $5::text[])
      ON CONFLICT (postcode, org_id) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
-       place = EXCLUDED.place, country = EXCLUDED.country, looked_up_at = now()
-     WHERE (postcode_places.latitude, postcode_places.longitude, postcode_places.place, postcode_places.country)
-       IS DISTINCT FROM (EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.place, EXCLUDED.country)
+       place = EXCLUDED.place, region = EXCLUDED.region, looked_up_at = now()
+     WHERE (postcode_places.latitude, postcode_places.longitude, postcode_places.place, postcode_places.region)
+       IS DISTINCT FROM (EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.place, EXCLUDED.region)
      RETURNING (xmax = 0) AS added`,
     [
       codes.map((each) => each.code),

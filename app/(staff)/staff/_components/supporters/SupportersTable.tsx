@@ -95,7 +95,7 @@ function reasonsFound(states: ContactState[], s: SupporterRow, organisation: Org
 
 /** The region a supporter's place is in, a nation or a state, in words, or null where we don't know it. */
 function regionOf(s: SupporterRow, organisation: Organisation): string | null {
-  return (s.place?.country && regionsOf(organisation).names[s.place.country]) || null;
+  return (s.place?.region && regionsOf(organisation).names[s.place.region]) || null;
 }
 
 /**

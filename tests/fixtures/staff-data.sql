@@ -376,7 +376,7 @@ INSERT INTO one_off_erased (account, gmail_message_id, rfc_sha256, erased_at) VA
 
 -- Where postcodes.io placed the postcodes and towns above, as the hourly
 -- lookup stores them; the test postcodes it doesn't know.
-INSERT INTO postcode_places (postcode, latitude, longitude, place, country) VALUES
+INSERT INTO postcode_places (postcode, latitude, longitude, place, region) VALUES
   ('BS11AA', 51.4545, -2.5879, 'Bristol, City of', 'england'),
   ('E16AN', 51.5205, -0.0726, 'Tower Hamlets', 'england'),
   ('E151AA', 51.5413, -0.0039, 'Newham', 'england'),
@@ -403,7 +403,7 @@ INSERT INTO postcode_places (postcode, latitude, longitude, place, country) VALU
 -- And each one's constituency, where a fixture MP has it.
 UPDATE postcode_places SET constituency_checked = true,
   constituency = CASE postcode WHEN 'EC1A1BB' THEN 'Cities of London and Westminster' WHEN 'M11AE' THEN 'Manchester Central' END;
-INSERT INTO named_places (name, latitude, longitude, place, country) VALUES
+INSERT INTO named_places (name, latitude, longitude, place, region) VALUES
   ('manchester', 53.4794, -2.2453, 'Manchester', 'england'),
   ('london', 51.5072, -0.1276, 'London', 'england'),
   ('bristol', 51.4545, -2.5879, 'Bristol', 'england'),

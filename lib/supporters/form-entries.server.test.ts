@@ -38,9 +38,7 @@ async function views() {
       `SELECT supporter_id::int AS id, first_seen_at FROM supporter_first_seen
        WHERE supporter_id = ANY(ARRAY(SELECT id FROM supporters)) ORDER BY 1`,
     ),
-    place: await query(
-      "SELECT supporter_id::int AS id, place, country, basis, given, at FROM supporter_place ORDER BY 1",
-    ),
+    place: await query("SELECT supporter_id::int AS id, place, basis, given, at FROM supporter_place ORDER BY 1"),
     permissions: await query("SELECT topic, address, send, reason, at, source FROM email_permissions ORDER BY 1, 2"),
   };
 }

@@ -33,7 +33,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: "Manchester Central",
       constituency_checked: true,
     });
@@ -100,7 +100,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: "Manchester Central",
       constituency_checked: true,
     });
@@ -138,7 +138,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: "Manchester Central",
       constituency_checked: true,
     });

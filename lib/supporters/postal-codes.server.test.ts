@@ -12,9 +12,7 @@ const APO = { code: "09001", place: "APO AA", region: null, latitude: 38.1105, l
 const store = (codes: Parameters<typeof storePostalCodes>[0]) => transaction((db) => storePostalCodes(codes, db));
 
 const listed = () =>
-  query(
-    `SELECT postcode AS code, place, country AS region, latitude, longitude FROM postcode_places ORDER BY postcode`,
-  );
+  query(`SELECT postcode AS code, place, region, latitude, longitude FROM postcode_places ORDER BY postcode`);
 
 describeWithDatabase("an organisation's list of postal codes", () => {
   useTestDatabase();
@@ -32,7 +30,7 @@ describeWithDatabase("an organisation's list of postal codes", () => {
       latitude: 37.7725,
       longitude: -122.4147,
       place: "San Francisco",
-      country: "CA",
+      region: "CA",
     });
     expect(await placeInPostalCodeList("94110", "US")).toBeNull();
     expect(await placeInPostalCodeList("San Francisco", "US")).toBeNull();

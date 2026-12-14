@@ -530,7 +530,7 @@ describe("SupporterDetails", () => {
     const copy = supportersCopy.supporters;
     const place = (basis: "postcode" | "city" | "event" | "group", given: string) => ({
       ...exampleSupporterDetails,
-      summary: { ...exampleSupporter, place: { name: "Leicester", basis, given, country: "england" } },
+      summary: { ...exampleSupporter, place: { name: "Leicester", basis, given, region: "england" } },
     });
     const { rerender } = await render(
       <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("postcode", "LE1 1AA")} />,
@@ -561,7 +561,7 @@ describe("SupporterDetails", () => {
         organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
-          summary: { ...exampleSupporter, place: { name: null, basis: "city", given: "x", country: null } },
+          summary: { ...exampleSupporter, place: { name: null, basis: "city", given: "x", region: null } },
         }}
       />,
     );
@@ -573,7 +573,7 @@ describe("SupporterDetails", () => {
       ...exampleSupporterDetails,
       summary: {
         ...exampleSupporter,
-        place: { name: "Leeds", basis: "city" as const, given: "Leeds", country: "england", latitude, longitude },
+        place: { name: "Leeds", basis: "city" as const, given: "Leeds", region: "england", latitude, longitude },
       },
     });
     const map = () => document.querySelector("[class^=_band_] > svg");
@@ -605,7 +605,7 @@ describe("SupporterDetails", () => {
         organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleSupporterDetails,
-          summary: { ...exampleSupporter, place: { name: "Douglas", basis: "city", given: "Douglas", country: null } },
+          summary: { ...exampleSupporter, place: { name: "Douglas", basis: "city", given: "Douglas", region: null } },
           mp: { id: 2, name: "Ivy Independent", constituency: "Somewhere", party: "" },
           identities: [],
           activity: [],

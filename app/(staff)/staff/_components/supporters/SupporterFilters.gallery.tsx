@@ -46,7 +46,7 @@ export const supporterFiltersGallery: Example[] = [
                 })),
                 mps: [{ id: 7, name: "Alex Sobel", constituency: "Leeds Central and Headingley" }],
               }}
-              near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
+              near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", region: "england" }}
             />
           </StaffPage>
         ),

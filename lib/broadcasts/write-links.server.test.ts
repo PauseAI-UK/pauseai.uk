@@ -18,7 +18,7 @@ const placeM1 = () =>
     latitude: 53.4794,
     longitude: -2.2353,
     place: "Manchester",
-    country: "england",
+    region: "england",
   });
 
 /**

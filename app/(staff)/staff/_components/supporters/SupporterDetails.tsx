@@ -321,7 +321,7 @@ function SupporterBand({
           label={copy.detail.place}
           detail={copy.detail.placeFrom[place.basis](place.given, postalCodeNameOf(organisation).one)}
         >
-          {[place.name, regionsOf(organisation).names[place.country ?? ""]].filter(Boolean).join(", ")}
+          {[place.name, regionsOf(organisation).names[place.region ?? ""]].filter(Boolean).join(", ")}
         </BandFact>
       )}
       {mp && (

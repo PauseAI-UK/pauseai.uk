@@ -144,7 +144,7 @@ describe("placesForPostcodes", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: { name: "Manchester Central", code: "E14001352" },
     });
     expect(found.get("ZZ99ZZ")).toBeNull();
@@ -176,14 +176,14 @@ describe("placesForPostcodes", () => {
       latitude: 54.15,
       longitude: -4.48,
       place: "IM1 1AA",
-      country: null,
+      region: null,
       constituency: null,
     });
     expect(found.get("X1")).toBeNull();
     // A constituency postcodes.io gives no code for is its name alone.
     expect(found.get("X2")).toMatchObject({
       place: "Somewhere",
-      country: null,
+      region: null,
       constituency: { name: "Somewhere North" },
     });
   });
@@ -202,7 +202,7 @@ describe("placeNamed", () => {
       latitude: 51.4816,
       longitude: -3.1791,
       place: "Cardiff",
-      country: "wales",
+      region: "wales",
     });
     expect(await placeNamed("Atlantis")).toBeNull();
   });
@@ -211,9 +211,9 @@ describe("placeNamed", () => {
     const village = { name_1: "Newport", local_type: "Village", latitude: 57, longitude: -3, country: "Scotland" };
     const town = { name_1: "Newport", local_type: "Town", latitude: 51.58, longitude: -3, country: "Wales" };
     server.use(http.get(PLACES, () => HttpResponse.json({ result: [village, town] })));
-    expect(await placeNamed("Newport")).toMatchObject({ country: "wales" });
+    expect(await placeNamed("Newport")).toMatchObject({ region: "wales" });
     server.use(http.get(PLACES, () => HttpResponse.json({ result: [village] })));
-    expect(await placeNamed("Newport")).toMatchObject({ country: "scotland" });
+    expect(await placeNamed("Newport")).toMatchObject({ region: "scotland" });
   });
 
   it("finds nothing with no point or no results, and throws when postcodes.io fails", async () => {
@@ -232,10 +232,10 @@ describe("placeFor", () => {
       latitude: 51.501009,
       longitude: -0.141588,
       place: "Westminster",
-      country: null,
+      region: null,
     });
     expect(await placeFor("M1")).toMatchObject({ place: "Manchester" });
-    expect(await placeFor(" Leeds ")).toMatchObject({ place: "Leeds", country: "england" });
+    expect(await placeFor(" Leeds ")).toMatchObject({ place: "Leeds", region: "england" });
     expect(await placeFor("Atlantis")).toBeNull();
   });
 
@@ -269,14 +269,14 @@ describe("placeForOutcode", () => {
       latitude: 51.47,
       longitude: -0.06,
       place: "Southwark",
-      country: "england",
+      region: "england",
       constituency: null,
     });
   });
 
   it("names the place after the code without a district", async () => {
     server.use(http.get(OUTCODES, () => HttpResponse.json({ result: { latitude: 1, longitude: 2 } })));
-    expect(await placeForOutcode("AB1")).toMatchObject({ place: "AB1", country: null });
+    expect(await placeForOutcode("AB1")).toMatchObject({ place: "AB1", region: null });
   });
 
   it("is null for one it doesn't know, or that has no point", async () => {

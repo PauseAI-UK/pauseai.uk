@@ -31,7 +31,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       name: "Manchester",
       basis: "postcode",
       given: "M1 1AE",
-      country: "england",
+      region: "england",
       latitude: 53.4794,
       longitude: -2.2353,
     },

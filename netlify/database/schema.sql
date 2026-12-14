@@ -413,7 +413,7 @@ CREATE TABLE public.named_places (
     latitude double precision,
     longitude double precision,
     place text,
-    country text,
+    region text,
     looked_up_at timestamp with time zone DEFAULT now() NOT NULL,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT named_places_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
@@ -487,7 +487,7 @@ CREATE TABLE public.postcode_places (
     latitude double precision,
     longitude double precision,
     place text,
-    country text,
+    region text,
     looked_up_at timestamp with time zone DEFAULT now() NOT NULL,
     constituency text,
     constituency_checked boolean DEFAULT false NOT NULL,
@@ -937,7 +937,7 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
             p.latitude,
             p.longitude,
             p.place,
-            p.country,
+            p.region,
             'postcode'::text AS basis,
             c.postcode AS given
            FROM (public.supporter_contact c
@@ -950,7 +950,7 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
             n.latitude,
             n.longitude,
             n.place,
-            n.country,
+            n.region,
             'city'::text AS text,
             c.city
            FROM (public.supporter_contact c
@@ -963,14 +963,14 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
             e.latitude,
             e.longitude,
             COALESCE(n.place, (e.location ->> 'city'::text)) AS "coalesce",
-            n.country,
+            n.region,
             'event'::text AS text,
             e.name
            FROM (((public.luma_guests g
              JOIN public.supporter_links k ON (((k.luma_user_id = g.user_id) AND (k.org_id = g.org_id))))
              JOIN public.luma_events e ON (((e.id = g.event_id) AND (e.org_id = g.org_id))))
              LEFT JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM (e.location ->> 'city'::text)))) AND (n.org_id = e.org_id))))
-          WHERE ((e.latitude IS NOT NULL) AND (g.approval_status <> 'declined'::text) AND (NOT (e.tags && ARRAY['Big events'::text, 'Online'::text])))
+          WHERE ((e.latitude IS NOT NULL) AND (g.approval_status <> 'declined'::text) AND (NOT (e.tags && ARRAY['Big events'::text])))
         UNION ALL
          SELECT k.supporter_id,
             4,
@@ -978,7 +978,7 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
             n.latitude,
             n.longitude,
             n.place,
-            n.country,
+            n.region,
             'group'::text AS text,
             u.note
            FROM ((((public.form_entries f
@@ -992,12 +992,12 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
     latitude,
     longitude,
     place,
-    country,
+    region,
     basis,
     given,
     at
    FROM candidates
-  ORDER BY supporter_id, rank, at DESC, given, place, country, latitude, longitude;
+  ORDER BY supporter_id, rank, at DESC, given, place, region, latitude, longitude;
 
 --
 -- Name: supporters; Type: TABLE; Schema: public; Owner: -
@@ -1099,7 +1099,7 @@ CREATE MATERIALIZED VIEW public.supporters_list_all AS
     sp.place,
     sp.basis,
     sp.given,
-    sp.country,
+    sp.region,
     sp.latitude,
     sp.longitude,
     s.phones,
@@ -1134,7 +1134,7 @@ CREATE VIEW public.supporters_list AS
     place,
     basis,
     given,
-    country,
+    region,
     latitude,
     longitude,
     phones
@@ -1158,7 +1158,7 @@ BEGIN
       (SELECT i.email FROM supporter_identity i WHERE i.supporter_id = s.id AND i.email IS NOT NULL
        ORDER BY i.seen_at DESC NULLS LAST, i.email LIMIT 1),
       s.phone, s.postcode, s.sources, s.luma_follows, s.first_seen_at, s.last_active_at, s.events, s.letters, s.member,
-      sp.place, sp.basis, sp.given, sp.country, sp.latitude, sp.longitude, s.phones
+      sp.place, sp.basis, sp.given, sp.region, sp.latitude, sp.longitude, s.phones
     FROM supporters_summary s LEFT JOIN supporter_place sp ON sp.supporter_id = s.id
     WHERE s.id = added;
   END LOOP;
@@ -3464,7 +3464,7 @@ CREATE VIEW public.supporters_listed WITH (security_invoker='true') AS
     supporters_list.place,
     supporters_list.basis,
     supporters_list.given,
-    supporters_list.country,
+    supporters_list.region,
     supporters_list.latitude,
     supporters_list.longitude,
     supporters_list.phones
@@ -3486,7 +3486,7 @@ UNION ALL
     supporters_added.place,
     supporters_added.basis,
     supporters_added.given,
-    supporters_added.country,
+    supporters_added.country AS region,
     supporters_added.latitude,
     supporters_added.longitude,
     supporters_added.phones

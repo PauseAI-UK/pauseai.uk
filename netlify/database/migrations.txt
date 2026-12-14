@@ -200,3 +200,4 @@
 0201_organisation_keys.sql
 0202_staff_sessions_within_organisations.sql
 0203_event_time_zones.sql
+0204_place_regions.sql

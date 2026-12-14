@@ -81,12 +81,12 @@ async function placeAt(path: string, code: string): Promise<PostcodePlaceResult>
   };
 }
 
-/** Where a postcode or town is: its point, its name (a council area, or the town), and its nation, if one of ours. */
+/** Where a postcode or town is: its point, its name (a council area, or the town), and its region, a nation, if one of ours. */
 export type FoundPlace = {
   latitude: number;
   longitude: number;
   place: string;
-  country: string | null;
+  region: string | null;
   /** A postcode's constituency, from a bulk lookup; a town has none. */
   constituency?: PostcodeConstituency | null;
 };
@@ -127,7 +127,7 @@ export async function placesForPostcodes(postcodes: string[]): Promise<Map<strin
             latitude: result.latitude,
             longitude: result.longitude,
             place: String(result.admin_district ?? query),
-            country: nation(result.country),
+            region: nation(result.country),
             constituency: constituencyOf(result),
           }
         : null,
@@ -150,7 +150,7 @@ export async function placeForOutcode(outcode: string): Promise<FoundPlace | nul
     latitude: result.latitude,
     longitude: result.longitude,
     place: String([result.admin_district].flat()[0] ?? outcode),
-    country: nation([result.country].flat()[0]),
+    region: nation([result.country].flat()[0]),
     constituency: null,
   };
 }
@@ -171,7 +171,7 @@ export async function placeNamed(name: string): Promise<FoundPlace | null> {
     latitude: best.latitude,
     longitude: best.longitude,
     place: String(best.name_1),
-    country: nation(best.country),
+    region: nation(best.country),
   };
 }
 
@@ -182,7 +182,7 @@ export async function placeNamed(name: string): Promise<FoundPlace | null> {
  */
 export async function placeFor(text: string): Promise<FoundPlace | null | "failed"> {
   const postcode = await placeForPostcode(text);
-  if (postcode.ok) return { ...postcode.place, place: postcode.name, country: null };
+  if (postcode.ok) return { ...postcode.place, place: postcode.name, region: null };
   if (postcode.reason === "failed") return "failed";
   return orFallback(postcodesProblems.postcodesDown(), "failed", async () => {
     return await placeNamed(text.trim());

@@ -561,7 +561,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
         name: "Manchester",
         basis: "postcode",
         given: "M1 1AE",
-        country: "england",
+        region: "england",
         latitude: 53.4794,
         longitude: -2.2353,
       },
@@ -840,8 +840,8 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       ["Sam", "London", "event"],
     ]);
     // London, which the import looked up as the events' town, is in England too.
-    expect(await names({ country: ["england"] })).toEqual(["Sam", "Jane", "Old"]);
-    expect(await names({ country: ["wales"] })).toEqual([]);
+    expect(await names({ region: ["england"] })).toEqual(["Sam", "Jane", "Old"]);
+    expect(await names({ region: ["wales"] })).toEqual([]);
     // Manchester is within 50 miles of Leeds, but not 25; London is neither. A place postcodes.io doesn't know finds no one.
     const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 50 } });
     expect(near.near).toMatchObject({ place: "Leeds" });
@@ -863,12 +863,12 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       await addRow("postcode_places", {
         postcode: "94103",
         place: "San Francisco",
-        country: "CA",
+        region: "CA",
         latitude: 37.7725,
         longitude: -122.4147,
       });
       const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "94103", miles: 25 } });
-      expect(near).toMatchObject({ total: 0, near: { place: "San Francisco", country: "CA" } });
+      expect(near).toMatchObject({ total: 0, near: { place: "San Francisco", region: "CA" } });
       const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 25 } });
       expect(nowhere).toMatchObject({ total: 0, near: null });
     });
@@ -900,7 +900,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "Old",
     ]);
     // Jane's postcode and the others' event place them in England; Pat has no place, so isn't in England either.
-    expect(await names({ not: { country: ["england"] } })).toEqual(["Pat"]);
+    expect(await names({ not: { region: ["england"] } })).toEqual(["Pat"]);
   });
 
   it("gives a supporter's MP, in office for the constituency of the postcode that places them, and none without one", async () => {

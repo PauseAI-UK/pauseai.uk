@@ -203,7 +203,7 @@ const SUMMARY_COLUMNS = `s.id::int AS id, s.name, coalesce(s.emails, '{}') AS em
   coalesce(s.sources, '{}') AS sources, ${LUMA_CONTACT} AS "lumaContact", s.first_seen_at AS "firstSeenAt",
   s.last_active_at AS "lastActiveAt", s.events, s.letters, ${BROADCASTS} AS broadcasts, ${NOTES} AS notes, s.member,
   CASE WHEN s.basis IS NULL THEN NULL
-  ELSE json_build_object('name', s.place, 'basis', s.basis, 'given', s.given, 'country', s.country,
+  ELSE json_build_object('name', s.place, 'basis', s.basis, 'given', s.given, 'region', s.region,
     'latitude', s.latitude, 'longitude', s.longitude) END AS place`;
 
 /**
@@ -211,7 +211,7 @@ const SUMMARY_COLUMNS = `s.id::int AS id, s.name, coalesce(s.emails, '{}') AS em
  * the views rather than read from the list's last refresh: for their page.
  */
 const LIVE_SUMMARY = `(SELECT s.*,
-    sp.place, sp.basis, sp.given, sp.country, sp.latitude, sp.longitude
+    sp.place, sp.basis, sp.given, sp.region, sp.latitude, sp.longitude
   FROM supporters_summary s LEFT JOIN supporter_place sp ON sp.supporter_id = s.id WHERE s.id = $1) s`;
 
 /** When a supporter has each lozenge in the Activities column, as SupporterBadges shows them. */
@@ -309,7 +309,7 @@ function anyOf(filter: Pick<SupporterFilter, NegatableSupporterFilter>): Sql[] {
       sql`EXISTS (SELECT 1 FROM (${sql.raw(GOING_TO)}) r WHERE r.id = s.id AND r.event = ANY(${filter.event}))`,
     );
   }
-  if (filter.country) conditions.push(sql`s.country = ANY(${filter.country})`);
+  if (filter.region) conditions.push(sql`s.region = ANY(${filter.region})`);
   // Any MP is one of the MP filter's values, so it finds those with any MP, whichever others are chosen.
   if (filter.mp || filter.hasMp) {
     conditions.push(

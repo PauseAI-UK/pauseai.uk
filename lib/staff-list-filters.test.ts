@@ -41,7 +41,7 @@ describe("SUPPORTER_FILTERS", () => {
   const copy = supportersCopy.supporters.filters;
 
   it("says the Near filter's place as found, as typed before it's looked up, or that it couldn't be found", () => {
-    expect(near({ place: "Leeds, West Yorkshire", latitude: 53.8, longitude: -1.5, country: "england" })).toEqual([
+    expect(near({ place: "Leeds, West Yorkshire", latitude: 53.8, longitude: -1.5, region: "england" })).toEqual([
       { value: "Leeds", label: "Leeds, West Yorkshire" },
     ]);
     expect(near()).toEqual([{ value: "Leeds", label: "Leeds" }]);

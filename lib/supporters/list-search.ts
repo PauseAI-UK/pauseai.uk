@@ -23,7 +23,7 @@ export function supportersSearch(params: Partial<Record<string, ParamValue>>): S
   const [badges, notBadges] = anyAndNone(search.activity, (values) => values.filter(isSupporterBadge));
   const [states, notStates] = anyAndNone(search.contact, contactStates);
   const [events, notEvents] = anyAndNone(search.event, (values) => values);
-  const [countries, notCountries] = anyAndNone(search.nation, (values) => among(values, REGION_CODES));
+  const [regions, notRegions] = anyAndNone(search.nation, (values) => among(values, REGION_CODES));
   const [mps, notMps] = anyAndNone(search.mp, (values) => values.flatMap((value) => rowId(value) ?? []));
   const [anyMp, noMp] = anyAndNone(search.mp, (values) => values.filter((value) => value === ANY_MP));
   const miles = NEAR_MILES.find((n) => String(n) === search.within) ?? NEAR_MILES[1];
@@ -35,7 +35,7 @@ export function supportersSearch(params: Partial<Record<string, ParamValue>>): S
     event: events,
     campaign,
     wrote: campaign ? search.wrote !== "no" : undefined,
-    country: countries,
+    region: regions,
     mp: mps,
     hasMp: anyMp && true,
     near: search.near.trim() ? { text: search.near.trim(), miles } : undefined,
@@ -46,7 +46,7 @@ export function supportersSearch(params: Partial<Record<string, ParamValue>>): S
       activity: notBadges,
       contact: notStates,
       event: notEvents,
-      country: notCountries,
+      region: notRegions,
       mp: notMps,
       hasMp: noMp && true,
     }),

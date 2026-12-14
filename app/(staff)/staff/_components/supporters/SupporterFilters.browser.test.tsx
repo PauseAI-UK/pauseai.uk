@@ -291,7 +291,7 @@ describe("SupporterFilters", () => {
         organisation={PAUSEAI_UK_ORGANISATION}
         search={near("LS1")}
         choices={none}
-        near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
+        near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", region: "england" }}
       />,
     );
     expect(chips()).toEqual([`${copy.filters.near}: Leeds, ${copy.filters.miles(25)}`]);
