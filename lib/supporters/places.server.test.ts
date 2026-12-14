@@ -70,6 +70,40 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   useTestDatabase();
   afterEach(() => vi.unstubAllEnvs());
 
+  it("finds a town in the list of postal codes, by its name and its state, for an organisation whose places aren't looked up", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      const entry = (email: string, city: string) =>
+        addRow("form_entries", { form: "march-2027-02", email, name: email, city });
+      await entry("jane@example.com", "Lexington, Kentucky");
+      await entry("sam@example.com", " austin, tx ");
+      // Which Springfield isn't said, Texas has no Nowhere, and Narnia is no state.
+      await entry("alex@example.com", "Springfield");
+      await entry("pat@example.com", "Nowhere, Texas");
+      await entry("kim@example.com", "Lexington, Narnia");
+      await linkSupporters();
+      // Until the list has its codes, nothing is stored, so no town is taken as not found.
+      expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });
+      const code = (postcode: string, place: string, region: string, latitude: number, longitude: number) =>
+        addRow("postcode_places", { postcode, place, region, latitude, longitude });
+      await code("40502", "Lexington", "KY", 38, -84);
+      await code("40503", "Lexington", "KY", 39, -85);
+      await code("02420", "Lexington", "MA", 42, -71);
+      await code("73301", "Austin", "TX", 30, -97);
+      await code("62701", "Springfield", "IL", 39, -89);
+      // Any request would fail the test: none is answered.
+      expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 5, failed: false });
+      expect(await places()).toEqual([
+        { email: "jane@example.com", place: "Lexington", basis: "city", given: "Lexington, Kentucky", region: "KY" },
+        { email: "sam@example.com", place: "Austin", basis: "city", given: " austin, tx ", region: "TX" },
+      ]);
+      // A town is at the middle of its codes, and each is stored once, found or not.
+      expect(await query("SELECT latitude, longitude FROM named_places WHERE name = 'lexington, kentucky'")).toEqual([
+        { latitude: 38.5, longitude: -84.5 },
+      ]);
+      expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });
+    });
+  });
+
   it("looks up nothing for an organisation whose country's places it doesn't, keeping its own list's", async () => {
     await inOrganisation(TREATY_ORGANISATION, async () => {
       await addRow("form_entries", {

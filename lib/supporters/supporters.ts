@@ -87,10 +87,10 @@ export type SupporterSummary = {
   place?: SupporterPlaceName | null;
 };
 
-/** A supporter's place: its name, what it's from and what that was (a postcode, a city, an event's name, a local WhatsApp group's name), its region, a nation or a state, and where it is. */
+/** A supporter's place: its name, what it's from and what that was (a postcode, a city, an event's name), its region, a nation or a state, and where it is. */
 export type SupporterPlaceName = {
   name: string | null;
-  basis: "postcode" | "city" | "event" | "group";
+  basis: "postcode" | "city" | "event";
   given: string;
   region: string | null;
   /** Where it is; left out where it isn't needed, as in a list's row. */
@@ -200,8 +200,6 @@ export type SupporterDetails = {
   mp: SupporterMp | null;
   identities: SupporterIdentity[];
   contacts: SupporterContact[];
-  /** The town of each WhatsApp group upload they're in that gave one: it's the upload's, not their form entry's. */
-  groupTowns: SupporterGroupTown[];
   activity: SupporterActivity[];
   /** Whether we may contact each of their addresses and numbers about each topic, and why. */
   permissions: ContactPermission[];
@@ -211,9 +209,6 @@ export type SupporterDetails = {
    */
   luma: ContactPermission[];
 };
-
-/** A WhatsApp group's town, from an upload of its members a supporter is in: the group's name, and when it was uploaded. */
-export type SupporterGroupTown = { town: string; group: string; at: Date };
 
 /** What the list can be sorted by, a column heading or the Sort by field, and which way a first click goes. */
 

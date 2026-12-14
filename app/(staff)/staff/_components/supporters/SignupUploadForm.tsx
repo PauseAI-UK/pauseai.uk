@@ -56,7 +56,7 @@ type Chosen = { name: string; text: string };
  * beside what it should look like, and once read, what each of its columns
  * will do; an event; and what importing will do, worked out as soon as
  * there's enough to go on, with the button that does it. A WhatsApp group has
- * its name and town in place of the date and note, and no event.
+ * its name in place of the date and note, and no event.
  * The file is read in the browser, and sent to the server only to preview
  * and import it.
  */
@@ -106,7 +106,6 @@ function SignupSteps({
   const setColumn = (heading: string) => setPicked({ kind, column: heading });
   const [signedOn, setSignedOn] = useState(today);
   const [note, setNote] = useState("");
-  const [town, setTown] = useState("");
   const [allNames, setAllNames] = useState(false);
   const whatsapp = kind === "whatsapp";
 
@@ -160,7 +159,6 @@ function SignupSteps({
         // A WhatsApp group is uploaded as it is today.
         signedOn: whatsapp ? today : signedOn,
         note,
-        town: whatsapp ? town : "",
       } satisfies SignupUploadInput);
   const input = useMemo(() => (sent === null ? null : (JSON.parse(sent) as SignupUploadInput)), [sent]);
 
@@ -175,13 +173,6 @@ function SignupSteps({
                 required
                 placeholder={copy.form.groupHint}
                 onChange={(event) => setNote(event.target.value)}
-              />
-            </Field>
-            <Field label={copy.form.town}>
-              <TextInput
-                value={town}
-                placeholder={copy.form.townHint}
-                onChange={(event) => setTown(event.target.value)}
               />
             </Field>
           </div>

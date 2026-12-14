@@ -143,7 +143,6 @@ describe("SignupUploadForm", () => {
       eventColumn: null,
       signedOn: "2026-10-31",
       note: "Camden",
-      town: "",
     });
     await importButton().click();
     await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import-sign-ups/previous/9"]);
@@ -185,8 +184,7 @@ describe("SignupUploadForm", () => {
     await choose(csvFile(""));
     await expect.element(page.getByText(copy.refused.empty)).toBeVisible();
     await choose(csvFile("Comment\nHello\n"));
-    const both = `${copy.help.fields.name.label}, ${copy.help.fields.email.label}`;
-    await expect.element(page.getByText(copy.refused.missing(both, "Comment"))).toBeVisible();
+    await expect.element(page.getByText(copy.refused.missing(copy.help.fields.email.label, "Comment"))).toBeVisible();
     await choose(csvFile("Name,Email,E-mail\na,b,c\n"));
     await expect
       .element(page.getByText(copy.refused.clash(copy.help.fields.email.label, "Email, E-mail")))
@@ -575,7 +573,7 @@ describe("the upload's examples in the gallery", () => {
 describe("a WhatsApp group's upload", () => {
   const said = copy.preview.happens;
 
-  it("asks for the group's name and town in place of the date and note, with no event, and sends them", async () => {
+  it("asks for the group's name in place of the date and note, with no event, and sends it", async () => {
     const { preview } = await showForm();
     await kindButton("whatsapp").click();
     await expect.element(kindButton("whatsapp")).toHaveAttribute("aria-checked", "true");
@@ -596,7 +594,6 @@ describe("a WhatsApp group's upload", () => {
     await choose(csvFile("Name,Phone,Email\nJo,07700900123,jo@example.com\n"));
     await expect.element(page.getByRole("cell", { name: copy.columns.ignored })).toBeVisible();
     await page.getByRole("textbox", { name: copy.form.group }).fill("Oxford group");
-    await page.getByRole("textbox", { name: copy.form.town }).fill("Oxford");
     await expect
       .poll(() => preview.mock.calls.at(-1)?.[0])
       .toEqual({
@@ -607,7 +604,6 @@ describe("a WhatsApp group's upload", () => {
         eventColumn: null,
         signedOn: "2026-10-31",
         note: "Oxford group",
-        town: "Oxford",
       });
   });
 
@@ -640,6 +636,7 @@ describe("a WhatsApp group's upload", () => {
       words.table.row,
       copy.help.fields.name.label,
       copy.help.fields.phone.label,
+      copy.help.fields.town.label,
       words.table.happens,
     ]);
     const lines = page
@@ -666,10 +663,12 @@ describe("a WhatsApp group's upload", () => {
     ).toEqual([
       [copy.help.whatsappFields.name.label, false],
       [copy.help.whatsappFields.phone.label, true],
+      [copy.help.fields.town.label, false],
+      [copy.help.fields.state.label, false],
     ]);
   });
 
-  it("titles a group's upload with its name and town, and shows each member with newsletter texts", async () => {
+  it("titles a group's upload with its name, and shows each member with newsletter texts", async () => {
     await render(
       <>
         <SignupUploadHead organisation={PAUSEAI_UK_ORGANISATION} upload={exampleWhatsappUpload} />
@@ -684,7 +683,6 @@ describe("a WhatsApp group's upload", () => {
           staffTime(exampleWhatsappUpload.uploadedAt, PAUSEAI_UK_ORGANISATION),
         ),
         copy.result.group("PauseAI UK Oxford"),
-        copy.result.town("Oxford"),
       ].join(" · "),
     );
     await expect

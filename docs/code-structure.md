@@ -939,7 +939,8 @@ data is kept apart.
 - **Its places are looked up only where its country's are**
   (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
   code's place is in the list the postal codes job loads, and so is the
-  supporters list's Near filter's. A place's region, a UK nation or a US
+  supporters list's Near filter's. A town given with its state is found
+  in that list too (`lib/supporters/places.server.ts`). A place's region, a UK nation or a US
   state, is kept as its code in `postcode_places` and `named_places`'
   `region` column, and the staff pages name it, and label its filter, by
   the country (`regionsOf()`, `lib/content/regions.ts`). A supporter's page shows

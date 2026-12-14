@@ -185,26 +185,28 @@ test("A file with a column it won't guess at", async ({ page, flowDatabase, requ
 test("Rows held back, fixed and uploaded again", async ({ page, flowDatabase }) => {
   const problem = addRowTo(flowDatabase, "email_problems", { address: "blocked.person@example.com", can_reset: true });
   addRowTo(flowDatabase, "email_blocks", { address: "blocked.person@example.com", problem_id: problem.id });
-  story("One row in this file is fine. Each of the others has something the site won't guess at.");
+  story(
+    "Two rows in this file are fine, one of them with no name. Each of the others has something the site won't guess at.",
+  );
   await openUpload(page, flowDatabase);
   await chooseFile(page, "needs-fixing.csv");
   await expect(page.getByText(copy.preview.problems["bad-phone"])).toBeVisible();
   await frame(page, "Those held back, and why");
 
-  story("Importing goes ahead with the one that's fine. The rest are fixed in the spreadsheet.");
-  await page.getByRole("button", { name: copy.preview.importOnly(1) }).click();
+  story("Importing goes ahead with the two that are fine. The rest are fixed in the spreadsheet.");
+  await page.getByRole("button", { name: copy.preview.importOnly(2) }).click();
   await expect(page.getByRole("heading", { name: copy.result.title("needs-fixing.csv") })).toBeVisible();
-  await frame(page, "One imported, seven held back");
+  await frame(page, "Two imported, six held back");
 
-  story("Fixed, the whole file goes in again. The person already in isn't added twice.");
+  story("Fixed, the whole file goes in again. The two already in aren't added twice.");
   await openImport(page);
   await chooseFile(page, "fixed.csv");
-  await expect(page.getByRole("button", { name: copy.preview.importOnly(5) })).toBeVisible();
-  await expect(page.getByText(copy.preview.happens.alreadyImported)).toBeVisible();
-  await frame(page, "The fixed file: one already imported");
+  await expect(page.getByRole("button", { name: copy.preview.importOnly(4) })).toBeVisible();
+  await expect(page.getByText(copy.preview.happens.alreadyImported).first()).toBeVisible();
+  await frame(page, "The fixed file: two already imported");
 
   story("Uploaded a third time, there's nothing left to do.");
-  await page.getByRole("button", { name: copy.preview.importOnly(5) }).click();
+  await page.getByRole("button", { name: copy.preview.importOnly(4) }).click();
   await expect(page.getByRole("heading", { name: copy.result.title("fixed.csv") })).toBeVisible();
   await openImport(page);
   await chooseFile(page, "fixed.csv");
@@ -213,18 +215,13 @@ test("Rows held back, fixed and uploaded again", async ({ page, flowDatabase }) 
 });
 
 test("Files it refuses", async ({ page, flowDatabase }) => {
-  story("A file with no name or email can't be anyone, and the page says what it found.");
+  story("A file with no column of emails can't be anyone, and the page says what it found.");
   await openUpload(page, flowDatabase);
   await chooseFile(page, "petition.csv");
   await expect(
-    page.getByText(
-      copy.refused.missing(
-        `${copy.help.fields.name.label}, ${copy.help.fields.email.label}`,
-        "Signed at, Comment, Signature",
-      ),
-    ),
+    page.getByText(copy.refused.missing(copy.help.fields.email.label, "Signed at, Comment, Signature")),
   ).toBeVisible();
-  await frame(page, "No name or email");
+  await frame(page, "No email");
 
   story("With two columns that could each be the email, it won't pick one.");
   await chooseFile(page, "two-emails.csv");
@@ -315,11 +312,12 @@ test("A local WhatsApp group", async ({ page, flowDatabase }) => {
     "An admin of our WhatsApp community exports the Oxford group's members: profile names and numbers. Staff choose WhatsApp community at the top of Import sign-ups.",
   );
   await openUpload(page, flowDatabase, "whatsapp");
-  await frame(page, "Importing a WhatsApp group: its name and town");
+  await frame(page, "Importing a WhatsApp group: its name");
 
-  story("They give the group's name and its town, and drop in the file: names and phone numbers.");
+  story(
+    "They give the group's name, and drop in the file: names and phone numbers, and a column they added with the group's town.",
+  );
   await page.getByRole("textbox", { name: copy.form.group }).fill("PauseAI UK Oxford");
-  await page.getByRole("textbox", { name: copy.form.town }).fill("Oxford");
   await page.getByLabel(copy.drop.label).setInputFiles({
     name: "oxford-whatsapp.csv",
     mimeType: "text/csv",
@@ -348,15 +346,18 @@ test("A local WhatsApp group", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("link", { name: "PauseAI UK Oxford" })).toBeVisible();
   await frame(page, "A WhatsApp member's page");
 
-  story("Everything we hold about them has the group's town, as the group gave it, not they themselves.");
+  story("Everything we hold about them has the town from their row of the file, which is where the site puts them.");
   const everything = page.locator("summary", {
     has: page.getByRole("heading", { name: supportersCopy.supporters.detail.everythingTitle }),
   });
   await everything.click();
-  const town = page.getByRole("row").filter({ hasText: supportersCopy.supporters.detail.held.town });
-  await expect(town).toContainText("PauseAI UK Oxford");
+  const town = page
+    .getByRole("row")
+    .filter({ hasText: supportersCopy.supporters.detail.city })
+    .filter({ hasText: "Oxford" });
+  await expect(town).toBeVisible();
   await inView(town);
-  await frame(page, "The group's town, among everything we hold", { window: true });
+  await frame(page, "Their town, among everything we hold", { window: true });
 });
 
 test("Changing where they signed up", async ({ page, flowDatabase }) => {

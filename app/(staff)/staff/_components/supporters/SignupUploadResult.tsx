@@ -48,7 +48,7 @@ function Happened({ person, whatsapp }: { person: SignupUploadPerson; whatsapp: 
 /**
  * The head of an upload's page: its file, and under it what came of it, who
  * did it, and what it was: when and where the forms were collected and their
- * event, or the WhatsApp group and its town.
+ * event, or the WhatsApp group.
  */
 export function SignupUploadHead({
   upload,
@@ -74,7 +74,6 @@ export function SignupUploadHead({
           </>
         ),
         upload.note && (whatsapp ? words.group(upload.note) : words.note(upload.note)),
-        upload.town && words.town(upload.town),
       ]}
     >
       {words.title(upload.filename)}
@@ -105,6 +104,7 @@ export default function SignupUploadResult({
                 {!whatsapp && <th>{copy.help.fields.email.label}</th>}
                 <th>{words.columns.phone}</th>
                 {!whatsapp && <th>{words.columns.postcode}</th>}
+                <th>{copy.help.fields.town.label}</th>
                 <th>{words.columns.happened}</th>
               </tr>
             </thead>
@@ -123,6 +123,7 @@ export default function SignupUploadResult({
                   {!whatsapp && <td className={styles.email}>{person.email}</td>}
                   <td className={styles.nowrap}>{person.phone && phoneWords(person.phone, organisation.country)}</td>
                   {!whatsapp && <td>{person.postcode}</td>}
+                  <td>{person.city}</td>
                   <td className={styles.happens}>
                     <Happened person={person} whatsapp={whatsapp} />
                   </td>

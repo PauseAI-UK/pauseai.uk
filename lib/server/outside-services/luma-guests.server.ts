@@ -338,7 +338,12 @@ async function addGuests(eventId: string, guests: NewGuest[], key: string, timeo
         event_id: eventId,
         guests: guests.map((guest) => {
           const answers = answersFor(event.questions, guest);
-          return { email: guest.email, name: guest.name, ...(answers.length > 0 && { registration_answers: answers }) };
+          // Luma takes a guest with no name, which an upload's row can be.
+          return {
+            email: guest.email,
+            ...(guest.name && { name: guest.name }),
+            ...(answers.length > 0 && { registration_answers: answers }),
+          };
         }),
         ...(event.requireApproval && { approval_status: "pending_approval" }),
       }),

@@ -127,7 +127,6 @@ export const supportersCopy = {
         columns: { when: "When", what: "What", value: "Value", from: "From" },
         name: "Name",
         point: "Point",
-        town: "Town",
       },
       permissions: {
         // By the way, so the answer says how.
@@ -280,7 +279,6 @@ export const supportersCopy = {
         postcode: (given: string, postalCode: string) => `from their ${postalCode}, ${given}`,
         city: () => "from the city they gave",
         event: (given: string) => `from where ${given} was`,
-        group: (given: string) => `from the WhatsApp group ${given}`,
       } as Record<string, (given: string, postalCode: string) => string>,
       // In the band at the top: their MP, linked to their page, how they first came, under when they were active,
       // and how many events they registered for and letters they wrote, each linked to its table.

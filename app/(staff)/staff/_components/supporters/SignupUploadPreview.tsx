@@ -136,6 +136,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
             {!whatsapp && <th>{fields.email.label}</th>}
             <th>{fields.phone.label}</th>
             {!whatsapp && <th>{fields.postcode.label}</th>}
+            <th>{fields.town.label}</th>
             <th className={styles.happens}>{words.table.happens}</th>
           </tr>
         </thead>
@@ -147,6 +148,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               {!whatsapp && <td className={styles.email}>{row.email}</td>}
               <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
+              <td>{row.city}</td>
               <td>
                 <Happens row={row} whatsapp={whatsapp} />
               </td>

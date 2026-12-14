@@ -1409,9 +1409,13 @@ the import's own page is under Past imports.
 `lib/supporters/signup-csv.ts` reads the file. It's liberal about separators, encodings,
 how a heading is spelt and ways of saying yes, and about nothing else. A column
 whose heading isn't on its list is ignored, so a doubt in a file is settled
-before it's imported. A row is held back, with nothing kept, if it has:
+before it's imported. A row needs an email, and no name. Its town and its
+state, where the file has a column for each, are kept in the entry's `city`
+as one place ("Lexington, Kentucky"), and its postal code as the
+organisation's country keeps one (`postalCode()`, `lib/postal-codes.ts`):
+one that can't be its country's is left out. A row is held back, with
+nothing kept, if it has:
 
-- no name;
 - a bad email or phone;
 - a yes or no the reading can't make out;
 - a blocked email;
@@ -1432,9 +1436,9 @@ that's still so.
 our WhatsApp community, or of one of its local groups, which an admin exports
 and staff upload on the same page, choosing WhatsApp community at its top.
 An upload is a row of `signup_uploads` of the kind `whatsapp`, with the
-group's name as its note and, for a local group, its town. Each member is an
-entry with their number, their WhatsApp profile name or `''`, and no email,
-dated when it was uploaded. A row is held back for a number that's missing,
+group's name as its note. Each member is an entry with their number, their
+WhatsApp profile name or `''`, the town on their row, where the file has a
+column for one, and no email, dated when it was uploaded. A row is held back for a number that's missing,
 can't be made international ("Phone numbers", below), is on another row, or is of
 someone erased (`whatsapp_erased`, "Erasure", below). A number already
 uploaded under the group's name, in any case, gets no other entry, so an
@@ -1591,15 +1595,11 @@ one, known by the number alone.
 `linkSupporters()` (`lib/supporters/records.server.ts`) only adds links. It runs at
 the end of each Luma and CiviCRM import and when a form entry is kept, and
 it's set-based, so running it again does nothing. Then supporters who gave
-the same UK mobile number (`+447…`) are made one person, whatever their
-emails. `merge_supporters_by_phone()` moves the newer supporter's links,
-messages and notes to the older, and deletes the newer. `supporter_merges`
-keeps the deleted one's ID, so its old page,
+the same phone number are made one person, whatever their emails and
+whatever the number. `merge_supporters_by_phone()` moves the newer
+supporter's links, messages and notes to the older, and deletes the newer.
+`supporter_merges` keeps the deleted one's ID, so its old page,
 `/staff/supporters/people/<id>`, redirects to the supporter it went into.
-Landlines and numbers abroad aren't matched, as households and offices
-share them, unless either supporter gave the number in a WhatsApp entry: a
-WhatsApp account is a phone one person carries, wherever its number is
-from.
 
 **Views.** Each source (`lib/supporters/sources.server.ts`) gives three
 views in one shape, made in the migrations: `supporter_source_<name>`, for
@@ -1691,10 +1691,9 @@ they have:
 
 1. their newest postcode;
 2. the newest city they gave themselves (never Luma's, whose cities are its
-   events');
-3. the newest event they registered for that isn't a big day or online;
-4. the town of the newest local WhatsApp group they were uploaded from, as
-   people join a group near them, not always where they live.
+   events'), or that an upload's file gave for them, as a local WhatsApp
+   group's does;
+3. the newest event they registered for that isn't a big day or online.
 
 Two of a kind can share a time, as the days of a conference someone
 registered for at once do. The view then takes the first by what they
@@ -1716,7 +1715,12 @@ changed one updated; none is taken away. A form that must have a real
 postal code, as the March for an AI Treaty's must a ZIP code, refuses one
 that isn't in the list (`inPostalCodeList()` in
 `lib/supporters/postal-codes.server.ts`). While the list is empty, before
-the job's first run, it takes any code of the right shape. A postcode's first half alone
+the job's first run, it takes any code of the right shape. A town such an
+organisation's supporters gave with its region, as "Lexington, Kentucky" or
+"Austin, TX", is found in the list, at the middle of that place's codes in
+that region, and kept in `named_places` as a UK town is
+(`lib/supporters/places.server.ts`). One given without its region, or that
+the list hasn't, places no one. A postcode's first half alone
 ("SE15") says roughly where someone is but not their constituency, so it
 gives no MP.
 

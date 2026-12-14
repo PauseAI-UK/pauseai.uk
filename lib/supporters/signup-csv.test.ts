@@ -53,15 +53,18 @@ describe("readSignupFile", () => {
     expect(readSignupFile(" \n,,,\n﻿")).toEqual({ ok: false, reason: "empty" });
   });
 
-  it("says which of a name and an email it can't find, and what it did find", () => {
+  it("says that it can't find an email, and what it did find", () => {
     expect(readSignupFile("Signed at,Comment\n1,2")).toEqual({
       ok: false,
       reason: "missing",
-      missing: ["name", "email"],
+      missing: ["email"],
       headings: ["Signed at", "Comment"],
     });
     expect(readSignupFile("Name,Comment\na,b")).toMatchObject({ reason: "missing", missing: ["email"] });
-    expect(readSignupFile("Email,Comment\na,b")).toMatchObject({ reason: "missing", missing: ["name"] });
+  });
+
+  it("needs no column of names", () => {
+    expect(read("Email,Comment\na,b").columns.map((c) => c.field)).toEqual(["email", null]);
   });
 
   it("won't choose between two columns that could each be the one thing", () => {
@@ -103,7 +106,7 @@ describe("readSignupFile", () => {
   it("ignores first and last names, as a supporter has one name", () => {
     const file = read("Name,First name,Surname,,Email\na,b,c,d,e");
     expect(file.columns.map((c) => c.field)).toEqual(["name", null, null, "email"]);
-    expect(readSignupFile("First name,Surname,Email\na,b,c")).toMatchObject({ reason: "missing", missing: ["name"] });
+    expect(read("First name,Surname,Email\na,b,c").columns.map((c) => c.field)).toEqual([null, null, "email"]);
   });
 });
 
@@ -126,6 +129,7 @@ describe("signupRows", () => {
         email: "jane@example.com",
         phone: null,
         postcode: null,
+        city: null,
         going: false,
         problem: null,
       },
@@ -143,20 +147,47 @@ describe("signupRows", () => {
       email: "jo@example.com",
       phone: "+447700900123",
       postcode: "SE15 1AA",
+      city: "Leeds",
       going: true,
       problem: null,
     });
   });
 
+  it("keeps a town with its state as one place, whichever the row has", () => {
+    const people = rows(
+      "Email,Place,State\na@example.com,Lexington,Kentucky\nb@example.com,,Texas\nc@example.com,Leeds\nd@example.com",
+    );
+    expect(people.map((p) => p.city)).toEqual(["Lexington, Kentucky", "Texas", "Leeds", null]);
+    const [long] = rows(`Email,Town\na@example.com,${"y".repeat(101)}`);
+    expect(long).toMatchObject({ city: null, problem: null });
+  });
+
+  it("keeps a postal code as the organisation's country does, and leaves out one that can't be its", () => {
+    const codes = (country: "GB" | "US") =>
+      signupRows(
+        read("Email,Zip\na@example.com,02139-4307\nb@example.com,2139\nc@example.com,se15"),
+        null,
+        country,
+      ).map((p) => p.postcode);
+    expect(codes("US")).toEqual(["02139", null, null]);
+    expect(codes("GB")).toEqual(["02139-4307", "2139", "SE15"]);
+  });
+
+  it("takes a row with no name", () => {
+    expect(rows("Name,Email\n,noname@example.com")[0]).toMatchObject({ name: "", problem: null });
+  });
+
   it("copes with the ways an address and a phone number are written, and missing cells, keeping numbers international", () => {
     const people = rows(
-      "Name,Email,Phone,Town\na,mailto:a @example.com.,+44 7700 900123\nb,b@example.com\nc,c@example.com,,\nd,d@example.com,7700 900 456",
+      "Name,Email,Phone,Town\na,mailto:a @example.com.,+44 7700 900123\nb,b@example.com\nc,c@example.com,,\nd,d@example.com,7700 900 456\ne,e@example.com,\u202a+44 7700 900789\u202c",
     );
     expect(people.map((p) => [p.email, p.phone])).toEqual([
       ["a@example.com", "+447700900123"],
       ["b@example.com", null],
       ["c@example.com", null],
       ["d@example.com", "+447700900456"],
+      // WhatsApp's export puts invisible characters round a number, in whatever file it ends up.
+      ["e@example.com", "+447700900789"],
     ]);
   });
 
@@ -174,7 +205,6 @@ describe("signupRows", () => {
     const long = "x".repeat(101);
     const problems = rows(
       `Name,Email,Phone,March
-,noname@example.com,,
 ${long},long@example.com,,
 Nomail,,,
 Bad,notanemail,,
@@ -191,7 +221,6 @@ Fine,fine@example.com,07700900123,no`,
       "March",
     ).map((p) => p.problem);
     expect(problems).toEqual([
-      { kind: "no-name" },
       { kind: "long-name" },
       { kind: "no-email" },
       { kind: "bad-email" },
@@ -224,7 +253,6 @@ const plan = (eventColumn: string | null, ...planRows: Partial<SignupPlanRow>[])
     eventColumn,
     signedOn: "2026-10-31",
     note: "",
-    town: "",
   },
   eventName: null,
   signature: "",
@@ -236,6 +264,7 @@ const plan = (eventColumn: string | null, ...planRows: Partial<SignupPlanRow>[])
         email: "jo@example.com",
         phone: null,
         postcode: null,
+        city: null,
         going: false,
         problem: null,
         pile: "held",
@@ -272,13 +301,15 @@ describe("a WhatsApp group's file", () => {
       missing: ["phone"],
       headings: ["Name", "Email"],
     });
-    const file = group("Oxford group\nName,Phone,Email,Postcode\nJo,07700900123,jo@example.com,SE15");
+    const file = group("Oxford group\nName,Phone,Email,Postcode,Town\nJo,07700900123,jo@example.com,SE15,Oxford");
     expect(file.columns.map((c) => [c.heading, c.field])).toEqual([
       ["Name", "name"],
       ["Phone", "phone"],
       ["Email", null],
       ["Postcode", null],
+      ["Town", "town"],
     ]);
+    expect(whatsappRows(file, "GB").map((row) => row.city)).toEqual(["Oxford"]);
   });
 
   it("reads each member's number and profile name, holding back what can't be a number", () => {
@@ -299,9 +330,9 @@ describe("a WhatsApp group's file", () => {
   });
 
   it("takes a member with no name column by their number", () => {
-    expect(whatsappRows(group("Phone\n07700900123"), "GB").map((row) => [row.name, row.email, row.postcode])).toEqual([
-      ["", "", null],
-    ]);
+    expect(
+      whatsappRows(group("Phone\n07700900123"), "GB").map((row) => [row.name, row.email, row.postcode, row.city]),
+    ).toEqual([["", "", null, null]]);
     // A row cut short has no name.
     expect(whatsappRows(group("Phone,Name\n07700900123"), "GB").map((row) => row.name)).toEqual([""]);
   });

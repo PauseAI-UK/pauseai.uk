@@ -120,22 +120,12 @@ BEGIN
   LOOP
     merged := false;
     FOR pair IN
-      WITH given AS (
-        SELECT k.supporter_id, g.phone AS phone, false AS whatsapp FROM luma_guests g
-          JOIN supporter_links k ON k.luma_user_id = g.user_id
-        UNION SELECT k.supporter_id, f.phone, f.form = 'whatsapp-community' FROM form_entries f
-          JOIN supporter_links k ON k.form_entry_id = f.id
-        UNION SELECT k.supporter_id, c.phone, false FROM civicrm_contacts c
-          JOIN supporter_links k ON k.civicrm_contact_id = c.contact_id
-      ),
-      held AS (
-        SELECT g.supporter_id, g.phone, bool_or(g.whatsapp) AS whatsapp FROM given g
-        WHERE g.phone IS NOT NULL AND (numbers IS NULL OR g.phone = ANY(numbers))
-        GROUP BY g.supporter_id, g.phone
+      WITH held AS (
+        SELECT DISTINCT c.supporter_id, c.phone FROM supporter_contact c
+        WHERE c.phone IS NOT NULL AND (numbers IS NULL OR c.phone = ANY(numbers))
       )
       SELECT a.supporter_id AS from_id, min(b.supporter_id) AS into_id
       FROM held a JOIN held b ON b.phone = a.phone AND b.supporter_id < a.supporter_id
-      WHERE a.phone LIKE '+447%' OR a.whatsapp OR b.whatsapp
       GROUP BY a.supporter_id ORDER BY a.supporter_id DESC
     LOOP
       UPDATE supporter_links SET supporter_id = pair.into_id WHERE supporter_id = pair.from_id;
@@ -971,22 +961,6 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
              JOIN public.luma_events e ON (((e.id = g.event_id) AND (e.org_id = g.org_id))))
              LEFT JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM (e.location ->> 'city'::text)))) AND (n.org_id = e.org_id))))
           WHERE ((e.latitude IS NOT NULL) AND (g.approval_status <> 'declined'::text) AND (NOT (e.tags && ARRAY['Big events'::text])))
-        UNION ALL
-         SELECT k.supporter_id,
-            4,
-            f.created_at,
-            n.latitude,
-            n.longitude,
-            n.place,
-            n.region,
-            'group'::text AS text,
-            u.note
-           FROM ((((public.form_entries f
-             JOIN public.supporter_links k ON ((k.form_entry_id = f.id)))
-             JOIN public.signup_upload_entries e ON ((e.entry_id = f.id)))
-             JOIN public.signup_uploads u ON ((u.id = e.upload_id)))
-             JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM u.town))) AND (n.org_id = u.org_id))))
-          WHERE (n.latitude IS NOT NULL)
         )
  SELECT DISTINCT ON (supporter_id) supporter_id,
     latitude,

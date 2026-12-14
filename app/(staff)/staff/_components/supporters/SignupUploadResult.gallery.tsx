@@ -63,7 +63,7 @@ export const signupUploadResultGallery: Example[] = [
         ),
       },
       {
-        label: "A local WhatsApp group, with its town",
+        label: "A local WhatsApp group, with a member's town",
         render: () => (
           <StaffPage as="div">
             <SignupUploadHead organisation={DEFAULT_ORGANISATION} upload={exampleWhatsappUpload} />
