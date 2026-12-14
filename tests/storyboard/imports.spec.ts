@@ -359,7 +359,7 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
 
 test("An import has problems", async ({ page, request, flowDatabase }) => {
   story(
-    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says so in amber under its words, and the admin, on All for technical things, gets an email saying what went wrong.",
+    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says it isn't working, with what went wrong under its words, and the admin, on All for technical things, gets an email saying so.",
   );
   failService(flowDatabase, "api.postcodes.io", FAILING_DIR);
   const luma = () =>
@@ -376,7 +376,7 @@ test("An import has problems", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/admin/scheduled-jobs/luma`);
   // Each run, and the line under the title, saying how it stands.
-  await expect(page.getByText(jobsCopy.runs.status.problems, { exact: true })).toHaveCount(3);
+  await expect(page.getByText(jobsCopy.runs.status.notWorking, { exact: true })).toHaveCount(3);
   await expect(page.getByText(supporterProblems.placesFailed().what, { exact: false }).first()).toBeVisible();
   await frame(page, "The Luma import's runs, with the problem under each");
 });

@@ -563,10 +563,10 @@ comment that turns one off for a line
     export const jobProblems = defineProblems("jobs", { … }, { amber: ["civicrmNumbersUnread"] });
     ```
 
-    A run with a red problem shows red on its job's page, as a failed one
-    does, and counts towards the health check going bad
+    A run with a red problem says "Not working", in red, on its job's
+    page, and counts towards the health check going bad
     (`docs/operations.md`, "The health checks"). One whose problems are
-    all amber shows amber, and doesn't.
+    all amber says "Problems", in amber, and doesn't.
 
   - Outside one, as in a form or a webhook, it's kept as an error, as a
     thrown one is: on the Errors page, and emailed to staff when new

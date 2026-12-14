@@ -125,27 +125,29 @@ function moreToDo(run: Exclude<AnyImportRun, { status: "failed" }>): boolean {
 }
 
 /**
- * How a run ended, as its line in the import log says it: failed; else with
- * problems, if anything went wrong along the way; else incomplete, if it
- * left work for a later run; else its status.
+ * How a run ended, as its line in the import log says it: failed; else not
+ * working, if it recorded a red problem (ProblemTone); else with problems,
+ * if it recorded amber ones; else incomplete, if it left work for a later
+ * run; else its status.
  */
 export function runStatus(run: AnyImportRun): string {
   if (run.status === "failed") return "failed";
+  if (run.problems.some((p) => problemTone(p) === "red")) return "notWorking";
   if (run.problems.length > 0) return "problems";
   if (moreToDo(run)) return "incomplete";
   return run.status;
 }
 
 /**
- * How a run ended, as a colour: green when it went well, changing something
- * or nothing; amber held, with more to do, or with problems that are all
- * amber; red failed, or with a red problem (ProblemTone); none when it was
- * discarded, or never ran.
+ * How a run ended, as a colour, one for each ending: green when it went
+ * well, changing something or nothing; amber held, with more to do, or with
+ * problems; red failed or not working; none when it was discarded, or never
+ * ran.
  */
 export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red" | undefined {
   if (!run) return undefined;
   const status = runStatus(run);
-  if (status === "failed" || run.problems.some((p) => problemTone(p) === "red")) return "red";
+  if (status === "failed" || status === "notWorking") return "red";
   if (status === "held" || status === "incomplete" || status === "problems") return "amber";
   return run.status === "discarded" ? undefined : "green";
 }

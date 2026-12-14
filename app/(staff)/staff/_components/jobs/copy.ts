@@ -16,6 +16,8 @@ export const jobsCopy = {
       incomplete: "Incomplete",
       running: "Running",
       problems: "Problems",
+      // A run that finished but recorded a problem that means the job isn't doing its work (ProblemTone).
+      notWorking: "⁂ Not working",
       failed: "Failed",
       unchanged: "Unchanged",
       held: "Held",
