@@ -287,7 +287,7 @@ Staff choose a source, the file, a date and a note. If the file has a column of 
 | What a row needs | a name and an email (paper), or a number (WhatsApp) | an email or a number |
 | Who a row is | its email (paper), or its number (WhatsApp) | its email, or its number if it has no email |
 | Where a person is | a postcode on their row (paper), or one town typed for the whole file (WhatsApp) | a postcode or ZIP code, a town and a state, each a column of the file |
-| Already in | the same email on forms of the same date (paper), or the same number under the same note (WhatsApp) | the same person in the same source under the same note |
+| Already in | the same email on forms of the same date (paper), or the same number under the same note (WhatsApp) | the same person already in from that source, whenever and wherever. Someone who signs paper forms at two stalls has one entry, the first |
 | Held back | a blocked email (paper), or a number that asked to be forgotten (WhatsApp) | either, in any upload |
 | The entry's date | the date on the forms (paper), or the moment of the upload (WhatsApp) | the date staff give, which starts as today |
 | Registering for an event | paper only | any upload, for its rows with an email |
@@ -349,7 +349,6 @@ The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't
 
 #### To settle
 
-- Whether "already in" can go by the note for paper forms too. Today a paper form is already in if the same email is on forms of the same date.
 - Whether a row needs a name. Paper holds back a row without one today, and WhatsApp doesn't.
 - Whether the town typed for a whole file can go.
 - Whether finding US towns in the list of ZIP codes is worth building, or a state alone would do.
