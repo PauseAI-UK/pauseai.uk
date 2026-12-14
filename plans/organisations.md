@@ -328,7 +328,9 @@ Tried on AI Treaty Now's file, 1,258 of its 1,374 towns are found. Most of the r
 
 #### AI Treaty Now's file
 
-It has 1,865 rows, and its columns are email, name, phone, city, postal_code, place and state.
+It has 1,865 rows, and its columns are email, name, phone, city, postal_code, place and state. Its people signed up on pauseai.info, giving the United States as their country.
+
+- That form asks everyone their name, email, country and city. It asks a phone number and a ZIP code only of someone signing up to volunteer, and says nothing of texts beside the number. So the list's yes doesn't cover texts.
 
 - `city` is what each person typed: "NYC", "Lexington, KY". `place` and `state` are the same, tidied: Manhattan, New York; Lexington, Kentucky. Every row with a place has a state, and every state is written in full.
 - A file can't have two columns for a town, as it can't have two for an email. So `city` is deleted from the file before it's uploaded, and `place` is its town.
@@ -352,7 +354,7 @@ The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't
 - Whether a row needs a name. Paper holds back a row without one today, and WhatsApp doesn't.
 - Whether the town typed for a whole file can go.
 - Whether finding US towns in the list of ZIP codes is worth building, or a state alone would do.
-- Whether the list's yes covers email and not texts.
+- Whether everyone in the file said yes to hearing from PauseAI by email, and to their details going to a chapter. pauseai.info's form asks both, and the file has neither answer.
 
 Before it starts: nothing.
 
