@@ -38,6 +38,11 @@ it("answers 404 for a group there isn't", async () => {
   expect(checkHealth).not.toHaveBeenCalled();
 });
 
+it("answers 404 for a group with none of the organisation's checks", async () => {
+  vi.mocked(checkHealth).mockResolvedValue(undefined);
+  expect((await ask("product", "replies")).status).toBe(404);
+});
+
 it("answers HEAD as it does GET", () => {
   expect(HEAD).toBe(GET);
 });

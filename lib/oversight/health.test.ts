@@ -1,7 +1,12 @@
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
+  checksOf,
   goingWrong,
   groupFound,
+  groupsOf,
+  HEALTH_GROUP_NAMES,
+  HEALTH_GROUPS,
   hoursBefore,
   isHealthGroup,
   lateJob,
@@ -21,15 +26,39 @@ describe("the health checks' groups", () => {
   });
 
   it("is good when every check is, each under its name", () => {
-    expect(groupFound("technical/sending", [{ status: "ok", failedInARow: 0 }, { status: "ok" }])).toEqual({
-      group: "technical/sending",
-      status: "ok",
-      checks: { "email-sending": { status: "ok", failedInARow: 0 }, "whatsapp-sending": { status: "ok" } },
-    });
+    const checks = ["email-sending", "whatsapp-sending"] as const;
+    expect(groupFound("technical/sending", [...checks], [{ status: "ok", failedInARow: 0 }, { status: "ok" }])).toEqual(
+      {
+        group: "technical/sending",
+        status: "ok",
+        checks: { "email-sending": { status: "ok", failedInARow: 0 }, "whatsapp-sending": { status: "ok" } },
+      },
+    );
   });
 
   it("is bad when any check is", () => {
-    expect(groupFound("technical/sending", [{ status: "ok" }, { status: "bad" }]).status).toBe("bad");
+    expect(
+      groupFound("technical/sending", ["email-sending", "whatsapp-sending"], [{ status: "ok" }, { status: "bad" }])
+        .status,
+    ).toBe("bad");
+  });
+
+  it("runs every check for an organisation with every part and job", () => {
+    expect(groupsOf(PAUSEAI_UK_ORGANISATION)).toEqual(HEALTH_GROUP_NAMES);
+    for (const group of HEALTH_GROUP_NAMES) {
+      expect(checksOf(group, PAUSEAI_UK_ORGANISATION)).toEqual(HEALTH_GROUPS[group]);
+    }
+  });
+
+  it("runs only the checks of what an organisation has: the database, its jobs and its email, and its Luma sign-ups", () => {
+    expect(groupsOf(TREATY_ORGANISATION)).toEqual([
+      "technical/database-and-jobs",
+      "technical/sending",
+      "product/sign-ups",
+    ]);
+    expect(checksOf("technical/sending", TREATY_ORGANISATION)).toEqual(["email-sending"]);
+    expect(checksOf("product/sign-ups", TREATY_ORGANISATION)).toEqual(["new-luma-sign-ups"]);
+    expect(checksOf("product/replies", TREATY_ORGANISATION)).toEqual([]);
   });
 });
 

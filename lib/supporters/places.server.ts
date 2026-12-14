@@ -29,8 +29,8 @@ const TOWNS_A_RUN = 40;
 /** Stores a town found, or that there's none, under its name. */
 async function storeTown(name: string, found: FoundPlace | null, db?: Queryable) {
   await query(
-    `INSERT INTO named_places (name, latitude, longitude, place, country) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-    [name, found?.latitude ?? null, found?.longitude ?? null, found?.place ?? null, found?.country ?? null],
+    `INSERT INTO named_places (name, latitude, longitude, place, region) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+    [name, found?.latitude ?? null, found?.longitude ?? null, found?.place ?? null, found?.region ?? null],
     db,
   );
 }
@@ -42,17 +42,17 @@ async function storeTown(name: string, found: FoundPlace | null, db?: Queryable)
  */
 async function storePostcode(postcode: string, found: FoundPlace | null, db?: Queryable) {
   await query(
-    `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
+    `INSERT INTO postcode_places (postcode, latitude, longitude, place, region, constituency, constituency_checked)
      VALUES ($1, $2, $3, $4, $5, $6, true)
      ON CONFLICT (org_id, postcode) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
-       place = EXCLUDED.place, country = EXCLUDED.country, constituency = EXCLUDED.constituency,
+       place = EXCLUDED.place, region = EXCLUDED.region, constituency = EXCLUDED.constituency,
        constituency_checked = true, looked_up_at = now()`,
     [
       postcode,
       found?.latitude ?? null,
       found?.longitude ?? null,
       found?.place ?? null,
-      found?.country ?? null,
+      found?.region ?? null,
       found?.constituency ? officialConstituency(found.constituency) : null,
     ],
     db,

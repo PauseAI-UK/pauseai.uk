@@ -2,14 +2,14 @@
 // page does: the venue and its city, or Online.
 import type { StaffEvent } from "./staff-events-list.server";
 import { eventsCopy } from "./copy";
-import { heldHow, ONLINE_TAG } from "./tags";
+import { heldHow } from "./tags";
 
 /** An event as where it is is worked out from it. */
-export type EventWhere = Pick<StaffEvent, "name" | "venue" | "city" | "tags" | "locationType">;
+export type EventWhere = Pick<StaffEvent, "name" | "venue" | "city" | "taggedOnline" | "locationType">;
 
 /** Whether an event is held online: tagged so, or, with no city, Luma or its name says so. */
 export function heldOnline(event: EventWhere): boolean {
-  if (event.tags.includes(ONLINE_TAG)) return true;
+  if (event.taggedOnline) return true;
   return !event.city && heldHow({ ...event, locationType: event.locationType ?? "unknown" }) === "online";
 }
 

@@ -3,7 +3,7 @@
 // to filter and sort them all here, rather than in SQL.
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { Organisation } from "@/lib/organisations";
-import { BIG_EVENTS_TAG, ONLINE_TAG } from "./tags";
+import type { EventSettings } from "@/lib/organisations";
 import type { SearchedEvent, StaffEvent } from "./staff-events-list.server";
 import { windowStart } from "@/lib/time-windows";
 import { staffDayTime } from "@/lib/staff-time";
@@ -167,10 +167,11 @@ export function eventsByOwner(events: readonly StaffEvent[]): EventList[] {
 
 /**
  * `events` in a list for each of their Luma tags, so one with two is in both:
- * the places, then Big events, Online and those with no tag.
+ * the places, then the organisation's tags for big events and for those
+ * held online (`settings`), and those with no tag.
  */
-export function eventsByTag(events: readonly StaffEvent[]): EventList[] {
-  const last = [BIG_EVENTS_TAG, ONLINE_TAG, eventsCopy.events.lists.noTag];
+export function eventsByTag(events: readonly StaffEvent[], settings: EventSettings): EventList[] {
+  const last = [settings.bigEventsTag, settings.onlineTag, eventsCopy.events.lists.noTag];
   return listsOf(
     events,
     (event) => (event.tags.length ? event.tags : [eventsCopy.events.lists.noTag]),

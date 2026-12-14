@@ -463,6 +463,7 @@ export type Insert = {
     location_visibility?: string;
     questions?: string[] | null;
     org_id?: number;
+    time_zone?: string | null;
   };
   luma_guests: {
     id: string;
@@ -552,7 +553,7 @@ export type Insert = {
     latitude?: number | null;
     longitude?: number | null;
     place?: string | null;
-    country?: string | null;
+    region?: string | null;
     looked_up_at?: string | Date;
     org_id?: number;
   };
@@ -709,7 +710,7 @@ export type Insert = {
     latitude?: number | null;
     longitude?: number | null;
     place?: string | null;
-    country?: string | null;
+    region?: string | null;
     looked_up_at?: string | Date;
     constituency?: string | null;
     constituency_checked?: boolean;

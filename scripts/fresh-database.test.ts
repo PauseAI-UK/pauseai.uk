@@ -312,6 +312,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "{luma,pausecon-london-2027}",
           "{luma}",
           "{march-2026-11}",
+          "{march-2027-02}",
           "{paper-signup}",
           "{pausecon-london-2027}",
           "{web-form,web-form-before-box}",
@@ -524,7 +525,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         // At AI Treaty Now, what the fake data ticks for it there.
         expect(
           runSql(name, "SELECT permissions FROM staff_permissions WHERE email = 'admin@pauseai.uk' ORDER BY org_id"),
-        ).toEqual(["{admin,outreach,politicians,supporters}", "{supporters,admin}"]);
+        ).toEqual(["{admin,outreach,politicians,supporters}", "{supporters,outreach,admin}"]);
         expect(
           runSql(
             name,

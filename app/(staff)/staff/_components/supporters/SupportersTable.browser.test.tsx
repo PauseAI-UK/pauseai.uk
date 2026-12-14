@@ -1,4 +1,5 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -62,8 +63,8 @@ describe("SupportersTable", () => {
         search={supportersSearch({})}
         page={{
           supporters: [
-            { ...jane, place: { name: "Leeds", basis: "postcode", given: "LS1", country: "england" } },
-            { ...sam, place: { name: "Oxford", basis: "event", given: "AI risk talk", country: null } },
+            { ...jane, place: { name: "Leeds", basis: "postcode", given: "LS1", region: "england" } },
+            { ...sam, place: { name: "Oxford", basis: "event", given: "AI risk talk", region: null } },
           ],
           total: 2,
           pages: 1,
@@ -164,7 +165,7 @@ describe("SupportersTable", () => {
     )!;
     const cardiff = {
       ...rows[0],
-      place: { name: "Cardiff", basis: "city" as const, given: "Cardiff", country: "wales" },
+      place: { name: "Cardiff", basis: "city" as const, given: "Cardiff", region: "wales" },
     };
     expect(nation.text!(cardiff)).toBe(politiciansCopy.countries.wales);
     expect(nation.cell(cardiff)).toBe(politiciansCopy.countries.wales);
@@ -383,7 +384,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
     const placed = {
       ...jane,
       phone: "+447700900001",
-      place: { name: "Leeds", basis: "postcode" as const, given: "LS1", country: "england" },
+      place: { name: "Leeds", basis: "postcode" as const, given: "LS1", region: "england" },
     };
     // Without the Subscriptions filter, a card has no address or number.
     expect(supporterContact({ contact: [] }, PAUSEAI_UK_ORGANISATION)(placed)).toMatchObject({
@@ -404,8 +405,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 });
 
 describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
-  // AI Treaty Now, as a build on fixture data has it: Supporters, and none of those.
-  const treaty = TREATY_ORGANISATION;
+  const treaty = WITHOUT_EVENTS;
 
   it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
     const keys = supporterColumns(supportersSearch({}), treaty).map((c) => c.key);

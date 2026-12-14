@@ -14,8 +14,8 @@ import { tipOf } from "@/tests/browser/tip";
 describe("SupporterFilters", () => {
   const copy = supportersCopy.supporters;
   const events = [
-    { id: "evt-1", name: "Leeds social", startAt: new Date("2026-10-20T18:00:00Z") },
-    { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z") },
+    { id: "evt-1", name: "Leeds social", startAt: new Date("2026-10-20T18:00:00Z"), timeZone: null },
+    { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z"), timeZone: null },
   ];
   const mps = [{ id: 7, name: "Mo Manchester", constituency: "Manchester Central" }];
   const campaigns = [
@@ -291,7 +291,7 @@ describe("SupporterFilters", () => {
         organisation={PAUSEAI_UK_ORGANISATION}
         search={near("LS1")}
         choices={none}
-        near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
+        near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", region: "england" }}
       />,
     );
     expect(chips()).toEqual([`${copy.filters.near}: Leeds, ${copy.filters.miles(25)}`]);

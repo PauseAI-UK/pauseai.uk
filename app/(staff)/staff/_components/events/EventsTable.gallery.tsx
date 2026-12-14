@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 // EventsTable in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff mailings
 // and events group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
@@ -134,7 +135,7 @@ export const eventsTableGallery: Example[] = [
         label: "Under the events page's title: what it lists, with our Luma calendar linked",
         render: () => (
           <StaffPage as="div">
-            <PageHead intro={<EventsIntro />}>Events</PageHead>
+            <PageHead intro={<EventsIntro organisation={PAUSEAI_UK_ORGANISATION} />}>Events</PageHead>
           </StaffPage>
         ),
       },
@@ -205,7 +206,7 @@ export const eventsTableGallery: Example[] = [
                 name: "Social",
                 venue: "The Oxford Blue",
                 city: "Oxford",
-                tags: ["Oxford"],
+                taggedOnline: false,
                 locationType: "offline",
               }}
             />
@@ -221,7 +222,7 @@ export const eventsTableGallery: Example[] = [
                 name: "Protest",
                 venue: "Parliament Square, London",
                 city: "London",
-                tags: [],
+                taggedOnline: false,
                 locationType: "offline",
               }}
             />
@@ -232,9 +233,7 @@ export const eventsTableGallery: Example[] = [
         label: "Online",
         render: () => (
           <StaffPage as="div">
-            <Venue
-              event={{ name: "Call", venue: null, city: null, tags: ["Online", "Scotland"], locationType: "meet" }}
-            />
+            <Venue event={{ name: "Call", venue: null, city: null, taggedOnline: true, locationType: "meet" }} />
           </StaffPage>
         ),
       },

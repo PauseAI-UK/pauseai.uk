@@ -41,7 +41,7 @@ export default async function EventsPage({ searchParams }: Props) {
   return (
     <Page
       kind="list"
-      head={<PageHead intro={<EventsIntro />}>{eventsCopy.events.title}</PageHead>}
+      head={<PageHead intro={<EventsIntro organisation={organisation} />}>{eventsCopy.events.title}</PageHead>}
       strips={<PageStrips shown={stripsOnPage("outreach/events", [eventUntagged])} />}
     >
       <EventTabs search={search} />

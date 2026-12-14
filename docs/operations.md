@@ -50,7 +50,7 @@ deployed on its own (`backup/README.md`).
 - **Each organisation's keys:** `ORG_KEYS_KEY` in Netlify, 32 random bytes in base64, the same in every context, encrypts the keys pasted into each organisation's Keys page (`/staff/admin/keys`). Changing it makes every pasted key unreadable. Luma's key and webhook secret are pasted there, one each for each organisation's calendar. Until PauseAI UK's are, its own come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` in Netlify; AI Treaty Now's only ever come from its page.
 - **Luma's key:** in Luma, open the organisation's calendar, then Settings → Developer → API keys, and paste a new key into the organisation's Keys page, which then names the calendar the key is for.
 - **Luma's webhook:** in Luma, open the organisation's calendar, then Settings → Developer → Webhooks.
-  1. Add a webhook for `https://pauseai.uk/api/luma/webhook`, the same address for every organisation, with the event types Calendar Person Unsubscribed and Calendar Person Subscribed.
+  1. Add a webhook for `/api/luma/webhook` at the organisation's own address, such as `https://aitreaty.now/api/luma/webhook`, with the event types Calendar Person Unsubscribed and Calendar Person Subscribed. Every organisation's address serves it.
   2. Paste its secret (`whsec_…`) into the organisation's Keys page, as its webhook secret. The secret that signed a call says whose calendar it's about.
   3. Check it works. Unsubscribe a staff address from the calendar's emails, and look for its row in `opt_outs`. Then follow the calendar again. The next full pass over the contacts sets the row's `resubscribed_at`, as Luma's webhook doesn't say when someone comes back ([domain concepts](domain-concepts.md#opt-outs)).
 
@@ -144,6 +144,8 @@ To run a job on your own machine, see `docs/development.md`, "Things that run on
 ## The health checks
 
 UptimeRobot asks the site whether it's doing its work, and posts in Discord when it isn't. Each monitor asks one address, which answers 200 when every check in its group is good and 503 when any is bad (`lib/oversight/health.ts`, `app/api/health/`). Anyone can load an address, and its page says what each check found: job names, times and limits, never an error's words, a name or an email address. `/api/health` alone lists every group.
+
+Each organisation's address answers for that organisation alone, and runs only the checks of what it has: the database, its jobs and its email always, and each other check where it has the part or the job whose work it watches (`CHECK_WATCHES` in `lib/oversight/health.ts`). A group with none of its checks is a 404 there. So AI Treaty Now, at `https://aitreaty.now`, has the database and jobs group, sending with its email alone, and sign-ups with Luma's alone. The monitors below are PauseAI UK's; AI Treaty Now has one, "AI Treaty Now: database and jobs", at `https://aitreaty.now/api/health/technical/database-and-jobs`.
 
 A check only reads the database, so a monitor costs a few small queries. With the database down every check fails, so every monitor goes red. A technical monitor going red means something is broken. A product monitor going red means something has stopped happening, which may be a fault or may be a quiet week, so it means "have a look".
 

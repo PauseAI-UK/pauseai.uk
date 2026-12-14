@@ -202,23 +202,24 @@ FROM (VALUES
 
 -- The fixture calendar's events, past and future, public or not, and four
 -- more: a talk and a training that are over, a picnic taken off Luma,
--- cancelled, and a partner's event we may only view.
+-- cancelled, and a partner's event we may only view. Each starts at a time
+-- of day such an event would in London, on the day it's due.
 INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at, guests_synced_at, guests_failure) VALUES
-  ('evt-fixture-past-glasgow-stall', 'Glasgow street stall', 'fixture-past-glasgow-stall', now() - interval '270 days', 'manage', '{"city": "Glasgow", "region": "Scotland", "country": "United Kingdom"}', 55.8617, -4.2583, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-past-london-march', 'PauseAI London March', 'fixture-past-london-march', now() - interval '250 days', 'manage', '{"city": "London", "address": "Whitehall, London", "region": "England", "country": "United Kingdom"}', 51.5045, -0.1262, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
-  ('evt-seed-manchester-talk', 'AI and jobs: a talk in Manchester', 'seed-manchester-talk', now() - interval '10 days 18 hours', 'manage', '{"city": "Manchester"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '10 days 18 hours', now() - interval '1 hour', NULL),
-  ('evt-seed-online-training', 'Lobbying your MP (online training)', 'seed-online-training', now() - interval '4 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '4 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-london-protest', 'PauseAI London: Protest at Parliament', 'fixture-london-protest', now() + interval '20 days', 'manage', '{"city": "London", "address": "Parliament Square, London", "region": "England", "country": "United Kingdom"}', 51.5007, -0.1268, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', NULL),
-  ('evt-fixture-online-intro', 'Introduction to PauseAI UK (online)', 'fixture-online-intro', now() + interval '22 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-manchester-social', 'PauseAI Manchester Social', 'fixture-manchester-social', now() + interval '25 days', 'manage', '{"city": "Manchester", "address": "Oxford Road, Manchester", "region": "England", "country": "United Kingdom"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-scotland-meeting', 'PauseAI Scotland Meeting', 'fixture-scotland-meeting', now() + interval '28 days', 'manage', '{"address": "Venue TBD", "region": "Scotland", "country": "United Kingdom"}', NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-oxford-talk', 'AI risk talk', 'fixture-oxford-talk', now() + interval '30 days', 'manage', '{"city": "Oxford", "address": "Broad Street, Oxford", "region": "England", "country": "United Kingdom"}', 51.7548, -1.2544, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-bristol-leafleting', 'Leafleting in Bristol', 'fixture-bristol-leafleting', now() + interval '32 days', 'manage', '{"city": "Bristol", "address": "Broadmead, Bristol", "region": "England", "country": "United Kingdom"}', 51.4545, -2.5879, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-leicester-meetup', 'PauseAI Leicester meetup', 'fixture-leicester-meetup', now() + interval '36 days', 'manage', '{"city": "Leicester", "region": "England", "country": "United Kingdom"}', 52.6369, -1.1398, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-seed-cancelled-picnic', 'PauseAI Cambridge picnic', 'seed-cancelled-picnic', now() + interval '10 days', 'manage', '{"city": "Cambridge"}', 52.2053, 0.1218, now() - interval '30 days', now() - interval '3 days', now() - interval '3 days', NULL),
-  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', now() + interval '15 days', 'view', '{"city": "Leeds"}', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}'),
-  ('evt-fixture-private-planning', 'Organisers'' planning call', 'fixture-private-planning', now() + interval '38 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-past-members-meeting', 'Members'' meeting', 'fixture-past-members-meeting', now() - interval '60 days', 'manage', NULL, NULL, NULL, now() - interval '90 days', now() - interval '60 days', now() - interval '1 hour', NULL);
+  ('evt-fixture-past-glasgow-stall', 'Glasgow street stall', 'fixture-past-glasgow-stall', (date_trunc('day', now() AT TIME ZONE 'Europe/London') - interval '270 days' + interval '11 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Glasgow", "region": "Scotland", "country": "United Kingdom"}', 55.8617, -4.2583, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-past-london-march', 'PauseAI London March', 'fixture-past-london-march', (date_trunc('day', now() AT TIME ZONE 'Europe/London') - interval '250 days' + interval '12 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "London", "address": "Whitehall, London", "region": "England", "country": "United Kingdom"}', 51.5045, -0.1262, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
+  ('evt-seed-manchester-talk', 'AI and jobs: a talk in Manchester', 'seed-manchester-talk', (date_trunc('day', now() AT TIME ZONE 'Europe/London') - interval '10 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Manchester"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '10 days 18 hours', now() - interval '1 hour', NULL),
+  ('evt-seed-online-training', 'Lobbying your MP (online training)', 'seed-online-training', (date_trunc('day', now() AT TIME ZONE 'Europe/London') - interval '4 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '4 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-london-protest', 'PauseAI London: Protest at Parliament', 'fixture-london-protest', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '20 days' + interval '13 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "London", "address": "Parliament Square, London", "region": "England", "country": "United Kingdom"}', 51.5007, -0.1268, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', NULL),
+  ('evt-fixture-online-intro', 'Introduction to PauseAI UK (online)', 'fixture-online-intro', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '22 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-manchester-social', 'PauseAI Manchester Social', 'fixture-manchester-social', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '25 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Manchester", "address": "Oxford Road, Manchester", "region": "England", "country": "United Kingdom"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-scotland-meeting', 'PauseAI Scotland Meeting', 'fixture-scotland-meeting', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '28 days' + interval '18 hours 30 minutes') AT TIME ZONE 'Europe/London', 'manage', '{"address": "Venue TBD", "region": "Scotland", "country": "United Kingdom"}', NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-oxford-talk', 'AI risk talk', 'fixture-oxford-talk', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '30 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Oxford", "address": "Broad Street, Oxford", "region": "England", "country": "United Kingdom"}', 51.7548, -1.2544, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-bristol-leafleting', 'Leafleting in Bristol', 'fixture-bristol-leafleting', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '32 days' + interval '11 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Bristol", "address": "Broadmead, Bristol", "region": "England", "country": "United Kingdom"}', 51.4545, -2.5879, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-leicester-meetup', 'PauseAI Leicester meetup', 'fixture-leicester-meetup', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '36 days' + interval '18 hours 30 minutes') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Leicester", "region": "England", "country": "United Kingdom"}', 52.6369, -1.1398, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-seed-cancelled-picnic', 'PauseAI Cambridge picnic', 'seed-cancelled-picnic', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '10 days' + interval '12 hours') AT TIME ZONE 'Europe/London', 'manage', '{"city": "Cambridge"}', 52.2053, 0.1218, now() - interval '30 days', now() - interval '3 days', now() - interval '3 days', NULL),
+  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '15 days' + interval '18 hours') AT TIME ZONE 'Europe/London', 'view', '{"city": "Leeds"}', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}'),
+  ('evt-fixture-private-planning', 'Organisers'' planning call', 'fixture-private-planning', (date_trunc('day', now() AT TIME ZONE 'Europe/London') + interval '38 days' + interval '19 hours 30 minutes') AT TIME ZONE 'Europe/London', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-past-members-meeting', 'Members'' meeting', 'fixture-past-members-meeting', (date_trunc('day', now() AT TIME ZONE 'Europe/London') - interval '60 days' + interval '19 hours') AT TIME ZONE 'Europe/London', 'manage', NULL, NULL, NULL, now() - interval '90 days', now() - interval '60 days', now() - interval '1 hour', NULL);
 -- Not open to everyone on Luma: the planning call is private, the meeting
 -- for members only. The planning call's guests need approving, as the
 -- Oxford talk's do.
@@ -376,7 +377,7 @@ INSERT INTO one_off_erased (account, gmail_message_id, rfc_sha256, erased_at) VA
 
 -- Where postcodes.io placed the postcodes and towns above, as the hourly
 -- lookup stores them; the test postcodes it doesn't know.
-INSERT INTO postcode_places (postcode, latitude, longitude, place, country) VALUES
+INSERT INTO postcode_places (postcode, latitude, longitude, place, region) VALUES
   ('BS11AA', 51.4545, -2.5879, 'Bristol, City of', 'england'),
   ('E16AN', 51.5205, -0.0726, 'Tower Hamlets', 'england'),
   ('E151AA', 51.5413, -0.0039, 'Newham', 'england'),
@@ -403,7 +404,7 @@ INSERT INTO postcode_places (postcode, latitude, longitude, place, country) VALU
 -- And each one's constituency, where a fixture MP has it.
 UPDATE postcode_places SET constituency_checked = true,
   constituency = CASE postcode WHEN 'EC1A1BB' THEN 'Cities of London and Westminster' WHEN 'M11AE' THEN 'Manchester Central' END;
-INSERT INTO named_places (name, latitude, longitude, place, country) VALUES
+INSERT INTO named_places (name, latitude, longitude, place, region) VALUES
   ('manchester', 53.4794, -2.2453, 'Manchester', 'england'),
   ('london', 51.5072, -0.1276, 'London', 'england'),
   ('bristol', 51.4545, -2.5879, 'Bristol', 'england'),
@@ -1122,12 +1123,14 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 
 -- The second organisation (lib/organisations.ts), whose rows name it, as
 -- every row above is PauseAI UK's. The admin opens every part it has, and
--- Jo its supporters. Its own supporters are CiviCRM contacts in the US:
--- Dana and Luis on its list, Priya with a number, and Jane Fixture, by the
--- same address as PauseAI UK's Jane, who is another supporter there.
+-- Jo its supporters. Its own supporters signed up on the march's form, each
+-- with a ZIP code its list of them has, so each is placed in a state: Dana
+-- and Luis, Priya with a number she ticked to get texts at, and Jane
+-- Fixture, by the same address as PauseAI UK's Jane, who is another
+-- supporter there.
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT a.email, t.permissions, 2
-FROM (VALUES ('admin@pauseai.uk', '{supporters,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
+FROM (VALUES ('admin@pauseai.uk', '{supporters,outreach,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
 JOIN staff_accounts a USING (email)
 ON CONFLICT (email, org_id) DO UPDATE SET permissions = excluded.permissions;
 
@@ -1138,16 +1141,46 @@ INSERT INTO organisation_keys (org_id, service, secret, set_by, set_at) VALUES
   (2, 'luma-webhook', '\x070707070707070707070707e73aa564103681c94356bc70204427ff536b273751bf6ff5b4e697c4ca62f8f4ba5bcebdd86583108669caa05a',
    'admin@pauseai.uk', now() - interval '2 days');
 
-INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
-  intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
-  do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
-  newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, first_seen_at, org_id)
-SELECT c.id, c.email, c.first_name, c.last_name, c.city, c.postal_code, c.joined_date::date, c.intent,
-  c.phone, false, f, false, f, false, f, false, f, false, f, 'subscribed', f, 'not_on_list', f, f, 2
-FROM (VALUES
-  (9101, 'dana.treaty@example.com', 'Dana', 'Treaty', 'San Francisco', '94103', '2026-09-20', 'act_now', NULL),
-  (9102, 'luis.treaty@example.com', 'Luis', 'Treaty', 'Oakland', '94612', '2026-10-02', 'keep_informed', NULL),
-  (9103, 'priya.treaty@example.com', 'Priya', 'Treaty', 'Sacramento', '95816', '2026-10-11', 'volunteer', '+14155550100'),
-  (9104, 'jane.fixture@example.com', 'Jane', 'Fixture', 'Portland', '97204', '2026-10-14', 'act_now', NULL)
-) AS c(id, email, first_name, last_name, city, postal_code, joined_date, intent, phone),
-  (SELECT now() - interval '2 days' AS f) AS first;
+-- Its events, on its own calendar, which has no tags, each at a time of
+-- day in its own zone: the march in San Francisco at noon, Pacific time, as
+-- its staff pages are, and a teach-in in New York at 7 PM, Eastern time,
+-- whose times say so.
+INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at,
+  guests_synced_at, location_type, time_zone, org_id) VALUES
+  ('evt-bIbpR6iCtyjwORE', 'March for an AI Treaty', 'march-for-an-ai-treaty',
+   (date_trunc('day', now() AT TIME ZONE 'America/Los_Angeles') + interval '60 days 12 hours') AT TIME ZONE 'America/Los_Angeles',
+   'manage', '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
+   37.7793, -122.4193, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
+   'America/Los_Angeles', 2),
+  ('evt-fixture-treaty-teach-in', 'Treaty teach-in', 'fixture-treaty-teach-in',
+   (date_trunc('day', now() AT TIME ZONE 'America/New_York') + interval '40 days 19 hours') AT TIME ZONE 'America/New_York',
+   'manage', '{"city": "New York", "address": "Washington Square, New York", "region": "New York", "country": "United States"}',
+   40.7308, -73.9973, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
+   'America/New_York', 2);
+
+-- Its list of ZIP codes, as its import loads the fixture's file of them
+-- (lib/server/fixtures/fakes/geonames.ts).
+INSERT INTO postcode_places (postcode, place, region, latitude, longitude, org_id) VALUES
+  ('94102', 'San Francisco', 'CA', 37.7813, -122.4167, 2),
+  ('94103', 'San Francisco', 'CA', 37.7725, -122.4147, 2),
+  ('94110', 'San Francisco', 'CA', 37.7509, -122.4153, 2),
+  ('94612', 'Oakland', 'CA', 37.8085, -122.2696, 2),
+  ('95816', 'Sacramento', 'CA', 38.5728, -121.4675, 2),
+  ('97204', 'Portland', 'OR', 45.5181, -122.6745, 2),
+  ('10001', 'New York', 'NY', 40.7484, -73.9967, 2);
+
+-- Its supporters' sign-ups on the march's form, each sent to the march's
+-- event on Luma.
+WITH entries AS (
+  INSERT INTO form_entries (form, created_at, name, email, phone, postcode, contact_consent, org_id)
+  SELECT 'march-2027-02', now() - e.ago, e.name, e.email, e.phone, e.zip, e.texts, 2
+  FROM (VALUES
+    ('Dana Treaty', 'dana.treaty@example.com', NULL, '94103', false, interval '20 days'),
+    ('Luis Treaty', 'luis.treaty@example.com', NULL, '94612', false, interval '12 days'),
+    ('Priya Treaty', 'priya.treaty@example.com', '+14155550100', '95816', true, interval '6 days'),
+    ('Jane Fixture', 'jane.fixture@example.com', NULL, '97204', false, interval '2 days')
+  ) AS e(name, email, phone, zip, texts, ago)
+  RETURNING id
+)
+INSERT INTO form_entry_luma (entry_id, event_id, status, org_id)
+SELECT id, 'evt-bIbpR6iCtyjwORE', 'added', 2 FROM entries;

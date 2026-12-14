@@ -11,6 +11,7 @@ export function towardsNext(
   as?: { header: string; host: string },
 ): OutgoingHttpHeaders;
 export function organisationPort(proxy: number, nth: number): number;
+export function followedFrom(location: string | undefined, build: string, own: string): string | undefined;
 export function withoutSecure(cookies: string[] | undefined): string[] | undefined;
 export const TURNSTILE_TEST_SITE_KEY: string;
 export function servedEnv(env: Record<string, string | undefined>): Record<string, string | undefined>;

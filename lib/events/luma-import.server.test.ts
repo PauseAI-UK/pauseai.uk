@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { allResults, heldAtOnce } from "@/tests/at-once";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -285,6 +285,18 @@ describeWithDatabase("importLuma", () => {
     fakeLuma({ events: located(moved, "public"), guests: {}, contacts: [] });
     expect((await importLuma("jo@pauseai.uk")).events).toBe(1);
     expect((await rows())[1]).toMatchObject({ location: moved, city: "Guildford", location_visibility: "public" });
+  });
+
+  it("keeps each event's own time zone, as Luma names it, or none where Luma gives none, and a new one as a change", async () => {
+    const zoned = (timezone: string | undefined) => [event("evt-teach-in", days(1), { timezone })];
+    fakeLuma({ events: zoned(undefined), guests: {}, contacts: [] });
+    await importLuma("jo@pauseai.uk");
+    const zone = async () =>
+      (await query<{ time_zone: string | null }>("SELECT time_zone FROM luma_events"))[0].time_zone;
+    expect(await zone()).toBeNull();
+    fakeLuma({ events: zoned("America/New_York"), guests: {}, contacts: [] });
+    expect((await importLuma("jo@pauseai.uk")).events).toBe(1);
+    expect(await zone()).toBe("America/New_York");
   });
 
   it("copies the events, their registered guests and the contacts, once", async () => {
@@ -1011,7 +1023,7 @@ describeWithDatabase("importLuma", () => {
   it("at an organisation without Events, gives events no owners, and registers sign-ups its form kept for want of a key", async () => {
     await addRow("staff_accounts", { email: "joseph@pauseai.uk", added_by: "admin@pauseai.uk" });
     const luma = fakeLuma({ events: [event("evt-march", days(30))] });
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(WITHOUT_EVENTS, async () => {
       await importLuma("jo@pauseai.uk");
       // Signed up long ago, before the organisation had a key: registered whenever it was.
       const { id } = await addRow("form_entries", {

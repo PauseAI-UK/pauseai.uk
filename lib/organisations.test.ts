@@ -9,6 +9,8 @@ import {
   localeOf,
   postalCodeNameOf,
   ORGANISATIONS,
+  REGION_CODES,
+  regionsOf,
   permissionsAt,
   organisationById,
   organisationOfHost,
@@ -75,6 +77,14 @@ describe("the organisations", () => {
     expect(hasSeveralTimeZones(TREATY_ORGANISATION)).toBe(true);
     expect(asksCookieConsent(PAUSEAI_UK_ORGANISATION)).toBe(true);
     expect(asksCookieConsent(TREATY_ORGANISATION)).toBe(false);
+  });
+
+  it("call the regions their places are in their country's way, each named by its code, and know every country's codes", () => {
+    expect(regionsOf(PAUSEAI_UK_ORGANISATION).label).toBe("Nation");
+    expect(regionsOf(PAUSEAI_UK_ORGANISATION).names["northern-ireland"]).toBe("Northern Ireland");
+    expect(regionsOf(TREATY_ORGANISATION).label).toBe("State");
+    expect(regionsOf(TREATY_ORGANISATION).names.CA).toBe("California");
+    expect(REGION_CODES).toEqual(expect.arrayContaining(["england", "wales", "CA", "NY", "DC"]));
   });
 
   it("are at the build's own address, but on the live site another organisation's is its own", () => {

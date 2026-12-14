@@ -1,12 +1,17 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, inject, it, vi } from "vitest";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { query } from "@/lib/server/db.server";
+import { describeWithDatabase, MAKES_DATABASES, useTestDatabase } from "@/tests/database";
+import { requestCookies } from "@/tests/next-headers";
+import { closeDb, query } from "@/lib/server/db.server";
+import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { forgetKeys, keySource, organisationKey, pasteKey } from "@/lib/server/organisation-keys.server";
+import { copyDatabase, dropDatabase } from "@/scripts/fresh-database.mjs";
 
 // The keys from the table, as the site reads them, not the environment's alone, as every other test does.
 vi.unmock("@/lib/server/organisation-keys.server");
+// The request's cookies, which name a storyboard flow's database in a fixture build.
+vi.mock("next/headers", () => import("@/tests/next-headers"));
 
 const KEY = Buffer.alloc(32, 2).toString("base64");
 
@@ -67,6 +72,28 @@ describeWithDatabase("organisations' keys", () => {
     expect(await organisationKey("luma")).toBe("pasted");
     vi.useRealTimers();
   });
+
+  it(
+    "are each storyboard flow's own, in a fixture build, as each flow has its own database",
+    MAKES_DATABASES,
+    async () => {
+      const flow = `pauseai_sb_keys_${process.pid}`;
+      vi.stubEnv("DATA_FIXTURES", "1");
+      copyDatabase(flow, inject("templateDatabase"));
+      try {
+        // One flow pastes AI Treaty Now's key, and reads it.
+        await atTreaty(() => pasteKey("luma", "treaty-key", "admin@pauseai.uk"));
+        expect(await atTreaty(() => organisationKey("luma"))).toBe("treaty-key");
+        // Another, at once, has none.
+        requestCookies.set(FLOW_DATABASE_COOKIE, flow);
+        expect(await atTreaty(() => organisationKey("luma"))).toBeUndefined();
+      } finally {
+        requestCookies.clear();
+        await closeDb();
+        dropDatabase(flow);
+      }
+    },
+  );
 
   it("can't be read with another ORG_KEYS_KEY", async () => {
     await pasteKey("luma", "pasted-key", "admin@pauseai.uk");

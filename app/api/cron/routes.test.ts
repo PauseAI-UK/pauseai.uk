@@ -160,7 +160,7 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
     const res = await call("import-postal-codes", undefined, forTreaty);
     // The fixture's file of the US's: five ZIP codes, one of them twice.
-    expect(await res.json()).toEqual({ codes: 5, added: 5, changed: 0 });
+    expect(await res.json()).toEqual({ codes: 8, added: 8, changed: 0 });
     expect(await queryAsOwner("SELECT DISTINCT org_id AS org FROM postcode_places")).toEqual([
       { org: TREATY_ORGANISATION.id },
     ]);

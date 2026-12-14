@@ -160,15 +160,15 @@ async function saveState(list: ImportList, cursor: string, finished: boolean, db
 /** Upserts an event, listed again if it was removed; returns whether anything was new or different. */
 async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolean> {
   const rows = await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, tags, created_at, location_type, visibility, require_approval, location_visibility)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, tags, created_at, location_type, visibility, require_approval, location_visibility, time_zone)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      ON CONFLICT (org_id, id) DO UPDATE SET name = EXCLUDED.name, url = EXCLUDED.url, start_at = EXCLUDED.start_at,
        access = EXCLUDED.access, location = EXCLUDED.location, latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
        tags = EXCLUDED.tags, created_at = EXCLUDED.created_at, location_type = EXCLUDED.location_type,
        visibility = EXCLUDED.visibility, require_approval = EXCLUDED.require_approval,
-       location_visibility = EXCLUDED.location_visibility, removed_at = NULL, changed_at = now()
-     WHERE (luma_events.name, luma_events.url, luma_events.start_at, luma_events.access, luma_events.location, luma_events.latitude, luma_events.longitude, luma_events.tags, luma_events.created_at, luma_events.location_type, luma_events.visibility, luma_events.require_approval, luma_events.location_visibility, luma_events.removed_at)
-       IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.url, EXCLUDED.start_at, EXCLUDED.access, EXCLUDED.location, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.tags, EXCLUDED.created_at, EXCLUDED.location_type, EXCLUDED.visibility, EXCLUDED.require_approval, EXCLUDED.location_visibility, NULL)
+       location_visibility = EXCLUDED.location_visibility, time_zone = EXCLUDED.time_zone, removed_at = NULL, changed_at = now()
+     WHERE (luma_events.name, luma_events.url, luma_events.start_at, luma_events.access, luma_events.location, luma_events.latitude, luma_events.longitude, luma_events.tags, luma_events.created_at, luma_events.location_type, luma_events.visibility, luma_events.require_approval, luma_events.location_visibility, luma_events.time_zone, luma_events.removed_at)
+       IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.url, EXCLUDED.start_at, EXCLUDED.access, EXCLUDED.location, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.tags, EXCLUDED.created_at, EXCLUDED.location_type, EXCLUDED.visibility, EXCLUDED.require_approval, EXCLUDED.location_visibility, EXCLUDED.time_zone, NULL)
      RETURNING id`,
     [
       event.id,
@@ -185,6 +185,7 @@ async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolea
       event.visibility,
       event.requireApproval,
       event.locationVisibility,
+      event.timezone || null,
     ],
     db,
   );

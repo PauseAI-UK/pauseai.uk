@@ -87,12 +87,12 @@ export type SupporterSummary = {
   place?: SupporterPlaceName | null;
 };
 
-/** A supporter's place: its name, what it's from and what that was (a postcode, a city, an event's name, a local WhatsApp group's name), its nation, and where it is. */
+/** A supporter's place: its name, what it's from and what that was (a postcode, a city, an event's name, a local WhatsApp group's name), its region, a nation or a state, and where it is. */
 export type SupporterPlaceName = {
   name: string | null;
   basis: "postcode" | "city" | "event" | "group";
   given: string;
-  country: string | null;
+  region: string | null;
   /** Where it is; left out where it isn't needed, as in a list's row. */
   latitude?: number | null;
   longitude?: number | null;
@@ -224,7 +224,7 @@ export const NEAR_MILES = [5, 10, 25, 50] as const;
 export const ANY_MP = "any";
 
 /** The filters that repeat, which can leave out as well as find. */
-export type NegatableSupporterFilter = "activity" | "contact" | "event" | "country" | "mp" | "hasMp";
+export type NegatableSupporterFilter = "activity" | "contact" | "event" | "region" | "mp" | "hasMp";
 
 /** Who the list shows, as the server finds them. A filter that repeats finds those with any of its values. */
 export type SupporterWho = {
@@ -243,8 +243,8 @@ export type SupporterWho = {
   /** Wrote a letter in this campaign, by slug; or, with `wrote` false, never did. */
   campaign?: string;
   wrote?: boolean;
-  /** In any of these nations (supporter_place). */
-  country?: string[];
+  /** In any of these regions, nations or states, by code (supporter_place). */
+  region?: string[];
   /** In the constituency of any of these MPs, by politician ID, by the postcode that places them. */
   mp?: number[];
   /** With an MP in office, by the postcode that places them, as a broadcast's fields about their MP need; in `not`, without one. */

@@ -429,7 +429,7 @@ describeWithDatabase("sending broadcasts", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: "Manchester Central",
       constituency_checked: true,
     });
@@ -473,7 +473,7 @@ describeWithDatabase("sending broadcasts", () => {
       latitude: 53.4794,
       longitude: -2.2353,
       place: "Manchester",
-      country: "england",
+      region: "england",
       constituency: "Manchester Central",
       constituency_checked: true,
     });
@@ -1849,7 +1849,7 @@ describeWithDatabase("sending texts", () => {
         latitude: 53.4794,
         longitude: -2.2353,
         place: "Manchester",
-        country: "england",
+        region: "england",
         constituency: "Manchester Central",
         constituency_checked: true,
       });
@@ -1886,7 +1886,7 @@ describeWithDatabase("sending texts", () => {
         latitude: 53.4794,
         longitude: -2.2353,
         place: "Manchester",
-        country: "england",
+        region: "england",
         constituency: "Manchester Central",
         constituency_checked: true,
       });

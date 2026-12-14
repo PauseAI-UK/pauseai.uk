@@ -44,6 +44,8 @@ export type FlowLumaEvent = {
   name: string;
   url: string;
   start_at: string;
+  /** Its own time zone, as Luma names it; none if not given. */
+  timezone?: string;
   created_at: string;
   visibility: "public" | "private" | "members-only";
   require_approval: boolean;

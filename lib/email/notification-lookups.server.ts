@@ -77,11 +77,12 @@ export async function lumaEvent({ lumaEventId }: OpenNotification) {
     id: string;
     name: string;
     startAt: Date;
+    timeZone: string | null;
     city: string | null;
     url: string;
     tags: string[];
   }>(
-    `SELECT id, name, start_at AS "startAt", city, 'https://luma.com/' || url AS url, tags FROM luma_events
+    `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone", city, 'https://luma.com/' || url AS url, tags FROM luma_events
      WHERE id = $1 AND start_at > now() AND removed_at IS NULL`,
     [lumaEventId],
   );

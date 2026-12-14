@@ -3,7 +3,7 @@ import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisation
 import { query, transaction } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { inPostalCodeList, storePostalCodes } from "./postal-codes.server";
+import { inPostalCodeList, placeInPostalCodeList, storePostalCodes } from "./postal-codes.server";
 
 const SF = { code: "94103", place: "San Francisco", region: "CA", latitude: 37.7725, longitude: -122.4147 };
 const NY = { code: "10001", place: "New York", region: "NY", latitude: 40.7484, longitude: -73.9967 };
@@ -12,9 +12,7 @@ const APO = { code: "09001", place: "APO AA", region: null, latitude: 38.1105, l
 const store = (codes: Parameters<typeof storePostalCodes>[0]) => transaction((db) => storePostalCodes(codes, db));
 
 const listed = () =>
-  query(
-    `SELECT postcode AS code, place, country AS region, latitude, longitude FROM postcode_places ORDER BY postcode`,
-  );
+  query(`SELECT postcode AS code, place, region, latitude, longitude FROM postcode_places ORDER BY postcode`);
 
 describeWithDatabase("an organisation's list of postal codes", () => {
   useTestDatabase();
@@ -24,6 +22,18 @@ describeWithDatabase("an organisation's list of postal codes", () => {
     await store([SF]);
     expect(await inPostalCodeList("94103")).toBe(true);
     expect(await inPostalCodeList("00000")).toBe(false);
+  });
+
+  it("finds where a code typed its country's way is, as the Near filter does, and nothing for one it hasn't or that isn't one", async () => {
+    await store([SF, NY]);
+    expect(await placeInPostalCodeList(" 94103 ", "US")).toEqual({
+      latitude: 37.7725,
+      longitude: -122.4147,
+      place: "San Francisco",
+      region: "CA",
+    });
+    expect(await placeInPostalCodeList("94110", "US")).toBeNull();
+    expect(await placeInPostalCodeList("San Francisco", "US")).toBeNull();
   });
 
   it("adds each new code, updates one whose place or position changed, and keeps one the new list hasn't", async () => {

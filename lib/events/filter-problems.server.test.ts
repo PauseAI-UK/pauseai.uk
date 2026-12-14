@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { eventsFilterProblems } from "./filter-problems.server";
 
 describeWithDatabase("eventsFilterProblems", () => {
   useTestDatabase();
 
   it("knows its owners, tags and marks, whichever way they're chosen, and names the rest", async () => {
-    await addRow("staff_accounts", { email: "jo@pauseai.uk", added_by: "admin@pauseai.uk" });
+    await addStaff("jo@pauseai.uk", ["outreach"]);
     await expect(
       eventsFilterProblems({
         params: {

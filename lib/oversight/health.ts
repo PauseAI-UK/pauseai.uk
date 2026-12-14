@@ -2,7 +2,9 @@
 // judged: what lib/oversight/health.server.ts asks the database about, and
 // what /api/health answers with. docs/operations.md, "The health checks",
 // says what each monitor is and what to do when one goes red.
-import { type ImportJob, type JobSchedule, jobSchedule, nextRun } from "@/lib/import-runs";
+import { type ImportJob, type JobSchedule, jobSchedule, jobsOf, nextRun } from "@/lib/import-runs";
+import { hasPart, type Organisation } from "@/lib/organisations";
+import type { StaffPartId } from "@/lib/staff-sections";
 
 /**
  * Each group of checks, by its address after /api/health/. An outside
@@ -27,6 +29,44 @@ export function isHealthGroup(value: string): value is HealthGroup {
 }
 
 /**
+ * What each check watches the work of: a part of the staff pages, or a
+ * job, which an organisation has to have for the check to run for it, as
+ * one with no rows to read would only ever be bad; or null, for the
+ * database and the jobs, which every organisation has, and sending email,
+ * which every organisation's staff are sent.
+ */
+const CHECK_WATCHES: Record<HealthCheck, { part: StaffPartId } | { job: ImportJob } | null> = {
+  database: null,
+  jobs: null,
+  "email-sending": null,
+  "whatsapp-sending": { part: "supporters/broadcasts" },
+  "letters-queue": { part: "supporters/campaigns" },
+  "new-civicrm-people": { job: "import-civicrm" },
+  "new-luma-sign-ups": { job: "import-luma" },
+  "letters-written": { part: "supporters/campaigns" },
+  "letter-replies": { part: "supporters/campaigns" },
+  "mailing-replies": { part: "politicians/mailings" },
+  "broadcast-replies": { part: "supporters/broadcasts" },
+};
+
+/** Whether a check runs for `organisation`: it has what the check watches. */
+function runsFor(check: HealthCheck, organisation: Organisation): boolean {
+  const watches = CHECK_WATCHES[check];
+  if (!watches) return true;
+  return "part" in watches ? hasPart(organisation, watches.part) : jobsOf(organisation).includes(watches.job);
+}
+
+/** The checks of `group` that run for `organisation`, in the group's order. */
+export function checksOf(group: HealthGroup, organisation: Organisation): HealthCheck[] {
+  return HEALTH_GROUPS[group].filter((check) => runsFor(check, organisation));
+}
+
+/** The groups with any check that runs for `organisation`: those its address answers. */
+export function groupsOf(organisation: Organisation): HealthGroup[] {
+  return HEALTH_GROUP_NAMES.filter((group) => checksOf(group, organisation).length > 0);
+}
+
+/**
  * What a check found: whether it's good, and the times, limits and job
  * names that say why. Anyone can read it, so it never holds an error's
  * words, a person's name or an address.
@@ -39,10 +79,10 @@ export type GroupFound = { group: HealthGroup; status: Found["status"]; checks: 
 /** The HTTP status a monitor reads: any but 200 is down to it. */
 export const HEALTH_HTTP_STATUS = { ok: 200, bad: 503 } as const;
 
-/** A group's answer from its checks' answers, in the group's order. */
-export function groupFound(group: HealthGroup, found: Found[]): GroupFound {
-  const checks = Object.fromEntries(HEALTH_GROUPS[group].map((check, i) => [check, found[i]]));
-  return { group, status: found.some((f) => f.status === "bad") ? "bad" : "ok", checks };
+/** A group's answer from what each of `checks`, those of it that ran, found, in the same order. */
+export function groupFound(group: HealthGroup, checks: HealthCheck[], found: Found[]): GroupFound {
+  const answers = Object.fromEntries(checks.map((check, i) => [check, found[i]]));
+  return { group, status: found.some((f) => f.status === "bad") ? "bad" : "ok", checks: answers };
 }
 
 const MINUTE = 60_000;

@@ -39,7 +39,8 @@ function importEvents(events: [id: string, city: string | null, tags?: string[]]
   return importFromLuma({
     events: events.map(([id, city, tags = []]) =>
       lumaEvent(id, id, "2026-10-01T18:00:00Z", city ? { city } : null, {
-        coordinate: { latitude: 53.4, longitude: -2.2 },
+        // Luma gives an event held online no position.
+        ...(city && { coordinate: { latitude: 53.4, longitude: -2.2 } }),
         tags: tags.map((name) => ({ id: `tag-${name}`, name })),
         guests: registrations.flatMap(([eventId, registration]) => (eventId === id ? [registration] : [])),
       }),
@@ -60,8 +61,8 @@ async function member(id: string, city: string, postcode: string | null = null) 
 }
 
 const places = () =>
-  query<{ email: string; place: string; basis: string; given: string; country: string | null }>(
-    `SELECT l.matched_value AS email, p.place, p.basis, p.given, p.country FROM supporter_place p
+  query<{ email: string; place: string; basis: string; given: string; region: string | null }>(
+    `SELECT l.matched_value AS email, p.place, p.basis, p.given, p.region FROM supporter_place p
      JOIN supporter_links l ON l.supporter_id = p.supporter_id ORDER BY 1`,
   );
 
@@ -105,7 +106,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
     );
     await lookUpPlaces();
     expect(await places()).toEqual([
-      { email: "half@example.com", place: "Southwark", basis: "postcode", given: "se15", country: "england" },
+      { email: "half@example.com", place: "Southwark", basis: "postcode", given: "se15", region: "england" },
     ]);
     expect(await query("SELECT constituency, constituency_checked FROM postcode_places")).toEqual([
       { constituency: null, constituency_checked: true },
@@ -145,15 +146,15 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
       "nowhere fixture",
     ]);
     expect(await places()).toEqual([
-      { email: "by-city@example.com", place: "Cardiff", basis: "city", given: "Cardiff", country: "wales" },
+      { email: "by-city@example.com", place: "Cardiff", basis: "city", given: "Cardiff", region: "wales" },
       {
         email: "by-event@example.com",
         place: "Manchester",
         basis: "event",
         given: "evt-manchester",
-        country: "england",
+        region: "england",
       },
-      { email: "by-postcode@example.com", place: "Manchester", basis: "postcode", given: "m1 1ae", country: "england" },
+      { email: "by-postcode@example.com", place: "Manchester", basis: "postcode", given: "m1 1ae", region: "england" },
     ]);
     // Nothing new to look up.
     expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });
@@ -179,13 +180,13 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
       registration("manchester-first", "evt-cardiff"),
     ]);
     expect(await places()).toEqual([
-      { email: "cardiff-first@example.com", place: "Cardiff", basis: "event", given: "evt-cardiff", country: "wales" },
+      { email: "cardiff-first@example.com", place: "Cardiff", basis: "event", given: "evt-cardiff", region: "wales" },
       {
         email: "manchester-first@example.com",
         place: "Cardiff",
         basis: "event",
         given: "evt-cardiff",
-        country: "wales",
+        region: "wales",
       },
     ]);
   });
@@ -198,7 +199,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
       latitude: 51.5,
       longitude: -0.14,
       place: "Westminster",
-      country: "england",
+      region: "england",
     });
     expect(await lookUpPlaces()).toMatchObject({ postcodes: 1 });
     expect(await query("SELECT constituency, constituency_checked FROM postcode_places")).toEqual([

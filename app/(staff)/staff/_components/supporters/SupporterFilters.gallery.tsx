@@ -9,9 +9,9 @@ import SupporterFilters from "./SupporterFilters";
 
 /** Luma events a filter of supporters picks from, newest first. */
 const exampleEventChoices = [
-  { id: "evt-1", name: "PauseAI Leicester meetup", startAt: new Date("2026-10-20T18:00:00Z") },
-  { id: "evt-2", name: "AI risk talk", startAt: new Date("2026-10-12T18:00:00Z") },
-  { id: "evt-3", name: "PauseAI London March", startAt: new Date("2026-09-05T11:00:00Z") },
+  { id: "evt-1", name: "PauseAI Leicester meetup", startAt: new Date("2026-10-20T18:00:00Z"), timeZone: null },
+  { id: "evt-2", name: "AI risk talk", startAt: new Date("2026-10-12T18:00:00Z"), timeZone: null },
+  { id: "evt-3", name: "PauseAI London March", startAt: new Date("2026-09-05T11:00:00Z"), timeZone: null },
 ];
 
 export const supporterFiltersGallery: Example[] = [
@@ -46,7 +46,7 @@ export const supporterFiltersGallery: Example[] = [
                 })),
                 mps: [{ id: 7, name: "Alex Sobel", constituency: "Leeds Central and Headingley" }],
               }}
-              near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
+              near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", region: "england" }}
             />
           </StaffPage>
         ),

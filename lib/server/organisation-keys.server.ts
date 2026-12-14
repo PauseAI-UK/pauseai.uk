@@ -3,6 +3,7 @@ import type { KeyService } from "@/lib/keys/keys";
 import { logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
 import { query, transaction } from "@/lib/server/db.server";
+import { flowDatabase } from "@/lib/server/flow-database.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { seal, unseal } from "@/lib/server/sealed.server";
 
@@ -17,6 +18,12 @@ import { seal, unseal } from "@/lib/server/sealed.server";
 /** How long a key read is kept in this process, so a job's many calls to a service read it once. */
 const KEPT_MS = 60_000;
 
+/**
+ * The keys read, by the database they were read from, the organisation and
+ * the service. A fixture build serves the storyboard's flows at once, each
+ * with a database of its own (flow-database.server.ts), so one flow's key is
+ * never another's.
+ */
 const kept = new Map<string, { key: string | undefined; until: number }>();
 
 /** The key in the environment for `service`, as config reads it. */
@@ -40,7 +47,8 @@ async function pastedRow(service: KeyService) {
  */
 export async function organisationKey(service: KeyService): Promise<string | undefined> {
   const organisation = await currentOrganisation();
-  const name = `${organisation.id}:${service}`;
+  const database = config.fixtures ? await flowDatabase() : undefined;
+  const name = `${database ?? ""}:${organisation.id}:${service}`;
   const known = kept.get(name);
   if (known && known.until > Date.now()) return known.key;
   const row = await pastedRow(service);

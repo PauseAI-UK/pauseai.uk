@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_OWNER, ruleOwner } from "./owners";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { ruleOwner } from "./owners";
+
+const uk = PAUSEAI_UK_ORGANISATION.events;
 
 describe("ruleOwner", () => {
-  it("gives an event in Oxford, by its city or a tag in any case, to Sean, and any other to the default owner", () => {
-    expect(ruleOwner({ city: "Oxford", tags: [] })).toBe("sean@pauseai.uk");
-    expect(ruleOwner({ city: null, tags: ["Big events", "oxford"] })).toBe("sean@pauseai.uk");
-    expect(ruleOwner({ city: "London", tags: ["London"] })).toBe(DEFAULT_OWNER);
-    expect(ruleOwner({ city: null, tags: [] })).toBe("joseph@pauseai.uk");
+  it("gives an event in a rule's place, by its city or a tag in any case, to the rule's owner, and any other to the default owner", () => {
+    expect(ruleOwner({ city: "Oxford", tags: [] }, uk)).toBe("sean@pauseai.uk");
+    expect(ruleOwner({ city: null, tags: ["Big events", "oxford"] }, uk)).toBe("sean@pauseai.uk");
+    expect(ruleOwner({ city: "London", tags: ["London"] }, uk)).toBe("joseph@pauseai.uk");
+    expect(ruleOwner({ city: null, tags: [] }, uk)).toBe("joseph@pauseai.uk");
+  });
+
+  it("follows the organisation's own rules: AI Treaty Now has none, so an event in Oxford is its default owner's", () => {
+    expect(ruleOwner({ city: "Oxford", tags: [] }, TREATY_ORGANISATION.events)).toBe(
+      TREATY_ORGANISATION.events.owners.default,
+    );
   });
 });

@@ -46,14 +46,14 @@ async function tellOwner(
   const ccLine = cc && (await staffAddressLine(cc));
   const result = await send(
     {
-      From: `PauseAI UK <noreply@${notifyDomain()}>`,
+      From: `${organisation.name} <noreply@${notifyDomain()}>`,
       To: toLine,
       ...(ccLine ? { Cc: ccLine, ReplyTo: replyToAll(toLine, ccLine) } : {}),
       Subject: copy.subject(events.length, events[0].name, owner),
       TextBody: copy.body({
         events: events.map((event) => ({
           name: event.name,
-          when: staffStart(event.startAt, organisation),
+          when: staffStart(event.startAt, organisation, event.timeZone),
           url: event.url,
         })),
         owner,
@@ -146,8 +146,9 @@ export async function assignRuleOwners(db: Queryable): Promise<Map<string, strin
     db,
   );
   const given = new Map<string, string[]>();
+  const { events: settings } = await currentOrganisation();
   for (const event of events) {
-    const owner = ruleOwner(event);
+    const owner = ruleOwner(event, settings);
     const rows = await query(
       `INSERT INTO event_owners (event_id, owner, assigned_by)
        SELECT $1, email, $3 FROM staff_accounts WHERE email = $2

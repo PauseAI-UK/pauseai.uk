@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { siteUrlIfKnown } from "@/lib/site-url.server";
 import { sendWith } from "./email.server";
 import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
@@ -34,11 +35,12 @@ export async function emailNotification(
   to: string[],
 ): Promise<boolean> {
   const lines = (await Promise.all(to.map(staffAddressLine))).join(", ");
+  const { name } = await currentOrganisation();
   const result = await sendWith(
     // Nothing more to do about a staff address the provider refuses, as it's never a politician's.
     {},
     {
-      From: `PauseAI UK <noreply@${notifyDomain()}>`,
+      From: `${name} <noreply@${notifyDomain()}>`,
       To: lines,
       ReplyTo: replyToAll(lines),
       Subject: subject,

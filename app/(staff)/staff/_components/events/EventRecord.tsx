@@ -82,12 +82,12 @@ function EventBand({
       }
       aside={aside}
     >
-      <BandFact label={copy.columns.when}>{staffTime(event.startAt, organisation)}</BandFact>
+      <BandFact label={copy.columns.when}>{staffTime(event.startAt, organisation, event.timeZone)}</BandFact>
       <BandFact label={copy.columns.venue}>
         <Venue event={event} />
       </BandFact>
       <BandFact label={copy.columns.tags}>
-        <Tags tags={event.tags} needed={ownerNeeded(event, now, organisation)} />
+        <Tags tags={event.tags} needed={ownerNeeded(event, now, organisation) && event.calendarTagged} />
       </BandFact>
       <BandFact label={copy.owner}>
         <Owner owner={event.owner} needed={ownerNeeded(event, now, organisation)} />

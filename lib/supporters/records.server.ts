@@ -31,6 +31,9 @@ import { contains, everyWord, phoneSearch } from "@/lib/server/search.server";
 import { proxyTag } from "@/lib/letters/letters-inbox.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 import { placeFor, type FoundPlace } from "@/lib/server/outside-services/postcodes.server";
+import { placeInPostalCodeList } from "./postal-codes.server";
+import { looksUpPlaces } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { REPLIES } from "@/lib/letters/reply-count.server";
 
 // Supporters: one per person, tied to each record about them in a source
@@ -200,7 +203,7 @@ const SUMMARY_COLUMNS = `s.id::int AS id, s.name, coalesce(s.emails, '{}') AS em
   coalesce(s.sources, '{}') AS sources, ${LUMA_CONTACT} AS "lumaContact", s.first_seen_at AS "firstSeenAt",
   s.last_active_at AS "lastActiveAt", s.events, s.letters, ${BROADCASTS} AS broadcasts, ${NOTES} AS notes, s.member,
   CASE WHEN s.basis IS NULL THEN NULL
-  ELSE json_build_object('name', s.place, 'basis', s.basis, 'given', s.given, 'country', s.country,
+  ELSE json_build_object('name', s.place, 'basis', s.basis, 'given', s.given, 'region', s.region,
     'latitude', s.latitude, 'longitude', s.longitude) END AS place`;
 
 /**
@@ -208,7 +211,7 @@ const SUMMARY_COLUMNS = `s.id::int AS id, s.name, coalesce(s.emails, '{}') AS em
  * the views rather than read from the list's last refresh: for their page.
  */
 const LIVE_SUMMARY = `(SELECT s.*,
-    sp.place, sp.basis, sp.given, sp.country, sp.latitude, sp.longitude
+    sp.place, sp.basis, sp.given, sp.region, sp.latitude, sp.longitude
   FROM supporters_summary s LEFT JOIN supporter_place sp ON sp.supporter_id = s.id WHERE s.id = $1) s`;
 
 /** When a supporter has each lozenge in the Activities column, as SupporterBadges shows them. */
@@ -306,7 +309,7 @@ function anyOf(filter: Pick<SupporterFilter, NegatableSupporterFilter>): Sql[] {
       sql`EXISTS (SELECT 1 FROM (${sql.raw(GOING_TO)}) r WHERE r.id = s.id AND r.event = ANY(${filter.event}))`,
     );
   }
-  if (filter.country) conditions.push(sql`s.country = ANY(${filter.country})`);
+  if (filter.region) conditions.push(sql`s.region = ANY(${filter.region})`);
   // Any MP is one of the MP filter's values, so it finds those with any MP, whichever others are chosen.
   if (filter.mp || filter.hasMp) {
     conditions.push(
@@ -380,8 +383,9 @@ export async function supportersFoundBy(filters: SupporterFilter[]): Promise<Con
 /**
  * What a supporter in supporters_listed (as `s`) must be to match `filter`,
  * and the place its Near filter's words found: null for none, "failed", or
- * undefined with no Near filter. The words are looked up at postcodes.io; a
- * place it can't find finds no one.
+ * undefined with no Near filter. The words are looked up at postcodes.io,
+ * where the organisation's places are, or as a postal code in its list
+ * otherwise; a place that isn't found finds no one.
  */
 async function supporterConditions(
   filter: SupporterFilter,
@@ -438,7 +442,12 @@ async function supporterConditions(
     );
   }
   // What the Near filter's words are: a place, null for none, "failed"; or undefined with no Near filter.
-  const near = filter.near ? await placeFor(filter.near.text) : undefined;
+  const organisation = await currentOrganisation();
+  const near = filter.near
+    ? looksUpPlaces(organisation)
+      ? await placeFor(filter.near.text)
+      : await placeInPostalCodeList(filter.near.text, organisation.country)
+    : undefined;
   if (near === null || near === "failed") where.push(sql`false`);
   else if (near) where.push(sql`${milesFrom(near.latitude, near.longitude)} <= ${filter.near!.miles}`);
   return { where, near };
@@ -535,7 +544,8 @@ const mpOf = (found: { name: string; constituency: string }) => ({
 });
 
 /** A Luma event to filter supporters by: its ID, name and when it starts. */
-export type EventChoice = { id: string; name: string; startAt: Date };
+/** One of the Event filter's events: when it starts, in its own time zone, as Luma names it, null until the import reads it. */
+export type EventChoice = { id: string; name: string; startAt: Date; timeZone: string | null };
 
 /** An MP to filter supporters by: their politician ID, name and constituency. */
 export type MpChoice = { id: number; name: string; constituency: string };
@@ -561,7 +571,7 @@ export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoic
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
   const [events, campaigns, mps] = await Promise.all([
     query<EventChoice>(
-      `SELECT id, name, start_at AS "startAt" FROM luma_events
+      `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
     ),
     query<CampaignChoice>(

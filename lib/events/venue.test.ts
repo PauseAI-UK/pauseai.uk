@@ -5,7 +5,7 @@ const event = (more: Partial<EventWhere>): EventWhere => ({
   name: "An event",
   venue: null,
   city: null,
-  tags: [],
+  taggedOnline: false,
   locationType: "offline",
   ...more,
 });
@@ -13,7 +13,7 @@ const event = (more: Partial<EventWhere>): EventWhere => ({
 describe("eventVenue", () => {
   it("says the venue and its city, as Luma's event page does", () => {
     expect(eventVenue(event({ venue: "The Oxford Blue", city: "Oxford" }))).toBe("The Oxford Blue, Oxford");
-    expect(eventVenue(event({ venue: "Quakers", city: "Guildford", tags: ["Surrey"] }))).toBe("Quakers, Guildford");
+    expect(eventVenue(event({ venue: "Quakers", city: "Guildford" }))).toBe("Quakers, Guildford");
   });
 
   it("says the city once where the venue's name ends in it, whatever the case", () => {
@@ -24,21 +24,21 @@ describe("eventVenue", () => {
   });
 
   it("says either alone, when Luma has only one", () => {
-    expect(eventVenue(event({ venue: "Venue TBD", tags: ["Scotland"] }))).toBe("Venue TBD");
+    expect(eventVenue(event({ venue: "Venue TBD" }))).toBe("Venue TBD");
     expect(eventVenue(event({ city: "Leicester" }))).toBe("Leicester");
   });
 
   it("says Online for one held online, and nothing for one with nothing to go on", () => {
-    expect(eventVenue(event({ tags: ["Online", "Scotland"], locationType: "unknown" }))).toBe("Online");
+    expect(eventVenue(event({ taggedOnline: true, locationType: "unknown" }))).toBe("Online");
     expect(eventVenue(event({ locationType: "zoom" }))).toBe("Online");
-    expect(eventVenue(event({ tags: ["Oxford"] }))).toBeNull();
+    expect(eventVenue(event({}))).toBeNull();
     expect(eventVenue(event({ locationType: null }))).toBeNull();
   });
 });
 
 describe("heldOnline", () => {
   it("is online when tagged so, or with no city when Luma or its name says so", () => {
-    expect(heldOnline(event({ city: "Leeds", tags: ["Online"] }))).toBe(true);
+    expect(heldOnline(event({ city: "Leeds", taggedOnline: true }))).toBe(true);
     expect(heldOnline(event({ locationType: "meet" }))).toBe(true);
     expect(heldOnline(event({ name: "Online meetup", locationType: "unknown" }))).toBe(true);
     expect(heldOnline(event({ locationType: null }))).toBe(false);

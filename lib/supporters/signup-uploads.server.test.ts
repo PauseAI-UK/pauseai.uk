@@ -427,7 +427,7 @@ async function place(name: string) {
     latitude: 51.75,
     longitude: -1.25,
     place: sql(`initcap('${name}')`),
-    country: "England",
+    region: "England",
   });
 }
 

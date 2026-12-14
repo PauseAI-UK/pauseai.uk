@@ -5,11 +5,24 @@ import { staffVocabulary } from "./staff-vocabulary";
 // Every time on the staff pages, and in their emails, is in the
 // organisation's time zone, where its people are, and written its country's
 // way (lib/organisations.ts): "16 Oct 2026, 10:34" in the UK, "Oct 16, 2026,
-// 10:34 AM PT" in the US, whose times say their zone as it has several.
+// 10:34 AM PT" in the US, whose times say their zone as it has several. An
+// event's are in its own zone, given as `timeZone`, which a time names
+// where it isn't the organisation's: "10:00 GMT-4", "10:00 AM EDT".
 
-/** `at` in the organisation's zone, as its country writes the parts `options` name. */
-function written(at: Date, organisation: Organisation, options: Intl.DateTimeFormatOptions): string {
-  return new Date(at).toLocaleString(localeOf(organisation), { ...options, timeZone: organisation.timeZone });
+/** An event's own time zone, as a time is given one, or none, for the organisation's: as Luma names it, or null where it isn't known. */
+type EventZone = string | null | undefined;
+
+/** `at` in `timeZone`, the organisation's unless given, as its country writes the parts `options` name. */
+function written(
+  at: Date,
+  organisation: Organisation,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: EventZone,
+): string {
+  return new Date(at).toLocaleString(localeOf(organisation), {
+    ...options,
+    timeZone: timeZone ?? organisation.timeZone,
+  });
 }
 
 /**
@@ -30,10 +43,11 @@ function dateIn(at: Date, timeZone: string, organisation: Organisation, unsaidYe
 /**
  * The day something happened, for a heading over that day's runs: "3 Nov
  * 2026". With `unsaidYear`, as a list under that year's heading says it:
- * "3 Nov", for a day in it.
+ * "3 Nov", for a day in it. The day is the organisation's, or in
+ * `timeZone`, an event's own, when given.
  */
-export function staffDate(at: Date, organisation: Organisation, unsaidYear?: string): string {
-  return dateIn(new Date(at), organisation.timeZone, organisation, unsaidYear);
+export function staffDate(at: Date, organisation: Organisation, unsaidYear?: string, timeZone?: EventZone): string {
+  return dateIn(new Date(at), timeZone ?? organisation.timeZone, organisation, unsaidYear);
 }
 
 /**
@@ -64,14 +78,18 @@ export function staffDateSpan(
   return `${staffDate(days[0], organisation, lastYear)} – ${staffDate(days[1], organisation, unsaidYear)}`;
 }
 
-/** When something happened, for the staff pages: the day as staffDate says it, and the time to the minute. "16 Oct 2026, 10:34". */
-export function staffTime(at: Date, organisation: Organisation): string {
-  return `${staffDate(at, organisation)}, ${staffClock(at, organisation)}`;
+/**
+ * When something happened, for the staff pages: the day as staffDate says
+ * it, and the time to the minute. "16 Oct 2026, 10:34". In `timeZone`, an
+ * event's own, when given.
+ */
+export function staffTime(at: Date, organisation: Organisation, timeZone?: EventZone): string {
+  return `${staffDate(at, organisation, undefined, timeZone)}, ${staffClock(at, organisation, timeZone)}`;
 }
 
 /** A date as staffDate or staffTime writes it in either country's way, wherever it is in some words. */
 const DATE_IN_WORDS =
-  /\d{1,2} [A-Z][a-z]+ \d{4}(?:, \d{2}:\d{2})?|[A-Z][a-z]+ \d{1,2}, \d{4}(?:, \d{1,2}:\d{2} [AP]M(?: [A-Z]{2,5})?)?/g;
+  /\d{1,2} [A-Z][a-z]+ \d{4}(?:, \d{2}:\d{2}(?: [A-Z]{2,5}(?:[+-]\d{1,2})?)?)?|[A-Z][a-z]+ \d{1,2}, \d{4}(?:, \d{1,2}:\d{2} [AP]M(?: [A-Z]{2,5}(?:[+-]\d{1,2})?)?)?/g;
 
 /**
  * Words with each date in them held together, so a line that wraps never
@@ -87,17 +105,31 @@ export function datesHeldTogether(words: string): string {
  * The time of day, to the minute, for a row under a heading that gives the
  * day: "10:34" where the country's clock has 24 hours, "10:34 AM" where it
  * has 12, and with its zone where the country has several, "10:34 AM PT".
- * The space before AM is a plain one, whichever kind the server's or the
- * browser's Intl writes, so both write a time the same.
+ * In `timeZone`, an event's own, when given, which it names where that
+ * isn't the organisation's, as precisely as the clocks there say it:
+ * "10:00 GMT-4", "10:00 AM EDT". The space before AM is a plain one,
+ * whichever kind the server's or the browser's Intl writes, so both write a
+ * time the same.
  */
-export function staffClock(at: Date, organisation: Organisation): string {
+export function staffClock(at: Date, organisation: Organisation, timeZone?: EventZone): string {
   const locale = localeOf(organisation);
   const twelveHours = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle === "h12";
-  return written(at, organisation, {
-    ...(twelveHours ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" }),
-    minute: "2-digit",
-    ...(hasSeveralTimeZones(organisation) && { timeZoneName: "shortGeneric" }),
-  }).replaceAll("\u202f", " ");
+  const zoneName =
+    timeZone && timeZone !== organisation.timeZone
+      ? "short"
+      : hasSeveralTimeZones(organisation)
+        ? "shortGeneric"
+        : undefined;
+  return written(
+    at,
+    organisation,
+    {
+      ...(twelveHours ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" }),
+      minute: "2-digit",
+      ...(zoneName && { timeZoneName: zoneName }),
+    },
+    timeZone,
+  ).replaceAll("\u202f", " ");
 }
 
 /** The day as a heading reads it: weekday, day and month. "Friday 16 October". */
@@ -188,10 +220,13 @@ export function staffWhenShort(at: Date, organisation: Organisation): string {
   return `${day}, ${staffClock(sends, organisation)}`;
 }
 
-/** When something starts, in the organisation's zone, for an email: "Fri 30 Oct 2026, 19:00". */
-export function staffStart(at: Date, organisation: Organisation): string {
-  const weekday = written(at, organisation, { weekday: "short" });
-  return `${weekday} ${staffDate(at, organisation)}, ${staffClock(at, organisation)}`;
+/**
+ * When something starts, in the organisation's zone, or in `timeZone`, an
+ * event's own, when given, for an email: "Fri 30 Oct 2026, 19:00".
+ */
+export function staffStart(at: Date, organisation: Organisation, timeZone?: EventZone): string {
+  const weekday = written(at, organisation, { weekday: "short" }, timeZone);
+  return `${weekday} ${staffDate(at, organisation, undefined, timeZone)}, ${staffClock(at, organisation, timeZone)}`;
 }
 
 /** How close to a run of the sending is too close for a mailing to go on it. */

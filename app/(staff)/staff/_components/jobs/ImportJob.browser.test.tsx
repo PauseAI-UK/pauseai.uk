@@ -1,4 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION, postalCodeNameOf, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -311,7 +312,7 @@ describe("ImportJobPage", () => {
     const uk = await intro(PAUSEAI_UK_ORGANISATION);
     expect(uk.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/pauseai.uk");
     expect(uk.textContent).toContain(jobsCopy.luma.tags.trim());
-    const treaty = await intro(TREATY_ORGANISATION);
+    const treaty = await intro(WITHOUT_EVENTS);
     expect(treaty.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/aitreaty.now");
     expect(treaty.textContent).not.toContain(jobsCopy.luma.tags.trim());
   });

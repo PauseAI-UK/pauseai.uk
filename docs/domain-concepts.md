@@ -1711,7 +1711,7 @@ loaded whole into its own `postcode_places` by the monthly job "Import
 postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
 file for the country (`lib/server/outside-services/geonames.server.ts`):
 each code with its place's name, its region, such as a US state, by its
-code, in the `country` column, and where it is. A new code is added and a
+code, in the `region` column, and where it is. A new code is added and a
 changed one updated; none is taken away. A form that must have a real
 postal code, as the March for an AI Treaty's must a ZIP code, refuses one
 that isn't in the list (`inPostalCodeList()` in
@@ -1816,8 +1816,9 @@ before. It says who gave the event to them and from whom, and the page
 says whom it emailed.
 
 At the end of each import, every event still to come with no owner gets one
-by the rules in `lib/events/owners.ts`: by the place in its city or Luma
-tags, or else a default owner. Each owner is emailed once, listing the
+by the organisation's rules (`owners` in its entry in `lib/organisations.ts`,
+read by `lib/events/owners.ts`): by the place in its city or Luma tags, or
+else its default owner. Each owner is emailed once, listing the
 events they were given. Someone the rules name who has no staff account
 gets nothing. The event then stays with no owner, and the page shows that
 as an error until someone takes it (not once it's past, or taken off
@@ -1963,7 +1964,7 @@ events' card leaves those events out, so each is listed once.
 **Places and beds.** Staff decide both on the conference's review
 (`/staff/outreach/conferences/<id>/review`), one registration at a time,
 from a queue of every one waiting for either. Under the person's answers,
-the review lists the big events to come, those tagged Big events on Luma
+the review lists the big events to come, those with the organisation's tag for them on Luma (Big events)
 but the conference's own, with where they stand for each, such as whether
 someone asking for a bed has registered for the march.
 `BIG_EVENTS_LEFT_OUT` in `lib/conferences/waiting.server.ts` names those
@@ -2951,8 +2952,10 @@ An affinity group is of people with something else in common, such as
 parents or teachers (`lib/content/pauseai-uk/groups.ts`), and has no place. Every
 group's page is the same component with the group's content
 (`lib/content/pauseai-uk/group-pages.ts`), and lists the group's events from the
-calendar: a local group's by its place names in an event's name or address,
-an affinity group's by its name in the event's (`eventMatchers`). Every
+calendar: a local group's by its place's words in an event's name or address,
+the same words the Luma import tags an event with its place by
+(`lib/content/pauseai-uk/place-words.ts`), an affinity group's by its name in
+the event's (`eventMatchers`). Every
 page ends with the same contact section: a sentence, then a button for the
 WhatsApp community and one to email, the group's own address first where it
 has one. To add a

@@ -13,7 +13,16 @@ const answers = (body: ArrayBuffer | string, status = 200) =>
 
 it("gives the text of the country's file, out of its archive", async () => {
   const codes = readPostalCodes(await geonamesPostalCodes("US"));
-  expect(codes.map((each) => each.code)).toEqual(["94102", "94103", "94110", "10001", "09001"]);
+  expect(codes.map((each) => each.code)).toEqual([
+    "94102",
+    "94103",
+    "94110",
+    "94612",
+    "95816",
+    "97204",
+    "10001",
+    "09001",
+  ]);
   expect(codes[0]).toEqual({
     code: "94102",
     place: "San Francisco",

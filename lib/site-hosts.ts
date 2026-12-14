@@ -93,8 +93,21 @@ export function pathOnAnyAddress(appPath: string): string {
   return appPath.startsWith(`${folder}/`) ? appPath.slice(folder.length) : appPath;
 }
 
-/** Where a browser reports an error, and a policy broken, from any organisation's pages. */
-const REPORTS = ["/api/browser-error", "/api/csp-report"];
+/**
+ * The API's routes that are no one site's, which every organisation's
+ * address serves: where a browser reports an error, and a policy broken,
+ * from any organisation's pages; Luma's webhook, which knows whose call it
+ * is by the secret that signed it; and the health checks, each of which
+ * checks the organisation whose address it's asked at. The rest of the
+ * API is behind PauseAI UK's pages, and only its address serves it
+ * (servesApi()).
+ */
+const EVERY_ADDRESS = ["/api/browser-error", "/api/csp-report", "/api/luma/webhook", "/api/health"];
+
+/** Whether `pathname` is one of the API's routes that every address serves, or under one: /api/health/product/sign-ups. */
+function servedAtEveryAddress(pathname: string): boolean {
+  return EVERY_ADDRESS.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
 
 /** Each organisation's own files at the top of its address, from its folder. */
 const ROOT_FILES: Record<string, string> = { "/favicon.ico": "/images/favicon/favicon.ico" };
@@ -106,13 +119,13 @@ export const isStaffPath = (pathname: string) => pathname === "/staff" || pathna
  * Whether `organisation`'s address serves `pathname` as it is: what every
  * address shares (the build's scripts and resized pictures, the fonts, and
  * the pictures any organisation's staff pages show), its staff pages where
- * it has any, the API where it serves it (servesApi()), and where a
- * browser reports at any, and its own folder.
+ * it has any, the API where it serves it (servesApi()), and the API's
+ * routes that are no one site's at any (EVERY_ADDRESS), and its own folder.
  */
 function servesAsIs(organisation: Organisation, pathname: string): boolean {
   if (["/_next/", "/fonts/", "/shared/"].some((start) => pathname.startsWith(start))) return true;
   if (isStaffPath(pathname)) return hasStaffPages(organisation);
-  if (pathname.startsWith("/api/")) return servesApi(organisation) || REPORTS.includes(pathname);
+  if (pathname.startsWith("/api/")) return servesApi(organisation) || servedAtEveryAddress(pathname);
   return organisationOfPath(pathname) === organisation;
 }
 
