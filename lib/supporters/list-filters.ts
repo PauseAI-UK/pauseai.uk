@@ -90,7 +90,7 @@ export const SUPPORTER_FILTERS = listFilters(
           options: events.map((event) => ({
             value: event.id,
             label: event.name,
-            detail: staffDate(event.startAt, organisation),
+            detail: staffDate(event.startAt, organisation, undefined, event.timeZone),
           })),
         },
       }),

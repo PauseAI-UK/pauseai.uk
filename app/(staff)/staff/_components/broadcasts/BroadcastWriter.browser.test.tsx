@@ -1295,7 +1295,12 @@ describe("BroadcastWriter, by text", () => {
 
     it("starts an event message's last day on its event's day, so it adds no one after", async () => {
       const day = addDays(today("Europe/London"), 30);
-      const lobby = { id: "evt-lobby", name: "Parliament Lobby", startAt: new Date(`${day}T10:00:00Z`) };
+      const lobby = {
+        id: "evt-lobby",
+        name: "Parliament Lobby",
+        startAt: new Date(`${day}T10:00:00Z`),
+        timeZone: null,
+      };
       const filter = { list: "supporters" as const, params: { event: lobby.id } };
       const actions = await renderWriter({
         data: { ...data, filter, choices: { ...data.choices, events: [...data.choices.events, lobby] } },

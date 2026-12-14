@@ -544,7 +544,8 @@ const mpOf = (found: { name: string; constituency: string }) => ({
 });
 
 /** A Luma event to filter supporters by: its ID, name and when it starts. */
-export type EventChoice = { id: string; name: string; startAt: Date };
+/** One of the Event filter's events: when it starts, in its own time zone, as Luma names it, null until the import reads it. */
+export type EventChoice = { id: string; name: string; startAt: Date; timeZone: string | null };
 
 /** An MP to filter supporters by: their politician ID, name and constituency. */
 export type MpChoice = { id: number; name: string; constituency: string };
@@ -570,7 +571,7 @@ export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoic
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
   const [events, campaigns, mps] = await Promise.all([
     query<EventChoice>(
-      `SELECT id, name, start_at AS "startAt" FROM luma_events
+      `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
     ),
     query<CampaignChoice>(

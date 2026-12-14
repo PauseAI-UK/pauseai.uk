@@ -14,8 +14,8 @@ import { tipOf } from "@/tests/browser/tip";
 describe("SupporterFilters", () => {
   const copy = supportersCopy.supporters;
   const events = [
-    { id: "evt-1", name: "Leeds social", startAt: new Date("2026-10-20T18:00:00Z") },
-    { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z") },
+    { id: "evt-1", name: "Leeds social", startAt: new Date("2026-10-20T18:00:00Z"), timeZone: null },
+    { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z"), timeZone: null },
   ];
   const mps = [{ id: 7, name: "Mo Manchester", constituency: "Manchester Central" }];
   const campaigns = [

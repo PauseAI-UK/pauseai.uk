@@ -801,7 +801,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(await names({ event: ["evt-none", "evt-1"] })).toEqual(["Sam", "Jane", "Old"]);
     expect(await names({ event: ["evt-none"] })).toEqual([]);
     expect((await supporterChoices()).events).toEqual([
-      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z") },
+      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
     ]);
     // Every campaign the campaigns table has, as staff make them too.
     expect((await supporterChoices()).campaigns).toContainEqual({
