@@ -2471,11 +2471,15 @@ recorded (`import_runs`):
 - its problems: what went wrong along the way without stopping it
   (`lib/server/problems.server.ts`). Each is one its feature declared
   (`lib/problems.ts`), kept as its code, such as `letters.copyNotSentYet`,
-  its values, such as the letter's ID, its sentence, and the error's own
-  words;
+  its values, such as the letter's ID, its sentence, its colour, and the
+  error's own words;
 - the job's own account of what it found.
 
-A run with problems is amber, "Problems", and lists them under its line.
+A problem is red when the job isn't doing its work, as when Gmail refuses
+an inbox, and amber when the job did its work and left something for
+staff to tidy, as a contact's badly formatted phone number. A run with a
+red problem is red, "Not working"; one whose problems are all amber is
+amber, "Problems". Either lists them under its line.
 Staff are told of a failure, or of a problem the run before didn't have, by
 its code ("Notifications", below). So a job that keeps going wrong the same
 way says so once, whichever letter or event it's about each time, until a

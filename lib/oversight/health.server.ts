@@ -49,14 +49,17 @@ async function database(): Promise<Found> {
 /**
  * Every scheduled job that runs for the organisation has run when it was due (lateJob), and hasn't gone
  * wrong at its last few times (goingWrong), from each job's newest runs. A
- * run has gone wrong when it failed or recorded a problem.
+ * run has gone wrong when it failed or recorded a red problem, one kept
+ * without a colour among them (problemTone in lib/problems.ts).
  */
 async function jobs(now: Date): Promise<Found> {
   const own = jobsOf(await currentOrganisation());
   const rows = await query<RunSeen & { job: ImportJob }>(
     `SELECT j.job, r.at, r.wrong FROM unnest($1::text[]) AS j(job)
      CROSS JOIN LATERAL (
-       SELECT at, id, (status = 'failed' OR problems <> '[]'::jsonb) AS wrong FROM import_runs
+       SELECT at, id, (status = 'failed' OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(problems) AS p WHERE coalesce(p->>'tone', 'red') = 'red'
+       )) AS wrong FROM import_runs
        WHERE job = j.job ORDER BY at DESC, id DESC LIMIT $2) r
      ORDER BY j.job, r.at DESC, r.id DESC`,
     [own, RUNS_READ],

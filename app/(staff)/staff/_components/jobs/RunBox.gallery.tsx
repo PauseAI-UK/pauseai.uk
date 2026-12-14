@@ -33,7 +33,11 @@ export const runBoxGallery: Example[] = [
               run={exampleRun(
                 "import-luma",
                 { ...exampleLumaResult, stoppedBy: "time" },
-                { id: 2, problems: [{ what: "An example problem", error: "its error" }], startedBy: "jo@pauseai.uk" },
+                {
+                  id: 2,
+                  problems: [{ what: "An example problem", error: "its error", tone: "amber" }],
+                  startedBy: "jo@pauseai.uk",
+                },
               )}
               summary="an example summary"
             />

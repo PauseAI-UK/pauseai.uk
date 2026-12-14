@@ -77,28 +77,43 @@ export type ProblemValues = { readonly [name: string]: ProblemValue };
 declare const DECLARED: unique symbol;
 
 /**
+ * A problem's colour on the run that reported it, which the jobs page shows
+ * and the health check goes by: red when the job isn't doing its work, as
+ * when Gmail refuses an inbox or Luma won't register someone; amber when it
+ * did its work and left something for staff to tidy, as a contact's badly
+ * formatted phone number. A run with a red problem is red, and three in a
+ * row make the health check bad (lib/oversight/health.ts); amber ones never
+ * do. Each feature says which of its problems are amber (defineProblems),
+ * and the rest are red.
+ */
+export type ProblemTone = "red" | "amber";
+
+/**
  * A problem as it happened, for problem() to report: its code, its values,
- * and its sentence, written from them. Made only by what defineProblems()
- * returns, so nothing reports a sentence written in place.
+ * its sentence, written from them, and its colour. Made only by what
+ * defineProblems() returns, so nothing reports a sentence written in place.
  */
 export type Reported = {
   readonly code: string;
   readonly values: ProblemValues;
   readonly what: string;
+  readonly tone: ProblemTone;
   readonly [DECLARED]: true;
 };
 
 /**
  * A problem as it's kept on a run (import_runs.problems): the code it's
- * known by, its values, and its sentence; `said` is the error's own words,
- * if it came from one; `told` when an alert of its own has gone, so the
- * run's alert leaves it out. One kept before problems had codes has its
- * sentence alone, and the error's words as `error`.
+ * known by, its values, its sentence and its colour; `said` is the error's
+ * own words, if it came from one; `told` when an alert of its own has gone,
+ * so the run's alert leaves it out. One kept before problems had codes has
+ * its sentence alone, and the error's words as `error`; one kept before
+ * problems had colours has none, and is red (problemTone).
  */
 export type Problem = {
   code?: string;
   values?: ProblemValues;
   what: string;
+  tone?: ProblemTone;
   said?: string;
   error?: string;
   told?: true;
@@ -110,6 +125,11 @@ export type ReportedProblem = Problem & { code: string };
 /** What tells one problem from another: its code, or the sentence of one kept before problems had codes. */
 export function problemKey(problem: Problem): string {
   return problem.code ?? problem.what;
+}
+
+/** A kept problem's colour: red unless it was kept as amber. */
+export function problemTone(problem: Problem): ProblemTone {
+  return problem.tone ?? "red";
 }
 
 /** The error's own words kept with a problem, if it came from one. */
@@ -150,6 +170,9 @@ type Declared<Sentences> = {
  *     });
  *     problem(letterProblems.copyNotSentYet({ letter: id }), error);
  *
+ * `amber` names the problems that leave the job doing its work, with
+ * something for staff to tidy; the rest are red (ProblemTone).
+ *
  * A problem's code is the feature's name and its own, so renaming either
  * makes it a new problem to every run that has reported it. The values are
  * IDs, counts and codes, which the types hold (SafeValue): what's kept with
@@ -158,6 +181,7 @@ type Declared<Sentences> = {
 export function defineProblems<Sentences extends Record<string, Sentence>>(
   feature: string,
   sentences: Sentences & Checked<Sentences>,
+  { amber = [] }: { amber?: readonly (keyof Sentences & string)[] } = {},
 ): Declared<Sentences> {
   const declared = Object.entries<Sentence>(sentences).map(([name, sentence]) => [
     name,
@@ -165,6 +189,7 @@ export function defineProblems<Sentences extends Record<string, Sentence>>(
       code: `${feature}.${name}`,
       values,
       what: typeof sentence === "string" ? sentence : sentence(values),
+      tone: amber.includes(name) ? "amber" : "red",
     }),
   ]);
   return Object.fromEntries(declared) as Declared<Sentences>;

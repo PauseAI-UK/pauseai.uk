@@ -66,7 +66,7 @@ const SAME_TIME_MS = MINUTE;
 /** How many of a job's newest runs are read, enough for WRONG_IN_A_ROW times each tried three times. */
 export const RUNS_READ = WRONG_IN_A_ROW * 3;
 
-/** One run of a job: when, and whether it failed or recorded a problem. */
+/** One run of a job: when, and whether it failed or recorded a red problem (ProblemTone in lib/problems.ts). */
 export type RunSeen = { at: Date; wrong: boolean };
 
 /** A job that hasn't run when it was due. */

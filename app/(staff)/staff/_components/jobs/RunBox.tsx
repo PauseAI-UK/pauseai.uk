@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { staffMemberText } from "@/lib/staff-member";
 import { NEWER_RUN, NIGHTLY, runStatus, runTone } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
-import { problemSaid } from "@/lib/problems";
+import { problemSaid, problemTone } from "@/lib/problems";
 import { staffClock, staffTime } from "@/lib/staff-time";
 import Actions from "@/components/ui/Actions";
 import { Muted } from "@/components/ui/Text";
@@ -17,8 +17,8 @@ import { StaffSentence } from "../ui/StaffMember";
 
 /**
  * How a run ended, or that one is going, in words after a dot of its
- * colour: green done, amber held or with problems, red failed, blue
- * running, grey for none, such as a discarded run.
+ * colour: green done, amber held or with problems, red failed or not
+ * working, blue running, grey for none, such as a discarded run.
  */
 export function RunState({
   tone,
@@ -54,7 +54,7 @@ type Props = {
  * One run from the import log, a row of its job's page: the time, how it
  * ended, then what it found or why it failed, who started it if a person
  * did, and who decided it if it was held; what went wrong along the way
- * under that, in amber, never folded, each with links to where it's fixed
+ * under that, each in its own colour (ProblemTone), never folded, with links to where it's fixed
  * if it gives any (problemLinks); and the job's detail folded under the
  * row, opened by the arrow at its end. A held run's buttons come under it.
  */
@@ -95,7 +95,7 @@ export default function RunBox({ run, summary, open, actions, variant = "row", c
           const said = problemSaid(p);
           const links = problemLinks(p);
           return (
-            <span key={i} className={styles.problem}>
+            <span key={i} className={styles.problem} data-tone={problemTone(p)}>
               {p.what}
               {said && <Muted> {said}</Muted>}
               {links.length > 0 && <Muted> · </Muted>}

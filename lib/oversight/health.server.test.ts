@@ -24,15 +24,26 @@ async function found(group: HealthGroup, check: HealthCheck) {
   return (await checkHealth(group, NOW)).checks[check];
 }
 
+/** The problem each kind of run keeps: a red one, an amber one, and a red one kept before problems had colours. */
+const PROBLEMS = {
+  ok: [],
+  failed: [],
+  problem: [{ code: "jobs.couldntRead", values: {}, what: "Couldn't read", tone: "red" }],
+  "amber problem": [
+    { code: "jobs.civicrmNumbersUnread", values: { count: 3 }, what: "Badly formatted", tone: "amber" },
+  ],
+  "uncoloured problem": [{ code: "jobs.couldntRead", values: {}, what: "Couldn't read" }],
+};
+
 /** A run of `job` at `at`: one that went right, failed, or recorded a problem. */
-async function ran(job: ImportJob, at: string, how: "ok" | "failed" | "problem" = "ok") {
+async function ran(job: ImportJob, at: string, how: keyof typeof PROBLEMS = "ok") {
   await addRow("import_runs", {
     job,
     at,
     started_by: "nightly",
     status: how === "failed" ? "failed" : "ok",
     failure: how === "failed" ? { said: "It broke" } : null,
-    problems: how === "problem" ? [{ code: "jobs.couldntRead", values: {}, what: "Couldn't read" }] : [],
+    problems: PROBLEMS[how],
   });
 }
 
@@ -163,18 +174,27 @@ describeWithDatabase("the health checks", () => {
     });
   });
 
-  it("finds a job going wrong after three times in a row, failed or with a problem", async () => {
+  it("finds a job going wrong after three times in a row, failed or with a red problem", async () => {
     await allRanOnTime();
     await query("DELETE FROM import_runs WHERE job = 'import-civicrm'");
     await ran("import-civicrm", "2026-11-26T11:49:10Z", "failed");
-    await ran("import-civicrm", "2026-11-26T10:49:10Z", "problem");
+    await ran("import-civicrm", "2026-11-26T10:49:10Z", "uncoloured problem");
     expect(await found("technical/database-and-jobs", "jobs")).toMatchObject({ status: "ok", goingWrong: [] });
-    await ran("import-civicrm", "2026-11-26T09:49:10Z", "failed");
+    await ran("import-civicrm", "2026-11-26T09:49:10Z", "problem");
     expect(await found("technical/database-and-jobs", "jobs")).toEqual({
       status: "bad",
       late: [],
       goingWrong: [{ job: "import-civicrm", runs: 3 }],
     });
+  });
+
+  it("doesn't count a run whose problems are all amber as going wrong", async () => {
+    await allRanOnTime();
+    await query("DELETE FROM import_runs WHERE job = 'import-civicrm'");
+    await ran("import-civicrm", "2026-11-26T11:49:10Z", "amber problem");
+    await ran("import-civicrm", "2026-11-26T10:49:10Z", "amber problem");
+    await ran("import-civicrm", "2026-11-26T09:49:10Z", "amber problem");
+    expect(await found("technical/database-and-jobs", "jobs")).toMatchObject({ status: "ok", goingWrong: [] });
   });
 
   it("doesn't count one failure tried again at once as three", async () => {

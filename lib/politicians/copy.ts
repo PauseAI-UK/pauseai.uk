@@ -397,30 +397,34 @@ export const politiciansCopy = {
 
 // What went wrong without stopping the work (lib/problems.ts). All but mpLookupFailed are on a job's run, so on its
 // page and in the email. A politician's name, salutation and constituency are public.
-export const politicianProblems = defineProblems("politicians", {
-  // On the Gmail read's run: searching the mailboxes for an address staff added to a politician failed, so its
-  // earlier mail may not be kept. The politician is named by their ID here, as the address may be a person's own.
-  addressNotSearched: (p: { politician: number }) =>
-    `Couldn't search policy@ and Joseph's inbox for an address added to politician ${p.politician}`,
-  // No job reaches this: it's kept as an error (lib/oversight/errors-seen.server.ts), on the errors page and emailed
-  // to staff. A visitor looking up their MP is told it failed.
-  mpLookupFailed: "The MP lookup failed",
-  // An import: Wikidata couldn't be asked, so new MSPs' or MSs' salutations are their names until the next run.
-  genderLookupFailed: "Couldn't ask Wikidata for new members' genders, so their salutations are their names for now",
-  // Parliament's import: constituencies with two MPs in office, so a postcode there finds the wrong one.
-  twoMps: (p: { constituencies: readonly SafeText[] }) =>
-    `Constituencies with two MPs in office: ${listed(p.constituencies)}`,
-  // An import: a salutation staff set by hand, which the import keeps, unlike the one the title their body records
-  // makes.
-  keptSalutation: (p: { name: SafeText; ours: SafeText; body: Body; theirs: SafeText }) =>
-    `${p.name}: staff set ${p.ours}; ${bodyNames[p.body]} records ${p.theirs}`,
-  // An import: a salutation that doesn't spell its politician's name as the name is written, case and all, such as
-  // a slip in typing.
-  misspeltSalutation: (p: { name: SafeText; salutation: SafeText }) =>
-    `${p.name}: the salutation ${p.salutation} doesn't spell the name as it's written`,
-  // An import: Wikidata says a politician is Sir or Dame, and their salutation doesn't.
-  missingHonour: (p: { name: SafeText; salutation: SafeText; honour: Honour }) =>
-    `${p.name}: Wikidata says ${p.honour}, but the salutation is ${p.salutation}`,
-  // An import: Wikidata couldn't be asked who's Sir or Dame, so no salutation was checked for it.
-  honourLookupFailed: "Couldn't ask Wikidata who's Sir or Dame, so no salutation was checked for it",
-});
+export const politicianProblems = defineProblems(
+  "politicians",
+  {
+    // On the Gmail read's run: searching the mailboxes for an address staff added to a politician failed, so its
+    // earlier mail may not be kept. The politician is named by their ID here, as the address may be a person's own.
+    addressNotSearched: (p: { politician: number }) =>
+      `Couldn't search policy@ and Joseph's inbox for an address added to politician ${p.politician}`,
+    // No job reaches this: it's kept as an error (lib/oversight/errors-seen.server.ts), on the errors page and emailed
+    // to staff. A visitor looking up their MP is told it failed.
+    mpLookupFailed: "The MP lookup failed",
+    // An import: Wikidata couldn't be asked, so new MSPs' or MSs' salutations are their names until the next run.
+    genderLookupFailed: "Couldn't ask Wikidata for new members' genders, so their salutations are their names for now",
+    // Parliament's import: constituencies with two MPs in office, so a postcode there finds the wrong one.
+    twoMps: (p: { constituencies: readonly SafeText[] }) =>
+      `Constituencies with two MPs in office: ${listed(p.constituencies)}`,
+    // An import: a salutation staff set by hand, which the import keeps, unlike the one the title their body records
+    // makes.
+    keptSalutation: (p: { name: SafeText; ours: SafeText; body: Body; theirs: SafeText }) =>
+      `${p.name}: staff set ${p.ours}; ${bodyNames[p.body]} records ${p.theirs}`,
+    // An import: a salutation that doesn't spell its politician's name as the name is written, case and all, such as
+    // a slip in typing.
+    misspeltSalutation: (p: { name: SafeText; salutation: SafeText }) =>
+      `${p.name}: the salutation ${p.salutation} doesn't spell the name as it's written`,
+    // An import: Wikidata says a politician is Sir or Dame, and their salutation doesn't.
+    missingHonour: (p: { name: SafeText; salutation: SafeText; honour: Honour }) =>
+      `${p.name}: Wikidata says ${p.honour}, but the salutation is ${p.salutation}`,
+    // An import: Wikidata couldn't be asked who's Sir or Dame, so no salutation was checked for it.
+    honourLookupFailed: "Couldn't ask Wikidata who's Sir or Dame, so no salutation was checked for it",
+  },
+  { amber: ["keptSalutation", "misspeltSalutation", "missingHonour"] },
+);

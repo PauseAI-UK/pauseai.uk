@@ -82,8 +82,19 @@ it("says a run that left work for a later one is incomplete, in place of done or
   expect(runStatus(exampleHeldImport)).toBe("held");
 });
 
-it("says a run that went wrong along the way had problems, whatever else it did, unless it failed outright", () => {
-  const problems = [{ what: "Luma wouldn't give an event", error: "Luma answered 503" }];
+it("says a run that recorded a red problem isn't working, whatever else it did, unless it failed outright", () => {
+  const amber = { code: "events.numbersUnread", what: "Badly formatted", tone: "amber" as const };
+  const red = { code: "events.eventGuests", what: "Couldn't read the guests of an event", tone: "red" as const };
+  expect(runStatus(exampleRun("import-luma", exampleLumaResult, { problems: [amber, red] }))).toBe("notWorking");
+  // One kept before problems had colours is red.
+  expect(runStatus(exampleRun("import-luma", exampleLumaResult, { problems: [{ what: "Luma was slow" }] }))).toBe(
+    "notWorking",
+  );
+  expect(runStatus(exampleFailedRun("import-luma", "boom", { problems: [red] }))).toBe("failed");
+});
+
+it("says a run whose problems are all amber had problems, whatever else it did, unless it failed outright", () => {
+  const problems = [{ code: "events.numbersUnread", what: "Badly formatted", tone: "amber" as const }];
   expect(runStatus(exampleRun("import-luma", exampleLumaResult, { problems }))).toBe("problems");
   expect(runStatus(exampleRun("import-luma", { ...exampleLumaResult, stoppedBy: "time" }, { problems }))).toBe(
     "problems",
@@ -94,10 +105,11 @@ it("says a run that went wrong along the way had problems, whatever else it did,
   expect(runStatus(exampleFailedRun("read-gmail", "boom", { problems }))).toBe("failed");
 });
 
-it("colours a run by how it ended: green done, applied or unchanged, amber held, stopped short or with problems, red failed, none otherwise", () => {
-  expect(
-    runTone(exampleRun("import-parliament", exampleImportResult, { problems: [{ what: "Parliament was slow" }] })),
-  ).toBe("amber");
+it("colours a run by how it ended: green done, applied or unchanged, amber held, stopped short or with problems, red failed or not working, none otherwise", () => {
+  const amber = { code: "jobs.civicrmNumbersUnread", what: "Badly formatted", tone: "amber" as const };
+  const red = { code: "jobs.couldntRead", what: "Couldn't read", tone: "red" as const };
+  expect(runTone(exampleRun("import-parliament", exampleImportResult, { problems: [amber] }))).toBe("amber");
+  expect(runTone(exampleRun("import-parliament", exampleImportResult, { problems: [amber, red] }))).toBe("red");
   expect(runTone(exampleRun("import-parliament", exampleImportResult))).toBe("green");
   expect(runTone(exampleRun("import-parliament", exampleImportResult, { status: "applied" }))).toBe("green");
   expect(runTone(exampleHeldImport)).toBe("amber");

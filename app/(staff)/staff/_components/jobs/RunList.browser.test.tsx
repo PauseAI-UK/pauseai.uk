@@ -489,8 +489,8 @@ describe("RunList", () => {
       />,
     );
     await expect.element(page.getByText(jobsCopy.gmailReading.result(accounts), { exact: false })).toBeVisible();
-    // The one that couldn't read an account had problems; the other failed outright.
-    expect(page.getByText(jobsCopy.runs.status.problems, { exact: true }).all()).toHaveLength(1);
+    // The one that couldn't read an account isn't working; the other failed outright.
+    expect(page.getByText(jobsCopy.runs.status.notWorking, { exact: true }).all()).toHaveLength(1);
     expect(page.getByText(jobsCopy.runs.status.failed, { exact: true }).all()).toHaveLength(1);
     await expect.element(page.getByText(jobsCopy.runs.error("Database down"), { exact: false })).toBeVisible();
     await expect
@@ -501,7 +501,7 @@ describe("RunList", () => {
       .toBeVisible();
   });
 
-  it("says a Gmail read that disconnected an account had problems, and why, in place of its error", async () => {
+  it("says a Gmail read that disconnected an account isn't working, and why, in place of its error", async () => {
     const accounts = [exampleGmailResult.accounts[0], exampleDisconnectedGmail];
     const told = {
       ...jobProblems.couldntRead({ account: staffAccount(exampleDisconnectedGmail.account) }),
@@ -514,7 +514,7 @@ describe("RunList", () => {
         none="None"
       />,
     );
-    await expect.element(page.getByText(jobsCopy.runs.status.problems, { exact: true })).toBeVisible();
+    await expect.element(page.getByText(jobsCopy.runs.status.notWorking, { exact: true })).toBeVisible();
     await expect.element(page.getByText(jobsCopy.gmailReading.result(accounts), { exact: false })).toBeVisible();
     await expect.element(page.getByText(jobsCopy.gmailReading.disconnected, { exact: false })).toBeVisible();
     await expect.element(page.getByText(exampleDisconnectedGmail.error!, { exact: false })).not.toBeInTheDocument();
@@ -575,6 +575,10 @@ describe("RunList", () => {
     await expect
       .element(page.getByText(lettersCopy.lettersInbox.result({ relayed: 4, spam: 2, uncertain: 1 }), { exact: false }))
       .toBeVisible();
+    // An amber problem's line is amber.
+    expect(getComputedStyle(page.getByText(told.what, { exact: false }).element()).color).toBe(
+      toRgb(getComputedStyle(document.body).getPropertyValue("--status-amber")),
+    );
     const links = page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail });
     expect(links.all()).toHaveLength(2);
     await expect
@@ -650,12 +654,13 @@ describe("RunList", () => {
     const [found, failed] = rowsText();
     expect(found).toContain(`${jobsCopy.luma.result(exampleLumaResult)} ${jobsCopy.luma.places(places)}`);
     expect(found).not.toContain(supporterProblems.placesFailed().what);
-    // What went wrong is under the words, in amber, with the error's own words muted after it.
-    expect(failed).toMatch(new RegExp(`^03:00${jobsCopy.runs.status.problems}`));
+    // What went wrong is under the words, in red, as a problem kept without a colour is, with the error's own words
+    // muted after it.
+    expect(failed).toMatch(new RegExp(`^03:00${jobsCopy.runs.status.notWorking}`));
     const problem = page.getByText(`${postcodesDown.what} ${postcodesDown.error}`);
     await expect.element(problem).toBeVisible();
     expect(getComputedStyle(problem.element()).color).toBe(
-      toRgb(getComputedStyle(document.body).getPropertyValue("--status-amber")),
+      toRgb(getComputedStyle(document.body).getPropertyValue("--status-red")),
     );
   });
 
