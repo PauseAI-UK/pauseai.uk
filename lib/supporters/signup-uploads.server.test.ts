@@ -10,7 +10,7 @@ import { notifications } from "@/tests/notifications";
 import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { query } from "@/lib/server/db.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
-import { getSupporter, linkSupporters } from "./records.server";
+import { linkSupporters } from "./records.server";
 import {
   finishSignupUpload,
   getSignupUpload,
@@ -26,7 +26,6 @@ const BY = "jo@pauseai.uk";
 /** An upload of `csv`, with no event, and forms dated the same day. */
 const input = (csv: string, more: Partial<SignupUploadInput> = {}): SignupUploadInput => ({
   kind: "paper",
-  town: "",
   csv,
   filename: "flyering.csv",
   eventId: null,
@@ -143,7 +142,7 @@ Bad,bad,Y,`,
     expect(plan.rows[4].known).toBeNull();
   });
 
-  it("knows someone by a mobile we hold or an earlier row's, but not a landline's", async () => {
+  it("knows someone by a number we hold or an earlier row's, a landline's too", async () => {
     await lumaImport([{ email: "held@example.com", phone: "+447700900111" }]);
     const plan = await planOf(
       input(`Name,Email,Phone
@@ -153,7 +152,7 @@ C,c@example.com,+44 7700 900222
 D,d@example.com,020 7946 0000
 E,e@example.com,020 7946 0000`),
     );
-    expect(plan.rows.map((row) => row.known)).toEqual(["mobile", null, "mobile", null, null]);
+    expect(plan.rows.map((row) => row.known)).toEqual(["mobile", null, "mobile", null, "mobile"]);
   });
 
   it("imports form entries, supporters and the note, with Luma's answers, and says so", async () => {
@@ -217,7 +216,7 @@ Bad,bad,,,,,Y`,
       "SELECT contact_consent AS consent FROM form_entries WHERE form = 'paper-signup' ORDER BY id",
     );
     expect(consents.map((row) => row.consent)).toEqual([true, true, true, true]);
-    expect(upload.people[1]).toMatchObject({ phone: "+447700900333", postcode: "SE15" });
+    expect(upload.people[1]).toMatchObject({ phone: "+447700900333", postcode: "SE15", city: "Leeds" });
     // Their postcode looked up at once, not left for the next Luma import.
     const [looked] = await query<{ postcode: string }>("SELECT postcode FROM postcode_places WHERE postcode = 'SE15'");
     expect(looked).toEqual({ postcode: "SE15" });
@@ -225,8 +224,8 @@ Bad,bad,,,,,Y`,
     const [entry] = await query<{ created_at: Date; city: string | null; form: string }>(
       "SELECT created_at, city, form FROM form_entries WHERE email = 'new@example.com'",
     );
-    // Town is ignored, as a postcode places someone better.
-    expect(entry).toMatchObject({ city: null, form: "paper-signup" });
+    // Their town is kept with their postcode, which places them first.
+    expect(entry).toMatchObject({ city: "Leeds", form: "paper-signup" });
     expect(entry.created_at.toISOString()).toBe("2026-10-10T12:00:00.000Z");
 
     const [line] = await query<{ detail: string; href: string; luma: object; title: string }>(
@@ -416,9 +415,9 @@ Bad,bad,,,,,Y`,
   });
 });
 
-/** A WhatsApp group's upload of `csv`, with the group's name and town. */
+/** A WhatsApp group's upload of `csv`, with the group's name. */
 const group = (csv: string, more: Partial<SignupUploadInput> = {}): SignupUploadInput =>
-  input(csv, { kind: "whatsapp", filename: "oxford.csv", signedOn: "2026-11-16", note: "Oxford", town: "", ...more });
+  input(csv, { kind: "whatsapp", filename: "oxford.csv", signedOn: "2026-11-16", note: "Oxford", ...more });
 
 /** Where a town is, as postcodes.io would have said, so nothing's looked up. */
 async function place(name: string) {
@@ -434,13 +433,12 @@ async function place(name: string) {
 describeWithDatabase("uploading a WhatsApp group", () => {
   useTestDatabase();
 
-  it("refuses an event for a group, and a town for paper", async () => {
+  it("refuses an event for a group", async () => {
     await event(EVENT);
     const refused = { ok: false, reason: "bad-choice" };
     expect(await planSignupUpload(group("Phone\n07700900123", { eventId: EVENT, eventColumn: "Phone" }))).toEqual(
       refused,
     );
-    expect(await planSignupUpload(input("Name,Email\na,a@example.com", { town: "Oxford" }))).toEqual(refused);
   });
 
   it("holds back a number that's missing, bad, repeated or forgotten, and knows one we hold", async () => {
@@ -481,17 +479,16 @@ ${"x".repeat(101)},07700900444,`),
     await lumaImport([{ email: "luma@example.com", name: "Marie Dupont", phone: "+33612345678" }]);
     const [{ id: lumaSupporter }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
     const id = await imported(
-      group("Name,Phone\nJane 🌻,07700 900123\nMarie,+33 6 12 34 56 78\n,07700 900456\nBad,", {
+      group("Name,Phone,Town\nJane 🌻,07700 900123, Oxford \nMarie,+33 6 12 34 56 78\n,07700 900456\nBad,", {
         note: " Oxford ",
-        town: " Oxford ",
       }),
     );
     const upload = (await getSignupUpload(id))!;
-    expect(upload).toMatchObject({ kind: "whatsapp", town: "Oxford", note: "Oxford", imported: 3, heldBack: 1 });
-    expect(upload.people.map((p) => [p.name, p.email, p.phone, p.known, p.newEntry])).toEqual([
-      ["Jane 🌻", null, "+447700900123", null, true],
-      ["Marie", null, "+33612345678", "mobile", true],
-      ["", null, "+447700900456", null, true],
+    expect(upload).toMatchObject({ kind: "whatsapp", note: "Oxford", imported: 3, heldBack: 1 });
+    expect(upload.people.map((p) => [p.name, p.email, p.phone, p.city, p.known, p.newEntry])).toEqual([
+      ["Jane 🌻", null, "+447700900123", "Oxford", null, true],
+      ["Marie", null, "+33612345678", null, "mobile", true],
+      ["", null, "+447700900456", null, null, true],
     ]);
     // Marie joins the Luma guest who gave her number, abroad as it is, and keeps her Luma name.
     expect(upload.people[1].supporterId).toBe(lumaSupporter);
@@ -504,7 +501,7 @@ ${"x".repeat(101)},07700900444,`),
       emails: ["luma@example.com"],
       sources: ["luma", "whatsapp-community"],
     });
-    // Jane is known by her number alone: no email, her profile name, and Oxford, from the group.
+    // Jane is known by her number alone: no email, her profile name, and Oxford, the town on her row.
     const [jane] = await query<{
       name: string;
       emails: string[] | null;
@@ -512,7 +509,7 @@ ${"x".repeat(101)},07700900444,`),
       basis: string;
       place: string;
     }>("SELECT name, emails, email, basis, place FROM supporters_listed WHERE id = $1", [upload.people[0].supporterId]);
-    expect(jane).toEqual({ name: "Jane 🌻", emails: null, email: null, basis: "group", place: "Oxford" });
+    expect(jane).toEqual({ name: "Jane 🌻", emails: null, email: null, basis: "city", place: "Oxford" });
     const [nameless] = await query<{ name: string | null }>("SELECT name FROM supporters_summary WHERE id = $1", [
       upload.people[2].supporterId,
     ]);
@@ -554,24 +551,12 @@ ${"x".repeat(101)},07700900444,`),
     expect(piles(await planOf(group("Phone\n+447700900123", { note: " oxford " })))).toEqual(["done"]);
     const plan = await planOf(group("Phone\n07700900123", { note: "Whole community" }));
     expect(plan.rows.map((row) => [row.pile, row.known])).toEqual([["none", "mobile"]]);
-    const other = await imported(group("Phone\n07700900123", { note: "Whole community" }));
+    await imported(group("Phone\n07700900123", { note: "Whole community" }));
     const [{ supporters }] = await query<{ supporters: number }>("SELECT count(*)::int AS supporters FROM supporters");
     expect(supporters).toBe(1);
-    expect((await getSignupUpload(other))!.town).toBeNull();
   });
 
-  it("gives a supporter's page the town of each group they're in that has one", async () => {
-    await place("oxford");
-    await place("leeds");
-    const oxford = await imported(group("Phone\n07700900123", { note: "Oxford", town: "Oxford" }));
-    await imported(group("Phone\n07700900123", { note: "Whole community" }));
-    await imported(group("Phone\n07700900999", { note: "Leeds", town: "Leeds" }));
-    const [person] = (await getSignupUpload(oxford))!.people;
-    const { groupTowns } = (await getSupporter(person.supporterId!))!;
-    expect(groupTowns).toEqual([{ town: "Oxford", group: "Oxford", at: expect.any(Date) }]);
-  });
-
-  it("merges a WhatsApp number abroad with a later Luma guest's, but not two forms' numbers abroad", async () => {
+  it("merges a WhatsApp number abroad with a later Luma guest's, as two forms' numbers abroad are", async () => {
     await imported(group("Phone\n+33612345678"));
     await lumaImport([{ email: "later@example.com", phone: "+33612345678" }]);
     await addRows(
@@ -581,7 +566,7 @@ ${"x".repeat(101)},07700900444,`),
     );
     await linkSupporters();
     const [{ supporters }] = await query<{ supporters: number }>("SELECT count(*)::int AS supporters FROM supporters");
-    expect(supporters).toBe(3);
+    expect(supporters).toBe(2);
   });
 
   it("keeps an erased supporter's numbers hashed, which the next upload holds back", async () => {

@@ -85,14 +85,6 @@ function held(supporter: Details, usable: Set<string>, { country }: Organisation
     ...each(d.postcode, (c) => (c.postcode === null ? null : postalCodeWords(c.postcode, country))),
     ...each(d.addressFirstLine, (c) => c.addressFirstLine),
     ...each(d.city, (c) => c.city),
-    // A WhatsApp group's town is its upload's, so their form entry's contact details don't have it.
-    ...supporter.groupTowns.map((g, n) => ({
-      key: `town-${n}`,
-      what: d.held.town,
-      value: g.town,
-      from: `${copy.sources["whatsapp-community"]} · ${g.group}`,
-      at: g.at,
-    })),
     ...each(d.held.point, (c) =>
       c.latitude === null || c.longitude === null ? null : (
         <code>

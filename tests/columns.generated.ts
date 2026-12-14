@@ -834,7 +834,6 @@ export type Insert = {
     uploaded_by: string;
     uploaded_at: string | Date;
     kind?: string;
-    town?: string | null;
     org_id?: number;
   };
   staff_accounts: {

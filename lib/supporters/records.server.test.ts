@@ -181,17 +181,17 @@ describeWithDatabase("linkSupporters", () => {
     expect((await links()).find((r) => r.letter_id === second)).toBeDefined();
   });
 
-  it("merges supporters who gave the same UK mobile number into the older, whose ID still finds them", async () => {
+  it("merges supporters who gave the same phone number into the older, whose ID still finds them", async () => {
     await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1", { phone: "+447700900001" });
     await lumaUser("usr-2", "home@example.com", "Home", "evt-1", { phone: "+441614960000" });
     await linkSupporters();
     const [jane, home] = await Promise.all(["jane@example.com", "home@example.com"].map(supporterWith));
     // A second address for Jane, with her number, and a member with that address and a second number of hers,
-    // which a third address gave too: a chain, all Jane. A landline shared is two people.
+    // which a third address gave too: a chain, all Jane. Someone with a number of their own is someone else.
     await lumaUser("usr-3", "jane.work@example.com", "Jane W", "evt-1", { phone: "+447700900001" });
     await member("jane.work@example.com", "2026-09-01", { phone: "+447700900002" });
     await lumaUser("usr-4", "jane.other@example.com", "Jane O", "evt-1", { phone: "+447700900002" });
-    await lumaUser("usr-5", "flatmate@example.com", "Flatmate", "evt-1", { phone: "+441614960000" });
+    await lumaUser("usr-5", "flatmate@example.com", "Flatmate", "evt-1", { phone: "+441614960001" });
     // The list as the hourly refresh left it, before they're linked.
     await refreshSupportersList();
     expect(await transaction((db) => linkSupporters(db))).toEqual({ supportersAdded: 1, linked: 4 });

@@ -112,13 +112,6 @@ describe("SupporterDetails", () => {
         [copy.detail.phone, `07700 900001 ${copy.detail.unusable}`],
       ]),
     );
-    // Her WhatsApp group's town is its upload's, from the group.
-    expect(held).toContainEqual([
-      "20 Oct 2026",
-      copy.detail.held.town,
-      "Salford",
-      `${copy.sources["whatsapp-community"]} · PauseAI Salford`,
-    ]);
     await expect.element(page.getByRole("link", { name: "07700 900001" })).not.toBeInTheDocument();
     // Beside the profile, her events and her letters, a table each.
     // The event she registered for and hosts is two rows, one event in the band.
@@ -319,7 +312,6 @@ describe("SupporterDetails", () => {
           },
           identities: [{ source: "luma", email: "x@example.com", name: "", seenAt: null }],
           contacts: [],
-          groupTowns: [],
           activity: [
             {
               source: "luma",
@@ -528,7 +520,7 @@ describe("SupporterDetails", () => {
 
   it("says where they are and what it's from, and nothing when we don't know", async () => {
     const copy = supportersCopy.supporters;
-    const place = (basis: "postcode" | "city" | "event" | "group", given: string) => ({
+    const place = (basis: "postcode" | "city" | "event", given: string) => ({
       ...exampleSupporterDetails,
       summary: { ...exampleSupporter, place: { name: "Leicester", basis, given, region: "england" } },
     });
@@ -550,12 +542,6 @@ describe("SupporterDetails", () => {
       .toBeVisible();
     await rerender(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("city", "Leicester")} />);
     await expect.element(page.getByText(copy.detail.placeFrom.city("", "postcode"), { exact: true })).toBeVisible();
-    await rerender(
-      <SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("group", "PauseAI UK Leicester")} />,
-    );
-    await expect
-      .element(page.getByText(copy.detail.placeFrom.group("PauseAI UK Leicester", "postcode"), { exact: true }))
-      .toBeVisible();
     await rerender(
       <SupporterDetails
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -726,7 +712,6 @@ describe("SupporterDetails", () => {
             { source: "email-your-mp", email: "old@example.com", name: "", seenAt: null },
           ],
           contacts: [],
-          groupTowns: [],
           activity: [],
         }}
       />,

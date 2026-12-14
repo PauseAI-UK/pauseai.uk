@@ -1,4 +1,5 @@
 import "server-only";
+import type { Country } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
@@ -27,8 +28,9 @@ import { linkSupporters } from "./records.server";
 
 // Uploading a CSV of paper sign-ups, or of a WhatsApp group's members: what
 // it would do, for the preview, and doing it. Each person becomes a form
-// entry, and with a yes for a paper upload's event, a guest on Luma. Nothing
-// is kept of the file but its name. docs/domain-concepts.md, "Form entries".
+// entry, with the town their row gives, and with a yes for a paper upload's
+// event, a guest on Luma. Nothing is kept of the file but its name.
+// docs/domain-concepts.md, "Form entries".
 
 /** An event a file can sign people up for: one to come, on a calendar we manage. */
 export type SignupEventChoice = { id: string; name: string; startAt: Date; url: string };
@@ -98,30 +100,31 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
 
 /**
  * What a file would do: each person's pile, and how they're known already.
- * Two people on one UK mobile are merged wherever they're seen (supporters.ts),
+ * Two people on one number are merged wherever they're seen (supporters.ts),
  * so a later row on the same one is known by it, as is any on a number we hold.
  */
 export async function planSignupUpload(input: SignupUploadInput): Promise<SignupPlan | SignupUploadRefused> {
-  const file = readSignupFile(input.csv, input.kind);
+  const { country } = await currentOrganisation();
+  const file = readSignupFile(input.csv, input.kind, country);
   if (!file.ok) return file;
   const fits =
     /^\d{4}-\d{2}-\d{2}$/.test(input.signedOn) &&
     !Number.isNaN(Date.parse(input.signedOn)) &&
-    // A WhatsApp group signs nobody up for an event, and only it has a town.
-    (input.kind === "whatsapp" ? !input.eventId : !input.town) &&
+    // A WhatsApp group signs nobody up for an event.
+    !(input.kind === "whatsapp" && input.eventId) &&
     (input.eventId ? Boolean(input.eventColumn && signupEventColumns(file).includes(input.eventColumn)) : true);
-  if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file);
+  if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file, country);
   const events = input.eventId ? await signupEventChoices() : [];
   const event = events.find((choice) => choice.id === input.eventId);
   if (!fits || (input.eventId && !event)) return { ok: false, reason: "bad-choice" };
 
-  const read = signupRows(file, input.eventId ? input.eventColumn : null, (await currentOrganisation()).country);
+  const read = signupRows(file, input.eventId ? input.eventColumn : null, country);
   const held = await whatWeHold(read, input);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
     const problem = row.problem ?? (held.blocked.has(row.email) ? ({ kind: "blocked" } as const) : null);
     const number = held.numbers.find((n) => n.given === row.phone)?.number;
-    const byMobile = Boolean(number?.startsWith("+447") && seen.has(number));
+    const byMobile = Boolean(number && seen.has(number));
     if (!problem && number) seen.add(number);
     const registers = row.going && !held.going.has(row.email);
     const action = registers ? "register" : row.going ? "going" : "none";
@@ -152,7 +155,6 @@ function signed(plan: Omit<SignupPlan, "signature">): SignupPlan {
           input.eventColumn,
           input.signedOn,
           input.note.trim().toLowerCase(),
-          input.town,
           rows,
         ]),
       )
@@ -169,8 +171,9 @@ function signed(plan: Omit<SignupPlan, "signature">): SignupPlan {
 async function planWhatsappUpload(
   input: SignupUploadInput,
   file: Extract<SignupFileRead, { ok: true }>,
+  country: Country,
 ): Promise<SignupPlan> {
-  const read = whatsappRows(file, (await currentOrganisation()).country);
+  const read = whatsappRows(file, country);
   const held = await query<{ number: string; known: boolean; erased: boolean; uploaded: boolean }>(
     `SELECT number,
        EXISTS (SELECT 1 FROM supporter_contact c WHERE c.phone = number) AS known,
@@ -211,8 +214,8 @@ async function planWhatsappUpload(
 
 /**
  * Does what a WhatsApp group's preview said: an upload, and a form entry for
- * each new number, dated now, with its profile name, and their supporters,
- * linked by number. Then the town's place.
+ * each new number, dated now, with its profile name and its town, and their
+ * supporters, linked by number. Then each town's place.
  */
 async function finishWhatsappUpload(plan: SignupPlan, by: string): Promise<{ uploadId: number }> {
   const { input } = plan;
@@ -220,19 +223,27 @@ async function finishWhatsappUpload(plan: SignupPlan, by: string): Promise<{ upl
   const heldBack = plan.rows.filter((row) => row.pile === "held").length;
   const uploadId = await transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO signup_uploads (kind, filename, signed_on, note, town, imported, held_back, uploaded_by, uploaded_at)
-       VALUES ('whatsapp', $1, $2, $3, NULLIF(btrim($4), ''), $5, $6, $7, $8) RETURNING id::int AS id`,
-      [input.filename, input.signedOn, input.note.trim(), input.town, fresh.length, heldBack, by, now()],
+      `INSERT INTO signup_uploads (kind, filename, signed_on, note, imported, held_back, uploaded_by, uploaded_at)
+       VALUES ('whatsapp', $1, $2, $3, $4, $5, $6, $7) RETURNING id::int AS id`,
+      [input.filename, input.signedOn, input.note.trim(), fresh.length, heldBack, by, now()],
       db,
     );
     await query(
       `WITH added AS (
-         INSERT INTO form_entries (form, created_at, name, phone, contact_consent)
-         SELECT 'whatsapp-community', $1, name, phone, true FROM unnest($2::text[], $3::text[]) AS p (name, phone)
+         INSERT INTO form_entries (form, created_at, name, phone, city, contact_consent)
+         SELECT 'whatsapp-community', $1, name, phone, city, true
+         FROM unnest($2::text[], $3::text[], $6::text[]) AS p (name, phone, city)
          RETURNING id, phone)
        INSERT INTO signup_upload_entries (entry_id, upload_id, new_entry, known)
        SELECT a.id, $4, true, k.known FROM added a JOIN unnest($3::text[], $5::text[]) AS k (phone, known) USING (phone)`,
-      [now(), fresh.map((row) => row.name), fresh.map((row) => row.phone), id, fresh.map((row) => row.known)],
+      [
+        now(),
+        fresh.map((row) => row.name),
+        fresh.map((row) => row.phone),
+        id,
+        fresh.map((row) => row.known),
+        fresh.map((row) => row.city),
+      ],
       db,
     );
     await linkSupporters(db);
@@ -240,7 +251,7 @@ async function finishWhatsappUpload(plan: SignupPlan, by: string): Promise<{ upl
     await logChange(by, "import sign-ups", { uploadId: id, imported: fresh.length, heldBack }, db);
     return id;
   });
-  // The town's place now, rather than at the next Luma import.
+  // Their towns' places now, rather than at the next Luma import.
   await lookUpPlaces();
   await refreshSupportersList();
   return { uploadId };
@@ -284,8 +295,8 @@ export async function finishSignupUpload(
       db,
     );
     const added = await query<{ id: number; email: string }>(
-      `INSERT INTO form_entries (form, created_at, name, email, phone, postcode, contact_consent)
-       SELECT 'paper-signup', $1, *, true FROM unnest($2::text[], $3::text[], $4::text[], $5::text[])
+      `INSERT INTO form_entries (form, created_at, name, email, phone, postcode, city, contact_consent)
+       SELECT 'paper-signup', $1, *, true FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
        RETURNING id::int AS id, email`,
       [
         entryTime(input.signedOn),
@@ -293,6 +304,7 @@ export async function finishSignupUpload(
         fresh.map((row) => row.email),
         fresh.map((row) => row.phone),
         fresh.map((row) => row.postcode),
+        fresh.map((row) => row.city),
       ],
       db,
     );
@@ -360,7 +372,7 @@ export async function finishSignupUpload(
   for (const entry of entries) {
     if (noticed.has(entry.email)) await sendBulkNotice(entry.id, where);
   }
-  // Their postcodes' places and MPs now, rather than at the next Luma import, which also looks up any left over.
+  // Their postcodes' and towns' places and MPs now, rather than at the next Luma import, which also looks up any left over.
   await lookUpPlaces();
   await refreshSupportersList();
   return { uploadId };
@@ -370,8 +382,6 @@ export async function finishSignupUpload(
 export type SignupUploadSummary = {
   id: number;
   kind: SignupKind;
-  /** A local WhatsApp group's town; null for any other upload. */
-  town: string | null;
   filename: string;
   signedOn: string;
   note: string | null;
@@ -393,6 +403,8 @@ export type SignupUploadPerson = {
   email: string | null;
   phone: string | null;
   postcode: string | null;
+  /** Their town and its state, as their row gave them. */
+  city: string | null;
   /** Whether the upload made their form entry, rather than finding it there from an earlier one of the same day's forms. */
   newEntry: boolean;
   /** How they were already a supporter when it was imported, or null if they were new. */
@@ -402,7 +414,7 @@ export type SignupUploadPerson = {
   supporterId: number | null;
 };
 
-const UPLOAD_COLUMNS = `u.id::int AS id, u.kind, u.town, u.filename, u.signed_on::text AS "signedOn", u.note, e.name AS "eventName", u.event_id AS "eventId",
+const UPLOAD_COLUMNS = `u.id::int AS id, u.kind, u.filename, u.signed_on::text AS "signedOn", u.note, e.name AS "eventName", u.event_id AS "eventId",
   u.imported, u.held_back AS "heldBack", u.uploaded_by AS "uploadedBy", u.uploaded_at AS "uploadedAt"`;
 
 /** How many uploads the page lists: there's little reason to look further back. */
@@ -449,7 +461,7 @@ export async function getSignupUpload(
   );
   if (!upload) return undefined;
   const people = await query<SignupUploadPerson>(
-    `SELECT f.id::int AS "entryId", f.name, f.email, f.phone, f.postcode,
+    `SELECT f.id::int AS "entryId", f.name, f.email, f.phone, f.postcode, f.city,
        u.new_entry AS "newEntry", u.known, u.luma, k.supporter_id::int AS "supporterId"
      FROM signup_upload_entries u JOIN form_entries f ON f.id = u.entry_id
        LEFT JOIN supporter_links k ON k.form_entry_id = f.id

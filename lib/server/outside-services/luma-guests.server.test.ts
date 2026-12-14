@@ -308,6 +308,19 @@ describe("addLumaGuest", () => {
     });
   });
 
+  it("sends a guest with no name by their email alone", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let sent: unknown;
+    server.use(
+      http.post(ADD, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    await addLumaGuest("evt-test", { ...guest("testy@example.org"), name: "" });
+    expect(sent).toEqual({ event_id: "evt-test", guests: [{ email: "testy@example.org" }] });
+  });
+
   it("reports a guest Luma skipped, whatever the case of their email", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     expect(await addLumaGuest("evt-test", guest("luma-skips@example.org"))).toEqual({ status: "skipped" });

@@ -56,8 +56,8 @@ export const supportersCopy = {
         paper: [
           "Fix any mistakes before you upload it",
           "One row per person, with column names in the first row",
-          "Name and Email columns (required)",
-          "Phone and Postcode columns (optional)",
+          "Email column (required)",
+          "Name, Phone, Postcode and Town columns (optional)",
           "A yes/no column for an event (optional)",
           "Other columns are ignored",
         ],
@@ -65,7 +65,7 @@ export const supportersCopy = {
           "The group's members, exported by an admin",
           "One row per person, with column names in the first row",
           "Phone column (required), with country codes",
-          "Name column (optional)",
+          "Name and Town columns (optional)",
           "Other columns are ignored",
         ],
       },
@@ -82,7 +82,11 @@ export const supportersCopy = {
           values:
             "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
         },
+        town: { label: "Town", values: "Town or city" },
       } as Record<string, { label: string; values: string }>,
+      // What a column for the town's region holds, where a country finds a town with one. The column is named
+      // as the country names a region.
+      stateValues: "A US state, in full",
       // A WhatsApp group's columns, where they differ.
       whatsappFields: {
         name: { label: "Name", values: "Their WhatsApp profile name. Can be blank." },
@@ -111,12 +115,10 @@ export const supportersCopy = {
       signedOn: "Date collected",
       note: "Where collected",
       noteHint: "Camden Town flyering",
-      // A WhatsApp group's: its name, and the town of a local group.
+      // A WhatsApp group's: its name.
       groupTitle: "About this group",
       group: "Group name",
       groupHint: "PauseAI UK Oxford",
-      town: "Town (optional), for a local group; blank for the whole community",
-      townHint: "Oxford",
     },
     preview: {
       title: "Preview import",
@@ -160,7 +162,6 @@ export const supportersCopy = {
         noEmail: "“Do not email”",
       },
       problems: {
-        "no-name": "No name",
         "long-name": "Name too long",
         "no-email": "No email",
         "bad-email": "Invalid email",
@@ -187,7 +188,6 @@ export const supportersCopy = {
       event: "Event signed-up to:",
       note: (note: string) => `Where collected: ${note}`,
       group: (name: string) => `WhatsApp group: ${name}`,
-      town: (town: string) => `Town: ${town}`,
       columns: {
         person: "Name",
         phone: "Phone",

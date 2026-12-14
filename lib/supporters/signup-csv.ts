@@ -2,32 +2,38 @@
 // server to import it. It's liberal about how a file is written (separators,
 // encodings, spellings of a heading, ways of saying yes) and has no opinion on
 // what a column means beyond the names here: any other column is ignored.
-import type { Country } from "@/lib/organisations";
+import { townsHaveRegions, type Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
+import { postalCode } from "@/lib/postal-codes";
 
 /**
- * What a file is of: paper sign-up forms, each with a name and an email; or
- * a group of our WhatsApp community, each with a number and, if their profile
- * has one, a name.
+ * What a file is of: paper sign-up forms, each with an email; or a group of
+ * our WhatsApp community, each with a number and, if their profile has one,
+ * a name.
  */
 export const SIGNUP_KINDS = ["paper", "whatsapp"] as const;
 export type SignupKind = (typeof SIGNUP_KINDS)[number];
 
 /** The columns a file of each kind can't go in without. */
-export const REQUIRED: Record<SignupKind, readonly ("name" | "email" | "phone")[]> = {
-  paper: ["name", "email"],
+export const REQUIRED: Record<SignupKind, readonly ("email" | "phone")[]> = {
+  paper: ["email"],
   whatsapp: ["phone"],
 };
 
 /** What a column of a file can go into. */
-export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode"] as const;
+export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "state"] as const;
 export type SignupField = (typeof SIGNUP_FIELDS)[number];
 
-/** What each kind of file takes: a WhatsApp member is known by their number alone, so their group's file has no more. */
-export const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
+/** What each kind of file takes: a WhatsApp member is known by their number alone, so their group's file has no email or postcode. */
+const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
   paper: SIGNUP_FIELDS,
-  whatsapp: ["name", "phone"],
+  whatsapp: ["name", "phone", "town", "state"],
 };
+
+/** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */
+export function signupFields(kind: SignupKind, country: Country): readonly SignupField[] {
+  return KIND_FIELDS[kind].filter((field) => field !== "state" || townsHaveRegions(country));
+}
 
 /** The headings each field goes by, as signupHeading() writes them. */
 export const SIGNUP_FIELD_NAMES: Record<SignupField, readonly string[]> = {
@@ -35,6 +41,8 @@ export const SIGNUP_FIELD_NAMES: Record<SignupField, readonly string[]> = {
   email: ["email", "email address", "e-mail", "e-mail address", "your email", "emails", "mail"],
   phone: ["phone", "phone number", "mobile", "mobile number", "telephone", "tel", "cell", "your phone"],
   postcode: ["postcode", "post code", "postal code", "zip", "zip code", "your postcode"],
+  town: ["town", "city", "place"],
+  state: ["state"],
 };
 
 /** The ways of writing yes and no in a cell, as yesNoOf() writes them. A blank is no. */
@@ -186,9 +194,9 @@ export type SignupColumn = { heading: string; index: number; field: SignupField 
 
 export type SignupFileRead =
   | { ok: true; columns: SignupColumn[]; rows: SignupRecord[] }
-  /** Nothing in it, or no heading for what a person can't go in without: a name and an email, or a number. */
+  /** Nothing in it, or no heading for what a person can't go in without: an email, or a number. */
   | { ok: false; reason: "empty" }
-  | { ok: false; reason: "missing"; missing: ("name" | "email" | "phone")[]; headings: string[] }
+  | { ok: false; reason: "missing"; missing: ("email" | "phone")[]; headings: string[] }
   /** Two columns that could each be the one thing, so reading either might be wrong. */
   | { ok: false; reason: "clash"; field: SignupField; headings: string[] };
 
@@ -197,10 +205,10 @@ export type SignupFileRead =
  * the headings are skipped: the headings are the first row with the column
  * the kind can't go in without, its email or its number.
  */
-export function readSignupFile(text: string, kind: SignupKind = "paper"): SignupFileRead {
+export function readSignupFile(text: string, kind: SignupKind, country: Country): SignupFileRead {
   const records = parseSignupCsv(text);
   if (records.length === 0) return { ok: false, reason: "empty" };
-  const fields = KIND_FIELDS[kind];
+  const fields = signupFields(kind, country);
   const fieldOf = (heading: string) => {
     const field = FIELD_OF_HEADING.get(signupHeading(heading));
     return field && fields.includes(field) ? field : null;
@@ -270,7 +278,6 @@ function cleanEmail(cell: string): string {
 export type SignupRowProblem =
   | {
       kind:
-        | "no-name"
         | "long-name"
         | "no-email"
         | "bad-email"
@@ -291,7 +298,10 @@ export type SignupRow = {
   /** '' for a WhatsApp member. */
   email: string;
   phone: PhoneNumber | null;
+  /** Their postal code as the organisation's country keeps one, or null for none, or one that can't be its. */
   postcode: string | null;
+  /** Their town and its state, as the file has them: "Leeds", "Lexington, Kentucky". */
+  city: string | null;
   /** A yes in the column linked to an event. */
   going: boolean;
   problem: SignupRowProblem | null;
@@ -300,15 +310,29 @@ export type SignupRow = {
 /**
  * A phone number in international format, read as one of `country`'s where
  * it has no country code (phoneNumber()), a mobile whose leading zero a
- * spreadsheet dropped among them; undefined if it can't be read as one.
+ * spreadsheet dropped among them; null for a cell with none, and undefined
+ * if it can't be read as one. WhatsApp's export marks a number's direction
+ * with invisible characters, which go first.
  */
-function cleanPhone(cell: string, country: Country): PhoneNumber | undefined {
-  return phoneNumber(cell, country) ?? undefined;
+function cleanPhone(cell: string, country: Country): PhoneNumber | null | undefined {
+  const given = cell.replace(/\p{Cf}/gu, "").trim();
+  return given ? (phoneNumber(given, country) ?? undefined) : null;
 }
 
 /** An optional cell as kept: null when blank, or too long to be what it says. */
 function optional(cell: string): string | null {
   return cell && cell.length <= MAX_OPTIONAL_LENGTH ? cell : null;
+}
+
+/** A row's town, and its state where the file has a column for one, as one place, as an entry's city holds it: "Lexington, Kentucky". */
+function cityOf(town: string, state: string): string | null {
+  return optional([town, state].filter(Boolean).join(", "));
+}
+
+/** A row's postal code as `country` keeps one (postalCode()), or null. */
+function postcodeOf(cell: string, country: Country): string | null {
+  const given = optional(cell.replace(/\s+/g, " "));
+  return given && postalCode(given, country);
 }
 
 /** The people in a file, with `eventColumn` the column that says who's going to the upload's event. */
@@ -331,13 +355,12 @@ export function signupRows(
   });
   return cleaned.map(({ row, cell, email }) => {
     const name = cell("name").replace(/\s+/g, " ");
-    const phone = cell("phone") ? cleanPhone(cell("phone"), country) : null;
+    const phone = cleanPhone(cell("phone"), country);
     const answer = (from: SignupColumn | undefined) => (from ? (row.cells[from.index] ?? "") : "");
     const problem = ((): SignupRowProblem | null => {
       if (!email) return { kind: "no-email" };
       if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) return { kind: "bad-email" };
       if (emails.get(email)! > 1) return { kind: "same-email" };
-      if (!name) return { kind: "no-name" };
       if (name.length > MAX_NAME_LENGTH) return { kind: "long-name" };
       if (phone === undefined) return { kind: "bad-phone" };
       if (event && yesNoOf(answer(event)) === "unread") {
@@ -350,7 +373,8 @@ export function signupRows(
       name,
       email,
       phone: phone ?? null,
-      postcode: optional(cell("postcode"))?.replace(/\s+/g, " ").toUpperCase() ?? null,
+      postcode: postcodeOf(cell("postcode"), country),
+      city: cityOf(cell("town"), cell("state")),
       going: yesNoOf(answer(event)) === "yes",
       problem,
     };
@@ -370,16 +394,23 @@ export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>, countr
   };
   return file.rows.map((row) => {
     const name = cell(row, "name").replace(/\s+/g, " ");
-    // WhatsApp's export marks a number's direction with invisible characters.
-    const given = cell(row, "phone").replace(/\p{Cf}/gu, "");
-    const phone = given ? cleanPhone(given, country) : null;
+    const phone = cleanPhone(cell(row, "phone"), country);
     const problem = ((): SignupRowProblem | null => {
       if (phone === null) return { kind: "no-phone" };
       if (phone === undefined) return { kind: "bad-phone" };
       if (name.length > MAX_NAME_LENGTH) return { kind: "long-name" };
       return null;
     })();
-    return { line: row.line, name, email: "", phone: phone ?? null, postcode: null, going: false, problem };
+    return {
+      line: row.line,
+      name,
+      email: "",
+      phone: phone ?? null,
+      postcode: null,
+      city: cityOf(cell(row, "town"), cell(row, "state")),
+      going: false,
+      problem,
+    };
   });
 }
 
@@ -394,8 +425,6 @@ export type SignupUploadInput = {
   signedOn: string;
   /** Where the forms were collected, or the WhatsApp group's name. */
   note: string;
-  /** A local WhatsApp group's town; '' for none, as for the whole community, and for paper. */
-  town: string;
 };
 
 /** Where the uploads so far are listed, and each upload's own page, under that. */

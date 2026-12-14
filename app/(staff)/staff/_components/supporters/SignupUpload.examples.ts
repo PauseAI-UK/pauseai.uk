@@ -2,7 +2,7 @@ import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@
 import type { SignupPlan } from "@/lib/supporters/signup-csv";
 import { phoneNumber } from "@/lib/phone";
 
-const person = { phone: null, postcode: null, going: false, problem: null, notice: null };
+const person = { phone: null, postcode: null, city: null, going: false, problem: null, notice: null };
 
 /** A file with someone in every pile. */
 export const exampleSignupPlan: SignupPlan = {
@@ -14,7 +14,6 @@ export const exampleSignupPlan: SignupPlan = {
     eventColumn: "March",
     signedOn: "2026-10-31",
     note: "Flyering at Camden Town",
-    town: "",
   },
   eventName: "PauseAI London March",
   signature: "example",
@@ -25,6 +24,7 @@ export const exampleSignupPlan: SignupPlan = {
       name: "Jane Smith",
       email: "jane.smith@example.com",
       postcode: "SE15",
+      city: "London",
       going: true,
       pile: "register",
       known: null,
@@ -89,7 +89,6 @@ export const exampleSignupPlan: SignupPlan = {
 export const exampleSignupUpload: SignupUploadSummary = {
   id: 1,
   kind: "paper",
-  town: null,
   filename: "flyering.csv",
   signedOn: "2026-10-31",
   note: "Flyering at Camden Town",
@@ -107,11 +106,19 @@ export const exampleSignupUploadPeople: NonNullable<Awaited<ReturnType<typeof ge
   lumaReading: false,
   people: (
     [
-      { newEntry: true, known: null, luma: "added", supporterId: 1, phone: "07700 900123", postcode: "SE15" },
-      { newEntry: true, known: "email", luma: "skipped", supporterId: 2, phone: null, postcode: null },
-      { newEntry: false, known: "email", luma: "failed", supporterId: null, phone: null, postcode: null },
-      { newEntry: true, known: "mobile", luma: "going", supporterId: 3, phone: null, postcode: "M1 1AE" },
-      { newEntry: true, known: null, luma: null, supporterId: 4, phone: null, postcode: null },
+      {
+        newEntry: true,
+        known: null,
+        luma: "added",
+        supporterId: 1,
+        phone: "07700 900123",
+        postcode: "SE15",
+        city: "London",
+      },
+      { newEntry: true, known: "email", luma: "skipped", supporterId: 2, phone: null, postcode: null, city: null },
+      { newEntry: false, known: "email", luma: "failed", supporterId: null, phone: null, postcode: null, city: null },
+      { newEntry: true, known: "mobile", luma: "going", supporterId: 3, phone: null, postcode: "M1 1AE", city: null },
+      { newEntry: true, known: null, luma: null, supporterId: 4, phone: null, postcode: null, city: null },
     ] satisfies Omit<SignupUploadPerson, "entryId" | "name" | "email">[]
   ).map((person, i) => ({ ...person, entryId: i + 1, name: `Person ${i + 1}`, email: `person${i + 1}@example.com` })),
 };
@@ -126,7 +133,6 @@ export const exampleWhatsappPlan: SignupPlan = {
     eventColumn: null,
     signedOn: "2026-11-16",
     note: "PauseAI UK Oxford",
-    town: "Oxford",
   },
   eventName: null,
   signature: "example",
@@ -137,6 +143,7 @@ export const exampleWhatsappPlan: SignupPlan = {
       name: "Jane 🌻",
       email: "",
       phone: phoneNumber("+447700900123", "GB")!,
+      city: "Oxford",
       pile: "none",
       known: null,
       newEntry: true,
@@ -180,7 +187,6 @@ export const exampleWhatsappUpload: NonNullable<Awaited<ReturnType<typeof getSig
   ...exampleSignupUpload,
   id: 2,
   kind: "whatsapp",
-  town: "Oxford",
   filename: "oxford-group.csv",
   signedOn: "2026-11-16",
   note: "PauseAI UK Oxford",
@@ -196,6 +202,7 @@ export const exampleWhatsappUpload: NonNullable<Awaited<ReturnType<typeof getSig
       email: null,
       phone: "+447700900123",
       postcode: null,
+      city: "Oxford",
       newEntry: true,
       known: null,
       luma: null,
@@ -207,6 +214,7 @@ export const exampleWhatsappUpload: NonNullable<Awaited<ReturnType<typeof getSig
       email: null,
       phone: "+33612345678",
       postcode: null,
+      city: null,
       newEntry: true,
       known: "mobile",
       luma: null,
