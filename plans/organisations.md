@@ -279,7 +279,14 @@ AI Treaty Now has 1,865 people who have agreed to hear from it. They aren't impo
 
 Import sign-ups has two kinds of upload today, paper forms and a WhatsApp group. Each has its own code, from reading the file to writing the rows, and its own questions on the page. AI Treaty Now's file is neither. So the two become one, with one set of rules and no kinds, and any file goes in the same way.
 
-Staff choose a source, the file, a date and a note. If the file has a column of yeses, they can choose an event to register those people for. Nothing else is asked. The event's dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
+The page has the same steps whichever source is chosen:
+
+1. The source. PauseAI UK's staff choose Paper sign-up or WhatsApp community. AI Treaty Now's have its list alone.
+2. About the upload: its date, which starts as today, and a description, such as "Camden Town flyering" or "PauseAI UK Oxford". The description is one box, in place of "Where collected" and "Group name", and shows on each person's history as today.
+3. The file, with what each column is imported as: name, email, phone, postcode or ZIP code, town, state, event sign-up, or ignored.
+4. The event to register people for, if the file has a column of yeses. Its dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
+
+Then the preview and the import, as today.
 
 | | Today | New |
 | --- | --- | --- |
@@ -287,7 +294,7 @@ Staff choose a source, the file, a date and a note. If the file has a column of 
 | What a row needs | a name and an email (paper), or a number (WhatsApp) | an email or a number. A name isn't needed |
 | Who a row is | its email (paper), or its number (WhatsApp) | its email, or its number if it has no email |
 | Where a person is | a postcode on their row (paper), or one town typed for the whole file (WhatsApp) | a postcode or ZIP code, a town and a state, each a column of the file |
-| Already in | the same email on forms of the same date (paper), or the same number under the same note (WhatsApp) | the same person already in from that source, whenever and wherever. Someone who signs paper forms at two stalls has one entry, the first |
+| Already in | the same email on forms of the same date (paper), or the same number under the same group's name (WhatsApp) | the same person already in from that source, whenever and wherever. Someone who signs paper forms at two stalls has one entry, the first |
 | Held back | a blocked email (paper), or a number that asked to be forgotten (WhatsApp) | either, in any upload |
 | The entry's date | the date on the forms (paper), or the moment of the upload (WhatsApp) | the date staff give, which starts as today |
 | Registering for an event | paper only | any upload, for its rows with an email |
@@ -345,13 +352,10 @@ The SQL still names `whatsapp-community`, and these stay as they are:
 
 - a number from it can merge two supporters even when it isn't a UK mobile;
 - a name from it, or from the waiting room, is the last choice for a supporter's name;
-- the timeline shows its entries as "In the WhatsApp group", with the upload's note.
+- the timeline shows its entries as "In the WhatsApp group", with the upload's description.
 
 The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't change.
 
-#### To settle
-
-- Whether the town typed for a whole file can go.
 Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
