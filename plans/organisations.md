@@ -354,8 +354,6 @@ The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't
 - Whether a row needs a name. Paper holds back a row without one today, and WhatsApp doesn't.
 - Whether the town typed for a whole file can go.
 - Whether finding US towns in the list of ZIP codes is worth building, or a state alone would do.
-- Whether everyone in the file said yes to hearing from PauseAI by email, and to their details going to a chapter. pauseai.info's form asks both, and the file has neither answer.
-
 Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
