@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
 import type { Organisation } from "@/lib/organisations";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
+import { TREATY_MARCH_FORM } from "@/lib/content/ai-treaty-now/march";
 import { databaseUrl, runSql } from "@/scripts/fresh-database.mjs";
 
 /**
@@ -35,11 +36,15 @@ export function addStaffAccountAt(database: string, organisation: Organisation, 
   );
 }
 
+/** The march's event on AI Treaty Now's Luma calendar (TREATY_MARCH_EVENT_ID in lib/events/march.server.ts, which a flow can't import). */
+const MARCH_EVENT = "evt-bIbpR6iCtyjwORE";
+
 /**
  * Gives `organisation` supporters of its own in a flow's database: each of
- * `people` a contact of its CiviCRM chapter's, on its newsletter, with the
- * postal code given if any, linked to a supporter by the site's own linking
- * (scripts/link-supporters.mjs), as its import would leave them.
+ * `people` a sign-up on its march's form (TREATY_MARCH_FORM), with the
+ * postal code given if any, sent to the march's event on Luma, linked to a
+ * supporter by the site's own linking (scripts/link-supporters.mjs), as
+ * the form would leave them.
  */
 export function addSupportersAt(
   database: string,
@@ -47,17 +52,19 @@ export function addSupportersAt(
   people: { first: string; last: string; email: string; postalCode?: string }[],
 ) {
   const rows = people.map(
-    ({ first, last, email, postalCode }, i) =>
-      `(${9000 + i}, '${email}', '${first}', '${last}', ${postalCode ? `'${postalCode}'` : "NULL"}, false, fixture.now(),
-        false, fixture.now(), false, fixture.now(), false, fixture.now(), false, fixture.now(), 'subscribed', fixture.now(),
-        'not_on_list', fixture.now(), ${organisation.id})`,
+    ({ first, last, email, postalCode }) =>
+      `('${first} ${last}', '${email}', ${postalCode ? `'${postalCode}'` : "NULL"})`,
   );
   runSql(
     database,
-    `INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, postal_code, on_hold, on_hold_since,
-       no_bulk_email, no_bulk_email_since, do_not_email, do_not_email_since, do_not_phone, do_not_phone_since,
-       do_not_sms, do_not_sms_since, newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, org_id)
-     VALUES ${rows.join(", ")}`,
+    `WITH entries AS (
+       INSERT INTO form_entries (form, created_at, name, email, postcode, contact_consent, org_id)
+       SELECT '${TREATY_MARCH_FORM}', fixture.now(), e.name, e.email, e.postcode, false, ${organisation.id}
+       FROM (VALUES ${rows.join(", ")}) AS e(name, email, postcode)
+       RETURNING id
+     )
+     INSERT INTO form_entry_luma (entry_id, event_id, status, org_id)
+     SELECT id, '${MARCH_EVENT}', 'added', ${organisation.id} FROM entries`,
   );
   execFileSync("node", ["scripts/link-supporters.mjs"], {
     env: { ...process.env, NETLIFY_DB_URL: databaseUrl(database) },

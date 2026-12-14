@@ -47,13 +47,13 @@ const LUMA_HIDDEN_EVENTS = [
 
 /**
  * AI Treaty Now's calendar's events, as a key for it lists them
- * (treatyKey()): the march in San Francisco, and a teach-in in New York, in
- * its own zone. The calendar has no tags.
+ * (treatyKey()): the march in San Francisco at noon, and a teach-in in New
+ * York at 7 PM, each in its own zone. The calendar has no tags.
  */
 const TREATY_EVENTS = [
   {
-    id: "evt-fixture-treaty-march",
-    url: "https://luma.com/fixture-treaty-march",
+    id: "evt-bIbpR6iCtyjwORE",
+    url: "https://luma.com/march-for-an-ai-treaty",
     name: "March for an AI Treaty",
     start_at: "2030-02-13T20:00:00.000Z",
     timezone: "America/Los_Angeles",
@@ -74,7 +74,7 @@ const TREATY_EVENTS = [
     id: "evt-fixture-treaty-teach-in",
     url: "https://luma.com/fixture-treaty-teach-in",
     name: "Treaty teach-in",
-    start_at: "2030-01-24T23:00:00.000Z",
+    start_at: "2030-01-25T00:00:00.000Z",
     timezone: "America/New_York",
     location_type: "offline",
     visibility: "public",

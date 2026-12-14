@@ -100,8 +100,8 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await page.getByRole("link", { name: jobTitle("import-postal-codes", treaty) }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("import-postal-codes")}`);
   await press(page.getByRole("button", { name: zipCodes.importNow }));
-  // The fixture's file: five ZIP codes, one of them twice.
-  await expect(page.getByText(zipCodes.result({ codes: 5, added: 5, changed: 0 }))).toBeVisible();
+  // The fixture's file: eight ZIP codes, one of them twice.
+  await expect(page.getByText(zipCodes.result({ codes: 8, added: 8, changed: 0 }))).toBeVisible();
   await frame(page, "The import of postal codes, run");
 
   story("Someone then gives the march's form a ZIP code that isn't one. The form asks them to check it.");

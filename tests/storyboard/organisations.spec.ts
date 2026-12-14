@@ -96,7 +96,7 @@ test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDat
 
 test("Each organisation's supporters are its own", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane Fixture has come to PauseAI UK's events, and is on AI Treaty Now's list. Each keeps her as its own supporter. Someone who works at both opens her page at PauseAI UK and writes a note.",
+    "Jane Fixture has come to PauseAI UK's events, and signed up for AI Treaty Now's march. Each keeps her as its own supporter. Someone who works at both opens her page at PauseAI UK and writes a note.",
   );
   await importLuma(request, BASE);
   addSupportersAt(flowDatabase, treaty, [
@@ -139,7 +139,7 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
 
 test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) => {
   story(
-    "AI Treaty Now's supporters are in the US, where a place is in a state. Dana gave a ZIP code in San Francisco, and Luis one in New York. Someone who opens its Supporters filters them by state.",
+    "AI Treaty Now's supporters are in the US, where a place is in a state. Dana signed up for its march with a ZIP code in San Francisco, and Luis with one in New York. Someone who opens its Supporters filters them by state.",
   );
   addPostalCodesAt(flowDatabase, treaty, [
     { code: "94103", place: "San Francisco", region: "CA", latitude: 37.7725, longitude: -122.4147 },

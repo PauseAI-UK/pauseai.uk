@@ -1122,9 +1122,11 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 
 -- The second organisation (lib/organisations.ts), whose rows name it, as
 -- every row above is PauseAI UK's. The admin opens every part it has, and
--- Jo its supporters. Its own supporters are CiviCRM contacts in the US:
--- Dana and Luis on its list, Priya with a number, and Jane Fixture, by the
--- same address as PauseAI UK's Jane, who is another supporter there.
+-- Jo its supporters. Its own supporters signed up on the march's form, each
+-- with a ZIP code its list of them has, so each is placed in a state: Dana
+-- and Luis, Priya with a number she ticked to get texts at, and Jane
+-- Fixture, by the same address as PauseAI UK's Jane, who is another
+-- supporter there.
 INSERT INTO staff_permissions (email, permissions, org_id)
 SELECT a.email, t.permissions, 2
 FROM (VALUES ('admin@pauseai.uk', '{supporters,outreach,admin}'::text[]), ('jo@pauseai.uk', '{supporters}')) AS t(email, permissions)
@@ -1138,30 +1140,46 @@ INSERT INTO organisation_keys (org_id, service, secret, set_by, set_at) VALUES
   (2, 'luma-webhook', '\x070707070707070707070707e73aa564103681c94356bc70204427ff536b273751bf6ff5b4e697c4ca62f8f4ba5bcebdd86583108669caa05a',
    'admin@pauseai.uk', now() - interval '2 days');
 
--- Its events, on its own calendar, which has no tags: the march in San
--- Francisco, in Pacific time, as its staff pages are, and a teach-in in New
--- York, in Eastern time, whose times say so.
+-- Its events, on its own calendar, which has no tags, each at a time of
+-- day in its own zone: the march in San Francisco at noon, Pacific time, as
+-- its staff pages are, and a teach-in in New York at 7 PM, Eastern time,
+-- whose times say so.
 INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at,
   guests_synced_at, location_type, time_zone, org_id) VALUES
-  ('evt-fixture-treaty-march', 'March for an AI Treaty', 'fixture-treaty-march', now() + interval '60 days', 'manage',
-   '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
+  ('evt-bIbpR6iCtyjwORE', 'March for an AI Treaty', 'march-for-an-ai-treaty',
+   (date_trunc('day', now() AT TIME ZONE 'America/Los_Angeles') + interval '60 days 12 hours') AT TIME ZONE 'America/Los_Angeles',
+   'manage', '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
    37.7793, -122.4193, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
    'America/Los_Angeles', 2),
-  ('evt-fixture-treaty-teach-in', 'Treaty teach-in', 'fixture-treaty-teach-in', now() + interval '40 days', 'manage',
-   '{"city": "New York", "address": "Washington Square, New York", "region": "New York", "country": "United States"}',
+  ('evt-fixture-treaty-teach-in', 'Treaty teach-in', 'fixture-treaty-teach-in',
+   (date_trunc('day', now() AT TIME ZONE 'America/New_York') + interval '40 days 19 hours') AT TIME ZONE 'America/New_York',
+   'manage', '{"city": "New York", "address": "Washington Square, New York", "region": "New York", "country": "United States"}',
    40.7308, -73.9973, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
    'America/New_York', 2);
 
-INSERT INTO civicrm_contacts (contact_id, email, first_name, last_name, city, postal_code, joined_date,
-  intent, phone, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
-  do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
-  newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, first_seen_at, org_id)
-SELECT c.id, c.email, c.first_name, c.last_name, c.city, c.postal_code, c.joined_date::date, c.intent,
-  c.phone, false, f, false, f, false, f, false, f, false, f, 'subscribed', f, 'not_on_list', f, f, 2
-FROM (VALUES
-  (9101, 'dana.treaty@example.com', 'Dana', 'Treaty', 'San Francisco', '94103', '2026-09-20', 'act_now', NULL),
-  (9102, 'luis.treaty@example.com', 'Luis', 'Treaty', 'Oakland', '94612', '2026-10-02', 'keep_informed', NULL),
-  (9103, 'priya.treaty@example.com', 'Priya', 'Treaty', 'Sacramento', '95816', '2026-10-11', 'volunteer', '+14155550100'),
-  (9104, 'jane.fixture@example.com', 'Jane', 'Fixture', 'Portland', '97204', '2026-10-14', 'act_now', NULL)
-) AS c(id, email, first_name, last_name, city, postal_code, joined_date, intent, phone),
-  (SELECT now() - interval '2 days' AS f) AS first;
+-- Its list of ZIP codes, as its import loads the fixture's file of them
+-- (lib/server/fixtures/fakes/geonames.ts).
+INSERT INTO postcode_places (postcode, place, region, latitude, longitude, org_id) VALUES
+  ('94102', 'San Francisco', 'CA', 37.7813, -122.4167, 2),
+  ('94103', 'San Francisco', 'CA', 37.7725, -122.4147, 2),
+  ('94110', 'San Francisco', 'CA', 37.7509, -122.4153, 2),
+  ('94612', 'Oakland', 'CA', 37.8085, -122.2696, 2),
+  ('95816', 'Sacramento', 'CA', 38.5728, -121.4675, 2),
+  ('97204', 'Portland', 'OR', 45.5181, -122.6745, 2),
+  ('10001', 'New York', 'NY', 40.7484, -73.9967, 2);
+
+-- Its supporters' sign-ups on the march's form, each sent to the march's
+-- event on Luma.
+WITH entries AS (
+  INSERT INTO form_entries (form, created_at, name, email, phone, postcode, contact_consent, org_id)
+  SELECT 'march-2027-02', now() - e.ago, e.name, e.email, e.phone, e.zip, e.texts, 2
+  FROM (VALUES
+    ('Dana Treaty', 'dana.treaty@example.com', NULL, '94103', false, interval '20 days'),
+    ('Luis Treaty', 'luis.treaty@example.com', NULL, '94612', false, interval '12 days'),
+    ('Priya Treaty', 'priya.treaty@example.com', '+14155550100', '95816', true, interval '6 days'),
+    ('Jane Fixture', 'jane.fixture@example.com', NULL, '97204', false, interval '2 days')
+  ) AS e(name, email, phone, zip, texts, ago)
+  RETURNING id
+)
+INSERT INTO form_entry_luma (entry_id, event_id, status, org_id)
+SELECT id, 'evt-bIbpR6iCtyjwORE', 'added', 2 FROM entries;
