@@ -575,6 +575,10 @@ describe("RunList", () => {
     await expect
       .element(page.getByText(lettersCopy.lettersInbox.result({ relayed: 4, spam: 2, uncertain: 1 }), { exact: false }))
       .toBeVisible();
+    // An amber problem's line is amber.
+    expect(getComputedStyle(page.getByText(told.what, { exact: false }).element()).color).toBe(
+      toRgb(getComputedStyle(document.body).getPropertyValue("--status-amber")),
+    );
     const links = page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail });
     expect(links.all()).toHaveLength(2);
     await expect
@@ -650,12 +654,13 @@ describe("RunList", () => {
     const [found, failed] = rowsText();
     expect(found).toContain(`${jobsCopy.luma.result(exampleLumaResult)} ${jobsCopy.luma.places(places)}`);
     expect(found).not.toContain(supporterProblems.placesFailed().what);
-    // What went wrong is under the words, in amber, with the error's own words muted after it.
+    // What went wrong is under the words, in red, as a problem kept without a colour is, with the error's own words
+    // muted after it.
     expect(failed).toMatch(new RegExp(`^03:00${jobsCopy.runs.status.notWorking}`));
     const problem = page.getByText(`${postcodesDown.what} ${postcodesDown.error}`);
     await expect.element(problem).toBeVisible();
     expect(getComputedStyle(problem.element()).color).toBe(
-      toRgb(getComputedStyle(document.body).getPropertyValue("--status-amber")),
+      toRgb(getComputedStyle(document.body).getPropertyValue("--status-red")),
     );
   });
 

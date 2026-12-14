@@ -33,11 +33,16 @@
   min-width: 0;
 }
 
-/* What went wrong along the way, under the words, a line each, in amber, the error's own words muted after. */
+/* What went wrong along the way, under the words, a line each, in its own colour (ProblemTone in lib/problems.ts),
+   the error's own words muted after. */
 .problem {
   display: block;
   margin-top: var(--space-1);
   color: var(--status-amber);
+}
+
+.problem[data-tone="red"] {
+  color: var(--status-red);
 }
 
 /* The detail and buttons, in the words' column. */
