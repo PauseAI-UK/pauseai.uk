@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PLACE_WORDS } from "./place-words";
 
 /** Every local group with a page, so a page cannot ask for one that does not exist. */
 export type LocalGroupName =
@@ -19,10 +20,11 @@ export type LocalGroup = {
   /**
    * Place names that mark a calendar event as this local group's, matched
    * word-bounded against the event name, city and free-text address by
-   * filterEventsForGroup in lib/site-events.ts. Add the surrounding county or
-   * region where the local group organises beyond its host city.
+   * filterEventsForGroup in lib/site-events.ts: its place's words
+   * (./place-words.ts), which tagging uses too. Add the surrounding county
+   * or region where the local group organises beyond its host city there.
    */
-  eventMatchers: string[];
+  eventMatchers: readonly string[];
   /**
    * The local group's own logo, shown in place of the PauseAI UK logo in the
    * header on its page. Width and height are intrinsic pixels, which
@@ -44,7 +46,7 @@ export const localGroups: LocalGroup[] = [
     lng: -4.2518,
     lat: 55.8642,
     side: "left",
-    eventMatchers: ["Glasgow", "Scotland", "Edinburgh"],
+    eventMatchers: PLACE_WORDS.Scotland,
   },
   {
     name: "Manchester",
@@ -55,7 +57,7 @@ export const localGroups: LocalGroup[] = [
     lng: -2.2426,
     lat: 53.4808,
     side: "left",
-    eventMatchers: ["Manchester", "Salford"],
+    eventMatchers: PLACE_WORDS.Manchester,
     logo: { src: "/pauseai-uk/images/local-groups/manchester/manchester_logo.png", width: 300, height: 86 },
   },
   {
@@ -66,7 +68,7 @@ export const localGroups: LocalGroup[] = [
     lng: -2.5879,
     lat: 51.4545,
     side: "left",
-    eventMatchers: ["Bristol", "Bath", "West of England"],
+    eventMatchers: PLACE_WORDS["West of England"],
     logo: {
       src: "/pauseai-uk/images/local-groups/west-of-england/west-of-england-rondel.png",
       width: 240,
@@ -81,7 +83,7 @@ export const localGroups: LocalGroup[] = [
     lng: -1.1398,
     lat: 52.6369,
     side: "right",
-    eventMatchers: ["Leicester", "Leicestershire"],
+    eventMatchers: PLACE_WORDS.Leicester,
     logo: {
       src: "/pauseai-uk/images/local-groups/leicester/leicester_logoBanner_tp_tp_darkmode.svg",
       width: 289,
@@ -96,7 +98,7 @@ export const localGroups: LocalGroup[] = [
     lng: 0.1218,
     lat: 52.2053,
     side: "right",
-    eventMatchers: ["Cambridge", "Cambridgeshire"],
+    eventMatchers: PLACE_WORDS.Cambridge,
   },
   {
     name: "Oxford",
@@ -106,7 +108,7 @@ export const localGroups: LocalGroup[] = [
     lng: -1.2577,
     lat: 51.752,
     side: "right",
-    eventMatchers: ["Oxford", "Oxfordshire"],
+    eventMatchers: PLACE_WORDS.Oxford,
   },
   {
     name: "London",
@@ -116,6 +118,6 @@ export const localGroups: LocalGroup[] = [
     lng: -0.1276,
     lat: 51.5072,
     side: "right",
-    eventMatchers: ["London"],
+    eventMatchers: PLACE_WORDS.London,
   },
 ];

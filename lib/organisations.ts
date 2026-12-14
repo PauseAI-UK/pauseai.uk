@@ -1,5 +1,6 @@
 import type { ImportJob } from "./import-runs";
 import { UK_NATIONS, US_STATES } from "./content/regions";
+import { PLACE_WORDS } from "./content/pauseai-uk/place-words";
 import {
   canOpen,
   STAFF_PARTS,
@@ -131,9 +132,9 @@ export type EventSettings = {
   onlineTag: string | null;
   bigEventsTag: string | null;
   /**
-   * Words that mean a place tag without naming it, for places with no tag of
-   * their own that past events show belong to one: a word of an event's
-   * name or city, or its region (lib/events/tags.ts).
+   * The words that mean each place tag, as an event's name, city or region
+   * says them (lib/events/tags.ts): PauseAI UK's are its local groups' too
+   * (lib/content/pauseai-uk/place-words.ts).
    */
   placeWords: Readonly<Record<string, readonly string[]>>;
 };
@@ -157,13 +158,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
       bigEventsTag: "Big events",
-      placeWords: {
-        Oxford: ["Oxfordshire"],
-        // Luma gives its city as Tunbridge Wells or Royal Tunbridge Wells.
-        Kent: ["Tunbridge Wells"],
-        "West of England": ["Bristol", "Southwest"],
-        Scotland: ["Edinburgh", "Glasgow"],
-      },
+      placeWords: PLACE_WORDS,
     },
     environmentKeys: true,
     newStaff: ["outreach/press", "politicians/asks"],

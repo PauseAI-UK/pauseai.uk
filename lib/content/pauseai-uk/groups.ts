@@ -27,7 +27,7 @@ export type AffinityGroup = {
    * group's place names are (lib/content/pauseai-uk/local-groups.ts). The group meets
    * online and in any town, so its events say whose they are in their names.
    */
-  eventMatchers: string[];
+  eventMatchers: readonly string[];
   words: GroupWords;
 };
 
@@ -66,7 +66,7 @@ export type GroupName = LocalGroupName | AffinityGroupName;
 export type Group = {
   name: GroupName;
   href: string;
-  eventMatchers: string[];
+  eventMatchers: readonly string[];
   logo?: LocalGroup["logo"];
   words: GroupWords;
 };
