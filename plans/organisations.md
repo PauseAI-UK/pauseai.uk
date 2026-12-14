@@ -272,74 +272,56 @@ After it's deployed:
 
 AI Treaty Now has 1,865 people who have agreed to hear from it. They're brought in from a file with Import sign-ups, which AI Treaty Now gains.
 
-It's three changes, each a pull request, in this order:
-
-1. **Each form entry says what its person agreed to**: emails, texts. Today that's worked out from which form they came in on.
-2. **Import sign-ups has one page for any file.** Staff tick what the people agreed to. The paper and WhatsApp uploads so far become plain uploads.
-3. **AI Treaty Now's file goes in.**
+Import sign-ups takes two kinds of file today, paper forms and a WhatsApp group. It gains a third, a bulk upload, for a list of people from anywhere else. A bulk upload is read as a file of paper forms is, with an email on every row. Its people are called "Bulk upload", not "Paper sign-up", and can be emailed and not texted.
 
 | What staff notice | Today | New |
 | --- | --- | --- |
-| Import sign-ups' first step | choosing paper forms or a WhatsApp group | none. One page takes any file |
-| What the people agreed to | fixed by that choice | what staff tick: emails, texts, both or neither |
-| The paper and WhatsApp uploads so far | "Paper sign-up" and "WhatsApp community" on their people's pages | uploads like any other, shown by their description |
-| AI Treaty Now | has no Import sign-ups | has it, and its 1,865 people are in Supporters |
-
-Nothing changes in what anyone can be sent. A test works out everyone's permissions before and after the first change, and checks they're the same.
+| Import sign-ups at PauseAI UK | paper forms or a WhatsApp group | those two, or a bulk upload |
+| Import sign-ups at AI Treaty Now | isn't there | there, for a bulk upload alone |
+| Someone from a bulk upload, on their page | | "Bulk upload", with the upload's description. They can be emailed, and not texted |
+| Someone already in from a bulk upload, in a later one | | "Already imported", whatever the upload's date. A longer copy of a list adds the new people alone |
+| The page at AI Treaty Now | | says ZIP code where PauseAI UK's says postcode, and nothing of MPs |
 
 #### The tables
 
-```sql
--- 1. What each person answered, on their entry. NULL: the form didn't ask.
-ALTER TABLE form_entries
-  ADD COLUMN email_answer boolean,
-  ADD COLUMN text_answer boolean,
-  ADD COLUMN event_texts boolean NOT NULL DEFAULT false,  -- gave a number for texts about events
-  ADD COLUMN undated boolean NOT NULL DEFAULT false;      -- its date isn't when they agreed
--- Filled from each entry's row of `forms`. Then:
-DROP TABLE forms;
-ALTER TABLE form_entries DROP COLUMN contact_consent;
+A bulk upload is a form like any other: its words in `lib/supporters/forms.ts`, and a row of `forms` for each organisation saying what a yes on it covers.
 
--- 2. An upload has no kind.
-UPDATE form_entries SET form = 'upload' WHERE form IN ('paper-signup', 'whatsapp-community');
-ALTER TABLE signup_uploads DROP COLUMN kind, ALTER COLUMN signed_on DROP NOT NULL;
+```sql
+INSERT INTO forms (form, yes_email, yes_text, number_gives_event_texts, stop_always_wins, org_id) VALUES
+  ('bulk-upload', true, false, false, false, 1),
+  ('bulk-upload', true, false, false, false, 2);
+
+-- An upload's kind can be 'bulk', beside 'paper' and 'whatsapp'.
+ALTER TABLE signup_uploads DROP CONSTRAINT signup_uploads_kind_check,
+  ADD CONSTRAINT signup_uploads_kind_check CHECK (kind IN ('paper', 'whatsapp', 'bulk'));
 ```
 
-| A form entry | email | texts | undated |
-| --- | --- | --- | --- |
-| ticked the box on Email your MP | yes | not asked | no |
-| in the old upload of a WhatsApp group | not asked | yes | yes |
-| in AI Treaty Now's file | yes | not asked | yes |
+| A form entry | form | email | phone | city | postcode |
+| --- | --- | --- | --- | --- | --- |
+| a row of AI Treaty Now's file | `bulk-upload` | jane.smith@example.com | +14155550123 | Lexington, Kentucky | |
+| a row with a ZIP code | `bulk-upload` | sam.jones@example.com | | | 02139 |
 
-What a form's tick covers is written once, in `lib/supporters/forms.ts`, beside its words. A new form is a change to the code alone.
+The page offers an organisation the kinds whose form it has a row for. PauseAI UK has all three, and AI Treaty Now the bulk upload.
 
-The first change goes out in two deploys, as the old code still writes `contact_consent` for a moment after a migration runs. The first adds the columns and writes both. The second drops `forms` and `contact_consent`.
+#### Details
 
-#### Details, settled
-
-These are for whoever builds it.
-
-- **A row** needs an email or a number. It's known by its email, or by its number if it has none.
-- **Already in** is the same person in an upload with the same description, so a longer copy of a list adds the new people alone. The page offers the descriptions used before.
-- **Held back** is a blocked email, a number that asked to be forgotten, or an email on two rows, in any upload.
-- **The date** is the one staff give, or not known. An opt-out beats the yes of an entry whose date isn't known, however old the opt-out, by email as by text.
-- **An event** can be registered for from any file with a column of yeses, for its rows with an email. Its dates are in the event's own zone.
-- **The email to someone with "No bulk emails"** goes for any upload with emails ticked, at an organisation that has Broadcasts.
-- **A name** from an entry with no email is the last choice for a supporter's name, as a WhatsApp profile name is today.
-- **The WhatsApp badge, filter and dashboard count** are the waiting room's people alone. The waiting room itself doesn't change.
+- **A bulk upload's file** is read as a paper form's is. It needs an email on every row. A name, a phone number, a postcode or ZIP code, a town and a state are taken where it has them.
+- **Its date and description** are asked as a paper form's are, and its description is its line in a supporter's history.
+- **An event** can be registered for from it, as from paper forms.
+- **The email to someone with "No bulk emails"** isn't sent for a bulk upload. It's for someone who has just signed a form, and its words are PauseAI UK's.
+- **Still to write:** the form's words, the choice's name and description on the page, and the labels of its date and description.
 
 #### AI Treaty Now's file
 
 Its columns are email, name, phone, city, postal_code, place and state. Its people signed up on pauseai.info, which asks a phone number only of volunteers and says nothing of texts.
 
-- Staff tick emails, and not texts. The date isn't known.
 - `city` is what each person typed, and `place` is the same, tidied. The typed `city` column is deleted from the file before it's uploaded, as a file can't have two columns for a town.
 - 4 emails are on two rows each, and are held back until the file has one row for each.
 - 17 ZIP codes have lost their leading zero in a spreadsheet, and are put right in the file or left out.
 
-Still to write: the page's new words, and what an uploaded person is told on their contact preferences about why they're contacted.
+Making every upload the same, with no kinds, and defining a form in one place, are separate work with no date (`investments/forms-defined-in-two-places.md`).
 
-Before it starts: nothing.
+Before it starts: the uploads tidy-up merged, so that a file's town, state and ZIP code are read.
 
 ### Phase 6. AI Treaty Now's emails
 
