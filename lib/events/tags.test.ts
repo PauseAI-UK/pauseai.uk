@@ -25,6 +25,9 @@ describe("tagsForEvent", () => {
     expect(tagsForEvent(event({ city: "Dundee", region: "Scotland" }), TAGS, UK)).toEqual(["Scotland"]);
     expect(tagsForEvent(event({ city: "Royal Tunbridge Wells" }), [...TAGS, "Kent"], UK)).toEqual(["Kent"]);
     expect(tagsForEvent(event({ city: "Tunbridge Wells" }), [...TAGS, "Kent"], UK)).toEqual(["Kent"]);
+    // The words a local group's page knows its events by, which tagging shares.
+    expect(tagsForEvent(event({ city: "Bath" }), TAGS, UK)).toEqual(["West of England"]);
+    expect(tagsForEvent(event({ city: "Salford" }), [...TAGS, "Manchester"], UK)).toEqual(["Manchester"]);
   });
 
   it("goes by whole words, whatever the case", () => {
