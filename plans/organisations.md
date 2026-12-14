@@ -333,6 +333,7 @@ What goes:
 - `signup_uploads.kind`.
 - The town typed for a whole file, and `signup_uploads.town`. A file whose people are all in one town has a column saying so. The migration copies the town of PauseAI UK's one WhatsApp upload into its entries' `city`, so its people keep their place.
 - The fourth way a supporter is placed, by their WhatsApp group's town, and its words on their page ("from the WhatsApp group Leeds"). They're placed by the town on their entry, as anyone is.
+- The rule that two supporters with the same number are made one only if it's a UK mobile, and its exception for a number from the WhatsApp community. Two supporters with the same number are one person, whatever the number, at any organisation. On production today that joins four pairs, each one person with two emails and a mobile from abroad, and nobody else shares a number.
 
 A row's town and state are kept in its entry's `city`, as written: "Lexington, Kentucky". No column is added for them.
 
@@ -368,9 +369,9 @@ Tried on AI Treaty Now's file, 1,258 of its 1,374 towns are found. Most of the r
 
 The SQL still names `whatsapp-community`, and these stay as they are for the entries it has:
 
-- a number from it can merge two supporters even when it isn't a UK mobile;
 - a name from it, or from the waiting room, is the last choice for a supporter's name;
-- the timeline shows its entries as "In the WhatsApp group", with the upload's description.
+- the timeline shows its entries as "In the WhatsApp group", with the upload's description;
+- its people have the WhatsApp badge, are found by the supporters list's WhatsApp filter, and are counted as WhatsApp on the dashboard, as the waiting room's are.
 
 A WhatsApp group uploaded from now on is an upload like any other, with texts ticked and no date. Its people aren't marked as having come by WhatsApp, and their profile names aren't put last. If that's wanted again, it's one tick on the page.
 
