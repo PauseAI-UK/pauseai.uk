@@ -131,9 +131,22 @@ export function withoutSecure(cookies) {
 }
 
 /**
+ * A redirect's address, `location`, as a browser at the proxy whose own
+ * address is `own` should follow it: one to the build's own address,
+ * `build`, which the site sends as it can't tell its proxies apart, as the
+ * dev login's back to the page it was given, goes to `own` instead. Any
+ * other stays as it is.
+ */
+export function followedFrom(location, build, own) {
+  return location?.startsWith(build) ? own + location.slice(build.length) : location;
+}
+
+/**
  * The proxy: every request, WebSocket upgrades too (`next dev` reloads the
  * page over one), passed to `next dev` on localhost's `nextPort`, to answer
- * as the organisation's address `as` names, if given (towardsNext).
+ * as the organisation's address `as` names, if given (towardsNext), its
+ * redirects to the build's own address, `as.build`, kept at its own,
+ * `as.own` (followedFrom).
  */
 function startProxy(port, nextPort, as) {
   const local = `localhost:${nextPort}`;
@@ -149,6 +162,7 @@ function startProxy(port, nextPort, as) {
       (answer) => {
         const headers = { ...answer.headers, "set-cookie": withoutSecure(answer.headers["set-cookie"]) };
         if (!headers["set-cookie"]) delete headers["set-cookie"];
+        if (as && headers.location) headers.location = followedFrom(headers.location, as.build, as.own);
         res.writeHead(answer.statusCode ?? 502, headers);
         answer.pipe(res);
       },
@@ -341,7 +355,9 @@ async function main(args) {
 
   startProxy(proxy, next);
   const as = others.map((host, nth) => ({ host, link: `http://${networkAddress()}:${organisationPort(proxy, nth)}/` }));
-  for (const [nth, { host }] of as.entries()) startProxy(organisationPort(proxy, nth), next, { header, host });
+  for (const [nth, { host, link: its }] of as.entries()) {
+    startProxy(organisationPort(proxy, nth), next, { header, host, build: link.slice(0, -1), own: its.slice(0, -1) });
+  }
   await waitFor(`http://127.0.0.1:${next}/`, 300);
   await checkInFirefox(link);
 

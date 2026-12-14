@@ -6,6 +6,7 @@ import {
   servedEnv,
   organisationPort,
   servePorts,
+  followedFrom,
   towardsNext,
   TURNSTILE_TEST_SITE_KEY,
   withoutSecure,
@@ -129,6 +130,23 @@ describe("towardsNext", () => {
     expect(organisationPort(5200, 1)).toBe(9200);
     // 6000 is one browsers refuse.
     expect(organisationPort(4000, 0)).toBe(6002);
+  });
+});
+
+describe("followedFrom", () => {
+  const build = "http://192.168.215.3:5200";
+  const own = "http://192.168.215.3:7200";
+
+  it("keeps a redirect to the build's own address at the proxy's own", () => {
+    expect(followedFrom(`${build}/staff/outreach/events`, build, own)).toBe(`${own}/staff/outreach/events`);
+  });
+
+  it("leaves any other as it is, and none as none", () => {
+    expect(followedFrom("/staff/login", build, own)).toBe("/staff/login");
+    expect(followedFrom("https://accounts.google.com/o/oauth2", build, own)).toBe(
+      "https://accounts.google.com/o/oauth2",
+    );
+    expect(followedFrom(undefined, build, own)).toBeUndefined();
   });
 });
 
