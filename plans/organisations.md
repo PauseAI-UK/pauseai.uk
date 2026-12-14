@@ -321,7 +321,7 @@ Its columns are email, name, phone, city, postal_code, place and state. Its peop
 
 Making every upload the same, with no kinds, and defining a form in one place, are separate work with no date (`investments/forms-defined-in-two-places.md`).
 
-Before it starts: the uploads tidy-up merged, so that a file's town, state and ZIP code are read.
+Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
 
