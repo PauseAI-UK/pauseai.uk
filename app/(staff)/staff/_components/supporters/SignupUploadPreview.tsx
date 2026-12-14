@@ -16,9 +16,11 @@ import {
   signupUploadPath,
   type SignupPlan,
   type SignupPlanRow,
+  type SignupKind,
   type SignupRowProblem,
   type SignupUploadInput,
 } from "@/lib/supporters/signup-csv";
+import { signupFieldLabel } from "./SignupUploadHelp";
 import { Card } from "../ui/Grid";
 import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
@@ -41,9 +43,10 @@ function whyHeld(problem: SignupRowProblem): string {
 /**
  * What will happen to one person, a lozenge each: held back and why; or
  * already imported; or the supporter they'll be, Luma, and how they can be
- * contacted: a WhatsApp member by newsletter texts alone.
+ * contacted: a WhatsApp member by newsletter texts alone, and someone in a
+ * bulk upload by email alone.
  */
-function Happens({ row, whatsapp }: { row: SignupPlanRow; whatsapp: boolean }) {
+function Happens({ row, kind }: { row: SignupPlanRow; kind: SignupKind }) {
   const said = words.happens;
   if (row.pile === "held") {
     return (
@@ -59,9 +62,9 @@ function Happens({ row, whatsapp }: { row: SignupPlanRow; whatsapp: boolean }) {
       {row.newEntry && row.known && <Tag tone="blue">{said.known[row.known]}</Tag>}
       {row.pile === "register" && <Tag tone="green">{said.register}</Tag>}
       {row.pile === "going" && <Tag>{said.going}</Tag>}
-      {row.newEntry && whatsapp && <Tag tone="green">{said.texts}</Tag>}
-      {row.newEntry && !whatsapp && <Tag tone="green">{said.mailing}</Tag>}
-      {row.newEntry && !whatsapp && row.phone && <Tag tone="green">{said.phone}</Tag>}
+      {row.newEntry && kind === "whatsapp" && <Tag tone="green">{said.texts}</Tag>}
+      {row.newEntry && kind !== "whatsapp" && <Tag tone="green">{said.mailing}</Tag>}
+      {row.newEntry && kind === "paper" && row.phone && <Tag tone="green">{said.phone}</Tag>}
       {row.notice === "bulk" && <Tag tone="amber">{said.notice}</Tag>}
       {row.notice === "no-email" && <Tag tone="red">{said.noEmail}</Tag>}
     </span>
@@ -105,7 +108,8 @@ function NoticesLine({ n, input }: { n: number; input: Pick<SignupUploadInput, "
 
 /** The people, each with what will happen to them, those held back first, as they're what needs doing. */
 export function SignupPlanView({ plan }: { plan: SignupPlan }) {
-  const { country } = useOrganisation();
+  const organisation = useOrganisation();
+  const { country } = organisation;
   const counts = signupPileCounts(plan);
   const fresh = plan.rows.filter((row) => row.newEntry);
   const shown = [...plan.rows].sort((a, b) => SIGNUP_PILES.indexOf(a.pile) - SIGNUP_PILES.indexOf(b.pile));
@@ -137,7 +141,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
             <th>{fields.name.label}</th>
             {!whatsapp && <th>{fields.email.label}</th>}
             <th>{fields.phone.label}</th>
-            {!whatsapp && <th>{fields.postcode.label}</th>}
+            {!whatsapp && <th>{signupFieldLabel("postcode", organisation)}</th>}
             {towns && <th>{fields.town.label}</th>}
             <th className={styles.happens}>{words.table.happens}</th>
           </tr>
@@ -152,7 +156,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
               {towns && <td>{row.city}</td>}
               <td>
-                <Happens row={row} whatsapp={whatsapp} />
+                <Happens row={row} kind={plan.input.kind} />
               </td>
             </tr>
           ))}

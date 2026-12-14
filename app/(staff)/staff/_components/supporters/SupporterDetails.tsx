@@ -8,6 +8,7 @@ import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { countryMap } from "@/lib/supporters/country-map";
+import { SIGNUP_KIND_FORMS } from "@/lib/supporters/signup-csv";
 import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
 import type {
   SupporterActivity,
@@ -203,8 +204,9 @@ function Subject({ item }: { item: SupporterActivity }) {
   if (item.kind === "form-entry") {
     // The form, then the link they came by and what Luma said for each event, where there's either.
     // Each event has a line of its own once the import copies their registration, so it isn't named here.
-    // A paper entry's detail is its upload's note, in staff's own words.
-    const detail = item.detail && (item.title === "paper-signup" ? item.detail : copy.detail.cameFrom(item.detail));
+    // An uploaded entry's detail is its upload's note, in staff's own words.
+    const uploaded = (Object.values(SIGNUP_KIND_FORMS) as string[]).includes(item.title ?? "");
+    const detail = item.detail && (uploaded ? item.detail : copy.detail.cameFrom(item.detail));
     const lumaSaid = (item.luma ?? []).map(({ status }) => copy.detail.luma[status]);
     const said = [detail, ...lumaSaid].filter(Boolean).join(" · ");
     return (

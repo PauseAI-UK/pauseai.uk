@@ -84,7 +84,6 @@ function SourceBars({
   const labels: Record<SourceGroup, string> = {
     luma: sources.luma,
     civicrm: sources.civicrm,
-    "paper-signup": sources["paper-signup"],
     ...copy.sourceGroups,
   };
   const points = dashboard.supportersBySource;

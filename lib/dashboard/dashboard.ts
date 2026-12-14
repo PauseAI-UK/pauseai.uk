@@ -41,7 +41,8 @@ export type SourcePoint = SeriesPoint & { sources: Partial<Record<SupporterSourc
 /**
  * The chart of new supporters' parts, bottom up, each the sources it adds
  * together: every letter to an MP is one part, as are the marches,
- * WhatsApp and the conferences, so there are few enough parts for each to
+ * WhatsApp, the conferences, and the paper and bulk uploads Import
+ * sign-ups brings in, so there are few enough parts for each to
  * have its own colour.
  * Every source is in exactly one.
  */
@@ -50,7 +51,7 @@ export const SOURCE_GROUPS = {
   civicrm: ["civicrm"],
   letters: ["email-your-mp", "web-form", "web-form-before-box"],
   marches: MARCH_FORMS,
-  "paper-signup": ["paper-signup"],
+  imported: ["paper-signup", "bulk-upload"],
   whatsapp: WHATSAPP_FORMS,
   conferences: CONFERENCE_FORMS,
 } as const satisfies Record<string, readonly SupporterSource[]>;

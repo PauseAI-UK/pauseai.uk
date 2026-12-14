@@ -49,6 +49,8 @@ export const dashboardCopy = {
         marches: "March sign-ups",
         whatsapp: "WhatsApp",
         conferences: "Conference sign-ups",
+        // Paper sign-ups and bulk uploads, from Import sign-ups.
+        imported: "⁂ Imported",
       },
       // A point's label: the window it counts, by the day it begins.
       seriesPoint: (days: number, from: string, n: number) =>

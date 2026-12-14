@@ -60,8 +60,9 @@ const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
  * `forms` table it is: Email your MP, pauseai.info's old letter form, each
  * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
  * an admin exports it, its waiting room, which is joining the community
- * too, as the person sees it, a conference's sign-up, and AI Treaty Now's
- * march's sign-up. The dashboard's chart stacks them in this order and
+ * too, as the person sees it, a conference's sign-up, AI Treaty Now's
+ * march's sign-up, and a bulk upload, which every organisation that offers
+ * it has a row for. The dashboard's chart stacks them in this order and
  * colours each by its place, so a new form goes last.
  */
 export const FORMS = {
@@ -128,6 +129,15 @@ export const FORMS = {
   },
   // AI Treaty Now's, the March for an AI Treaty's, whose box is for texts alone.
   "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March for an AI Treaty") },
+  // A list of people from anywhere else, imported with an email for each.
+  "bulk-upload": {
+    name: "Bulk upload",
+    yes: (when: string) => `⁂ In a list we were given, imported ${when}`,
+    yesToThem: "⁂ you signed up to hear from us, and we were given your details.",
+    from: "⁂ a list we were given",
+    firstCame: "⁂ first came in a list we were given",
+    when: "⁂ when you signed up to hear from us",
+  },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */

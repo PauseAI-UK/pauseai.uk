@@ -1324,6 +1324,7 @@ and when. `form` says which form:
   "Conferences", below);
 - `paper-signup` ("Paper sign-ups", below);
 - `whatsapp-community` ("WhatsApp groups", below);
+- `bulk-upload` ("Bulk uploads", below);
 - `whatsapp-join` ("The waiting room", below);
 - `web-form`, pauseai.info's old letter form, and `web-form-before-box`,
   its letters from before it had a consent box, 23 September 2026.
@@ -1452,6 +1453,26 @@ the newsletter by text, and to nothing else. It's older than any opt-out,
 whenever it was uploaded: a stop of newsletter texts in force always wins.
 The group's name is the entry's line in a supporter's history, linked to
 its upload.
+
+**Bulk uploads** (`bulk-upload`) come from a CSV of people from anywhere
+else who agreed to hear from the organisation, such as AI Treaty Now's
+list from pauseai.info. Staff upload it on the same page, choosing Bulk
+upload at its top. It's read and imported as a file of paper forms is,
+with an email on every row, a date and a description in place of the date
+and place collected, and an event if staff choose one. An upload is a row
+of `signup_uploads` of the kind `bulk`. Its differences from paper forms
+are:
+
+- an email with a bulk upload's entry already, of any date, gets no other,
+  so a longer copy of a list adds only its new people;
+- its `forms` row is a yes to email alone, so a number on it is kept but
+  never texted;
+- nobody with "No bulk emails" is emailed how to lift it, as that email is
+  for someone who has just signed a form.
+
+Each organisation has its own `forms` row for it, and the page offers an
+organisation the kinds of upload whose form it has a row for: PauseAI UK
+all three, and AI Treaty Now the bulk upload alone.
 
 ### The waiting room
 

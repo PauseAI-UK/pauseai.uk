@@ -2,7 +2,8 @@ import type { Organisation } from "@/lib/organisations";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@/lib/supporters/signup-uploads.server";
-import { signupUploadPath } from "@/lib/supporters/signup-csv";
+import { signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
+import { signupFieldLabel } from "./SignupUploadHelp";
 import { staffDateOfDay, staffTime } from "@/lib/staff-time";
 import { Muted } from "@/components/ui/Text";
 import { monthsAndYears } from "@/lib/dated-groups";
@@ -26,9 +27,9 @@ const words = copy.result;
  * What an import did for a person, kept as it did it, in the preview's
  * lozenges: already imported or already a supporter, what came of the event,
  * and their permission to contact them, which a new entry gives: a WhatsApp
- * member's to newsletter texts alone.
+ * member's to newsletter texts alone, and a bulk upload's to email alone.
  */
-function Happened({ person, whatsapp }: { person: SignupUploadPerson; whatsapp: boolean }) {
+function Happened({ person, kind }: { person: SignupUploadPerson; kind: SignupKind }) {
   const said = copy.preview.happens;
   return (
     <span className={styles.lozenges}>
@@ -38,9 +39,9 @@ function Happened({ person, whatsapp }: { person: SignupUploadPerson; whatsapp: 
       {person.luma && person.luma !== "going" && (
         <Tag tone={person.luma === "added" ? "green" : "red"}>{words.luma[person.luma]}</Tag>
       )}
-      {person.newEntry && whatsapp && <Tag tone="green">{said.texts}</Tag>}
-      {person.newEntry && !whatsapp && <Tag tone="green">{said.mailing}</Tag>}
-      {person.newEntry && !whatsapp && person.phone && <Tag tone="green">{said.phone}</Tag>}
+      {person.newEntry && kind === "whatsapp" && <Tag tone="green">{said.texts}</Tag>}
+      {person.newEntry && kind !== "whatsapp" && <Tag tone="green">{said.mailing}</Tag>}
+      {person.newEntry && kind === "paper" && person.phone && <Tag tone="green">{said.phone}</Tag>}
     </span>
   );
 }
@@ -48,7 +49,7 @@ function Happened({ person, whatsapp }: { person: SignupUploadPerson; whatsapp: 
 /**
  * The head of an upload's page: its file, and under it what came of it, who
  * did it, and what it was: when and where the forms were collected and their
- * event, or the WhatsApp group.
+ * event, a bulk upload's date, description and event, or the WhatsApp group.
  */
 export function SignupUploadHead({
   upload,
@@ -58,6 +59,8 @@ export function SignupUploadHead({
   organisation: Organisation;
 }) {
   const whatsapp = upload.kind === "whatsapp";
+  // The date and note's words: a bulk upload's list, or paper forms.
+  const about = upload.kind === "bulk" ? words.bulk : words;
   return (
     <PageHead
       facts={[
@@ -67,13 +70,13 @@ export function SignupUploadHead({
           words={(who) => words.by(who, staffTime(upload.uploadedAt, organisation))}
           email={upload.uploadedBy}
         />,
-        !whatsapp && words.signedOn(staffDateOfDay(upload.signedOn, organisation)),
+        !whatsapp && about.signedOn(staffDateOfDay(upload.signedOn, organisation)),
         upload.eventName && (
           <>
             {words.event} <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
           </>
         ),
-        upload.note && (whatsapp ? words.group(upload.note) : words.note(upload.note)),
+        upload.note && (whatsapp ? words.group(upload.note) : about.note(upload.note)),
       ]}
     >
       {words.title(upload.filename)}
@@ -105,7 +108,7 @@ export default function SignupUploadResult({
                 <th>{words.columns.person}</th>
                 {!whatsapp && <th>{copy.help.fields.email.label}</th>}
                 <th>{words.columns.phone}</th>
-                {!whatsapp && <th>{words.columns.postcode}</th>}
+                {!whatsapp && <th>{signupFieldLabel("postcode", organisation)}</th>}
                 {towns && <th>{copy.help.fields.town.label}</th>}
                 <th>{words.columns.happened}</th>
               </tr>
@@ -127,7 +130,7 @@ export default function SignupUploadResult({
                   {!whatsapp && <td>{person.postcode}</td>}
                   {towns && <td>{person.city}</td>}
                   <td className={styles.happens}>
-                    <Happened person={person} whatsapp={whatsapp} />
+                    <Happened person={person} kind={upload.kind} />
                   </td>
                 </tr>
               ))}

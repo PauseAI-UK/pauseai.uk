@@ -3,7 +3,9 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
-import { logIn, WITH_SUPPORTERS } from "./login-steps";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { logIn, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { addStaffAccountAt, visitAs } from "./organisation-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
@@ -16,7 +18,7 @@ import { inView } from "./settle";
 
 export const section: Section = { name: "Import sign-ups", part: "Staff pages", order: 55 };
 
-// Uploading a CSV of paper sign-ups, or of a WhatsApp group, on files written different ways
+// Uploading a CSV of paper sign-ups, of a WhatsApp group, or a bulk upload's list, on files written different ways
 // (tests/fixtures/signup-uploads/) and the fixture Luma calendar, whose five
 // guests are at every event. Each flow on its own database.
 
@@ -370,6 +372,54 @@ test("Changing where they signed up", async ({ page, flowDatabase }) => {
   await page.getByRole("radio", { name: copy.kind.whatsapp }).click();
   await expect(page.getByText(copy.drop.title)).toBeVisible();
   await frame(page, "WhatsApp chosen: the file to choose again");
+});
+
+test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabase }) => {
+  const treaty = TREATY_ORGANISATION;
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
+  await visitAs(page, treaty);
+  story(
+    "AI Treaty Now has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, where a bulk upload is the only kind, chosen already, and the file's columns are named as the US names them.",
+  );
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/import-sign-ups");
+  await expect(page.getByRole("radio", { name: copy.kind.bulk })).toBeChecked();
+  await page.getByRole("button", { name: copy.help.more }).click();
+  await frame(page, "A bulk upload, chosen already");
+  await page.getByRole("button", { name: copy.help.less }).click();
+
+  story("They choose the file and describe it. One ZIP code has lost its leading zero, so it's left out.");
+  const choose = async (name: string) => {
+    await page.getByLabel(copy.drop.label).setInputFiles({
+      name,
+      mimeType: "text/csv",
+      buffer: readFileSync(join(FILES, name)),
+    });
+    await page.getByRole("textbox", { name: copy.form.bulk.note }).fill("Sign-ups from pauseai.info");
+  };
+  await choose("treaty-list.csv");
+  await expect(page.getByRole("button", { name: copy.preview.importOnly(4) })).toBeVisible();
+  await previewWorkedOut(page);
+  await atFoot(page);
+  await frame(page, "Everyone on the list, to be emailed and not texted");
+
+  story("Importing adds all four. Dana's page says where she came from, and that she can be emailed.");
+  await page.getByRole("button", { name: copy.preview.importOnly(4) }).click();
+  await expect(page.getByRole("heading", { name: copy.result.title("treaty-list.csv") })).toBeVisible();
+  await frame(page, "What the upload did");
+  await page.getByRole("link", { name: "Dana Rivers" }).click();
+  await page
+    .locator("summary", { has: page.getByRole("heading", { name: supportersCopy.supporters.detail.activityTitle }) })
+    .click();
+  await expect(page.getByText("Sign-ups from pauseai.info")).toBeVisible();
+  await frame(page, "Dana's page");
+
+  story("Later the list is longer by one. Uploading the longer copy adds only the new person.");
+  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
+  await choose("treaty-list-longer.csv");
+  await expect(page.getByRole("button", { name: copy.preview.importOnly(1) })).toBeVisible();
+  await previewWorkedOut(page);
+  await atFoot(page);
+  await frame(page, "Four already imported, one new");
 });
 
 test("A big WhatsApp group", async ({ page, flowDatabase, request }) => {

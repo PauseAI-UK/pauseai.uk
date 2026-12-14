@@ -13,7 +13,7 @@ export const signupKindIconGallery: Example[] = [
         label: "Paper sign-ups, then a WhatsApp group",
         render: () => (
           <StaffPage as="div">
-            <SignupKindIcon kind="paper" /> <SignupKindIcon kind="whatsapp" />
+            <SignupKindIcon kind="paper" /> <SignupKindIcon kind="whatsapp" /> <SignupKindIcon kind="bulk" />
           </StaffPage>
         ),
       },

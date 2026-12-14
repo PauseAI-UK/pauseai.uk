@@ -523,7 +523,7 @@ CREATE TABLE public.signup_uploads (
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT signup_uploads_held_back_check CHECK ((held_back >= 0)),
     CONSTRAINT signup_uploads_imported_check CHECK ((imported >= 0)),
-    CONSTRAINT signup_uploads_kind_check CHECK ((kind = ANY (ARRAY['paper'::text, 'whatsapp'::text]))),
+    CONSTRAINT signup_uploads_kind_check CHECK ((kind = ANY (ARRAY['paper'::text, 'whatsapp'::text, 'bulk'::text]))),
     CONSTRAINT signup_uploads_note_check CHECK ((btrim(note) <> ''::text))
 );
 

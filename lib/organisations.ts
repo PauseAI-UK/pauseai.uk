@@ -177,7 +177,14 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     country: "US",
     timeZone: "America/Los_Angeles",
     staffDomains: ["pauseai.uk"],
-    parts: ["supporters/people", "outreach/events", "admin/scheduled-jobs", "admin/accounts", "admin/keys"],
+    parts: [
+      "supporters/people",
+      "supporters/import-sign-ups",
+      "outreach/events",
+      "admin/scheduled-jobs",
+      "admin/accounts",
+      "admin/keys",
+    ],
     // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
     // calendar, and registers again anyone its march's form couldn't.
     jobs: ["tidy-logs", "import-postal-codes", "import-luma"],

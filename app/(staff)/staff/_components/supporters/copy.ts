@@ -26,11 +26,13 @@ export const supportersCopy = {
       label: "Where they signed up",
       paper: "Paper sign-ups",
       whatsapp: "WhatsApp community",
+      bulk: "⁂ Bulk upload",
       // Under each button's name, what that kind of file is.
       about: {
         paper: "Forms from canvasing, which you've already photographed, OCRd into a spreadsheet, and checked.",
         whatsapp:
           "Exports of people in WhatsApp groups, just name and phone number, already converted to a spreadsheet.",
+        bulk: "⁂ A list of people from anywhere else who agreed to hear from us, with an email for each.",
       },
     },
     steps: { file: "Choose a file", check: "What will happen" },
@@ -68,6 +70,14 @@ export const supportersCopy = {
           "Name and Town columns (optional)",
           "Other columns are ignored",
         ],
+        // A bulk upload's, with the columns it can take as the organisation names them: "Name, Phone, ZIP code, Town and State".
+        bulk: (optional: string) => [
+          "⁂ One row per person, with column names in the first row",
+          "⁂ Email column (required)",
+          `⁂ ${optional} columns (optional)`,
+          "⁂ A yes/no column for an event (optional)",
+          "⁂ Other columns are ignored",
+        ],
       },
       more: "All column names and values",
       less: "Hide column names and values",
@@ -77,13 +87,13 @@ export const supportersCopy = {
         name: { label: "Name", values: "Full name" },
         email: { label: "Email", values: "Email address" },
         phone: { label: "Phone", values: "Any format" },
-        postcode: {
-          label: "Postcode",
-          values:
-            "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
-        },
         town: { label: "Town", values: "Town or city" },
       } as Record<string, { label: string; values: string }>,
+      // What a postal code's column holds, by the organisation's country. Its label is the country's name for one.
+      postcodeValues: {
+        GB: "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
+        US: "⁂ A five-digit ZIP code, or ZIP+4. One that has lost its leading zero is left out.",
+      },
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
       stateValues: "A US state, in full",
@@ -119,6 +129,13 @@ export const supportersCopy = {
       groupTitle: "About this group",
       group: "Group name",
       groupHint: "PauseAI UK Oxford",
+      // A bulk upload's, in place of the forms' words above.
+      bulk: {
+        formsTitle: "⁂ About this list",
+        signedOn: "⁂ Date of the list",
+        note: "⁂ Description",
+        noteHint: "⁂ Sign-ups from pauseai.info",
+      },
     },
     preview: {
       title: "Preview import",
@@ -129,6 +146,7 @@ export const supportersCopy = {
         file: "Choose a file",
         note: "Add where collected",
         group: "Add the group's name",
+        bulk: "⁂ Add a description",
         event: "Choose the event, or set the column to None",
       },
       loading: "Working out what will happen…",
@@ -188,10 +206,14 @@ export const supportersCopy = {
       event: "Event signed-up to:",
       note: (note: string) => `Where collected: ${note}`,
       group: (name: string) => `WhatsApp group: ${name}`,
+      // A bulk upload's, in place of the forms' words above.
+      bulk: {
+        signedOn: (day: string) => `⁂ List dated ${day}`,
+        note: (note: string) => `⁂ Description: ${note}`,
+      },
       columns: {
         person: "Name",
         phone: "Phone",
-        postcode: "Postcode",
         happened: "What happened",
       },
       none: "Everyone from this upload has since been erased.",

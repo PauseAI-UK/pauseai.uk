@@ -4,20 +4,30 @@
 // what a column means beyond the names here: any other column is ignored.
 import { townsHaveRegions, type Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
+import type { FormName } from "./forms";
 import { postalCode } from "@/lib/postal-codes";
 
 /**
- * What a file is of: paper sign-up forms, each with an email; or a group of
+ * What a file is of: paper sign-up forms, each with an email; a group of
  * our WhatsApp community, each with a number and, if their profile has one,
- * a name.
+ * a name; or a bulk upload, a list of people from anywhere else, each with
+ * an email, which is read as paper forms are.
  */
-export const SIGNUP_KINDS = ["paper", "whatsapp"] as const;
+export const SIGNUP_KINDS = ["paper", "whatsapp", "bulk"] as const;
 export type SignupKind = (typeof SIGNUP_KINDS)[number];
 
-/** The columns a file of each kind can't go in without. */
-export const REQUIRED: Record<SignupKind, readonly ("email" | "phone")[]> = {
-  paper: ["email"],
-  whatsapp: ["phone"],
+/** The form each kind's people are entries of. An organisation offers the kinds whose form it has a row of `forms` for. */
+export const SIGNUP_KIND_FORMS = {
+  paper: "paper-signup",
+  whatsapp: "whatsapp-community",
+  bulk: "bulk-upload",
+} as const satisfies Record<SignupKind, FormName>;
+
+/** The column a file of each kind can't go in without, which also finds its headings. */
+export const REQUIRED: Record<SignupKind, "email" | "phone"> = {
+  paper: "email",
+  whatsapp: "phone",
+  bulk: "email",
 };
 
 /** What a column of a file can go into. */
@@ -28,6 +38,7 @@ export type SignupField = (typeof SIGNUP_FIELDS)[number];
 const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
   paper: SIGNUP_FIELDS,
   whatsapp: ["name", "phone", "town", "state"],
+  bulk: SIGNUP_FIELDS,
 };
 
 /** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */
@@ -196,7 +207,7 @@ export type SignupFileRead =
   | { ok: true; columns: SignupColumn[]; rows: SignupRecord[] }
   /** Nothing in it, or no heading for what a person can't go in without: an email, or a number. */
   | { ok: false; reason: "empty" }
-  | { ok: false; reason: "missing"; missing: ("email" | "phone")[]; headings: string[] }
+  | { ok: false; reason: "missing"; missing: "email" | "phone"; headings: string[] }
   /** Two columns that could each be the one thing, so reading either might be wrong. */
   | { ok: false; reason: "clash"; field: SignupField; headings: string[] };
 
@@ -213,7 +224,7 @@ export function readSignupFile(text: string, kind: SignupKind, country: Country)
     const field = FIELD_OF_HEADING.get(signupHeading(heading));
     return field && fields.includes(field) ? field : null;
   };
-  const key = kind === "paper" ? "email" : "phone";
+  const key = REQUIRED[kind];
   const found = records
     .slice(0, ROWS_TO_FIND_HEADINGS)
     .findIndex((record) => record.cells.some((cell) => fieldOf(cell) === key));
@@ -230,8 +241,9 @@ export function readSignupFile(text: string, kind: SignupKind, country: Country)
     const same = columns.filter((column) => column.field === field);
     if (same.length > 1) return { ok: false, reason: "clash", field, headings: same.map((column) => column.heading) };
   }
-  const missing = REQUIRED[kind].filter((field) => !columns.some((column) => column.field === field));
-  if (missing.length > 0) return { ok: false, reason: "missing", missing, headings: columns.map((c) => c.heading) };
+  if (!columns.some((column) => column.field === key)) {
+    return { ok: false, reason: "missing", missing: key, headings: columns.map((c) => c.heading) };
+  }
   return { ok: true, columns, rows };
 }
 
@@ -421,9 +433,9 @@ export type SignupUploadInput = {
   filename: string;
   eventId: string | null;
   eventColumn: string | null;
-  /** The date on the forms, YYYY-MM-DD; for a WhatsApp group, the day it's uploaded. */
+  /** The date on the forms or the list, YYYY-MM-DD; for a WhatsApp group, the day it's uploaded. */
   signedOn: string;
-  /** Where the forms were collected, or the WhatsApp group's name. */
+  /** Where the forms were collected, the list's description, or the WhatsApp group's name. */
   note: string;
 };
 
@@ -440,12 +452,13 @@ export type SignupPlanRow = SignupRow & {
   pile: SignupPile;
   /** How they're already a supporter, or null if they'll be a new one. */
   known: "email" | "mobile" | null;
-  /** Whether they'll get a form entry, which an earlier upload of the same day's forms may have given them. */
+  /** Whether they'll get a form entry, which an earlier upload of the same day's forms, or any earlier bulk upload, may have given them. */
   newEntry: boolean;
   /**
    * For a new entry: emailed a way to lift "No bulk emails", which stops what
-   * they signed up for (`bulk`); or with "Do not email", never hearing from
-   * us (`no-email`); or neither.
+   * they signed up for (`bulk`), which a bulk upload sends nobody, as it's
+   * for someone who has just signed a form; or with "Do not email", never
+   * hearing from us (`no-email`); or neither.
    */
   notice: "bulk" | "no-email" | null;
 };

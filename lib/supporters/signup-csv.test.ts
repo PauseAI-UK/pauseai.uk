@@ -57,10 +57,10 @@ describe("readSignupFile", () => {
     expect(readSignupFile("Signed at,Comment\n1,2", "paper", "GB")).toEqual({
       ok: false,
       reason: "missing",
-      missing: ["email"],
+      missing: "email",
       headings: ["Signed at", "Comment"],
     });
-    expect(readSignupFile("Name,Comment\na,b", "paper", "GB")).toMatchObject({ reason: "missing", missing: ["email"] });
+    expect(readSignupFile("Name,Comment\na,b", "paper", "GB")).toMatchObject({ reason: "missing", missing: "email" });
   });
 
   it("needs no column of names", () => {
@@ -295,6 +295,23 @@ describe("signupPileCounts", () => {
   });
 });
 
+describe("a bulk upload's file", () => {
+  it("is read as paper forms are: an email needed, and every column a paper form's has", () => {
+    expect(readSignupFile("Name,Phone\nJo,07700900123", "bulk", "US")).toMatchObject({
+      reason: "missing",
+      missing: "email",
+    });
+    const file = readSignupFile(
+      "Our list\nemail,name,phone,postal_code,place,state\na@example.com,A,,02139,Boston,MA",
+      "bulk",
+      "US",
+    );
+    if (!file.ok) throw new Error(file.reason);
+    expect(file.columns.map((c) => c.field)).toEqual(["email", "name", "phone", "postcode", "town", "state"]);
+    expect(signupRows(file, null, "US").map((row) => [row.postcode, row.city])).toEqual([["02139", "Boston, MA"]]);
+  });
+});
+
 describe("a WhatsApp group's file", () => {
   const group = (text: string) => {
     const file = readSignupFile(text, "whatsapp", "GB");
@@ -306,7 +323,7 @@ describe("a WhatsApp group's file", () => {
     expect(readSignupFile("Name,Email\nJo,jo@example.com", "whatsapp", "GB")).toEqual({
       ok: false,
       reason: "missing",
-      missing: ["phone"],
+      missing: "phone",
       headings: ["Name", "Email"],
     });
     const file = group("Oxford group\nName,Phone,Email,Postcode,Town\nJo,07700900123,jo@example.com,SE15,Oxford");
