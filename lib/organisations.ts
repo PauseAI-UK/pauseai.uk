@@ -287,6 +287,16 @@ export function looksUpPlaces(organisation: Organisation): boolean {
   return COUNTRIES[organisation.country].placesLookedUp;
 }
 
+/**
+ * Whether a town in `country` is found with its region beside it, "Lexington,
+ * Kentucky", as one is in a country whose postal codes are loaded whole
+ * (lib/supporters/places.server.ts). A file of such a country's people can
+ * have a column for the region.
+ */
+export function townsHaveRegions(country: Country): boolean {
+  return !COUNTRIES[country].placesLookedUp;
+}
+
 /** Whether an organisation has any staff pages: a part of them. */
 export function hasStaffPages(organisation: Organisation): boolean {
   return organisation.parts === "all" || organisation.parts.length > 0;

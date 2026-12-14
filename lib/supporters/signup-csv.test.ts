@@ -16,7 +16,7 @@ import {
 type Read = Extract<SignupFileRead, { ok: true }>;
 
 function read(text: string): Read {
-  const file = readSignupFile(text);
+  const file = readSignupFile(text, "paper", "GB");
   if (!file.ok) throw new Error(`Refused: ${file.reason}`);
   return file;
 }
@@ -49,18 +49,18 @@ describe("signupFileText", () => {
 
 describe("readSignupFile", () => {
   it("refuses a file with nothing in it", () => {
-    expect(readSignupFile("")).toEqual({ ok: false, reason: "empty" });
-    expect(readSignupFile(" \n,,,\n﻿")).toEqual({ ok: false, reason: "empty" });
+    expect(readSignupFile("", "paper", "GB")).toEqual({ ok: false, reason: "empty" });
+    expect(readSignupFile(" \n,,,\n﻿", "paper", "GB")).toEqual({ ok: false, reason: "empty" });
   });
 
   it("says that it can't find an email, and what it did find", () => {
-    expect(readSignupFile("Signed at,Comment\n1,2")).toEqual({
+    expect(readSignupFile("Signed at,Comment\n1,2", "paper", "GB")).toEqual({
       ok: false,
       reason: "missing",
       missing: ["email"],
       headings: ["Signed at", "Comment"],
     });
-    expect(readSignupFile("Name,Comment\na,b")).toMatchObject({ reason: "missing", missing: ["email"] });
+    expect(readSignupFile("Name,Comment\na,b", "paper", "GB")).toMatchObject({ reason: "missing", missing: ["email"] });
   });
 
   it("needs no column of names", () => {
@@ -68,7 +68,7 @@ describe("readSignupFile", () => {
   });
 
   it("won't choose between two columns that could each be the one thing", () => {
-    expect(readSignupFile("Name,Email,E-mail address\na,b,c")).toEqual({
+    expect(readSignupFile("Name,Email,E-mail address\na,b,c", "paper", "GB")).toEqual({
       ok: false,
       reason: "clash",
       field: "email",
@@ -153,11 +153,19 @@ describe("signupRows", () => {
     });
   });
 
-  it("keeps a town with its state as one place, whichever the row has", () => {
-    const people = rows(
-      "Email,Place,State\na@example.com,Lexington,Kentucky\nb@example.com,,Texas\nc@example.com,Leeds\nd@example.com",
-    );
-    expect(people.map((p) => p.city)).toEqual(["Lexington, Kentucky", "Texas", "Leeds", null]);
+  it("keeps a town with its state as one place, whichever the row has, where a country finds a town with one", () => {
+    const file =
+      "Email,Place,State\na@example.com,Lexington,Kentucky\nb@example.com,,Texas\nc@example.com,Leeds\nd@example.com";
+    const inCountry = (country: "GB" | "US") => {
+      const read = readSignupFile(file, "paper", country) as Read;
+      return { fields: read.columns.map((c) => c.field), cities: signupRows(read, null, country).map((p) => p.city) };
+    };
+    expect(inCountry("US")).toEqual({
+      fields: ["email", "town", "state"],
+      cities: ["Lexington, Kentucky", "Texas", "Leeds", null],
+    });
+    // A UK town is looked up by its name alone, so a file's State column is ignored there.
+    expect(inCountry("GB")).toEqual({ fields: ["email", "town", null], cities: ["Lexington", null, "Leeds", null] });
     const [long] = rows(`Email,Town\na@example.com,${"y".repeat(101)}`);
     expect(long).toMatchObject({ city: null, problem: null });
   });
@@ -289,13 +297,13 @@ describe("signupPileCounts", () => {
 
 describe("a WhatsApp group's file", () => {
   const group = (text: string) => {
-    const file = readSignupFile(text, "whatsapp");
+    const file = readSignupFile(text, "whatsapp", "GB");
     if (!file.ok) throw new Error(`Refused: ${file.reason}`);
     return file;
   };
 
   it("needs only a phone column, and finds its headings under titles by it", () => {
-    expect(readSignupFile("Name,Email\nJo,jo@example.com", "whatsapp")).toEqual({
+    expect(readSignupFile("Name,Email\nJo,jo@example.com", "whatsapp", "GB")).toEqual({
       ok: false,
       reason: "missing",
       missing: ["phone"],

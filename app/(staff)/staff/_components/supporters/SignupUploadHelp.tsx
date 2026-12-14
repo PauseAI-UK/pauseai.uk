@@ -1,9 +1,10 @@
 import LinkButton from "@/components/ui/LinkButton";
 import Required from "@/components/ui/Required";
 import Table from "@/components/ui/Table";
+import { regionsOf, type Organisation } from "@/lib/organisations";
 import {
-  KIND_FIELDS,
   REQUIRED,
+  signupFields,
   SIGNUP_FIELD_NAMES,
   SIGNUP_YES,
   type SignupField,
@@ -53,8 +54,12 @@ export default function SignupUploadHelp({
   );
 }
 
-/** Every column name a file of the kind can use, and the values each can hold. */
-export function SignupColumnNames({ kind = "paper" }: { kind?: SignupKind }) {
+/**
+ * Every column name a file of the kind can use at `organisation`, and the
+ * values each can hold. A column for a town's region is there where its
+ * country finds a town with one, named as the country names a region: "State".
+ */
+export function SignupColumnNames({ kind = "paper", organisation }: { kind?: SignupKind; organisation: Organisation }) {
   // A yes or no column's values: what's yes, then on its own line what's no.
   const yes = (
     <>
@@ -63,7 +68,11 @@ export function SignupColumnNames({ kind = "paper" }: { kind?: SignupKind }) {
       {copy.no}
     </>
   );
-  const fields = { ...copy.fields, ...(kind === "whatsapp" ? copy.whatsappFields : {}) };
+  const fields: Record<string, { label: string; values: string }> = {
+    ...copy.fields,
+    state: { label: regionsOf(organisation).label, values: copy.stateValues },
+    ...(kind === "whatsapp" ? copy.whatsappFields : {}),
+  };
   const required = (field: SignupField) => (REQUIRED[kind] as readonly SignupField[]).includes(field);
   return (
     <>
@@ -77,7 +86,7 @@ export function SignupColumnNames({ kind = "paper" }: { kind?: SignupKind }) {
           </tr>
         </thead>
         <tbody>
-          {KIND_FIELDS[kind].map((field) => (
+          {signupFields(kind, organisation.country).map((field) => (
             <tr key={field}>
               <td className={styles.nowrap}>
                 {required(field) ? <Required>{fields[field].label}</Required> : fields[field].label}

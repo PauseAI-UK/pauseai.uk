@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -675,7 +675,7 @@ describe("a WhatsApp group's upload", () => {
   });
 
   it("lists a group's columns, the phone needed", async () => {
-    await render(<SignupColumnNames kind="whatsapp" />);
+    const { rerender } = await render(<SignupColumnNames kind="whatsapp" organisation={PAUSEAI_UK_ORGANISATION} />);
     expect(
       page
         .getByRole("row")
@@ -686,8 +686,12 @@ describe("a WhatsApp group's upload", () => {
       [copy.help.whatsappFields.name.label, false],
       [copy.help.whatsappFields.phone.label, true],
       [copy.help.fields.town.label, false],
-      [copy.help.fields.state.label, false],
     ]);
+    // Where a town is found with its state, the file can have a column for it, named as the country names it.
+    await rerender(<SignupColumnNames kind="whatsapp" organisation={TREATY_ORGANISATION} />);
+    const state = page.getByRole("row", { name: /^State/ });
+    await expect.element(state).toBeVisible();
+    expect(state.element().lastElementChild!.textContent).toBe(copy.help.stateValues);
   });
 
   it("titles a group's upload with its name, and shows each member with newsletter texts", async () => {

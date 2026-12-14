@@ -2,7 +2,7 @@
 // server to import it. It's liberal about how a file is written (separators,
 // encodings, spellings of a heading, ways of saying yes) and has no opinion on
 // what a column means beyond the names here: any other column is ignored.
-import type { Country } from "@/lib/organisations";
+import { townsHaveRegions, type Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
 import { postalCode } from "@/lib/postal-codes";
 
@@ -25,10 +25,15 @@ export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "sta
 export type SignupField = (typeof SIGNUP_FIELDS)[number];
 
 /** What each kind of file takes: a WhatsApp member is known by their number alone, so their group's file has no email or postcode. */
-export const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
+const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
   paper: SIGNUP_FIELDS,
   whatsapp: ["name", "phone", "town", "state"],
 };
+
+/** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */
+export function signupFields(kind: SignupKind, country: Country): readonly SignupField[] {
+  return KIND_FIELDS[kind].filter((field) => field !== "state" || townsHaveRegions(country));
+}
 
 /** The headings each field goes by, as signupHeading() writes them. */
 export const SIGNUP_FIELD_NAMES: Record<SignupField, readonly string[]> = {
@@ -200,10 +205,10 @@ export type SignupFileRead =
  * the headings are skipped: the headings are the first row with the column
  * the kind can't go in without, its email or its number.
  */
-export function readSignupFile(text: string, kind: SignupKind = "paper"): SignupFileRead {
+export function readSignupFile(text: string, kind: SignupKind, country: Country): SignupFileRead {
   const records = parseSignupCsv(text);
   if (records.length === 0) return { ok: false, reason: "empty" };
-  const fields = KIND_FIELDS[kind];
+  const fields = signupFields(kind, country);
   const fieldOf = (heading: string) => {
     const field = FIELD_OF_HEADING.get(signupHeading(heading));
     return field && fields.includes(field) ? field : null;
@@ -319,7 +324,7 @@ function optional(cell: string): string | null {
   return cell && cell.length <= MAX_OPTIONAL_LENGTH ? cell : null;
 }
 
-/** A row's town and its state as one place, as an entry's city holds it: "Lexington, Kentucky". */
+/** A row's town, and its state where the file has a column for one, as one place, as an entry's city holds it: "Lexington, Kentucky". */
 function cityOf(town: string, state: string): string | null {
   return optional([town, state].filter(Boolean).join(", "));
 }

@@ -1409,9 +1409,11 @@ the import's own page is under Past imports.
 `lib/supporters/signup-csv.ts` reads the file. It's liberal about separators, encodings,
 how a heading is spelt and ways of saying yes, and about nothing else. A column
 whose heading isn't on its list is ignored, so a doubt in a file is settled
-before it's imported. A row needs an email, and no name. Its town and its
-state, where the file has a column for each, are kept in the entry's `city`
-as one place ("Lexington, Kentucky"), and its postal code as the
+before it's imported. A row needs an email, and no name. Its town, where
+the file has a column for one, is kept in the entry's `city`. In a country
+that finds a town with its state (`townsHaveRegions()`), a file can have a
+column for the state too, and the two are kept as one place ("Lexington,
+Kentucky"). Its postal code is kept as the
 organisation's country keeps one (`postalCode()`, `lib/postal-codes.ts`):
 one that can't be its country's is left out. A row is held back, with
 nothing kept, if it has:

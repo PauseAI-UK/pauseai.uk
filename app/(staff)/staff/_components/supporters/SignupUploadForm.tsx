@@ -120,7 +120,10 @@ function SignupSteps({
   }
 
   // The file as the kind reads it.
-  const fileRead = useMemo(() => chosen && readSignupFile(chosen.text, kind), [chosen, kind]);
+  const fileRead = useMemo(
+    () => chosen && readSignupFile(chosen.text, kind, organisation.country),
+    [chosen, kind, organisation.country],
+  );
 
   function startAgain() {
     setChosen(null);
@@ -263,7 +266,7 @@ function SignupSteps({
       </Card>
       {allNames && (
         <Card span={6} look="aside" title={copy.help.more} id="upload-names">
-          <SignupColumnNames kind={kind} />
+          <SignupColumnNames kind={kind} organisation={organisation} />
         </Card>
       )}
 

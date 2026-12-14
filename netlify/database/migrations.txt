@@ -202,3 +202,4 @@
 0203_event_time_zones.sql
 0204_place_regions.sql
 0205_any_shared_number_and_upload_towns.sql
+0206_no_upload_town.sql

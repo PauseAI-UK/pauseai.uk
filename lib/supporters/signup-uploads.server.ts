@@ -1,4 +1,5 @@
 import "server-only";
+import type { Country } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
@@ -103,7 +104,8 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
  * so a later row on the same one is known by it, as is any on a number we hold.
  */
 export async function planSignupUpload(input: SignupUploadInput): Promise<SignupPlan | SignupUploadRefused> {
-  const file = readSignupFile(input.csv, input.kind);
+  const { country } = await currentOrganisation();
+  const file = readSignupFile(input.csv, input.kind, country);
   if (!file.ok) return file;
   const fits =
     /^\d{4}-\d{2}-\d{2}$/.test(input.signedOn) &&
@@ -111,12 +113,12 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
     // A WhatsApp group signs nobody up for an event.
     !(input.kind === "whatsapp" && input.eventId) &&
     (input.eventId ? Boolean(input.eventColumn && signupEventColumns(file).includes(input.eventColumn)) : true);
-  if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file);
+  if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file, country);
   const events = input.eventId ? await signupEventChoices() : [];
   const event = events.find((choice) => choice.id === input.eventId);
   if (!fits || (input.eventId && !event)) return { ok: false, reason: "bad-choice" };
 
-  const read = signupRows(file, input.eventId ? input.eventColumn : null, (await currentOrganisation()).country);
+  const read = signupRows(file, input.eventId ? input.eventColumn : null, country);
   const held = await whatWeHold(read, input);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
@@ -169,8 +171,9 @@ function signed(plan: Omit<SignupPlan, "signature">): SignupPlan {
 async function planWhatsappUpload(
   input: SignupUploadInput,
   file: Extract<SignupFileRead, { ok: true }>,
+  country: Country,
 ): Promise<SignupPlan> {
-  const read = whatsappRows(file, (await currentOrganisation()).country);
+  const read = whatsappRows(file, country);
   const held = await query<{ number: string; known: boolean; erased: boolean; uploaded: boolean }>(
     `SELECT number,
        EXISTS (SELECT 1 FROM supporter_contact c WHERE c.phone = number) AS known,
