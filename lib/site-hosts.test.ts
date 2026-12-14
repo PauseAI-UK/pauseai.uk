@@ -84,8 +84,8 @@ describe("pathOnAnyAddress", () => {
 
 describe("pathInApp", () => {
   it("serves the staff pages as they are where an organisation has any, and from its folder, its 404, where it has none", () => {
-    expect(pathInApp(TREATY_ORGANISATION, "/staff/supporters/people")).toBe("/staff/supporters/people");
+    expect(pathInApp(TREATY_ORGANISATION, "/staff/supporters/people", true)).toBe("/staff/supporters/people");
     const none = { ...TREATY_ORGANISATION, parts: [] };
-    expect(pathInApp(none, "/staff/supporters/people")).toBe("/ai-treaty-now/staff/supporters/people");
+    expect(pathInApp(none, "/staff/supporters/people", true)).toBe("/ai-treaty-now/staff/supporters/people");
   });
 });

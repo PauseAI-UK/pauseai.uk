@@ -57,8 +57,10 @@ function rewrite(request: NextRequest, pathname: string) {
 // - on the staff pages, by the staff check (staffRoute()), where the
 //   organisation has staff pages (hasStaffPages());
 // - on anything else, from its path in the app (pathInApp()): what every
-//   address shares, and the organisation's own folder, as it is, and the
-//   rest in its folder, where whatever isn't its own is its 404.
+//   address shares as it is, and the rest in its folder, where whatever
+//   isn't its own is its 404. Its folder's path is one of those at its own
+//   address, where its pages are at the top; at an address that's no
+//   organisation's, its pages are under its folder, as it is.
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = requestHost(request.headers);
@@ -70,7 +72,7 @@ export function proxy(request: NextRequest) {
   const redirect = redirectFor(redirectsOf(organisation), pathname, search);
   if (redirect) return NextResponse.redirect(siteUrl(redirect.location, request), redirect.permanent ? 308 : 307);
   if (isStaffPath(pathname) && hasStaffPages(organisation)) return staffRoute(request);
-  const inApp = pathInApp(organisation, pathname);
+  const inApp = pathInApp(organisation, pathname, own !== undefined);
   return inApp === pathname ? NextResponse.next() : rewrite(request, inApp);
 }
 

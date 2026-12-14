@@ -116,28 +116,32 @@ const ROOT_FILES: Record<string, string> = { "/favicon.ico": "/images/favicon/fa
 export const isStaffPath = (pathname: string) => pathname === "/staff" || pathname.startsWith("/staff/");
 
 /**
- * Whether `organisation`'s address serves `pathname` as it is: what every
- * address shares (the build's scripts and resized pictures, the fonts, and
- * the pictures any organisation's staff pages show), its staff pages where
- * it has any, the API where it serves it (servesApi()), and the API's
- * routes that are no one site's at any (EVERY_ADDRESS), and its own folder.
+ * Whether a request for `pathname`, answered as `organisation`, is served
+ * as it is: what every address shares (the build's scripts and resized
+ * pictures, the fonts, and the pictures any organisation's staff pages
+ * show), its staff pages where it has any, the API where it serves it
+ * (servesApi()), and the API's routes that are no one site's at any
+ * (EVERY_ADDRESS); and its folder, but at its own address (`own`), where
+ * its pages are at the top, so each has the one address. Its files there,
+ * its pictures and the like, never reach the proxy (proxy.ts, `config`).
  */
-function servesAsIs(organisation: Organisation, pathname: string): boolean {
+function servesAsIs(organisation: Organisation, pathname: string, own: boolean): boolean {
   if (["/_next/", "/fonts/", "/shared/"].some((start) => pathname.startsWith(start))) return true;
   if (isStaffPath(pathname)) return hasStaffPages(organisation);
   if (pathname.startsWith("/api/")) return servesApi(organisation) || servedAtEveryAddress(pathname);
-  return organisationOfPath(pathname) === organisation;
+  return !own && organisationOfPath(pathname) === organisation;
 }
 
 /**
- * The path in the app that answers a request for `pathname` at
- * `organisation`'s address (proxy.ts): the same, where the address serves
- * it as it is (servesAsIs()), else that path in the organisation's folder,
- * where whatever isn't its own is its 404. "/" is its folder's page, and
- * its icon is in its pictures.
+ * The path in the app that answers a request for `pathname` as
+ * `organisation`'s (proxy.ts), at its own address (`own`) or one that's no
+ * organisation's: the same, where that serves it as it is (servesAsIs()),
+ * else that path in the organisation's folder, where whatever isn't its
+ * own is its 404. "/" is its folder's page, and its icon is in its
+ * pictures.
  */
-export function pathInApp(organisation: Organisation, pathname: string): string {
-  if (servesAsIs(organisation, pathname)) return pathname;
+export function pathInApp(organisation: Organisation, pathname: string, own: boolean): string {
+  if (servesAsIs(organisation, pathname, own)) return pathname;
   const folder = folderOf(organisation);
   const file = ROOT_FILES[pathname];
   return file ? `${folder}${file}` : `${folder}${pathname === "/" ? "" : pathname}`;
