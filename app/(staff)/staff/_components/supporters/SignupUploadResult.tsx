@@ -90,6 +90,8 @@ export default function SignupUploadResult({
   organisation: Organisation;
 }) {
   const whatsapp = upload.kind === "whatsapp";
+  // The town's column is there for an upload whose file gave one.
+  const towns = upload.people.some((person) => person.city);
   return (
     <Grid>
       <Card span={6}>
@@ -104,7 +106,7 @@ export default function SignupUploadResult({
                 {!whatsapp && <th>{copy.help.fields.email.label}</th>}
                 <th>{words.columns.phone}</th>
                 {!whatsapp && <th>{words.columns.postcode}</th>}
-                <th>{copy.help.fields.town.label}</th>
+                {towns && <th>{copy.help.fields.town.label}</th>}
                 <th>{words.columns.happened}</th>
               </tr>
             </thead>
@@ -123,7 +125,7 @@ export default function SignupUploadResult({
                   {!whatsapp && <td className={styles.email}>{person.email}</td>}
                   <td className={styles.nowrap}>{person.phone && phoneWords(person.phone, organisation.country)}</td>
                   {!whatsapp && <td>{person.postcode}</td>}
-                  <td>{person.city}</td>
+                  {towns && <td>{person.city}</td>}
                   <td className={styles.happens}>
                     <Happened person={person} whatsapp={whatsapp} />
                   </td>

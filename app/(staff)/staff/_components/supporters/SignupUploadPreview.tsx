@@ -115,6 +115,8 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
   const noEmail = plan.rows.filter((row) => row.notice === "no-email").length;
   // A WhatsApp group's file has only names and numbers.
   const whatsapp = plan.input.kind === "whatsapp";
+  // The town's column is there for a file that gives one.
+  const towns = plan.rows.some((row) => row.city);
 
   return (
     <div className={styles.page}>
@@ -136,7 +138,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
             {!whatsapp && <th>{fields.email.label}</th>}
             <th>{fields.phone.label}</th>
             {!whatsapp && <th>{fields.postcode.label}</th>}
-            <th>{fields.town.label}</th>
+            {towns && <th>{fields.town.label}</th>}
             <th className={styles.happens}>{words.table.happens}</th>
           </tr>
         </thead>
@@ -148,7 +150,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               {!whatsapp && <td className={styles.email}>{row.email}</td>}
               <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
-              <td>{row.city}</td>
+              {towns && <td>{row.city}</td>}
               <td>
                 <Happens row={row} whatsapp={whatsapp} />
               </td>

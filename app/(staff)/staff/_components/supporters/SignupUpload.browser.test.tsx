@@ -652,6 +652,28 @@ describe("a WhatsApp group's upload", () => {
     ]);
   });
 
+  it("leaves out the town's column for a file, or an upload, that gives no town", async () => {
+    const headings = () => [...document.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    const town = copy.help.fields.town.label;
+    const plan = await render(
+      <SignupPlanView
+        plan={{ ...exampleWhatsappPlan, rows: exampleWhatsappPlan.rows.map((row) => ({ ...row, city: null })) }}
+      />,
+    );
+    await expect.element(page.getByRole("table")).toBeVisible();
+    expect(headings()).not.toContain(town);
+    await plan.unmount();
+    const upload = {
+      ...exampleWhatsappUpload,
+      people: exampleWhatsappUpload.people.map((p) => ({ ...p, city: null })),
+    };
+    const { rerender } = await render(<SignupUploadResult organisation={PAUSEAI_UK_ORGANISATION} upload={upload} />);
+    await expect.element(page.getByRole("table")).toBeVisible();
+    expect(headings()).not.toContain(town);
+    await rerender(<SignupUploadResult organisation={PAUSEAI_UK_ORGANISATION} upload={exampleWhatsappUpload} />);
+    expect(headings()).toContain(town);
+  });
+
   it("lists a group's columns, the phone needed", async () => {
     await render(<SignupColumnNames kind="whatsapp" />);
     expect(
