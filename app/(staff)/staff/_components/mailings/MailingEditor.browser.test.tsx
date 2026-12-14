@@ -88,6 +88,24 @@ async function cursorAt(line: string, end: "start" | "end") {
     .toBe(end === "start" ? 0 : line.length);
 }
 
+/**
+ * Puts the cursor `steps` to the right of the letter's start, in a
+ * paragraph whose lines are broken, where a line can't be clicked on its
+ * own: at `offset` in the text `line`. As cursorAt(), it presses the keys
+ * until the cursor is there, as the editor can take the click after them.
+ */
+async function cursorAfter(steps: number, line: string, offset: number) {
+  await editor().click();
+  await expect.element(editor()).toHaveFocus();
+  await expect
+    .poll(async () => {
+      await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(steps)}`);
+      const selection = document.getSelection();
+      return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
+    })
+    .toBe(offset);
+}
+
 /** Puts the cursor at the end of the letter. */
 async function toEnd() {
   await editor().click();
@@ -531,10 +549,8 @@ describe("MailingEditor", () => {
     const breakLine: JSONContent = { type: "hardBreak" };
     const lines = paragraph(text("One"), breakLine, text("Two"), breakLine, text("Three"), breakLine, text("Four"));
     const onChange = await renderEditor([lines]);
-    // Its lines are one paragraph's, so the cursor goes to the second by the keys.
-    await editor().click();
     // At the end of "Two", against the break after it.
-    await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(7)}`);
+    await cursorAfter(7, "Two", 3);
     await page.getByRole("button", { name: copy.quote }).click();
     expect(last(onChange).content).toEqual([
       paragraph(text("One")),
@@ -566,9 +582,8 @@ describe("MailingEditor", () => {
       content: [{ type: "listItem", content: [paragraph(text("Three"), breakLine, text("Four"))] }],
     };
     const onChange = await renderEditor([paragraph(text("One"), breakLine, text("Two")), list]);
-    await editor().click();
     // At the start of "Two", against the break before it.
-    await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(4)}`);
+    await cursorAfter(4, "Two", 0);
     await page.getByRole("button", { name: copy.quote }).click();
     expect(last(onChange).content).toEqual([
       paragraph(text("One")),
