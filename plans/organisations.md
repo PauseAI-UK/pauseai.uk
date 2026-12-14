@@ -324,9 +324,20 @@ Then the preview and the import, as today.
 | Registering for an event | paper only | any upload, for its rows with an email |
 | The email to someone with "No bulk emails" | paper only | any upload whose people agreed to emails, at an organisation that has Broadcasts |
 
-Every upload's entries are of one form, `upload`. Its line on a supporter's history is the upload's description.
+Every upload's entries are of one form, `upload`. Its line on a supporter's history is the upload's description, linked to the upload.
 
-Paper sign-up and WhatsApp community stay as forms, for the entries they have. Nothing is added to them, and nothing about those entries changes.
+The entries of the paper and WhatsApp uploads so far become `upload` too, in the migration, and Paper sign-up and WhatsApp community go as forms. Each upload already has its description: where the forms were collected, or the group's name. What those people can be sent doesn't change, as each entry has its own answers by then (5a). What does:
+
+| For the people of the uploads so far | Today | New |
+| --- | --- | --- |
+| Their history | "Filled in Paper sign-up · Flyering at Camden Town", or "In the WhatsApp group · PauseAI UK Oxford" | the upload's description, as any upload's |
+| Why they're contacted, on their contact preferences | "you signed up on a paper form", or "you joined our WhatsApp community" | an upload's words |
+| The WhatsApp badge and filter, and the dashboard's count of WhatsApp | the WhatsApp upload's people and the waiting room's | the waiting room's alone |
+| Whose name is the last choice for a supporter's name | one from the WhatsApp upload, or from the waiting room | one from any entry with no email, or from the waiting room |
+
+A row with a number and no email is a WhatsApp member's, or as little known as one, so its name gives way to one the person typed with their email.
+
+The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't change.
 
 What goes:
 
@@ -334,6 +345,7 @@ What goes:
 - `signup_uploads.kind`.
 - The town typed for a whole file, and `signup_uploads.town`. A file whose people are all in one town has a column saying so. The migration copies the town of PauseAI UK's one WhatsApp upload into its entries' `city`, so its people keep their place.
 - The fourth way a supporter is placed, by their WhatsApp group's town, and its words on their page ("from the WhatsApp group Leeds"). They're placed by the town on their entry, as anyone is.
+- Paper sign-up and WhatsApp community as forms, with their words, and the history's own line for a WhatsApp group. Nothing in the database names a kind of upload.
 - The rule that two supporters with the same number are made one only if it's a UK mobile, and its exception for a number from the WhatsApp community. Two supporters with the same number are one person, whatever the number, at any organisation. On production today that joins four pairs, each one person with two emails and a mobile from abroad, and nobody else shares a number.
 
 A row's town and state are kept in its entry's `city`, as written: "Lexington, Kentucky". No column is added for them.
@@ -365,18 +377,6 @@ Tried on AI Treaty Now's file, 1,258 of its 1,374 towns are found. Most of the r
 - 418 rows have a ZIP code. 17 of them have lost their leading zero in a spreadsheet, and are put right in the file or left out.
 - 491 rows have no state. 39 of them have a ZIP code, which gives one. The rest are without a place.
 - 4 email addresses are on two rows each. Both rows of each are held back, as today, until the file has one.
-
-#### What stays WhatsApp's
-
-The SQL still names `whatsapp-community`, and these stay as they are for the entries it has:
-
-- a name from it, or from the waiting room, is the last choice for a supporter's name;
-- the timeline shows its entries as "In the WhatsApp group", with the upload's description;
-- its people have the WhatsApp badge, are found by the supporters list's WhatsApp filter, and are counted as WhatsApp on the dashboard, as the waiting room's are.
-
-A WhatsApp group uploaded from now on is an upload like any other, with texts ticked and no date. Its people aren't marked as having come by WhatsApp, and their profile names aren't put last. If that's wanted again, it's one tick on the page.
-
-The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't change.
 
 Before it starts: nothing.
 
