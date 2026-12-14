@@ -267,7 +267,7 @@ After it's deployed:
 
 - AI Treaty Now's Luma webhook, in its calendar's settings on Luma, moved from `https://pauseai.uk/api/luma/webhook` to `https://aitreaty.now/api/luma/webhook`.
 - A monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs` (`docs/operations.md`, "The health checks").
-- PauseAI UK's Luma key and webhook secret pasted into its Keys page, and the page seen to say they work. Then a pull request of its own stops PauseAI UK falling back on the environment for Luma, and `LUMA_WEBHOOK_SECRET` is deleted from Netlify. `LUMA_API_KEY` stays there for the public pages that read Luma, such as the events list and the march's count, as they're built ahead of time with no organisation's database to read a key from.
+- PauseAI UK's Luma key and webhook secret pasted into its Keys page, and the page seen to say they work. Then a pull request of its own, a cleanup: PauseAI UK's public pages that read Luma, such as the events list and the march's count, read its key from the table, as the build can reach the database (`NETLIFY_DB_URL` is available in builds, https://docs.netlify.com/build/data-and-storage/netlify-database/tooling/); PauseAI UK stops falling back on the environment for Luma; and `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` are deleted from Netlify.
 
 ### Phase 5. AI Treaty Now's supporters from a file
 
