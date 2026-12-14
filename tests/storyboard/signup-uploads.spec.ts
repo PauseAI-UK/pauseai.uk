@@ -383,8 +383,11 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   );
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/import-sign-ups");
   await expect(page.getByRole("radio", { name: copy.kind.bulk })).toBeChecked();
-  await page.getByRole("button", { name: copy.help.more }).click();
   await frame(page, "A bulk upload, chosen already");
+
+  story("Every column name it understands, a ZIP code's and a state's among them.");
+  await page.getByRole("button", { name: copy.help.more }).click();
+  await frame(page, "All column names and values, as the US names them");
   await page.getByRole("button", { name: copy.help.less }).click();
 
   story("They choose the file and describe it. One ZIP code has lost its leading zero, so it's left out.");
