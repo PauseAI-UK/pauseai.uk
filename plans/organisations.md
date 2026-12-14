@@ -282,9 +282,7 @@ It's three changes, each a pull request, in this order:
 | --- | --- | --- |
 | Import sign-ups' first step | choosing paper forms or a WhatsApp group | none. One page takes any file |
 | What the people agreed to | fixed by that choice | what staff tick: emails, texts, both or neither |
-| Where a person is | their postcode, or one town typed for a whole WhatsApp group | columns of the file: postcode or ZIP code, town, state |
 | The paper and WhatsApp uploads so far | "Paper sign-up" and "WhatsApp community" on their people's pages | uploads like any other, shown by their description |
-| Two supporters with the same phone number | one person only if it's a UK mobile | always one person |
 | AI Treaty Now | has no Import sign-ups | has it, and its 1,865 people are in Supporters |
 
 Nothing changes in what anyone can be sent. A test works out everyone's permissions before and after the first change, and checks they're the same.
@@ -302,9 +300,9 @@ ALTER TABLE form_entries
 DROP TABLE forms;
 ALTER TABLE form_entries DROP COLUMN contact_consent;
 
--- 2. An upload has no kind and no town.
+-- 2. An upload has no kind.
 UPDATE form_entries SET form = 'upload' WHERE form IN ('paper-signup', 'whatsapp-community');
-ALTER TABLE signup_uploads DROP COLUMN kind, DROP COLUMN town, ALTER COLUMN signed_on DROP NOT NULL;
+ALTER TABLE signup_uploads DROP COLUMN kind, ALTER COLUMN signed_on DROP NOT NULL;
 ```
 
 | A form entry | email | texts | undated |
@@ -321,18 +319,14 @@ The first change goes out in two deploys, as the old code still writes `contact_
 
 These are for whoever builds it.
 
-- **A row** needs an email or a number, and no name. It's known by its email, or by its number if it has none.
+- **A row** needs an email or a number. It's known by its email, or by its number if it has none.
 - **Already in** is the same person in an upload with the same description, so a longer copy of a list adds the new people alone. The page offers the descriptions used before.
 - **Held back** is a blocked email, a number that asked to be forgotten, or an email on two rows, in any upload.
 - **The date** is the one staff give, or not known. An opt-out beats the yes of an entry whose date isn't known, however old the opt-out, by email as by text.
 - **An event** can be registered for from any file with a column of yeses, for its rows with an email. Its dates are in the event's own zone.
 - **The email to someone with "No bulk emails"** goes for any upload with emails ticked, at an organisation that has Broadcasts.
-- **Phone numbers** lose the invisible characters WhatsApp's export puts round them, in any file.
 - **A name** from an entry with no email is the last choice for a supporter's name, as a WhatsApp profile name is today.
 - **The WhatsApp badge, filter and dashboard count** are the waiting room's people alone. The waiting room itself doesn't change.
-- **A town and its state** are kept in the entry's `city`, as written: "Lexington, Kentucky". The town typed for PauseAI UK's one WhatsApp upload is copied into its entries.
-- **A US town** is found in the organisation's list of ZIP codes, by its name and state, and kept in `named_places` as a UK town is. That's for a town from anywhere: an upload, a form or a Luma event. It finds 1,258 of the file's 1,374 towns.
-- **A ZIP code** is read as the march's form reads one. One that can't be read is left out, and its row still goes in.
 
 #### AI Treaty Now's file
 
