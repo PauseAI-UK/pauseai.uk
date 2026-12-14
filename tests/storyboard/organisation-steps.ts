@@ -88,7 +88,7 @@ export function addPostalCodesAt(
   );
   runSql(
     database,
-    `INSERT INTO postcode_places (postcode, place, country, latitude, longitude, org_id) VALUES ${rows.join(", ")}`,
+    `INSERT INTO postcode_places (postcode, place, region, latitude, longitude, org_id) VALUES ${rows.join(", ")}`,
   );
 }
 
