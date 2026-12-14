@@ -270,16 +270,58 @@ After it's deployed:
 
 ### Phase 5. AI Treaty Now's supporters from a file
 
-AI Treaty Now has over 1,000 people who have agreed to hear from it. They aren't imported from CiviCRM: that stays PauseAI UK's alone, with its import, its members and the words about them. They're brought in with Import sign-ups, the part of the staff pages that reads a file of sign-ups (`supporters/import-sign-ups`), which AI Treaty Now gains.
+AI Treaty Now has 1,865 people who have agreed to hear from it. They're brought in from a file with Import sign-ups, which AI Treaty Now gains.
 
-- The people in the file appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
-- Nobody is emailed yet.
+Import sign-ups takes two kinds of file today, paper forms and a WhatsApp group. It gains a third, a bulk upload, for a list of people from anywhere else. A bulk upload is read as a file of paper forms is, with an email on every row. Its people are called "Bulk upload", not "Paper sign-up", and can be emailed and not texted.
 
-Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known. Its event's dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
+| What staff notice | Today | New |
+| --- | --- | --- |
+| Import sign-ups at PauseAI UK | paper forms or a WhatsApp group | those two, or a bulk upload |
+| Import sign-ups at AI Treaty Now | isn't there | there, for a bulk upload alone |
+| Someone from a bulk upload, on their page | | "Bulk upload", with the upload's description. They can be emailed, and not texted |
+| Someone already in from a bulk upload, in a later one | | "Already imported", whatever the upload's date. A longer copy of a list adds the new people alone |
+| The page at AI Treaty Now | | says ZIP code where PauseAI UK's says postcode, and nothing of MPs |
 
-Before it starts:
+#### The tables
 
-- The file of AI Treaty Now's supporters, and what each of them agreed to.
+A bulk upload is a form like any other: its words in `lib/supporters/forms.ts`, and a row of `forms` for each organisation saying what a yes on it covers.
+
+```sql
+INSERT INTO forms (form, yes_email, yes_text, number_gives_event_texts, stop_always_wins, org_id) VALUES
+  ('bulk-upload', true, false, false, false, 1),
+  ('bulk-upload', true, false, false, false, 2);
+
+-- An upload's kind can be 'bulk', beside 'paper' and 'whatsapp'.
+ALTER TABLE signup_uploads DROP CONSTRAINT signup_uploads_kind_check,
+  ADD CONSTRAINT signup_uploads_kind_check CHECK (kind IN ('paper', 'whatsapp', 'bulk'));
+```
+
+| A form entry | form | email | phone | city | postcode |
+| --- | --- | --- | --- | --- | --- |
+| a row of AI Treaty Now's file | `bulk-upload` | jane.smith@example.com | +14155550123 | Lexington, Kentucky | |
+| a row with a ZIP code | `bulk-upload` | sam.jones@example.com | | | 02139 |
+
+The page offers an organisation the kinds whose form it has a row for. PauseAI UK has all three, and AI Treaty Now the bulk upload.
+
+#### Details
+
+- **A bulk upload's file** is read as a paper form's is. It needs an email on every row. A name, a phone number, a postcode or ZIP code, a town and a state are taken where it has them.
+- **Its date and description** are asked as a paper form's are, and its description is its line in a supporter's history.
+- **An event** can be registered for from it, as from paper forms.
+- **The email to someone with "No bulk emails"** isn't sent for a bulk upload. It's for someone who has just signed a form, and its words are PauseAI UK's.
+- **Still to write:** the form's words, the choice's name and description on the page, and the labels of its date and description.
+
+#### AI Treaty Now's file
+
+Its columns are email, name, phone, city, postal_code, place and state. Its people signed up on pauseai.info, which asks a phone number only of volunteers and says nothing of texts.
+
+- `city` is what each person typed, and `place` is the same, tidied. The typed `city` column is deleted from the file before it's uploaded, as a file can't have two columns for a town.
+- 4 emails are on two rows each, and are held back until the file has one row for each.
+- 17 ZIP codes have lost their leading zero in a spreadsheet, and are put right in the file or left out.
+
+Making every upload the same, with no kinds, and defining a form in one place, are separate work with no date (`investments/forms-defined-in-two-places.md`).
+
+Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
 
