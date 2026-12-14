@@ -1711,7 +1711,7 @@ loaded whole into its own `postcode_places` by the monthly job "Import
 postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
 file for the country (`lib/server/outside-services/geonames.server.ts`):
 each code with its place's name, its region, such as a US state, by its
-code, in the `country` column, and where it is. A new code is added and a
+code, in the `region` column, and where it is. A new code is added and a
 changed one updated; none is taken away. A form that must have a real
 postal code, as the March for an AI Treaty's must a ZIP code, refuses one
 that isn't in the list (`inPostalCodeList()` in
@@ -2948,8 +2948,10 @@ An affinity group is of people with something else in common, such as
 parents or teachers (`lib/content/pauseai-uk/groups.ts`), and has no place. Every
 group's page is the same component with the group's content
 (`lib/content/pauseai-uk/group-pages.ts`), and lists the group's events from the
-calendar: a local group's by its place names in an event's name or address,
-an affinity group's by its name in the event's (`eventMatchers`). Every
+calendar: a local group's by its place's words in an event's name or address,
+the same words the Luma import tags an event with its place by
+(`lib/content/pauseai-uk/place-words.ts`), an affinity group's by its name in
+the event's (`eventMatchers`). Every
 page ends with the same contact section: a sentence, then a button for the
 WhatsApp community and one to email, the group's own address first where it
 has one. To add a

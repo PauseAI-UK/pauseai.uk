@@ -259,30 +259,15 @@ Built.
 
 Built.
 
-What it leaves for later:
-
-- **PauseAI UK's Luma key in the environment.** Its key and webhook secret come from `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` until they're pasted into its Keys page ("Later"). Its public pages that read Luma, such as the events list and the march's count, read `LUMA_API_KEY` still, as they're built ahead of time, with no organisation's database to read a key from.
-
 ### Phase 4. States, ZIP codes, the map, Events, and webhooks and health checks at each address
 
 Built.
 
 After it's deployed:
 
+- AI Treaty Now's Luma webhook, in its calendar's settings on Luma, moved from `https://pauseai.uk/api/luma/webhook` to `https://aitreaty.now/api/luma/webhook`.
 - A monitor in UptimeRobot for AI Treaty Now's database and jobs, at `https://aitreaty.now/api/health/technical/database-and-jobs` (`docs/operations.md`, "The health checks").
-- AI Treaty Now's Luma webhook moved to `https://aitreaty.now/api/luma/webhook`.
-
-What it leaves for later:
-
-- **The `country` column of `postcode_places` and `named_places` keeps its name,** though it holds a US state too. A rename can't be made backward compatible, as the code before a deploy reads the old name while its migration has already run, and the column feeds six views and a function. The code calls it a place's region (`regionsOf()`).
-- **Two lists of words for PauseAI UK's places.** Tagging's (`placeWords` in its entry) and the local groups' (`eventMatchers` in `lib/content/pauseai-uk/local-groups.ts`) weren't made one: tagging's has Kent, which has a tag but no group page, and the group pages match on more words than tagging should.
-- **`supporter_place` names PauseAI UK's tags,** Big events and Online, as events that don't place a supporter. AI Treaty Now's calendar has no tags, so it makes no difference yet.
-- **The Near filter at AI Treaty Now finds a ZIP code,** not a town.
-- **ZIP codes people give that the list lacks** aren't looked for. The form refuses one, so only an import (phase 5) could bring one.
-- **Times outside Events,** such as a conference's events and an import of sign-ups' event, are in the organisation's zone.
-- **Nothing checks the march form's sign-ups.**
-
-Before it starts: nothing.
+- PauseAI UK's Luma key and webhook secret pasted into its Keys page, and the page seen to say they work. Then a pull request of its own stops PauseAI UK falling back on the environment for Luma, and `LUMA_WEBHOOK_SECRET` is deleted from Netlify. `LUMA_API_KEY` stays there for the public pages that read Luma, such as the events list and the march's count, as they're built ahead of time with no organisation's database to read a key from.
 
 ### Phase 5. AI Treaty Now's supporters from a file
 
@@ -291,7 +276,7 @@ AI Treaty Now has over 1,000 people who have agreed to hear from it. They aren't
 - The people in the file appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
 - Nobody is emailed yet.
 
-Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known.
+Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known. Its event's dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
 
 Before it starts:
 
@@ -362,7 +347,7 @@ No phase depends on these.
 - **Times in more than one zone.** One component shows every time on the staff pages, in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. It's built when an organisation works across zones.
 - **Politicians outside the UK.** The bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) are in about 40 files, each with its import, and constituencies in about 71. The four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports are the UK's too. They change when an organisation outside the UK gets Politicians.
 - **Press outside the UK.** The survey searches Google News's British edition, and sorts coverage as PauseAI UK's, Global's or the US's.
-- **PauseAI UK's Luma key out of the environment.** Once its key is pasted into its Keys page and the page says it works, `LUMA_API_KEY` is deleted from Netlify, and the code stops reading it there for PauseAI UK.
+- **Conferences outside the UK.** A conference's events, a place's review and a supporter's sign-ups show each event's time in the organisation's zone. They move to the event's own zone, as the Events pages' are, when an organisation outside the UK gets Conferences.
 
 ## Personal data
 

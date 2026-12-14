@@ -926,16 +926,21 @@ data is kept apart.
   code's place is in the list the postal codes job loads, and so is the
   supporters list's Near filter's. A place's region, a UK nation or a US
   state, is kept as its code in `postcode_places` and `named_places`'
-  `country` column, and the staff pages name it, and label its filter, by
+  `region` column, and the staff pages name it, and label its filter, by
   the country (`regionsOf()`, `lib/content/regions.ts`). A supporter's page shows
   them on a map of the country (`lib/supporters/country-map.ts`).
 - **Its events are its own calendar's.** Who owns one when nobody has
   chosen, and what its calendar's tags mean, are in its entry (`events`):
   its default owner and the rules by place, its tags for events held
-  online and for big events, and other words for its place tags. A
-  calendar with no tags isn't tagged. An event's times are in its own
-  zone, from Luma, which they name where it isn't the organisation's
-  (`staffClock()` in `lib/staff-time.ts`).
+  online and for big events, and the words for each place tag. PauseAI
+  UK's place words are its local groups' too, one list
+  (`lib/content/pauseai-uk/place-words.ts`). A calendar with no tags isn't
+  tagged, and an event there with none isn't missing one. One thing is
+  still PauseAI UK's: `supporter_place` names its tag Big events, whose
+  events don't place those who registered for them. An event's times are
+  in its own zone, from Luma, which they name where it isn't the
+  organisation's (`staffClock()` in `lib/staff-time.ts`), on the Events
+  pages and in the supporters list's Event filter.
 
 ### Naming and data
 
