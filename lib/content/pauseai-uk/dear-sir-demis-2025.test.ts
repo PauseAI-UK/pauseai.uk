@@ -55,7 +55,14 @@ describe("the letter to Sir Demis's signatories", () => {
 describe("demisLetterApiSignatories", () => {
   it("gives each parliamentarian's name as shown, party, house and member ID, in the page's order", () => {
     const signatories = [
-      { name: "Revd Jo Bloggs", displayName: "The Lord Bishop of Bloggs", type: "Bishop", memberId: 12, party: "Bishops", status: "success" },
+      {
+        name: "Revd Jo Bloggs",
+        displayName: "The Lord Bishop of Bloggs",
+        type: "Bishop",
+        memberId: 12,
+        party: "Bishops",
+        status: "success",
+      },
       { name: "Ann Aardvark", type: "MS", status: "success" },
       { name: "Zed Zebra", type: "MP", memberId: 34, party: "Labour", status: "success" },
       { name: "Bloggs Ltd", type: "Organization", status: "success" },

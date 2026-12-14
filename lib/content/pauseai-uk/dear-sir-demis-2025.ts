@@ -4,8 +4,8 @@
 // data/dear_sir_demis_2025_signatories.json is pauseai.info's
 // static/open-letter/signatories-square.json as it was when the page moved
 // here (last updated 16 September 2025), with every MP's and peer's UK
-// Parliament member ID, checked against Parliament's Members API. Its portrait paths are the
-// old site's (/portraits/signatories/<house>/<name>.jpg); the processed
+// Parliament member ID and party, checked against Parliament's Members API.
+// Its portrait paths are the old site's (/portraits/signatories/<house>/<name>.jpg); the processed
 // portraits are in public/pauseai-uk/images/dear-sir-demis-2025/portraits/, under the
 // same <house>/<name>.jpg.
 

@@ -209,6 +209,7 @@
 		"type": "Lord",
 		"portrait": "/portraits/signatories/lords/colville.jpg",
 		"memberId": 3421,
+		"party": "Crossbench",
 		"status": "success",
 		"reason": "No square portrait available"
 	},
@@ -350,6 +351,7 @@
 		"type": "Bishop",
 		"portrait": "/portraits/signatories/lords/oxford.jpg",
 		"memberId": 3204,
+		"party": "Bishops",
 		"status": "success",
 		"reason": "No square portrait available"
 	},
@@ -619,6 +621,7 @@
 		"type": "MP",
 		"portrait": "/portraits/signatories/commons/george_freeman.jpg",
 		"memberId": 4020,
+		"party": "Conservative",
 		"status": "success",
 		"chamber": "commons",
 		"fileSize": 1041640

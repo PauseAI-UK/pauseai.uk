@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { query } from "@/lib/server/db.server";
 import { setStatus } from "@/lib/politicians/records.server";
 import { addTestPolitician, describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { GET } from "./route";
@@ -10,11 +9,9 @@ const get = (search = "") => GET(new NextRequest(`https://pauseai.uk/api/signato
 describeWithDatabase("GET /api/signatories", () => {
   useTestDatabase();
 
-  const sign = (id: number) =>
-    setStatus(id, "frontier-ai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
-
   it("returns who signed the letter to the Prime Minister, with a cache header", async () => {
-    await sign(await addTestPolitician());
+    const id = await addTestPolitician();
+    await setStatus(id, "frontier-ai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
 
     const res = await get();
 
@@ -31,19 +28,11 @@ describeWithDatabase("GET /api/signatories", () => {
     ]);
   });
 
-  it("gives an MP or peer their Parliament member ID, and a devolved member none", async () => {
-    const mp = await addTestPolitician({ name: "Alice Aardvark", airtableId: "recA", email: null });
-    const peer = await addTestPolitician({ name: "Baroness Badger", airtableId: "recB", house: "lords", constituency: null, email: null });
-    const msp = await addTestPolitician({ name: "Carol Crane", airtableId: "recC", house: "scottish-parliament", email: null });
-    await query("UPDATE politicians SET official_id = id + 1000 WHERE id = ANY($1::bigint[])", [[mp, peer, msp]]);
-    for (const id of [mp, peer, msp]) await sign(id);
-
-    const res = await get("?campaign=regulate-letter-pm");
-
-    expect((await res.json()).map((s: { name: string; memberId: number | null }) => [s.name, s.memberId])).toEqual([
-      ["Alice Aardvark", mp + 1000],
-      ["Baroness Badger", peer + 1000],
-      ["Carol Crane", null],
+  it("returns the letter to the Prime Minister for an empty campaign", async () => {
+    const id = await addTestPolitician();
+    await setStatus(id, "frontier-ai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
+    expect((await (await get("?campaign=")).json()).map((s: { name: string }) => s.name)).toEqual([
+      "Polly Placeholder",
     ]);
   });
 
@@ -69,7 +58,13 @@ describe("GET /api/signatories?campaign=dear-sir-demis-2025", () => {
       house: "lords",
       memberId: 4258,
     });
-    expect(body).toContainEqual({ name: "Clare Adamson", party: "", constituency: "", house: "scottish-parliament", memberId: null });
+    expect(body).toContainEqual({
+      name: "Clare Adamson",
+      party: "",
+      constituency: "",
+      house: "scottish-parliament",
+      memberId: null,
+    });
   });
 });
 

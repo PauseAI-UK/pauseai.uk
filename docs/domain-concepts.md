@@ -2977,7 +2977,7 @@ parliamentarian, sorted as the campaign's page lists them, and caches for
 an hour. `?campaign=` picks the letter, by its page's slug:
 
 - `regulate-letter-pm`, the letter to the Prime Minister, and what it
-  gives without `?campaign=`: whoever has signed its ask
+  gives without `?campaign=` or with an empty one: whoever has signed its ask
   (`frontier-ai-letter`) in the database ("Asks", above), sorted by name,
   never the test MPs.
 - `dear-sir-demis-2025`, the letter to Sir Demis Hassabis, from its fixed
