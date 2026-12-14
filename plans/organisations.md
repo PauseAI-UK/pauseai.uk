@@ -270,7 +270,7 @@ After it's deployed:
 
 ### Phase 5. AI Treaty Now's supporters from a file
 
-AI Treaty Now has 1,865 people who have agreed to hear from it. They're brought in from a file with Import sign-ups, which AI Treaty Now gains. They aren't imported from CiviCRM, which stays PauseAI UK's alone. Nobody is emailed yet.
+AI Treaty Now has 1,865 people who have agreed to hear from it. They're brought in from a file with Import sign-ups, which AI Treaty Now gains.
 
 It's three changes, each a pull request, in this order:
 
