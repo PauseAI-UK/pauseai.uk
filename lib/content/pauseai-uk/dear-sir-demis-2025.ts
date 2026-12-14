@@ -2,13 +2,16 @@
 // quotes and organisations its page shows.
 //
 // data/dear_sir_demis_2025_signatories.json is pauseai.info's
-// static/open-letter/signatories-square.json, unchanged, as it was when the
-// page moved here (last updated 16 September 2025). Its portrait paths are the
+// static/open-letter/signatories-square.json as it was when the page moved
+// here (last updated 16 September 2025), with every MP's and peer's UK
+// Parliament member ID, checked against Parliament's Members API. Its portrait paths are the
 // old site's (/portraits/signatories/<house>/<name>.jpg); the processed
 // portraits are in public/pauseai-uk/images/dear-sir-demis-2025/portraits/, under the
 // same <house>/<name>.jpg.
 
 import signatoriesData from "@/data/dear_sir_demis_2025_signatories.json";
+import type { House } from "@/lib/politicians/filters";
+import type { Signatory } from "@/lib/politicians/records.server";
 
 export type DemisLetterSignatory = {
   name: string;
@@ -16,6 +19,9 @@ export type DemisLetterSignatory = {
   /** "MP", "Lord", "Baroness", "MSP", "MLA", "MS", "Bishop" or "Organization". */
   type: string;
   portrait?: string | null;
+  /** The UK Parliament's ID for an MP or peer (members.parliament.uk/member/<id>); none for a devolved member. */
+  memberId?: number;
+  party?: string;
   status?: string;
 };
 
@@ -71,6 +77,32 @@ export function demisLetterParliamentarians(signatories = DEMIS_LETTER_SIGNATORI
   return signatories
     .filter((s) => s.status === "success" && s.type !== "Organization")
     .sort((a, b) => lastName(a.name).localeCompare(lastName(b.name)));
+}
+
+// The house each type of parliamentarian sits in.
+const HOUSES: Record<string, House> = {
+  MP: "commons",
+  Lord: "lords",
+  Baroness: "lords",
+  Bishop: "lords",
+  MSP: "scottish-parliament",
+  MS: "senedd",
+  MLA: "ni-assembly",
+};
+
+/**
+ * The parliamentarians who signed, in the order the page lists them, in the
+ * shape /api/signatories gives every campaign's. The letter didn't record
+ * seats, so the constituency is empty.
+ */
+export function demisLetterApiSignatories(signatories = DEMIS_LETTER_SIGNATORIES): Signatory[] {
+  return demisLetterParliamentarians(signatories).map((s) => ({
+    name: demisLetterDisplayName(s),
+    party: s.party ?? "",
+    constituency: "",
+    house: HOUSES[s.type],
+    memberId: s.memberId ?? null,
+  }));
 }
 
 // In the order shown. PauseAI Global, which organised the letter, isn't.

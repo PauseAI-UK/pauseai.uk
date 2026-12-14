@@ -16,6 +16,7 @@
 		"displayName": "Lee Barron",
 		"type": "MP",
 		"portrait": "/portraits/signatories/commons/lee_barron.jpg",
+		"memberId": 5315,
 		"party": "Labour",
 		"format": "square",
 		"source": "square-highres",
@@ -617,6 +618,7 @@
 		"name": "George Freeman",
 		"type": "MP",
 		"portrait": "/portraits/signatories/commons/george_freeman.jpg",
+		"memberId": 4020,
 		"status": "success",
 		"chamber": "commons",
 		"fileSize": 1041640

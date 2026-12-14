@@ -2968,6 +2968,40 @@ has one. To add a
 group, add it to its list and its content, and a `page.tsx` for its path;
 for a local group, add its link to the menu too (`components/layout/Nav.tsx`).
 
+### The signatories API
+
+`GET /api/signatories` is public, for other tools such as campaign CRMs
+that want to know which parliamentarians signed our letters
+(`app/api/signatories/route.ts`). It answers a JSON list, one entry a
+parliamentarian, sorted as the campaign's page lists them, and caches for
+an hour. `?campaign=` picks the letter, by its page's slug:
+
+- `regulate-letter-pm`, the letter to the Prime Minister, and what it
+  gives without `?campaign=`: whoever has signed its ask
+  (`frontier-ai-letter`) in the database ("Asks", above), sorted by name,
+  never the test MPs.
+- `dear-sir-demis-2025`, the letter to Sir Demis Hassabis, from its fixed
+  list of signatories (`lib/content/pauseai-uk/dear-sir-demis-2025.ts`),
+  sorted by surname. Its organisations aren't in it.
+
+Any other campaign is a 404. Each entry has:
+
+- `name`: as the page shows it, such as "Baroness Kidron".
+- `party`: as we hold it, or empty where the letter didn't record one.
+- `constituency`: an MP's or devolved member's seat, or empty: always
+  empty for a peer, and for every signatory of the letter to Sir Demis,
+  which didn't record seats.
+- `house`: `commons`, `lords`, `scottish-parliament`, `senedd`,
+  `ni-assembly` or `other`.
+- `memberId`: the UK Parliament's ID for an MP or peer, as in
+  `https://members.parliament.uk/member/<memberId>`, so another tool can
+  match them without going by name. It's null for a devolved parliament's
+  member, who has none, and for an MP or peer whose ID we don't hold. For
+  the letter to the Prime Minister it's the ID the nightly import from
+  Parliament keeps ("Notable people and politicians", above). For the
+  letter to Sir Demis it's in its list, each checked against Parliament's
+  Members API, and a test fails for an MP or peer on it without one.
+
 ### Press
 
 The coverage `/press` lists is rows of `press_coverage`, each under its

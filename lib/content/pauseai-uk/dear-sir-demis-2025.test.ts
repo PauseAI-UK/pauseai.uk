@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEMIS_LETTER_QUOTES,
   DEMIS_LETTER_SIGNATORIES,
+  demisLetterApiSignatories,
   demisLetterDisplayName,
   demisLetterDisplayType,
   demisLetterOrganisations,
@@ -41,6 +42,33 @@ describe("the letter to Sir Demis's signatories", () => {
       .map((s) => demisLetterPortraitPath(s))
       .filter((path) => path === null || !inPublic(path));
     expect(missing).toEqual([]);
+  });
+
+  it("each have a Parliament member ID if they're an MP or peer, and none if they're in a devolved parliament", () => {
+    const wrong = demisLetterParliamentarians()
+      .filter((s) => ["MP", "Lord", "Baroness", "Bishop"].includes(s.type) !== (s.memberId !== undefined))
+      .map((s) => s.name);
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe("demisLetterApiSignatories", () => {
+  it("gives each parliamentarian's name as shown, party, house and member ID, in the page's order", () => {
+    const signatories = [
+      { name: "Revd Jo Bloggs", displayName: "The Lord Bishop of Bloggs", type: "Bishop", memberId: 12, party: "Bishops", status: "success" },
+      { name: "Ann Aardvark", type: "MS", status: "success" },
+      { name: "Zed Zebra", type: "MP", memberId: 34, party: "Labour", status: "success" },
+      { name: "Bloggs Ltd", type: "Organization", status: "success" },
+    ];
+    expect(demisLetterApiSignatories(signatories)).toEqual([
+      { name: "Ann Aardvark", party: "", constituency: "", house: "senedd", memberId: null },
+      { name: "The Lord Bishop of Bloggs", party: "Bishops", constituency: "", house: "lords", memberId: 12 },
+      { name: "Zed Zebra", party: "Labour", constituency: "", house: "commons", memberId: 34 },
+    ]);
+  });
+
+  it("puts every parliamentarian in a house", () => {
+    expect(demisLetterApiSignatories().filter((s) => !s.house)).toEqual([]);
   });
 });
 
