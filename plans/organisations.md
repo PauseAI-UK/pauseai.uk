@@ -321,7 +321,7 @@ PauseAI UK's sources are Paper sign-up and WhatsApp community. AI Treaty Now's i
 A UK town is looked up at postcodes.io. A US one can't be, and AI Treaty Now looks nothing up: its ZIP codes are a list loaded whole from GeoNames, each with its place's name, its state and where it is.
 
 - A ZIP code in a file is read as the march's form reads one (`postalCode()`). One that can't be read is left out, and its row still goes in.
-- A town with its state is found in the list of ZIP codes, by the place's name and the state, and put at the middle of that place's codes. It's kept in `named_places`, as a UK town is, so nothing changes in how a supporter is placed.
+- A town with its state is found in the list of ZIP codes, by the place's name and the state, and put at the middle of that place's codes. It's kept in `named_places`, as a UK town is, so nothing changes in how a supporter is placed. This is the lookup of towns for any country whose postal codes are loaded whole, wherever the town came from: an upload, a form or a Luma event.
 - A town that isn't in the list is kept on the entry, and places nobody.
 
 Tried on AI Treaty Now's file, 1,258 of its 1,374 towns are found. Most of the rest are "New York City" (55 rows) and "St. Louis" (10), which GeoNames calls New York and Saint Louis.
@@ -353,7 +353,6 @@ The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't
 
 - Whether a row needs a name. Paper holds back a row without one today, and WhatsApp doesn't.
 - Whether the town typed for a whole file can go.
-- Whether finding US towns in the list of ZIP codes is worth building, or a state alone would do.
 Before it starts: nothing.
 
 ### Phase 6. AI Treaty Now's emails
