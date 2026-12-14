@@ -527,6 +527,63 @@ describe("MailingEditor", () => {
     expect(last(onChange).content![0]).toMatchObject({ type: "blockquote", content: [{ type: "paragraph" }] });
   });
 
+  it("quotes only the lines the selection is on, of a paragraph whose lines Shift+Enter broke", async () => {
+    const breakLine: JSONContent = { type: "hardBreak" };
+    const lines = paragraph(text("One"), breakLine, text("Two"), breakLine, text("Three"), breakLine, text("Four"));
+    const onChange = await renderEditor([lines]);
+    // Its lines are one paragraph's, so the cursor goes to the second by the keys.
+    await editor().click();
+    // At the end of "Two", against the break after it.
+    await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(7)}`);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      paragraph(text("Three"), breakLine, text("Four")),
+    ]);
+    // Unquoted, the line stays a paragraph of its own.
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      paragraph(text("Two")),
+      paragraph(text("Three"), breakLine, text("Four")),
+    ]);
+    // A selection over two lines quotes both, their break kept; the first line and the last stay where they are.
+    // From the end back over "Four", its break and "ee", into "Three".
+    await userEvent.keyboard(`{Control>}{End}{/Control}{Shift>}${"{ArrowLeft}".repeat(7)}{/Shift}`);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      paragraph(text("Two")),
+      { type: "blockquote", content: [paragraph(text("Three"), breakLine, text("Four"))] },
+    ]);
+  });
+
+  it("quotes the line a cursor starts, and a list whole, whatever line of it the cursor is on", async () => {
+    const breakLine: JSONContent = { type: "hardBreak" };
+    const list: JSONContent = {
+      type: "bulletList",
+      content: [{ type: "listItem", content: [paragraph(text("Three"), breakLine, text("Four"))] }],
+    };
+    const onChange = await renderEditor([paragraph(text("One"), breakLine, text("Two")), list]);
+    await editor().click();
+    // At the start of "Two", against the break before it.
+    await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(4)}`);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      list,
+    ]);
+    await userEvent.keyboard("{Control>}{End}{/Control}");
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      { type: "blockquote", content: [list] },
+    ]);
+  });
+
   it("quotes in a part for only some, but not across one, as a quote can't hold one", async () => {
     const box: JSONContent = {
       type: "onlyFor",
