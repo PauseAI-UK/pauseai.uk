@@ -4,17 +4,17 @@ import { page } from "vitest/browser";
 import ToolGrid, { TOOLS } from "./ToolGrid";
 
 describe("ToolGrid", () => {
-  it("links to each tool, opening outside tools in a new tab", async () => {
+  it("links to each tool", async () => {
     await render(<ToolGrid />);
     for (const tool of TOOLS) {
       const link = page.getByRole("link", { name: new RegExp(tool.title) });
       await expect.element(link).toHaveAttribute("href", tool.href);
-      if (tool.external) {
-        await expect.element(link).toHaveAttribute("target", "_blank");
-        expect(link.element().textContent).toMatch(/Visit ↗\(opens in a new tab\)$/);
-      } else {
-        expect(link.element().textContent).toMatch(/Open →$/);
-      }
+      expect(link.element().textContent).toMatch(/Open →$/);
     }
+  });
+
+  it("doesn't send anyone to Catalyse, which PauseAI UK no longer uses", async () => {
+    await render(<ToolGrid />);
+    expect(document.querySelector('a[href*="catalyse"]')).toBeNull();
   });
 });

@@ -44,6 +44,9 @@ describe("content sections", () => {
     );
     await expect.element(page.getByRole("heading", { name: "Long-term goals" })).toBeVisible();
     await expect.element(page.getByRole("heading", { name: "Why the UK?" })).toBeVisible();
+    // The network is coordinated through the events calendar, not Catalyse, which PauseAI UK no longer uses.
+    await expect.element(page.getByRole("link", { name: "events", exact: true })).toHaveAttribute("href", "/events");
+    expect(document.querySelector('a[href*="catalyse"]')).toBeNull();
   });
 
   it("what is PauseAI UK", async () => {
