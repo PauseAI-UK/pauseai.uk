@@ -3,7 +3,7 @@ import type { AccountSort } from "./list-search";
 import { ADDED_BY_LOGIN, isStaffEmail, kept, type Permission } from "./permissions";
 import type { SortSpec } from "@/lib/staff-sort";
 import { logChange } from "@/lib/server/audit.server";
-import { leavesNobody } from "./deals-with.server";
+import { leavesNobody, lockDealers } from "./deals-with.server";
 import { counts, DEALS_WITH, type DealsWith } from "./deals-with";
 import { ADMIN_PART, canOpenSql, isAdmin } from "@/lib/staff-sections";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -185,6 +185,7 @@ export async function setPermissions(
 ): Promise<AccountChange | "gone"> {
   const [address, to] = normalise(email, permissions);
   return transaction(async (db) => {
+    await lockDealers(db);
     const [row] = await query<{ permissions: Permission[] }>(
       "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],
@@ -213,6 +214,7 @@ export async function setPermissions(
 export async function removeStaffAccount(email: string, by: string): Promise<AccountChange> {
   const [address] = normalise(email, []);
   const change = await transaction(async (db): Promise<AccountChange> => {
+    await lockDealers(db);
     const [row] = await query<{ permissions: Permission[] }>(
       "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],

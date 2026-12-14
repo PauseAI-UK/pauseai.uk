@@ -63,18 +63,28 @@ async function dealsWithOf(email: string, db: Queryable): Promise<DealsWith[]> {
 }
 
 /**
+ * Locks who deals with what, and what each can open, till `db`'s
+ * transaction ends, so two changes at once can't each leave the other last
+ * (leavesNobody()). First in the transaction, before it locks or writes any
+ * row of either table: a page load updates the row of whoever it sees, so a
+ * change holding that row while it waited for this lock would wait on the
+ * page load as the page load waited on it.
+ */
+export async function lockDealers(db: Queryable): Promise<void> {
+  await query("LOCK TABLE deals_with, staff_permissions IN SHARE ROW EXCLUSIVE MODE", [], db);
+}
+
+/**
  * Whether changing `email`'s account as `change` says, what it can open or
  * what it chose All for, or removing it (null), would leave a part they're
- * on All for with nobody else on All for it, in `db`. Locks who deals with
- * what, and what each can open, till `db`'s transaction ends, so two
- * changes at once can't each leave the other last.
+ * on All for with nobody else on All for it, in `db`, whose transaction has
+ * locked them first (lockDealers()).
  */
 export async function leavesNobody(
   email: string,
   change: Partial<Omit<Dealer, "email">> | null,
   db: Queryable,
 ): Promise<boolean> {
-  await query("LOCK TABLE deals_with, staff_permissions IN SHARE ROW EXCLUSIVE MODE", [], db);
   const everyone = await dealers(db);
   const before = everyone.find((one) => one.email === email);
   if (!before) return false;
@@ -117,6 +127,7 @@ export async function setDealsWith(
 ): Promise<"changed" | "unchanged" | "gone" | "last"> {
   const address = email.trim().toLowerCase();
   return transaction(async (db) => {
+    await lockDealers(db);
     const [account] = await query<{ permissions: Permission[] }>(
       "SELECT permissions FROM staff_permissions WHERE email = $1 FOR UPDATE",
       [address],

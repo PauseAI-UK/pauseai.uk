@@ -5,6 +5,7 @@ import { addStaff, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTe
 import { listStaffAccounts } from "./staff-accounts.server";
 import {
   leavesNobody,
+  lockDealers,
   notEmailedOf,
   notificationChoices,
   setDealsWith,
@@ -121,7 +122,10 @@ describeWithDatabase("who deals with what", () => {
     await setDealsWith(JO, ["supporters/campaigns", "outreach/press"], JO);
     await setDealsWith(SAM, ["outreach/press"], SAM);
     const leaves = (email: string, change: Parameters<typeof leavesNobody>[1]) =>
-      transaction((db) => leavesNobody(email, change, db));
+      transaction(async (db) => {
+        await lockDealers(db);
+        return leavesNobody(email, change, db);
+      });
     expect(await leaves(JO, { dealsWith: ["supporters/campaigns"] })).toBe(false);
     expect(await leaves(JO, { dealsWith: ["outreach/press"] })).toBe(true);
     // Losing Campaigns, by its tick, leaves it with nobody too; and so does the account's removal.
@@ -131,6 +135,24 @@ describeWithDatabase("who deals with what", () => {
     expect(await leaves(SAM, null)).toBe(false);
     // Someone without an account leaves nothing.
     expect(await leaves("lee@pauseai.uk", null)).toBe(false);
+  });
+
+  it("doesn't deadlock with a page load, which updates the person's row as the change waits for its lock", async () => {
+    await account(JO, ["supporters", "outreach"]);
+    await account(SAM, ["supporters", "outreach"]);
+    /** Whether a query is waiting for a lock: the change, once it has got as far as one. */
+    const waiting = async () =>
+      (await query<{ n: number }>("SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted"))[0].n > 0;
+    let change: Promise<unknown> | undefined;
+    // Another request has updated someone's row, as each page load does who it sees, holding the table's lock
+    // that comes with that till it's done; and then updates the person's own.
+    await transaction(async (other) => {
+      await query("UPDATE staff_permissions SET last_seen_at = now() WHERE email = $1", [SAM], other);
+      change = setDealsWith(JO, ["outreach/press"], JO);
+      await expect.poll(waiting).toBe(true);
+      await query("UPDATE staff_permissions SET last_seen_at = now() WHERE email = $1", [JO], other);
+    });
+    expect(await change).toBe("changed");
   });
 
   it("says an account removed since is gone, and throws on what it isn't offered", async () => {
