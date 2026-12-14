@@ -319,6 +319,7 @@ Then the preview and the import, as today.
 | Where a person is | a postcode on their row (paper), or one town typed for the whole file (WhatsApp) | a postcode or ZIP code, a town and a state, each a column of the file |
 | Already in | the same email on forms of the same date (paper), or the same number under the same group's name (WhatsApp) | the same person in an upload with the same description. A longer copy of a list, uploaded under its description, adds the new people alone |
 | Held back | a blocked email (paper), or a number that asked to be forgotten (WhatsApp) | either, in any upload |
+| The invisible characters WhatsApp's export puts round a number | taken out (WhatsApp) | taken out of any file's numbers |
 | The entry's date | the date on the forms (paper), or the moment of the upload (WhatsApp) | the date staff give. If it isn't known, the day of the upload, which the entry says isn't when they agreed |
 | Registering for an event | paper only | any upload, for its rows with an email |
 | The email to someone with "No bulk emails" | paper only | any upload whose people agreed to emails, at an organisation that has Broadcasts |
