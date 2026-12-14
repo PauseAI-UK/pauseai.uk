@@ -270,16 +270,65 @@ After it's deployed:
 
 ### Phase 5. AI Treaty Now's supporters from a file
 
-AI Treaty Now has over 1,000 people who have agreed to hear from it. They aren't imported from CiviCRM: that stays PauseAI UK's alone, with its import, its members and the words about them. They're brought in with Import sign-ups, the part of the staff pages that reads a file of sign-ups (`supporters/import-sign-ups`), which AI Treaty Now gains.
+AI Treaty Now has 1,865 people who have agreed to hear from it. They aren't imported from CiviCRM: that stays PauseAI UK's alone, with its import, its members and the words about them. They're brought in with Import sign-ups, the part of the staff pages that reads a file of sign-ups (`supporters/import-sign-ups`), which AI Treaty Now gains.
 
 - The people in the file appear in AI Treaty Now's Supporters, joined with anyone who has signed the march's form.
 - Nobody is emailed yet.
 
-Import sign-ups was written for PauseAI UK's paper forms and WhatsApp groups, so it may need changing for this. What, if anything, is still to be decided, once the file's columns are known. Its event's dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
+#### Every upload the same
+
+Import sign-ups has two kinds of upload today, paper forms and a WhatsApp group, each with its own code from reading the file to writing the rows. AI Treaty Now's file is neither, so the two become one, and any file goes in the same way.
+
+| | Today | New |
+| --- | --- | --- |
+| What staff choose first | paper forms or a WhatsApp group | the source: one of the organisation's forms that can be uploaded to, such as Paper sign-up or WhatsApp community |
+| What a row needs | an email (paper) or a phone (WhatsApp) | an email or a phone |
+| Where the people are | a postcode on each row (paper), or one town for the whole file (WhatsApp) | a postcode, ZIP code or place on each row, and a place for the rows that have none, if staff give one |
+| Already in | the same email (paper), or the same number uploaded under the same note (WhatsApp) | the same email or number already in that source |
+| Asked to be forgotten | numbers checked against `whatsapp_erased` (WhatsApp) | every upload's numbers checked against it |
+| Registering for an event | paper only, from a column of yeses | any upload with a column of yeses |
+
+What a yes on an upload allows is its source's row in `forms` (`yes_email`, `yes_text`, `stop_always_wins`), as for every form. So is how it's described, in `lib/supporters/forms.ts`. A new source is added in code and a migration, as any form is. Staff can't make one.
+
+A source that can be uploaded to says so in `FORMS`. PauseAI UK's are Paper sign-up and WhatsApp community, and AI Treaty Now's is a new form for its list. Each organisation's staff see only their own.
+
+#### What the tables keep
+
+- `signup_uploads.kind` goes. An upload's source is its entries' form.
+- `signup_uploads.town` goes. A place for the whole file is written into each entry's `city`, as a place on its row is, and looked up into `named_places` as cities are now. PauseAI UK's one WhatsApp upload has its town copied into its entries by the migration, so its people keep their place.
+- AI Treaty Now's list is a new row in `forms`, for organisation 2, with what its people agreed to.
+
+| `form_entries` | form | email | phone | city | postcode |
+| --- | --- | --- | --- | --- | --- |
+| a row of AI Treaty Now's file | its list | jane.smith@example.com | +14155550123 | Lexington, Kentucky | |
+| a row with a ZIP code | its list | sam.jones@example.com | | | 02139 |
+| a WhatsApp member, uploaded with the town Leeds | `whatsapp-community` | | +447700900123 | Leeds | |
+
+#### AI Treaty Now's file
+
+Its columns are email, name, phone, city, postal_code, place and state.
+
+- `city` is what each person typed: "NYC", "Lexington, KY". `place` and `state` are the same, tidied: Manhattan, New York; Lexington, Kentucky. Every row with a place has a state, and every state is written in full. So a row's place is its `place` and `state` together, and `city` is ignored.
+- 418 rows have a ZIP code. 17 of them have four digits, having lost their leading zero in a spreadsheet, and a ZIP code of four digits is read with it put back.
+- 491 rows have no state. 39 of them have a ZIP code, which gives one. The rest are without a place.
+- 4 email addresses are on two rows each.
+
+#### What stays WhatsApp's
+
+The SQL still names `whatsapp-community`, and these stay as they are:
+
+- a number from it can merge two supporters even when it isn't a UK mobile;
+- a name from it, or from the waiting room, is the last choice for a supporter's name;
+- the timeline shows its entries as "In the WhatsApp group".
+
+The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't change.
+
+Its event's dates, in the list to choose from and on the import's page, are in the event's own zone, as the Events pages' are.
 
 Before it starts:
 
-- The file of AI Treaty Now's supporters, and what each of them agreed to.
+- What AI Treaty Now's people agreed to, by email and by text, for its form's row in `forms`.
+- The words that describe its list, on a supporter's page and on their contact preferences.
 
 ### Phase 6. AI Treaty Now's emails
 
