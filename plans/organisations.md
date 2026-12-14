@@ -284,7 +284,7 @@ Staff choose a source, the file, a date and a note. If the file has a column of 
 | | Today | New |
 | --- | --- | --- |
 | What staff choose first | paper forms or a WhatsApp group | the source, one of the organisation's forms that takes uploads |
-| What a row needs | a name and an email (paper), or a number (WhatsApp) | an email or a number |
+| What a row needs | a name and an email (paper), or a number (WhatsApp) | an email or a number. A name isn't needed |
 | Who a row is | its email (paper), or its number (WhatsApp) | its email, or its number if it has no email |
 | Where a person is | a postcode on their row (paper), or one town typed for the whole file (WhatsApp) | a postcode or ZIP code, a town and a state, each a column of the file |
 | Already in | the same email on forms of the same date (paper), or the same number under the same note (WhatsApp) | the same person already in from that source, whenever and wherever. Someone who signs paper forms at two stalls has one entry, the first |
@@ -351,7 +351,6 @@ The WhatsApp waiting room (`whatsapp-join`) is a feature of its own, and doesn't
 
 #### To settle
 
-- Whether a row needs a name. Paper holds back a row without one today, and WhatsApp doesn't.
 - Whether the town typed for a whole file can go.
 Before it starts: nothing.
 
