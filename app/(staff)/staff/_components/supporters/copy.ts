@@ -56,8 +56,8 @@ export const supportersCopy = {
         paper: [
           "Fix any mistakes before you upload it",
           "One row per person, with column names in the first row",
-          "⁂ Email column (required)",
-          "⁂ Name, Phone, Postcode and Town columns (optional)",
+          "Email column (required)",
+          "Name, Phone, Postcode and Town columns (optional)",
           "A yes/no column for an event (optional)",
           "Other columns are ignored",
         ],
@@ -65,7 +65,7 @@ export const supportersCopy = {
           "The group's members, exported by an admin",
           "One row per person, with column names in the first row",
           "Phone column (required), with country codes",
-          "⁂ Name and Town columns (optional)",
+          "Name and Town columns (optional)",
           "Other columns are ignored",
         ],
       },
@@ -82,11 +82,11 @@ export const supportersCopy = {
           values:
             "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
         },
-        town: { label: "⁂ Town", values: "⁂ Town or city" },
+        town: { label: "Town", values: "Town or city" },
       } as Record<string, { label: string; values: string }>,
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
-      stateValues: "⁂ Its name in full, or its two letters",
+      stateValues: "A US state, in full",
       // A WhatsApp group's columns, where they differ.
       whatsappFields: {
         name: { label: "Name", values: "Their WhatsApp profile name. Can be blank." },
