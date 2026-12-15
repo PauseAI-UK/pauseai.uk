@@ -120,17 +120,24 @@ test("Logging in with Google", async ({ page, flowDatabase }) => {
 test("Staff accounts", async ({ page, flowDatabase }) => {
   opensClosedPages();
   story(
-    "Someone logs in for the first time. An account is made for them, opening Press and Asks, so they see those two, but not the rest. None of the dashboard's numbers is in either, so it has none for them.",
+    "Someone logs in for the first time. An account is made for them, opening Press and Asks, so they see the dashboard and those two, but not the rest.",
   );
   const colleague = `colleague-${flowId()}@pauseai.uk`;
   // Logged in for the first time, with no account: one is made, opening what a new account does.
   await logInWithGoogle(page, BASE, staffEmail());
-  await expect(page.getByText(dashboardCopy.home.dashboard.noTiles)).toBeVisible();
+  // The sidebar has a heading of the same name, before the dashboard's.
+  await expect(page.getByRole("heading", { level: 2, name: shellCopy.nav.sections.politicians }).last()).toBeVisible();
   // The sidebar (hidden behind the bar's menu on a phone, so read from the DOM) offers Asks, and not the admin's.
   await expect(page.locator('nav a[href="/staff/politicians/asks"]').first()).toBeAttached();
   await expect(page.locator('nav a[href="/staff/politicians/people"]')).toHaveCount(0);
   await expect(page.locator('nav a[href="/staff/admin/accounts"]')).toHaveCount(0);
   await frame(page, "The dashboard, after a first login");
+  story("The dashboard can show the last 30 days instead.");
+  // The dashboard over a longer window, from the links under the day.
+  await page.getByRole("link", { name: dashboardCopy.home.dashboard.window(30) }).click();
+  await expect(page).toHaveURL(`${BASE}/staff?days=30`);
+  await expect(page.getByText(dashboardCopy.home.dashboard.change.same(30)).first()).toBeVisible();
+  await frame(page, "The dashboard, over 30 days");
   story("Staff accounts isn't ticked for them, so its page says they can't open it, and who can tick it.");
   await page.goto(`${BASE}/staff/admin/accounts`);
   await expectClosed(page, "admin/accounts");

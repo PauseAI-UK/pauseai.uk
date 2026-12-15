@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, permissionsAt, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -6,7 +6,7 @@ import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_com
 import { staffDate } from "@/lib/staff-time";
 import { spanClass } from "../ui/Grid";
 import StaffDashboard, { barParts } from "./StaffDashboard";
-import { EVERY_PART, exampleDashboard, exampleManyCampaigns, exampleQuietDashboard } from "./StaffDashboard.examples";
+import { exampleDashboard, exampleManyCampaigns, exampleQuietDashboard } from "./StaffDashboard.examples";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
 import { dashboardCopy } from "./copy";
@@ -18,7 +18,7 @@ describe("StaffDashboard", () => {
 
   it("heads the numbers with the windows as tabs", async () => {
     const { rerender } = await render(
-      <StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleDashboard} permissions={EVERY_PART} />,
+      <StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleDashboard} />,
     );
     const tabs = page.getByRole("navigation", { name: copy.windows });
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).toHaveAttribute("aria-current", "page");
@@ -26,13 +26,7 @@ describe("StaffDashboard", () => {
     await expect.element(tabs.getByRole("link", { name: copy.window(30) })).toHaveAttribute("href", "/staff?days=30");
     await expect.element(tabs.getByRole("link", { name: copy.window(90) })).toHaveAttribute("href", "/staff?days=90");
 
-    await rerender(
-      <StaffDashboard
-        organisation={PAUSEAI_UK_ORGANISATION}
-        dashboard={exampleQuietDashboard}
-        permissions={EVERY_PART}
-      />,
-    );
+    await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleQuietDashboard} />);
     await expect.element(tabs.getByRole("link", { name: copy.window(30) })).toHaveAttribute("aria-current", "page");
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).not.toHaveAttribute("aria-current");
   });
@@ -45,42 +39,12 @@ describe("StaffDashboard", () => {
   const group = (section: "supporters" | "politicians" | "outreach") =>
     page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
 
-  it("shows only the tiles of the parts the organisation has, for someone who may open every part", async () => {
+  it("shows only the tiles of the parts the organisation has, and no group with none", async () => {
     const few: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
-    await render(
-      <StaffDashboard organisation={few} dashboard={exampleDashboard} permissions={permissionsAt(few, EVERY_PART)} />,
-    );
+    await render(<StaffDashboard organisation={few} dashboard={exampleDashboard} />);
     expect(headings()).toEqual([shellCopy.nav.sections.supporters, shellCopy.nav.sections.outreach]);
+    // Registrations are listed among the supporters; events held, on Events, which it hasn't.
     expect(group("outreach")).toHaveLength(1);
-  });
-
-  it("shows each tile only to someone who may open its page, and no group with none", async () => {
-    await render(
-      <StaffDashboard
-        organisation={PAUSEAI_UK_ORGANISATION}
-        dashboard={exampleDashboard}
-        permissions={["politicians/correspondence"]}
-      />,
-    );
-    expect(headings()).toEqual([shellCopy.nav.sections.politicians]);
-    const mps = group("politicians");
-    expect(mps).toHaveLength(2);
-    expect(mps[0].element().textContent).toContain(copy.metrics.lettersSent(12));
-    expect(mps[1].element().textContent).toContain(copy.metrics.lettersReplied(3));
-    await expect.element(page.getByText(copy.noTiles)).not.toBeInTheDocument();
-  });
-
-  it("says there's nothing for someone who may open none of the tiles' pages, as a new account", async () => {
-    await render(
-      <StaffDashboard
-        organisation={PAUSEAI_UK_ORGANISATION}
-        dashboard={exampleDashboard}
-        permissions={["outreach/press", "politicians/asks"]}
-      />,
-    );
-    await expect.element(page.getByText(copy.noTiles)).toBeVisible();
-    expect(headings()).toEqual([]);
-    expect(page.getByRole("navigation", { name: copy.windows }).query()).toBeNull();
   });
 
   it("bars every campaign that counted, those staff made too, so the legend adds up to the number", async () => {
@@ -95,7 +59,6 @@ describe("StaffDashboard", () => {
             lettersSent: [{ slug: pm.slug, title: pm.title, count: 9 }, made],
           },
         }}
-        permissions={EVERY_PART}
       />,
     );
     await expect
@@ -116,7 +79,7 @@ describe("StaffDashboard", () => {
 
   it("shows each number in its group with its change on the window before, each a link to the list it counts", async () => {
     const { rerender } = await render(
-      <StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleDashboard} permissions={EVERY_PART} />,
+      <StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleDashboard} />,
     );
     const mps = group("politicians");
     const events = group("outreach");
@@ -205,7 +168,6 @@ describe("StaffDashboard", () => {
     await rerender(
       <StaffDashboard
         organisation={PAUSEAI_UK_ORGANISATION}
-        permissions={EVERY_PART}
         dashboard={{
           ...exampleDashboard,
           counts: { ...exampleDashboard.counts, politiciansAgreed: { current: 1, previous: 3 } },
@@ -220,13 +182,7 @@ describe("StaffDashboard", () => {
     expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe("/staff/politicians/people/7");
 
     // A quiet month: nothing reads "No", with no test letters and no bar; the change is over 30 days.
-    await rerender(
-      <StaffDashboard
-        organisation={PAUSEAI_UK_ORGANISATION}
-        dashboard={exampleQuietDashboard}
-        permissions={EVERY_PART}
-      />,
-    );
+    await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleQuietDashboard} />);
     const month = page.getByRole("img", { name: copy.series(copy.metrics.eventRegistrations(4), 30, 8) }).element();
     const monthBox = month.getBoundingClientRect();
     month.dispatchEvent(
@@ -263,7 +219,7 @@ describe("StaffDashboard", () => {
         sources: {},
       })),
     };
-    await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={flat} permissions={EVERY_PART} />);
+    await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={flat} />);
     await expect
       .element(page.getByRole("img", { name: copy.bySourceName(copy.metrics.supportersAdded(0), 30, 8) }))
       .not.toBeInTheDocument();

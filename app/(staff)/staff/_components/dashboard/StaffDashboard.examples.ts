@@ -92,6 +92,3 @@ export const exampleManyCampaigns: CampaignCount[] = [
   { slug: "fund-the-institute", title: "Fund the institute", count: 2 },
   { slug: "ask-about-chips", title: "Ask about chips", count: 1 },
 ];
-
-/** Every part of the staff site, as an admin who may open all of it has them. */
-export const EVERY_PART = ["supporters", "politicians", "outreach", "admin"] as const;

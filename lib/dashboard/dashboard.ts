@@ -1,5 +1,6 @@
 import type { DashboardWindow } from "@/lib/time-windows";
-import { canOpen, type Permission, type StaffPartId, type StaffSectionId } from "@/lib/staff-sections";
+import { hasPart, type Organisation } from "@/lib/organisations";
+import type { StaffPartId, StaffSectionId } from "@/lib/staff-sections";
 import type { SupporterSource } from "@/lib/supporters/supporters";
 import { CONFERENCE_FORMS, MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
 
@@ -23,7 +24,7 @@ export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
 type TileFacts = {
   /** The group it's drawn in, whose loader counts its number (lib/dashboard/<group>.server.ts, events' for outreach). */
   section: DashboardSection;
-  /** The part of the staff site its page is in: the tile shows only to someone who may open it (canOpen()). */
+  /** The part of the staff site its page is in: an organisation without the part has no such tile (hasPart()). */
   part: StaffPartId;
   /** Where it leads: the page that lists exactly what it counts in the window. */
   href: (dashboard: Pick<Dashboard, "days" | "agreedMp">) => string;
@@ -119,9 +120,13 @@ export function isSeriesMetric(metric: DashboardMetric): metric is SeriesMetric 
 /** The metrics with a bar by campaign, in their tiles' order. */
 export const BY_CAMPAIGN: readonly CampaignMetric[] = METRICS.filter(isCampaignMetric);
 
-/** The tiles of `section` someone who may open `permissions` sees, in its order: each whose part they may open. */
-export function tilesFor(section: DashboardSection, permissions: readonly Permission[]): DashboardMetric[] {
-  return METRICS.filter((metric) => TILES[metric].section === section && canOpen(permissions, TILES[metric].part));
+/**
+ * The tiles of `section` an organisation has, in order: each whose part it
+ * has. Every staff member sees them, as stats, whatever parts they can
+ * open, so a tile may lead to a page they can't.
+ */
+export function tilesFor(section: DashboardSection, organisation: Organisation): DashboardMetric[] {
+  return METRICS.filter((metric) => TILES[metric].section === section && hasPart(organisation, TILES[metric].part));
 }
 
 /** One metric: how many in the window, and how many in the window before it. */

@@ -1,5 +1,4 @@
 import type { Organisation } from "@/lib/organisations";
-import type { Permission } from "@/lib/staff-sections";
 import {
   type CampaignCount,
   type Count,
@@ -25,7 +24,6 @@ import StackedBars from "./StackedBars";
 import styles from "./StaffDashboard.module.css";
 import { Muted } from "@/components/ui/Text";
 import StaffLink from "../ui/StaffLink";
-import Empty from "../ui/Empty";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
 import { dashboardCopy } from "./copy";
@@ -192,23 +190,19 @@ function Tiles({
 /**
  * The home page's dashboard: the windows as tabs; the window's numbers,
  * each against the window before, in a group for each section, of the
- * tiles whose parts `permissions` open (tilesFor()), and no group with
- * none. Those are at the organisation (permissionsAt()), so they open only
- * parts it has. With no tile at all, it says so, and has no tabs.
+ * tiles whose parts the organisation has (tilesFor()), and no group with
+ * none. Every staff member sees them all, whatever parts they can open.
  */
 export default function StaffDashboard({
   dashboard,
   organisation,
-  permissions,
 }: {
   dashboard: Dashboard;
   organisation: Organisation;
-  permissions: readonly Permission[];
 }) {
-  const sections = DASHBOARD_SECTIONS.map((section) => ({ section, metrics: tilesFor(section, permissions) })).filter(
+  const sections = DASHBOARD_SECTIONS.map((section) => ({ section, metrics: tilesFor(section, organisation) })).filter(
     ({ metrics }) => metrics.length > 0,
   );
-  if (sections.length === 0) return <Empty>{copy.noTiles}</Empty>;
   return (
     <>
       <Tabs

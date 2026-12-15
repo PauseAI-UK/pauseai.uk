@@ -673,9 +673,10 @@ something happened, which fades to plain.
 A tile leads to a page that shows the same number (`TILES` in
 `lib/dashboard/dashboard.ts`): a tile saying 12 opens a list of 12. So a
 tile counts what its list has a row for, with a person or a politician
-counted once, and its link carries the window chosen. A tile shows only
-to someone who can open its page's part. A filter added only for a tile's
-link is hidden ("Filters", below). A bar by campaign has a part for every
+counted once, and its link carries the window chosen. Every staff member
+sees every tile the organisation has, as stats, whatever parts they can
+open, so a tile's link may lead to a page they can't open, which says so.
+A filter added only for a tile's link is hidden ("Filters", below). A bar by campaign has a part for every
 campaign it counted, so its legend adds up to the number, the last few
 together once there are more than its colours.
 

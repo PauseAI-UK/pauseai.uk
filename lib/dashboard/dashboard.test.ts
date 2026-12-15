@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { partOf } from "@/lib/staff-sections";
 import {
   BY_CAMPAIGN,
   countsByGroup,
-  DASHBOARD_SECTIONS,
   isCampaignMetric,
   isSeriesMetric,
   SOURCE_GROUPS,
@@ -55,11 +55,15 @@ it("lists the tiles with a bar by campaign", () => {
 });
 
 describe("tilesFor", () => {
-  it("gives a group's tiles in order to someone who may open every part, and only those whose part they may open", () => {
-    expect(tilesFor("politicians", ["politicians"])).toEqual(["lettersSent", "lettersReplied", "politiciansAgreed"]);
-    expect(tilesFor("politicians", ["politicians/people"])).toEqual(["politiciansAgreed"]);
+  it("gives a group's tiles in order, each whose part the organisation has", () => {
+    expect(tilesFor("politicians", PAUSEAI_UK_ORGANISATION)).toEqual([
+      "lettersSent",
+      "lettersReplied",
+      "politiciansAgreed",
+    ]);
+    const few = { ...TREATY_ORGANISATION, parts: ["supporters/people", "politicians/people"] as const };
+    expect(tilesFor("politicians", { ...few, parts: [...few.parts] })).toEqual(["politiciansAgreed"]);
     // Registrations are counted in outreach, and listed among the supporters.
-    expect(tilesFor("outreach", ["supporters/people"])).toEqual(["eventRegistrations"]);
-    expect(DASHBOARD_SECTIONS.flatMap((section) => tilesFor(section, ["admin"]))).toEqual([]);
+    expect(tilesFor("outreach", { ...few, parts: [...few.parts] })).toEqual(["eventRegistrations"]);
   });
 });
