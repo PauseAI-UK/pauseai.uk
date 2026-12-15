@@ -4,7 +4,7 @@ Size: L, in parts that each stand alone. Kind: architecture.
 
 ## Problem
 
-The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
+The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), the opt-out lists (`OPT_OUT_LISTS` in `lib/supporters/opt-out-lists.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
 
 - **A two-way branch with a third member.** `channel === "text" ? whyWhatsAppLimit : whyGmailLimit` gives a broadcast sent by Postmark Gmail's sentence. Oxlint checks a `switch` for every case, and never sees a ternary.
 - **An optional field, a `Partial` or a `default`.** A word table cast to `Record<string, string>` draws a new status as "undefined". Each compiles because leaving a member out is allowed.
@@ -27,19 +27,11 @@ Three rules hold every one of them, each by a check:
 
 ### What a second organisation's broadcasts need first
 
-AI Treaty Now is due to send broadcasts by email, through a Postmark server and a sender of its own, with its own topics and its own rule for who may be emailed (phase 6 of `plans/organisations.md`). Two parts stand in the way of that, in their order:
+AI Treaty Now is due to send broadcasts by email, through a Postmark server and a sender of its own, with its own topics and its own rule for who may be emailed (phase 6 of `plans/organisations.md`). One part stands in the way of that, with the plan phase 6 needs for the topics and the rules for a yes, which are each organisation's own once they're in one place:
 
-- **REFACTOR002**. The topics and the rules for a yes are PauseAI UK's, written into the consent views, the CHECKs and the word tables. They can't be made each organisation's own until they're in one place.
 - **REFACTOR003**, or its first step: one stored sender, each sender's facts in a table, and which senders an organisation has. The sender is where an organisation's Postmark server, its From address and its postal address belong, and the writer has to hide texts from an organisation with no text provider.
 
 Two of the loose ends at the end bear on it too: Postmark's webhook has to say whose call it is once there are two Postmark servers, which is one line in its spec's `verify`, and an erased person who comes back in a later bulk upload would be emailed again.
-
-### REFACTOR002. Opt-out lists and consent reasons
-
-An opt-out is from one of five lists and a yes or no has one of 17 reasons. Their words are tables that are cast or partial, and the topic-by-way pairs are written out several times in the consent views with nothing comparing them with `TOPIC_WAYS` (`lib/supporters/contact-permissions.ts`). The fix is a whole table for each, with `null` written where a list or reason has no words, and a check of the views. It changes no tables. Making the topics and rules each organisation's own is phase 6's, and needs a plan.
-
-- Confirmed: a stop of every bulk email shows in a supporter's History as "Unsubscribed from bulk", by its stored word (`lib/supporters/copy.ts`).
-- Reported: "every text" is recorded three ways with different force, and the public preferences page says "you haven't asked for these" for eight reasons it has no words for.
 
 ### REFACTOR003. Senders: Postmark, Gmail, WhatsApp, and then SMS
 
@@ -109,6 +101,10 @@ Each of these is in a set that has its contract, and is left because it needs a 
   - Someone in two bodies has their website's domain change owner with each body's nightly import (`lib/politicians/imports.server.ts`).
   - The ControlAI imports' name matching keeps its own lists of houses and letters (`lib/server/outside-services/controlai-letter.ts`, `controlai-statement.ts`), and two queries are on the allowed list of `tests/checks/politician-houses.test.ts`.
   - A blocked address is headed "Letters to this MP" for anyone, and the public signatories list gives only an MP a role.
+- **Opt-out lists and consent reasons.**
+  - A wish to stop every text is kept three ways. WhatsApp's own stop and Stop everything write one stop of every text, which beats any later yes. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses.
+  - A supporter's History shows a stop by a number only when they're linked by that number, so a number's Stop everything or WhatsApp stop is often missing from it, as `supporter_activity` joins opt-outs on the linked address and has no way.
+  - Nothing fails on comparing an opt-out list outside its module, and the CHECKs that tie a list to its way aren't compared with `TOPIC_WAYS`.
 - **Places for each country.**
   - A UK postcode is kept with its space, where the list of codes and the views strip them.
   - The US Near filter takes a ZIP code only, though a town with its state is in the same list.
