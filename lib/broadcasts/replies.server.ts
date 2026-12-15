@@ -1,6 +1,6 @@
 import "server-only";
 import { gzipSync } from "node:zlib";
-import { hasWay, TOPICS, unsubscribeTopics, type Topic, type Way } from "@/lib/supporters/contact-permissions";
+import { unsubscribeTopics, type Topic, type Way } from "@/lib/supporters/contact-permissions";
 import { inReactionWindow, inWindow, settleEarlier } from "./answers.server";
 import { fromAddress, messageIds } from "@/lib/email-parsing/mime.server";
 import { isMachineReply } from "@/lib/email-parsing/subjects";
@@ -195,8 +195,9 @@ export async function dealWithReply(replyId: number, decision: ReplyDecision, by
     if (!reply) return false;
     const outcome = decision === "nothing" ? "nothing" : "opted-out";
     if (decision !== "nothing" && reply.address) {
-      // By text, "bulk" is every text: each topic a text goes under.
-      const every: OptOutList[] = reply.text ? TOPICS.filter((topic) => hasWay(topic, "text")) : ["bulk"];
+      // By text, "bulk" is every text: one stop of them all, as WhatsApp's own stop is, which a later yes to a
+      // topic doesn't lift and which covers a topic added after.
+      const every: OptOutList[] = reply.text ? ["all"] : ["bulk"];
       // An email's, what its unsubscribe link stops; a text's, what it went under, as a reply of "stop" does; an
       // event message's text went under nothing, so what an email's link would stop.
       const its = reply.text && reply.topics.length ? reply.topics : unsubscribeTopics(reply.topics);
