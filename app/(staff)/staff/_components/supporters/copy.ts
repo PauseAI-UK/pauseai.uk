@@ -133,7 +133,7 @@ export const supportersCopy = {
       bulk: {
         formsTitle: "⁂ About this list",
         signedOn: "⁂ Date of the list",
-        note: "⁂ Description",
+        note: "Description",
         noteHint: "⁂ Sign-ups from pauseai.info",
       },
     },
