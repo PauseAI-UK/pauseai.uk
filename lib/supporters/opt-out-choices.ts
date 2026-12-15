@@ -1,4 +1,5 @@
 import { CONSENTS, type ContactPermission, type Topic, type Way } from "./contact-permissions";
+import type { OptOutList } from "./opt-out-lists";
 
 // What staff can record a supporter as opting out of, when the person tells
 // them some way the site doesn't hear: what we can send them now, each topic
@@ -6,7 +7,7 @@ import { CONSENTS, type ContactPermission, type Topic, type Way } from "./contac
 // at each address. Nothing staff record can opt them back in.
 
 /** One thing to opt out of: a topic by a way, or by email every bulk email, at an address or number. */
-export type OptOutChoice = { address: string; way: Way; list: Topic | "bulk" };
+export type OptOutChoice = { address: string; way: Way; list: Exclude<OptOutList, "all"> };
 
 /** A choice as a form sends it. */
 export function choiceValue({ address, way, list }: OptOutChoice): string {

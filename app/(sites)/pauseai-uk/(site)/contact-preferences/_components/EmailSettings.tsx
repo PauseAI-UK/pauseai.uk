@@ -69,23 +69,14 @@ const inWords = (topics: Topic[]): string =>
   copy.inSentence[topics.includes("volunteering") ? "volunteering" : "newsletter"];
 
 /**
- * An answer's reason in the person's words, with where it came from; nothing
- * for one the page has no words for. Being on PauseAI Global's volunteering
- * list is saying so when joining, which is how its join form puts them there.
- */
-const reasonWords = (answer: ContactPermission): string => {
-  const reason = answer.reason === "subscribed" ? "volunteered" : answer.reason;
-  return copy.why.reasons[reason]?.(copy.sourceWords(answer.source), answer.source) ?? "";
-};
-
-/**
- * Why a topic is on or off, after a bold "Why:", in the person's words: that
- * they never asked, where there's no answer or a no the page has no words
- * for, such as CiviCRM's "not opted in"; null for a yes it has no words for.
+ * Why a topic is on or off, after a bold "Why:", in the person's words, with
+ * where it came from: that they never asked, where there's no answer; null
+ * for a reason that's never a topic's why (copy.why.reasons).
  */
 function why(answer: ContactPermission | null): ReactNode {
-  const unasked = !answer || answer.send === "no" ? copy.why.unasked : "";
-  const reason = (answer && reasonWords(answer)) || unasked;
+  const reason = answer
+    ? copy.why.reasons[answer.reason]?.(copy.sourceWords(answer.source), answer.source)
+    : copy.why.unasked;
   if (!reason) return null;
   return (
     <>
@@ -194,7 +185,7 @@ function LumaCard({
 }) {
   const reason = on && (
     <>
-      <strong>{copy.why.yes}</strong> {copy.why.reasons.following!("")}
+      <strong>{copy.why.yes}</strong> {copy.why.reasons.following()}
     </>
   );
   return (

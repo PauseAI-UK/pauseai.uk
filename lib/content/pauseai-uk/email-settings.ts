@@ -67,6 +67,9 @@ const sources: Record<string, string> = {
 
 const from = (source: string | null): string => sources[source ?? ""] ?? "";
 
+// Why we may contact them about volunteering, as a topic's why says it.
+const volunteered = () => "you said you'd like to volunteer.";
+
 export const emailSettingsCopy = {
   fromName: "PauseAI UK",
   // The email with a link to the page, which someone asked for.
@@ -163,18 +166,33 @@ export const emailSettingsCopy = {
     unasked: "you haven't asked for these.",
     // The "?" beside a topic's name on a phone, which opens why in a bubble.
     ask: "Why?",
+    // By the answer's reason. Null for one that's never a topic's why: what holds all email has its own box above
+    // the topics (blocked, do-not-email, no-bulk-email), and events, the only topic not-following is for, shows
+    // here only for a yes.
     reasons: {
       // A yes on one of our forms, in the form's own words: "you agreed…" is for a source the forms don't list.
       asked: (source: string, from?: string | null) => formOf(from)?.yesToThem ?? `you agreed ${source}.`,
       chose: () => "you turned them on here.",
-      subscribed: () => "you're on PauseAI UK's list with PauseAI Global.",
+      // Being on PauseAI Global's volunteering list is saying so when joining, which is how its join form puts them there.
+      subscribed: volunteered,
       following: () => "you follow our calendar on Luma.",
       "gave-number": (source: string) => `you gave your number for texts about events ${source}.`,
-      volunteered: () => "you said you'd like to volunteer.",
+      volunteered,
       member: () => "you're a member of PauseAI UK.",
       unsubscribed: (source: string) => `you unsubscribed ${source}.`,
       declined: (source: string) => `you left the box unticked ${source}.`,
-    } as Partial<Record<Reason, (source: string, from?: string | null) => string>>,
+      blocked: null,
+      "do-not-email": null,
+      "no-bulk-email": null,
+      // PauseAI Global's "Do not SMS" and "Do not phone", for a number.
+      "do-not-sms": () => "⁂ WORDS032 you've asked PauseAI never to text you.",
+      "do-not-phone": () => "⁂ WORDS033 you've asked PauseAI never to call you.",
+      // A number they gave when joining PauseAI, not as a volunteer.
+      "not-volunteer": () => "⁂ WORDS034 you gave your number when you joined PauseAI, but not to volunteer.",
+      "not-following": null,
+      // PauseAI Global no longer shares them with us, as they've left or asked it to stop.
+      left: () => "⁂ WORDS035 PauseAI Global no longer shares your details with us.",
+    } satisfies Record<Reason, ((source: string, from?: string | null) => string) | null>,
   },
   sourceWords: from,
   // What's kept beside a box ticked on the page, as what the person said yes to: the topic as the page shows it, and the box.

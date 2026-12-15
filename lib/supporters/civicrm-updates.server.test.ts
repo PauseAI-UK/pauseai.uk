@@ -101,7 +101,6 @@ it("sends only the opt-outs CiviCRM takes: the newsletter or volunteering by ema
 it("sends a yes from the page as a resubscribe to the list its opt-out unsubscribes from, if CiviCRM has one", () => {
   expect(civicrmResubscribe("newsletter", "email")).toEqual({ change: "resubscribe", list: "newsletter" });
   expect(civicrmResubscribe("volunteering", "email")).toEqual({ change: "resubscribe", list: "volunteer_updates" });
-  expect(civicrmResubscribe("bulk", "email")).toBeUndefined();
   expect(civicrmResubscribe("events", "email")).toBeUndefined();
   expect(civicrmResubscribe("newsletter", "text")).toBeUndefined();
 });
@@ -223,7 +222,7 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
       topic: "newsletter",
       wording: "News",
     });
-    const choice = { id, address: "jane@example.com", way: "email", at: AT, wording: "News" };
+    const choice = { id, address: "jane@example.com", way: "email" as const, at: AT, wording: "News" };
     expect(await queueResubscribe({ ...choice, topic: "events" })).toBe(false);
     expect(await queueResubscribe({ ...choice, topic: "newsletter" })).toBe(true);
     expect(await sendCivicrmUpdates("key")).toEqual({ sent: 0, refused: 1, unanswered: 0 });

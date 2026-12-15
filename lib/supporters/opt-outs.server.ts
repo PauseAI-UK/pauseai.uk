@@ -6,6 +6,7 @@ import { logChange } from "@/lib/server/audit.server";
 import { queueOptOut } from "./civicrm-updates.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import type { Complained } from "@/lib/email/email.server";
+import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
 
 // Each time an address or number opted out of a topic by a way, or out of
 // every bulk email or all email, and when it opted back in, if it has
@@ -35,9 +36,6 @@ export type OptOutSource =
   | "preferences"
   | "civicrm-check"
   | "whatsapp";
-
-/** What an opt-out stops: a topic, or by email every bulk email (`bulk`), or all email (`all`). */
-export type OptOutList = Topic | "bulk" | "all";
 
 export type OptOut = {
   address: string;
@@ -216,9 +214,6 @@ const CALENDAR_STOPS = `(
   SELECT s.address, s.reason, s.at, s.source, s.rank FROM consent_stops s
   WHERE s.way = 'email' AND s.reason IN ('do-not-email', 'no-bulk-email'))`;
 
-/** The lists whose opt-out, by email, is one of those stops: events, every bulk email, and all email. */
-const CALENDAR_LISTS: OptOutList[] = ["events", "bulk", "all"];
-
 /**
  * Luma's own word that an address has left the calendar, by its webhook or
  * a pass over its contacts: nothing for us to take off, and what follows
@@ -229,9 +224,13 @@ const LUMA_SOURCES: OptOutSource[] = ["luma-webhook", "luma-contacts"];
 /** An opt-out, as far as whether it takes the address off our Luma calendar goes. */
 export type CalendarOptOut = Pick<OptOut, "address" | "list" | "way" | "source">;
 
-/** Whether an opt-out, just recorded, is ours to take its address off our Luma calendar for (CALENDAR_STOPS). */
+/**
+ * Whether an opt-out, just recorded, is ours to take its address off our
+ * Luma calendar for: one by email whose list does (OPT_OUT_LISTS), which is
+ * one of CALENDAR_STOPS, and not Luma's own word.
+ */
 export const offCalendarFor = ({ way = "email", list, source }: CalendarOptOut): boolean =>
-  way === "email" && CALENDAR_LISTS.includes(list) && !LUMA_SOURCES.includes(source);
+  way === "email" && OPT_OUT_LISTS[list].offCalendar && !LUMA_SOURCES.includes(source);
 
 /** Closes the address's open opt-out from a topic by a way, email unless it says, if it has one. Returns whether it did. */
 export async function recordResubscribe(

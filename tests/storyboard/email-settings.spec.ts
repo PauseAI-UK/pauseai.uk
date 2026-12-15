@@ -130,7 +130,7 @@ test("Changing what you get", async ({ page, request, flowDatabase }) => {
   if (onPhone()) {
     story("Each topic says why she gets it. On a phone, that's behind the “?” beside its name.");
     await openBubble(topicCard(page, "newsletter").getByRole("button", { name: copy.why.ask }));
-    await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.member!("")).first()).toBeVisible();
+    await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.member()).first()).toBeVisible();
     await frame(page, "Why she gets the newsletter");
     await page.keyboard.press("Escape");
   }

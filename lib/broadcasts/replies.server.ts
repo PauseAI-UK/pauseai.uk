@@ -8,7 +8,8 @@ import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { messageContent } from "@/lib/letters/threads.server";
 import { offCalendarAfter } from "@/lib/supporters/email-settings.server";
-import { recordStaffOptOut, type CalendarOptOut, type OptOutList } from "@/lib/supporters/opt-outs.server";
+import { recordStaffOptOut, type CalendarOptOut } from "@/lib/supporters/opt-outs.server";
+import type { OptOutList } from "@/lib/supporters/opt-out-lists";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
 import { gmailRawMessage, type GmailMessageHeaders } from "@/lib/server/outside-services/gmail.server";
 

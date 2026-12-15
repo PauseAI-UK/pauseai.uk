@@ -70,7 +70,7 @@ describe("PermissionTiles", () => {
     // Its name and ?, then the address on our Luma calendar, green, and since when. Not a link: Luma writes to it.
     expect(head(luma)).toBe(`${copy.luma.name}?`);
     expect(lines(luma)).toEqual([`jane@example.com${copy.luma.on}`]);
-    expect(reasons(luma)).toEqual([copy.reasons.following("15 Oct 2026", copy.sources.luma)]);
+    expect(reasons(luma)).toEqual([copy.reasons.following("15 Oct 2026")]);
     expect(luma.querySelector("[class*=green]")).not.toBeNull();
     expect(luma.querySelectorAll("a")).toHaveLength(0);
     await page.getByRole("button", { name: copy.why }).last().click();
@@ -165,7 +165,7 @@ describe("PermissionTiles", () => {
     );
     const [updates, volunteering] = rows();
     expect(lines(updates)).toEqual([`rhea@example.com${copy.answers.email.yes}`]);
-    expect(reasons(updates)).toEqual([copy.reasons.member("10 Nov 2026", copy.sources.civicrm)]);
+    expect(reasons(updates)).toEqual([copy.reasons.member("10 Nov 2026")]);
     // She isn't on the Luma calendar, so there's no row for Luma alone.
     expect(rows().map(head)).toEqual([`${lists.updates}?`, `${lists.volunteering}?`]);
     // Her number's text and call answers are the same, so they share a line, a lozenge each, after a handset,
@@ -242,7 +242,9 @@ describe("PermissionTiles", () => {
     }));
     await render(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={permissions} />);
     for (const reason of REASONS)
-      expect(document.body.textContent, reason).toContain(copy.reasons[reason]("12 Sept 2026", copy.sources.civicrm));
+      expect(document.body.textContent, reason).toContain(
+        copy.reasons[reason]?.("12 Sept 2026", copy.sources.civicrm) ?? "",
+      );
   });
 
   it("says where a volunteer's yes came from: joining in CiviCRM, or choosing on the preferences page", async () => {

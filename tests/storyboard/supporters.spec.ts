@@ -76,7 +76,7 @@ async function postLumaWebhook(
 /** A reason's words on a supporter's page, from `source`, without its date, which a flow's fixture data moves. */
 function said(reason: Reason, source: string, topic?: Topic): string {
   const { reasons, sources } = copy.detail.permissions;
-  return reasons[reason]("", sources[source], topic).replace(/[, ]*(by|since)?\s*$/, "");
+  return (reasons[reason]?.("", sources[source], topic) ?? "").replace(/[, ]*(by|since)?\s*$/, "");
 }
 
 /** Opens everything we hold of a supporter, folded at the foot of their page, with the erase button at its end. */
@@ -310,9 +310,7 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
   });
   await reload(page);
   // A contact again, since before Luma's webhook, her email and number alike, and her email under Luma's own messages.
-  await expect(
-    page.getByText(reasons.following("20 Sept 2026", copy.detail.permissions.sources.luma), { exact: false }),
-  ).toHaveCount(3);
+  await expect(page.getByText(reasons.following("20 Sept 2026"), { exact: false })).toHaveCount(3);
   await openHistory(page);
   await expect(history.getByText(copy.detail.kinds.resubscribed, { exact: false })).toBeVisible();
   await frame(page, "Jane's page, subscribed again");

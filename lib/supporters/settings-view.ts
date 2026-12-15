@@ -1,6 +1,6 @@
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
-import { hasWay, type ContactPermission, type Topic, type Way } from "./contact-permissions";
+import { hasWay, type ContactPermission, type Reason, type Topic, type Way } from "./contact-permissions";
 
 // What the contact preferences page shows for an address: PauseAI UK Updates and
 // Volunteering, with a box for each way each goes by, ticked where we'd send
@@ -68,11 +68,26 @@ export const LUMA_CHOICE = "luma";
  */
 export const LUMA_OFFERED = "luma-offered";
 
-const HOLDS: Partial<Record<ContactPermission["reason"], SettingsHold["kind"]>> = {
+/** What each reason for a no by email holds, if it holds every email to the address; null for one that doesn't. */
+const HOLDS = {
   blocked: "blocked",
   "do-not-email": "do-not-email",
   "no-bulk-email": "no-bulk",
-};
+  asked: null,
+  chose: null,
+  member: null,
+  subscribed: null,
+  following: null,
+  "gave-number": null,
+  volunteered: null,
+  "do-not-sms": null,
+  "do-not-phone": null,
+  unsubscribed: null,
+  declined: null,
+  "not-volunteer": null,
+  "not-following": null,
+  left: null,
+} satisfies Record<Reason, SettingsHold["kind"] | null>;
 
 /** What holds every email to the address, from its answers: each topic's says so, as it stops them all. */
 export function hold(answers: ContactPermission[]): SettingsHold | null {
