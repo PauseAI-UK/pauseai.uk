@@ -1142,7 +1142,8 @@ nothing does.
 - `consent.spec.ts`: The cookie banner on a first visit, nothing of Google's loaded before Accept, the choice remembered across pages, Google's cookies cleared on Decline, never on the tools.
 - `mobile-nav.spec.ts`: The burger menu on a phone: open, close, dropdowns, navigating, scroll lock released.
 - `onboarding-embed.spec.ts`: The home page's signup iframe: shows after slow hydration, ignores other origins.
-- `scroll.spec.ts`: Anchor links, deep links, the back button, keyboard focus, reduced motion, the footer's cookie link, the embed not scrolling the page, the people page in the stand-in font before Inter arrives.
+- `scroll.spec.ts`: Anchor links, deep links, the back button, keyboard focus, reduced motion, the footer's cookie link, the embed not scrolling the page.
+- `fonts.spec.ts`: The people page in the stand-in font before Inter arrives, as long as in Inter, in a Chrome whose letters are as wide as a phone's.
 - `gallery.spec.ts`: The component gallery ("The component gallery", below): its index and a flow per group, a frame of each component's section, each checked for noindex. CI leaves it out ("Which flows CI runs", above).
 - `redirects.spec.ts`: Every redirect in `next.config.ts`, over HTTP, and that each destination resolves.
 - `storyboard-checks.spec.ts`: The storyboard's own checks in the browser, each set off on purpose: a menu's group opened without `openGroup`, and a button pressed before React took it over.
