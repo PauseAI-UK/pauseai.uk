@@ -881,7 +881,7 @@ export const broadcastProblems = defineProblems("broadcasts", {
   copyMayHaveGone: (p: { copy: number }) => emailCopy.sends.mayHaveGone(`Broadcast copy ${p.copy}`),
   // A text, a copy or an answer, whose send to WhatsApp broke off with no answer, so it may have gone.
   textNotSent: (p: { purpose: Purpose }) =>
-    `⁂ A text of type '${p.purpose}' couldn't be sent by WhatsApp, and may have gone`,
+    `A text of type '${p.purpose}' went to WhatsApp, but no answer came back, so we don't know if it was sent. It won't be sent again.`,
   answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
   answerSentUnrecorded: (p: { reply: number }) =>
     emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),
