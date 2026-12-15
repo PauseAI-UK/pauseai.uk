@@ -1091,7 +1091,11 @@ Of the answers, the site keeps two, finding each question by its label,
 in any case (`questionKept()` in
 `lib/server/outside-services/luma-guests.server.ts`):
 
-- a postcode, from a question whose label contains "postcode";
+- a postal code, from a question whose label says the organisation's
+  country's word for one: "postcode" in the UK, "ZIP" or "postal code" in
+  the US (`question` in `lib/postal-codes.ts`). The answer is kept as the
+  country keeps a code, so "94103-1234" is kept as 94103, and one that
+  can't be a code isn't kept;
 - the first line of an address, from one whose label contains "First line
   of your address".
 
