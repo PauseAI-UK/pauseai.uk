@@ -126,7 +126,7 @@ export const supportersCopy = {
       // A bulk upload's, in place of the forms' words above.
       bulk: {
         formsTitle: "About this list",
-        signedOn: "⁂ Date of the list",
+        signedOn: "Date of the list",
         note: "Description",
         noteHint: "⁂ Sign-ups from pauseai.info",
       },
