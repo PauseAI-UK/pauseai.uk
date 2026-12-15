@@ -607,6 +607,17 @@ named `site/…`, as in a comment that turns one off for a line
   `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run
   of the import log, whatever the job does
   (`tests/checks/cron-runs.test.ts`).
+  - **The function is started at, and calls back to, the address that
+    serves the jobs' routes**, never an organisation's own, which may not
+    (`apiAddressIfKnown()` in `lib/site-url.server.ts`): whoever starts it
+    says where in the start (`JobStart`'s `site`), and the organisation
+    the run is for travels as its `org`.
+  - **A job declares what it is in `JOBS`** (`lib/import-runs.ts`), every
+    field required, and its result's type under the same name in
+    `JobResults` (`lib/import-run-types.ts`). No code compares a job with
+    a name written out (`tests/checks/job-names.test.ts`): it reads a
+    field of the declaration, or a table with an entry for every job
+    (`docs/domain-concepts.md`, "Imports", lists what a new job needs).
 - **A webhook's route is a spec handed to `webhookRoute()`**
   (`lib/server/webhook-route.server.ts`), never a handler written out. The
   spec says every part, with `null` or a named choice where it has nothing
