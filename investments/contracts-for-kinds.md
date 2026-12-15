@@ -1,6 +1,6 @@
 # A set of kinds is handled by scattered branches, not one contract
 
-Size: L, in ten parts that each stand alone. Kind: architecture.
+Size: L, in eight parts that each stand alone. Kind: architecture.
 
 ## Problem
 
@@ -27,20 +27,7 @@ Three rules hold every one of them, each by a check:
 
 A part comes out of this file when its pull request merges.
 
-### R2. What became of a send, as one union every sender answers
-
-**In progress**, in #698.
-
-A send that didn't go answers `"blocked"` or `"failed"` with three optional flags beside it (`SendResult` in `lib/email/email.server.ts`), and nine senders read the result each in their own way. The fix is one discriminated union of what became of it (blocked, refused, later, may have gone, and a text's three), a handler for every member wherever a result is read, and each provider's binding saying what its own failure means.
-
-- **B2, confirmed.** A supporter's letter to their MP can be sent twice. A send that breaks off with no answer is marked "may have gone, never send again", and only broadcasts read the mark. A letter, its copy and a relay are put back in the queue.
-- **B5, confirmed.** Postmark answers "account pending approval" and "not approved to send" with HTTP 422, and the code decides by HTTP status, so each email is marked failed for good where it should wait. An unset token is treated the same way.
-- **B6, confirmed.** A supporter whose letter hard-bounced is never told, if the letters inbox was at its daily limit at that moment.
-- **B23, reported.** Staff can send a WhatsApp answer twice, as a network failure deletes the answer's row though WhatsApp may have taken it.
-
 ### R3. Senders: Postmark, Gmail, WhatsApp, and then SMS
-
-After R2, as both rewrite the same files.
 
 Who sends a broadcast is split over two columns, `channel` and `send_by`, and worked out again by a ternary at about 70 places in `lib/broadcasts/` and its components. `MailingChannel` (`lib/letters/channels.server.ts`) has four members, all email, and two of its five methods are never called. WhatsApp implements none of it. `plans/organisations.md` plans SMS as a second text provider, and every branch that reads "not email, so WhatsApp" will be wrong for it with no compile error. The fix is one stored sender, a pure table of each sender's facts (its channel, name, words for a limit, receipts, where its blocks are kept), and a server table of what each does (ready, daily limit, pace, send, lift a block, apply a refusal).
 
@@ -67,8 +54,6 @@ What it flushes out:
 - The date on a dated sign-up upload is written by PauseAI UK's content helper, in en-GB and London time. No organisation outside the UK has a dated kind of upload yet.
 
 ### R5. Outside-service bindings
-
-After R2, as both change how Postmark's and Gmail's bindings describe a failure.
 
 What a binding does with an answer that isn't ok is left to each file in `lib/server/outside-services/`, and they differ. The services are listed three times with nothing comparing the lists: `OUTSIDE_SERVICES`, the fakes, and the hosts in Oxlint's `SERVICES`. The fix is an abstract class a binding extends, which holds its service, hosts, fake and key, throws for an answer that isn't ok unless the caller names the status it takes, and reads a body as JSON or fails as an `OutsideFailure`. An Oxlint rule that refuses `if (!res.ok) return` in a binding would catch B7 before the class exists.
 
@@ -104,17 +89,6 @@ What it flushes out:
 - **L3, confirmed.** A second conference's form with no "where" words would email "You ticked the box on undefined".
 - Reported: the UK march tells someone it failed and the import then registers them, the spam check is wired three ways, and a conference whose slug is a site page's gets a "See public page" link to that page.
 - Reported: Email your MP has no length limit or control-character check on a name that goes into a From line. The other forms share one, copied in two files.
-
-### R8. Politician bodies and houses
-
-**In progress**, in #699.
-
-The four bodies are spelled as several types, and about 25 compares of a house or body are spread over about 14 files. Each parser has its own rules. The fix is a body's definition (its houses, job, parser, profile link, photo hosts, where titles come from), a house's definition (its body, role, letters after a name, seat, address form), and a body's import steps, each with every member required.
-
-- **B26, confirmed.** An MSP, MS or MLA who dies or retires is "left office" for good, and applying a held Parliament import skips the check for constituencies with no MP.
-- Suspected: a Scottish entry with no @ passes its parser, and saving it would fail the whole Scottish import each night.
-- Confirmed: an MLA with no title never gets a salutation by rule, a fifth body would compile with no profile link, and the MPs for Ynys Môn and for Montgomeryshire and Glyndŵr never get their seat's example address.
-- Reported: a Lord's page with a blocked address is headed "Letters to this MP", and about eight functions strip titles each with its own list, so mail for an Archbishop isn't linked to the Lords' shared inbox.
 
 ### R9. Opt-out lists and consent reasons
 
