@@ -273,7 +273,7 @@ export const jobProblems = defineProblems(
     // ControlAI's letter's import: names signed under the letter that are nobody here, or could be more than one
     // of the politicians here. The run's detail lists each with which it was.
     controlAiLetterUnmatched: (p: { names: readonly SafeText[] }) =>
-      `⁂ Names on ControlAI's letter we couldn't match to one politician here: ${listed(p.names)}`,
+      `Names on ControlAI's letter we couldn't match to one politician here: ${listed(p.names)}`,
     // ControlAI's statement's import: links on the page to politicians we don't have.
     controlAiUnmatched: (p: { supporters: readonly SafeText[] }) =>
       `Supporters on ControlAI's page we couldn't find here: ${listed(p.supporters)}`,
