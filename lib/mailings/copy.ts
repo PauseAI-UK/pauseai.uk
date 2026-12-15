@@ -3,6 +3,7 @@
 // writing one and its own page. How each copy of one went is letters'
 // (lib/letters/copy.ts). The staff pages' own are in
 // app/(staff)/staff/_components/mailings/copy.ts.
+import type { Channel } from "@/lib/providers";
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { AskKind } from "@/lib/asks/asks";
 import { letterEditorCopy } from "@/lib/content/letter-editor";
@@ -292,14 +293,12 @@ export const mailingsCopy = {
     emailTitle: "The email",
     // Each address a mailing or a broadcast's email can go from, with what sends it: Postmark, or a staff member's Gmail.
     fromOption: (address: string, backend: string) => `${address}, by ${backend}`,
-    // What sends an email: by name.
-    sendBy: { names: { gmail: "Gmail", postmark: "Postmark" } },
     // What will go, as facts with their labels: how many, from whom and how, when, and a text's cost, on a
     // mailing's Send and a broadcast's.
     sendFacts: {
       what: "Sends",
-      count: (n: number, channel: "email" | "text") =>
-        channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts"),
+      count: (n: number, channel: Channel) =>
+        ({ email: count(n, "email", "emails"), text: count(n, "text", "texts") })[channel],
       from: "From",
       // A mailing's, before its Gmail is chosen.
       noSender: "No account chosen yet",
@@ -307,7 +306,6 @@ export const mailingsCopy = {
       via: "Via",
       // On a sent one's page, under who it's from, after their name: what sends it (Gmail, Postmark or WhatsApp).
       viaDetail: (name: string) => `via ${name}`,
-      whatsApp: "WhatsApp",
       when: "When",
       noTime: "No time chosen yet",
       cost: "Cost",

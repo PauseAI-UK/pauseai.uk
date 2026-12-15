@@ -8,6 +8,7 @@
 // itself, an ID or a fixed choice, is thrown on when it isn't that, after
 // requireStaff(); a broadcast that's gone, or has moved on so the change
 // can't be made, is a reason.
+import { isChat } from "@/lib/providers";
 import type { Organisation } from "@/lib/organisations";
 import { sweepBroadcastNotifications } from "@/lib/broadcasts/broadcast-notifications.server";
 import { refreshStaff } from "../ui/refresh-staff";
@@ -264,8 +265,8 @@ export async function sendBroadcastTestNow(
     refreshStaff();
     return refused("gone");
   }
-  const address = to.trim() || (broadcast.channel === "email" ? email : "");
-  if (broadcast.channel === "email" ? !looksLikeEmail(address) : !address) {
+  const address = to.trim() || (!isChat(broadcast.channel) ? email : "");
+  if (!isChat(broadcast.channel) ? !looksLikeEmail(address) : !address) {
     throw new Error("A test copy came without an address it can go to");
   }
   // Filled in for someone made up, as the preview shows, never a real supporter.

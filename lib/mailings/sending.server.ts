@@ -9,8 +9,8 @@ import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { GMAIL_SEND_GAP_MS } from "@/lib/server/outside-services/gmail.server";
 import { sendLetterVia, transition, transitionReading } from "@/lib/letters/lifecycle.server";
 import { attachmentsOf, emailFor } from "./drafts.server";
-import { mailingChannel } from "./channels.server";
-import { paced, type MailingChannel } from "@/lib/letters/channels.server";
+import { GMAIL_SENDS, type GmailSends } from "./channels.server";
+import { paced } from "@/lib/letters/channels.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import { sql } from "@/lib/server/sql.server";
 import { mailingProblems } from "./copy";
@@ -23,7 +23,7 @@ import { problem } from "@/lib/server/problems.server";
 // partway is taken up by the next. Each letter is checked again just
 // before it goes: a politician who has left office, or whose address has
 // been blocked since, is skipped, and the letter says why. Only mailings to
-// politicians: a message to supporters goes by its own channel, and this
+// politicians: a broadcast to supporters goes by its own provider, and this
 // job would otherwise find it has no letters and call it sent.
 
 /**
@@ -171,14 +171,14 @@ function counted(run: SendingRun, became: Unsent["became"], account: string): bo
 export async function sendDueLetters({
   until,
   gap = GMAIL_SEND_GAP_MS,
-  channel = mailingChannel("email")!,
+  gmail = GMAIL_SENDS,
 }: {
   until: number;
   gap?: number;
-  channel?: MailingChannel;
+  gmail?: GmailSends;
 }): Promise<SendingRun> {
   const run: SendingRun = { sent: 0, skipped: 0, failed: 0, left: 0, waiting: [] };
-  const pacedChannel = paced(channel, gap);
+  const send = paced(gmail.send, gap);
   const mailings = await query<Mailing>(
     // In its From name, or with none the name its Gmail sends as, written into the From line: whether
     // Gmail would fill in a name left out isn't documented, so none is left to it.
@@ -193,14 +193,14 @@ export async function sendDueLetters({
     const attachments = await attachmentsOf(mailing.id);
     while (Date.now() + gap < until) {
       const account = await gmailAccount(mailing.sentFrom);
-      if (!account || (await channel.remainingToday(mailing.sentFrom))! <= 0) {
+      if (!account || (await gmail.remainingToday(mailing.sentFrom)) <= 0) {
         run.waiting.push(mailing.sentFrom);
         break;
       }
       const letter = await nextLetter(mailing.id);
       if (!letter) break;
       const to = letter.email;
-      const result = await sendLetterVia<Unsent>(pacedChannel, {
+      const result = await sendLetterVia<Unsent>(send, {
         id: letter.id,
         problems: {
           notSentYet: mailingProblems.letterNotSentYet({ letter: letter.id }),
@@ -244,7 +244,7 @@ export async function sendDueLetters({
               // Gmail's own words, for the letter's history.
               case "refused":
                 return notSent(letter.id, result.detail);
-              // A text's, which no channel a mailing goes by says.
+              // A text's, which Gmail never says.
               case "unreachable":
               case "stopped":
               case "held":

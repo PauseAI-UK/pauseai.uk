@@ -1,0 +1,232 @@
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/fixtures/msw";
+import { addFollower } from "@/tests/broadcast-fixtures";
+import { sql } from "@/tests/build";
+import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { query } from "@/lib/server/db.server";
+import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-accounts.server";
+import { PROVIDER_NAMES } from "@/lib/providers";
+import type { DidNotGo } from "@/lib/letters/channels.server";
+import { createBroadcastDraft } from "./new-draft.server";
+import {
+  byProvider,
+  COPY_PROVIDERS,
+  NUMBER_KEPT_MS,
+  providerSends,
+  textBackend,
+  textSenderNumber,
+  whatsAppKeys,
+  forgetNumbers,
+} from "./providers.server";
+
+// Each test sets Meta's answers its own way, so none sees our number as another's Meta said it.
+afterEach(() => {
+  vi.unstubAllEnvs();
+  forgetNumbers();
+});
+
+/** WhatsApp's keys set, as on the live site. */
+function keysSet() {
+  vi.stubEnv("WHATSAPP_TOKEN", "token");
+  vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
+}
+
+it("sends no text where WhatsApp's keys aren't set, as on a deploy preview", async () => {
+  vi.stubEnv("DATA_FIXTURES", "");
+  vi.stubEnv("WHATSAPP_TOKEN", "");
+  vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
+  expect(whatsAppKeys()).toBeUndefined();
+  expect(providerSends("whatsapp")).toBe(false);
+  expect(await COPY_PROVIDERS.whatsapp.ready("")).toBe(false);
+  expect(await textBackend()).toBeUndefined();
+  expect(await textSenderNumber()).toBeNull();
+});
+
+it("uses the fake's keys in a fixture build where none are set, as the dev server", () => {
+  vi.stubEnv("DATA_FIXTURES", "1");
+  vi.stubEnv("WHATSAPP_TOKEN", "");
+  vi.stubEnv("WHATSAPP_ACCOUNT_ID", "");
+  expect(whatsAppKeys()).toEqual({ token: "fixture", accountId: "fixture-account" });
+  expect(providerSends("whatsapp")).toBe(true);
+});
+
+it("sends texts by WhatsApp from our number there, where its keys are set", async () => {
+  keysSet();
+  expect(providerSends("whatsapp")).toBe(true);
+  expect(await textBackend()).toEqual({
+    keys: { token: "token", accountId: "fixture-account" },
+    number: { id: "fixture-phone", number: "+447700900000", dailyLimit: 250 },
+  });
+  expect(await textSenderNumber()).toBe("+447700900000");
+});
+
+it("sends no text, reporting it, while WhatsApp doesn't answer", async () => {
+  keysSet();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  server.use(
+    http.get(/graph\.facebook\.com/, () => HttpResponse.json({ error: { message: "Down" } }, { status: 500 })),
+  );
+  expect(await textBackend()).toBeUndefined();
+  expect(console.error).toHaveBeenCalled();
+});
+
+it("asks Meta for our number once in a while, those asking at once sharing the question, and again once it fails", async () => {
+  keysSet();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  let asked = 0;
+  let down = false;
+  server.use(
+    http.get(/graph\.facebook\.com\/.*phone_numbers/, () => {
+      asked++;
+      return down
+        ? HttpResponse.json({ error: { message: "Down" } }, { status: 500 })
+        : HttpResponse.json({ data: [{ id: "fixture-phone", display_phone_number: "+44 7700 900000" }] });
+    }),
+  );
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => void vi.useRealTimers());
+  // Asked by the page's parts at once: one question.
+  await Promise.all([textSenderNumber(), textSenderNumber(), textBackend()]);
+  expect(asked).toBe(1);
+  // Kept a while: no question.
+  vi.advanceTimersByTime(NUMBER_KEPT_MS - 1);
+  expect(await textSenderNumber()).toBe("+447700900000");
+  expect(asked).toBe(1);
+  // Then asked again, and Meta doesn't answer: none kept, so the next asks once more.
+  vi.advanceTimersByTime(1);
+  down = true;
+  expect(await textSenderNumber()).toBeNull();
+  down = false;
+  expect(await textSenderNumber()).toBe("+447700900000");
+  expect(asked).toBe(3);
+});
+
+it("sends an email by Postmark or Gmail anywhere", () => {
+  expect(providerSends("postmark")).toBe(true);
+  expect(providerSends("gmail")).toBe(true);
+});
+
+it("hands each provider to what's done on its channel", () => {
+  const each = { email: () => "email", text: () => "text" };
+  expect(PROVIDER_NAMES.map((provider) => byProvider(provider, each))).toEqual(["email", "email", "text"]);
+});
+
+it("lifts a block only at Postmark, which keeps its own list", () => {
+  expect(COPY_PROVIDERS.postmark.unsuppress).toBeTypeOf("function");
+  expect(COPY_PROVIDERS.gmail.unsuppress).toBeNull();
+  expect(COPY_PROVIDERS.whatsapp.unsuppress).toBeNull();
+});
+
+it("says a text can't go for now, asking nothing of WhatsApp, while it hasn't said our number", async () => {
+  vi.stubEnv("DATA_FIXTURES", "");
+  vi.stubEnv("WHATSAPP_TOKEN", "");
+  expect(await COPY_PROVIDERS.whatsapp.send("+447700900123", { name: "march_day_1", params: [] }, "broadcast")).toEqual(
+    {
+      sent: false,
+      why: "later",
+      fixNeeded: false,
+      detail: "WhatsApp didn't answer",
+    },
+  );
+});
+
+describeWithDatabase("what each provider can send", () => {
+  useTestDatabase();
+
+  it("sends by Postmark with no limit of ours, at its own pace", async () => {
+    const postmark = COPY_PROVIDERS.postmark;
+    expect([await postmark.ready("hello@pauseai.uk"), await postmark.dailyLimit()]).toEqual([true, null]);
+    expect(await postmark.remainingToday("hello@pauseai.uk")).toBeNull();
+    expect(postmark.gapMs).toBeGreaterThan(0);
+  });
+
+  it("sends by a Gmail only while it's connected, up to its daily limit", async () => {
+    const gmail = COPY_PROVIDERS.gmail;
+    expect(await gmail.ready("hello@pauseai.uk")).toBe(false);
+    await connectTestGmail("hello@pauseai.uk");
+    expect(await gmail.ready("hello@pauseai.uk")).toBe(true);
+    expect([await gmail.dailyLimit(), await gmail.remainingToday("hello@pauseai.uk")]).toEqual([
+      GMAIL_DAILY_LIMIT,
+      GMAIL_DAILY_LIMIT,
+    ]);
+  });
+
+  it("texts as many people a day as our number's limit allows, counting those texted in the last day", async () => {
+    keysSet();
+    const whatsapp = COPY_PROVIDERS.whatsapp;
+    expect([await whatsapp.ready(""), await whatsapp.dailyLimit()]).toEqual([true, 250]);
+    const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: "+447700900001" });
+    const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
+    await addRow("broadcast_messages", {
+      mailing_id: text,
+      supporter_id: supporter,
+      address: "+447700900001",
+      sent_at: sql("now() - interval '1 hour'"),
+    });
+    expect(await whatsapp.remainingToday("")).toBe(249);
+    // Where WhatsApp doesn't send, no limit is known: it can send none anyway (ready).
+    vi.stubEnv("DATA_FIXTURES", "");
+    vi.stubEnv("WHATSAPP_TOKEN", "");
+    expect([await whatsapp.dailyLimit(), await whatsapp.remainingToday("")]).toEqual([null, null]);
+  });
+});
+
+describeWithDatabase("a refusal of a copy", () => {
+  useTestDatabase();
+
+  /** A copy of a text to Jane's number, taken to go; its ID. */
+  async function copy(): Promise<number> {
+    const jane = await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
+    const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
+    const { id } = await addRow("broadcast_messages", {
+      mailing_id: text,
+      supporter_id: jane,
+      address: "+447700900123",
+      status: "sending",
+      sending_since: sql("now()"),
+    });
+    return id;
+  }
+
+  /** What became of a copy refused so, while its broadcast is sending or not. */
+  async function refused(unsent: DidNotGo, sending = true) {
+    const id = await copy();
+    const at = new Date("2026-11-02T10:00:00Z");
+    await COPY_PROVIDERS.whatsapp.applyRefusal({ id, address: "+447700900123", sending, at, ref: "wamid.1" }, unsent);
+    const [row] = await query<{ status: string; skip: string | null; held: boolean }>(
+      "SELECT status, skip_reason AS skip, not_before IS NOT NULL AS held FROM broadcast_messages WHERE id = $1",
+      [id],
+    );
+    const events = await query<{ kind: string; details: object }>(
+      "SELECT kind, details FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
+      [id],
+    );
+    return { ...row, events: events.map((event) => [event.kind, event.details]) };
+  }
+
+  it("skips one blocked, not on WhatsApp, or stopped, keeping why", async () => {
+    expect(await refused({ why: "blocked" })).toEqual({ status: "skipped", skip: "blocked", held: false, events: [] });
+    expect(await refused({ why: "unreachable" })).toMatchObject({ status: "skipped", skip: "not-on-whatsapp" });
+    expect(await query("SELECT count(*)::int AS n FROM whatsapp_unreachable")).toEqual([{ n: 1 }]);
+    expect(await refused({ why: "stopped" })).toMatchObject({ status: "skipped", skip: "unsubscribed" });
+    expect(await query("SELECT source_ref AS ref FROM opt_outs WHERE address = '+447700900123'")).toEqual([
+      { ref: "refused wamid.1 all" },
+    ]);
+  });
+
+  it("holds one a day while its broadcast is sending, and fails it once it isn't", async () => {
+    expect(await refused({ why: "held" })).toEqual({ status: "scheduled", skip: null, held: true, events: [] });
+    expect(await refused({ why: "held" }, false)).toEqual({
+      status: "failed",
+      skip: null,
+      held: false,
+      events: [["failed", {}]],
+    });
+  });
+
+  it("fails one refused, or reported as unable to go after it was taken, with what the provider said", async () => {
+    expect((await refused({ why: "refused", detail: "No" })).events).toEqual([["failed", { reason: "No" }]]);
+    expect((await refused({ why: "later", fixNeeded: false, detail: "" })).events).toEqual([["failed", {}]]);
+  });
+});

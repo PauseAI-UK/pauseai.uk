@@ -1,4 +1,5 @@
 import "server-only";
+import { OLD_PROVIDER_COLUMN, type Provider } from "@/lib/providers";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import {
   checkMailingDoc,
@@ -68,8 +69,8 @@ export type MailingChanges = Partial<
     title: string;
     /** The WhatsApp template a text goes on. */
     templateId: number | null;
-    /** What sends an email to supporters: a broadcast's BroadcastSendBy (lib/broadcasts/broadcasts.ts), checked before it's saved. */
-    sendBy: string;
+    /** What sends an email to supporters: a broadcast's provider (lib/providers.ts), checked before it's saved. */
+    provider: Provider;
     /** When a broadcast to supporters stops, in minutes after its time; null for the most (sendingStopsAt in lib/broadcasts/broadcasts.ts). */
     finishMinutes: number | null;
     /** A rolling broadcast's days after, what they count from, and its end; null for one that goes once (lib/broadcasts/rolling.ts). */
@@ -90,7 +91,7 @@ const COLUMNS: Record<keyof MailingChanges, string> = {
   dueAt: "due_at",
   title: "title",
   templateId: "template_id",
-  sendBy: "send_by",
+  provider: "provider",
   finishMinutes: "finish_minutes",
   afterDays: "after_days",
   afterWhat: "after_what",
@@ -115,10 +116,13 @@ function columnValue(name: keyof MailingChanges, value: unknown): unknown {
 /** The changes that are set, as `column = $n` and their values, from $`first`. */
 function assignments(changes: MailingChanges, first: number): [string[], unknown[]] {
   const set = (Object.keys(COLUMNS) as (keyof MailingChanges)[]).filter((name) => changes[name] !== undefined);
-  // The title is the subject, for the list of mailings.
-  const sql = set.flatMap((name, i) =>
-    name === "subject" ? [`subject = $${first + i}`, `title = $${first + i}`] : [`${COLUMNS[name]} = $${first + i}`],
-  );
+  // The title is the subject, for the list of mailings; and the provider, always an email's here, is what sends it
+  // in the old column too (OLD_PROVIDER_COLUMN).
+  const also: Partial<Record<keyof MailingChanges, string>> = { subject: "title", provider: OLD_PROVIDER_COLUMN };
+  const sql = set.flatMap((name, i) => [
+    `${COLUMNS[name]} = $${first + i}`,
+    ...(also[name] ? [`${also[name]} = $${first + i}`] : []),
+  ]);
   return [sql, set.map((name) => columnValue(name, changes[name]))];
 }
 
@@ -153,8 +157,9 @@ export async function createDraft(
 ): Promise<{ id: number; version: number }> {
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-       VALUES ('', 'politicians', 'email', $1, $2, $3, 'draft') RETURNING id::int AS id`,
+      // By the sender's own Gmail, as a mailing to politicians always is.
+      `INSERT INTO mailings (title, audience, channel, provider, filter, body, created_by, state)
+       VALUES ('', 'politicians', 'email', 'gmail', $1, $2, $3, 'draft') RETURNING id::int AS id`,
       [JSON.stringify(filter), JSON.stringify(changes.body ?? { type: "doc", content: [] }), by],
       db,
     );

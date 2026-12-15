@@ -1,4 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
+import { isChat, PROVIDERS } from "@/lib/providers";
 import { letterFor } from "@/lib/mailings/doc";
 import { staffMemberText } from "@/lib/staff-member";
 import { named } from "@/lib/email-parsing/addresses";
@@ -25,7 +26,6 @@ import StaffLink from "../ui/StaffLink";
 import Strip from "../ui/Strip";
 import { supportersCopy } from "../supporters/copy";
 import { lettersCopy } from "../letters/copy";
-import { mailingsCopy } from "../mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { receiptOf } from "@/lib/broadcasts/receipts";
 
@@ -41,11 +41,7 @@ function NotReached({ one }: { one: MessageCopy }) {
   if (one.sentAt) return null;
   const words =
     one.status === "failed"
-      ? copy.notReached.refused(
-          one.channel === "text"
-            ? mailingsCopy.mailingPages.sendFacts.whatsApp
-            : mailingsCopy.mailingPages.sendBy.names[one.sendBy],
-        )
+      ? copy.notReached.refused(PROVIDERS[one.provider].words.name)
       : ["scheduled", "sending"].includes(one.status)
         ? copy.notReached.notYet
         : copy.notReached.never(
@@ -66,7 +62,7 @@ function NotReached({ one }: { one: MessageCopy }) {
 function Message({ one, name, organisation }: { one: MessageCopy; name: string; organisation: Organisation }) {
   const written = one.written;
   const merge = one.merge ?? fieldsAsWords(one.fieldWords);
-  if (one.channel === "text") {
+  if (isChat(one.channel)) {
     const condition = written?.textVersion?.condition;
     const shown = written && textShown(written, Boolean(condition && merge.meets.includes(condition)));
     return (
@@ -138,32 +134,27 @@ function historyOf(one: MessageCopy, { country }: Organisation): HistoryEntry[] 
   // An address as it is; a number as staff pages write it, with whose it is, ours or the supporter's, where known, as
   // a number alone is hard to place.
   const shown = (address: string) => {
-    if (one.channel !== "text") return address;
+    if (!isChat(one.channel)) return address;
     // Every number in it is ours or theirs.
     const whose = address === one.sentFrom ? one.fromName : one.name;
     const number = phoneWords(address, country);
     return whose ? copy.replies.numberOf(whose, number) : number;
   };
   const ourAddress = shown(one.sentFrom);
-  // What a reply came back by, and ours went by: WhatsApp for a text, and for an email the mailbox's Gmail; and its tag.
-  const replyBackend = one.channel === "text" ? "whatsapp" : "gmail";
-  const replyTag =
-    one.channel === "text"
-      ? mailingsCopy.mailingPages.sendFacts.whatsApp
-      : mailingsCopy.mailingPages.sendBy.names.gmail;
+  // What a reply came back by, and ours went by (repliesVia): WhatsApp for a text, and for an email the mailbox's
+  // Gmail; and its tag.
+  const replyBackend = PROVIDERS[one.provider].repliesVia;
+  const replyTag = PROVIDERS[replyBackend].words.name;
   const sent = one.events.find((event) => event.kind === "sent");
   // Each reply is its own line, from the reply itself, so its event isn't another.
   const own = one.events.filter(
     (event) => event.kind !== "sent" && event.kind !== "replied" && !(sent && RECEIPTS.has(event.kind)),
   );
-  const tag =
-    one.channel === "text"
-      ? mailingsCopy.mailingPages.sendFacts.whatsApp
-      : mailingsCopy.mailingPages.sendBy.names[one.sendBy];
+  const tag = PROVIDERS[one.provider].words.name;
   const sentDetails = {
     from: ourAddress,
     ...(one.address && { to: shown(one.address) }),
-    backend: one.channel === "text" ? "whatsapp" : one.sendBy,
+    backend: one.provider,
     ...(one.providerId && { messageId: one.providerId }),
   };
   const replies = one.replies.flatMap((reply): HistoryEntry[] =>
@@ -322,7 +313,7 @@ export default function MessageCopyView({
           <NotReached one={one} />
           <Thread title={copy.threadTitle} link={<OpenInGmail one={one} />}>
             {/* A text's thread is one conversation, its parts touching; an email's, a mail each, apart. */}
-            <div className={one.channel === "text" ? own.chat : own.mails}>
+            <div className={isChat(one.channel) ? own.chat : own.mails}>
               <Message organisation={organisation} one={one} name={name} />
               {one.replies.map((reply) => (
                 <Reply key={reply.id} reply={reply} one={one} actions={actions} signer={signer} />

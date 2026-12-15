@@ -1,6 +1,7 @@
 import "server-only";
+import { onChannel } from "@/lib/providers";
 import { reviewTemplate } from "./drafts.server";
-import { textBackend } from "./channels.server";
+import { textBackend } from "./providers.server";
 import { stopTextsOn } from "./sending.server";
 import { query } from "@/lib/server/db.server";
 import { ended, notifyAfresh } from "@/lib/email/notify.server";
@@ -101,7 +102,7 @@ export async function applyTemplateQuality(name: string, score: string): Promise
 export async function checkTemplates(): Promise<void> {
   const [{ needed }] = await query<{ needed: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM whatsapp_template_variants WHERE status = 'pending')
-       OR EXISTS (SELECT 1 FROM mailings WHERE channel = 'text' AND state IN ('scheduled', 'sending')) AS needed`,
+       OR EXISTS (SELECT 1 FROM mailings m WHERE ${onChannel("m", "text")} AND m.state IN ('scheduled', 'sending')) AS needed`,
   );
   if (!needed) return;
   const backend = await textBackend();

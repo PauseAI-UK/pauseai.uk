@@ -99,8 +99,8 @@ async function writerData(filter: StoredFilter, me: string): Promise<WriterData>
     // Never the letters inbox, which sends supporters' letters and nothing else.
     senders: senders.filter((sender) => !isLettersInboxAddress(sender.email)),
     me,
-    // A mailing goes by the sender's Gmail, which sends mailings (mailingChannel in ./channels.server.ts, which
-    // the page's test checks against): written here, so that the lists this loads don't reach what sends.
+    // A mailing goes by the sender's Gmail, which always sends (scheduleMailing in ./draft-sends.server.ts says the
+    // same): written here, so that the lists this loads don't reach what sends.
     sends: true,
   };
 }

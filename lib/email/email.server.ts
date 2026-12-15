@@ -11,6 +11,7 @@ import {
   type Email,
   type PostmarkStream,
 } from "@/lib/server/outside-services/postmark.server";
+import { bounceProvider, type ProviderOf } from "@/lib/providers";
 import { now } from "@/lib/now";
 import { plainAsHtml } from "./plain-email-html";
 import { describeError, problem } from "@/lib/server/problems.server";
@@ -125,9 +126,6 @@ export type DeliveryProblem = {
   /** The Gmail mailbox it was read from, with `gmailMessageId`. */
   gmailAccount?: string;
 };
-
-/** Who the audit log says blocked an address. */
-const PROVIDER = "postmark";
 
 /** The emails that go even to an address with "Do not email" (PURPOSES, ./purposes.ts). */
 const TRANSACTIONAL: ReadonlySet<Purpose> = new Set(purposesWhere("transactional"));
@@ -312,7 +310,7 @@ export type Complained = (problem: DeliveryProblem, id: number, db: Queryable) =
 /**
  * Records a bounce or complaint. A hard bounce or complaint blocks the
  * address, or a complaint takes over a bounce's block, as it can't be reset;
- * the audit log says so. A complaint is handed to `complained` as well, if
+ * the audit log says so, as the provider's whose it was (bounceProvider). A complaint is handed to `complained` as well, if
  * given, which opts the address out of every bulk email (optOutOnComplaint
  * in lib/supporters/opt-outs.server.ts). Returns whether it blocked the address.
  */
@@ -344,29 +342,42 @@ export async function recordProblem(problem: DeliveryProblem, complained?: Compl
       [address, id, problem.kind === "complaint"],
       db,
     );
-    if (blocked.length) await logChange(PROVIDER, "block address", { address, kind: problem.kind }, db);
+    const by = bounceProvider(Boolean(problem.gmailMessageId));
+    if (blocked.length) await logChange(by, "block address", { address, kind: problem.kind }, db);
     return blocked.length > 0;
   });
 }
 
 /**
- * Lifts an address's block: asks the provider to send to it again, but for
- * a hold in CiviCRM, then deletes its block, and logs who did it and why.
+ * Asks Postmark to send to an address again, taking it off its suppression
+ * list: Postmark's own lift of a block (COPY_PROVIDERS), which only
+ * liftBlock calls, as staff unblock the address.
+ */
+export const unsuppressAtPostmark = (address: string): Promise<void> => unsuppress(address);
+
+/** How a provider lifts its own block on an address, or null where it keeps none (unsuppress, COPY_PROVIDERS). */
+export type LiftsOwn = (provider: ProviderOf<"email">) => ((address: string) => Promise<void>) | null;
+
+/**
+ * Lifts an address's block: asks the provider whose bounce it was to send
+ * to it again, where it keeps a list of its own (`liftsOwn`), but for a
+ * hold in CiviCRM, then deletes its block, and logs who did it and why.
  * Refused without a note of why (the audit log refuses one too), and for a
  * complaint, which only the person can undo. Returns whether it was lifted.
  * Staff unblock an address with unblock() (delivery-problems.server.ts), which then
  * sends what waited for it.
  */
-export async function liftBlock(address: string, staff: string, note: string): Promise<boolean> {
+export async function liftBlock(address: string, staff: string, note: string, liftsOwn: LiftsOwn): Promise<boolean> {
   if (!note.trim()) return false;
-  const [block] = await query<{ canReset: boolean; kind: string }>(
-    `SELECT p.can_reset AS "canReset", p.kind FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id
-     WHERE b.address = $1`,
+  const [block] = await query<{ canReset: boolean; kind: string; gmailMessageId: string | null }>(
+    `SELECT p.can_reset AS "canReset", p.kind, p.gmail_message_id AS "gmailMessageId"
+     FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id WHERE b.address = $1`,
     [address],
   );
   if (!block?.canReset) return false;
-  // A hold is CiviCRM's, which the provider never suppressed.
-  if (block.kind !== "hold") await unsuppress(address);
+  // A hold is CiviCRM's, which no provider suppressed.
+  const lift = block.kind === "hold" ? null : liftsOwn(bounceProvider(Boolean(block.gmailMessageId)));
+  if (lift) await lift(address);
   return transaction(async (db) => {
     const deleted = await query("DELETE FROM email_blocks WHERE address = $1 RETURNING address", [address], db);
     if (deleted.length) await logChange(staff, "unblock address", { address, note }, db);

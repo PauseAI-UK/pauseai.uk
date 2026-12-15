@@ -16,7 +16,6 @@ import {
 } from "./BroadcastWriter.examples";
 import { SITE_ACTOR } from "@/lib/broadcasts/broadcasts";
 import { supportersCopy } from "../supporters/copy";
-import { mailingsCopy } from "../mailings/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { MessageCopyViewExample } from "./MessageCopyView.gallery.client";
@@ -35,12 +34,12 @@ describe("MessageCopyView", () => {
     await rerender(
       <MessageCopyView
         organisation={PAUSEAI_UK_ORGANISATION}
-        one={{ ...exampleMessageCopy, channel: "email", sendBy: "postmark", status: "failed", sentAt: null }}
+        one={{ ...exampleMessageCopy, channel: "email", provider: "postmark", status: "failed", sentAt: null }}
       />,
     );
-    expect(strip()).toBe(copy.notReached.refused(mailingsCopy.mailingPages.sendBy.names.postmark));
+    expect(strip()).toBe(copy.notReached.refused("Postmark"));
     for (const [status, words] of [
-      ["failed", copy.notReached.refused(mailingsCopy.mailingPages.sendFacts.whatsApp)],
+      ["failed", copy.notReached.refused("WhatsApp")],
       ["cancelled", copy.notReached.never(copy.notReached.why.cancelled)],
       ["scheduled", copy.notReached.notYet],
       ["sending", copy.notReached.notYet],
@@ -268,7 +267,7 @@ describe("MessageCopyView", () => {
     ]);
     // Sent, each of their three replies and each of our two say what they went by, as a letter's do.
     const list = page.getByRole("list", { name: lettersCopy.letters.detail.historyTitle });
-    expect(list.getByText(mailingsCopy.mailingPages.sendFacts.whatsApp, { exact: true }).elements()).toHaveLength(6);
+    expect(list.getByText("WhatsApp", { exact: true }).elements()).toHaveLength(6);
     // What's kept of it beside, IDs and all, opens as JSON.
     expect(list.getByRole("button", { name: staffVocabulary.logged.json }).elements().length).toBeGreaterThan(0);
   });
@@ -334,14 +333,14 @@ describe("MessageCopyView", () => {
     await render(
       <MessageCopyView
         organisation={PAUSEAI_UK_ORGANISATION}
-        one={{ ...exampleMessageCopy, channel: "email", sendBy: "postmark", address: "jane@example.com" }}
+        one={{ ...exampleMessageCopy, channel: "email", provider: "postmark", address: "jane@example.com" }}
       />,
     );
     await expect
       .element(
         page
           .getByRole("list", { name: lettersCopy.letters.detail.historyTitle })
-          .getByText(mailingsCopy.mailingPages.sendBy.names.postmark, { exact: true }),
+          .getByText("Postmark", { exact: true }),
       )
       .toBeVisible();
   });

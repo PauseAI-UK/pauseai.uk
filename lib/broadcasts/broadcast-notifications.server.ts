@@ -1,4 +1,5 @@
 import "server-only";
+import { PROVIDERS, type Provider } from "@/lib/providers";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import { staffLink } from "@/lib/email/notifications.server";
@@ -27,7 +28,7 @@ const broadcastPath = (id: number) => `/staff/supporters/broadcasts/${id}`;
 type Waiting = {
   id: number;
   title: string;
-  channel: "email" | "text";
+  provider: Provider;
   state: string;
   waitReason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing" | null;
   waitingSince: Date | null;
@@ -44,7 +45,7 @@ type Waiting = {
 /** A broadcast, by the mailing a notification is about. */
 async function broadcastOf({ mailingId }: Pick<OpenNotification, "mailingId">): Promise<Waiting | undefined> {
   const [broadcast] = await query<Waiting>(
-    `SELECT id::int AS id, coalesce(nullif(subject, ''), title) AS title, channel, state, wait_reason AS "waitReason",
+    `SELECT id::int AS id, coalesce(nullif(subject, ''), title) AS title, provider, state, wait_reason AS "waitReason",
        waiting_since AS "waitingSince", coalesce(wait_failure->>'said', wait_said) AS "waitSaid",
        held_back_told AS "heldBackTold", held_back_since AS "heldBackSince", gave_up AS "gaveUp",
        due_at AS "dueAt", finish_minutes AS "finishMinutes", ends_at AS "endsAt", after_days AS "afterDays"
@@ -87,7 +88,7 @@ export const broadcastWaiting = defineKind({
       title: words.broadcastHeldBack.title(broadcast.title),
       detail: words.broadcastHeldBack.detail(
         broadcast.title,
-        broadcast.channel,
+        PROVIDERS[broadcast.provider].words.name,
         staffTime(broadcast.heldBackSince ?? broadcast.dueAt, organisation),
         said ?? "",
       ),
@@ -111,7 +112,7 @@ export const broadcastGaveUp = defineKind({
   look: gaveUp,
   words: (broadcast, { people }) => ({
     title: words.broadcastGaveUp.title(broadcast.title, broadcast.waitReason!),
-    detail: words.broadcastGaveUp.detail(broadcast.title, broadcast.waitReason!, broadcast.channel),
+    detail: words.broadcastGaveUp.detail(broadcast.title, broadcast.waitReason!, broadcast.provider),
     action: words.broadcastGaveUp.action,
     href: broadcastPath(broadcast.id),
     extra: [words.broadcastGaveUp.notReached(people ?? 0)],

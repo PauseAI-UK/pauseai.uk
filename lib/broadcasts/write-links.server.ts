@@ -1,4 +1,5 @@
 import "server-only";
+import { onChannel } from "@/lib/providers";
 import { filledFormPath } from "@/lib/campaigns/form-fill";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
@@ -70,7 +71,7 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
         WHERE a.supporter_id = c.supporter_id AND a.address_first_line IS NOT NULL AND p.basis = 'postcode'
           AND upper(replace(a.postcode, ' ', '')) = upper(replace(p.given, ' ', ''))
         ORDER BY a.at DESC, a.address_first_line LIMIT 1) AS "addressFirstLine",
-       CASE WHEN m.channel = 'email' THEN c.address ELSE
+       CASE WHEN ${onChannel("m", "email")} THEN c.address ELSE
          (SELECT lower(trim(i.email)) FROM supporter_identity i WHERE i.supporter_id = c.supporter_id
           ORDER BY i.seen_at DESC NULLS LAST, i.email LIMIT 1) END AS email
      FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id

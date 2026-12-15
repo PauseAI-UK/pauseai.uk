@@ -6,7 +6,6 @@ import { http, HttpResponse } from "msw";
 import { standingConditions, type MailingDoc } from "./doc";
 import { listAsks } from "@/lib/asks/records.server";
 import { query } from "@/lib/server/db.server";
-import type { MailingChannel } from "@/lib/letters/channels.server";
 import {
   addAttachment,
   changePicks,
@@ -52,14 +51,6 @@ const LETTER: MailingDoc = {
       content: [{ type: "paragraph", content: [{ type: "text", text: "Thanks for signing." }] }],
     },
   ],
-};
-/** A channel that sends mailings, as Gmail will. */
-const SENDS: MailingChannel = {
-  sendsMailings: true,
-  send: async () => ({ sent: true, id: "x" }),
-  remainingToday: async () => null,
-  cost: () => 0,
-  report: () => undefined,
 };
 const TOMORROW = new Date("2026-11-02T10:00:00Z");
 
@@ -270,7 +261,7 @@ describeWithDatabase("mailing drafts", () => {
     expect(await getWrittenMailing(id)).toBeUndefined();
     expect(await deleteDraft(id, STAFF)).toBe(false);
     const ready = await readyDraft();
-    await scheduleMailing(ready.id, ready.version, STAFF, SENDS);
+    await scheduleMailing(ready.id, ready.version, STAFF);
     expect(await deleteDraft(ready.id, STAFF)).toBe(false);
     expect(await saveDraft(ready.id, ready.version + 1, { subject: "x" })).toEqual({
       saved: false,
@@ -308,25 +299,21 @@ describeWithDatabase("mailing drafts", () => {
       updated_by: "staff",
     });
     const { id, version } = await readyDraft();
-    // Nothing can be scheduled by a channel that doesn't send, nor from a Gmail not connected.
-    expect(await scheduleMailing(id, version, STAFF, { ...SENDS, sendsMailings: false })).toEqual({
-      scheduled: false,
-      problems: ["cannot-send"],
-    });
+    // Nothing can be scheduled from a Gmail not connected.
     await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
     expect(await scheduleMailing(id, version, STAFF)).toEqual({ scheduled: false, problems: ["not-connected"] });
     await connectTestGmail(STAFF);
-    expect(await scheduleMailing(id, version - 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "conflict" });
-    expect(await scheduleMailing(999, 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "gone" });
+    expect(await scheduleMailing(id, version - 1, STAFF)).toEqual({ scheduled: false, reason: "conflict" });
+    expect(await scheduleMailing(999, 1, STAFF)).toEqual({ scheduled: false, reason: "gone" });
 
     // Sam schedules Jo's draft, and starts watching it.
     await connectTestGmail(SAM);
-    expect(await scheduleMailing(id, version, SAM, SENDS)).toEqual({ scheduled: true });
+    expect(await scheduleMailing(id, version, SAM)).toEqual({ scheduled: true });
     expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [STAFF, "created"],
       [SAM, "scheduled"],
     ]);
-    expect(await scheduleMailing(id, version + 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "not-draft" });
+    expect(await scheduleMailing(id, version + 1, STAFF)).toEqual({ scheduled: false, reason: "not-draft" });
     expect(await getWrittenMailing(id)).toMatchObject({ state: "scheduled", version: version + 1 });
     expect(
       await query(
@@ -362,7 +349,7 @@ describeWithDatabase("mailing drafts", () => {
     await addTestPolitician();
     const { id, version } = await readyDraft();
     expect(await rescheduleMailing(id, new Date("2026-11-05T10:00:00Z"), STAFF)).toBe(false);
-    await scheduleMailing(id, version, STAFF, SENDS);
+    await scheduleMailing(id, version, STAFF);
     expect(await rescheduleMailing(id, new Date("2026-10-01T10:00:00Z"), STAFF)).toBe(false);
     // At 09:00, the last hour's run went at 08:18, and this hour's goes at 09:18.
     expect(await rescheduleMailing(id, new Date("2026-11-01T08:00:00Z"), STAFF)).toBe(false);
@@ -381,12 +368,12 @@ describeWithDatabase("mailing drafts", () => {
     await addTestPolitician({ name: "Dora Dummy", airtableId: "rec2" });
     const { id, version } = await readyDraft();
     expect(await stopMailing(id, STAFF)).toBe(false);
-    await scheduleMailing(id, version, STAFF, SENDS);
+    await scheduleMailing(id, version, STAFF);
     expect(await stopMailing(id, STAFF)).toBe(true);
     expect(await getWrittenMailing(id)).toMatchObject({ state: "draft", version: version + 2 });
     expect(await query("SELECT 1 FROM letters")).toEqual([]);
 
-    await scheduleMailing(id, version + 2, STAFF, SENDS);
+    await scheduleMailing(id, version + 2, STAFF);
     // One sent, then it's stopped.
     await query("UPDATE mailings SET state = 'sending' WHERE id = $1", [id]);
     await query("UPDATE letters SET status = 'sent', sent_at = now() WHERE id = (SELECT min(id) FROM letters)");
@@ -466,7 +453,7 @@ describeWithDatabase("mailing drafts", () => {
   it("won't schedule a letter with a field a recipient has no value for", async () => {
     await addTestPolitician({ salutation: "" });
     const { id, version } = await readyDraft();
-    expect(await scheduleMailing(id, version, STAFF, SENDS)).toEqual({ scheduled: false, problems: ["field-lacking"] });
+    expect(await scheduleMailing(id, version, STAFF)).toEqual({ scheduled: false, problems: ["field-lacking"] });
   });
 
   it("won't attach a file too big to send", async () => {

@@ -10,7 +10,7 @@ import { send } from "@/lib/email/sending.server";
 import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { letterEvent, type ReadLetter, sendLetterVia, transition } from "./lifecycle.server";
 import { lettersInbox, proxyAddress } from "./letters-inbox.server";
-import { lettersInboxEmail } from "./channels.server";
+import { lettersInboxLeftToday, sendByLettersInbox } from "./channels.server";
 import { letterProblems } from "./copy";
 import { problem } from "@/lib/server/problems.server";
 import { mpName, proxyLine } from "./proxies.server";
@@ -82,7 +82,7 @@ export function lettersBackend(): Backend {
 export async function cannotSend(count: number): Promise<QueueReason | undefined> {
   const inbox = lettersInbox();
   if (!inbox || !(await gmailAccount(inbox))) return "not_connected";
-  if ((await lettersInboxEmail.remainingToday(inbox))! < count) return "daily_limit";
+  if ((await lettersInboxLeftToday()) < count) return "daily_limit";
   return undefined;
 }
 
@@ -132,7 +132,7 @@ async function requeue(letterId: number, reason: QueueReason): Promise<NotSent> 
 export async function sendLetter(id: number): Promise<{ sent: true } | NotSent> {
   const [taken] = await transition(id, ["queued"], "sending", { stamp: "taken_at" });
   if (!taken) return { sent: true };
-  const result = await sendLetterVia<NotSent>(lettersInboxEmail, {
+  const result = await sendLetterVia<NotSent>(sendByLettersInbox, {
     id,
     problems: {
       notSentYet: letterProblems.letterNotSent({ letter: id }),

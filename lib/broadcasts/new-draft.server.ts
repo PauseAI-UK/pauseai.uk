@@ -4,6 +4,7 @@ import "server-only";
 // it's for: apart from writing, scheduling and sending it
 // (./drafts.server.ts), so that the list, which starts a broadcast and
 // keeps its filter, doesn't reach what sends.
+import { byChannel, FIRST_PROVIDER, OLD_PROVIDER_COLUMN, oldProviderValue } from "@/lib/providers";
 import type { Params } from "@/lib/list-params";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
@@ -14,13 +15,12 @@ import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import {
   BROADCAST_SENDER,
   broadcastTerms,
-  DEFAULT_SEND_BY,
   TEXT_SENDER_NAME,
   toGoing,
   type BroadcastChannel,
   type BroadcastTerms,
 } from "./broadcasts";
-import { textSenderNumber } from "./channels.server";
+import { textSenderNumber } from "./providers.server";
 import { getWrittenBroadcast } from "./written.server";
 
 /** A broadcast's topics, as `mailings` keeps them: its first, and the others; an event message has none. */
@@ -33,10 +33,11 @@ export const topicColumns = (terms: BroadcastTerms): [Topic | null, Topic[]] => 
  * Who a new broadcast appears from: for an email the address we write
  * from; for a text our WhatsApp number, or none where WhatsApp doesn't send.
  */
-export const senderOf = async (channel: BroadcastChannel): Promise<{ sentFrom: string; fromName: string }> =>
-  channel === "email"
-    ? { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name }
-    : { sentFrom: (await textSenderNumber()) ?? "", fromName: TEXT_SENDER_NAME };
+export const senderOf = (channel: BroadcastChannel): Promise<{ sentFrom: string; fromName: string }> =>
+  byChannel(channel, {
+    email: async () => ({ sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name }),
+    text: async () => ({ sentFrom: (await textSenderNumber()) ?? "", fromName: TEXT_SENDER_NAME }),
+  })();
 
 /** The supporters list's `params` as an event message keeps them: without any consent answered yes, as it's under none. */
 const withoutConsent = (params: Params): Params => ({ ...params, contact: consentLeftOut(params.contact) });
@@ -57,11 +58,12 @@ export async function createBroadcastDraft(
   const terms = going ? { channel: going, topics: [] } : broadcastTerms(filter.params.contact);
   if (!terms) return undefined;
   const { sentFrom, fromName } = await senderOf(terms.channel);
+  const provider = FIRST_PROVIDER[terms.channel];
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO mailings (title, audience, channel, topic, also_topics, filter, body, created_by, sent_from, from_name, state,
-         send_by, to_going)
-       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9, $10) RETURNING id::int AS id`,
+         provider, ${OLD_PROVIDER_COLUMN}, to_going)
+       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9, $10, $11) RETURNING id::int AS id`,
       [
         terms.channel,
         topicColumns(terms)[0],
@@ -71,7 +73,8 @@ export async function createBroadcastDraft(
         sentFrom,
         fromName,
         topicColumns(terms)[1],
-        DEFAULT_SEND_BY,
+        provider,
+        oldProviderValue(provider),
         toGoing(terms),
       ],
       db,

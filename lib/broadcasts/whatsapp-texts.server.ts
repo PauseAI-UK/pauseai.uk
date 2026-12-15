@@ -1,12 +1,11 @@
 import "server-only";
 import { fieldsIn, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { paramName } from "./whatsapp-template";
-import { query } from "@/lib/server/db.server";
-import type { ChannelResult } from "@/lib/letters/channels.server";
+import type { ChannelResult, DidNotGo } from "@/lib/letters/channels.server";
 import type { TemplateParam, WhatsAppSend } from "@/lib/server/outside-services/whatsapp.server";
-import { emailProblems } from "@/lib/email/copy";
 import type { Purpose } from "@/lib/email/purposes";
 import { problem } from "@/lib/server/problems.server";
+import { broadcastProblems } from "./copy";
 
 // Sending a text by its template (lib/broadcasts/whatsapp-template.ts): each person's
 // words for its fields, and what became of a send. A template's words are
@@ -51,19 +50,23 @@ export const WHATSAPP_ERRORS = {
   fix: [190, 132016],
 } as const;
 
+/** What WhatsApp refusing a text with error `code` comes to, as a send says it or its webhook later does. */
+export function textRefusal(code: number | null, reason: string): DidNotGo {
+  if (code === WHATSAPP_ERRORS.unreachable) return { why: "unreachable" };
+  if (code === WHATSAPP_ERRORS.stopped) return { why: "stopped" };
+  if (code === WHATSAPP_ERRORS.held) return { why: "held" };
+  if ((WHATSAPP_ERRORS.later as readonly (number | null)[]).includes(code)) {
+    return { why: "later", fixNeeded: false, detail: reason };
+  }
+  if ((WHATSAPP_ERRORS.fix as readonly (number | null)[]).includes(code)) {
+    return { why: "later", fixNeeded: true, detail: reason };
+  }
+  return { why: "refused", detail: reason };
+}
+
 /** What a send WhatsApp answered was, as sending keeps it. */
 export function textResult(send: WhatsAppSend): ChannelResult {
-  if (send.sent) return { sent: true, id: send.id };
-  if (send.code === WHATSAPP_ERRORS.unreachable) return { sent: false, why: "unreachable" };
-  if (send.code === WHATSAPP_ERRORS.stopped) return { sent: false, why: "stopped" };
-  if (send.code === WHATSAPP_ERRORS.held) return { sent: false, why: "held" };
-  if ((WHATSAPP_ERRORS.later as readonly (number | null)[]).includes(send.code)) {
-    return { sent: false, why: "later", fixNeeded: false, detail: send.reason };
-  }
-  if ((WHATSAPP_ERRORS.fix as readonly (number | null)[]).includes(send.code)) {
-    return { sent: false, why: "later", fixNeeded: true, detail: send.reason };
-  }
-  return { sent: false, why: "refused", detail: send.reason };
+  return send.sent ? { sent: true, id: send.id } : { sent: false, ...textRefusal(send.code, send.reason) };
 }
 
 /**
@@ -71,26 +74,13 @@ export function textResult(send: WhatsAppSend): ChannelResult {
  * binding gives back what WhatsApp answered and throws anything else
  * (lib/server/outside-services/whatsapp.server.ts), so a send that throws
  * broke off with no answer, and WhatsApp may have taken the text by then.
- * That's reported, as an email's is, and it may have gone: never sent twice.
+ * That's reported as WhatsApp's failure, and it may have gone: never sent twice.
  */
 export async function textSent(purpose: Purpose, send: () => Promise<WhatsAppSend>): Promise<ChannelResult> {
   try {
     return textResult(await send());
   } catch (error) {
-    problem(emailProblems.sendFailed({ purpose }), error);
+    problem(broadcastProblems.textNotSent({ purpose }), error);
     return { sent: false, why: "may-have-gone" };
   }
-}
-
-/**
- * How many more people texts can reach today: the number's daily limit,
- * less those texted in the last day; null for no limit.
- */
-export async function textsLeftToday(dailyLimit: number | null): Promise<number | null> {
-  if (dailyLimit === null) return null;
-  const [{ n }] = await query<{ n: number }>(
-    `SELECT count(DISTINCT c.address)::int AS n FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
-     WHERE m.channel = 'text' AND c.sent_at > now() - interval '1 day'`,
-  );
-  return Math.max(0, dailyLimit - n);
 }

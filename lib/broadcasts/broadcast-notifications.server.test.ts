@@ -123,7 +123,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.broadcastHeldBack.title("March day"),
       detail: words.broadcastHeldBack.detail(
         "March day",
-        "email",
+        "Postmark",
         staffTime(SINCE, PAUSEAI_UK_ORGANISATION),
         "Rate limit hit",
       ),
@@ -135,7 +135,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     });
     const other = (await broadcastWaiting.look(open({ mailingId: limited })))!;
     expect(broadcastWaiting.words(other, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
-      words.broadcastHeldBack.detail("March day", "text", staffTime(DUE, PAUSEAI_UK_ORGANISATION), ""),
+      words.broadcastHeldBack.detail("March day", "WhatsApp", staffTime(DUE, PAUSEAI_UK_ORGANISATION), ""),
     );
     // A rolling one with no last day never stops by itself, so says no time it would.
     const rolling = await broadcast(
@@ -169,7 +169,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const found = (await broadcastGaveUp.look(open({ mailingId: id })))!;
     expect(broadcastGaveUp.words(found, { people: 3 }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.broadcastGaveUp.title("March day", "limit"),
-      detail: words.broadcastGaveUp.detail("March day", "limit", "text"),
+      detail: words.broadcastGaveUp.detail("March day", "limit", "whatsapp"),
       action: words.broadcastGaveUp.action,
       href: `/staff/supporters/broadcasts/${id}`,
       extra: [words.broadcastGaveUp.notReached(3)],
@@ -186,6 +186,17 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(await broadcastGaveUp.look(open({ mailingId: 0 }))).toBeNull();
     await sweepNotifications([broadcastGaveUp], undefined);
     expect(await opened()).toEqual([]);
+  });
+
+  it("says a broadcast by Postmark that ran out of time stopped as Postmark held it back, not Gmail", async () => {
+    const id = await broadcast(
+      { provider: "postmark", gave_up: true, wait_reason: "limit", waiting_since: SINCE },
+      { state: "cancelled" },
+    );
+    const found = (await broadcastGaveUp.look(open({ mailingId: id })))!;
+    const { detail } = broadcastGaveUp.words(found, { people: 3 }, PAUSEAI_UK_ORGANISATION)!;
+    expect(detail).toMatch(/Postmark/);
+    expect(detail).not.toMatch(/Gmail/);
   });
 
   it("names a template sent for approval, who sent it and its words, till WhatsApp decides", async () => {

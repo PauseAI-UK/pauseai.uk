@@ -4,7 +4,7 @@ import { scheduleProblems } from "./schedule";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { gmailAccount } from "@/lib/email/gmail-accounts.server";
-import { gmailEmail, mailingChannel, postmarkEmail } from "./channels.server";
+import { sendByGmail, sendTestByPostmark } from "./channels.server";
 import type { ChannelResult } from "@/lib/letters/channels.server";
 import { politicianAudience, type PoliticianRecipient } from "./recipients.server";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
@@ -20,9 +20,8 @@ import {
   type WrittenMailing,
 } from "./drafts.server";
 
-// What a mailing's draft does that reaches its channels
-// (./channels.server.ts): scheduling it, which asks whether the channel
-// sends mailings, and sending a test copy. Apart from writing the draft and
+// What a mailing's draft does that reaches what sends it
+// (./channels.server.ts): scheduling it, and sending a test copy. Apart from writing the draft and
 // picking who it's for (./drafts.server.ts), so that the politicians list,
 // which picks, doesn't reach what sends.
 
@@ -31,12 +30,7 @@ import {
  * fixed, a scheduled PauseAI letter each, keeping the values of its merge
  * fields and the answers they'd given.
  */
-export async function scheduleMailing(
-  id: number,
-  version: number,
-  by: string,
-  channel = mailingChannel("email"),
-): Promise<ScheduleResult> {
+export async function scheduleMailing(id: number, version: number, by: string): Promise<ScheduleResult> {
   return transaction(async (db) => {
     const refused = await lockDraft(id, version, db);
     if (refused) return { scheduled: false, reason: refused };
@@ -50,7 +44,8 @@ export async function scheduleMailing(
       recipients: audience.recipients.length,
       lacking: audience.fields.filter((field) => field.lacking).map((field) => field.id),
       unknown,
-      sends: Boolean(channel?.sendsMailings),
+      // A mailing goes by its Gmail, which always sends: whether it's connected is asked apart.
+      sends: true,
       connected: Boolean(mailing.sentFrom && (await gmailAccount(mailing.sentFrom))),
     });
     if (problems.length) return { scheduled: false, problems };
@@ -89,7 +84,7 @@ export async function sendTestCopy(
   const from = gmail
     ? { name: mailing.fromName || gmail.name, address: gmail.email }
     : { name: mailingsCopy.mailingPages.testFromName, address: to };
-  return (gmail ? gmailEmail : postmarkEmail).send(
+  return (gmail ? sendByGmail : sendTestByPostmark)(
     { from, to: { name: recipient.name, address: to }, ...email, attachments: await attachmentsOf(mailing.id) },
     "mailing-test",
   );

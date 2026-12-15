@@ -20,6 +20,7 @@ export const nothing = async (): Promise<FormResult<never>> => ({ ok: true });
 export function BroadcastViewExample({ kind }: { kind: "email" | "text" | "scheduled" }) {
   const text = {
     channel: "text" as const,
+    provider: "whatsapp" as const,
     sentFrom: "+447700900000",
     body: exampleMessageCopy.body,
   };
@@ -29,12 +30,17 @@ export function BroadcastViewExample({ kind }: { kind: "email" | "text" | "sched
       : kind === "text"
         ? {
             ...exampleBroadcastSent,
-            summary: { ...exampleBroadcastSummary, channel: "text" as const, read: 240 },
+            summary: { ...exampleBroadcastSummary, channel: "text" as const, provider: "whatsapp" as const, read: 240 },
             written: { ...exampleBroadcastSent.written, ...text },
           }
         : {
             ...exampleBroadcastSent,
-            summary: { ...exampleBroadcastSummary, channel: "text" as const, state: "scheduled" as const },
+            summary: {
+              ...exampleBroadcastSummary,
+              channel: "text" as const,
+              provider: "whatsapp" as const,
+              state: "scheduled" as const,
+            },
             written: {
               ...exampleBroadcastSent.written,
               ...text,

@@ -4,7 +4,7 @@ import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { forgetNumbers, NUMBER_KEPT_MS } from "./channels.server";
+import { forgetNumbers, NUMBER_KEPT_MS } from "./providers.server";
 import { query } from "@/lib/server/db.server";
 import { EMPTY_MAILING_DOC, letterFor } from "@/lib/mailings/doc";
 import {
@@ -138,15 +138,15 @@ it("takes only what a broadcast may change, by its channel", () => {
   expect(broadcastChangesFrom({ subject: "Hello", fromName: "Jo" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   // Neither says the address it's from; an email may say what sends it, of what can yet.
   expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
-  expect(broadcastChangesFrom({ subject: "Hello", sendBy: "gmail" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
+  expect(broadcastChangesFrom({ subject: "Hello", provider: "gmail" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
     subject: "Hello",
-    sendBy: "gmail",
+    provider: "gmail",
   });
-  expect(broadcastChangesFrom({ sendBy: "postmark" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
-    sendBy: "postmark",
+  expect(broadcastChangesFrom({ provider: "postmark" }, "email", PAUSEAI_UK_ORGANISATION)).toEqual({
+    provider: "postmark",
   });
-  expect(broadcastChangesFrom({ sendBy: "pigeon" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
-  expect(broadcastChangesFrom({ sendBy: "gmail" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ provider: "pigeon" }, "email", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  expect(broadcastChangesFrom({ provider: "gmail" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   expect(broadcastChangesFrom({ subject: "Hello" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   expect(broadcastChangesFrom({ sentFrom: "jo@pauseai.uk" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   expect(broadcastChangesFrom({ fromName: "Jo" }, "text", PAUSEAI_UK_ORGANISATION)).toBeUndefined();
@@ -275,7 +275,7 @@ describeWithDatabase("broadcasts to supporters", () => {
 
   it("copies a broadcast to a new draft: who, its words and what sends it, not when it goes", async () => {
     const id = await draftOf({ ...EMAIL_FILTER, near: "M1" });
-    await readied(id, { subject: "Events", body: EVENT_WORDS, sendBy: "gmail" });
+    await readied(id, { subject: "Events", body: EVENT_WORDS, provider: "gmail" });
     const copy = (await copyBroadcast(id, "sam@pauseai.uk"))!;
     expect(copy).not.toBe(id);
     expect(await getWrittenBroadcast(copy)).toMatchObject({
@@ -285,7 +285,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       subject: "Events",
       title: "Events",
       body: EVENT_WORDS,
-      sendBy: "gmail",
+      provider: "gmail",
       createdBy: "sam@pauseai.uk",
       sentFrom: "hello@pauseai.uk",
       dueAt: null,
@@ -445,9 +445,9 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("holds an email by Gmail to hello@'s being connected, but not one by Postmark", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane");
     const id = await draftOf(EMAIL_FILTER);
-    expect(await getWrittenBroadcast(id)).toMatchObject({ sendBy: "postmark" });
-    const version = await readied(id, { subject: "Events", body: EVENT_WORDS, sendBy: "gmail" });
-    expect(await getWrittenBroadcast(id)).toMatchObject({ sendBy: "gmail" });
+    expect(await getWrittenBroadcast(id)).toMatchObject({ provider: "postmark" });
+    const version = await readied(id, { subject: "Events", body: EVENT_WORDS, provider: "gmail" });
+    expect(await getWrittenBroadcast(id)).toMatchObject({ provider: "gmail" });
     await query(
       "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
     );
@@ -2095,7 +2095,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const oneClick = "<https://pauseai.uk/api/unsubscribe/test-copy>";
 
     // By Postmark's broadcast stream, from hello@, though hello@'s Gmail is connected.
-    expect(email.sendBy).toBe("postmark");
+    expect(email.provider).toBe("postmark");
     await expect(sendBroadcastTest(email, to, "me@pauseai.uk")).resolves.toMatchObject({ sent: true });
     expect(gmail).toEqual([]);
     expect(postmark).toEqual([
@@ -2113,7 +2113,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(postmark[0].TextBody).toMatch(/ https:\/\/pauseai\.uk\/contact-preferences$/);
 
     // By the Gmail, when that's what it goes by.
-    await expect(sendBroadcastTest({ ...email, sendBy: "gmail" }, to, "me@pauseai.uk")).resolves.toMatchObject({
+    await expect(sendBroadcastTest({ ...email, provider: "gmail" }, to, "me@pauseai.uk")).resolves.toMatchObject({
       sent: true,
     });
     expect(postmark).toHaveLength(1);

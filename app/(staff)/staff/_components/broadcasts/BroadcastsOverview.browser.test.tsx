@@ -194,6 +194,7 @@ describe("BroadcastsOverview", () => {
       id: 4,
       state: "scheduled" as const,
       channel: "text" as const,
+      provider: "whatsapp" as const,
       title: "Waiting",
       sentFrom: "+447700900000",
     };
@@ -219,6 +220,7 @@ describe("BroadcastsOverview", () => {
       id: 10,
       state: "draft" as const,
       channel: "text" as const,
+      provider: "whatsapp" as const,
       title: "Ready",
       approved: true,
     };
@@ -235,7 +237,7 @@ describe("BroadcastsOverview", () => {
               {
                 ...exampleBroadcastSummary,
                 title: "",
-                sendBy: "postmark" as const,
+                provider: "postmark" as const,
                 states: { ...exampleBroadcastSummary.states, delivered: 276 },
               },
             ],
@@ -334,8 +336,21 @@ describe("BroadcastsOverview", () => {
 
   it("marks one on a template with two variants beside its title, with who the conditional one is for", async () => {
     const who = copy.conditions.registered("PauseAI London March");
-    const two = { ...exampleBroadcastSummary, id: 4, channel: "text" as const, title: "Flyering", variantFor: who };
-    const one = { ...exampleBroadcastSummary, id: 6, channel: "text" as const, title: "Doors" };
+    const two = {
+      ...exampleBroadcastSummary,
+      id: 4,
+      channel: "text" as const,
+      provider: "whatsapp" as const,
+      title: "Flyering",
+      variantFor: who,
+    };
+    const one = {
+      ...exampleBroadcastSummary,
+      id: 6,
+      channel: "text" as const,
+      provider: "whatsapp" as const,
+      title: "Doors",
+    };
     const groups = mailingGroups<BroadcastSummary>(
       { scheduled: [], drafts: [], sending: [], done: [two, one] },
       new Date(now),

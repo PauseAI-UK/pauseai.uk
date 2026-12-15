@@ -1,5 +1,6 @@
 "use client";
 
+import { PROVIDERS } from "@/lib/providers";
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
 import { useId, useMemo, useState, type ReactNode } from "react";
@@ -424,10 +425,7 @@ export default function MailingWriter({
                         <option key={sender.email} value={sender.email}>
                           {/* As a broadcast's: the address, and what sends from it. */}
                           {(sender.connected ? (address: string) => address : copy.senderNotConnected)(
-                            mailingsCopy.mailingPages.fromOption(
-                              sender.email,
-                              mailingsCopy.mailingPages.sendBy.names.gmail,
-                            ),
+                            mailingsCopy.mailingPages.fromOption(sender.email, PROVIDERS.gmail.words.name),
                           )}
                         </option>
                       ))}
@@ -518,7 +516,7 @@ export default function MailingWriter({
               {values.sentFrom ?? facts.noSender}
             </BandFact>
             {/* A mailing always goes by its account's Gmail. */}
-            <BandFact label={facts.via}>{mailingsCopy.mailingPages.sendBy.names.gmail}</BandFact>
+            <BandFact label={facts.via}>{PROVIDERS.gmail.words.name}</BandFact>
             <BandFact label={facts.when}>
               {values.dueAt ? staffWhen(values.dueAt, organisation, "short") : facts.noTime}
             </BandFact>

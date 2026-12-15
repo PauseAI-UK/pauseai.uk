@@ -1,4 +1,5 @@
 import "server-only";
+import { byChannel } from "@/lib/providers";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Organisation } from "@/lib/organisations";
 import type { MailingChoice } from "@/lib/mailings/fields";
@@ -291,8 +292,12 @@ async function goingTo(filter: StoredFilter, { channel }: BroadcastTerms): Promi
     events,
   );
   const at = (row: SupporterRow) =>
-    registered.get(row.id)!.flatMap((one) => (channel === "email" ? one.email : (one.phone ?? [])));
-  const blocked = channel === "email" ? await blockedAddresses(supporters.flatMap(at)) : new Set<string>();
+    registered.get(row.id)!.flatMap((one) => byChannel(channel, { email: one.email, text: one.phone ?? [] }));
+  // A number's blocks are asked of as its text goes (checkCopies in sending.server.ts).
+  const blocked = await byChannel(channel, {
+    email: () => blockedAddresses(supporters.flatMap(at)),
+    text: async () => new Set<string>(),
+  })();
   return supporters.flatMap((row) => {
     const address = at(row).find((one) => !blocked.has(one));
     return address ? [{ row, address, topics: [] }] : [];
@@ -311,7 +316,7 @@ async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Foun
     const yeses = yesesFor(row.permissions, terms);
     if (!yeses.length) return [];
     // The list has their numbers newest first.
-    const newestFirst = terms.channel === "email" ? emails.get(row.id)! : row.phones;
+    const newestFirst = byChannel(terms.channel, { email: () => emails.get(row.id)!, text: () => row.phones })();
     const address = newestFirst.find((one) => yeses.some((yes) => yes.address === one))!;
     const topics = terms.topics.filter((topic) => yeses.some((one) => one.address === address && one.topic === topic));
     return [{ row, address, topics }];

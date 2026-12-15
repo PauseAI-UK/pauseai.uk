@@ -1,4 +1,5 @@
 import "server-only";
+import { COPY_PROVIDERS } from "@/lib/broadcasts/providers.server";
 import type { DeliveryProblem } from "@/lib/email/email.server";
 import { liftBlock } from "@/lib/email/email.server";
 import { handleDeliveryProblemWith, type DeliveryHooks } from "@/lib/email/delivery-problems.server";
@@ -51,7 +52,7 @@ export async function handleIfDeliveryProblem(found: DeliveryProblem | undefined
  */
 export async function unblock(address: string, staff: string, note: string): Promise<boolean> {
   if (isInternational(address)) return forgetUnreachable(address, staff, note);
-  const unblocked = await liftBlock(address, staff, note);
+  const unblocked = await liftBlock(address, staff, note, (provider) => COPY_PROVIDERS[provider].unsuppress);
   if (unblocked) await resendAfterFix({ address });
   return unblocked;
 }

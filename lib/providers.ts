@@ -11,6 +11,21 @@ import { providersCopy, type ProviderWords } from "./providers-copy";
 export const CHANNELS = ["email", "text"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
+/**
+ * What each channel is: whether its messages read as a chat, a text's
+ * bubbles and their replies under them, with no subject or files, its
+ * words a template's; or as mail, an email's.
+ */
+export const CHANNEL_FACTS = {
+  email: { chat: false },
+  text: { chat: true },
+} as const satisfies Record<Channel, { chat: boolean }>;
+
+/** Whether a mailing on `channel` reads as a chat (CHANNEL_FACTS). */
+export function isChat(channel: Channel): boolean {
+  return CHANNEL_FACTS[channel].chat;
+}
+
 /** What a provider is. */
 type ProviderFacts = {
   channel: Channel;
@@ -26,8 +41,13 @@ type ProviderFacts = {
   delayedWhenSilent: boolean;
   /** Where its blocks on an address or number are kept, which stop each later copy to it. */
   blocks: "email_blocks" | "whatsapp_unreachable";
-  /** How replies to its copies arrive: read from the mailbox they're sent to, or by its webhook. */
-  repliesBy: "mailbox" | "webhook";
+  /**
+   * What replies to its copies arrive by: an email's, the mailbox they're
+   * sent to, read through its Gmail; a text's, WhatsApp's webhook.
+   */
+  repliesVia: "gmail" | "whatsapp";
+  /** How its bounces, or a text's failures, arrive: by its webhook, or read from the mailbox it sent from. */
+  bouncesBy: "webhook" | "mailbox";
   /** Its words, its name among them. */
   words: ProviderWords;
 };
@@ -44,7 +64,8 @@ export const PROVIDERS = {
     softBounceResolves: true,
     delayedWhenSilent: true,
     blocks: "email_blocks",
-    repliesBy: "mailbox",
+    repliesVia: "gmail",
+    bouncesBy: "webhook",
     words: providersCopy.postmark,
   },
   gmail: {
@@ -53,7 +74,8 @@ export const PROVIDERS = {
     softBounceResolves: false,
     delayedWhenSilent: false,
     blocks: "email_blocks",
-    repliesBy: "mailbox",
+    repliesVia: "gmail",
+    bouncesBy: "mailbox",
     words: providersCopy.gmail,
   },
   whatsapp: {
@@ -62,12 +84,18 @@ export const PROVIDERS = {
     softBounceResolves: false,
     delayedWhenSilent: false,
     blocks: "whatsapp_unreachable",
-    repliesBy: "webhook",
+    repliesVia: "whatsapp",
+    bouncesBy: "webhook",
     words: providersCopy.whatsapp,
   },
 } as const satisfies Record<string, ProviderFacts>;
 
 export type Provider = keyof typeof PROVIDERS;
+
+/** The providers on a channel, as a type: `ProviderOf<"email">` is Postmark or Gmail. */
+export type ProviderOf<C extends Channel> = {
+  [P in Provider]: (typeof PROVIDERS)[P]["channel"] extends C ? P : never;
+}[Provider];
 
 /** Every provider, in PROVIDERS' order. */
 export const PROVIDER_NAMES = Object.keys(PROVIDERS) as Provider[];
@@ -80,6 +108,15 @@ export function providersOn(channel: Channel): Provider[] {
 /** The channel a provider sends on. */
 export function channelOf(provider: Provider): Channel {
   return PROVIDERS[provider].channel;
+}
+
+/**
+ * Whose a bounce or complaint of an email is, by how it came: read from a
+ * mailbox, a Gmail's own; or reported by a webhook, Postmark's.
+ */
+export function bounceProvider(readFromMailbox: boolean): ProviderOf<"email"> {
+  const by = readFromMailbox ? "mailbox" : "webhook";
+  return providersOn("email").find((provider) => PROVIDERS[provider].bouncesBy === by) as ProviderOf<"email">;
 }
 
 /** What a new broadcast on each channel is sent by, until its writer chooses another. */
@@ -106,6 +143,17 @@ export function sqlList(providers: Provider[]): string {
  */
 export function onChannel(mailing: string, channel: Channel): string {
   return `${mailing}.channel = '${channel}'`;
+}
+
+/**
+ * The column the site deployed before mailings.provider read for what sends
+ * an email (send_by), which the site writes in step with provider, so that
+ * site and the trigger that fills provider for it agree, till a later
+ * migration drops it. For a text it holds the column's own default.
+ */
+export const OLD_PROVIDER_COLUMN = "send_by";
+export function oldProviderValue(provider: Provider): string {
+  return channelOf(provider) === "email" ? provider : "gmail";
 }
 
 /** One of `each`, by `channel`: what differs by channel, each written beside the other, so a new one is a type error. */

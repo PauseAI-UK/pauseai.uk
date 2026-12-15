@@ -6,13 +6,13 @@ import { mailbox } from "@/lib/email/mailbox";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import { LETTERS_DAILY_LIMIT, lettersInbox } from "./letters-inbox.server";
 
-// How a letter, or any message sent to many, goes out. A channel sends one
-// message, says how many more it can send today and what one costs, and
-// turns its provider's report on a message into an event. A letter is sent
-// by one (sendLetterVia in lifecycle.server.ts): a supporter's by the
-// letters inbox's, here; a mailing's and a broadcast's by theirs
-// (lib/mailings/channels.server.ts). Each has a fake for fixture builds, the
-// dev server and tests, which writes each message to the outbox
+// How a letter, or any message sent to many, goes out: a send of one
+// message (SendMessage), and what became of it. A letter is sent by one
+// (sendLetterVia in lifecycle.server.ts): a supporter's by the letters
+// inbox, here; a mailing's by its Gmail (lib/mailings/channels.server.ts);
+// a broadcast's copy by its provider (COPY_PROVIDERS,
+// lib/broadcasts/providers.server.ts). Each has a fake for fixture builds,
+// the dev server and tests, which writes each message to the outbox
 // (lib/server/fixtures/outbox.ts); for email, that's sendEmail's own.
 
 /** One message, as a channel sends it. */
@@ -78,58 +78,42 @@ export function wentOnce(result: ChannelResult): boolean {
   }
 }
 
-/** What a provider reported about a message it sent: its ID, and what happened. */
-export type ChannelReport = { messageId: string; kind: "delivered" | "failed" | "bounced" | "opted-out" | "replied" };
-
-export type MailingChannel = {
-  /** Whether it sends a scheduled mailing. One that doesn't yet still sends test copies. */
-  sendsMailings: boolean;
-  send(message: ChannelMessage, purpose: Purpose): Promise<ChannelResult>;
-  /** How many more it can send from `from` today; null for no limit. */
-  remainingToday(from: string): Promise<number | null>;
-  /** What one message costs, in pence. */
-  cost(message: ChannelMessage): number;
-  report(payload: unknown): ChannelReport | undefined;
-};
+/** Sends one message for `purpose`, and says what became of it. */
+export type SendMessage = (message: ChannelMessage, purpose: Purpose) => Promise<ChannelResult>;
 
 /**
  * Email by the letters inbox, for a supporter's letter to their MP: from
  * the supporter's proxy, "Jane Smith (via PauseAI)", so the MP's reply
- * comes back through us (lib/letters/sending.server.ts). Its limit is the inbox's own,
- * lower than Gmail's.
+ * comes back through us (lib/letters/sending.server.ts).
  */
-export const lettersInboxEmail: MailingChannel = {
-  sendsMailings: false,
-  send: (message, purpose) =>
-    send(
-      {
-        From: mailbox(`${message.from.name} (via PauseAI)`, message.from.address),
-        To: mailbox(message.to.name, message.to.address),
-        Subject: message.subject,
-        TextBody: message.text,
-        HtmlBody: message.html,
-        Attachments: message.attachments,
-      },
-      purpose,
-      message.letterId ?? null,
-      { backend: { name: "gmail", account: lettersInbox()! } },
-    ),
-  remainingToday: async () => Math.max(0, LETTERS_DAILY_LIMIT - (await sentToday(lettersInbox()!))),
-  cost: () => 0,
-  report: () => undefined,
-};
+export const sendByLettersInbox: SendMessage = (message, purpose) =>
+  send(
+    {
+      From: mailbox(`${message.from.name} (via PauseAI)`, message.from.address),
+      To: mailbox(message.to.name, message.to.address),
+      Subject: message.subject,
+      TextBody: message.text,
+      HtmlBody: message.html,
+      Attachments: message.attachments,
+    },
+    purpose,
+    message.letterId ?? null,
+    { backend: { name: "gmail", account: lettersInbox()! } },
+  );
+
+/** How many more letters the letters inbox can send today: its own limit, lower than Gmail's. */
+export async function lettersInboxLeftToday(): Promise<number> {
+  return Math.max(0, LETTERS_DAILY_LIMIT - (await sentToday(lettersInbox()!)));
+}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** `channel`, each send at least `gap` ms after the one before, as its provider's pace allows. */
-export function paced(channel: MailingChannel, gap: number): MailingChannel {
+/** `send`, each at least `gap` ms after the one before, as its provider's pace allows. */
+export function paced(send: SendMessage, gap: number): SendMessage {
   let last = 0;
-  return {
-    ...channel,
-    async send(message, purpose) {
-      await wait(Math.max(0, last + gap - Date.now()));
-      last = Date.now();
-      return channel.send(message, purpose);
-    },
+  return async (message, purpose) => {
+    await wait(Math.max(0, last + gap - Date.now()));
+    last = Date.now();
+    return send(message, purpose);
   };
 }

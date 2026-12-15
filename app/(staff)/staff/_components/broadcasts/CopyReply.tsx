@@ -2,6 +2,7 @@
 
 // A reply in a copy's thread (MessageCopyView), on the client, as what opens
 // its answer (AnswerableReply's) is a function its buttons are given.
+import { isChat } from "@/lib/providers";
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { ReactNode } from "react";
 import type { Organisation } from "@/lib/organisations";
@@ -59,7 +60,7 @@ function startOf({ to, from }: { to: string; from: string }): AnswerStart {
 const sender = (reply: BroadcastReply, one: MessageCopy, organisation: Organisation) => {
   const name = reply.from === one.address ? one.name : null;
   // A text's, as WhatsApp names them: their name, or else their number as staff pages write it.
-  if (one.channel === "text") return name || phoneWords(reply.from, organisation.country);
+  if (isChat(one.channel)) return name || phoneWords(reply.from, organisation.country);
   return named(name, reply.from);
 };
 
@@ -87,7 +88,7 @@ function Answer({
       : sentByWords(answer.sentBy);
   // Where to look for one left as sending, by how the broadcast goes.
   const stillSending = copy.replies.stillSending[one.channel](one.sentFrom);
-  if (one.channel === "text") {
+  if (isChat(one.channel)) {
     const bubble = (
       <ChatWall>
         <ChatBubble
@@ -150,7 +151,7 @@ export default function Reply({
 }) {
   const organisation = useOrganisation();
   const when = reply.dealtAt && staffTime(reply.dealtAt, organisation);
-  const text = one.channel === "text";
+  const text = isChat(one.channel);
   const ours = text ? TEXT_SENDER_NAME : named(one.fromName, one.sentFrom);
   const reaction = reply.kind === "reaction";
   // What they sent: a text's as WhatsApp shows it (MessageWords); an email's words as the letter pages show one,

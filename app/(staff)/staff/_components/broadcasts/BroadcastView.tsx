@@ -28,6 +28,7 @@ import { shortDay } from "@/lib/calendar-days";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import Strip from "../ui/Strip";
 import { phoneWords } from "@/lib/phone";
+import { byChannel, PROVIDERS } from "@/lib/providers";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import IconText from "../ui/IconText";
 import MailEmail from "../mailings/MailEmail";
@@ -110,6 +111,8 @@ export function pauseInBrief(pause: SendingPause, organisation: Organisation): {
       return { word: words.word, till: words.till(staffWhenShort(pause.until, organisation)) };
     case "limit":
       return { word: words.word, till: words.tillTomorrow };
+    case "unready":
+      return { word: words.word, till: words.forProvider(PROVIDERS[pause.provider].words.name) };
     case "delayed":
       return { word: words.word, till: words.forDelayed };
   }
@@ -134,8 +137,11 @@ function pauseInFull(pause: SendingPause, organisation: Organisation): string {
         staffTime(sendsAt(pause.until), organisation),
         pause.stopsAt && staffDate(pause.stopsAt, organisation),
       );
+    // Only a provider with a daily limit is ever at it.
     case "limit":
-      return pause.channel === "text" ? copy.moreTomorrowText : copy.moreTomorrow;
+      return PROVIDERS[pause.provider].words.atDailyLimit!;
+    case "unready":
+      return PROVIDERS[pause.provider].words.unready(pause.from);
     case "delayed":
       return copy.delayedLeft(pause.delayed, staffDate(pause.stopsAt, organisation));
   }
@@ -293,8 +299,8 @@ function BroadcastWords({
   cards: Record<string, LinkCard | null>;
   organisation: Organisation;
 }) {
-  if (written.channel === "text") {
-    return (
+  return byChannel(written.channel, {
+    text: () => (
       <Card span={3} look="aside" title={copy.textTitle} id="words-title">
         <WrittenText
           written={written}
@@ -305,22 +311,22 @@ function BroadcastWords({
           cards={cards}
         />
       </Card>
-    );
-  }
-  return (
-    <Card span={3} look="aside" title={copy.emailTitle} id="words-title">
-      <MailEmail
-        from={written.fromName ? `${written.fromName} <${written.sentFrom}>` : written.sentFrom}
-        to={<Muted>{mailingsCopy.mailingPages.toEach}</Muted>}
-        subject={written.subject}
-      >
-        <MailingLetter doc={written.body} fields={fields} conditions={parts} />
-        {written.attachments.length > 0 && (
-          <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
-        )}
-      </MailEmail>
-    </Card>
-  );
+    ),
+    email: () => (
+      <Card span={3} look="aside" title={copy.emailTitle} id="words-title">
+        <MailEmail
+          from={written.fromName ? `${written.fromName} <${written.sentFrom}>` : written.sentFrom}
+          to={<Muted>{mailingsCopy.mailingPages.toEach}</Muted>}
+          subject={written.subject}
+        >
+          <MailingLetter doc={written.body} fields={fields} conditions={parts} />
+          {written.attachments.length > 0 && (
+            <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
+          )}
+        </MailEmail>
+      </Card>
+    ),
+  })();
 }
 
 /**
@@ -411,16 +417,11 @@ export default function BroadcastView({
         aside={!scheduled && <CountGroups groups={groups} />}
       >
         {/* What sends it is said under who it's from, so it takes no fact of its own. */}
-        <BandFact
-          label={copy.facts.from}
-          detail={fromDetail(
-            written.fromName,
-            written.channel === "text"
-              ? mailingsCopy.mailingPages.sendFacts.whatsApp
-              : mailingsCopy.mailingPages.sendBy.names[written.sendBy],
-          )}
-        >
-          {written.channel === "text" ? phoneWords(written.sentFrom!, organisation.country) : written.sentFrom}
+        <BandFact label={copy.facts.from} detail={fromDetail(written.fromName, PROVIDERS[written.provider].words.name)}>
+          {byChannel(written.channel, {
+            email: () => written.sentFrom,
+            text: () => phoneWords(written.sentFrom!, organisation.country),
+          })()}
         </BandFact>
         <BandFact label={copy.facts.to(summary.to)} detail={contact} tall>
           {who}

@@ -301,7 +301,7 @@ export const exampleBroadcastData: BroadcastWriterData = {
   ],
   conditions: examplePartsCovering,
   // hello@'s Gmail, connected, with most of a day's emails still to send.
-  sender: { byGmail: true, connected: true, remaining: 1788, daily: 1800 },
+  sender: { provider: "gmail", ready: true, remaining: 1788, daily: 1800 },
   me: "jo@pauseai.uk",
   sends: true,
   textsSend: true,
@@ -312,8 +312,8 @@ export const exampleBroadcastData: BroadcastWriterData = {
 
 /** What sends a text: our WhatsApp number, at Meta's lowest daily limit, with a few texted today. */
 export const exampleTextSender: BroadcastWriterData["sender"] = {
-  byGmail: false,
-  connected: false,
+  provider: "whatsapp",
+  ready: true,
   remaining: 238,
   daily: 250,
 };
@@ -337,7 +337,7 @@ export const exampleBroadcastEmail: WrittenBroadcast = {
   topics: ["newsletter"],
   template: null,
   variant: null,
-  sendBy: "gmail",
+  provider: "gmail",
   finishMinutes: null,
   afterDays: null,
   afterWhat: null,
@@ -362,6 +362,7 @@ export const exampleBroadcastText: WrittenBroadcast = {
   body: { type: "doc", content: [] },
   sentFrom: "+447700900000",
   channel: "text",
+  provider: "whatsapp",
   topics: ["events"],
   filter: { list: "supporters", params: { contact: "text:events:yes" } },
 };
@@ -392,7 +393,7 @@ const summary: BroadcastSummary = {
   failed: 6,
   answered: 0,
   channel: "email",
-  sendBy: "gmail",
+  provider: "gmail",
   variantFor: null,
   waiting: false,
   approved: false,
@@ -509,7 +510,7 @@ export const exampleMessageCopy: MessageCopy = {
   messageId: 5,
   title: "March day: where to meet",
   channel: "text",
-  sendBy: "gmail",
+  provider: "whatsapp",
   fieldWords: exampleFieldWords,
   subject: "",
   body: exampleTextWords,

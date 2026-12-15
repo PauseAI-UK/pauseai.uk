@@ -1,5 +1,6 @@
 "use client";
 
+import { byChannel, isChat, PROVIDERS, providersOn, type Provider } from "@/lib/providers";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
@@ -71,11 +72,9 @@ import {
   sameTemplate,
   sameWords,
   broadcastScheduleProblems,
-  BROADCAST_SEND_BY,
   BROADCAST_SENDER,
   sendingDays,
   TEXT_SENDER_NAME,
-  type BroadcastSendBy,
   toGoing,
 } from "@/lib/broadcasts/broadcasts";
 import {
@@ -145,14 +144,14 @@ import { StaffSentence } from "../ui/StaffMember";
 const copy = broadcastsCopy.broadcastPages;
 
 /** What can send an email, in the order they're offered. */
-const SEND_BY = Object.keys(BROADCAST_SEND_BY) as BroadcastSendBy[];
+const EMAIL_PROVIDERS = providersOn("email");
 
 /** What a broadcast's page can change. */
 type Changes = {
   subject: string;
   body: MailingDoc;
-  /** What sends an email. */
-  sendBy: BroadcastSendBy;
+  /** What sends an email (providersOn("email")). */
+  provider: Provider;
   dueAt: Date | null;
   /** When it stops trying, in minutes after its time; null for the most (sendingStopsAt). */
   finishMinutes: number | null;
@@ -438,7 +437,7 @@ function BroadcastPreview({
   words,
   subject,
   from,
-  gmail,
+  provider,
   needs,
   said,
   dueAt,
@@ -475,8 +474,8 @@ function BroadcastPreview({
   footer: string;
   subject: string;
   from: string;
-  /** The connected Gmail an email goes from, which its test goes from too; none for Postmark. */
-  gmail: string | null;
+  /** What sends an email, and its test copy. */
+  provider: Provider;
   /** What it still needs before there's something to test, which stops Send test. */
   needs: string[];
   /** What the preview says is wrong, under Send test (problemPlaces). */
@@ -488,7 +487,7 @@ function BroadcastPreview({
   linkCard: BroadcastWriterActions["linkCard"];
 }) {
   const organisation = useOrganisation();
-  const email = draft.channel === "email";
+  const email = !isChat(draft.channel);
   const testId = useId();
   const findLabel = useId();
   const [testTo, setTestTo] = useState(email ? data.me : "");
@@ -530,13 +529,11 @@ function BroadcastPreview({
     needs.length === 0 &&
     (email ? looksLikeEmail(testTo.trim()) : theirs.words === "chosen" && data.sends && testTo.trim());
   const testNote = email
-    ? gmail
-      ? copy.testVia.emailGmail(gmail)
-      : copy.testVia.email(BROADCAST_SENDER.email)
+    ? PROVIDERS[provider].words.testVia(BROADCAST_SENDER.email)
     : !data.sends || !data.textNumber
       ? copy.testVia.textOff
       : theirs.words === "chosen"
-        ? copy.testVia.text(phoneWords(data.textNumber, organisation.country))
+        ? PROVIDERS[provider].words.testVia(phoneWords(data.textNumber, organisation.country))
         : copy.testVia.textNew;
   // How the last test copy went: one whose send broke didn't go, whatever the one before it did.
   const testLine = broke ? copy.testFailed : sent && (sent.to ? copy.testSent(sent.to) : copy.testFailed);
@@ -650,7 +647,7 @@ export default function BroadcastWriter({
   const organisation = useOrganisation();
   const router = useRouter();
   const label = useId();
-  const email = draft.channel === "email";
+  const email = !isChat(draft.channel);
   const { id } = draft;
   const start = BROADCAST_START;
   const tell = useTellPage();
@@ -684,7 +681,7 @@ export default function BroadcastWriter({
     initial: {
       subject: draft.subject,
       body: draft.body,
-      sendBy: draft.sendBy,
+      provider: draft.provider,
       dueAt: draft.dueAt,
       finishMinutes: draft.finishMinutes,
       afterDays: draft.afterDays,
@@ -755,7 +752,7 @@ export default function BroadcastWriter({
   const [choosing, choose, stayChoosing] = useLeaving();
   // Another choice of what sends it is saved at once, so the page has what the new choice can send; the page isn't
   // fetched again while it won't save, as that would lose what's typed.
-  const [saveSendBy] = useSave(async () => {
+  const [saveProvider] = useSave(async () => {
     if (await saveNow()) router.refresh();
   });
   // New words WhatsApp has taken for approval: the button stays pending till the page is back with them waiting.
@@ -857,11 +854,9 @@ export default function BroadcastWriter({
   const written = email
     ? !isBlankMailing(body) && JSON.stringify(body) !== JSON.stringify(start)
     : !isBlankMailing(body);
-  // By Gmail, it goes from the address's own connected Gmail, which sends so many a day.
-  const byGmail = email && values.sendBy === "gmail";
-  // Whether the page has the Gmail's state yet: just after it's chosen, the page is still the one for Postmark, which
-  // has no Gmail to check, till it comes back.
-  const gmailChecked = byGmail && data.sender.byGmail;
+  // Whether the page has how what sends it stands yet: just after another is chosen, the page is still the one for
+  // the one before, till it comes back.
+  const checked = data.sender.provider === values.provider;
   // How many more emails or texts can go today, and each day after, and so how many days this takes.
   const { remaining, daily } = data.sender;
   const days = sendingDays(data.count, remaining, daily);
@@ -1006,8 +1001,8 @@ export default function BroadcastWriter({
     onlyWithMp: onlyWithMp(data.filter.params),
     writing: words !== "none",
     unknown: data.unknown,
-    byGmail: gmailChecked,
-    connected: data.sender.connected,
+    // Till the page has the new choice's state, as it was for the one before.
+    ready: !checked || data.sender.ready,
     remaining,
     daily,
     approved: Boolean(stands.except.approved),
@@ -1304,7 +1299,7 @@ export default function BroadcastWriter({
         <Card span={6} title={<Numbered n={1}>{copy.sections.who}</Numbered>} id="who-title">
           <BroadcastConsent
             value={picked ?? (blank ? "" : consentChoice(draft))}
-            channel={draft.channel === "email" ? "email" : "phone"}
+            channel={byChannel(draft.channel, { email: "email", text: "phone" })}
             written={hasOwnWords}
             pending={calculating}
             pick={pickConsent}
@@ -1367,18 +1362,15 @@ export default function BroadcastWriter({
                     {/* Always the one address, where replies come back to be read: the choice is what sends from it. */}
                     <Field label={copy.fromAccount} className={own.accountChoice}>
                       <Select
-                        value={values.sendBy}
+                        value={values.provider}
                         onChange={(event) => {
-                          change({ sendBy: event.target.value as BroadcastSendBy });
-                          saveSendBy();
+                          change({ provider: event.target.value as Provider });
+                          saveProvider();
                         }}
                       >
-                        {SEND_BY.map((one) => (
-                          <option key={one} value={one} disabled={!BROADCAST_SEND_BY[one].available}>
-                            {mailingsCopy.mailingPages.fromOption(
-                              draft.sentFrom!,
-                              mailingsCopy.mailingPages.sendBy.names[one],
-                            )}
+                        {EMAIL_PROVIDERS.map((one) => (
+                          <option key={one} value={one}>
+                            {mailingsCopy.mailingPages.fromOption(draft.sentFrom!, PROVIDERS[one].words.name)}
                           </option>
                         ))}
                       </Select>
@@ -1389,16 +1381,15 @@ export default function BroadcastWriter({
                       <p className={own.fixed}>{fromName}</p>
                     </div>
                   </div>
-                  {/* By Gmail: how many more its account can send today, and so how long this takes; or that it isn't
-                      connected, once the page has checked. By Postmark: that it has no limit. */}
-                  {byGmail ? (
-                    !gmailChecked ? null : data.sender.connected ? (
-                      <Muted>{copy.sendBy.room(draft.sentFrom!, remaining!, days)}</Muted>
-                    ) : (
-                      <Strip tone="amber">{copy.sendBy.notConnected(draft.sentFrom!)}</Strip>
-                    )
+                  {/* Once the page has checked what's chosen: that it can't send now and why, as a Gmail not
+                      connected; how many more it can send today, and so how long this takes, where it has a daily
+                      limit, as Gmail has; or that it has none, as Postmark has none. */}
+                  {!checked ? null : !data.sender.ready ? (
+                    <Strip tone="amber">{PROVIDERS[values.provider].words.unready(draft.sentFrom!)}</Strip>
+                  ) : daily === null ? (
+                    <Muted>{copy.provider.noLimit(PROVIDERS[values.provider].words.name)}</Muted>
                   ) : (
-                    <Muted>{copy.sendBy.postmark}</Muted>
+                    <Muted>{copy.provider.room(draft.sentFrom!, remaining!, days)}</Muted>
                   )}
                 </div>
               ) : (
@@ -1617,7 +1608,9 @@ export default function BroadcastWriter({
                 }
                 subject={values.subject}
                 from={fromLine}
-                gmail={gmailChecked && data.sender.connected ? draft.sentFrom : null}
+                // As it's stored, which its test goes by: just after another is chosen, the one before, till the page
+                // comes back with it saved.
+                provider={draft.provider}
                 needs={problems.filter((problem) => TEST_NEEDS.includes(problem))}
                 said={placed.preview.map((problem) => copy.problems[problem])}
                 dueAt={values.dueAt}
@@ -1729,9 +1722,7 @@ export default function BroadcastWriter({
                   {fromAddress || fromName}
                 </BandFact>
                 <BandFact label={mailingsCopy.mailingPages.sendFacts.via}>
-                  {email
-                    ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
-                    : mailingsCopy.mailingPages.sendFacts.whatsApp}
+                  {PROVIDERS[values.provider].words.name}
                 </BandFact>
               </Facts>
               <div className={styles.send}>

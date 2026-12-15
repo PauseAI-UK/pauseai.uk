@@ -1,5 +1,6 @@
 "use client";
 
+import { byChannel, FIRST_PROVIDER } from "@/lib/providers";
 import { useState, type ComponentProps } from "react";
 import type { Channel } from "@/lib/supporters/contact-permissions";
 import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
@@ -17,14 +18,17 @@ export default function ChannelWriter({
   fresh = false,
   ...props
 }: Omit<ComponentProps<typeof BroadcastWriter>, "blank" | "chosen" | "onChannel" | "creating"> & { fresh?: boolean }) {
-  const own: Channel = props.draft.channel === "email" ? "email" : "phone";
+  // A mailing's channel as the Consent filter's: a text's is a phone's.
+  const own: Channel = byChannel(props.draft.channel, { email: "email", text: "phone" });
   const [channel, setChannel] = useState<Channel | "">(fresh ? "" : own);
   if (!fresh && channel === own) {
     return <BroadcastWriter {...props} key={own} chosen={channel} onChannel={setChannel} />;
   }
+  const shown = channel === "phone" ? ("text" as const) : ("email" as const);
   const draft = {
     ...props.draft,
-    channel: channel === "phone" ? ("text" as const) : ("email" as const),
+    channel: shown,
+    provider: FIRST_PROVIDER[shown],
     subject: "",
     body: EMPTY_MAILING_DOC,
     template: null,
