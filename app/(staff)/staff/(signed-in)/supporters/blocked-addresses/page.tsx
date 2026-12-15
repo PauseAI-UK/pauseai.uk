@@ -3,7 +3,7 @@ import { listBlocks } from "@/lib/oversight/blocks.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { emailsSearch } from "@/lib/email/list-search";
 import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
-import { type ParamValue } from "@/lib/list-params";
+import { type GivenParams } from "@/lib/list-params";
 import { unblockAddress } from "../../../_components/oversight/actions";
 import EmailBlockFilters from "../../../_components/email/EmailBlockFilters";
 import BlocksTable from "../../../_components/oversight/BlocksTable";
@@ -15,11 +15,7 @@ import { shellCopy } from "../../../_components/shell/copy";
 export const metadata: Metadata = { title: shellCopy.nav.parts["supporters/blocked-addresses"] };
 
 /** Every blocked address but politicians', staff's and unknown ones included, and every number WhatsApp couldn't reach. */
-export default async function SupporterEmailsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Partial<Record<string, ParamValue>>>;
-}) {
+export default async function SupporterEmailsPage({ searchParams }: { searchParams: Promise<GivenParams> }) {
   const { organisation } = await requireStaff("supporters/blocked-addresses");
   const { search, page, filter } = emailsSearch(await searchParams);
   const list = await listBlocks("others", filter, page);

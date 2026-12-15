@@ -11,7 +11,7 @@ import {
   type SavedList,
   type SavedListOf,
 } from "@/lib/saved-filters";
-import { valuesOf, type ParamValue, type Params } from "@/lib/list-params";
+import { valuesOf, type Params, type GivenParams } from "@/lib/list-params";
 import { logChange } from "./audit.server";
 import { query, transaction, type Queryable } from "./db.server";
 import { isInternational, phoneWords } from "@/lib/phone";
@@ -68,7 +68,7 @@ const listSavedFilters = cache(async function listSavedFilters(list: SavedList):
 export async function savedFiltersState(
   list: SavedListOf,
   problems: (filter: { params: Params }) => Promise<string[]>,
-  params: Partial<Record<string, ParamValue>>,
+  params: GivenParams,
 ): Promise<SavedFiltersState> {
   const rows = await listSavedFilters(list.name);
   const id = savedFilterId(params.saved);

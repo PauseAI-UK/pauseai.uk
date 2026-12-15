@@ -20,6 +20,7 @@ export type AskWay = {
 
 /** An ask, with how many people have given each answer, how many were written to, how many were asked and haven't answered, how many campaigns and mailings put it, and which. */
 export type AskWithCounts = Ask & {
+  /** How many gave each answer: none for an answer no one gave. */
   counts: Partial<Record<AskStatus, number>>;
   /** The days of its first and last letters, yyyy-mm-dd, if it has any. */
   firstLetter: string | null;

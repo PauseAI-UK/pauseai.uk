@@ -58,6 +58,12 @@ export function pairedValues(of: string[], values: string[]): string[] {
 /** A list's parameters, each as typed. */
 export type Params = Record<string, ParamValue>;
 
+/**
+ * A page's URL parameters, as Next.js hands them in, by name, or by the
+ * names a list reads (`K`). Partial, as a URL may leave any of them out.
+ */
+export type GivenParams<K extends string = string> = Partial<Record<K, ParamValue>>;
+
 /** Every value of a parameter, the blanks left out. */
 export function valuesOf(value: ParamValue | undefined): string[] {
   return (Array.isArray(value) ? value : [value ?? ""]).filter(Boolean);

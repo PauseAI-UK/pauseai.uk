@@ -23,7 +23,7 @@ import {
   type PoliticianFilter,
 } from "@/lib/politicians/records.server";
 import { politiciansSearch, type PoliticiansSearch } from "@/lib/politicians/list-search";
-import type { ParamValue } from "@/lib/list-params";
+import type { GivenParams } from "@/lib/list-params";
 import type { StoredFilter } from "@/lib/stored-filters";
 import { firstOf, pageNumber } from "@/lib/list-params";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
@@ -142,7 +142,7 @@ const NOTHING_PASTED: PastedLines = { lines: [], skipped: 0 };
  * those its filters find. With its search, the filter its URL says, and the
  * draft it's choosing for, if any.
  */
-async function politiciansShown(params: Partial<Record<keyof PoliticiansSearch, ParamValue>>) {
+async function politiciansShown(params: GivenParams<keyof PoliticiansSearch>) {
   const { filter, ...search } = politiciansSearch(params);
   const choosing = await choosingFor(search.mailing);
   const shown: PoliticianFilter =
@@ -156,7 +156,7 @@ async function politiciansShown(params: Partial<Record<keyof PoliticiansSearch, 
  * politician the list shows (politiciansShown), on every page. With the
  * list's search, and every ask and party, for its columns and filters.
  */
-export async function politiciansDownloadData(params: Partial<Record<keyof PoliticiansSearch, ParamValue>>) {
+export async function politiciansDownloadData(params: GivenParams<keyof PoliticiansSearch>) {
   const { search, choosing, shown } = await politiciansShown(params);
   const [asks, parties, rows] = await Promise.all([
     listAsks(),
@@ -176,7 +176,7 @@ export async function politiciansDownloadData(params: Partial<Record<keyof Polit
  * ticked, in place of what the filters find; on it and the pasted tab, the
  * filters are hidden.
  */
-export async function politiciansPageData(params: Partial<Record<keyof PoliticiansSearch, ParamValue>>) {
+export async function politiciansPageData(params: GivenParams<keyof PoliticiansSearch>) {
   const { filter, search, choosing, shown } = await politiciansShown(params);
   const [list, asks, parties, tickedHere, pasted] = await Promise.all([
     politiciansPage(shown),

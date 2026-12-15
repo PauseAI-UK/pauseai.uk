@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageNumber, type ParamValue } from "@/lib/list-params";
+import { pageNumber, type GivenParams } from "@/lib/list-params";
 import { listErrorsSeen } from "@/lib/oversight/errors-list.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { ERRORS_LIST } from "@/lib/oversight/list-search";
@@ -10,11 +10,7 @@ import { shellCopy } from "../../../_components/shell/copy";
 export const metadata: Metadata = { title: shellCopy.nav.parts["admin/errors"] };
 
 /** What has gone wrong on the site outside a job's run, to do or done, the one seen most recently first. */
-export default async function ErrorsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Partial<Record<string, ParamValue>>>;
-}) {
+export default async function ErrorsPage({ searchParams }: { searchParams: Promise<GivenParams> }) {
   const { organisation } = await requireStaff("admin/errors");
   const { page, done } = ERRORS_LIST.read(await searchParams);
   const showDone = done === "yes";

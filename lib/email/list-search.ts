@@ -2,7 +2,7 @@
 // pages, their URL's parameters and sortable columns (defineStaffList,
 // lib/staff-lists.ts), and what the URL's filters mean. What they filter by
 // is ./block-filters.ts.
-import { pageNumber, type ParamValue } from "@/lib/list-params";
+import { pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import { BACKENDS, BLOCK_KINDS, FOUND_BY, type BlocksFilter } from "./block-filters";
 
@@ -42,7 +42,7 @@ export type BlocksSearch = SearchOf<typeof BLOCKED_ADDRESSES_LIST.params>;
  * search of the addresses and numbers, what blocked them (BLOCK_KINDS), who
  * told us (BACKENDS), and what was being sent (FOUND_BY), and its sort.
  */
-export function emailsSearch(params: Partial<Record<string, ParamValue>>): {
+export function emailsSearch(params: GivenParams): {
   search: BlocksSearch;
   page: number;
   filter: BlocksFilter;

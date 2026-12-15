@@ -125,7 +125,8 @@ export const SOBEL_BILL_CAMPAIGN = "support-sobel-bill";
 
 /**
  * Whether the MP signed ControlAI's letter to the Prime Minister backing
- * the bill, from their statuses. That doesn't count as having done the
+ * the bill, from their statuses by ask's slug, which have none for an ask
+ * they haven't answered. That doesn't count as having done the
  * bill's campaign, which asks them to the debate: it changes what its page
  * and letter say.
  */

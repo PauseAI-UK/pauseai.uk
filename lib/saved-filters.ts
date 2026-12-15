@@ -1,7 +1,7 @@
 // Saved filters' parameters: which of a list's URL parameters a saved filter
 // keeps, and comparing them. lib/server/saved-filters.server.ts stores them,
 // and app/(staff)/staff/saved-lists.ts says which list each name is.
-import { filtersPath, valuesOf, type ParamValue, type Params } from "@/lib/list-params";
+import { filtersPath, valuesOf, type ParamValue, type Params, type GivenParams } from "@/lib/list-params";
 import type { KeptList } from "@/lib/staff-lists";
 
 /** The lists that can have saved filters, each by its name in saved_filters.list, which is its list's name (lib/staff-lists.ts). */
@@ -17,7 +17,7 @@ export type SavedFilterRefusal = "blank" | "gone";
 /** What goes with a list's URL but isn't part of a filter, kept when one is loaded: who a mailing or a broadcast is being chosen for. */
 const CARRIED_PARAMS = ["mailing", "broadcast"];
 
-type RawParams = Partial<Record<string, ParamValue>>;
+type RawParams = GivenParams;
 
 /** Those of `params` named `names`, without blanks: one value as text, several as a list. */
 function picked(names: readonly string[], params: RawParams): Params {
