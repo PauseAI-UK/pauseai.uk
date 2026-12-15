@@ -1,7 +1,7 @@
 import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
-import type { SentEmail, SentPerson } from "@/lib/oversight/sent-emails.server";
+import type { SentEmail, SentEmailOutcome, SentPerson } from "@/lib/oversight/sent-emails.server";
 import type { SentEmailsSearch } from "@/lib/oversight/list-search";
 import { SENT_EMAIL_FILTERS } from "@/lib/oversight/list-filters";
 import { filtersPath, pageParam } from "@/lib/list-params";
@@ -33,8 +33,8 @@ function Person({ person, address }: { person: SentPerson | null; address: strin
 }
 
 /** A row's outcome: red for what didn't reach them. */
-function Outcome({ outcome }: { outcome: string }) {
-  return <Tag tone={outcome === "sent" ? undefined : "red"}>{copy.outcomes[outcome] ?? outcome}</Tag>;
+function Outcome({ outcome }: { outcome: SentEmailOutcome }) {
+  return <Tag tone={outcome === "sent" ? undefined : "red"}>{copy.outcomes[outcome]}</Tag>;
 }
 
 /** How many characters of a long subject a row shows. */
@@ -57,7 +57,7 @@ const columns = (organisation: Organisation): (ListColumn<SentEmail> & { key: Se
     short: true,
     cell: (e) => (
       <>
-        {copy.purposes[e.purpose] ?? e.purpose}
+        {copy.purposes[e.purpose]}
         {e.imported && (
           <div>
             <Tag tone="blue">{copy.imported}</Tag>

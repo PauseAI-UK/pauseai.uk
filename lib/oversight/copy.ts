@@ -1,6 +1,8 @@
 // Oversight's words: the emails the site has sent, the errors it has seen, and the audit log, which its pages and
 // its server code (lib/oversight/) share.
 import { count, plural } from "@/lib/content/plural";
+import type { Backend, Purpose } from "@/lib/email/email.server";
+import type { SentEmailOutcome } from "./sent-emails.server";
 
 export const oversightCopy = {
   sentEmails: {
@@ -31,15 +33,21 @@ export const oversightCopy = {
       "staff-report": "Staff report",
       mailing: "Mailing",
       "mailing-test": "Mailing test",
-    } as Record<string, string>,
-    backends: { postmark: "Postmark", gmail: "Gmail" } as Record<string, string>,
+      broadcast: "⁂ Broadcast",
+      "preferences-link": "⁂ Contact preferences link",
+      "bulk-notice": "⁂ Notice about bulk emails",
+      "conference-notice": "⁂ Notice about a conference sign-up",
+      "broadcast-answer": "⁂ Answer to a reply to a broadcast",
+      "mailing-answer": "⁂ Answer to a reply to a mailing",
+    } satisfies Record<Purpose, string>,
+    backends: { postmark: "Postmark", gmail: "Gmail" } satisfies Record<Backend["name"], string>,
     outcomes: {
       sent: "Sent",
       refused: "Refused",
       failed: "Failed",
       bounced: "Bounced",
       complaint: "Spam complaint",
-    } as Record<string, string>,
+    } satisfies Record<SentEmailOutcome, string>,
     imported: "Imported",
     letterLink: "Letter →",
     campaignLink: "Campaign →",
@@ -158,6 +166,7 @@ export const oversightCopy = {
     // A held MP import decided, linked to the import's page.
     run: (id: string) => `Import run ${id}`,
     // After each number an import, a sync, an erasure or the end of sessions logged: what it counted, for one and for more.
+    // Partial, as it's read from what an entry recorded, where a count not here is named as it was recorded.
     counts: {
       added: () => "added",
       removed: () => "removed",
@@ -174,6 +183,6 @@ export const oversightCopy = {
       proxies: (n: number) => plural(n, "proxy", "proxies"),
       messages: (n: number) => plural(n, "message in the letters inbox", "messages in the letters inbox"),
       sessions: (n: number) => plural(n, "session", "sessions"),
-    } as Record<string, (n: number) => string>,
+    } as Partial<Record<string, (n: number) => string>>,
   },
 };

@@ -62,7 +62,7 @@ describe("ChangesTable", () => {
     const cell = page.getByRole("row").nth(1).getByRole("cell").nth(4);
     const copy = oversightCopy.changes;
     expect(cell.element().textContent).toBe(
-      `${supportersCopy.signupUpload.uploads.title} · 5 ${copy.counts.imported(5)} · 2 ${copy.counts.heldBack(2)}`,
+      `${supportersCopy.signupUpload.uploads.title} · 5 ${copy.counts.imported!(5)} · 2 ${copy.counts.heldBack!(2)}`,
     );
     await expect
       .element(cell.getByRole("link"))
@@ -190,7 +190,7 @@ describe("ChangesTable", () => {
     const cleared = politiciansCopy.politician.statusCleared;
     const odd = politiciansCopy.politician.statusSet("odd");
     const thread = broadcastsCopy.broadcastPages.threadLink;
-    const count = (n: number, key: string) => `${n} ${copy.counts[key](n)}`;
+    const count = (n: number, key: string) => `${n} ${copy.counts[key]!(n)}`;
     expect(details).toEqual([
       `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
       `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,

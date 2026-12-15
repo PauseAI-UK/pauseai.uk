@@ -104,13 +104,11 @@ describe("SentEmails", () => {
     await expect.element(whole).toBeVisible();
   });
 
-  it("shows a purpose or outcome it doesn't know as it is, and a blank From", async () => {
+  it("shows a blank From", async () => {
     await render(
       <SentEmails
         organisation={PAUSEAI_UK_ORGANISATION}
-        emails={[
-          { ...exampleSentEmails[3], purpose: "new-purpose", outcome: "new-outcome", fromAddress: null, subject: null },
-        ]}
+        emails={[{ ...exampleSentEmails[3], fromAddress: null, subject: null }]}
         total={1}
         pages={1}
         page={1}
@@ -118,7 +116,7 @@ describe("SentEmails", () => {
         search={NO_SEARCH}
       />,
     );
-    await says("new-purpose");
-    await says("new-outcome");
+    await says(oversightCopy.sentEmails.purposes["staff-login"]);
+    expect(document.body.textContent).not.toContain(exampleSentEmails[3]!.fromAddress);
   });
 });
