@@ -597,6 +597,30 @@ named `site/…`, as in a comment that turns one off for a line
   `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run
   of the import log, whatever the job does
   (`tests/checks/cron-runs.test.ts`).
+- **A webhook's route is a spec handed to `webhookRoute()`**
+  (`lib/server/webhook-route.server.ts`), never a handler written out. The
+  spec says every part, with `null` or a named choice where it has nothing
+  to say: who sent the call and which organisation it's for (`verify`), the
+  call's ID, how its body is read and what its events' types are, a handler
+  for each type the site handles, from the route's own features, the
+  problem a body that can't be read is reported as, and what the call
+  answers. The shared function then answers the same way for every
+  service:
+  - 401 to a call that isn't the service's;
+  - 400 to one without the ID its service gives each call;
+  - 200 to a body it can't read, reported as that problem, as it would
+    read no better sent again;
+  - 200 to an event of a type with no handler, noted in the log;
+  - whatever a handler throws is thrown on, so Next answers 500, the
+    service sends the call again, and the error is kept under its own
+    words ("Errors", above).
+
+  A call for the organisation whose address it came to says so
+  (`WHOSE_ADDRESS`), and is served only where the rest of the API is; one
+  whose signer names the organisation is in `EVERY_ADDRESS`
+  (`lib/site-hosts.ts`). `tests/checks/webhook-routes.test.ts` holds both,
+  and fails on a route that checks an outside service's signature or
+  secret outside a spec's `verify`.
 
 ### Organisations
 

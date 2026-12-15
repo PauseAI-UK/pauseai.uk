@@ -45,20 +45,14 @@ export function isAutoResponder(payload: PostmarkProblem): boolean {
 }
 
 /**
- * A bounce or complaint in Postmark's words, as any provider's: hard when
- * Postmark suppressed the address, else soft. Undefined for anything else,
- * an automatic reply included: the email was delivered.
+ * The types of record the bounce and delivery webhooks bring that the site
+ * handles, as Postmark names each in its RecordType.
  */
-export function deliveryProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
-  const kind =
-    payload.RecordType === "SpamComplaint"
-      ? "complaint"
-      : payload.RecordType === "Bounce" && !isAutoResponder(payload)
-        ? payload.Inactive
-          ? "hard"
-          : "soft"
-        : undefined;
-  if (!kind || !payload.Email) return undefined;
+export const POSTMARK_RECORD_TYPES = ["Delivery", "Bounce", "SpamComplaint"] as const;
+
+/** A record's problem in Postmark's words, as any provider's, of the kind given. Undefined for one that names no address. */
+function problemOf(payload: PostmarkProblem, kind: DeliveryProblem["kind"]): DeliveryProblem | undefined {
+  if (!payload.Email) return undefined;
   return {
     address: payload.Email,
     messageId: payload.MessageID ?? null,
@@ -69,16 +63,42 @@ export function deliveryProblem(payload: PostmarkProblem): DeliveryProblem | und
   };
 }
 
+/**
+ * A Bounce record's problem: hard when Postmark suppressed the address,
+ * else soft. Undefined for an automatic reply, which Postmark reports as a
+ * bounce: the email was delivered.
+ */
+export function bounceProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
+  return isAutoResponder(payload) ? undefined : problemOf(payload, payload.Inactive ? "hard" : "soft");
+}
+
+/** A SpamComplaint record's problem. */
+export function complaintProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
+  return problemOf(payload, "complaint");
+}
+
+/**
+ * A record's bounce or complaint, whatever its type, for what's handed one
+ * without its type sorted (lib/mailings/channels.server.ts). Undefined for
+ * any other record.
+ */
+export function deliveryProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
+  if (payload.RecordType === "SpamComplaint") return complaintProblem(payload);
+  return payload.RecordType === "Bounce" ? bounceProblem(payload) : undefined;
+}
+
 /** Postmark's delivery webhook's payload, as far as we read it. */
 export type PostmarkDelivery = { RecordType?: string; MessageID?: string; DeliveredAt?: string };
 
+/** A record either webhook brings, as far as we read it. */
+export type PostmarkRecord = PostmarkProblem & PostmarkDelivery;
+
 /**
- * Marks a copy of a broadcast delivered, once, from Postmark's delivery
- * webhook, which the broadcast stream has. Returns whether it was a delivery,
- * whatever it was of.
+ * Marks a copy of a broadcast delivered, once, from a Delivery record,
+ * which the broadcast stream's webhook brings: a delivery of anything else
+ * changes nothing.
  */
-export async function recordDelivery(payload: PostmarkDelivery): Promise<boolean> {
-  if (payload.RecordType !== "Delivery") return false;
+export async function recordDelivery(payload: PostmarkDelivery): Promise<void> {
   const at = payload.DeliveredAt && !Number.isNaN(Date.parse(payload.DeliveredAt)) ? payload.DeliveredAt : now();
   await query(
     `WITH copy AS (
@@ -86,5 +106,4 @@ export async function recordDelivery(payload: PostmarkDelivery): Promise<boolean
      INSERT INTO broadcast_message_events (message_id, kind, at) SELECT id, 'delivered', $2 FROM copy`,
     [payload.MessageID ?? null, at],
   );
-  return true;
 }

@@ -12,8 +12,10 @@ import { query, transaction } from "@/lib/server/db.server";
 import { newNumberLink } from "@/lib/supporters/email-settings.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import { whatsAppAlert } from "./broadcast-notifications.server";
-import { sendText } from "@/lib/server/outside-services/whatsapp.server";
+import { config } from "@/lib/server/config.server";
+import { sendText, signedByMeta } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
+import type { WebhookEvent } from "@/lib/server/webhook-route.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
 import { WHATSAPP_ERRORS } from "./whatsapp-texts.server";
 import { markUnreachable } from "./unreachable.server";
@@ -26,11 +28,29 @@ import { keepStray, receiveWaitingRoomMessage } from "./waiting-room.server";
 // by its field: what became of each text sent (delivered, read, failed),
 // messages people send us, a stop or resume in WhatsApp's own setting, what
 // it decided of a template, and anything about our number or account staff
-// should know. Meta may send a webhook twice, so each is applied once.
+// should know. Meta may send a webhook twice, so each is applied once, but
+// for a copy's failure and an alert to staff.
 // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference
 
+/** Whether Meta signed a webhook's request, over its body as it came, with our app's secret. Without one set, none is. */
+export function isMeta(request: Request, body: string): boolean {
+  const secret = config.whatsappAppSecret;
+  return !!secret && signedByMeta(secret, body, request.headers.get("x-hub-signature-256"));
+}
+
+/** What one change a webhook carries says changed (its `value`), in the shape its field has. */
+type Change = Record<string, unknown>;
+
 /** What a webhook's body is, as far as we read it. */
-export type WhatsAppWebhook = { entry?: { changes?: { field?: string; value?: Record<string, unknown> }[] }[] };
+export type WhatsAppWebhook = { entry?: { changes?: { field?: string; value?: Change }[] }[] };
+
+/** The changes a webhook's body carries that say anything, each an event of its field's type. */
+export function whatsAppChanges(body: object): WebhookEvent<Change>[] {
+  const { entry = [] } = body as WhatsAppWebhook;
+  return entry
+    .flatMap(({ changes = [] }) => changes)
+    .flatMap(({ field, value }) => (value ? [{ type: field, event: value }] : []));
+}
 
 type Status = {
   id: string;
@@ -307,13 +327,32 @@ async function applyPreference(preference: Preference): Promise<boolean> {
   return preference.value === "resume" && recordWhatsAppResume(number, at);
 }
 
-/** Changes to our number's quality or limit, or our account, which staff should hear of. */
-const ALERTS = ["phone_number_quality_update", "account_update"];
+/**
+ * The fields of a change that the site handles, as Meta names them, which
+ * are the ones its webhook is subscribed to (docs/operations.md).
+ */
+export const WHATSAPP_FIELDS = [
+  "messages",
+  "user_preferences",
+  "message_template_status_update",
+  "template_category_update",
+  "message_template_quality_update",
+  "phone_number_quality_update",
+  "account_update",
+] as const;
 
-/** Applies one change a webhook carries; says whether it changed anything. */
-async function applyChange(field: string, value: Record<string, unknown>): Promise<number> {
-  let applied = 0;
-  if (field === "messages") {
+/** Tells staff of a change in `field`, to our number's quality or limit or to our account, each time it's sent. */
+function alertStaff(field: (typeof WHATSAPP_FIELDS)[number]): (value: Change) => Promise<number> {
+  return async (value) => {
+    await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } }, undefined);
+    return 1;
+  };
+}
+
+/** What applies a change, by its field: each says how many things it changed. */
+export const whatsAppHandlers: Record<(typeof WHATSAPP_FIELDS)[number], (value: Change) => Promise<number>> = {
+  messages: async (value) => {
+    let applied = 0;
     for (const status of (value.statuses ?? []) as Status[]) applied += Number(await applyStatus(status));
     const names = new Map(
       ((value.contacts ?? []) as Contact[]).map((contact) => [contact.wa_id, contact.profile?.name]),
@@ -321,39 +360,35 @@ async function applyChange(field: string, value: Record<string, unknown>): Promi
     for (const message of (value.messages ?? []) as Message[]) {
       applied += Number(await applyMessage(message, names.get(message.from)));
     }
-  } else if (field === "user_preferences") {
+    return applied;
+  },
+  user_preferences: async (value) => {
+    let applied = 0;
     for (const preference of (value.user_preferences ?? []) as Preference[]) {
       applied += Number(await applyPreference(preference));
     }
-  } else if (field === "message_template_status_update") {
-    const name = String(value.message_template_name);
+    return applied;
+  },
+  message_template_status_update: async (value) => {
     const reason = typeof value.reason === "string" ? value.reason : null;
-    applied += Number(await applyTemplateStatus(name, String(value.event), reason));
-  } else if (field === "template_category_update") {
-    applied += Number(
-      await applyTemplateStatus(String(value.message_template_name), "", null, String(value.new_category)),
-    );
-  } else if (field === "message_template_quality_update") {
-    // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/message_template_quality_update
-    applied += Number(await applyTemplateQuality(String(value.message_template_name), String(value.new_quality_score)));
-  } else if (ALERTS.includes(field)) {
-    await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } }, undefined);
-    applied++;
-  }
-  return applied;
-}
+    return Number(await applyTemplateStatus(String(value.message_template_name), String(value.event), reason));
+  },
+  template_category_update: async (value) =>
+    Number(await applyTemplateStatus(String(value.message_template_name), "", null, String(value.new_category))),
+  // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/message_template_quality_update
+  message_template_quality_update: async (value) =>
+    Number(await applyTemplateQuality(String(value.message_template_name), String(value.new_quality_score))),
+  phone_number_quality_update: alertStaff("phone_number_quality_update"),
+  account_update: alertStaff("account_update"),
+};
 
 /**
- * Applies every change a webhook carries, then counts the replies waiting
- * again, as a message may be one. Returns how many changed anything.
+ * What a webhook's call answers, from what each of its changes applied:
+ * how many things changed, having counted the replies waiting again if any
+ * did, as a message may be one.
  */
-export async function recordWhatsAppWebhook(payload: WhatsAppWebhook): Promise<number> {
-  let applied = 0;
-  for (const entry of payload.entry ?? []) {
-    for (const change of entry.changes ?? []) {
-      if (change.field && change.value) applied += await applyChange(change.field, change.value);
-    }
-  }
+export async function whatsAppApplied(each: number[]): Promise<{ applied: number }> {
+  const applied = each.reduce((sum, count) => sum + count, 0);
   if (applied) await countBroadcastReplies(undefined);
-  return applied;
+  return { applied };
 }

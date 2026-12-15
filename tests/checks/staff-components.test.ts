@@ -142,6 +142,9 @@ const STAYS: Record<string, string[]> = {
     "search",
     "staff-download",
     "stored-filters",
+    // A webhook's route, whichever service calls and whichever feature handles what it says: its route hands in
+    // both.
+    "webhook-route",
   ],
 };
 

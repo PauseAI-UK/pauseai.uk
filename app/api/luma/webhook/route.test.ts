@@ -3,6 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { LUMA_WEBHOOK_SECRET, lumaPersonWebhook, lumaWebhookHeaders } from "@/tests/luma-webhooks";
 import { POST } from "./route";
+import { eventProblems } from "@/lib/events/sent-copy";
 
 const NOW = new Date("2026-10-21T12:00:00Z");
 
@@ -31,7 +32,9 @@ describeWithDatabase("POST /api/luma/webhook", () => {
     const res = await post(lumaPersonWebhook("calendar.person.unsubscribed", "jane@example.com"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ recorded: true });
-    expect(console.info).toHaveBeenLastCalledWith("Luma webhook msg_1, calendar.person.unsubscribed: recorded");
+    expect(console.info).toHaveBeenLastCalledWith(
+      'Luma webhook msg_1, calendar.person.unsubscribed: {"recorded":true}',
+    );
     expect(await query("SELECT address, resubscribed_at FROM opt_outs")).toEqual([
       { address: "jane@example.com", resubscribed_at: null },
     ]);
@@ -40,7 +43,7 @@ describeWithDatabase("POST /api/luma/webhook", () => {
       recorded: false,
     });
     expect(console.info).toHaveBeenLastCalledWith(
-      "Luma webhook msg_1, calendar.person.unsubscribed: nothing to record",
+      'Luma webhook msg_1, calendar.person.unsubscribed: {"recorded":false}',
     );
     const back = await post(lumaPersonWebhook("calendar.person.subscribed", "jane@example.com"), {
       "webhook-id": "msg_2",
@@ -49,21 +52,42 @@ describeWithDatabase("POST /api/luma/webhook", () => {
     expect(await query("SELECT resubscribed_at FROM opt_outs")).toEqual([{ resubscribed_at: NOW }]);
   });
 
-  it("refuses a request that isn't signed by Luma, or has no ID, or isn't JSON", async () => {
+  it("refuses a request that isn't signed by Luma, or has no ID", async () => {
     const payload = lumaPersonWebhook("calendar.person.unsubscribed", "jane@example.com");
     expect((await post(payload, { "webhook-signature": null })).status).toBe(401);
     expect((await post(payload, { "webhook-signature": "t=1,v1=0" })).status).toBe(401);
     expect((await post(payload, { "webhook-id": null })).status).toBe(400);
-    expect((await post("not json")).status).toBe(400);
     expect(await query("SELECT 1 FROM opt_outs")).toEqual([]);
   });
 
-  it("answers 500 when it can't record it, so Luma tries again", async () => {
+  it("notes a webhook of a type it doesn't handle, by the type, and answers 200", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const res = await post({ type: "guest.registered", data: { email: "jane@example.com" } });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ recorded: false });
+    expect(console.info).toHaveBeenCalledWith("Luma webhook msg_1: no handler for guest.registered");
+    expect(await query("SELECT 1 FROM opt_outs")).toEqual([]);
+  });
+
+  it("reports a signed body it can't read, and answers 200, so Luma doesn't send it again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await withDatabaseDown(() =>
-      post(lumaPersonWebhook("calendar.person.unsubscribed", "jane@example.com")),
-    );
-    expect(res.status).toBe(500);
-    expect(console.error).toHaveBeenCalled();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    // Not JSON, and JSON that's no webhook's body.
+    for (const body of ["not json", "null"]) {
+      const res = await post(body);
+      expect(res.status, body).toBe(200);
+      expect(await res.json()).toEqual({ recorded: false });
+    }
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledWith(eventProblems.webhookNotRecorded().what, expect.any(String));
+    expect(await query("SELECT 1 FROM opt_outs")).toEqual([]);
+  });
+
+  it("throws what goes wrong as it records one, for Next to answer 500, so Luma tries again, and keep as an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(
+      withDatabaseDown(() => post(lumaPersonWebhook("calendar.person.unsubscribed", "jane@example.com"))),
+    ).rejects.toThrow();
+    expect(console.error).not.toHaveBeenCalled();
   });
 });

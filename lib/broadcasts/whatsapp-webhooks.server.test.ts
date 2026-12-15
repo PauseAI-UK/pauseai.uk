@@ -10,8 +10,21 @@ import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
 import { linkPage } from "@/lib/supporters/email-settings.server";
-import { recordWhatsAppWebhook } from "./whatsapp-webhooks.server";
+import { WHATSAPP_FIELDS, whatsAppApplied, whatsAppChanges, whatsAppHandlers } from "./whatsapp-webhooks.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
+
+/**
+ * Applies a webhook's body as its route does (app/api/whatsapp/route.ts): each change by its field's handler,
+ * then what the call answers. How many things it changed.
+ */
+async function recordWhatsAppWebhook(body: object): Promise<number> {
+  const applied: number[] = [];
+  for (const { type, event } of whatsAppChanges(body)) {
+    const field = WHATSAPP_FIELDS.find((each) => each === type);
+    if (field) applied.push(await whatsAppHandlers[field](event));
+  }
+  return (await whatsAppApplied(applied)).applied;
+}
 
 /** A webhook carrying one change. */
 const hook = (field: string, value: Record<string, unknown>) => ({ entry: [{ changes: [{ field, value }] }] });
@@ -606,6 +619,30 @@ describeWithDatabase("WhatsApp's webhook", () => {
     ]);
     expect(sent[0]!.TextBody).toContain("https://business.facebook.com/wa/manage/home/?waba_id=1234");
     vi.unstubAllEnvs();
+  });
+
+  it("reads each change that says anything as an event of its field's type, whatever entry it's in", () => {
+    const body = {
+      entry: [
+        {
+          changes: [
+            { field: "messages", value: { statuses: [] } },
+            { field: "security", value: { event: "PIN" } },
+          ],
+        },
+        // A change with nothing in it says nothing, and one with no field has no type.
+        { changes: [{ field: "messages" }, { value: { odd: true } }] },
+        {},
+      ],
+    };
+    expect(whatsAppChanges(body)).toEqual([
+      { type: "messages", event: { statuses: [] } },
+      { type: "security", event: { event: "PIN" } },
+      { type: undefined, event: { odd: true } },
+    ]);
+    expect(whatsAppChanges({})).toEqual([]);
+    // Entries that are no list can't be read.
+    expect(() => whatsAppChanges({ entry: 5 })).toThrow(TypeError);
   });
 
   it("changes nothing for a field it doesn't read, or a webhook with nothing in it", async () => {
