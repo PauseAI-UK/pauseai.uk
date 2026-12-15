@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesTable from "./ChangesTable";
@@ -16,7 +16,7 @@ import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
-const [pm] = campaigns;
+const [pm] = exampleCampaigns;
 
 describe("ChangesTable", () => {
   const log = (changes: typeof exampleChanges) => ({ changes, total: changes.length, pages: 1, pageSize: 100 });
@@ -192,7 +192,7 @@ describe("ChangesTable", () => {
     const thread = broadcastsCopy.broadcastPages.threadLink;
     const count = (n: number, key: string) => `${n} ${copy.counts[key](n)}`;
     expect(details).toEqual([
-      `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
+      `Polly Placeholder · ${signed.before}${pm.slug}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
       `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.party} Labour → Independent · ${fields.email} ${staffVocabulary.logged.empty} → polly@example.org`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${politiciansCopy.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
@@ -209,8 +209,8 @@ describe("ChangesTable", () => {
       copy.run("12"),
       `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,
       `odd@example.org · ${labels.kind} weird`,
-      `Polly Placeholder · ${odd.before}${pm.title}${odd.after}`,
-      `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.title}`,
+      `Polly Placeholder · ${odd.before}${pm.slug}${odd.after}`,
+      `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.slug}`,
       `Old MP · ${fields.house} ${politiciansCopy.houses.commons} → ${politiciansCopy.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
       copy.run("13"),
       copy.run("14"),

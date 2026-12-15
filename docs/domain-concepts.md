@@ -151,15 +151,20 @@ Airtable's records, and staff change those like any other.
 A campaign is one letter many supporters send, for an ask or for none
 (`campaigns`), such as asking their MP to sign the letter to the PM, or to
 come to a bill's debate. Each is keyed by its slug, which its page's URL
-and its letters use, and its row names its ask. There are three sorts:
+and its letters use, and its row has its title and names its ask. Its row
+says which of three kinds it is (`kind`), and what each kind means, such as
+whether it has a page on the site or staff can edit it, is
+`CAMPAIGN_KINDS` (`lib/campaign-kinds.ts`):
 
-- A campaign in the code has its page, the page's words and its
-  attachments there (`campaigns` in
-  `lib/content/pauseai-uk/email-your-mp.ts`), and a row with the same
-  title and ask, which a test checks.
-- A campaign staff made, with no code, from New campaign on
-  `/staff/supporters/campaigns` (`lib/campaigns/made-campaigns.server.ts`).
-- pauseai.info's old campaigns, which have a row and no code.
+- `code`: a campaign in the code has its page, the page's words, its
+  attachments and its words for moving on there (`campaigns` in
+  `lib/content/pauseai-uk/email-your-mp.ts`). Its title and ask are its
+  row's alone.
+- `staff`: a campaign staff made, with no code, from New campaign on
+  `/staff/supporters/campaigns` (`lib/campaigns/made-campaigns.server.ts`),
+  whose row says who made it.
+- `pauseai-info`: pauseai.info's old campaigns, which have a row, where
+  their letter was read, and no code.
 
 Its subject and letter are staff's, written on the staff site and kept in
 `campaign_letters` (`lib/campaigns/campaign-letters.server.ts`). A row is a
@@ -177,12 +182,16 @@ with, so how much the supporter changed is measured against what they
 were given.
 
 The list in code is in priority order: a person writing to their MP is
-shown the first campaign whose ask that MP hasn't met. So the last campaign
+shown the first campaign whose ask that MP hasn't met, by the answer that
+agrees to it (`ASK_KINDS` in `lib/asks/asks.ts`). So the last campaign
 is one nobody has done, and there's always one to move on to.
 
 A new campaign in the code is an entry in that list, its row in a
-migration, its page in `app/(sites)/pauseai-uk/(site)/campaigns/<slug>/`, and a link in the
-nav. Staff then write and publish its letter.
+migration, of the `code` kind, its page in
+`app/(sites)/pauseai-uk/(site)/campaigns/<slug>/`, and a link in the nav.
+Writing its letter, previewing it and "sent" are the pages every campaign
+with a page shares, in `campaigns/[slug]/`. Staff then write and publish
+its letter.
 
 A campaign staff made has its title over the form at `/campaigns/<slug>`,
 with no words or attachments of its own. It isn't in the nav, and no other

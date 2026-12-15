@@ -1,4 +1,5 @@
 import type { DashboardWindow } from "@/lib/time-windows";
+import { canOpen, type Permission, type StaffPartId, type StaffSectionId } from "@/lib/staff-sections";
 import type { SupporterSource } from "@/lib/supporters/supporters";
 import { CONFERENCE_FORMS, MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
 
@@ -10,24 +11,118 @@ import { CONFERENCE_FORMS, MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/
 /** How many windows a sparkline or a chart of bars shows, the current one last. */
 export const SERIES_POINTS = 8;
 
-/** The tiles, in three groups, in the sidebar's order and under its names. */
-export const DASHBOARD_SECTIONS = {
-  supporters: ["supportersAdded", "unsubscribes"],
-  politicians: ["lettersSent", "lettersReplied", "politiciansAgreed"],
-  outreach: ["eventRegistrations", "eventsHeld"],
-} as const;
-export type DashboardSection = keyof typeof DASHBOARD_SECTIONS;
-export type DashboardMetric = (typeof DASHBOARD_SECTIONS)[DashboardSection][number];
+/** The groups of tiles, in the sidebar's order and under its sections' names. */
+export const DASHBOARD_SECTIONS = [
+  "supporters",
+  "politicians",
+  "outreach",
+] as const satisfies readonly StaffSectionId[];
+export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
+
+/** What a tile is. */
+type TileFacts = {
+  /** The group it's drawn in, whose loader counts its number (lib/dashboard/<group>.server.ts, events' for outreach). */
+  section: DashboardSection;
+  /** The part of the staff site its page is in: the tile shows only to someone who may open it (canOpen()). */
+  part: StaffPartId;
+  /** Where it leads: the page that lists exactly what it counts in the window. */
+  href: (dashboard: Pick<Dashboard, "days" | "agreedMp">) => string;
+  /** Its number is bad when it rises, so its change is coloured the other way round. */
+  worse: boolean;
+  /**
+   * What it draws under its number: a bar split by campaign, a sparkline
+   * of the windows before, bars of new supporters by source, or nothing.
+   */
+  chart: "campaign" | "line" | "sources" | null;
+};
+
+/** Each tile, in its group's order. */
+export const TILES = {
+  supportersAdded: {
+    section: "supporters",
+    part: "supporters/people",
+    href: ({ days }) => `/staff/supporters/people?first=${days}&sort=first&dir=desc`,
+    worse: false,
+    chart: "sources",
+  },
+  unsubscribes: {
+    section: "supporters",
+    part: "supporters/people",
+    href: ({ days }) => `/staff/supporters/people?unsubscribed=${days}`,
+    worse: true,
+    chart: null,
+  },
+  lettersSent: {
+    section: "politicians",
+    part: "politicians/correspondence",
+    href: ({ days }) => `/staff/politicians/correspondence?type=campaign&sent=${days}`,
+    worse: false,
+    chart: "campaign",
+  },
+  lettersReplied: {
+    section: "politicians",
+    part: "politicians/correspondence",
+    href: ({ days }) => `/staff/politicians/correspondence?type=campaign&type=mailing&replied=${days}`,
+    worse: false,
+    chart: null,
+  },
+  // The page of the one politician who agreed in the window, or the list of those who did.
+  politiciansAgreed: {
+    section: "politicians",
+    part: "politicians/people",
+    href: ({ agreedMp, days }) =>
+      agreedMp !== null
+        ? `/staff/politicians/people/${agreedMp}`
+        : `/staff/politicians/people?agreed=${days}&status=any&sort=asks`,
+    worse: false,
+    chart: "campaign",
+  },
+  eventRegistrations: {
+    section: "outreach",
+    part: "supporters/people",
+    href: ({ days }) => `/staff/supporters/people?registered=${days}`,
+    worse: false,
+    chart: "line",
+  },
+  eventsHeld: {
+    section: "outreach",
+    part: "outreach/events",
+    href: ({ days }) => `/staff/outreach/events?when=past&held=${days}`,
+    worse: false,
+    chart: null,
+  },
+} as const satisfies Record<string, TileFacts>;
+
+type Tiles = typeof TILES;
+export type DashboardMetric = keyof Tiles;
 /** The metrics of one group of tiles. */
-export type SectionMetric<S extends DashboardSection> = (typeof DASHBOARD_SECTIONS)[S][number];
-
+export type SectionMetric<S extends DashboardSection> = {
+  [M in DashboardMetric]: Tiles[M]["section"] extends S ? M : never;
+}[DashboardMetric];
 /** The metrics shown with a bar by campaign under the number. */
-export const BY_CAMPAIGN = ["lettersSent", "politiciansAgreed"] as const satisfies readonly DashboardMetric[];
-export type CampaignMetric = (typeof BY_CAMPAIGN)[number];
-
+export type CampaignMetric = {
+  [M in DashboardMetric]: Tiles[M]["chart"] extends "campaign" ? M : never;
+}[DashboardMetric];
 /** The metrics shown with a sparkline: counts that move and mean something. */
-export const WITH_SERIES = ["eventRegistrations"] as const satisfies readonly DashboardMetric[];
-export type SeriesMetric = (typeof WITH_SERIES)[number];
+export type SeriesMetric = { [M in DashboardMetric]: Tiles[M]["chart"] extends "line" ? M : never }[DashboardMetric];
+
+const METRICS = Object.keys(TILES) as DashboardMetric[];
+
+export function isCampaignMetric(metric: DashboardMetric): metric is CampaignMetric {
+  return TILES[metric].chart === "campaign";
+}
+
+export function isSeriesMetric(metric: DashboardMetric): metric is SeriesMetric {
+  return TILES[metric].chart === "line";
+}
+
+/** The metrics with a bar by campaign, in their tiles' order. */
+export const BY_CAMPAIGN: readonly CampaignMetric[] = METRICS.filter(isCampaignMetric);
+
+/** The tiles of `section` someone who may open `permissions` sees, in its order: each whose part they may open. */
+export function tilesFor(section: DashboardSection, permissions: readonly Permission[]): DashboardMetric[] {
+  return METRICS.filter((metric) => TILES[metric].section === section && canOpen(permissions, TILES[metric].part));
+}
 
 /** One metric: how many in the window, and how many in the window before it. */
 export type Count = { current: number; previous: number };
@@ -68,32 +163,8 @@ export function countsByGroup(sources: SourcePoint["sources"]): Partial<Record<S
   return counts;
 }
 
-/**
- * Where each tile leads: the page that lists exactly what it counts in the
- * window (`days`). The politicians agreed tile's page depends on who agreed
- * (agreedHref). `worse` marks a number that's bad when it rises, so its change
- * is coloured the other way round.
- */
-export const METRIC_LINKS: Record<DashboardMetric, { href: (days: DashboardWindow) => string; worse?: true }> = {
-  lettersSent: {
-    href: (days) => `/staff/politicians/correspondence?type=campaign&sent=${days}`,
-  },
-  lettersReplied: {
-    href: (days) => `/staff/politicians/correspondence?type=campaign&type=mailing&replied=${days}`,
-  },
-  politiciansAgreed: {
-    href: (days) => `/staff/politicians/people?agreed=${days}&status=any&sort=asks`,
-  },
-  eventRegistrations: { href: (days) => `/staff/supporters/people?registered=${days}` },
-  eventsHeld: { href: (days) => `/staff/outreach/events?when=past&held=${days}` },
-  supportersAdded: {
-    href: (days) => `/staff/supporters/people?first=${days}&sort=first&dir=desc`,
-  },
-  unsubscribes: {
-    href: (days) => `/staff/supporters/people?unsubscribed=${days}`,
-    worse: true,
-  },
-};
+/** One campaign's part of a tile's number: its slug, its title, and how many it counted. */
+export type CampaignCount = { slug: string; title: string; count: number };
 
 export type Dashboard = {
   /** The window's length in days. */
@@ -103,8 +174,8 @@ export type Dashboard = {
   /** The start of the window. */
   since: Date;
   counts: Record<DashboardMetric, Count>;
-  /** The window's count by campaign slug, for the tiles with a bar. */
-  byCampaign: Record<CampaignMetric, Record<string, number>>;
+  /** The window's count by campaign, for the tiles with a bar. */
+  byCampaign: Record<CampaignMetric, CampaignCount[]>;
   /** The politician who agreed in the window, when only one did, for any number of asks. */
   agreedMp: number | null;
   /** SERIES_POINTS windows of `days`, oldest first, the current one last, for the tiles with a sparkline. */
@@ -112,19 +183,6 @@ export type Dashboard = {
   /** SERIES_POINTS windows of `days`, oldest first, the current one last, of new supporters by their earliest source. */
   supportersBySource: SourcePoint[];
 };
-
-/** Where the politicians agreed tile leads: the page of the one politician who agreed in the window, or the list of those who did. */
-export function agreedHref({ agreedMp, days }: Pick<Dashboard, "agreedMp" | "days">): string {
-  return agreedMp !== null ? `/staff/politicians/people/${agreedMp}` : METRIC_LINKS.politiciansAgreed.href(days);
-}
-
-export function isCampaignMetric(metric: DashboardMetric): metric is CampaignMetric {
-  return (BY_CAMPAIGN as readonly DashboardMetric[]).includes(metric);
-}
-
-export function isSeriesMetric(metric: DashboardMetric): metric is SeriesMetric {
-  return (WITH_SERIES as readonly DashboardMetric[]).includes(metric);
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,5 +1,6 @@
 import "server-only";
 import type { AskKind } from "@/lib/asks/asks";
+import type { CampaignKind } from "@/lib/campaign-kinds";
 import {
   CAMPAIGN_ANSWERED,
   CAMPAIGN_LETTER_STATE,
@@ -10,7 +11,7 @@ import { cache } from "react";
 import { FORM_VERSIONS, formVersionAt } from "@/lib/content/pauseai-uk/pauseai-info-form";
 import { query } from "@/lib/server/db.server";
 import { publishedVersions } from "@/lib/campaigns/campaign-letters.server";
-import { siteCampaign } from "./made-campaigns.server";
+import { letterByStaff } from "./made-campaigns.server";
 import { campaignTextDoc } from "./campaign-versions";
 import type { MailingDoc } from "@/lib/mailings/doc";
 
@@ -25,7 +26,9 @@ export type CampaignSummary = {
   askTitle: string | null;
   askKind: AskKind | null;
   url: string | null;
-  /** The staff member who made it on the staff site; null for one in the code, or from pauseai.info. */
+  /** Which kind of campaign it is (CAMPAIGN_KINDS). */
+  kind: CampaignKind;
+  /** The staff member who made it on the staff site; null for one of any other kind. */
   createdBy: string | null;
   /** All its letters, and how many are in each state (LETTER_STATES). */
   letters: number;
@@ -40,7 +43,7 @@ export type CampaignSummary = {
 };
 
 const SELECT_CAMPAIGNS = `
-  SELECT c.slug, c.title, c.ask, a.title AS "askTitle", a.kind AS "askKind", c.url, c.created_by AS "createdBy",
+  SELECT c.slug, c.title, c.ask, a.title AS "askTitle", a.kind AS "askKind", c.url, c.kind, c.created_by AS "createdBy",
     count(l.id)::int AS letters,
     json_build_object(${LETTER_STATES.map((one) => `'${one}', count(l.id) FILTER (WHERE ls.state = '${one}')`).join(", ")}) AS states,
     count(DISTINCT l.notable_person_id) FILTER (WHERE ${CAMPAIGN_ANSWERED})::int AS answered,
@@ -96,7 +99,7 @@ export async function campaignVersions(slug: string): Promise<{ versions: Campai
     [slug],
   );
   const changed = rows.filter(({ own }) => (own ?? 0) > 0).length;
-  if (await siteCampaign(slug)) {
+  if (await letterByStaff(slug)) {
     const { versions, before } = await publishedVersions(slug);
     const published = versions.map((version) => ({
       key: String(version.id),

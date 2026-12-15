@@ -1,5 +1,6 @@
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { campaigns, copy as emailYourMpCopy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BILL_THANKS, openLookup, sentLetterId, SUBJECTS } from "./letter-steps";
@@ -55,8 +56,8 @@ test("Campaigns", async ({ page, flowDatabase }) => {
   story(
     "A campaign's page shows the letter people were given, how many changed its wording, and the letters they sent.",
   );
-  await page.getByRole("link", { name: campaigns[0].title, exact: true }).first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(campaigns[0].title);
+  await page.getByRole("link", { name: exampleCampaigns[0].title, exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(exampleCampaigns[0].title);
   await expect(page.getByRole("region", { name: copy.theLetter })).toContainText(SUBJECTS[campaigns[0].slug]);
   await frame(page, "A campaign's page");
 

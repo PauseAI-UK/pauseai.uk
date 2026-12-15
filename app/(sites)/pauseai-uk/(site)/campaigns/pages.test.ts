@@ -1,18 +1,18 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { CODE_CAMPAIGNS } from "@/lib/content/pauseai-uk/campaigns";
 import { OTHER_CAMPAIGN_PAGES } from "@/lib/campaigns/campaign-slug";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 
 // A campaign's page can move on to another's, and goes on to writing the
-// letter, its preview and then "sent", so each campaign must have all four.
+// letter, its preview and then "sent". Each of the code's campaigns has a
+// page of its own, with its own words, and every campaign with a page on
+// the site shares the other three, at [slug].
 describe("campaign pages", () => {
-  it("exist for every campaign, with its preview and sent pages", () => {
-    for (const { slug } of campaigns) {
-      for (const page of ["page.tsx", "write/page.tsx", "preview/page.tsx", "sent/page.tsx"])
-        expect(existsSync(join(import.meta.dirname, slug, page)), `${slug}/${page}`).toBe(true);
-    }
+  it("exist for every campaign in the code, and the steps after it for every campaign", () => {
+    for (const slug of CODE_CAMPAIGNS) expect(existsSync(join(import.meta.dirname, slug, "page.tsx")), slug).toBe(true);
+    for (const page of ["page.tsx", "write/page.tsx", "preview/page.tsx", "sent/page.tsx"])
+      expect(existsSync(join(import.meta.dirname, "[slug]", page)), page).toBe(true);
   });
 
   // A campaign staff make takes its page from app/(sites)/pauseai-uk/(site)/campaigns/[slug], and its staff pages from
@@ -24,7 +24,7 @@ describe("campaign pages", () => {
         .filter((entry) => entry.isDirectory() && !/^[_[(]/.test(entry.name))
         .map((entry) => entry.name),
     );
-    const named = new Set<string>([...CAMPAIGN_NAMES.map((campaign) => campaign.slug), ...OTHER_CAMPAIGN_PAGES]);
+    const named = new Set<string>([...CODE_CAMPAIGNS, ...OTHER_CAMPAIGN_PAGES]);
     expect(beside.filter((name) => !named.has(name))).toEqual([]);
     expect(OTHER_CAMPAIGN_PAGES.filter((name) => !beside.includes(name))).toEqual([]);
   });

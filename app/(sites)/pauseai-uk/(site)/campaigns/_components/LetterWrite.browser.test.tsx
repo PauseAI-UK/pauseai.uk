@@ -2,12 +2,13 @@ import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import { saveDraft, saveLookup } from "./draft.client";
 import { exampleLetters, exampleLookup, exampleMp } from "./draft.examples";
 import LetterWrite, { ChangeDetails } from "./LetterWrite";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const toPm = exampleLetters[letterToPm.slug];
 const toBill = exampleLetters[bill.slug];
 const MP = exampleMp;

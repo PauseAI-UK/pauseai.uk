@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import { markSent } from "./draft.client";
 import LetterSent from "./LetterSent";
 import LetterStep from "./LetterStep";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 
 afterEach(() => sessionStorage.clear());
 

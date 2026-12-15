@@ -2,7 +2,7 @@
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffHome from "./StaffHome";
-import { exampleDashboard } from "./StaffDashboard.examples";
+import { EVERY_PART, exampleDashboard } from "./StaffDashboard.examples";
 import StaffPage from "../ui/StaffPage";
 
 export const staffHomeGallery: Example[] = [
@@ -14,7 +14,7 @@ export const staffHomeGallery: Example[] = [
         label: "The dashboard",
         render: () => (
           <StaffPage as="div">
-            <StaffHome organisation={DEFAULT_ORGANISATION} dashboard={exampleDashboard} />
+            <StaffHome organisation={DEFAULT_ORGANISATION} dashboard={exampleDashboard} permissions={EVERY_PART} />
           </StaffPage>
         ),
       },

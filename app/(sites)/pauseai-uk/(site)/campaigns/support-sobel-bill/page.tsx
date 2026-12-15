@@ -1,11 +1,11 @@
-import { codeCampaign } from "@/lib/campaigns/email-your-mp";
+import { connection } from "next/server";
+import { found } from "@/lib/found";
+import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { config } from "@/lib/server/config.server";
 import { pageMetadata } from "@/lib/metadata";
 import CampaignContext from "../_components/CampaignContext";
 import CampaignHero from "../_components/CampaignHero";
 import EmailYourMpSection from "../_components/EmailYourMpSection";
-
-const campaign = codeCampaign("support-sobel-bill");
 
 // Support Alex Sobel's bill. Its documents and supporters are to come.
 export const metadata = pageMetadata({
@@ -14,7 +14,11 @@ export const metadata = pageMetadata({
   path: "/campaigns/support-sobel-bill",
 });
 
-export default function Page() {
+export default async function Page() {
+  // Made on each visit, as the form takes the campaign's ask from its row, and never at build time, which runs
+  // before a deploy's migrations.
+  await connection();
+  const campaign = found(await siteCampaign("support-sobel-bill"));
   return (
     <main>
       <CampaignHero title="Support the Artificial Superintelligence Bill" campaignSlug="support-sobel-bill" />

@@ -3,7 +3,7 @@
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupporterFilters from "./SupporterFilters";
@@ -40,7 +40,7 @@ export const supporterFiltersGallery: Example[] = [
               choices={{
                 badges: SUPPORTER_BADGES,
                 events: exampleEventChoices,
-                campaigns: CAMPAIGN_NAMES.map(({ slug, title }, i) => ({
+                campaigns: exampleCampaigns.map(({ slug, title }, i) => ({
                   slug,
                   title,
                   lastLetterAt: new Date(Date.UTC(2026, 10, 20 - i)),

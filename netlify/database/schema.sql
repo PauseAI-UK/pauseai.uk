@@ -1487,7 +1487,10 @@ CREATE TABLE public.campaigns (
     created_by text,
     created_at timestamp with time zone,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    kind text DEFAULT 'staff'::text NOT NULL,
     CONSTRAINT campaigns_check CHECK (((created_by IS NULL) = (created_at IS NULL))),
+    CONSTRAINT campaigns_kind_check CHECK ((kind = ANY (ARRAY['pauseai-info'::text, 'code'::text, 'staff'::text]))),
+    CONSTRAINT campaigns_kind_made_check CHECK (((kind = 'staff'::text) = (created_by IS NOT NULL))),
     CONSTRAINT campaigns_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)),
     CONSTRAINT campaigns_url_check CHECK ((url ~ '^https://'::text))
 );

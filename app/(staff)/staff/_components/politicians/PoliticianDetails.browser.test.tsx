@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { refused } from "@/lib/form-result";
@@ -25,7 +25,7 @@ import { lettersCopy } from "../letters/copy";
 import { notesCopy } from "../notes/copy";
 import { emailCopy } from "@/lib/email/copy";
 
-const [pm] = campaigns;
+const [pm] = exampleCampaigns;
 
 // No emails either way, so the band counts none but in the tests that give some.
 const MP = { ...examplePolitician, emailsToThem: 0, emailsFromThem: 0 };
@@ -858,7 +858,7 @@ describe("PoliticianDetails", () => {
       `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
       `2 Sept 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       `1 Sept 2026, 11:00${statusLine(politiciansCopy.politician.statusCleared, "gone")} · jo@pauseai.uk`,
-      `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.title)} · jo@pauseai.uk`,
+      `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.slug)} · jo@pauseai.uk`,
       `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), "an-old-ask")} · airtable`,
       `1 Jul 2026, 09:00${copy.letter} · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,

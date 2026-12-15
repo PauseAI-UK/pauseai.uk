@@ -1,4 +1,14 @@
-import type { Dashboard, SeriesPoint, SourcePoint } from "@/lib/dashboard/dashboard";
+import { exampleCampaignRows as exampleCampaigns } from "@/lib/content/pauseai-uk/campaigns.examples";
+import type { CampaignCount, Dashboard, SeriesPoint, SourcePoint } from "@/lib/dashboard/dashboard";
+
+const [pm, bill] = exampleCampaigns;
+
+/** A campaign's part of a tile's number. */
+const part = ({ slug, title }: { slug: string; title: string }, count: number): CampaignCount => ({
+  slug,
+  title,
+  count,
+});
 
 /** Counts as a sparkline's points, windows of `days`, the last ending at the example's `asOf`. */
 function windows(counts: number[], days = 7): SeriesPoint[] {
@@ -39,8 +49,8 @@ export const exampleDashboard: Dashboard = {
     unsubscribes: { current: 1, previous: 3 },
   },
   byCampaign: {
-    lettersSent: { "regulate-letter-pm": 9, "support-sobel-bill": 3 },
-    politiciansAgreed: { "regulate-letter-pm": 3, "support-sobel-bill": 2 },
+    lettersSent: [part(pm, 9), part(bill, 3)],
+    politiciansAgreed: [part(pm, 3), part(bill, 2)],
   },
   agreedMp: null,
   series: {
@@ -63,10 +73,25 @@ export const exampleQuietDashboard: Dashboard = {
     supportersAdded: { current: 0, previous: 2 },
     unsubscribes: { current: 0, previous: 0 },
   },
-  byCampaign: { lettersSent: {}, politiciansAgreed: {} },
+  byCampaign: { lettersSent: [], politiciansAgreed: [] },
   agreedMp: null,
   series: {
     eventRegistrations: windows([0, 2, 0, 1, 3, 0, 4, 4], 30),
   },
   supportersBySource: bySource([0, 0, 0, 0, 0, 0, 2, 0], 30),
 };
+
+/**
+ * Letters in more campaigns than a bar has colours for: the code's two and
+ * three staff made, the last two of which share the bar's last part.
+ */
+export const exampleManyCampaigns: CampaignCount[] = [
+  part(pm, 9),
+  { slug: "stop-the-race", title: "Stop the race", count: 4 },
+  part(bill, 3),
+  { slug: "fund-the-institute", title: "Fund the institute", count: 2 },
+  { slug: "ask-about-chips", title: "Ask about chips", count: 1 },
+];
+
+/** Every part of the staff site, as an admin who may open all of it has them. */
+export const EVERY_PART = ["supporters", "politicians", "outreach", "admin"] as const;

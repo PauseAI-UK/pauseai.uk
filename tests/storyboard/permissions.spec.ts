@@ -27,6 +27,7 @@ import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { flowId } from "./flow-id";
 
@@ -104,6 +105,8 @@ test("A new account", async ({ page, request, flowDatabase }) => {
   // The sidebar (behind the bar's menu on a phone, so read from the DOM) has Press, and nothing of Supporters.
   await expect(page.locator('nav a[href="/staff/outreach/press"]').first()).toBeAttached();
   await expect(page.locator('nav a[href^="/staff/supporters/"]')).toHaveCount(0);
+  // None of the dashboard's numbers is in Press or Asks, so it has none.
+  await expect(page.getByText(dashboardCopy.home.dashboard.noTiles)).toBeVisible();
   await frame(page, "The dashboard, with Press and Asks");
   story(
     "They can open the dashboard, Your account, Press and Asks, and none of those shows any supporter's name or email address. Every other page says they can't open it.",

@@ -17,10 +17,10 @@ import type { BroadcastPart } from "@/lib/broadcasts/recipients.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { fieldWords } from "@/lib/broadcasts/broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { exampleCampaignRows as exampleCampaigns } from "@/lib/content/pauseai-uk/campaigns.examples";
 
 /** Each field's words, with a link to write to their MP in each of the code's campaigns. */
-export const exampleFieldWords = fieldWords(CAMPAIGN_NAMES);
+export const exampleFieldWords = fieldWords(exampleCampaigns);
 
 /** An email with a first name, a part only for those with a local group, and their MP. */
 const exampleBroadcastWords: MailingDoc = {

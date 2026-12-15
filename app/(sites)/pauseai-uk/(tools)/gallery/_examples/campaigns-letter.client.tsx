@@ -6,7 +6,7 @@
 // gallery can place them.
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { docFromMarkup, toText } from "@/lib/letters/format";
 import {
   markSent,
@@ -32,7 +32,7 @@ import LetterStep from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/Le
 import Turnstile, { type TurnstileApi } from "@/components/ui/Turnstile";
 import { Controlled, Logged } from "../_components/wiring";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 
 // Each step reads what the one before kept in sessionStorage, once, as it
 // mounts, and there's one lookup, draft and "sent" for the whole page. So

@@ -14,11 +14,12 @@ export const metadata: Metadata = { title: dashboardCopy.home.title };
 
 /**
  * The staff home: the dashboard, over the window the URL asks for, each group
- * of tiles loading its own numbers. The pages this staff member can see, and
- * their sessions, are in the sidebar.
+ * of tiles loading its own numbers, each tile shown to those who may open its
+ * page. The pages this staff member can see, and their sessions, are in the
+ * sidebar.
  */
 export default async function StaffHomePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const { organisation } = await requireStaff("dashboard");
+  const { organisation, permissions } = await requireStaff("dashboard");
   const { days } = await searchParams;
   const span = spanOf(dashboardWindow(days), now());
   const [supporters, politicians, events] = await Promise.all([
@@ -28,7 +29,11 @@ export default async function StaffHomePage({ searchParams }: { searchParams: Pr
   ]);
   return (
     <Page kind="board">
-      <StaffHome organisation={organisation} dashboard={dashboardOf(span, { supporters, politicians, events })} />
+      <StaffHome
+        organisation={organisation}
+        permissions={permissions}
+        dashboard={dashboardOf(span, { supporters, politicians, events })}
+      />
     </Page>
   );
 }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { navigation } from "@/tests/browser/navigation";
 import { readDraft, readSent, saveDraft } from "./draft.client";
@@ -9,7 +10,7 @@ import { exampleDraft, exampleMp } from "./draft.examples";
 import LetterPreview from "./LetterPreview";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const MP = exampleMp;
 const DRAFT = exampleDraft;
 

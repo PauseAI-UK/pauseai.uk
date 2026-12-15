@@ -4,7 +4,7 @@
 
 // Relative, as next.config.ts imports this file and its loader resolves only its own "@/" imports.
 import { CONTROLAI_LETTER_ASK, FRONTIER_AI_LETTER_ASK, type AskStatus, type AskStatuses } from "@/lib/asks/asks";
-import { CAMPAIGN_NAMES } from "./campaigns";
+import { CODE_CAMPAIGNS } from "./campaigns";
 
 /** The MP's answer to each ask, keyed by the ask's slug (lib/asks/asks.ts). */
 export type MpStatuses = AskStatuses;
@@ -18,54 +18,74 @@ export type Attachment = {
   subtitle: string;
 };
 
-type CampaignCommon = {
-  /**
-   * The page is app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx, which has the
-   * page's own words. Letters in the database are keyed by it, and each
-   * campaign has a row in the campaigns table, with the same title and ask.
-   */
-  slug: string;
-  /** Its name in the staff interface. */
-  title: string;
-  /** What it asks the MP to do, from its name (./campaigns.ts), if anything. */
-  ask?: string;
-  attachments: Attachment[];
+/** What the MP does to have done a campaign: give its ask the answer that agrees (ASK_KINDS, lib/asks/asks.ts). */
+type Doable = {
+  ask: string;
+  /** The ask's status that means this MP has done what the campaign asks. */
+  done: AskStatus;
 };
 
 /**
- * A campaign an MP can have done, so its page moves on from them, or one
- * nobody has done, which is always there to move on to. The last campaign
- * must be one nobody has done (lib/campaigns/email-your-mp.test.ts).
+ * A campaign in the order the site moves people on in (CAMPAIGN_KINDS'
+ * `movesOn`, lib/campaign-kinds.ts): one an MP can have done, or one nobody
+ * has done, which is always there to move on to.
  */
-export type Campaign = CampaignCommon &
-  (
-    | {
-        ask: string;
-        /** The ask's status that means this MP has done what the campaign asks. */
-        done: AskStatus;
-        /**
-         * Shown instead of the form when the MP has already done it but the
-         * page couldn't move on, because the browser wouldn't keep the lookup.
-         */
-        alreadyDone: string;
-        /**
-         * Shown on the next campaign's page when this one's page has moved on
-         * to it, because the MP had already done this.
-         */
-        movedOn: string;
-      }
-    | { done?: undefined; alreadyDone?: undefined; movedOn?: undefined }
-  );
+export type MoveStep = { slug: string } & (Doable | { ask?: string; done?: undefined });
 
 /**
- * In priority order, each named in ./campaigns.ts. Plain /campaigns redirects to the first, and a
- * campaign's page moves on to the first one the MP hasn't done. The last is
- * one nobody has done, so there's always one.
+ * A campaign as its pages and the form take it: its row's slug, title and
+ * ask, and what the code says of it, if it's one of the code's. One an MP
+ * can have done carries the order the site moves on in, so its page can
+ * move on from them to the first they haven't.
  */
-export const campaigns: Campaign[] = [
+export type Campaign = {
+  /**
+   * Its page is /campaigns/<slug>: one of the code's has a page of its own,
+   * app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx, with the page's
+   * own words. Letters in the database are keyed by it.
+   */
+  slug: string;
+  /** Its name in the staff interface, and over the form on a page staff made. */
+  title: string;
+  /** What it asks the MP to do, if anything. */
+  ask?: string;
+  attachments: Attachment[];
+} & (
+  | (Doable & DoneWords & { order: MoveStep[] })
+  | { done?: undefined; alreadyDone?: undefined; movedOn?: undefined; order?: undefined }
+);
+
+/** The words of a campaign an MP can have done. */
+type DoneWords = {
+  /**
+   * Shown instead of the form when the MP has already done it but the
+   * page couldn't move on, because the browser wouldn't keep the lookup.
+   */
+  alreadyDone: string;
+  /**
+   * Shown on the next campaign's page when this one's page has moved on
+   * to it, because the MP had already done this.
+   */
+  movedOn: string;
+};
+
+/** A code campaign's words for moving on, or nulls for one nobody has done. */
+type MoveWords = DoneWords | { alreadyDone: null; movedOn: null };
+
+/**
+ * What the code says of one of its campaigns (CAMPAIGN_KINDS' `code`): its
+ * attachments, and its words for moving on. Its title and ask are its row's.
+ */
+export type CodeCampaign = { slug: (typeof CODE_CAMPAIGNS)[number]; attachments: Attachment[] } & MoveWords;
+
+/**
+ * In priority order, as ./campaigns.ts lists them. Plain /campaigns
+ * redirects to the first, and a campaign's page moves on to the first one
+ * the MP hasn't done. The last is one nobody has done, so there's always one.
+ */
+export const campaigns: CodeCampaign[] = [
   {
-    ...CAMPAIGN_NAMES[0],
-    done: "signed",
+    slug: CODE_CAMPAIGNS[0],
     alreadyDone: "Good news: your MP has already signed the letter to the PM.",
     movedOn:
       "Good news! Your MP has already signed the letter to the PM. You can write to them about this related campaign instead.",
@@ -85,16 +105,18 @@ export const campaigns: Campaign[] = [
     ],
   },
   {
-    ...CAMPAIGN_NAMES[1],
-    // No ask and no "done": everyone is asked to go to the debate, so it's
+    slug: CODE_CAMPAIGNS[1],
+    // No words for moving on: everyone is asked to go to the debate, so it's
     // always there to move on to.
+    alreadyDone: null,
+    movedOn: null,
     // The bill's PDFs aren't written yet.
     attachments: [],
   },
 ];
 
-/** The campaign in the code whose slug this is, if there is one. */
-export function campaignBySlug(slug: string): Campaign | undefined {
+/** What the code says of its campaign whose slug this is, if there is one. */
+export function campaignBySlug(slug: string): CodeCampaign | undefined {
   return campaigns.find((campaign) => campaign.slug === slug);
 }
 

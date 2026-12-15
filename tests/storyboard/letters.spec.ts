@@ -1,4 +1,5 @@
 import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
@@ -193,7 +194,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   );
 
   const ask = page.getByRole("region", { name: lettersCopy.letters.detail.ask });
-  await expect(ask.getByRole("link", { name: campaigns[0].title })).toBeVisible();
+  await expect(ask.getByRole("link", { name: exampleCampaigns[0].title })).toBeVisible();
   await openBubble(ask.getByRole("button", { name: politiciansCopy.politician.edit }));
   await page.getByRole("radio", { name: asksCopy.statuses.signed }).click();
   const note = page.getByLabel(politiciansCopy.politician.note);
@@ -319,7 +320,7 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await frame(page, "What the bounce said", { window: true });
   await page.keyboard.press("Escape");
   story("The way back leads to the letter's campaign.");
-  await page.getByRole("link", { name: campaigns[0].title, exact: true }).first().click();
+  await page.getByRole("link", { name: exampleCampaigns[0].title, exact: true }).first().click();
   await expect(page).toHaveURL(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
 });
 

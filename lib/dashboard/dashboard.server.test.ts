@@ -216,9 +216,13 @@ describeWithDatabase("dashboard", () => {
       // u3 by email and u1 by text; not u1 by email, whose block is its answer, nor u2, back again.
       unsubscribes: { current: 2, previous: 0 },
     });
+    // Each answer under the campaign that makes its ask, the code's before pauseai.info's; the event's ask no campaign makes.
     expect(result.byCampaign).toEqual({
-      lettersSent: { "regulate-letter-pm": 1 },
-      politiciansAgreed: { "regulate-letter-pm": 1, "deepmind-letter": 1, "edinburgh-conference-2026": 1 },
+      lettersSent: [{ slug: "regulate-letter-pm", title: "Regulate AI developers now", count: 1 }],
+      politiciansAgreed: [
+        { slug: "pauseai-info-deepmind", title: "Call DeepMind to honour AI Safety Summit pledges", count: 1 },
+        { slug: "regulate-letter-pm", title: "Regulate AI developers now", count: 1 },
+      ],
     });
     // Only the real MP signed, so the tile leads to them.
     expect(result.agreedMp).toBe(real);
@@ -230,6 +234,26 @@ describeWithDatabase("dashboard", () => {
     expect(result.supportersBySource[7].from).toEqual(result.since);
     expect(result.series.eventRegistrations[0].from).toEqual(new Date("2026-08-26T12:00:00.000Z"));
     expect(result.series.eventRegistrations[7].from).toEqual(result.since);
+  });
+
+  it("bars the letters of a campaign staff made under its own title, beside the code's", async () => {
+    vi.stubEnv("FIXTURE_NOW", "2026-10-21T12:00:00.000Z");
+    await query(
+      "INSERT INTO campaigns (slug, title, created_by, created_at) VALUES ('stop-the-race', 'Stop the race', 'jo@pauseai.uk', now())",
+    );
+    const politicianId = await addTestPolitician();
+    for (const [campaign, senderEmail] of [
+      ["stop-the-race", "a@example.com"],
+      ["stop-the-race", "b@example.com"],
+      ["regulate-letter-pm", "c@example.com"],
+    ])
+      await addTestLetter({ campaign, politicianId, senderEmail, status: "sent", sentAt: "2026-10-20T10:00:00Z" });
+    const result = await dashboard(7);
+    expect(result.counts.lettersSent.current).toBe(3);
+    expect(result.byCampaign.lettersSent).toEqual([
+      { slug: "stop-the-race", title: "Stop the race", count: 2 },
+      { slug: "regulate-letter-pm", title: "Regulate AI developers now", count: 1 },
+    ]);
   });
 
   it("counts over a longer window, with the series in windows of that length", async () => {

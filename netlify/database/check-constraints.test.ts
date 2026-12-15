@@ -1,6 +1,7 @@
 import type { AnswerStatus } from "@/lib/broadcasts/answers.server";
 import { expect, it } from "vitest";
 import { ASK_STATUSES } from "@/lib/asks/asks";
+import { CAMPAIGN_KINDS } from "@/lib/campaign-kinds";
 import { TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
 import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
@@ -67,6 +68,7 @@ function every<T extends string>() {
 const LISTED: Record<string, readonly string[]> = {
   "ask_kind_statuses.kind": Object.keys(ASK_STATUSES),
   "asks.kind": Object.keys(ASK_STATUSES),
+  "campaigns.kind": Object.keys(CAMPAIGN_KINDS),
   "email_problems.kind": every<ProblemKind>()(["hard", "soft", "complaint", "hold"]),
   "conference_signups.bed": BED_STATES,
   "civicrm_contacts.intent": INTENTS,

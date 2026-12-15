@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { campaignBySlug, campaigns, copy, signedControlAiLetter, SOBEL_BILL_CAMPAIGN } from "./email-your-mp";
-import { CAMPAIGN_NAMES, FIRST_CAMPAIGN_SLUG } from "./campaigns";
+import { CODE_CAMPAIGNS, FIRST_CAMPAIGN_SLUG } from "./campaigns";
 
 describe("Email your MP campaigns", () => {
   it("have unique slugs that work in a URL", () => {
@@ -16,7 +16,11 @@ describe("Email your MP campaigns", () => {
   });
 
   it("are each named in campaigns.ts, in the same order", () => {
-    expect(campaigns.map(({ slug, title, ask }) => ({ slug, title, ...(ask ? { ask } : {}) }))).toEqual(CAMPAIGN_NAMES);
+    expect(campaigns.map(({ slug }) => slug)).toEqual(CODE_CAMPAIGNS);
+  });
+
+  it("end with one nobody has done, so there's always one to move on to", () => {
+    expect(campaigns.at(-1)!.movedOn).toBeNull();
   });
 
   it("attach PDFs that exist, with thumbnails", () => {

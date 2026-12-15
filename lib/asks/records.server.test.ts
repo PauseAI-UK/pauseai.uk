@@ -1,6 +1,7 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { beforeEach, expect, it, vi } from "vitest";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
   addRow,
@@ -206,7 +207,7 @@ describeWithDatabase("asks and campaigns", () => {
 
   it("has a row for every campaign in code, with its title and ask", async () => {
     const rows = await listCampaigns();
-    for (const campaign of campaigns) {
+    for (const campaign of exampleCampaigns) {
       expect(rows).toContainEqual({ slug: campaign.slug, title: campaign.title, ask: campaign.ask ?? null });
     }
     // And pauseai.info's old campaigns, which have no code.

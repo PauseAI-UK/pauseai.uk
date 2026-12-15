@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import type { Place } from "@/lib/site-events";
 import { markSent, saveLookup } from "./draft.client";
 import { exampleMp } from "./draft.examples";
 import NearbyEvents from "./NearbyEvents";
 import { exampleEvents, westminster } from "./NearbyEvents.examples";
 
-const [letterToPm] = campaigns;
+const [letterToPm] = exampleCampaigns;
 const MP = exampleMp;
 const WESTMINSTER = westminster;
 const EVENTS = exampleEvents;

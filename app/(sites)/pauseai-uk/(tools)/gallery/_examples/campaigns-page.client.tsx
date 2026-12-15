@@ -3,7 +3,7 @@
 // A campaign page's examples that read what Email your MP keeps in the
 // browser: client components with no props, so the server-rendered gallery
 // can place them.
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import CampaignHero from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignHero";
 import { exampleLookup } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/draft.examples";
 import EmailYourMpSection from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/EmailYourMpSection";
@@ -15,7 +15,7 @@ import {
 } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/NearbyEvents.examples";
 import { Seeded } from "./campaigns-letter.client";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 
 /** "Find my MP" on the PM's page, for an MP who'd signed it: the page moved on to the bill's. */
 const movedOn = {

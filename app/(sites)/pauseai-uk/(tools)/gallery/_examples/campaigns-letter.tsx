@@ -1,7 +1,7 @@
 // Email your MP's tool and the letter's steps
 // (app/(sites)/pauseai-uk/(site)/campaigns/_components/): finding the MP, writing the letter,
 // its preview and "sent", and the parts they're made of.
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import AttachmentChips from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/AttachmentChips";
 import { exampleMp } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/draft.examples";
 import { Column, Notice } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/FormParts";
@@ -27,7 +27,7 @@ import {
 import { TextInput } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
 
-const [letterToPm] = campaigns;
+const [letterToPm] = exampleCampaigns;
 
 export const campaignsLetter: Group = {
   id: "campaigns-letter",

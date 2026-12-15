@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
-import { countsByGroup, isCampaignMetric, isSeriesMetric, METRIC_LINKS, SOURCE_GROUPS, agreedHref } from "./dashboard";
+import { partOf } from "@/lib/staff-sections";
+import {
+  BY_CAMPAIGN,
+  countsByGroup,
+  DASHBOARD_SECTIONS,
+  isCampaignMetric,
+  isSeriesMetric,
+  SOURCE_GROUPS,
+  TILES,
+  tilesFor,
+} from "./dashboard";
 
 describe("the chart of new supporters' parts", () => {
   it("has every source in exactly one, and few enough parts for the chart's eight colours", () => {
@@ -24,13 +34,32 @@ it("knows which metrics have a bar by campaign, and which a sparkline", () => {
   expect(isSeriesMetric("lettersSent")).toBe(false);
 });
 
-describe("agreedHref", () => {
+describe("the politicians agreed tile", () => {
   it("leads to the one politician who agreed, or to the list of those who did in the window", () => {
-    expect(agreedHref({ agreedMp: 7, days: 7 })).toBe("/staff/politicians/people/7");
-    expect(agreedHref({ agreedMp: null, days: 30 })).toBe("/staff/politicians/people?agreed=30&status=any&sort=asks");
+    expect(TILES.politiciansAgreed.href({ agreedMp: 7, days: 7 })).toBe("/staff/politicians/people/7");
+    expect(TILES.politiciansAgreed.href({ agreedMp: null, days: 30 })).toBe(
+      "/staff/politicians/people?agreed=30&status=any&sort=asks",
+    );
   });
 });
 
-it("gives every tile a list for its window", () => {
-  for (const { href } of Object.values(METRIC_LINKS)) expect(href(30)).toContain("30");
+it("gives every tile a list for its window, in the part it names", () => {
+  for (const { href, part } of Object.values(TILES)) {
+    expect(href({ days: 30, agreedMp: null })).toContain("30");
+    expect(href({ days: 30, agreedMp: null }).startsWith(partOf(part).href)).toBe(true);
+  }
+});
+
+it("lists the tiles with a bar by campaign", () => {
+  expect(BY_CAMPAIGN).toEqual(["lettersSent", "politiciansAgreed"]);
+});
+
+describe("tilesFor", () => {
+  it("gives a group's tiles in order to someone who may open every part, and only those whose part they may open", () => {
+    expect(tilesFor("politicians", ["politicians"])).toEqual(["lettersSent", "lettersReplied", "politiciansAgreed"]);
+    expect(tilesFor("politicians", ["politicians/people"])).toEqual(["politiciansAgreed"]);
+    // Registrations are counted in outreach, and listed among the supporters.
+    expect(tilesFor("outreach", ["supporters/people"])).toEqual(["eventRegistrations"]);
+    expect(DASHBOARD_SECTIONS.flatMap((section) => tilesFor(section, ["admin"]))).toEqual([]);
+  });
 });

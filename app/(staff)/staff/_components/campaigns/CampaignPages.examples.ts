@@ -12,6 +12,7 @@ export const exampleCampaign: CampaignSummary = {
   askTitle: "Frontier AI letter to the Prime Minister",
   askKind: "letter",
   url: null,
+  kind: "pauseai-info",
   createdBy: null,
   letters: 12,
   // Three answered of the politicians written to, two letters' replies, and a bounce.

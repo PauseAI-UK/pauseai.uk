@@ -1,5 +1,6 @@
 // The other pages' own sections: each page's _components folder under app/(sites)/pauseai-uk/(site).
 import DemisLetterBackground from "@/app/(sites)/pauseai-uk/(site)/campaigns/dear-sir-demis-2025/_components/DemisLetterBackground";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import DemisLetterHelp from "@/app/(sites)/pauseai-uk/(site)/campaigns/dear-sir-demis-2025/_components/DemisLetterHelp";
 import DemisLetterHero from "@/app/(sites)/pauseai-uk/(site)/campaigns/dear-sir-demis-2025/_components/DemisLetterHero";
 import DemisLetterQuotes from "@/app/(sites)/pauseai-uk/(site)/campaigns/dear-sir-demis-2025/_components/DemisLetterQuotes";
@@ -293,7 +294,10 @@ export const pages: Group = {
       name: "DemisLetterHelp",
       file: "app/(sites)/pauseai-uk/(site)/campaigns/dear-sir-demis-2025/_components/DemisLetterHelp.tsx",
       variants: [
-        { label: "The button to the campaign running now, and who to contact", render: () => <DemisLetterHelp /> },
+        {
+          label: "The button to the campaign running now, and who to contact",
+          render: () => <DemisLetterHelp currentCampaign={exampleCampaigns[0]} />,
+        },
       ],
     },
     {

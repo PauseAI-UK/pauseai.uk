@@ -670,12 +670,14 @@ something happened, which fades to plain.
 
 ### The dashboard's numbers
 
-A tile leads to a page that shows the same number (`METRIC_LINKS`): a tile
-saying 12 opens a list of 12. So a tile counts what its list has a row
-for, with a person or a politician counted once, and its link carries the
-window chosen. It's a link for everyone: someone who can't open its page
-gets the page that says so. A filter added only for a tile's link is
-hidden ("Filters", below).
+A tile leads to a page that shows the same number (`TILES` in
+`lib/dashboard/dashboard.ts`): a tile saying 12 opens a list of 12. So a
+tile counts what its list has a row for, with a person or a politician
+counted once, and its link carries the window chosen. A tile shows only
+to someone who can open its page's part. A filter added only for a tile's
+link is hidden ("Filters", below). A bar by campaign has a part for every
+campaign it counted, so its legend adds up to the number, the last few
+together once there are more than its colours.
 
 ### Tables
 

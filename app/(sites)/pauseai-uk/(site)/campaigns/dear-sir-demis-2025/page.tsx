@@ -1,3 +1,7 @@
+import { connection } from "next/server";
+import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
+import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
+import { found } from "@/lib/found";
 import { pageMetadata } from "@/lib/metadata";
 import DemisLetterBackground from "./_components/DemisLetterBackground";
 import DemisLetterHelp from "./_components/DemisLetterHelp";
@@ -14,7 +18,11 @@ export const metadata = pageMetadata({
   path: "/campaigns/dear-sir-demis-2025",
 });
 
-export default function Page() {
+export default async function Page() {
+  // Made on each visit, as the campaign it leads to is named by its row, and never at build time, which runs
+  // before a deploy's migrations.
+  await connection();
+  const currentCampaign = found(await siteCampaign(FIRST_CAMPAIGN_SLUG));
   return (
     <main>
       <DemisLetterHero />
@@ -22,7 +30,7 @@ export default function Page() {
       <DemisLetterText />
       <DemisLetterSignatories />
       <DemisLetterBackground />
-      <DemisLetterHelp />
+      <DemisLetterHelp currentCampaign={currentCampaign} />
     </main>
   );
 }

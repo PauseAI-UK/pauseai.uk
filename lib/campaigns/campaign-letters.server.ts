@@ -7,7 +7,7 @@ import {
   type LetterDetails,
   type UnpublishableReason,
 } from "@/lib/campaigns/email-your-mp";
-import { siteCampaign } from "./made-campaigns.server";
+import { letterByStaff } from "./made-campaigns.server";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import {
   checkMailingDoc,
@@ -99,7 +99,7 @@ export type UnpublishedDraft = { id: number; updatedAt: Date; updatedBy: string 
  * old campaigns, whose letter isn't staff's, undefined.
  */
 export async function unpublishedDraft(campaign: string): Promise<UnpublishedDraft | null | undefined> {
-  if (!(await siteCampaign(campaign))) return undefined;
+  if (!(await letterByStaff(campaign))) return undefined;
   const [row] = await query<UnpublishedDraft>(
     `SELECT d.id::int AS id, d.updated_at AS "updatedAt", d.updated_by AS "updatedBy"
      FROM campaign_letters d

@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { campaignBySlug, campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import {
+  exampleCampaignRows,
+  exampleCampaigns,
+  exampleMadeCampaign,
+} from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { exampleLetters } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/draft.examples";
 import {
   addressLines,
   codeCampaign,
+  campaignOf,
   campaignToMoveTo,
   chooseCampaign,
-  trackedAsks,
-  trackedCampaigns,
   draftLetter,
   isDone,
   letterValues,
@@ -18,7 +22,7 @@ import {
 import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
 import { toHtml, toText } from "@/lib/letters/format";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const ADDRESS = ["1 High St", "SW1A 1AA"];
 const details: LetterDetails = {
   mp: { salutation: "Ms Dummy", name: "Diane Dummy MP", constituency: "Hackney North" },
@@ -27,11 +31,47 @@ const details: LetterDetails = {
 };
 
 describe("campaigns", () => {
-  it("finds a campaign by slug", () => {
-    expect(campaignBySlug(bill.slug)).toBe(bill);
+  it("finds what the code says of a campaign by its slug", () => {
+    expect(campaignBySlug(bill.slug)).toBe(campaigns[1]);
     expect(campaignBySlug("nope")).toBeUndefined();
-    expect(codeCampaign(bill.slug)).toBe(bill);
+    expect(codeCampaign(bill.slug)).toBe(campaigns[1]);
     expect(() => codeCampaign("nope")).toThrow();
+  });
+
+  it("makes a campaign from its row: the code's words and attachments, and the agreeing answer to its ask", () => {
+    expect(letterToPm).toMatchObject({
+      slug: "regulate-letter-pm",
+      title: "Regulate AI developers now",
+      ask: "frontier-ai-letter",
+      done: "signed",
+      alreadyDone: campaigns[0].alreadyDone,
+      movedOn: campaigns[0].movedOn,
+      attachments: campaigns[0].attachments,
+      order: [{ slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" }, { slug: bill.slug }],
+    });
+    // The bill asks nothing, so nobody has done it.
+    expect(bill).toEqual({ slug: bill.slug, title: "Support the Artificial Superintelligence Bill", attachments: [] });
+    // One staff made has its title and ask, and nothing of the code's: it moves on from nobody.
+    expect(exampleMadeCampaign).toEqual({
+      slug: "stop-the-race",
+      title: "Stop the race",
+      ask: "controlai-letter",
+      attachments: [],
+    });
+  });
+
+  it("counts a campaign of the code's with an ask but no words for moving on as one nobody has done", () => {
+    const row = { ...exampleCampaignRows[1], ask: "controlai-letter", askKind: "letter" as const };
+    expect(campaignOf(row, [exampleCampaignRows[0], row])).toEqual({
+      slug: bill.slug,
+      title: bill.title,
+      ask: "controlai-letter",
+      attachments: [],
+    });
+    expect(campaignOf(exampleCampaignRows[0], [exampleCampaignRows[0], row]).order).toEqual([
+      { slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" },
+      { slug: bill.slug },
+    ]);
   });
 
   it("counts a campaign done only with the status it asks for", () => {
@@ -45,26 +85,23 @@ describe("campaigns", () => {
     expect(bill.done).toBeUndefined();
     expect(isDone(bill, {})).toBe(false);
     expect(isDone(bill, { "controlai-letter": "signed" })).toBe(false);
+    expect(isDone(exampleMadeCampaign, { "controlai-letter": "signed" })).toBe(false);
   });
 
-  it("leaves campaigns nobody has done out of the staff interface, which records their asks", () => {
-    expect(trackedCampaigns).toEqual([letterToPm]);
-    expect(trackedAsks).toEqual(["frontier-ai-letter"]);
-  });
-
-  it("ends with a campaign nobody has done, so there's always one to move on to", () => {
-    expect(campaigns.at(-1)!.done).toBeUndefined();
-  });
-
-  it("picks the first campaign the MP hasn't done", () => {
-    expect(chooseCampaign({})).toBe(letterToPm);
-    expect(chooseCampaign({ [letterToPm.ask!]: "signed" })).toBe(bill);
+  it("picks the first campaign in the order the MP hasn't done", () => {
+    expect(chooseCampaign({}, letterToPm.order!)).toEqual({
+      slug: letterToPm.slug,
+      ask: letterToPm.ask,
+      done: "signed",
+    });
+    expect(chooseCampaign({ [letterToPm.ask!]: "signed" }, letterToPm.order!)).toEqual({ slug: bill.slug });
   });
 
   it("moves on from a campaign the MP has done to the first they haven't", () => {
     expect(campaignToMoveTo(letterToPm, {})).toBeUndefined();
-    expect(campaignToMoveTo(letterToPm, { [letterToPm.ask!]: "signed" })).toBe(bill);
+    expect(campaignToMoveTo(letterToPm, { [letterToPm.ask!]: "signed" })).toEqual({ slug: bill.slug });
     expect(campaignToMoveTo(bill, { [letterToPm.ask!]: "signed", "controlai-letter": "signed" })).toBeUndefined();
+    expect(campaignToMoveTo(exampleMadeCampaign, { "controlai-letter": "signed" })).toBeUndefined();
   });
 });
 

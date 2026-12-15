@@ -1,10 +1,10 @@
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import type { CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import type { MailingParagraph } from "@/lib/mailings/doc";
 import type { Draft, Lookup } from "./draft.client";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 
 const words = (text: string): MailingParagraph => ({ type: "paragraph", content: [{ type: "text", text }] });
 const greeting: MailingParagraph = {
