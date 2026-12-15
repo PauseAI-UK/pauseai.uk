@@ -1,4 +1,5 @@
-import type { Organisation } from "@/lib/organisations";
+import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
+import { postalCodeWords } from "@/lib/postal-codes";
 import type { ReactNode } from "react";
 import Table from "@/components/ui/Table";
 import Tag, { type TagTone } from "@/components/ui/Tag";
@@ -116,15 +117,16 @@ function GuestName({ guest }: { guest: Guest }) {
 /**
  * The guests Luma lists for the event, in a table, its columns in the
  * lists' order (docs/style-guide.md, "Lists"): who each one is, their
- * name, then their postcode, the first line of their address, their phone
+ * name, then their postal code, the first line of their address, their phone
  * and the link they came by, each of
  * those only when a guest has one, as only some events ask; then their
  * status on Luma, with when they registered and when that last changed.
  */
 function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: Organisation }) {
   const shown = OPTIONAL.filter((column) => guests.some((guest) => guest[column]));
+  const headings = { ...words.columns, postcode: words.columns.postcode(postalCodeNameOf(organisation).one) };
   const cell: Record<(typeof OPTIONAL)[number], (guest: Guest) => ReactNode> = {
-    postcode: (guest) => guest.postcode,
+    postcode: (guest) => guest.postcode && postalCodeWords(guest.postcode, organisation.country),
     addressFirstLine: (guest) => guest.addressFirstLine,
     phone: (guest) => guest.phone && phoneWords(guest.phone, organisation.country),
     cameFrom: (guest) => guest.cameFrom,
@@ -135,7 +137,7 @@ function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: 
         <tr>
           <th>{words.columns.name}</th>
           {shown.map((column) => (
-            <th key={column}>{words.columns[column]}</th>
+            <th key={column}>{headings[column]}</th>
           ))}
           <th>{words.columns.status}</th>
           <th>{words.columns.registered}</th>
@@ -165,18 +167,17 @@ function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: 
 
 /**
  * The questions' columns: the question as Luma words it, and what the site
- * keeps of its answers, nothing for one whose answers stay on Luma. So a
- * question worded in a way the import doesn't know shows with nothing
- * beside it.
+ * keeps of its answers, nothing for one whose answers stay on Luma, a postal
+ * code as `organisation`'s country calls one. So a question worded in a way
+ * the import doesn't know shows with nothing beside it.
  */
-const questionColumns: ListColumn<EventQuestion>[] = [
-  { key: "question", label: words.questions.columns.question, cell: (question) => question.label },
-  {
-    key: "kept",
-    label: words.questions.columns.kept,
-    cell: (question) => question.kept && words.questions.kept[question.kept],
-  },
-];
+function questionColumns(organisation: Organisation): ListColumn<EventQuestion>[] {
+  const kept = { ...words.questions.kept, postcode: words.questions.kept.postcode(postalCodeNameOf(organisation).one) };
+  return [
+    { key: "question", label: words.questions.columns.question, cell: (question) => question.label },
+    { key: "kept", label: words.questions.columns.kept, cell: (question) => question.kept && kept[question.kept] },
+  ];
+}
 
 /**
  * One of our events (eventPage): the band, with `edit` at its top right,
@@ -221,7 +222,11 @@ export default function EventRecord({
               <h2 id="event-questions">{words.questions.title}</h2>{" "}
               <span className={details.count}>{questions.length}</span>
             </summary>
-            <ListTable columns={questionColumns} rows={questions} rowKey={(question) => questions.indexOf(question)} />
+            <ListTable
+              columns={questionColumns(organisation)}
+              rows={questions}
+              rowKey={(question) => questions.indexOf(question)}
+            />
           </details>
         </div>
       )}
