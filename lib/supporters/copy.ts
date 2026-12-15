@@ -6,6 +6,7 @@ import type { List, Reason, Topic, Way } from "./contact-permissions";
 import { formOf, formWords } from "./forms";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
+import type { NearTakes } from "@/lib/organisations";
 
 export const supportersCopy = {
   // The supporters list (/staff/supporters/people) and a supporter's page.
@@ -25,9 +26,9 @@ export const supportersCopy = {
       // Whether we have a phone number, or an email, for them.
       // The Near filter: a postcode or a town, and how far from it.
       near: "Near",
-      // As the organisation's country calls a postal code, and with a town where its places are looked up.
-      nearPlaceholder: (postalCode: string, towns: boolean) =>
-        `${postalCode[0].toUpperCase()}${postalCode.slice(1)}${towns ? " or town" : ""}`,
+      // As the organisation's country calls a postal code, and with a town where the filter takes one.
+      nearPlaceholder: (postalCode: string, takes: NearTakes) =>
+        `${postalCode[0].toUpperCase()}${postalCode.slice(1)}${{ code: "", "code or town": " or town" }[takes]}`,
       miles: (n: number) => `${n} miles`,
       // The MP filter's choice before anything's typed: those whose postcode finds an MP in office.
       anyMp: "Has any MP",

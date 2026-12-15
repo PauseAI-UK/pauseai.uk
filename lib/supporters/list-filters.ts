@@ -1,5 +1,5 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
-import { looksUpPlaces, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
+import { nearTakes, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -113,7 +113,7 @@ export const SUPPORTER_FILTERS = listFilters(
         options: near ? [{ value: near, label: nearWords(near, found) }] : [],
         place: {
           within: "within",
-          placeholder: copy.nearPlaceholder(postalCodeNameOf(organisation).one, looksUpPlaces(organisation)),
+          placeholder: copy.nearPlaceholder(postalCodeNameOf(organisation).one, nearTakes(organisation)),
           distances: NEAR_MILES.map((n) => ({ value: String(n), label: copy.miles(n) })),
         },
       },

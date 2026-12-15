@@ -185,7 +185,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   });
 
   it("looks up postcodes and towns once, and places each supporter by postcode, city, then a local event", async () => {
-    // The import looks up its guests' postcode and its events' towns.
+    // The import looks up its guests' postcode, kept as the UK keeps one, and its events' towns.
     const imported = await importEvents(
       [
         ["evt-manchester", "Manchester", ["Manchester"]],
@@ -225,7 +225,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
         given: "evt-manchester",
         region: "england",
       },
-      { email: "by-postcode@example.com", place: "Manchester", basis: "postcode", given: "m1 1ae", region: "england" },
+      { email: "by-postcode@example.com", place: "Manchester", basis: "postcode", given: "M1 1AE", region: "england" },
     ]);
     // Nothing new to look up.
     expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });

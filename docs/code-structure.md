@@ -743,10 +743,12 @@ under "SQL" below, is how its data is kept apart.
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
   do: "AI Treaty Now (https://aitreaty.now)" (`introduction()` on
   `OutsideBinding`).
-- **Its places are looked up only where its country's are**
-  (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
-  code's place, and a town given with its state, are found in the list the
-  postal codes job loads (`lib/supporters/places.server.ts`).
+- **Its places are found by its country's place source**
+  (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in
+  `lib/supporters/places.server.ts`): a UK postcode and town are looked up
+  at postcodes.io, and a US ZIP code's place, and a town given with its
+  state, are found in the list the postal codes job loads. No other code
+  names a source (`tests/checks/place-sources.test.ts`).
 - **Its events are its own calendar's.** Who owns one when nobody has
   chosen, and what its calendar's tags mean, are in its entry (`events`).
   One thing is still PauseAI UK's: `supporter_place` names its tag Big
@@ -808,7 +810,8 @@ gets a contract first").
   `Record` keyed by the union. Each country's postal codes are one
   (`PostalCodes` in `lib/postal-codes.ts`), where a country's class has to
   say what can be one of its codes and how one is shown, its `kept()` and
-  `shown()`.
+  `shown()`. Where a country's places are found is another
+  (`SourceOfPlaces` in `lib/supporters/places.server.ts`).
 - **Where each member is data, the contract is a table** of entries of one
   type, `satisfies Record<Kind, Entry>`, or with the union taken from the
   table's keys. A table is the form too where client components or config
