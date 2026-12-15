@@ -65,18 +65,16 @@ the tag is lost, and the visit counts as untagged.
 ## The sign-up's events
 
 The sign-up sends two events straight to Google Analytics through gtag
-(`app/(sites)/_components/analytics.client.ts`).
-GA gets page views the same way, set up by `gtag("config", "G-DLLRWZCYD7")`
-in `components/layout/CookieConsent.tsx`. The events:
+(`MarchEvent` in `app/(sites)/_components/analytics.client.ts`):
 
-| Event          | When                                                                                           | Data                                                                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `march_signup` | Someone registered, once Luma took them                                                        | None                                                                                                                                  |
-| `march_share`  | Someone shared, by pressing an app, copying the message, or sharing from a phone's share sheet | `share_method`: `whatsapp`, `telegram`, `x`, `bluesky`, `facebook`, `threads`, `linkedin`, `reddit`, `email`, `copy` or `share_sheet` |
+| Event          | When                                                                                           | Data                                    |
+| -------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `march_signup` | Someone registered, once Luma took them                                                        | None                                    |
+| `march_share`  | Someone shared, by pressing an app, copying the message, or sharing from a phone's share sheet | `share_method`, the app or way they did |
 
-They don't go through Google Tag Manager (container GTM-K7P36Q7F), so
-nothing in GTM needs setting up. Don't add a GA4 event tag for them there,
-as GA would count each one twice.
+They don't go through Google Tag Manager, so nothing in GTM needs setting
+up. Don't add a GA4 event tag for them there, as GA would count each one
+twice.
 
 They're sent only where GA is loaded, which is on the live site, for
 someone who has accepted cookies.

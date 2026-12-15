@@ -4,138 +4,98 @@ How this site is tested, and the rules for new code.
 
 ## The layers
 
-| Layer           | Tool                                            | Tests                                                                                                                                                | Files                                      |
-| --------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Logic           | Vitest, `node` project                          | `lib/`, the route handlers and Server Actions in `app/`, `netlify/`, `scripts/`, `next.config.ts`, `proxy.ts`, and the checks in `tests/checks/`     | `*.test.ts` (or `.tsx`) next to the code   |
-| Components      | Vitest, `browser` project (real Chromium)       | every component                                                                                                                                      | `*.browser.test.tsx` next to the component |
-| Pages and flows | Playwright, the storyboard (`desktop`, `phone`) | every route loads cleanly; every flow a person takes, end to end on fixture data; run with screenshots, the same flows pictured against main's build | `tests/storyboard/`                        |
+| Layer           | Tool                                            | Tests                                                                                                                                            | Files                                      |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| Logic           | Vitest, `node` project                          | `lib/`, the route handlers and Server Actions in `app/`, `netlify/`, `scripts/`, `next.config.ts`, `proxy.ts`, and the checks in `tests/checks/` | `*.test.ts` (or `.tsx`) next to the code   |
+| Components      | Vitest, `browser` project (real Chromium)       | every component                                                                                                                                  | `*.browser.test.tsx` next to the component |
+| Pages and flows | Playwright, the storyboard (`desktop`, `phone`) | every route loads cleanly, and every flow a person takes, end to end on fixture data                                                             | `tests/storyboard/`                        |
 
 **Vitest Node** is for anything that doesn't need a DOM. **Vitest Browser
 Mode** renders a component on its own in real Chromium, so layout, canvas,
 `matchMedia` and the clipboard all behave as they do for users. Its
 Chromium resolves no address but this machine's (`vitest.config.mts`), so
 a test that would load a real page from the internet, such as an iframe
-given a real address, fails on every run rather than as the network
-allows. Stub what it would load instead.
+given a real address, fails on every run. Stub what it would load instead.
 
-**Playwright** runs against a real production build (`next build && next
-start`), so it is slower. Use it only for what Vitest can't see:
+**Playwright** runs against a real production build, so it is slower. Use
+it only for what Vitest can't see:
 
-- `page.tsx` and `layout.tsx`: `tests/storyboard/public-pages.spec.ts` loads
-  every public route (from `tests/routes.ts`) and checks it returns 200, logs
-  no console errors or hydration warnings, has one `<h1>` and has no broken
-  same-site links.
-- Redirects, navigation, scrolling and hash links.
-- The onboarding iframe.
-- Anything remembered from one page to the next.
+- `page.tsx` and `layout.tsx`, which `tests/storyboard/public-pages.spec.ts`
+  loads for every public route;
+- redirects, navigation, scrolling and hash links;
+- the onboarding iframe;
+- anything remembered from one page to the next.
 
 ## Coverage
 
-`npm test` runs both Vitest projects and produces one report in
-`coverage/`. It fails, as CI does, if a file is below the thresholds in
-`vitest.config.mts`.
+`npm test` runs both Vitest projects and makes one report in `coverage/`.
+It fails, as CI does, if any file is under 100% in statements, branches,
+functions or lines (`thresholds` in `vitest.config.mts`). A plain
+`vitest run`, or one project by itself, doesn't check coverage, so it can
+pass while CI fails. The config's comments say which files the report
+leaves out, and why. What follows for the code:
 
-- **Every file is held at 100%**: statements, branches, functions and
-  lines, each file on its own (`perFile: true`).
 - **Code that needs a browser is tested in the browser project**, even when
-  it isn't a component: the collateral tool's canvas drawing, its PDF and
-  zip exports, and its font embedding all have `*.browser.test.ts` files.
+  it isn't a component, in a `*.browser.test.ts` file beside it.
 - **Defensive data checks are functions.** A module-level guard over static
-  data (`checkPeople`, `checkPostAuthors`, `assertOutletsValid`) can't fail
-  in a test, so it lives in an exported function that tests call with bad
-  input.
-- **Every source file is in the report**, including files no test imports
-  (they show as 0%). So an untested component fails the gate rather than
-  going unnoticed.
-- **No ignore comments.** `v8 ignore`, `c8 ignore` and `istanbul ignore` are
-  banned (`tests/checks/coverage-ignores.test.ts` fails on one). If code is hard to
-  reach, test it in the browser project, or restructure it so it can be
-  tested.
-- **Only code that runs on the live site is in the report.** The fakes
-  that answer for outside services in a fixture build
-  (`lib/server/fixtures/`), the tests' own helpers (`tests/`) and the
-  gallery's examples (`app/(sites)/pauseai-uk/(tools)/gallery/`, and each
-  `*.gallery.tsx` beside its component) are left out. The gallery's guard,
-  which keeps it out of the live site, stays in. A fake that flows rely on
-  still has tests of how it behaves, but none just to reach its lines.
+  data can't fail in a test, so it lives in an exported function that tests
+  call with bad input (`checkPeople`, `checkPostAuthors`).
+- **No ignore comments** (`tests/checks/coverage-ignores.test.ts`). If code
+  is hard to reach, test it in the browser project, or restructure it so it
+  can be tested.
+- **A fake is tested for how it behaves.** The fakes that answer for
+  outside services in a fixture build (`lib/server/fixtures/`) are outside
+  the report, so one that flows rely on has tests of what it does, and none
+  just to reach its lines.
 - **A page has no branches.** `page.tsx` and `layout.tsx` are outside the
-  report, as async server components can't render in Vitest. That's safe
-  only while they make no choices:
-  `tests/checks/thin-pages.test.ts` parses every one and fails on `if`,
-  `? :`, `&&`, `||`, `??`, `?.`, `switch`, a loop, `try` or a default
-  value. A choice a page would make goes in a component or a `lib/`
-  helper, where the gate covers each way it can go:
-  - `found()` (`lib/found.ts`) gives the post, person or record a URL
-    names, or a 404;
-  - each list's `lib/<feature>/list-search.ts` has its page's URL filters;
-  - `LoginForm` has the login page's states.
+  report, as async server components can't render in Vitest, so
+  `tests/checks/thin-pages.test.ts` fails on a choice in one. The choice
+  goes in a component or a `lib/` helper, where the gate covers each way it
+  can go (`docs/code-structure.md`, "Pages are thin").
 
-  The route smoke test then only has to show each page renders.
-
-While writing tests, `npm run test:changed` is quicker. It:
-
-- runs only the tests for the files changed since `origin/main`, committed
-  or not, and the test files among them (`vitest related`);
-- measures coverage of only the changed source files;
-- lists each one's lines not run, functions not called and branches not
-  taken.
-
-It reports coverage even when a test fails, which `npm test` doesn't:
-Vitest skips the report, and the thresholds with it, when any test fails.
-Anything after `--` goes to Vitest (`npm run test:changed -- --project
-node`). A change to `package.json` or the Vitest config makes Vitest run
-every test. It isn't the gate: `npm test` is, over every file.
+While writing tests, `npm run test:changed` is quicker. It runs the tests
+for the files changed since `origin/main`, and lists what in those files
+isn't covered. It reports coverage even when a test fails, which
+`npm test` doesn't, as Vitest skips the report, and the thresholds with
+it, when any test fails. It isn't the gate. `npm test` is, over every file.
 
 Because a failing test hides the coverage, a check that's meant to fail for
 days isn't a Vitest test. The check for placeholder copy is a command of its
-own, `npm run placeholders` (`scripts/placeholders.mjs`), so a branch whose
-copy waits for approval still has its coverage checked.
+own, `npm run placeholders`, so a branch whose copy waits for approval
+still has its coverage checked.
 
-CI splits the tests between three jobs (Vitest's `--shard`), each writing its
-coverage with the thresholds off, and its Test job merges them and fails
-on any file under 100% (`scripts/merge-coverage.mjs`). Each shard maps a
-file a little differently, so a file can pass `npm test` here and fail that
-merge, and CI's failure names only the file and a percentage.
-`npm run coverage:ci -- <run id>` downloads that run's coverage, merges it
-the same way, and prints each statement, branch and function left
-uncovered, by line.
+CI splits the tests between several jobs and merges their coverage
+(`scripts/merge-coverage.mjs`). Each job maps a file a little differently,
+so a file can pass `npm test` here and fail that merge, and CI's failure
+names only the file and a percentage. `npm run coverage:ci -- <run id>`
+prints what that run left uncovered, by line.
 
 A branch reached only when a timer or a connection happens to go one way
 passes on a quiet machine and fails CI on a loaded one, on a pull request
-that never touched it. `npm run coverage:timing` runs the tests several
-times and lists each count that some runs reach and others don't. CI runs
+that never touched it. `npm run coverage:timing` finds these, and CI runs
 it every night (`.github/workflows/coverage-timing.yml`). Each one it finds
 wants a test that reaches it on purpose.
 
 ## Mocking
 
 Mock only where the site calls an outside service. All such calls go
-through `outsideFetch`, from the bindings in `lib/server/outside-services/`
-(`docs/code-structure.md`, "Outside services"), and the canned responses
-are each service's fake, in `lib/server/fixtures/fakes/`. A fixture build
-asks the fake its binding hands `outsideFetch`; the tests ask every fake in
-turn (`lib/server/fixtures/outside-services.ts`).
+through `outsideFetch` (`docs/code-structure.md`, "Outside services"), and
+the canned responses are each service's fake, in
+`lib/server/fixtures/fakes/`.
 
 - **Vitest Node:** MSW (`tests/fixtures/msw.ts`) answers every outside
-  request from the fixtures. A request with no fixture fails the test. To
-  test a different response, use `server.use(http.get(...))` in the test.
+  request from the fakes. A request with no fake fails the test. To test a
+  different response, use `server.use(http.get(...))` in the test.
 - **Vitest Browser:** components receive data as props, so pass fixture data
-  in. `next/navigation` is mocked in `tests/vitest.setup.browser.tsx`, since there
-  is no Next router.
+  in. `next/navigation` is mocked in `tests/vitest.setup.browser.tsx`, since
+  there is no Next router.
 - **Playwright:** the build runs with `DATA_FIXTURES=1`, so `outsideFetch`
-  returns the fixtures instead of calling Luma or Airtable. Use `page.route`
-  only for browser requests that mustn't really happen (form submits to
-  other sites). The storyboard's fixtures (`tests/storyboard/fixtures.ts`)
-  deal with what a page loads from other sites:
-  - Analytics loads only on the live site (`lib/analytics.server.ts`). The fixture
-    build turns it on so the consent flow can be driven, and the fixtures
-    block every request to Google for every flow.
-  - The two embeds from other sites have stand-ins, since what the real
-    ones draw, and when, varies between runs. pauseai.info's signup form is
-    a fixed-height box, and Tally's story form on /people doesn't load.
-  - Pictures from other sites, such as Luma's event covers, are one local
-    picture. The build resizes such a picture after fetching it over the
-    internet, and fetching the real one can time out.
+  answers from the fakes, and a page renders the same data every time. Use
+  `page.route` only for browser requests that mustn't really happen, such
+  as a form sent to another site. The storyboard's fixtures
+  (`tests/storyboard/fixtures.ts`) already stand in for what a page loads
+  from other sites, as analytics, embeds and pictures from elsewhere vary
+  between runs.
 
 Don't stub `fetch` globally, and don't mock our own modules to make a test
 pass. Mocking one of our modules is fine at an edge the test can't
@@ -146,83 +106,44 @@ Wrap the real module (`importActual`) and replace only that one function.
 Two things a request gets from Next and React need a stand-in in Node tests:
 
 - **`next/headers`** can't run outside a request, so Node tests of code
-  that calls `requireStaff()` use `vi.mock("next/headers", () =>
-import("@/tests/next-headers"))` and put the session cookie in
-  `requestCookies`.
+  that calls `requireStaff()` mock it with `tests/next-headers.ts`, and put
+  the session cookie in its `requestCookies`.
 - **React's `cache()`** memoizes only while React renders a request, so in
   Node tests it calls straight through. `tests/request-cache.ts` memoizes
-  as React does within one request, until `newRequest()`.
-  `lib/server/page-loaders.test.ts` uses it to show that each staff page's
-  loaders query once for both its metadata and the page.
+  as React does within one request, until `newRequest()`, for a test that
+  shows a page's loaders query once.
 
 ## Email
 
-Emails go through Postmark's HTTP API
-(`lib/server/outside-services/postmark.server.ts`) or Gmail's (`gmail.server.ts` beside
-it), as the letters inbox or a staff member's connected account. Both go
-through `outsideFetch` like any other outside service.
+Emails go through Postmark's HTTP API or Gmail's, each through
+`outsideFetch` like any other outside service
+(`lib/server/outside-services/`).
 
 - **No Postmark library.** The `postmark` npm package makes its own HTTP
-  requests, which would bypass the fixtures in Playwright builds.
-- **Vitest checks what we sent.** The Postmark fixture just returns a
-  `MessageID`, and the Gmail one its IDs. Tests read the request MSW
-  received:
-  - `recordGmail()` (`tests/gmail-sends.ts`) records what goes by Gmail.
-    `app/api/email-your-mp/letters/mp-letters.server.test.ts` uses it to check a letter's From, To,
-    text and attachments.
-  - `notifications()` (`tests/notifications.ts`) records what Postmark is
-    asked to send, for the emails to staff about notifications.
-- **Playwright reads an outbox.** With `DATA_FIXTURES=1`, `sendEmail`,
-  `sendGmail` and `sendRawGmail` also write each outgoing email to a mail
-  file (`.eml`) in `OUTBOX_DIR` (`lib/server/fixtures/outbox.ts`). The flow
-  test checks the letter in the newest email to the test MP. This is
-  test-only plumbing, with no production route or table.
-- **The storyboard pictures the emails.**
-  `emailFrame(page, email, caption)` (`tests/storyboard/email-frame.ts`) shows an
-  email from the outbox as a frame, in a plain mail app's layout
-  (`tests/fixtures/email-view.ts`): its headers, its body (the HTML if it
-  has one) and its attachments. Every email the site sends has one, such as
-  the letter, a relayed reply and a staff alert. It's what was sent,
-  not how Gmail or Outlook draw it.
-- **The storyboard pictures the WhatsApp texts too.** The fake WhatsApp writes each text to the
-  outbox as a text file (`.txt`): its template's name and fields, or words
-  of our own (`lib/server/fixtures/whatsapp-outbox.ts`).
-  `textFrame(page, from, text, caption)` (`tests/storyboard/whatsapp-steps.ts`)
-  shows one as the supporter gets it,
-  in a plain chat app (`tests/fixtures/text-view.ts`): our picture, name
-  and number, then the text in a bubble with its footer.
-  WhatsApp keeps a template's words, so `shownText` in
-  `tests/storyboard/whatsapp-steps.ts` reads them from the flow's database
-  and fills in the fields from the file.
-
-  So that the frames compare, the fixture build fills in what would be
-  random: the `Date` header is the fixed clock's, and a token in a link
-  comes from a seed (`randomId` in `lib/server/random-id.server.ts`).
-
-  A fixture build knows the address it's served at (`FIXTURE_ORIGIN`, from
-  `lib/server/fixtures/fixture-env.mjs`, which both fixture builds use), as
-  the live site knows its own. So every link in an email is whole, whether
-  or not the code that sent it had a request. Each checkout serves its build
-  on its own port, so every frame (an email, a text or a page) shows the
-  site's address as `pauseai.example.org` wherever its text has the server's
-  (`showOrigin` in `tests/storyboard/frame.ts`), and main's frames and a
-  branch's don't differ by it.
-
-- **Gmail and Outlook are checked from the HTML.** `lib/letters/format.test.ts`
-  runs the letter's HTML through doiuse-email
-  (`@jsx-email/doiuse-email`, the Can I email tables,
-  https://www.caniemail.com) for every Gmail and Outlook app, and fails on
-  anything they don't support. `lib/email/plain-email-html.test.ts` does the same
-  for the HTML made from a text email. Paying a service to picture the real apps
-  (Litmus, Email on Acid) gives pictures that vary run to run, so it isn't
-  in CI.
-- **Webhooks are posted directly.** Tests post bounce, spam complaint and
-  inbound payloads, in Postmark's format, straight to our routes with test
-  basic auth credentials. They check that wrong or missing credentials are
-  refused, and that a reply is forwarded and logged without its text.
+  requests, which would bypass the fixtures in a Playwright build.
 - **No Mailpit or other mail catcher.** We send through Postmark's and
   Gmail's APIs, not SMTP, so a mail catcher would test a different path from
   production.
+- **Vitest checks what we sent.** Tests read the request MSW received.
+  `recordGmail()` (`tests/gmail-sends.ts`) records what goes by Gmail, and
+  `notifications()` (`tests/notifications.ts`) what Postmark is asked to
+  send to staff.
+- **Playwright reads an outbox.** A fixture build also writes each outgoing
+  email to a mail file in `OUTBOX_DIR` (`lib/server/fixtures/outbox.ts`),
+  and each WhatsApp text to a text file there
+  (`lib/server/fixtures/whatsapp-outbox.ts`). This is test-only plumbing,
+  with no production route or table.
+- **The storyboard pictures them.** `emailFrame`
+  (`tests/storyboard/email-frame.ts`) shows an email from the outbox as a
+  frame, and `textFrame` (`tests/storyboard/whatsapp-steps.ts`) shows a
+  text as the supporter gets it. A frame is what was sent, not how Gmail or
+  Outlook draw it.
+- **Gmail and Outlook are checked from the HTML.** `lib/letters/format.test.ts`
+  and `lib/email/plain-email-html.test.ts` run the HTML through doiuse-email
+  (the Can I email tables, https://www.caniemail.com) for every Gmail and
+  Outlook app, and fail on anything they don't support. A paid service that
+  pictures the real apps gives pictures that vary run to run, so it isn't
+  in CI.
 - **Checking real sending by hand.** On previews and the live site, use the
   test MP (postcode ZZ99ZZ). Postmark's test token `POSTMARK_API_TEST`
   accepts messages without delivering them.
@@ -249,33 +170,20 @@ layout. Both run with screenshots on or off, so CI's run fails on them too.
 
 - **A date on two lines.** On the desktop, a frame of a staff page fails
   its flow if a date in one of the page's tables is on two lines
-  (`tests/storyboard/table-dates.ts`): "16 Oct 2026" or "16 Oct 2026,
-  10:34", broken anywhere within it. It reads where the browser drew each
-  date, so a flow has only to visit a list for its dates to be checked.
-  Phones are left out, as a phone's tables scroll sideways. The fix is in
-  the table, not the flow: a column of dates is a short one, and a date
-  among other words is a `When` (`docs/style-guide.md`, "Lists").
+  (`tests/storyboard/table-dates.ts`). The fix is in the table, not the
+  flow (`docs/style-guide.md`, "Lists").
 - **Something beside words that isn't level with them.** On any page, a
   frame fails its flow if something marked as lined up beside words
   (`data-beside`), such as a small icon or a numbered circle, isn't level
-  with them: its middle is more than a pixel and a half from the middle of
-  their letters (`tests/storyboard/icons-level.ts`). How to line one up is
-  in `docs/style-guide.md`, "Lining something up with words".
+  with them (`tests/storyboard/icons-level.ts`). How to line one up is in
+  `docs/style-guide.md`, "Lining something up with words".
 
-Each spec file declares its section after its imports: its name on the
-review page, the heading it goes under, and its place there, in tens, so a
-new one fits between two:
-
-```ts
-import type { Section } from "./report/frames";
-
-export const section: Section = { name: "Write to your MP", part: "Public site", order: 20 };
-```
-
-The review reads that line from the file's text (`Section` in
-`tests/storyboard/report/frames.ts`), so keep it in that form.
-`frames.test.ts` fails if a spec file has none. A new spec file also needs
-a line in "What the storyboard covers", below.
+Each spec file declares its section after its imports, as the `Section`
+type in `tests/storyboard/report/frames.ts` says: its name on the review
+page, the heading it goes under, and its place there. The review reads the
+declaration from the file's text, so write it in the form the other spec
+files have. A new spec file also needs a line in "What the storyboard
+covers", below.
 
 ### How a flow is told
 
@@ -289,16 +197,14 @@ the site or the staff pages, in three kinds of words:
   uses the words on the site, not the code's: "Log in", "Connect Gmail",
   "Addresses to fix", never "RSC payload", "Server Action" or "hydration".
   It's unique in its section, as the review pairs a flow's frames with
-  main's by section, title and caption. `public-pages` titles each flow
-  with its route, and the gallery with its group.
+  main's by section, title and caption.
 - **A caption** says what the frame pictures, and no more: "The letter's
   page", "The email staff get".
 - **The story**, `story("…")` (`tests/storyboard/frame.ts`), says what
   happens and why, a line or two at a time: one at the start of the flow,
   and more between the frames. The page shows each line above the next
-  frame. A line after the last frame ends the flow, and a flow with no
-  frames is told by its story alone. Write each line where it happens in
-  the spec, so the code and the story read together.
+  frame. Write each line where it happens in the spec, so the code and the
+  story read together.
 
 They're written from the point of view of the person using the site, a
 supporter or staff, in the words the site and the staff pages use
@@ -318,361 +224,159 @@ test("The letter bounces", async ({ page, request, flowDatabase }) => {
 ### What a frame pictures
 
 A frame pictures the whole page when the page is at the top, so its layout
-can be looked over. Once a person, or a step, has scrolled, it pictures only
-the window: where they are is then the point, and a full-page picture of a
-scrolled page puts the sticky header wherever the scroll was. It also
-pictures only the window while a menu or a dialog is open, as that is
-placed against the window, which a full-page picture resizes.
-
-A flow with no frames (the redirects, a scroll position, a header) says so
-on the page: "Passed. No frames: this flow only checks."
-
-Every frame is pictured a pixel to a CSS pixel, on the phone too, though
-its screen is 3×. The layout is what a frame shows, and that way there's a
-ninth of the pixels to take, keep and compare.
+can be looked over. Once a person, or a step, has scrolled, or while a menu
+or a dialog is open, it pictures only the window, as where they are is then
+the point. `frame()` in `tests/storyboard/frame.ts` has the rest.
 
 ### Running it
 
 ```bash
 npm run test:storyboard   # CI's run: desktop runs every flow, phone only those tagged @phone; no screenshots
-npm run storyboard        # the review, and the gate's storyboard: the flows this branch's change can reach, both viewports, screenshots, against main's frames (where this branch left origin/main), then opens the page
+npm run storyboard        # the review, and the gate's storyboard: the flows this branch's change can reach, both viewports, screenshots, against main's frames
 npm run storyboard -- --plan   # which flows the review would run, and why, running none
 npm run test:report       # Playwright's own report, with the trace of a failed flow
 ```
 
-Run one section with `npm run test:storyboard -- staff-login`, one flow with
-`-g "Logging in with Google"`, or point at another fixture build with `LOCAL_URL`.
+Run one section with `npm run test:storyboard -- staff-login`, or one flow
+with `-g "Logging in with Google"`.
 
-A failed flow's trace (`trace.zip`, in its folder under `test-results/`) has
-each step, its error, the console and the requests, here and in CI's report.
-It has no screen recording, nor a copy of the page at each step, as
-recording those for every flow takes over a quarter of the storyboard's
-CPU. When a failure needs them, rerun the flow with `--trace on`:
+A failed flow's trace (`trace.zip`, in its folder under `test-results/`)
+has each step, its error, the console and the requests, here and in CI's
+report. It has no screen recording, nor a copy
+of the page at each step, as recording those for every flow costs the run
+too much. When a failure needs them, rerun the flow with `--trace on`:
 `npm run test:storyboard -- -g "Logging in with Google" --trace on`.
 
-**CI's run** fails only on a flow's checks, never on how a page looks, and
-on a pull request it runs only the flows the change can reach ("Which flows
-CI runs", below). Locally, the gate's storyboard is the review
-(`npm run gate`, below), so one run checks the flows and pictures them.
-
-A trace has a flow's steps, but not where an error its page logged came
-from. With `STORYBOARD_NETWORK_LOG=1`, every flow writes a log to
-`test-results/storyboard-network/`: each page and fetch request, with the
-Server Action it calls and that action's answer whole, the console, and
-each uncaught exception with the stack where it was thrown, its async
-callers too (`logNetwork`, `tests/storyboard/fixtures.ts`). Run the one
-flow with it: `STORYBOARD_NETWORK_LOG=1 npm run test:storyboard -- -g "Our answer to a text fails"`.
+A trace doesn't say where an error its page logged came from. With
+`STORYBOARD_NETWORK_LOG=1`, a flow writes a log to
+`test-results/storyboard-network/` of each request, each Server Action's
+answer, the console, and each uncaught exception with its stack
+(`logNetwork`, `tests/storyboard/fixtures.ts`). Run the one flow with it.
 
 **The server and its port.** The storyboard builds and starts the site
-itself on this checkout's own port, or reuses a server already there
-(except in CI). The port, and main's beside it for the review, come from a
-hash of the checkout's path (`checkoutPorts` in `tests/checkout.mjs`):
-between 3100 and 4999, so never the dev server's 3000, and each worktree
-has its own. `npm run worktree` prints a new worktree's ports, and
-`npm run worktree -- --ports` prints this checkout's.
-
-Every response from a storyboard build names the checkout it was built
-from (the `X-Fixture-Checkout` header, `next.config.ts`), and the
-storyboard's global setup refuses a server on its port that doesn't name
-this one. Before a run, `scripts/fixture-server.mjs` stops this checkout's
-server if it was built from other code, or if it takes connections and
-doesn't answer within ten seconds, as a server left by a run that was
-stopped can. Where it can't find that server's process to stop it, as on a
-Mac, it says so, and you stop the `next-server` on that port yourself. The
-server Playwright starts stops itself once Playwright's process has gone,
-so a run that's killed doesn't leave it holding the port.
+itself on this checkout's own port, or reuses this checkout's server if
+one is up there (except in CI). The port comes from the checkout's path
+(`tests/checkout.mjs`), so each worktree has its own, and none is the dev
+server's. `npm run worktree -- --ports` prints this checkout's. A run
+first stops this checkout's server if it was built from other code
+(`scripts/fixture-server.mjs`). Where it can't find that server's process,
+as on a Mac, it says so, and you stop the `next-server` on that port
+yourself.
 
 ### The review
 
-The review (`npm run storyboard`, `scripts/storyboard.mjs`):
+The review (`npm run storyboard`, `scripts/storyboard.mjs`) is for looking
+at what a change does to the pages. It pictures the flows that the files
+this branch changes from main can reach ("Which flows a review runs",
+below), on both viewports, sets each frame beside main's, and opens a page
+of them. Main is where this branch left `origin/main`, the merge base a
+pull request compares with, and nothing is fetched. The script's header
+lists its switches.
 
-- works out which flows the files this branch changes from main can reach
-  ("Which flows a review runs", below), and pictures only those;
-- takes main's frames of those flows from where they're kept, running
-  main's own suite first for any that aren't ("Main's frames are main's
-  own", below);
-- runs them against this branch, with screenshots, and carries from the
-  latest run here any that nothing changed since then reaches;
-- pairs the frames by section, flow and caption, and diffs them pixel by
-  pixel;
-- opens the run's page (`test-results/storyboard/index.html` leads to the
-  newest run's).
+It doesn't check that every flow still works. Nor does CI on a pull
+request, which runs the flows the change can reach ("Which flows CI runs",
+below); main's CI does, after the merge. `npm run test:storyboard` runs
+every flow without pictures, for a change that might break flows it
+doesn't reach.
 
-Main is where this branch left origin/main, the merge base a pull request
-compares with. Nothing is fetched.
+A difference never fails the review. Only this branch's checks do, and the
+exit code is theirs. So a review shows nothing until someone has looked at
+its frames:
 
-The review is for looking at what a change does to the pages. It doesn't
-check that every flow still works. Nor does CI on a pull request, which
-runs the flows the change can reach ("Which flows CI runs", below); main's
-CI does, after the merge. `npm run test:storyboard` runs every flow
-without pictures, for a change that might break flows it doesn't reach.
+- **Changed** is each frame that differs from main's, is new, or is gone.
+  A frame that differs only by antialiasing isn't counted. It reads "same
+  as main, but for noise" and still shows its diff (`CHANNEL_NOISE`,
+  `NOISE_TOTAL` and `NOISE_PIXELS` in `tests/storyboard/report/frames.ts`
+  are the limits).
+- **Main missing** is each flow main hasn't run, such as one new on this
+  branch, or one whose run on main failed. It has nothing fair to compare
+  with, so it isn't in Changed, and every one of its frames is there to
+  look at.
 
-Its switches, after `--`:
-
-- `--plan`: say which flows it would picture and run, and why, and run
-  none;
-- `--full`: every flow, whatever the change reaches;
-- `--no-main`: this branch alone;
-- `--main=<ref>`: another branch;
-- `--desktop` or `--phone`: one viewport;
-- `--no-open`: the page left closed;
-- `--paths`: print each frame's caption and picture;
-- `--changed`: print only the changed frames (below);
-- `--server=URL`: a server you started for this branch;
-- `--fresh-main`, `--this-suite-on-main` and `--main-server=URL`: for
-  main's frames ("Main's frames are main's own", below).
-
-Anything else goes to `playwright test`: a file (`staff-login`),
-`-g login`, `--headed`.
-
-So the review is also the way to get a screenshot while working. One page
-is `npm run storyboard -- --no-main --no-open --paths public-pages -g
-'/donate$'`, which takes a few seconds on a warm build. `public-pages` names
-each test by its route. A narrow run carries the rest of the latest review,
-so it doesn't lose your last full one.
-
-The run's page shows:
-
-- The flows the review pictures, in sections. Each frame has its caption and, on desktop and
-  phone, this branch's picture, main's and the diff, which open in a
-  lightbox. A phone/desktop toggle stays on the flow being looked at.
-- A control to show all the flows, only those with changed frames (just
-  those frames), only those that failed, or only those main is missing,
-  with the count of each. Main is missing a flow it hasn't run, such as one
-  new on this branch, or one whose run on main failed; each says which. Such
-  a flow has nothing fair to compare with, so it isn't in Changed, and every
-  one of its frames is there to look at.
-- A box that filters flows by their section, title, captions or story (`/`
-  to start, Escape to clear). The control's choice and the filter's words
-  are kept on a reload.
-- A failed flow's message, under its last frame.
-- The sections under three headings: the public site, the staff pages, and
-  the tools and checks. Each section has the name, the heading and the
-  place under it that its spec file declares. The component gallery is
-  last. The flows in each section are in their spec file's order.
-- A sidebar that follows the page. The section in view is open and the
-  flow in view is marked, and the rest are folded, but a section opened or
-  shut by hand stays so.
-
-The same data is in `test-results/storyboard/latest/storyboard.json`, for
-an agent. Both are local only and gitignored. A difference never fails the
-review. Only this branch's checks do, and the exit code is theirs.
+`npm run storyboard:changed` prints both from the latest run, with the
+path of each picture, for an agent to open one by one.
 
 **Runs.** Each run has its own folder,
 `test-results/storyboard/runs/<when>/`, with every picture its page shows,
-so a page you have open is never changed by the next run. `latest` points
-at the newest run that finished, and `index.html` beside it opens that
-run's page by name. The newest five runs are kept.
+so a page you have open is never changed by the next run.
+`test-results/storyboard/index.html` opens the newest run's page. A run
+narrowed by hand, to a section, `-g`, `--desktop` or `--phone`, starts from
+the latest run's frames and replaces only the flows it runs, so the review
+it adds to stays as it was. That makes the review the way to get a
+screenshot while working (AGENTS.md, "Screenshots"):
 
-A run narrowed by hand, to a section, `-g`, `--desktop` or `--phone`,
-starts from the latest run's frames, as hard links, and replaces only the
-flows it runs, so the review it adds to stays as it was. Each carried flow
-says when it was shot, and the summary line counts them. A flow that's
-gone from the suite, renamed or deleted, isn't carried. A run of every
-flow starts empty. A review that chooses its flows starts from those of
-the latest run's that it still pictures and needn't run again (below).
-
-Playwright's own output, such as a failed flow's trace, is in
-`test-results/playwright` (`test-results/playwright-storyboard-*` for a
-review), and is emptied every run.
-
-**The changed frames**, for an agent: `npm run storyboard:changed`
-(`scripts/storyboard-changed.mjs`) prints the latest run's changed frames,
-without running anything. Given another run's folder or name, it prints
-that run's. They're the page's Changed: each frame that differs from main,
-is new, or is gone. For each one it prints:
-
-- its viewport, section, flow and caption;
-- how much of it differs;
-- the full paths of this branch's picture, main's and the diff, to open one
-  by one.
-
-Before the frames, it lists the flows that failed. After them come the
-page's Main missing: each flow main hasn't run or failed, saying which, with
-every frame it shot and its path, as none of them is in Changed. The
-paths are in the run's own folder, not `latest/`, so they stay right after
-another run. `npm run storyboard -- --changed` runs the review and then
-prints the same.
-
-**Noise.** A frame that differs from main's only by antialiasing isn't
-counted as changed, by the rule toucan's snapshot gallery uses
-(https://git.sr.ht/~frabcus/toucan, `platform/snapshots/png.ts`):
-
-- a pixel differs when a colour channel moves by more than 4 levels;
-- a frame has changed when its differing pixels' moves add up to more than
-  2,000, or more than 1,000 pixels differ.
-
-Antialiasing on a few glyphs comes to a few thousand, and a line that moves
-by a pixel comes to millions. A frame under the limits reads "same as main,
-but for noise" and still shows its diff, so you can see what fell under
-them. The limits are `CHANNEL_NOISE`, `NOISE_TOTAL` and `NOISE_PIXELS` in
-`tests/storyboard/report/frames.ts`.
+```bash
+npm run storyboard -- --no-main --no-open --paths public-pages -g '/donate$'
+```
 
 ### The copy to approve
 
 A page shows the person who writes the copy what's waiting for their
-approval. After every storyboard review of a branch with placeholders, run
-`npm run copy` and give that person the page's path. It
-(`scripts/copy.mjs`) writes `test-results/copy.html`. It's one page, with
-its pictures in it, of each placeholder (AGENTS.md, "Never write final
-copy") that this branch adds or changes since it left origin/main,
-committed or not.
+approval. It has each placeholder (AGENTS.md, "Never write final copy")
+that this branch adds or changes since it left origin/main, committed or
+not, with its file and line and the frames of the latest run that picture
+it. After every storyboard review of a branch with placeholders, run
+`npm run copy` and give that person the path of the page it writes,
+`test-results/copy.html`.
 
-A sidebar lists every piece of copy in clusters, in the diff's order. A
-piece's cluster is its file, or for `lib/content/` the set of strings it's
-in (the copy object's top-level key, such as
-`email-your-mp.ts › lookup`). Clicking a piece (or <kbd>j</kbd>
-and <kbd>k</kbd>) shows it alone:
-
-- the copy as written;
-- its file and line, and the source, folded;
-- every frame of the latest run that pictures it, each the whole page with
-  the copy boxed, scrolled to it.
-
-Frames that are the same picture with the copy in the same place are listed
-under one, and each picture is in the page once, however many pieces of
-copy it shows. Copy that no frame pictures is in italics: it needs a flow,
-or can't be reached (an `aria-label`, a message shown only on an error).
-Copy with the same text in two places is shown once, with both places.
-
-Each frame records the placeholder text it pictures and where on the page
-it is (`placeholdersOnPage` in `tests/storyboard/frame.ts`, kept in
-`storyboard.json` as each frame's `placeholders`). A placeholder runs from
-its mark to the next mark, or to the end of the block it's in. It's read
-from the page without changing it, so no picture changes. A field's
-placeholder or value counts, and so does a select's chosen option. So does
-the text of an email's frame, so an email's copy is matched where a flow
-frames the email. The script reads each piece of copy from the source and
-matches it with the frames' text, taking a `${…}` in a template or a `{…}`
-in JSX as anything (`scripts/copy.mjs`).
-
-```bash
-npm run copy                         # from the latest run, without running anything
-npm run copy -- <run>                # another run: its folder, or its name under runs/
-npm run copy -- --storyboard         # runs the storyboard first (the rest goes to it: --no-main, --desktop)
-```
-
-`--storyboard` runs the sections whose frames showed the changed copy in
-the latest run, if they showed all of it. If some of the copy was in no
-frame, it runs the whole suite, as that copy could be anywhere. Without
-`--storyboard`, the page says when the run is older than the branch's last
-commit, or older than a file with changed copy, as its frames may not show
-the copy as it is.
+Copy that no frame pictures is in italics there. It needs a flow, unless
+it can't be reached, as an `aria-label` or a message shown only on an error
+can't. The page says when the run is older than the branch's last commit,
+as its frames may not show the copy as it is, and
+`npm run copy -- --storyboard` runs the storyboard first. The header of
+`scripts/copy.mjs` has the rest.
 
 ### The storyboard's progress
 
 Every run of the storyboard, a review or a run without pictures, says how
-far through its flows it is in one file, always at the same place in its
-checkout (`tests/storyboard/report/progress.ts`):
+far through its flows it is in `test-results/storyboard-progress.json`,
+always at the same place in its checkout. The `Progress` type in
+`tests/storyboard/report/progress.ts` says what each field holds. Anything
+that shows a run's progress, such as a terminal's status line, reads this
+file, not the run's output, which goes wherever whoever started it sent it.
 
-```
-test-results/storyboard-progress.json
-{"kind":"review","side":"branch","pid":4242,"startedAt":"2026-11-12T10:00:00.000Z","updatedAt":"2026-11-12T10:03:45.000Z","total":566,"done":347,"failed":0,"ended":false}
-```
-
-It's written when the run starts, after each flow and when the run ends,
-and the `Progress` type there says what each field holds. Anything that
-shows a run's progress, such as a terminal's status line, reads this file,
-not the run's output, which goes wherever whoever started it sent it. A run
-is going while `ended` is false and the process `pid` is alive: one that
-was killed never says it ended. `kind` is "review" for a run with pictures
-on both viewports, or "flows" for one without (`npm run test:storyboard`,
-as CI's). While a run goes five minutes with no flow finishing, it says so
-each minute in its output.
-
-A review that has to run main's flows does that in main's own checkout,
-and it takes as long as the branch's. That run writes to the same file,
-the one in the checkout the review was started in, with `side` "main", so
-one place says how far the review is and which half it's on.
+A run is going while `ended` is false and the process `pid` is alive: one
+that was killed never says it ended. A review that has to run main's flows
+does that in main's own checkout, and that run writes to the same file,
+with `side` "main", so one place says how far the review is and which half
+it's on.
 
 When a review of every flow, or of the flows it chose itself, ends, it
-records how it went, and the commit and tree it pictured
-(`scripts/storyboard.mjs`):
-
-```
-test-results/storyboard-review.json
-{"commit":"8fbe0082…","tree":"3c1d…","main":"0d3fde1e…","endedAt":"2026-11-12T11:24:30.000Z","complete":true,"full":false,"run":"2026-11-12T11-18-17","flows":566,"failed":0,"changed":1077}
-```
-
-So a reader can say whether the code it's looking at has had its review:
-it has if `tree` is that code's, uncommitted files and all. `full` is
-whether it ran every flow, and `flows` how many its page has. `main` is the
-commit of main it was compared with, and `changed` is null for a review
-with no run of main to compare with. A run narrowed by hand, to a section,
-`-g` or one viewport, doesn't write it. The gate's status has the same
-`commit`, for its flows ("The gate's status", below).
+records how it went, and the commit and tree it pictured, in
+`test-results/storyboard-review.json` (`recordReview` in
+`scripts/storyboard.mjs`). The code a reader is looking at has had its
+review if `tree` is that code's, uncommitted files and all. A run narrowed
+by hand doesn't write it. The gate's status has the same `commit`, for its
+flows ("The gate's status", below).
 
 ### Which flows a review runs
 
 Given no selection of its own, `npm run storyboard` pictures only the
-flows that the files this branch changes from main can reach, so every
-review is as small as the change, whatever main has merged since the last
-one. Its page shows those flows and no others. `--plan` says which flows a
-review would picture and run, and why, and runs none. `--full` runs every
-flow regardless.
+flows that the files this branch changes from main can reach, and those
+new to the suite, so every review is as small as the change, whatever main
+has merged since the last one. `--plan` says which flows a review would
+picture and run, and why, and runs none. `--full` runs every flow
+regardless.
 
-Each flow keeps a record with its frames (`frames.json`; `FlowRun` in
-`tests/storyboard/report/frames.ts` says what each field is for):
+Each flow records what it opened: every page, action, API route and
+public file. A page reaches the files Next renders it with and everything
+they import, and a flow reaches those and what its spec file imports. A
+changed file reaches the flows whose reach has it. The map is
+`scripts/storyboard-reach.mjs`, whose header and tests say how each kind of
+file is placed.
 
-- the tree of the code it ran on, when the build was that tree's:
-  Playwright built it for the run, or this checkout's server already up
-  was built from it, as its `X-Fixture-Tree` header says. With `--server`,
-  a flow records none, and the next review runs it again;
-- a hash of the dependencies installed (`node_modules`) and the Node
-  running them, which the tree doesn't hold;
-- what it opened: each page, action, API route and public file, by its
-  path. The fixture build's server keeps the address of every request it
-  gets from a flow (`scripts/record-requests.mjs`), which includes each
-  step of a redirect and any browser the flow starts for itself, and the
-  flow's browsers add each address their pages come to. Next's prefetches
-  of the pages a link points to don't count; following the link does. A
-  flow on a build whose server kept none of its requests (main's, for
-  `--this-suite-on-main`) records nothing, so it's never carried.
-
-The review pictures (`scripts/storyboard-reach.mjs`, `flowsReached`):
-
-- each flow that the files changed since this branch left main can reach,
-  uncommitted and untracked ones too;
-- each flow with no record of what it opened: one new on this branch, or
-  recorded another way;
-- when one of those files reaches every flow (the proxy, the
-  instrumentation: site code that runs on every page), every desktop flow,
-  and the phone's tagged ones, as CI runs.
-
-What a flow opened is read from whichever run of it is found first:
-main's, the latest run here, or any tree the store keeps (below). So a new
-worktree's first review reads it from another checkout's runs. A record
-from an older main can be out of date: if a merge since changed which
-pages a flow opens, a review can leave that flow out until one records it
-again.
-
-Of the flows it pictures, the review runs (`flowsToRun`) those with
-nothing to carry: never run here, failed last time, recorded without their
-tree, run on other dependencies, or reached by a file changed since they
+Of the flows it pictures, the review runs those with nothing to carry:
+never run here, failed last time, or reached by a file changed since they
 last ran. It carries the rest from the latest run here, so a second review
-of a branch runs only what the change since the first can reach. With
-nothing to picture or to run, it runs nothing.
+of a branch runs only what the change since the first can reach.
 
 A flow that main's own merges changed isn't pictured, unless this branch's
 change reaches it too: nothing of it is this branch's to review. So a
 rebase onto a newer main runs only what the branch's own change reaches,
 on both sides.
 
-What a flow can reach:
-
-- its spec file and what that imports. A spec file changed only in some of
-  its tests reaches only those flows; any other change to it (an import, a
-  helper, `section`, a hook, or a test whose title isn't fixed text, as in
-  a loop) reaches every flow in it (`changedFlows` in
-  `scripts/storyboard-reach.mjs`);
-- for each page it opened, the files Next renders it with (its `page.tsx`
-  or `route.ts`, and each `layout.tsx`, `error.tsx` and the like from its
-  folder up) and what they import. Where two routes could serve an
-  address, both count;
-- what every flow runs: `next.config.ts`, `proxy.ts`, Playwright's set-up
-  and the fixture server's, and what they import.
-
-So the storyboard keeps what a flow reaches to what it pictures:
+The storyboard's own code keeps what a flow reaches to what it pictures,
+and new flows do the same:
 
 - A flow signs in straight to the page it's going to (`logIn` and
   `logInAsStaff` in `tests/storyboard/login-steps.ts`), so only the flows
@@ -680,113 +384,39 @@ So the storyboard keeps what a flow reaches to what it pictures:
 - What flows share is in a file of steps for each area beside the specs
   (`login-steps.ts`, `letter-steps.ts`, `politician-steps.ts` and so on),
   so a spec imports only what it uses. A helper only one spec uses is in
-  that spec. `tests/routes.ts` walks `app/`, so only the specs that walk
-  every route import it.
+  that spec.
 - `fixtures.ts` and `frame.ts`, which every spec imports, import nothing
-  of the site but small constants. An email is pictured by `emailFrame`, a
-  module of its own (`email-frame.ts`).
-- `next.config.ts` takes the addresses its redirects need from
-  `lib/content/pauseai-uk/redirect-addresses.ts`, not from the content they belong to.
+  of the site but small constants.
 
-Imports of types alone (`import type`) don't count, as they're gone once
-compiled. A stylesheet's `@import` and `composes` do. So does code handed
-to a module without an import, which the map lists (`HANDED_OVER`). A
-changed file reaches the flows whose reach has it, and some files reach
-more or less:
+What the map can't know:
 
-- **Every flow:** `proxy.ts` and the instrumentation, site code that runs
-  on every page (`EVERYTHING`).
-- **No flow by itself:** the set-up every flow stands on (`SET_UP`): the
-  dependencies (`package.json`, the lockfile, `.nvmrc`), `tsconfig.json`,
-  `next.config.ts`, `playwright.config.ts`, the migrations and
-  `schema.sql`, the seed data (`tests/fixtures/*.sql`), and the
-  storyboard's own set-up. What breaks there breaks every flow alike,
-  which the spot checks (below) see. A migration that breaks a query fails
-  the unit tests, which run every query on the migrated database, and the
-  code changed with it reaches its own flows. Main's CI runs every flow
-  after each merge.
-- **No flow:** docs, plans, investments, unit tests, the review page's own
-  code, and the settings of the tools that don't build the site
-  (`NOTHING`), unless a flow imports one.
-- **Data** (JSON, a picture, a font, a fixture's email, a CSV a flow
-  uploads) reaches the flows that reach a file naming it, or naming its
-  folder as somewhere to read from. A public file also reaches the flows
-  that fetched it.
-- **A route's own file**, added or deleted as well as changed, reaches the
-  flows that opened an address it serves (a layout's, any below it).
-- **A file added or deleted** reaches the flows that reach a file listing
-  its folder: the sitemap and `tests/routes.ts` walk `app/`. Under `app/`,
-  only a route's own file counts, as they list the routes. A set-up file
-  lists only set-up, so it's no lister.
+- **What isn't in the tree:** an environment file, or the machine's fonts
+  and browser.
+- **A record that's out of date.** What a flow opened is read from
+  whichever run of it is found first, main's or the latest here. If a
+  merge since changed which pages a flow opens, a review can leave that
+  flow out until one records it again.
+- **A file it can't place**, such as a file at the top of the repo that
+  nothing imports, or data that no file names. It reaches no flow but the
+  spot checks, and the review says which file, at its start and its end.
+  Teach `scripts/storyboard-reach.mjs` what such a file reaches, on the
+  branch, with a test.
 
-**A gallery flow in part.** Each gallery group's flow reaches its own
-examples (`_examples/forms.tsx` and `forms.client.tsx`), though the index
-it picks them from imports every group's. It has a frame for each
-component, and a change may reach only some of them. Each frame records
-the file of the component it pictures. When the component's examples are
-beside it, in a `Component.gallery.tsx` that the group's file imports, a
-change that only that file reaches changes only that frame (`galleryParts`
-in `scripts/storyboard-reach.mjs`). The review still runs the flow, which
-loads and checks the whole page, but pictures only the frames the change
-reaches. It carries the rest from the latest run here or from main's
-frames of the flow, which they look the same as, whichever leaves less to
-run. That's why the review gets main's frames before it runs this
-branch's. So a change to one staff component pictures its own frame, not
-every frame of the staff kit.
+**A gallery flow in part.** Each gallery group's flow has a frame for each
+component. When a component's examples are beside it, in a
+`Component.gallery.tsx`, a change that only that file reaches pictures
+only that frame, and the review carries the rest of the group. A change to
+the group's page, its layouts, the group's own file or a plain stylesheet
+can change any frame, so every frame is pictured.
+`tests/checks/gallery.test.ts` keeps what this depends on true.
 
-A change to the group's page, its layouts, the group's own file or a plain
-stylesheet (not a `.module.css`), which applies to every page that loads
-it, can change any frame, so every frame is pictured. A frame with its
-examples in the group's own file (most of the site's kit, in
-`_examples/ui.tsx`) is pictured whenever the group is reached at all, and
-so is a component new to the group, which the run carried from has no
-frame for. `--plan` says how much of each such flow it pictures
-(`gallery: staff-kit, 1 of 50 sections`). Main runs a gallery flow whole.
-`tests/checks/gallery.test.ts` keeps what this depends on true: a file of
-examples beside a component holds that component's examples alone, and a
-group takes nothing but them from it.
-
-**A file the map can't place** reaches no flow but the spot checks, and
-the review says which file, at its start and its end: a file at the top of the repo that nothing
-imports (a build tool's settings), data that no file names, or a file Next
-serves at an address of its own (`opengraph-image`, `icon`). Teach
-`scripts/storyboard-reach.mjs` what such a file reaches. Its tests check, on
-the repo as it is:
-
-- that every import in what the site and its flows run can be followed
-  (none of a file that isn't there, none of anything but a plain string);
-- that the site's code hands no code over without an import but where the
-  map knows of it: no module calls an imported function as it loads, and
-  none uses `globalThis`, but those the test lists;
-- that the files the map names by their paths exist.
-
-The map can't see what isn't in the tree: an environment file, or the
-machine's fonts and browser. And it takes a page that Next prefetched,
-which a flow never went on to open, to have changed nothing the flow
-shows, which is true while rendering a page writes nothing.
-
-**Spot checks.** A review that chooses its flows also runs six that the
-change doesn't reach, and compares each with main's frames of it, as it
-compares any frame with main's. The two should look the same. If one looks
-different, the map missed something in the files changed, or a frame
-differs from run to run. The review then says which flows, at once and at
-its end, and runs every flow, on main too. Find what the map missed and
-fix it.
-
-The six are chosen by a hash of main's tree and the flow, so every review
-of a branch checks the same ones, whose frames on main are kept after the
-first, and a branch from another commit of main checks others. A flow main
-hasn't passed isn't checked. A gallery flow the review would picture in
-part can be one: it's then run whole, and the frames it would have carried
-are compared with what they'd have been carried from. The spot checks run
-even when the change reaches no flow, unless nothing changed but docs and
-unit tests, or there are no frames of main's own to check against
-(`--no-main`, `--this-suite-on-main`).
-
-On the page, each is marked "spot check" (`spot` in `storyboard.json`).
-All leaves them out, as they aren't what the change did. The summary at
-the top counts the spot checks, and pressing that count shows them. One
-that changed, failed or has main missing is under that filter too.
+**Spot checks.** A review that chooses its flows also runs a few that the
+change doesn't reach, and compares each with main's frames of it. The two
+should look the same. If one looks different, the map missed something in
+the files changed, or a frame differs from run to run. The review then
+says which flows, and runs every flow, on main too. Find what the map
+missed and fix it. On the page each is marked "spot check", and the
+summary at the top counts them.
 
 A review that pictures far more flows than the change could alter is a
 sign of how the code is laid out, not only of the map. When `npm run reach
@@ -798,56 +428,33 @@ reads. Split them, so the next change to the narrow part reaches only its
 own flows. Do it on the branch, even when the split itself reaches as many
 flows this time: what it saves is every later review's. Where the split is
 too big for the branch, log it in `investments/` (`investments/README.md`).
-Don't move code just to dodge
-the review, though. Putting one definition in two places, or reverting a
-real fix, to keep a file out of the diff leaves the code worse.
+Don't move code just to dodge the review, though. Putting one definition
+in two places, or reverting a real fix, to keep a file out of the diff
+leaves the code worse.
 
-**Which files reach the most flows.** `npm run reach` lists the site's
-files that reach the most desktop flows, from what the kept flows opened
-(the kept tree with the most of them, in the main checkout's store), so a
-change to one at the top reruns most of the storyboard. Narrowing what
-imports it, so fewer pages reach it, makes those reviews shorter: work
-down the list, and run it again after the next review to see whether it
-helped. `npm run reach -- 100` lists the top hundred, and
-`npm run reach -- lib/email` only the files under that folder.
-`npm run reach -- --branch` lists the files the branch changes from
-origin/main, committed or not, so a review that pictures more flows than
-its change seems worth shows which file reaches them: `--plan` says so
-whenever a change reaches a flow.
-
-To narrow one file's reach, `npm run reach -- --doors <file>` lists the
-ways in by which flows reach it (the pages and routes they opened, their
-spec files, the proxy), each with how many flows came in by it. Name some
-of those doors after the file, and it says how many flows reach it only
-through them, which narrowing their imports would drop. Then
-`npm run reach -- --path <from> <to>` gives the shortest chain of imports
-from a door to the file, to see which import to cut.
+`npm run reach` lists the site's files that reach the most flows, so a
+change to one at the top reruns most of the storyboard, and narrowing what
+imports it makes those reviews shorter. With `--branch` it lists the files
+the branch changes, with `--doors <file>` the pages and routes by which
+flows reach a file, and with `--path <from> <to>` the chain of imports
+between two files, to see which import to cut (the header of
+`scripts/reach.mjs`).
 
 ### Which flows CI runs
 
-CI runs its flows without pictures, in four parts at once, each a job of
-its own ("Storyboard (1 of 4)" and so on), and the Storyboard check passes
-when all four have passed. The flows are dealt into the parts in turn, so
-a section's slow flows are spread between them (`scripts/ci-parts.mjs`).
+CI runs its flows without pictures, dealt between several jobs that run at
+once (`scripts/ci-parts.mjs`), and the Storyboard check passes when all of
+them have.
 
-On main, after each merge, it runs every flow but the gallery's. Those
-picture each component for a review, and check nothing of its pages that
-every flow doesn't (`flowsForCi`).
+On main, after each merge, it runs every flow but the gallery's, which
+picture each component for a review and check nothing of its pages that
+every flow doesn't.
 
 On a pull request, it runs the flows the change can reach, by the same map
-as a review's, and the spot checks (`reachedForCi`). What each flow opened
-comes from main's last run of every flow: its reporter
-(`tests/storyboard/report/opened.ts`) writes it, and the Storyboard job
-keeps it in the Actions cache, by main's commit. A pull request's parts
-restore the one for its base, main's commit when it was pushed, and never
-the newest kept, so every part chooses from the same record. They take
-the files changed from that commit to the branch merged into main, which
-is what CI checks out, and deal what that reaches, and the flows main has
-no record of, between them. The spot checks are the six flows the change
-doesn't reach that main's commit picks, as a review's are, run only to
-see that they still pass. With nothing kept for the base, as when main's
-CI for it hasn't finished, or with a record made another way
-(`RECORDING`), every flow runs.
+as a review's, and the spot checks, run only to see that they still pass.
+What each flow opened comes from main's CI run of every flow for the pull
+request's base commit. With nothing kept for that commit, as when main's
+CI for it hasn't finished, every flow runs.
 
 So a flow the map misses breaks on main, after the merge, not on the pull
 request. When a change might break flows it doesn't reach, run
@@ -856,10 +463,8 @@ request. When a change might break flows it doesn't reach, run
 ### Main's frames are main's own
 
 Main's frames come from main's suite, run on main's build, in a checkout
-of main's own: a git worktree in your temp folder
-(`scripts/main-checkout.mjs`), kept with its `node_modules` and Next's
-cache, where Playwright builds main and serves it as it does a branch.
-Nothing of this branch's goes into them. So:
+of main's own, a git worktree in your temp folder
+(`scripts/main-checkout.mjs`). Nothing of this branch's goes into them. So:
 
 - A frame that differs from main's shows everything the branch changes:
   the site, and the flow's own steps too.
@@ -870,112 +475,51 @@ Nothing of this branch's goes into them. So:
 **They're kept by tree.** The same tree gives the same pictures, whatever
 branch or checkout it's in, so every flow a run finishes is kept under the
 hash of the tree it ran (`scripts/storyboard-store.mjs`), in the main
-checkout's `test-results/storyboard-frames/`, which every worktree shares:
-each picture once, by its contents, and the thirty trees used most
-recently. These put frames there:
+checkout's `test-results/storyboard-frames/`, which every worktree shares.
+The review looks there for main's tree first, and runs main only for the
+flows not kept. So main runs a flow once for each commit of main, for
+every branch and worktree off it that pictures the flow. A review keeps
+this branch's frames there too, under its own tree, which is main's once
+the branch has merged if nothing else merged in between.
 
-- **A run of main.** The review looks for main's tree first. If every flow
-  it needs is kept, it doesn't touch main's checkout at all. Otherwise it
-  lists main's flows (`playwright test --list`, which builds nothing),
-  runs main for just the flows not kept (`playwright test --test-list`),
-  and keeps them. A flow that failed is kept too, to show as failed on
-  main, and is tried again by the next review. So main runs a flow once
-  for each commit of main, for every branch and worktree off it that
-  pictures the flow.
-- **A review of a branch.** Its frames, the flows it carried as well as
-  those it ran, are kept under the tree of the checkout as it was,
-  uncommitted files and all: each carried flow looks as it would on that
-  tree, or the review would have run it. When the branch merges, main's
-  tree is that tree if nothing else merged in between, and its frames of
-  those flows are there already. They're kept only when the build is known
-  to be that tree's: Playwright built the site for that run, or the server
-  already up was built from that tree; the run had no `--server`; and
-  nothing in the checkout changed while it ran. A run narrowed by hand (a
-  section, `-g`, one viewport) keeps nothing, as the flows it didn't run
-  weren't chosen as unchanged.
+Two switches are for when main's side needs another look:
 
-Nothing else puts frames under main's tree: a commit of main nobody has
-pictured runs main for the flows a review needs, even when an older commit
-of main has them kept.
-
-A flow a review carried keeps the tree it did run on (`tree`), so the next
-review asks what changed since then. One that ran on the tree itself is
-never replaced by one carried there. `--fresh-main` runs main whole,
-replacing what was carried, and lists any carried flow that looks
-different run afresh, past the review's noise: a change the map missed.
-
-A review needs main's frames of the flows it pictures and checks, and of
-any flow of main's that this branch's suite no longer has, shown as gone.
-It gets them before it runs this branch's. A run narrowed by hand needs
-those of its own flows that main has, and gets them after. `--full` needs
-every flow of main's. Two reviews that need main to run take turns at
-main's checkout. `--fresh-main` runs main again regardless.
-
-Main's build is served on a port of its checkout's own, and the review
-won't run main while something already answers there, such as a server
-left from a run that was stopped: Playwright would take it for the build
-it had just been asked for. Stop that server.
-
-**`--this-suite-on-main`** runs this branch's suite against main's build
-instead, for the flows that took pictures here, as the frames then differ
-only by what the site does. It's for a branch that changes how frames are
-pictured (`frame.ts`, `playwright.config.ts`, Playwright's version), where
-every frame would otherwise differ from main's own. `scripts/serve-main.mjs`
-builds and serves main for it, its output in `main-server.log` in the
-run's folder, or `--main-server=URL` names a server you started. Nothing
-of it is kept, so main runs each time. A flow that asks main for something
-it doesn't have fails there within seconds: an action gives up after ten
-(`actionTimeout` in `playwright.config.ts`).
+- `--fresh-main` runs main again whatever is kept, and lists any carried
+  flow that looks different run afresh, which is a change the map missed.
+- `--this-suite-on-main` runs this branch's suite against main's build
+  instead. It's for a branch that changes how frames are pictured
+  (`frame.ts`, `playwright.config.ts`, Playwright's version), where every
+  frame would otherwise differ from main's own. Nothing of it is kept, so
+  main runs each time.
 
 ### Every flow stands alone
 
 A flow passes on its own, and run twice, in any order, alongside the
-others:
+others. What makes that so, and what a flow uses for it:
 
-- **A database per flow.** The build runs against a database of its own,
-  made fresh by the `webServer` command (`scripts/serve-fixture.mjs`).
-  `tests/storyboard/global-setup.ts` makes one migrated template database
-  with the test MPs. The `flowDatabase` fixture
-  (`tests/storyboard/fixtures.ts`) copies it for each flow
-  (`CREATE DATABASE … TEMPLATE`, tens of milliseconds), names the copy in a
-  cookie on the browser context and the `request` fixture, and drops it
-  afterwards. In a fixture build only, `lib/server/db.server.ts` reads that cookie
-  and queries the database it names, through one small pool per database,
-  closed when idle. Otherwise it queries the database `NETLIFY_DB_URL`
-  names. Flows that need the fixture politicians import them with
-  `importPoliticians()` (`tests/storyboard/politician-steps.ts`), which runs
-  each body's nightly import's route against its fixture list, then the
-  copy from the Airtable fixture. So the staff pages that list
-  what's happened, like `/staff/supporters/campaigns`, are compared unmasked.
-  Each checkout has its own databases: the names in `tests/checkout.mjs`,
-  for the databases, the outboxes and main's worktree, end with a hash of
-  the checkout's path, so worktrees can run the storyboard at the same
-  time.
+- **A database per flow.** The `flowDatabase` fixture
+  (`tests/storyboard/fixtures.ts`) gives each flow a copy of a migrated
+  template database with the test MPs, and the fixture build queries the
+  copy for that flow's requests. So the staff pages that list what's
+  happened are compared unmasked. Flows that need the fixture politicians
+  import them with `importPoliticians()`
+  (`tests/storyboard/politician-steps.ts`). Each checkout has its own
+  databases and outboxes (`tests/checkout.mjs`), so worktrees can run the
+  storyboard at the same time.
 - **A fixed clock.** `FIXTURE_NOW` (`lib/server/fixtures/fixture-env.mjs`)
-  is the moment every clock is fixed to:
-  - the server's: `now()` in `lib/now.ts` reads it, and the server uses
-    `now()` instead of `new Date()`;
-  - the database's: its `now()`, and the columns that default to it, are
-    fixed to the same moment in each flow's database;
-  - every page's: its clock is set to that moment with `page.clock`.
-
-  Nothing date-shaped is masked. Every date in the outside services'
-  canned answers (`lib/server/fixtures/`) is before that moment, except
-  those meant to be to come, such as Luma's upcoming events: a fixture
-  dated after the clock would beat anything a flow does "now"
-  (`tests/checks/fixture-dates.test.ts`).
-
-- **A seeded hero.** `lib/shuffle.server.ts` shuffles the same way every time in a
-  fixture build, so the home page's hero is compared too.
-- **Seeded emails.** In a fixture build, a link's token is made from
-  a seed, and an email's `Date` is the fixed clock's, so the pictures of the
-  emails are compared too ("Email", above).
+  is the moment the server's clock, the database's and every page's are
+  fixed to, so nothing date-shaped is masked. The server uses `now()`
+  (`lib/now.ts`), never `new Date()`. Every date in the fakes' canned
+  answers is before that moment, except those meant to be to come, such as
+  Luma's upcoming events (`tests/checks/fixture-dates.test.ts`).
+- **Nothing random.** In a fixture build a shuffle goes the same way every
+  time, a link's token is made from a seed, and an email's `Date` is the
+  fixed clock's, so the home page's hero and the emails are compared too.
 - **Unique identifiers.** A flow's staff login address includes its test ID
   (`staffEmail` in `tests/storyboard/login-steps.ts`), and each address it
   makes up for a supporter has a number no other flow uses (`madeUpAddress`
   in `tests/storyboard/fixtures.ts`), so two flows never share a letter or a
   link.
-
 - **Something failing, on purpose.** Fixture data never fails by itself,
   so a flow that shows what happens when something does makes it fail:
   - an outside service down: `failService(flowDatabase, host, FAILING_DIR)`
@@ -988,24 +532,17 @@ others:
   - an error in the browser's own scripts: the fixture build's page that
     breaks (`/broken`).
 
-  A step that ticks a box checks it wasn't ticked already: Playwright's
-  `check()` does nothing to one that is, and sends nothing.
-
 **An organisation's own address** is asked for with `visitAs(page,
 organisation)` (`tests/storyboard/organisation-steps.ts`): from then on the
 build answers the page's requests as that address, as a visitor at
 aitreaty.now gets, its staff pages at `/staff` among them. Without it, the
 build's address serves every organisation's public pages and PauseAI UK's
-staff pages. A second organisation's rows in a flow's database name its
-`org_id` (`addStaffAccountAt`, `addSupportersAt`).
+staff pages.
 
 **Staff pages** are reached through the fixture build's dev login
-(`logInAsStaff` in `tests/storyboard/login-steps.ts`): one request for a
-session, as logging in with Google gives. Given a staff page, it lands
-there, as a login asked for from that page does; without one, the flow
-opens the page it's going to itself. The `staff-login` section logs in as
-staff do, with the fixture build's Google, which comes straight back as
-the account its cookie names (`logInWithGoogle`).
+(`logInAsStaff` in `tests/storyboard/login-steps.ts`). Given a staff page,
+it lands there, as a login asked for from that page does. Only the
+`staff-login` section logs in as staff do, with the fixture build's Google.
 
 ### Rules for flows
 
@@ -1014,9 +551,8 @@ the account its cookie names (`logInWithGoogle`).
 - Every flow is told: a title that names it, captions that say what each
   frame shows, and its story ("How a flow is told", above).
 - Every email the site sends is pictured: the flow that sends it shows it
-  with `emailFrame` (`tests/storyboard/email-frame.ts`), right after it's sent.
-  A new email, or a change to one, isn't done until its frame is in a
-  flow ("Email", above).
+  with `emailFrame`, right after it's sent. A new email, or a change to
+  one, isn't done until its frame is in a flow ("Email", above).
 - Flows stay small: one thing a person does, about ten frames at most.
   Sections split past a dozen flows.
 - Tag a flow `@phone` to run it on the phone in a run without pictures
@@ -1030,60 +566,23 @@ the account its cookie names (`logInWithGoogle`).
 - A flaky flow, or a frame that differs between two runs of the same
   build, is fixed at once, never retried, skipped or masked ("Rules for new
   code", below). `retries` stays 0.
-- Pages scroll at once in every flow but those of `scroll.spec.ts`, which
-  test the smooth scroll the site gives visitors
-  (`tests/storyboard/fixtures.ts`, `scrollAtOnce`): where a smooth scroll
-  comes to rest depends on timing, so a frame after one would differ from
-  run to run. A scroll the site's own code asks to be smooth still is.
+- No fixed waits. A flow waits for the thing it's waiting for: a wait long
+  enough on a quiet machine is too short under a full review's load. The
+  waits and steps a flow needs are in `tests/storyboard/settle.ts`, each
+  with why it's needed in its comment, and Oxlint keeps what each stands
+  in for out of the flows, naming the one to use.
 - Every flow fails on an uncaught error, a console error from our own code,
-  or a hydration message from React, on any page it opens
-  (`tests/storyboard/fixtures.ts`, `watchConsole`): a page that hydrates
-  differently from how the server rendered it looks fine in a picture. A
-  flow that brings one about on purpose, such as a request it aborts or
-  an error it plants, says so with `expectConsole()`.
-- Some of how a flow drives the page fails it too, as each makes a flow
-  flaky. A step can only be told wrong in the browser, so `watchConsole`
-  logs it as a console error: a bubble or menu opened without
-  `openBubble`, a group inside one opened without `openGroup`, and a
-  button or link pressed before React has taken it over (the press needs
-  `press`, or a wait for the page with `hydrated`, first). A flow that
-  does one on purpose says so with `expectConsole()`, as
-  `storyboard-checks.spec.ts` does to check that each is caught.
-- No fixed waits. A flow waits for the thing it's waiting for. Oxlint
-  refuses `waitForTimeout`, and a timer with a delay, outside `settle.ts`
-  and `frame.ts` (`tests/checks/storyboard-waits.test.ts` tests the rule): a wait long enough on a quiet machine is too short under
-  a full review's load. A timer with no delay waits only for the tasks
-  already queued, so it's allowed. One that outlasts a delay of the site's
-  own on purpose says why in an
-  `eslint-disable-next-line site/no-restricted-syntax` comment.
-- The waits and steps a flow needs are in `tests/storyboard/settle.ts`,
-  each with why it's needed in its comment. Oxlint keeps what each stands
-  in for out of the flows:
-  - `hydrated`: the page has loaded and React has taken it over;
-  - `press`: presses a button once React has taken it over, for the first
-    press on a page that has just loaded;
-  - `saved`: a form's save has finished;
-  - `reload`: reloads the page from the top, in place of `page.reload()`;
-  - `inView`: scrolls something to the middle of the window, or with `at`
-    its top or foot, and waits for the scroll to rest, in place of
-    Playwright's `scrollIntoViewIfNeeded` and the DOM's `scrollIntoView`.
-    A frame of the window after a click that may scroll the page scrolls
-    with `inView` first;
-  - `scrollSettled` and `layoutSettled`: a scroll at rest, and images in
-    with nothing moving;
-  - `openBubble`: opens a bubble or a menu and returns what's open, in
-    place of pressing its button and finding it by `:popover-open`;
-  - `showTip`: points at something till its tip shows;
-  - `openGroup`: opens a group in a menu by its row;
-  - `wholePage`: back at the top, and staying there, for a frame of the
-    whole page after a click, typing, a reload or going back.
-- The caret goes to an editor's start or end with `caretAtStart` or
-  `caretAtEnd` (`tests/storyboard/editor-steps.ts`), which wait until it's
-  there. Oxlint refuses Ctrl+Home and Ctrl+End pressed anywhere else.
-- `frame()` waits for the page to be at rest, and for a picture of one
-  element (`of`), again after scrolling to the top: that scroll can show
-  or hide what an IntersectionObserver watches. A flow needs nothing for
-  it.
+  or a hydration message from React, on any page it opens: a page that
+  hydrates differently from how the server rendered it looks fine in a
+  picture. It fails, too, on a step that would make it flaky, such as a
+  button pressed before React has taken it over. A flow that brings one
+  about on purpose says so with `expectConsole()`.
+- A step that ticks a box checks it wasn't ticked already: Playwright's
+  `check()` does nothing to one that is, and sends nothing.
+- Pages scroll at once in every flow but those of `scroll.spec.ts`, which
+  test the smooth scroll the site gives visitors: where a smooth scroll
+  comes to rest depends on timing, so a frame after one would differ from
+  run to run.
 - No stored baselines, and no gate on pixels. Main is the reference.
 
 ### What the storyboard covers
@@ -1216,44 +715,37 @@ Netlify, aren't caught here; check previews by hand.
 ## The component gallery
 
 The gallery shows every component, and each of its major variants, rendered
-on fixture data, a page per group. `/gallery` lists the groups: the design
-tokens, the UI kit and its forms at both densities, the header and footer,
-each area of the site, the tools, and the staff interface in several
-groups. `/gallery/<group>` (`/gallery/ui`, `/gallery/staff-letters`) shows
-that group's components, with a link to each at the top. The gallery exists
-only in fixture builds (`DATA_FIXTURES=1`). Production answers 404, and the
-pages are noindex.
+on fixture data, a page per group. `/gallery` lists the groups, and
+`/gallery/<group>` (`/gallery/ui`, `/gallery/staff-letters`) shows one
+group's components. It exists only in fixture builds (`DATA_FIXTURES=1`).
+Production answers 404, and the pages are noindex.
 
 - **Look there first.** Before making a component, find out whether one
   already does the job, and how the site's pieces look side by side. With
   `DATA_FIXTURES=1` in `.env.local`, `npm run dev` serves it at
   http://localhost:3000/gallery.
-- **Where examples go:** one entry per component, `{ name, file, variants:
-[{ label, render }] }`, in a file of examples beside the component or in
-  one of the gallery's own. `tests/checks/gallery.test.ts` fails if an
-  exported component has none.
-  - Beside it: `Component.gallery.tsx` exports the examples of every
-    component `Component.tsx` exports, as `componentGallery`, an
-    `Example[]` (`KeepSignedIn.gallery.tsx` exports
-    `keepSignedInGallery`). A group's file in `_examples/` imports it and
-    puts it in its list with `...componentGallery`, where it goes in the
-    group: Next can't look for these files as the page runs, and the check
-    fails on one that no group imports. Examples that need state or
-    callbacks go in `Component.gallery.client.tsx`, a `"use client"` file
-    beside it, as client components whose props, if any, are plain values
-    (`MyGmailExample connected`), which a server component can pass.
+- **Where examples go:** one entry per component, an `Example`
+  (`app/(sites)/pauseai-uk/(tools)/gallery/_components/types.ts`), in a file
+  of examples beside the component or in one of the gallery's own.
+  `tests/checks/gallery.test.ts` fails if an exported component has none.
   - A component in a staff feature's folder
     (`app/(staff)/staff/_components/<feature>/`) has its examples beside
-    it. The rest may have them in the gallery's
-    `app/(sites)/pauseai-uk/(tools)/gallery/_examples/<group>.tsx`, and those needing state or
-    callbacks in the `.client.tsx` beside that.
+    it. `Component.gallery.tsx` exports the examples of every component
+    `Component.tsx` exports, as `componentGallery` (`KeepSignedIn.gallery.tsx`
+    exports `keepSignedInGallery`), and a group's file in the gallery's
+    `_examples/` imports that list and puts it where it goes in the group.
+    Next can't look for these files as the page runs, so the check fails
+    on one that no group imports.
+  - Any other component may have its examples in the group's own file
+    instead, `app/(sites)/pauseai-uk/(tools)/gallery/_examples/<group>.tsx`.
+  - Examples that need state or callbacks go in a `"use client"` file
+    beside the examples (`Component.gallery.client.tsx`, or the group's
+    `.client.tsx`), as client components whose props, if any, are plain
+    values, which a server component can pass.
   - Example data that the gallery and the component's tests share, or
     that other features' examples build on, is in `Component.examples.ts`
     beside it (`exampleAsks` in `AsksList.examples.ts`). A feature's
     examples use its own data.
-  - A group that interleaves the examples of two files takes each out by
-    destructuring (`const [eventsTable, eventTabs] = eventsTableGallery`)
-    and lists them in its order.
 - **A major variant** is a prop that changes how the component looks (a
   `variant`, a size, with and without an image). States someone reaches by
   using a page (open, submitted, an error) belong in the storyboard's
@@ -1261,12 +753,14 @@ pages are noindex.
 - **Callbacks do something.** A controlled input sits in `<Controlled>`,
   which holds its value and shows it. An action gets `log("onSave")` from
   `<Logged>`, which lists each call and its arguments under the component.
-  Both are in `_components/wiring.tsx`.
+  Both are in the gallery's `_components/wiring.tsx`.
 - **Example data is test data:** obviously fake names, addresses and
   text, as in the browser tests, not copy.
+- **A link in an example goes to a page the site has.** Each component is
+  pictured alone and in view, as a visitor sees it, so Next fetches a link
+  ahead, and a fetch that fails fails the flow.
 - **To check a component by eye**, picture its group on both viewports, a
-  frame per component, and open the PNGs (`--paths` prints them; an agent opens them with its file
-  reader):
+  frame per component, and open the PNGs that `--paths` prints:
 
   ```bash
   npm run storyboard -- --no-main --no-open --paths gallery -g 'gallery: ui$'
@@ -1274,42 +768,16 @@ pages are noindex.
 
   Drop `--no-main` to see main's beside it. A review pictures the frames a
   change reaches, in every group, so a change to a shared component shows
-  wherever it's used; it carries the rest of each group ("A gallery flow in
-  part", above).
+  wherever it's used ("A gallery flow in part", above).
 
-- **Each component is pictured alone** on its group's page:
-  `?only=<anchor>` (`/gallery/ui?only=ui--button`) shows that one and none
-  of the rest (`GallerySections`). The flow loads the whole page once, then
-  sets the query in the browser for each component, so nothing is fetched
-  between frames, and a component above it that changes height doesn't
-  change its frame. It's pictured in view, as a visitor sees it, so what an
-  example does once it scrolls into view, such as a highlight drawn or a
-  link Next fetches ahead, is in its frame. A link in an example goes to a
-  page the site has, or Next's fetch of it fails the flow. `alone` in
-  `tests/storyboard/frame.ts` says how a frame is kept from depending on
-  where on the page it's drawn.
-
-- **No frame depends on where it's drawn**, and a check keeps it so:
-
-  ```bash
-  npm run storyboard:determinism                        # every group, both viewports
-  npm run storyboard:determinism -- -g 'gallery: ui$'   # anything else goes to `playwright test`
-  ```
-
-  It pictures every group twice, the second time with 3.37 pixels, a
-  sliver of one and a few whole ones, put above the first component
-  (`STORYBOARD_SPACER`, `gallery.spec.ts`), and fails naming each frame
-  that differs by a single pixel, with both pictures, in
-  `test-results/storyboard-determinism/`. It uses the server on this
-  checkout's port, or builds one. The gate runs it after the storyboard
-  when a file that decides how frames are pictured has changed
-  (`PICTURING`, `scripts/gate.mjs`: `frame.ts`, `playwright.config.ts`,
-  `gallery.spec.ts` and the check's own script). CI doesn't, as it takes no
-  pictures. Run it on main now and then too: a new Chromium can find a new
-  way for a picture to depend on its place.
-
-- Knip leaves the gallery out (`knip.config.ts`): it imports every
-  component, so they'd all look used.
+- **No frame depends on where it's drawn**, and a check keeps it so.
+  `npm run storyboard:determinism` pictures every group twice, the second
+  time with a little space above the first component, and fails naming
+  each frame that differs. The gate runs it after the storyboard when a
+  file that decides how frames are pictured has changed (`PICTURING` in
+  `scripts/gate.mjs`). CI doesn't, as it takes no pictures. Run it on main
+  now and then too: a new Chromium can find a new way for a picture to
+  depend on its place.
 
 ## The database
 
@@ -1318,31 +786,19 @@ not a mock.
 
 - **Each test file gets its own database.** Wrap the tests in
   `describeWithDatabase` and call `useTestDatabase()` (`tests/database.ts`).
-  It copies a template database, empties every table before each test but
-  those whose rows the migrations seed (`SEEDED` there), and drops the copy
-  afterwards. So a new table needs nothing adding. `addTestPolitician()`
-  and `addTestMp()` add rows.
-
-  The node project's global setup (`tests/vitest.global-setup.node.ts`)
-  makes the template once for the run, applying the migrations with `psql`
-  (`scripts/fresh-database.mjs`, the same way Netlify does), and drops it
-  at the end. Postgres copies a database's files, so a copy takes tens of
-  milliseconds however many migrations there are. Every file running the
-  migrations itself, all at once, outlasts the hook timeout on a loaded CI
-  runner.
-
-- **Jobs that can overlap** (a scheduled run and a press on its page) are tested running at once: `atOnce()`
-  (`tests/at-once.ts`) starts several runs together on the test file's
-  database, and the test checks each letter, guest or message was handled
-  once (`lib/jobs/sending.server.test.ts`, `lib/events/luma-import.server.test.ts`).
+  It copies a migrated template database, empties every table before each
+  test but those whose rows the migrations seed, and drops the copy
+  afterwards. So a new table needs nothing adding.
+- **Jobs that can overlap** (a scheduled run and a press on its page) are
+  tested running at once: `atOnce()` (`tests/at-once.ts`) starts several
+  runs together on the test file's database, and the test checks each
+  letter, guest or message was handled once.
 - **A test keeps to the schema the migrations make**, so what it proves
   holds for the site's. To reach a failure, it injects one at a seam:
   `vi.mock` of the module, with `importOriginal` passing the real functions
-  through, and one made to reject once with `mockRejectedValueOnce`
-  (`app/api/email-your-mp/letters/mp-letters.server.test.ts`). An Oxlint
-  rule (`SCHEMA_CHANGE_RULES` in `oxlint.config.mts`) fails a test whose
-  strings alter, drop or create a table or the like; the few tests whose
-  subject is a schema are named there.
+  through, and one made to reject once with `mockRejectedValueOnce`. An
+  Oxlint rule (`SCHEMA_CHANGE_RULES` in `oxlint.config.mts`) fails a test
+  whose strings alter, drop or create a table or the like.
 - **A data migration gets a test while its tables are still changing.** A
   migration that moves or reshapes rows, not only tables, is tested with
   `useDatabaseUpTo()`:
@@ -1365,57 +821,44 @@ not a mock.
   - without `PGHOST`, the checkout's own server (below), started if it
     isn't running;
   - where that can't start (no `initdb` on the PATH), the local server's
-    socket in `/var/run/postgresql` or `/tmp`, or else localhost, saying
-    why once.
+    socket in `/var/run/postgresql` or `/tmp`, or else localhost.
+
+  When no server answers, the tests stop, saying where they looked and
+  what to do.
 
   **Each checkout has a server of its own**, with its files in memory
-  (`/dev/shm`, or the temporary folder where there's none), made as CI's
-  service is (`scripts/own-postgres.mjs`). Its tests, the backup Worker's
-  tests, its storyboard and the fixture builds share it; another
-  worktree's are on another. Dropping a database makes Postgres first
-  write every changed page on the server to disk, other databases' too. On
-  a server on disk, beside builds and screenshots, that write can wait
-  on a busy disk for many seconds, and every test dropping a database
-  waits with it. In memory it's quick. The first thing in a checkout that
-  needs a database starts the server, in under a second, and it stays up
-  for the next run, until the machine restarts or the checkout is gone
-  (the next start sweeps those). `npm run db:own` starts it and prints the `PG*` variables
-  that reach it; `npm run db:own -- psql` opens psql on it.
-
-  So in the dev container nothing needs setting or starting. When no
-  server answers, the tests stop, saying where they looked and what to do
-  (`noServer` in `scripts/fresh-database.mjs`). CI
-  runs a Postgres service. The jobs that run in CI's image ("CI's image",
-  below) reach it by its name, `postgres`, which `LOCAL_POSTGRES_HOST`
-  names as on this machine, as the migrations refuse a database anywhere
-  else.
+  (`scripts/own-postgres.mjs`). Its tests, its storyboard and the fixture
+  builds share it, and another worktree's are on another. It's in memory
+  because dropping a database makes Postgres first write every changed
+  page on the server to disk, and on a busy disk every test dropping a
+  database waits on that. The first thing in a checkout that needs a
+  database starts the server, and it stays up for the next run.
+  `npm run db:own` starts it and prints the `PG*` variables that reach it,
+  and `npm run db:own -- psql` opens psql on it. So in the dev container
+  nothing needs setting or starting.
 
 - **Netlify's build has no Postgres**, so `npm run build` skips these tests
-  there (`NETLIFY=true`), and the global setup makes no template. CI runs
-  them.
-- **The storyboard** builds against a database of its own, and gives each
-  flow a copy of a template database ("Every flow stands alone", above).
+  there (`NETLIFY=true`). CI runs them.
+- **The storyboard** gives each flow a copy of a template database ("Every
+  flow stands alone", above).
 - **A query the tests run is priced**, and the test fails if the planner
   prices it over the threshold at which CI's Postgres compiles a query
   before running it, which can take seconds there (`tests/query-costs.ts`;
   `docs/code-structure.md`, "How fast a query has to be").
-  `npm run query-costs` lists them.
 
 ## CI's image
 
 CI's Test and Storyboard jobs run in an image of the repo's own
-(`.github/ci-image/Dockerfile`): Ubuntu, as the runners are, with
-Chromium's system packages, Git and the Postgres 18 client, so a job
-installs nothing with apt. Chromium itself is kept in the Actions cache by
-`@playwright/test`'s version, so a Dependabot bump needs no new image.
-
-The image is in GitHub's registry, tagged with its Dockerfile's hash, and
+(`.github/ci-image/Dockerfile`), so a job installs nothing with apt. The
+image is in GitHub's registry, tagged with its Dockerfile's hash, and
 `ci.yml` names that tag (`tests/checks/ci-image.test.ts` fails when it
 doesn't). `.github/workflows/ci-image.yml` builds and pushes it when the
-Dockerfile changes. CI's jobs start at once, so on a pull request that
-changes the Dockerfile they may look for the new tag before it's pushed:
-rerun them once "Build CI's image" has passed. Both workflows are in
-`.github/workflows/`, so a maintainer pushes the change.
+Dockerfile changes.
+
+CI's jobs start at once, so on a pull request that changes the Dockerfile
+they may look for the new tag before it's pushed: rerun them once "Build
+CI's image" has passed. Both workflows are in `.github/workflows/`, so a
+maintainer pushes the change.
 
 ## Rules for new code
 
@@ -1425,29 +868,9 @@ rerun them once "Build CI's image" has passed. Both workflows are in
   differs, teaches everyone to ignore it, and then it hides a real
   failure. Never retry, skip or loosen it to get past it; find why it
   varies.
-- A new component ships with its `*.browser.test.tsx` in the same PR.
-- **A new component gets an example in the component gallery**
-  (`Component.gallery.tsx` beside it, or `app/(sites)/pauseai-uk/(tools)/gallery/_examples/`;
-  one per major variant), or
-  `tests/checks/gallery.test.ts` fails. Look at it there on both viewports
-  before calling it done ("The component gallery", above); the storyboard
-  then pictures it in every review.
-- **A page has no branches** (`tests/checks/thin-pages.test.ts`). Put the
-  choice in a component or a `lib/` helper with its own tests.
-- **The site's header and footer are drawn only by `SiteFrame`**
-  (`tests/checks/site-frame.test.ts`), which draws them once however many
-  layouts a page is inside, so a 404 inside a section's layout never shows
-  two of each.
-- **A caught error is rethrown or reported** with `problem()`, nothing
-  writes an error to the log by hand, and every job runs as a run of
-  the import log (`docs/code-structure.md`, "Rules"). Three checks fail
-  otherwise: `tests/checks/caught-errors.test.ts`, which names its few
-  exceptions and the files with a catch of their own,
-  `problem-reporting.test.ts` and `cron-runs.test.ts`. Two more hold what
-  an error is known by: `declared-problems.test.ts`, each feature's
-  declared problems to one name a feature and to being reported, and
-  `error-text.test.ts`, that nothing decides what to do by an error's
-  words.
+- New logic in `lib/` ships with its `*.test.ts`, named for its module
+  (`x.server.test.ts` for `x.server.ts`), and a new component with its
+  `*.browser.test.tsx`, in the same PR.
 - **Tests find elements the way a person does**: by role and accessible
   name, label or text (`getByRole`, `getByLabelText`, `getByText`), or by
   the attributes the markup has for its state (`aria-expanded`,
@@ -1456,33 +879,30 @@ rerun them once "Build CI's image" has passed. Both workflows are in
   module's class (its name is hashed) or import one into a test. To check
   something visual, read its computed style, since a component's module
   loads with it.
-- New logic in `lib/` ships with its `*.test.ts`, named for its module
-  (`x.server.test.ts` for `x.server.ts`).
-- **A module's name says where it runs** (`docs/code-structure.md`,
-  "Where code runs"): `x.server.ts` imports `"server-only"`, `x.client.ts`
-  imports `"client-only"`, and one that reads `process.env` or imports the
-  database, settings or an outside service is `.server.ts`, or
-  `tests/checks/runs-where.test.ts` fails.
-- A new staff page, route handler or Server Action under `app/(staff)/`
-  must call `requireStaff()` as its first statement, or `tests/checks/staff-auth.test.ts`
-  fails. Each exported function is checked on its own, so every action in
-  a `"use server"` file needs its own call.
-- A staff component sets no width of its own: the page's grid and the
-  measure do (`docs/style-guide.md`, "Staff pages"), or
-  `tests/checks/staff-widths.test.ts` fails.
-- A new staff page says which kind of page it is, and where it is under
-  the navigation's pages, and its title is one of the two heads'
-  (`docs/style-guide.md`, "Kinds of page"), or
-  `tests/checks/staff-page-kinds.test.ts` fails.
-- A date in a staff table stays on one line, or the flows that picture
-  the table fail ("The storyboard", above).
+- **A new component gets an example in the component gallery**, one per
+  major variant. Look at it there on both viewports before calling it done
+  ("The component gallery", above); the storyboard then pictures it in
+  every review.
 - **Rows a job writes come from the job** (below), or
   `tests/checks/job-rows.test.ts` fails.
 - A new page needs nothing extra: the route list picks it up. A new dynamic
-  route (`[slug]`) needs an example in `tests/routes.ts`, or
-  `tests/routes.test.ts` fails.
+  route (`[slug]`) needs an example in `tests/routes.ts`.
 - Run `npm run storyboard` on any PR, and look over every changed frame on
-  both viewports (above).
+  both viewports ("Rules for flows", above).
+
+The checks in `tests/checks/` hold the rest, and each says what it's for
+in its opening comment. The ones a new piece of code meets most:
+
+| Rule                                                                                                                                       | Check                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| A page has no branches                                                                                                                     | `thin-pages.test.ts`                                                      |
+| The site's header and footer are drawn only by `SiteFrame`                                                                                 | `site-frame.test.ts`                                                      |
+| A caught error is rethrown or reported with `problem()`, and every job runs as a run of the import log (`docs/code-structure.md`, "Rules") | `caught-errors.test.ts`, `problem-reporting.test.ts`, `cron-runs.test.ts` |
+| A module's name says where it runs (`docs/code-structure.md`, "Where code runs")                                                           | `runs-where.test.ts`                                                      |
+| A staff page, route handler or Server Action calls `requireStaff()` first, each exported action for itself                                 | `staff-auth.test.ts`                                                      |
+| A staff component sets no width of its own (`docs/style-guide.md`, "Staff pages")                                                          | `staff-widths.test.ts`                                                    |
+| A staff page says which kind of page it is, and where it is under the navigation (`docs/style-guide.md`, "Kinds of page")                  | `staff-page-kinds.test.ts`                                                |
+| A dynamic route has an example                                                                                                             | `tests/routes.test.ts`                                                    |
 
 ### Rows a job writes
 
@@ -1503,64 +923,41 @@ letter a reply answers.
 | what became of a copy                                            | Postmark's and WhatsApp's webhooks | `postBounce`, `postWhatsAppWebhook`                      | the webhook's handler                                                   |
 
 The events and guests on the fake Luma calendar are a test's own
-(`lib/server/fixtures/flow-luma.ts`). A flow's sit beside the fixture's
-calendar. A Vitest test's are the whole calendar unless it says otherwise.
-Guests a form asks Luma to add are kept there too, so the next import
-finds them. `lumaEvent` and `lumaGuest` (`tests/luma-calendar.ts`) build
-the calendar's entries. The fake Gmail keeps a mailbox for each account a
-test delivers to (`lib/server/fixtures/letters-inbox.ts`).
+(`lib/server/fixtures/flow-luma.ts`), built with `lumaEvent` and
+`lumaGuest` (`tests/luma-calendar.ts`). The fake Gmail keeps a mailbox for
+each account a test delivers to (`lib/server/fixtures/letters-inbox.ts`).
 
 A row stays hand-written only for a state no job reaches in a test's
 time. Examples are thousands of sends for a daily limit, or a send stopped
-part-way that Postmark or WhatsApp left over hours. The check lists each
-such row with why. It covers a flow's writes to any job's table, and a
-Vitest test's writes of Luma people and guests. The seed
-(`tests/fixtures/staff-data.sql`) stays SQL, but its supporters come from
-the site's own linking (`scripts/link-supporters.mjs`).
+part-way that Postmark or WhatsApp left over hours.
+`tests/checks/job-rows.test.ts` lists each such row with why.
 
 A row a test does write is built with `tests/build.ts`, by `addRow` in a
 Vitest test (`tests/database.ts`) and `addRowTo` in a flow
 (`tests/storyboard/rows.ts`). It fills the columns a test leaves out with
 valid defaults, so a test names only what it's about. It's typed by the
-schema (`tests/columns.generated.ts`, which `npm run db:schema` writes), so
-the type check finds every row that names a changed column.
+schema, so the type check finds every row that names a changed column.
 
 ## Commands
 
+The ones used most while working. `package.json` has the rest, and
+`scripts/README.md` says what each script does.
+
 ```bash
 npm run gate              # the CI gate: the fast checks on the changed files, then everything CI runs (below)
-npm run gate -- --fast    # the fast checks alone
-npm run gate -- --no-storyboard   # everything but the storyboard
-npm run gate -- --only test   # one group of the gate's commands or more (checks, test, flows), kept in its status
-npm run typecheck         # types, and a promise used as its value (scripts/typecheck.mjs; also runs in npm run build)
-npm test                  # both Vitest projects, with the coverage gate (what CI runs, in three parts)
-npm run test:changed      # the tests for the files changed since origin/main, and those files' uncovered lines and branches
-npm run coverage:ci -- <run id>   # what CI's merged coverage left uncovered, by line
-npm run coverage:timing   # the tests several times over, listing coverage that differs between runs
-npm run query-costs       # the queries the node tests run that are priced too high for CI's Postgres
-npm run test:node         # Vitest node project (also runs in npm run build)
-npm run lint              # Oxlint (oxlint.config.mts), with the types, failing on warnings too
-npm run lint:css          # Stylelint
-npm run lint:unused       # Knip: unused files, exports and dependencies
-npm run format:check      # Prettier, on everything .prettierignore doesn't list (npm run format fixes it)
-npm run placeholders      # fails on placeholder copy, naming each line
-npm run test:browser      # Vitest browser project
-npm run test:watch        # Vitest in watch mode
-npm run test:storyboard   # Playwright: every flow, without screenshots, as CI runs them
-npm run storyboard        # Playwright: the flows a change can reach, with screenshots, against main (--full: every flow)
-npm run storyboard:changed      # the latest review's changed frames, with each one's pictures
-npm run storyboard:determinism  # the gallery pictured twice, once with space above, failing if any frame differs
-npm run copy              # the page of placeholder copy to approve, from the latest review
-npm run reach             # the files that reach the most flows (-- --branch: of those this branch changes)
-npm run test:report       # open the last Playwright report
+npm run test:changed      # the tests for the files changed since origin/main, and what in those files isn't covered
+npm test                  # both Vitest projects, with the coverage gate
+npm run test:node         # one Vitest project, or test:browser for the other, without coverage
+npm run test:storyboard   # every flow, without screenshots, as CI runs them
+npm run storyboard        # the review: the flows a change can reach, with screenshots, against main
+npm run test:report       # Playwright's report of the last run, with the trace of a failed flow
 ```
 
 - `npm run build` runs the types and the Node project first, then
   `next build`. Only the Node project, because Netlify's build has no
   browser. The linters are left to CI, which requires them before a merge.
   It leaves out the placeholder check too, so a branch with placeholder
-  copy still gets a deploy preview. CI runs the check, and requires it
-  before a merge, so placeholders can't reach main (AGENTS.md).
+  copy still gets a deploy preview.
 - Browser tests need Chromium: `npm run browsers` (`docs/development.md`, "What you need").
 
 ### `npm run gate`
@@ -1570,79 +967,34 @@ it's done: the fast checks on the files it changes, then everything CI
 runs. It takes a few minutes, so run it in the background ("Long runs in
 the background", below).
 
-**The fast checks**, in seconds: Prettier writes the files changed since
-the branch left `origin/main`. That's since the merge base, as a pull
-request compares, and it takes in committed, uncommitted and untracked
-files. Nothing is fetched. Then these run at once:
+**The fast checks** take seconds. Prettier writes the files changed since
+the branch left `origin/main`, committed or not, and nothing is fetched.
+Then the types and the linters check them, with the migrations' order and
+that `node_modules` is what the lockfile says. If one fails, the gate
+stops: the slow part would only wait on the same mistake. `--fast` stops
+after them anyway.
 
-- `npm run typecheck`, whose `next typegen` writes `.next/types` afresh, so
-  route types a build left for routes since dropped don't fail it. If every
-  error is in other generated types (`.next/dev/types`, `.next-serve/`),
-  the gate says they're stale and which folder to remove;
-- Oxlint on the changed scripts;
-- Stylelint on the changed CSS;
-- `scripts/migration-order.mjs` (new migrations after main's, the list of
-  migrations up to date, and none sharing an open PR's number);
-- `scripts/packages-installed.mjs`, which fails when `node_modules` isn't
-  what `package-lock.json` says, as after a pull that brought a new
-  lockfile, and says to run `npm ci`.
+**What CI runs** goes in lanes at once, as CI's jobs do. Its storyboard is
+the review, of the flows a change can reach ("Which flows a review runs",
+above), so it counts for the review too, and finds nothing to run if one
+has already run on the same code. `--no-storyboard` leaves it out, for use
+while making changes. `npm run build` isn't run: it repeats the types and
+unit tests, and the storyboard builds the site.
 
-If one fails, the gate stops: the slow part would only wait on the same
-mistake. `--fast` stops after them anyway.
+Each command has a time limit, and its output goes to
+`tmp/gate/<command>.log`. A command stopped at its limit exits 124, as
+`timeout` does. If the machine's load was over its cores then, the table
+says so, as the load may have stopped it rather than the code: run that
+check again alone. On a machine with few cores, or one already busy, such
+as one serving a branch, the storyboard waits until the other lanes are
+done, and the gate says why.
 
-**What CI runs**, in four lanes at once, as CI's jobs run:
-
-- `npm run typecheck`, then `npm run storyboard -- --no-open` (the
-  storyboard waits for the types, as both write `.next`). It's
-  the review, of the flows a change can reach ("Which flows a review
-  runs"), so it counts for the review too, and finds nothing to run if one
-  has already run on the same code;
-- `npm test`;
-- the four linters, then `npm run placeholders`, one after another;
-- the backup Worker's `npm ci`, tests and types.
-
-On a machine with fewer than sixteen cores, or one whose load is already over
-half its cores when the gate starts, such as one serving a branch, the
-storyboard waits instead until the other lanes are done
-(`busyReason` in `scripts/gate.mjs`), and the gate says why. All of them at
-once can take the load to several times the cores, and then checks that
-pass alone stop at their limits.
-
-`npm test` and the storyboard use the checkout's own Postgres ("Where
-Postgres is", above). The backup Worker's tests run on one of the gate's
-own, made the same way, started for the run and thrown away after it, so
-they make their databases apart from `npm test`'s. When `TEST_DATABASE_URL`
-names a server, or the gate's own won't start, they use the checkout's,
-and the gate says so. A gate that was killed leaves its server running;
-the next gate stops it.
-
-The storyboard is skipped after a failed `typecheck`, and the rest of the
-backup lane after a failed backup `npm ci`, as each needs it. Each linter runs whether or not the one before it passed. A
-branch with placeholder copy fails `npm run placeholders` alone, so the
-table still shows whether its tests and coverage pass.
-`--no-storyboard` leaves the storyboard out, for use while making changes.
-`npm run build` isn't run: it repeats the types and unit tests, and the
-storyboard builds the site.
-
-Each command has a time limit, from a minute for the migrations' order to
-thirty for the storyboard. Its output goes to `tmp/gate/<command>.log`, and
-that folder is emptied at the start of each run. A command stopped at its
-limit exits 124, as `timeout` does. If the machine's load was over its
-cores then, the table says so, as the load may have stopped it rather than
-the code: run that check again alone.
-
-One gate runs in a checkout at a time, `--only` included, as each empties
-the other's logs. A gate refuses to start while `tmp/gate/status.json`
-says another hasn't ended and its `pid` is alive, and names that PID.
-
-Once a minute the gate names the commands still running. Once a command's
-log has been quiet for two minutes, the gate also says how long, as that's
-the sign of a run that's stuck (below). The gate ends with the last lines
-of each failed command's log, then a table of every command's exit code,
-time and log, and it exits 1 if any failed.
-
-Go by those exit codes, not by a search of the output: `npm test` can
-report every test passing and still fail on coverage.
+The gate ends with the last lines of each failed command's log, then a
+table of every command's exit code, time and log, and it exits 1 if any
+failed. Go by those exit codes, not by a search of the output: `npm test`
+can report every test passing and still fail on coverage. A branch with
+placeholder copy fails `npm run placeholders` alone, so the table still
+shows whether its tests and coverage pass.
 
 **What can run at once in a checkout.** The gate, a storyboard review,
 `npm run test:storyboard` and `npm run query-costs -- --storyboard` all
@@ -1654,32 +1006,22 @@ it runs beside any of them.
 **The gate's status.** `npm run gate` says how each of its commands stands
 in `tmp/gate/status.json` (`statusWriter` in `scripts/gate.mjs`), for the
 same readers as the storyboard's progress ("The storyboard's progress",
-above):
+above). Each step is `waiting`, `running`, `passed`, `failed` or `skipped`,
+and `groups` sums the steps up as the three things worth watching:
 
-```
-{"pid":4242,"commit":"8fbe0082…","startedAt":"…","updatedAt":"…","ended":false,
- "groups":{"checks":"passed","test":"running","flows":"running"},
- "steps":{"prettier":"passed","tsc":"passed","test":"running","storyboard":"running","lint":"passed"}}
-```
+- `test`, the unit tests with coverage;
+- `flows`, the gate's storyboard, which is the review;
+- `checks`, everything else, which is quick.
 
-A step is `waiting`, `running`, `passed`, `failed` or `skipped`. `groups`
-sums them up as the three things worth watching: the two long ones each on
-its own, `test` and `flows` (the gate's storyboard, which is the review:
-the flows this branch's change reaches), and `checks`,
-everything else (the types, the linters, the placeholder check and the
-backup Worker's package), which is quick. A group is failed if any of its
-steps has, and running until all of them are done. Only the groups this
-gate is running are there, so `--no-storyboard` has no flows. `commit` is
-the one the gate started on: its result is of the code as it is now only
-while that's still the checkout's commit. Like the storyboard's file, the
-gate is going while `ended` is false and `pid` is alive.
+Only the groups this gate is running are there. `commit` is the one the
+gate started on: its result is of the code as it is now only while that's
+still the checkout's commit. Like the storyboard's file, the gate is going
+while `ended` is false and `pid` is alive.
 
 **Running part of the gate.** `--only` runs one group or more
-(`--only test`, `--only checks,flows`) and nothing else: the fast checks
-are in `checks`, and `flows` runs the storyboard without the types first.
-If the last gate ended on the same commit, the status keeps how its other
-steps stood, and their logs, so the groups not run still show; otherwise
-they're left out, as never run on this commit. Running `npm test` or a
+(`--only test`, `--only checks,flows`) and nothing else. If the last gate
+ended on the same commit, the status keeps how its other steps stood, and
+their logs, so the groups not run still show. Running `npm test` or a
 linter by itself leaves the status alone, so run it this way when it
 should show.
 
@@ -1691,9 +1033,9 @@ limit, and check on it when it's due:
 
 ```bash
 timeout 30m npm run gate > tmp/gate.out 2>&1          # its commands have limits of their own (above)
-timeout 15m npm test                                  # usually about 5 minutes
-timeout 15m npm run test:storyboard                   # usually a few minutes
-timeout 25m npm run storyboard -- --no-open           # seconds to 7 minutes, by how many flows the branch's change reaches, and up to twice that when it has to run main for them
+timeout 15m npm test
+timeout 15m npm run test:storyboard
+timeout 25m npm run storyboard -- --no-open           # longer the more flows the change reaches, and up to twice that when it has to run main for them
 ```
 
 `timeout` stops the run at the limit and exits 124, so a run that ends that
@@ -1702,7 +1044,7 @@ exit code after it. When the time it usually takes has passed, look at the
 file. A run whose output hasn't moved in minutes is stuck, so stop it and
 find out why, rather than waiting for the limit.
 
-A storyboard check waits up to 15 seconds for what it expects
+A storyboard check waits a good while for what it expects
 (`expect.timeout` in `playwright.config.ts`), so a busy machine's slow
 server isn't taken for a failure. The cost falls on a change that breaks
 many flows: each takes that long to fail, and a review can run for many
@@ -1710,12 +1052,11 @@ minutes before it ends. So watch its output as it goes, not only its end.
 Once several flows have failed on the same thing, stop the run and fix that
 first.
 
-A Vitest test file that hasn't finished in five minutes stops the run
-itself, failing it and naming the file (`tests/hung-files.mts`, a reporter
-in `vitest.config.mts`). A test's own limit runs in the page the test is
-in, so it can't fire once that page is stuck: a component whose effect sets
-state every time it runs renders for ever, and the run would otherwise sit
-there printing nothing. Run the named file on its own to find the test.
+A Vitest test file that never finishes stops the run itself, failing it
+and naming the file (`tests/hung-files.mts`). A test's own limit can't
+fire once its page is stuck, as when a component whose effect sets state
+every time it runs renders for ever. Run the named file on its own to find
+the test.
 
 A storyboard run that was stopped can leave its fixture server
 (`next-server`) on the checkout's port, taking connections without
