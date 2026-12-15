@@ -1746,8 +1746,11 @@ the job's first run, it takes any code of the right shape. A town such an
 organisation's supporters gave with its region, as "Lexington, Kentucky" or
 "Austin, TX", is found in the list, at the middle of that place's codes in
 that region, and kept in `named_places` as a UK town is
-(`lib/supporters/places.server.ts`). One given without its region, or that
-the list hasn't, places no one. A postcode's first half alone
+(`lib/supporters/places.server.ts`). Its name is compared with the list's
+ignoring case, spaces and punctuation, with St., Ft. and Mt. read as Saint,
+Fort and Mount, and a few nicknames ("NYC") read as the place's name; a
+region said twice ("Lexington, KY, Kentucky") counts once. One given
+without its region, or that the list hasn't, places no one. A postcode's first half alone
 ("SE15") says roughly where someone is but not their constituency, so it
 gives no MP.
 
