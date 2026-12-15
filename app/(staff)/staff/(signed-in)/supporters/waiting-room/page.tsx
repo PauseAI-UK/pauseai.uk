@@ -37,6 +37,7 @@ export default async function WaitingRoomPage({ searchParams }: { searchParams: 
       </PageHead>
       <WaitingRoom
         organisation={organisation}
+        viewer={email}
         state={state}
         people={people}
         counts={counts}

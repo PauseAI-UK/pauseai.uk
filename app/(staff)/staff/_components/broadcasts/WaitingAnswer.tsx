@@ -61,10 +61,13 @@ export default function WaitingAnswer({
   person,
   actions,
   decide,
+  viewer,
   children,
 }: {
   person: WaitingPerson;
   actions: WaitingAnswerActions;
+  /** The staff member looking, who sends what's written here. */
+  viewer: string;
   decide?: ReactNode;
   children?: ReactNode;
 }) {
@@ -80,14 +83,14 @@ export default function WaitingAnswer({
   const answer: AnswerAction = async (id, draftId, body) => {
     const result = await actions.answer(id, draftId, body);
     if (result.ok) {
-      // A draft that went is a doc, as the server checked. Who sent it shows once the page next loads the chat.
+      // A draft that went is a doc, as the server checked, sent by the viewer, as the server keeps it.
       const reply = {
         id: -1 - since.length,
         at: new Date(),
         ours: true,
         kind: null,
         body: toText(body as LetterDoc),
-        sentBy: null,
+        sentBy: viewer.toLowerCase(),
       };
       setSent({ after: person.messages.length, messages: [...since, reply] });
     }

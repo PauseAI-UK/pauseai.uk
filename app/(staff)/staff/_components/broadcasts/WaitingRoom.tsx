@@ -103,10 +103,12 @@ function Person({
   person,
   actions,
   organisation,
+  viewer,
 }: {
   person: WaitingPerson;
   actions: WaitingRoomActions;
   organisation: Organisation;
+  viewer: string;
 }) {
   const facts = [
     phoneWords(person.number, organisation.country),
@@ -133,6 +135,7 @@ function Person({
         <WaitingAnswer
           person={person}
           actions={actions}
+          viewer={viewer}
           decide={
             (person.state === "held" || person.state === "asked") && <Buttons person={person} actions={actions} />
           }
@@ -216,7 +219,10 @@ export default function WaitingRoom({
   waiting,
   actions,
   organisation,
+  viewer,
 }: {
+  /** The staff member looking, whom a reply sent from here names as its sender till the page next loads. */
+  viewer: string;
   state: WaitingState;
   people: WaitingPerson[];
   counts: Record<WaitingState, number>;
@@ -247,7 +253,7 @@ export default function WaitingRoom({
           <Column span={6}>
             <Rows label={copy.tabs[state]} onPage>
               {people.map((person) => (
-                <Person organisation={organisation} key={person.id} person={person} actions={actions} />
+                <Person organisation={organisation} key={person.id} person={person} actions={actions} viewer={viewer} />
               ))}
             </Rows>
           </Column>

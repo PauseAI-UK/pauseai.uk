@@ -52,6 +52,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleHeld]}
           counts={exampleCounts}
@@ -78,6 +79,7 @@ describe("WaitingRoom", () => {
     const { rerender } = await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -89,6 +91,7 @@ describe("WaitingRoom", () => {
     await rerender(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -100,6 +103,7 @@ describe("WaitingRoom", () => {
     await rerender(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -114,6 +118,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -130,6 +135,7 @@ describe("WaitingRoom", () => {
     const screen = (person: typeof held) => (
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[person]}
         counts={exampleCounts}
@@ -147,6 +153,8 @@ describe("WaitingRoom", () => {
       await page.getByRole("button", { name: answers.send }).click();
       await expect.element(page.getByText(words, { exact: true })).toBeVisible();
     }
+    // Each says who sent it, the viewer, as soon as it's on the chat.
+    expect(page.getByText(answers.sentBy("jo@pauseai.uk"), { exact: false }).elements()).toHaveLength(2);
     expect(sent.answer.mock.calls[0][0]).toBe(1);
     expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
     // Approve and Reject stay beside Reply.
@@ -169,6 +177,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleQuestion]}
           counts={exampleCounts}
@@ -189,6 +198,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[letIn]}
         counts={exampleCounts}
@@ -209,6 +219,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[exampleLetIn]}
         counts={exampleCounts}
@@ -225,6 +236,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="asked"
         people={[{ ...exampleAsked, answerable: true }]}
         counts={exampleCounts}
@@ -243,6 +255,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="asked"
         people={[exampleAskedWhy]}
         counts={exampleCounts}
@@ -261,6 +274,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="asked"
         people={[exampleAskedWhy]}
         counts={exampleCounts}
@@ -279,6 +293,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[{ ...exampleHeld, answerable: true }]}
         counts={exampleCounts}
@@ -299,6 +314,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleQuestion]}
           counts={exampleCounts}
@@ -321,6 +337,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="stray"
         people={[exampleStray]}
         counts={exampleCounts}
@@ -339,6 +356,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleStrayWaiting]}
           counts={exampleCounts}
@@ -360,6 +378,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="asked"
           people={[exampleAsked]}
           counts={{ ...exampleCounts, held: 0 }}
@@ -379,6 +398,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[exampleLetIn, exampleLetInByStaff]}
         counts={exampleCounts}
@@ -408,6 +428,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[{ ...exampleHeld, heldWhy: null }]}
         counts={exampleCounts}
@@ -422,6 +443,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[
           {
