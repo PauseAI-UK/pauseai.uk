@@ -4,6 +4,7 @@ import { query } from "@/lib/server/db.server";
 import { GUEST_STATUSES, type GuestStatus } from "./guests";
 import { listEvents, withoutEmails, type StaffEvent } from "./staff-events-list.server";
 import { questionKept, type AnswerKept } from "@/lib/server/outside-services/luma-guests.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
 // One of our events, for its staff page: the event as the events list has it,
 // the questions it asks those who register, and the guests on its Luma guest
@@ -71,7 +72,8 @@ async function questionsOf(id: string): Promise<EventQuestion[]> {
     "SELECT coalesce(questions, '{}') AS questions FROM luma_events WHERE id = $1",
     [id],
   );
-  return questions.map((label) => ({ label, kept: questionKept(label) }));
+  const { country } = await currentOrganisation();
+  return questions.map((label) => ({ label, kept: questionKept(label, country) }));
 }
 
 /** The guests Luma lists for event `id`. */

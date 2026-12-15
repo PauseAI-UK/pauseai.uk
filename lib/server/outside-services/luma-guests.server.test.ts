@@ -13,6 +13,8 @@ import {
   questionKept,
 } from "./luma-guests.server";
 import { inRun } from "../run-store.server";
+import { inOrganisation } from "../organisation.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { lumaProblems } from "./luma-copy";
 
 const { organisationKey } = vi.hoisted(() => ({ organisationKey: vi.fn() }));
@@ -236,6 +238,30 @@ describe("listEventGuests", () => {
       },
     ]);
   });
+
+  it("finds the postal code question by the organisation's country's word for it, and keeps the code as the country does", async () => {
+    const answering = (label: string, answer: string) =>
+      server.use(
+        http.get(GUESTS, () =>
+          HttpResponse.json({
+            entries: [
+              { id: "gst-a", user_id: "usr-a", user_email: "a@example.com", registration_answers: [{ label, answer }] },
+            ],
+            has_more: false,
+          }),
+        ),
+      );
+    const postcode = async () => (await listEventGuests("evt-x", "approved")).entries[0].postcode;
+    answering("What's your ZIP code?", "94103-1234");
+    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBe("94103");
+    expect(await postcode()).toBeNull();
+    answering("Your postcode", " sw1a 1aa ");
+    expect(await postcode()).toBe("SW1A 1AA");
+    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBeNull();
+    // An answer that can't be one of the country's codes isn't kept.
+    answering("Your postcode", "London");
+    expect(await postcode()).toBeNull();
+  });
 });
 
 describe("getEventGuest", () => {
@@ -278,14 +304,22 @@ describe("getEventGuest", () => {
 
 describe("questionKept", () => {
   it("keeps a postcode and an address's first line by the question's label, in any case, and no other answer", () => {
-    expect(questionKept("Postcode (so we know who your MP is)")).toBe("postcode");
-    expect(questionKept("what's your POSTCODE?")).toBe("postcode");
-    expect(questionKept("First line of your address (MP offices need it)")).toBe("addressFirstLine");
-    expect(questionKept("FIRST LINE OF YOUR ADDRESS")).toBe("addressFirstLine");
+    expect(questionKept("Postcode (so we know who your MP is)", "GB")).toBe("postcode");
+    expect(questionKept("what's your POSTCODE?", "GB")).toBe("postcode");
+    expect(questionKept("First line of your address (MP offices need it)", "GB")).toBe("addressFirstLine");
+    expect(questionKept("FIRST LINE OF YOUR ADDRESS", "GB")).toBe("addressFirstLine");
     // Worded another way, it isn't known for an address.
-    expect(questionKept("Address line 1")).toBeNull();
-    expect(questionKept("Discord handle")).toBeNull();
-    expect(questionKept("")).toBeNull();
+    expect(questionKept("Address line 1", "GB")).toBeNull();
+    expect(questionKept("Discord handle", "GB")).toBeNull();
+    expect(questionKept("", "GB")).toBeNull();
+  });
+
+  it("knows the postal code question by the country's words for it", () => {
+    expect(questionKept("What's your ZIP code?", "US")).toBe("postcode");
+    expect(questionKept("Zipcode", "US")).toBe("postcode");
+    expect(questionKept("Postal code", "US")).toBe("postcode");
+    expect(questionKept("Postcode", "US")).toBeNull();
+    expect(questionKept("ZIP code", "GB")).toBeNull();
   });
 });
 
@@ -420,6 +454,21 @@ describe("addLumaGuest", () => {
       event_id: "evt-test",
       guests: [{ email: "jane.smith@example.com", name: "Testy McTestface" }],
     });
+  });
+
+  it("answers the organisation's country's postal code question", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let sent: unknown;
+    server.use(
+      http.get(EVENT, () => HttpResponse.json({ registration_questions: [{ id: "q-zip", label: "ZIP code" }] })),
+      http.post(ADD, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    const jane = { ...guest("jane.smith@example.com"), postcode: "94103" };
+    await inOrganisation(TREATY_ORGANISATION, () => addLumaGuest("evt-test", jane));
+    expect(sent).toMatchObject({ guests: [{ registration_answers: [{ question_id: "q-zip", value: "94103" }] }] });
   });
 
   it("adds them as waiting for approval to an event that needs it", async () => {

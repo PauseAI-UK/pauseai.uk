@@ -224,6 +224,20 @@ describeWithDatabase("importCivicrm", () => {
     expect(run.problems).toEqual([jobProblems.civicrmNumbersUnread({ count: 1, contacts: [2] })]);
   });
 
+  it("keeps contacts' postal codes as the organisation's country keeps one, and none it can't read", async () => {
+    serve([
+      contact(1, "a@example.com", { postal_code: " sw1a 1aa " }),
+      contact(2, "b@example.com", { postal_code: "94103" }),
+      contact(3, "c@example.com"),
+    ]);
+    await importCivicrm("nightly");
+    expect(await query("SELECT contact_id::int AS id, postal_code FROM civicrm_contacts ORDER BY contact_id")).toEqual([
+      { id: 1, postal_code: "SW1A 1AA" },
+      { id: 2, postal_code: null },
+      { id: 3, postal_code: null },
+    ]);
+  });
+
   it("marks nobody gone from a pull over 5% shorter than the last, and says so", async () => {
     const all = Array.from({ length: 20 }, (_, i) => contact(i + 1, `c${i}@example.com`));
     serve(all);

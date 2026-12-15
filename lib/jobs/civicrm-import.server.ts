@@ -14,6 +14,7 @@ import { sendCivicrmUpdates } from "@/lib/supporters/civicrm-updates.server";
 import { recordCivicrmLists } from "@/lib/supporters/opt-outs.server";
 import { problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
+import { postalCode } from "@/lib/postal-codes";
 import { resendAfterFix } from "@/lib/letters/relays.server";
 import { refreshSupporterFacts, refreshSupportersList } from "@/lib/supporters/facts.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
@@ -63,7 +64,11 @@ const FIELDS = [
   "volunteer_updates",
 ] as const;
 
-/** The columns a contact's member details are kept in, as CiviCRM gave them, with no `_since`. */
+/**
+ * The columns a contact's member details are kept in, with no `_since`: as
+ * CiviCRM gave them, but for their number and postal code, which are read as
+ * the organisation's country reads one, and kept as none where they can't be.
+ */
 const DETAILS = ["first_name", "last_name", "city", "postal_code", "joined_date", "intent", "phone"] as const;
 
 /**
@@ -191,7 +196,12 @@ export async function importCivicrm(startedBy: string): Promise<CivicrmImportRes
     // Ours first, so the pull already has them.
     const updates = await sendCivicrmUpdates(key);
     const sentAny = updates.sent + updates.refused + updates.unanswered > 0;
-    const { rows: contacts, unread } = withNumbersRead(await pullContacts(key), (await currentOrganisation()).country);
+    const { country } = await currentOrganisation();
+    const pulled = (await pullContacts(key)).map((c) => ({
+      ...c,
+      postalCode: c.postalCode && postalCode(c.postalCode, country),
+    }));
+    const { rows: contacts, unread } = withNumbersRead(pulled, country);
     if (unread.length > 0)
       problem(jobProblems.civicrmNumbersUnread({ count: unread.length, contacts: unread.map((c) => c.contactId) }));
     return transaction(async (db) => {
