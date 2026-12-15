@@ -17,8 +17,8 @@ const SAM = "sam@pauseai.uk";
 /** A draft mailing to politicians, made by `by`: its ID. */
 async function mailing(by = JO): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-     VALUES ('', 'politicians', 'email', '{}', '{}', $1, 'draft') RETURNING id::int AS id`,
+    `INSERT INTO mailings (title, audience, channel, provider, filter, body, created_by, state)
+     VALUES ('', 'politicians', 'email', 'gmail', '{}', '{}', $1, 'draft') RETURNING id::int AS id`,
     [by],
   );
   return id;
@@ -137,8 +137,8 @@ describeWithDatabase("migration 0171_watchers", MAKES_DATABASES, () => {
       [variant],
     );
     const [{ text }] = await query<{ text: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state, template_id)
-       VALUES ('', 'supporters', 'text', 'newsletter', '{}', '{}', $1, 'draft', $2) RETURNING id::int AS text`,
+      `INSERT INTO mailings (title, audience, channel, provider, topic, filter, body, created_by, state, template_id)
+       VALUES ('', 'supporters', 'text', 'whatsapp', 'newsletter', '{}', '{}', $1, 'draft', $2) RETURNING id::int AS text`,
       [JO, template],
     );
     // Scheduled twice: only the last scheduler is told today. A job's entry names no one.

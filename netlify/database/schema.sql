@@ -99,29 +99,6 @@ LIMIT 1
 $$;
 
 --
--- Name: mailings_provider_from_send_by(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.mailings_provider_from_send_by() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  IF TG_OP = 'INSERT' AND NEW.provider IS NOT NULL THEN
-    RETURN NEW;
-  END IF;
-  IF TG_OP = 'UPDATE' AND NEW.provider IS DISTINCT FROM OLD.provider THEN
-    RETURN NEW;
-  END IF;
-  NEW.provider := CASE
-    WHEN NEW.channel = 'text' THEN 'whatsapp'
-    WHEN NEW.audience = 'politicians' THEN 'gmail'
-    ELSE NEW.send_by
-  END;
-  RETURN NEW;
-END
-$$;
-
---
 -- Name: merge_supporters_by_phone(bigint[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2681,7 +2658,6 @@ CREATE TABLE public.mailings (
     waiting_since timestamp with time zone,
     wait_reason text,
     gave_up boolean DEFAULT false NOT NULL,
-    send_by text DEFAULT 'gmail'::text NOT NULL,
     try_failed_at timestamp with time zone,
     failed_in_a_row integer DEFAULT 0 NOT NULL,
     held_back_since timestamp with time zone,
@@ -2721,7 +2697,6 @@ CREATE TABLE public.mailings (
     CONSTRAINT mailings_rolling_no_finish CHECK (((after_days IS NULL) OR (finish_minutes IS NULL))),
     CONSTRAINT mailings_rolling_supporters CHECK (((after_days IS NULL) OR (audience = 'supporters'::text))),
     CONSTRAINT mailings_scheduled_complete CHECK (((body IS NULL) OR (state = 'draft'::text) OR ((due_at IS NOT NULL) AND (sent_from IS NOT NULL) AND (from_name IS NOT NULL)))),
-    CONSTRAINT mailings_send_by_check CHECK ((send_by = ANY (ARRAY['gmail'::text, 'postmark'::text]))),
     CONSTRAINT mailings_sent_from_check CHECK ((sent_from = lower(sent_from))),
     CONSTRAINT mailings_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'scheduled'::text, 'sending'::text, 'sent'::text, 'cancelled'::text]))),
     CONSTRAINT mailings_template_for_texts CHECK (((template_id IS NULL) OR (channel = 'text'::text))),
@@ -5605,12 +5580,6 @@ CREATE INDEX whatsapp_templates_default_variant ON public.whatsapp_templates USI
 --
 
 CREATE TRIGGER campaign_letters_published_fixed BEFORE UPDATE ON public.campaign_letters FOR EACH ROW WHEN (((old.published_at IS NOT NULL) AND (((new.campaign IS DISTINCT FROM old.campaign) OR (new.subject IS DISTINCT FROM old.subject)) OR (new.body IS DISTINCT FROM old.body)))) EXECUTE FUNCTION public.campaign_letters_published_fixed();
-
---
--- Name: mailings mailings_provider_from_send_by; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER mailings_provider_from_send_by BEFORE INSERT OR UPDATE OF channel, send_by ON public.mailings FOR EACH ROW EXECUTE FUNCTION public.mailings_provider_from_send_by();
 
 --
 -- Name: ask_kind_statuses ask_kind_statuses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

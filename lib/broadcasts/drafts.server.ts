@@ -53,14 +53,7 @@ import {
   type SaveResult,
 } from "@/lib/mailings/drafts.server";
 import { byProvider, COPY_PROVIDERS, providerSends, textBackend, textSenderNumber } from "./providers.server";
-import {
-  byChannel,
-  FIRST_PROVIDER,
-  isProviderOn,
-  OLD_PROVIDER_COLUMN,
-  oldProviderValue,
-  type Provider,
-} from "@/lib/providers";
+import { byChannel, FIRST_PROVIDER, isProviderOn, type Provider } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -133,7 +126,6 @@ export async function copyBroadcast(id: number, by: string): Promise<number | un
     const template = from.template && (await copyOfTemplate(from.template.id, by, db));
     await query(
       `UPDATE mailings m SET subject = s.subject, title = s.title, body = s.body, template_id = $3, provider = s.provider,
-         ${OLD_PROVIDER_COLUMN} = s.${OLD_PROVIDER_COLUMN},
          after_days = s.after_days, after_what = s.after_what
        FROM mailings s WHERE m.id = $1 AND s.id = $2`,
       [copy, id, template],
@@ -242,7 +234,6 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
        sent_from = CASE WHEN $5 THEN $6 ELSE sent_from END,
        from_name = CASE WHEN $5 THEN $7 ELSE from_name END,
        provider = CASE WHEN $5 THEN $10 ELSE provider END,
-       ${OLD_PROVIDER_COLUMN} = CASE WHEN $5 THEN $11 ELSE ${OLD_PROVIDER_COLUMN} END,
        version = version + 1, updated_at = now()
      WHERE id = $1 RETURNING version::int AS version`,
     [
@@ -257,7 +248,6 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
       toGoing(terms),
       // Moved to the other channel, by what a new one on it goes by.
       FIRST_PROVIDER[terms.channel],
-      oldProviderValue(FIRST_PROVIDER[terms.channel]),
     ],
   );
   if (moving) {

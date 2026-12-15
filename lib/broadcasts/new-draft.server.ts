@@ -4,7 +4,7 @@ import "server-only";
 // it's for: apart from writing, scheduling and sending it
 // (./drafts.server.ts), so that the list, which starts a broadcast and
 // keeps its filter, doesn't reach what sends.
-import { byChannel, FIRST_PROVIDER, OLD_PROVIDER_COLUMN, oldProviderValue } from "@/lib/providers";
+import { byChannel, FIRST_PROVIDER } from "@/lib/providers";
 import type { Params } from "@/lib/list-params";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
@@ -62,8 +62,8 @@ export async function createBroadcastDraft(
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO mailings (title, audience, channel, topic, also_topics, filter, body, created_by, sent_from, from_name, state,
-         provider, ${OLD_PROVIDER_COLUMN}, to_going)
-       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9, $10, $11) RETURNING id::int AS id`,
+         provider, to_going)
+       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9, $10) RETURNING id::int AS id`,
       [
         terms.channel,
         topicColumns(terms)[0],
@@ -74,7 +74,6 @@ export async function createBroadcastDraft(
         fromName,
         topicColumns(terms)[1],
         provider,
-        oldProviderValue(provider),
         toGoing(terms),
       ],
       db,

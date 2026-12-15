@@ -1608,10 +1608,10 @@ describeWithDatabase("sending texts", () => {
     const earlier = await text();
     await query(
       `WITH earlier AS (
-         INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-           due_at, state, template_id)
-         SELECT title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, 'sent',
-           template_id
+         INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from,
+           from_name, due_at, state, template_id)
+         SELECT title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at,
+           'sent', template_id
          FROM mailings, generate_series(1, 250) WHERE id = $1 RETURNING id)
        INSERT INTO broadcast_messages (mailing_id, supporter_id, status, sent_at, address)
        SELECT id, $2, 'sent', now() - interval '1 hour', '+4477009' || lpad(id::text, 5, '0') FROM earlier`,

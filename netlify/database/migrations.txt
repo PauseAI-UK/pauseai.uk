@@ -209,3 +209,4 @@
 0210_ai_treaty_now_errors.sql
 0211_campaign_kinds.sql
 0212_mailing_providers.sql
+0213_mailings_send_by_dropped.sql

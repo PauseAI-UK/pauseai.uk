@@ -1,5 +1,5 @@
 import "server-only";
-import { OLD_PROVIDER_COLUMN, type Provider } from "@/lib/providers";
+import type { Provider } from "@/lib/providers";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import {
   checkMailingDoc,
@@ -116,13 +116,10 @@ function columnValue(name: keyof MailingChanges, value: unknown): unknown {
 /** The changes that are set, as `column = $n` and their values, from $`first`. */
 function assignments(changes: MailingChanges, first: number): [string[], unknown[]] {
   const set = (Object.keys(COLUMNS) as (keyof MailingChanges)[]).filter((name) => changes[name] !== undefined);
-  // The title is the subject, for the list of mailings; and the provider, always an email's here, is what sends it
-  // in the old column too (OLD_PROVIDER_COLUMN).
-  const also: Partial<Record<keyof MailingChanges, string>> = { subject: "title", provider: OLD_PROVIDER_COLUMN };
-  const sql = set.flatMap((name, i) => [
-    `${COLUMNS[name]} = $${first + i}`,
-    ...(also[name] ? [`${also[name]} = $${first + i}`] : []),
-  ]);
+  // The title is the subject, for the list of mailings.
+  const sql = set.flatMap((name, i) =>
+    name === "subject" ? [`subject = $${first + i}`, `title = $${first + i}`] : [`${COLUMNS[name]} = $${first + i}`],
+  );
   return [sql, set.map((name) => columnValue(name, changes[name]))];
 }
 

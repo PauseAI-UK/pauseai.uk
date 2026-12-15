@@ -115,8 +115,8 @@ describeWithDatabase("migration 0059_filters_by_nation", MAKES_DATABASES, () => 
 
   it("renames a saved filter's country to nation, leaving the rest of it and filters without one", async () => {
     await query(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-       SELECT title, 'politicians', 'email', NULL, filter::jsonb, '{}', 'jo@pauseai.uk', 'jo@pauseai.uk', 'PauseAI UK', now(), 'draft'
+      `INSERT INTO mailings (title, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at, state)
+       SELECT title, 'politicians', 'email', 'gmail', NULL, filter::jsonb, '{}', 'jo@pauseai.uk', 'jo@pauseai.uk', 'PauseAI UK', now(), 'draft'
        FROM (VALUES ('Scotland', '{"list": "politicians", "params": {"country": ["!scotland"], "party": "Green"}}'),
                     ('Greens', '{"list": "politicians", "params": {"party": "Green"}}')) v (title, filter)`,
     );

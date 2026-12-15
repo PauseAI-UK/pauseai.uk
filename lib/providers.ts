@@ -145,17 +145,6 @@ export function onChannel(mailing: string, channel: Channel): string {
   return `${mailing}.channel = '${channel}'`;
 }
 
-/**
- * The column the site deployed before mailings.provider read for what sends
- * an email (send_by), which the site writes in step with provider, so that
- * site and the trigger that fills provider for it agree, till a later
- * migration drops it. For a text it holds the column's own default.
- */
-export const OLD_PROVIDER_COLUMN = "send_by";
-export function oldProviderValue(provider: Provider): string {
-  return channelOf(provider) === "email" ? provider : "gmail";
-}
-
 /** One of `each`, by `channel`: what differs by channel, each written beside the other, so a new one is a type error. */
 export function byChannel<T>(channel: Channel, each: Record<Channel, T>): T {
   return each[channel];

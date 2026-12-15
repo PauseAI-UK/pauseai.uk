@@ -533,7 +533,6 @@ export type Insert = {
     waiting_since?: string | Date | null;
     wait_reason?: string | null;
     gave_up?: boolean;
-    send_by?: string;
     try_failed_at?: string | Date | null;
     failed_in_a_row?: number;
     held_back_since?: string | Date | null;

@@ -6,7 +6,6 @@ import {
   FIRST_PROVIDER,
   isChat,
   isProviderOn,
-  oldProviderValue,
   onChannel,
   PROVIDER_NAMES,
   PROVIDERS,
@@ -43,11 +42,6 @@ describe("the providers", () => {
     expect(bounceProvider(true)).toBe("gmail");
     expect(bounceProvider(false)).toBe("postmark");
     expect([PROVIDERS.gmail.bouncesBy, PROVIDERS.postmark.bouncesBy]).toEqual(["mailbox", "webhook"]);
-  });
-
-  it("keep the old column in step: an email's provider, and its default for a text", () => {
-    expect(providersOn("email").map(oldProviderValue)).toEqual(["postmark", "gmail"]);
-    expect(oldProviderValue("whatsapp")).toBe("gmail");
   });
 
   it("read a text as a chat and an email as mail, and pick what differs by channel", () => {
