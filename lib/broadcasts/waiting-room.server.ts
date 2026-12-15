@@ -17,6 +17,7 @@ import { countWaitingRoom, TAB, THEIRS_AT, TO_ANSWER, WAITS_ON_THEM } from "./wa
 import { theirReply } from "./waiting-room-reply.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 import { asksToJoin, endsAsTheButtons, inviteLink, type WaitingState } from "./waiting-room";
+import { SITE_ACTOR } from "./broadcasts";
 
 // The waiting room (docs/domain-concepts.md, "The waiting room"): a message
 // asking to join, from a number we don't have in it, starts a chat, and our
@@ -53,8 +54,19 @@ export type WaitingPerson = {
   messages: ChatMessage[];
 };
 
-/** A message in the chat: theirs, or ours, and when, as WhatsApp's clock or ours says. */
-export type ChatMessage = { id: number; at: Date; ours: boolean; kind: string | null; body: string | null };
+/**
+ * A message in the chat: theirs, or ours, and when, as WhatsApp's clock or
+ * ours says. Ours has who sent it, a staff member or the site itself
+ * (SITE_ACTOR), but none for those sent before the site kept it.
+ */
+export type ChatMessage = {
+  id: number;
+  at: Date;
+  ours: boolean;
+  kind: string | null;
+  body: string | null;
+  sentBy: string | null;
+};
 
 type Row = Omit<WaitingPerson, "messages" | "supporterId" | "answerable"> & {
   checkingSentAt: Date | null;
@@ -104,30 +116,32 @@ async function keepTheirs(personId: number, messageId: string, at: Date, kept: K
 }
 
 /**
- * Sends them words of ours, and keeps them in the chat. Says whether they
- * went: WhatsApp takes our own words only within a day of their last
- * message, and a failure is reported, not thrown.
+ * Sends them words of ours, from staff member `by` or the site itself, and
+ * keeps them in the chat. Says the message's ID if they went, else none:
+ * WhatsApp takes our own words only within a day of their last message,
+ * and a failure is reported, not thrown.
  */
-async function say(person: Row, words: string): Promise<boolean> {
+async function say(person: Row, words: string, by = SITE_ACTOR): Promise<number | undefined> {
   const backend = await textBackend();
-  if (!backend) return false;
+  if (!backend) return undefined;
   const sent = await sendText(backend.keys, backend.number.id, person.number, words);
   if (!sent.sent) {
     problem(waitingRoomProblems.notSent({ code: sent.code ?? 0 }));
-    return false;
+    return undefined;
   }
-  await query(
-    `INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id) VALUES ($1, $2, true, $3, $4)`,
-    [person.id, now(), words, sent.id],
+  const [kept] = await query<{ id: number }>(
+    `INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id, sent_by)
+     VALUES ($1, $2, true, $3, $4, $5) RETURNING id::int AS id`,
+    [person.id, now(), words, sent.id, by.toLowerCase()],
   );
-  return true;
+  return kept.id;
 }
 
 /** Sends someone let in the community's link; marks it sent if it went. Says whether it did. */
 async function sendLink(person: Row): Promise<boolean> {
   const link = await communityLink();
   if (!link) return false;
-  const sent = await say(person, waitingRoomCopy.texts.link(link.link));
+  const sent = (await say(person, waitingRoomCopy.texts.link(link.link))) !== undefined;
   if (sent) await query("UPDATE waiting_room SET link_sent_at = $2 WHERE id = $1", [person.id, now()]);
   return sent;
 }
@@ -188,7 +202,7 @@ async function checkAndDecide(person: Row): Promise<WaitingState> {
     checked?.verdict === "details" &&
     person.state === "asked" &&
     !(await saidSinceWelcome(person.id)) &&
-    (await say(person, waitingRoomCopy.texts.askWhy))
+    (await say(person, waitingRoomCopy.texts.askWhy)) !== undefined
   ) {
     return "asked";
   }
@@ -273,12 +287,12 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
   }
   switch (person.state) {
     case "asked":
-      // The button pressed again is no reply.
-      if (!asksToJoin(words)?.cameFrom) await checkAndDecide(person);
+      // The button pressed again is no reply; a reply that starts as the button's message, with more after, is one.
+      if (!endsAsTheButtons(words)) await checkAndDecide(person);
       break;
     case "held":
       if ((await checkAndDecide(person)) !== "held") break;
-      if (!person.checkingSentAt && (await say(person, waitingRoomCopy.texts.checking))) {
+      if (!person.checkingSentAt && (await say(person, waitingRoomCopy.texts.checking)) !== undefined) {
         await query("UPDATE waiting_room SET checking_sent_at = $2 WHERE id = $1", [person.id, now()]);
       }
       break;
@@ -348,6 +362,7 @@ export async function letInByStaff(id: number, by: string): Promise<FormResult<D
   const reply = await theirReply(person.id);
   const checked = reply ? await checkReply(reply) : null;
   await letIn(person, by, { postcode: checked?.postcode ?? null, email: checked?.email ?? null });
+  await logChange(by, "let in from waiting room", { personId: id });
   await countWaitingRoom(undefined);
   return { ok: true };
 }
@@ -356,11 +371,12 @@ export async function letInByStaff(id: number, by: string): Promise<FormResult<D
 export async function dismiss(id: number, by: string): Promise<FormResult<"gone">> {
   const person = await personBy("w.id", id);
   if (!person) return refused("gone");
-  await query(
+  const [dismissed] = await query(
     `UPDATE waiting_room SET state = 'dismissed', decided_by = $2, decided_at = $3
-     WHERE id = $1 AND state IN ('asked', 'held')`,
+     WHERE id = $1 AND state IN ('asked', 'held') RETURNING id`,
     [id, by, now()],
   );
+  if (dismissed) await logChange(by, "dismiss from waiting room", { personId: id });
   await countWaitingRoom(undefined);
   return { ok: true };
 }
@@ -376,8 +392,10 @@ export async function answerWaiting(id: number, body: unknown, by: string): Prom
   const person = await personBy("w.id", id);
   if (!person || person.state === "dismissed") return { sent: false, reason: "gone" };
   if (!person.theirsAt || !inWindow(person.theirsAt)) return { sent: false, reason: "window" };
-  if (!(await say(person, toText(doc)))) return { sent: false, reason: "failed" };
+  const messageId = await say(person, toText(doc), by);
+  if (messageId === undefined) return { sent: false, reason: "failed" };
   await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);
+  await logChange(by, "answer in waiting room", { personId: id, messageId });
   await countWaitingRoom(undefined);
   return { sent: true };
 }
@@ -389,6 +407,7 @@ export async function nothingToDo(id: number, by: string): Promise<FormResult<"g
     [id, by.toLowerCase(), now()],
   );
   if (!done) return refused("gone");
+  await logChange(by, "nothing to do in waiting room", { personId: id });
   await countWaitingRoom(undefined);
   return { ok: true };
 }
@@ -409,7 +428,7 @@ export async function setCommunityLink(pasted: string, by: string): Promise<Form
  */
 async function chats(ids: number[]): Promise<Map<number, ChatMessage[]>> {
   const messages = await query<ChatMessage & { personId: number }>(
-    `SELECT id::int AS id, person_id::int AS "personId", at, ours, kind, body FROM waiting_room_messages
+    `SELECT id::int AS id, person_id::int AS "personId", at, ours, kind, body, sent_by AS "sentBy" FROM waiting_room_messages
      WHERE person_id = ANY($1::bigint[]) ORDER BY id`,
     [ids],
   );

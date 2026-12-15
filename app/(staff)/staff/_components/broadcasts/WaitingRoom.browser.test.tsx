@@ -158,6 +158,7 @@ describe("WaitingRoom", () => {
       ours: true,
       kind: null,
       body,
+      sentBy: "jo@pauseai.uk",
     }));
     await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
     expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
@@ -252,6 +253,25 @@ describe("WaitingRoom", () => {
     await page.getByText("hi", { exact: true }).first().click();
     await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
     await expect.element(page.getByRole("button", { name: answers.followUp })).toBeVisible();
+  });
+
+  it("says who sent each of our messages before its time, the site's as automatic, and only the time on theirs", async () => {
+    const [theirs, welcome, , ours] = exampleAskedWhy.messages;
+    const when = (message: { at: Date }) => staffTime(message.at, PAUSEAI_UK_ORGANISATION);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        state="asked"
+        people={[exampleAskedWhy]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    await page.getByText("hi", { exact: true }).first().click();
+    await expect.element(page.getByText(`${answers.sentBy("jo@pauseai.uk")} · ${when(ours)}`)).toBeVisible();
+    await expect.element(page.getByText(`${replies.sentAutomatically} · ${when(welcome)}`)).toBeVisible();
+    // Theirs: its time alone, in the chat and in the row's summary.
+    expect(page.getByText(when(theirs), { exact: true }).elements()).toHaveLength(2);
   });
 
   it("leaves the chat as it was when a reply doesn't go", async () => {
@@ -408,8 +428,8 @@ describe("WaitingRoom", () => {
             ...exampleLetIn,
             messages: [
               ...exampleLetIn.messages.slice(0, 2),
-              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null },
-              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long },
+              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null, sentBy: null },
+              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long, sentBy: null },
             ],
           },
         ]}

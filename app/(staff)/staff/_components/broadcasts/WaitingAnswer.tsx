@@ -9,7 +9,7 @@ import { toText, type LetterDoc } from "@/lib/letters/format";
 import { staffTime } from "@/lib/staff-time";
 import type { FormResult } from "@/lib/form-result";
 import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "../mailings/AnswerableReply";
-import { ChatBubble, ChatWall, draftBubble, MessageWords } from "./TextBubble";
+import { ChatBubble, ChatWall, draftBubble, MessageWords, sentByWords } from "./TextBubble";
 import styles from "./WaitingRoom.module.css";
 
 const replies = broadcastsCopy.broadcastPages.replies;
@@ -20,13 +20,23 @@ export type WaitingAnswerActions = {
   nothing: (form: FormData) => Promise<FormResult<"gone">>;
 };
 
-/** A chat, as WhatsApp shows it: theirs at the left, ours at the right in green, each as a broadcast's replies are (MessageWords). */
+/**
+ * A chat, as WhatsApp shows it: theirs at the left, ours at the right in
+ * green, each as a broadcast's replies are (MessageWords), ours with who
+ * sent it before its time, where that's known.
+ */
 function WaitingChat({ messages }: { messages: ChatMessage[] }) {
   const organisation = useOrganisation();
   return (
     <ChatWall>
       {messages.map((message) => (
-        <ChatBubble key={message.id} ours={message.ours} when={staffTime(message.at, organisation)}>
+        <ChatBubble
+          key={message.id}
+          ours={message.ours}
+          when={[message.sentBy && sentByWords(message.sentBy), staffTime(message.at, organisation)]
+            .filter(Boolean)
+            .join(" · ")}
+        >
           <MessageWords kind={message.kind} body={message.body} />
         </ChatBubble>
       ))}
@@ -70,8 +80,15 @@ export default function WaitingAnswer({
   const answer: AnswerAction = async (id, draftId, body) => {
     const result = await actions.answer(id, draftId, body);
     if (result.ok) {
-      // A draft that went is a doc, as the server checked.
-      const reply = { id: -1 - since.length, at: new Date(), ours: true, kind: null, body: toText(body as LetterDoc) };
+      // A draft that went is a doc, as the server checked. Who sent it shows once the page next loads the chat.
+      const reply = {
+        id: -1 - since.length,
+        at: new Date(),
+        ours: true,
+        kind: null,
+        body: toText(body as LetterDoc),
+        sentBy: null,
+      };
       setSent({ after: person.messages.length, messages: [...since, reply] });
     }
     return result;

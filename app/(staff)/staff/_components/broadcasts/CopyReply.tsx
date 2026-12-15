@@ -20,7 +20,7 @@ import { MailingLetter } from "../mailings/MailingLetter";
 import ReplyActions, { type DealAction } from "./ReplyActions";
 import Alert from "../ui/Alert";
 import ReplyReactions, { OurReaction, standingOf, type ReactAction } from "./ReplyReactions";
-import { ChatBubble, ChatWall, draftBubble, TextWords, MessageWords } from "./TextBubble";
+import { ChatBubble, ChatWall, draftBubble, TextWords, MessageWords, sentByWords } from "./TextBubble";
 import ThreadEmail from "../letters/ThreadEmail";
 import ThreadText from "../letters/ThreadText";
 import { firstNameOf, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
@@ -82,11 +82,9 @@ function Answer({
   const organisation = useOrganisation();
   // Who sent it: the site itself, for its answer to a STOP; the mailbox, for one written in its Gmail; or the staff member.
   const sentBy =
-    answer.sentBy === SITE_ACTOR
-      ? copy.replies.sentAutomatically
-      : answer.fromGmail
-        ? copy.replies.sentInGmail(answer.sentBy)
-        : copy.replies.sentBy(staffMemberText(answer.sentBy));
+    answer.fromGmail && answer.sentBy !== SITE_ACTOR
+      ? copy.replies.sentInGmail(answer.sentBy)
+      : sentByWords(answer.sentBy);
   if (one.channel === "text") {
     const bubble = (
       <ChatWall>

@@ -8,7 +8,7 @@ import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { emailFrame } from "./email-frame";
-import { logIn, WITH_SUPPORTERS } from "./login-steps";
+import { logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -247,6 +247,29 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await openWaitingRoom(browser);
   await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
   await frame(browser, "Nobody left to check");
+  story("Among those let in, her chat says who sent each message of ours: the site, or the staff member who replied.");
+  await openWaitingRoom(browser, "let-in");
+  const answered = browser.getByRole("listitem", { name: "Priya" });
+  await answered.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first().click();
+  await expect(answered.getByText(mailingsCopy.answers.sentBy(staffEmail()), { exact: false })).toBeVisible();
+  await inView(answered.getByText(reply, { exact: true }));
+  await frame(browser, "Her chat, saying who sent ours");
+});
+
+test("A reply written after the button's message", async ({ page: browser, request, flowDatabase }) => {
+  linkSet(flowDatabase);
+  story("Ravi asks to join, then answers by editing the button's message again, adding why after it.");
+  await messageUs(request, "447700900329", "Ravi", "Hi PauseAI UK, I'd like to join (scotland)", -10);
+  await messageUs(
+    request,
+    "447700900329",
+    "Ravi",
+    "Hi PauseAI UK, I'd like to join (scotland) I've campaigned on data centres in Edinburgh and want to help",
+    -8,
+  );
+  story("It's a reply, not the button pressed again, so the check reads it, lets him in, and the link goes to him.");
+  await expect.poll(() => ourNewest("+447700900329")).toContain(LINK);
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900329") }, "The link to the community");
 });
 
 test("A message that answers nothing", async ({ page: browser, request, flowDatabase }) => {

@@ -212,6 +212,12 @@ describeWithDatabase("the waiting room", () => {
     expect(await jane()).toMatchObject({ state: "asked" });
   });
 
+  it("checks a reply written after the button's own message, with its code, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(`${JOIN} ${REASON}`);
+    expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
+  });
+
   it("tells someone held who writes again that we'll check, once", async () => {
     await asksAndReplies("hi");
     await receiveWaitingRoomMessage(from("hello?"));
@@ -352,6 +358,52 @@ describeWithDatabase("staff in the waiting room", () => {
   });
 
   const janeId = async () => (await query<{ id: number }>("SELECT id::int AS id FROM waiting_room"))[0].id;
+
+  /** What the audit log holds, oldest first. */
+  const audited = () =>
+    query<{ actor: string; action: string; details: object }>(
+      "SELECT actor, action, details FROM audit_log ORDER BY id",
+    );
+
+  /** Who sent each of our messages, in the order they went. */
+  const senders = async () =>
+    (await query<{ by: string | null }>("SELECT sent_by AS by FROM waiting_room_messages WHERE ours ORDER BY id")).map(
+      (message) => message.by,
+    );
+
+  it("are logged letting in, dismissing, answering, and Nothing to do, and named as each message's sender", async () => {
+    await setLink();
+    await receiveWaitingRoomMessage(from(JOIN));
+    await receiveWaitingRoomMessage(soon("hi", 0));
+    const id = await janeId();
+    expect(await answerWaiting(id, docFromText("Hi Jane, what brings you here?"), "Jo@pauseai.uk")).toEqual({
+      sent: true,
+    });
+    await letInByStaff(id, "sam@pauseai.uk");
+    expect((await waitingRoom("let-in")).people[0].messages.filter((message) => message.ours)).toMatchObject([
+      { sentBy: "pauseai.uk" },
+      { sentBy: "jo@pauseai.uk" },
+      { sentBy: "pauseai.uk" },
+    ]);
+    await receiveWaitingRoomMessage(soon("Thanks!", 1));
+    await nothingToDo(id, "jo@pauseai.uk");
+    await receiveWaitingRoomMessage(from(JOIN, { number: "+447700900456" }));
+    const other = id + 1;
+    await dismiss(other, "sam@pauseai.uk");
+    // Dismissed already: nothing more is logged.
+    await dismiss(other, "jo@pauseai.uk");
+    const [answer] = await query<{ id: number }>(
+      "SELECT id::int AS id FROM waiting_room_messages WHERE sent_by = 'jo@pauseai.uk'",
+    );
+    expect((await audited()).slice(1)).toEqual([
+      { actor: "Jo@pauseai.uk", action: "answer in waiting room", details: { personId: id, messageId: answer.id } },
+      { actor: "sam@pauseai.uk", action: "let in from waiting room", details: { personId: id } },
+      { actor: "jo@pauseai.uk", action: "nothing to do in waiting room", details: { personId: id } },
+      { actor: "sam@pauseai.uk", action: "dismiss from waiting room", details: { personId: other } },
+    ]);
+    // Jane's: the welcome, Jo's answer, the link; then the other number's welcome.
+    expect(await senders()).toEqual(["pauseai.uk", "jo@pauseai.uk", "pauseai.uk", "pauseai.uk"]);
+  });
 
   it("let someone held in, with what they gave as the check reads it, sending the link", async () => {
     await asksAndReplies(REASON);

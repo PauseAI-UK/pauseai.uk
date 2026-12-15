@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import { TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { staffMemberText } from "@/lib/staff-member";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { TextButton, TextPlace } from "@/lib/broadcasts/text-parts";
@@ -101,6 +102,11 @@ export function ChatBubble({
       <BubbleButtons buttons={buttons} />
     </div>
   );
+}
+
+/** Who sent a message of ours, as a bubble's foot says it before its time: the site itself, or a staff member. */
+export function sentByWords(sentBy: string): string {
+  return sentBy === SITE_ACTOR ? words.replies.sentAutomatically : words.replies.sentBy(staffMemberText(sentBy));
 }
 
 /** A web address in a text: http(s):// or www., up to a space, less any punctuation ending a sentence after it. */

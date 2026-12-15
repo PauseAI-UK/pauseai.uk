@@ -942,6 +942,7 @@ export type Insert = {
     body?: string | null;
     provider_message_id?: string | null;
     org_id?: number;
+    sent_by?: string | null;
   };
   watchers: {
     mailing_id?: number | null;

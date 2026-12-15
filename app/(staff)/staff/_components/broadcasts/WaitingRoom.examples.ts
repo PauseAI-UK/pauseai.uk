@@ -4,16 +4,24 @@
 // written again with a question, one dismissed, one who hasn't replied, one
 // held whom staff have asked why; and the community's link.
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
-import type { CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
+import { SITE_ACTOR } from "@/lib/broadcasts/broadcasts";
+import type { ChatMessage, CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 
 const texts = waitingRoomCopy.texts;
 const LINK = "https://chat.whatsapp.com/ExampleInvite";
 const at = (minutes: number) => new Date(Date.UTC(2026, 10, 26, 10, minutes));
 
 let ids = 0;
-/** A chat: their messages and ours, in turn, a minute apart. */
-const chat = (...said: [ours: boolean, body: string | null][]) =>
-  said.map(([ours, body], i) => ({ id: ++ids, at: at(i), ours, kind: body ? null : "voice", body }));
+/** A chat, a minute apart: theirs (false), the site's (true), and a staff member's (their email). */
+const chat = (...said: [from: boolean | string, body: string | null][]): ChatMessage[] =>
+  said.map(([from, body], i) => ({
+    id: ++ids,
+    at: at(i),
+    ours: from !== false,
+    kind: body ? null : "voice",
+    body,
+    sentBy: from === false ? null : from === true ? SITE_ACTOR : from,
+  }));
 
 export const exampleLink: CommunityLink = { link: LINK, setBy: "jo@pauseai.uk", setAt: at(0) };
 
@@ -123,7 +131,7 @@ export const exampleAskedWhy = person(7, {
     [false, "Hi PauseAI UK, I'd like to join (london)"],
     [true, texts.welcome],
     [false, "hi"],
-    [true, "Hi Alex! What brings you to PauseAI UK?"],
+    ["jo@pauseai.uk", "Hi Alex! What brings you to PauseAI UK?"],
   ),
 });
 
@@ -135,7 +143,10 @@ export const exampleStray = person(8, {
   state: "stray",
   dealtBy: "jo@pauseai.uk",
   answerable: true,
-  messages: chat([false, "Is the march still on if it rains?"], [true, "Yes, rain or shine! See you there."]),
+  messages: chat(
+    [false, "Is the march still on if it rains?"],
+    ["jo@pauseai.uk", "Yes, rain or shine! See you there."],
+  ),
 });
 
 /** A stray number waiting for staff, among those to check. */
