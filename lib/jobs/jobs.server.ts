@@ -37,7 +37,7 @@ const RUNS: Record<ImportJob, RunJob> = {
   "import-controlai-statement": (by) => importControlAiStatement(by),
   "import-edm": (by) => importEdm(by),
   "import-press": (by, request) => runPressSurvey(by, request),
-  "tidy-logs": (by) => runTidying(by),
+  "tidy-logs": (by, request) => runTidying(by, request),
   "import-postal-codes": (by) => importPostalCodes(by),
 };
 

@@ -8,6 +8,7 @@ import { problem } from "@/lib/server/problems.server";
 import { defineProblems } from "@/lib/problems";
 import { alertStaffOfRun, jobFailed, jobProblems } from "./job-notifications.server";
 import { dismiss, notify, stripsOf, sweepNotifications } from "./notify.server";
+import { exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -18,7 +19,7 @@ const run = (how: "failed" | "problems" | "ok") =>
   asRun("import-luma", "nightly", alertStaffOfRun, async () => {
     if (how === "failed") throw new Error("Luma answered 500");
     if (how === "problems") problem(said.down({ tries: 2 }));
-    return { status: "ok", result: {} } as const;
+    return { status: "ok", result: exampleLumaResult } as const;
   }).catch(() => undefined);
 
 /** The kinds of notification open, oldest first. */

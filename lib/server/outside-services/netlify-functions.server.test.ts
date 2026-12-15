@@ -31,7 +31,10 @@ describe("startLumaImport", () => {
 
   it("starts the background function on Netlify, with our secret, to import as the schedule would", async () => {
     expect(await start()).toEqual([
-      ["Bearer secret", { job: "import-luma", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "nightly" }],
+      [
+        "Bearer secret",
+        { job: "import-luma", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "nightly", site: "https://pauseai.uk" },
+      ],
     ]);
   });
 
@@ -99,4 +102,11 @@ describe("where a job's function is started", () => {
       expect(started.map(({ start }) => start.site)).toEqual(started.map(() => own));
     },
   );
+
+  it("is nowhere on a build that doesn't know its own address, where starting it says what isn't set", async () => {
+    vi.stubEnv("SITE_ORIGIN", "");
+    await expect(startJobFunction({ job: "tidy-logs", org: 1, startedBy: "jo@pauseai.uk" })).rejects.toThrow(
+      "SITE_ORIGIN is not set",
+    );
+  });
 });

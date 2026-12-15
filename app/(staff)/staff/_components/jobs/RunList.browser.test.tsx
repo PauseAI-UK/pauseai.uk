@@ -3,14 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { NEWER_RUN } from "@/lib/import-runs";
-import type {
-  AnyImportRun,
-  ControlAiImport,
-  ControlAiStatementImport,
-  EdmImport,
-  PoliticianImport,
-  PressSurvey,
-} from "@/lib/import-run-types";
+import type { AnyImportRun, PoliticianImport, RunOf } from "@/lib/import-run-types";
 import type { Decide } from "./Run";
 import RunList from "./RunList";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -341,7 +334,7 @@ describe("RunList", () => {
   });
 
   it("says what a read of ControlAI's statement did", async () => {
-    const runs: ControlAiStatementImport[] = [
+    const runs: RunOf<"import-controlai-statement">[] = [
       ran("import-controlai-statement", exampleControlAiStatementResult, { id: 2 }),
       failed("import-controlai-statement", "Only 0 supporters", { id: 1 }),
     ];
@@ -353,7 +346,7 @@ describe("RunList", () => {
   });
 
   it("says what a read of the EDM did, and why one failed", async () => {
-    const runs: EdmImport[] = [
+    const runs: RunOf<"import-edm">[] = [
       ran("import-edm", exampleEdmResult, { id: 2 }),
       failed("import-edm", "No one has signed the EDM", { id: 1 }),
     ];
@@ -363,7 +356,7 @@ describe("RunList", () => {
   });
 
   it("says what a call of the press survey did, and why one failed", async () => {
-    const runs: PressSurvey[] = [
+    const runs: RunOf<"import-press">[] = [
       ran("import-press", examplePressResult, { id: 2 }),
       failed("import-press", "Couldn't reach the database", { id: 1 }),
     ];
@@ -373,7 +366,7 @@ describe("RunList", () => {
   });
 
   it("says what each ControlAI read did, and why one failed", async () => {
-    const runs: ControlAiImport[] = [
+    const runs: RunOf<"import-controlai">[] = [
       ran("import-controlai", controlAi, { id: 2 }),
       failed("import-controlai", "No PDF linked", { id: 1 }),
     ];

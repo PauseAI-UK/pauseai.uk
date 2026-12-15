@@ -108,7 +108,7 @@ describeWithDatabase("importControlAiLetter", () => {
         code: "jobs.controlAiLetterUnmatched",
         tone: "amber",
         values: {
-          names: ["Ms Dora Dummy MP", "Lord Example of Somewhere", "Baroness Nobody", "Sam Smyth MP", "Lord Sample"],
+          names: ["Dora Dummy MP", "Lord Example of Somewhere", "Baroness Nobody", "Sam Smyth MP", "Lord Sample"],
         },
       },
     ]);

@@ -2,6 +2,7 @@
 // overview of every job, and the line each run starts with, with those the
 // server uses too (lib/jobs/copy.ts).
 import { count } from "@/lib/content/plural";
+import type { RunEnding } from "@/lib/import-runs";
 import { jobsCopy as wordsTheServerUses } from "@/lib/jobs/copy";
 
 export const jobsCopy = {
@@ -23,7 +24,7 @@ export const jobsCopy = {
       held: "Held",
       applied: "Applied",
       discarded: "Discarded",
-    } as Record<string, string>,
+    } satisfies Record<RunEnding | "running", string>,
     by: (who: string) => `by ${who}`,
     // A failed run's error, as it came.
     error: (error: string) => `Error: "${error}"`,

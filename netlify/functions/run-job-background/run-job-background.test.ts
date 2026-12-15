@@ -12,16 +12,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Called on a deploy preview's own address, which is where it asks the site to run the job.
+// A deploy preview's own address, where its button's start has it ask the site to run the job.
 const PREVIEW = "https://deploy-preview-7--pauseaiuk.netlify.app";
 
-/** Starts it with `body`, sending `authorization`, or no such header when it's empty. */
+/** Starts it with `body`, to ask the preview's site, sending `authorization`, or no such header when it's empty. */
 const start = (body: object, authorization = "Bearer s3cret") =>
   runJobBackground(
     new Request(`${PREVIEW}/.netlify/functions/run-job-background`, {
       method: "POST",
       headers: authorization ? { authorization } : {},
-      body: JSON.stringify(body),
+      body: JSON.stringify({ site: PREVIEW, ...body }),
     }),
   );
 

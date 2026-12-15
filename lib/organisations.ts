@@ -7,6 +7,7 @@ import {
   STAFF_TREE,
   type Permission,
   type StaffPartId,
+  type StaffPlace,
   type StaffSection,
 } from "./staff-sections";
 
@@ -276,6 +277,15 @@ export function servesApi(organisation: Organisation): boolean {
 }
 
 /**
+ * Where the API's routes are on a build whose own address is `build`: at
+ * the address of the organisation that serves them (servesApi()), as
+ * addressOn() has it.
+ */
+export function apiAddressOn(build: string, live: boolean): string {
+  return addressOn(DEFAULT_ORGANISATION, build, live);
+}
+
+/**
  * What an organisation's country calls the regions its places are in, as a
  * column or filter of the staff pages is labelled ("Nation", "State"), and
  * each one's name by the code a place is kept with.
@@ -313,6 +323,16 @@ export function hasStaffPages(organisation: Organisation): boolean {
 export function hasPart(organisation: Organisation, part: StaffPartId): boolean {
   if (organisation.parts === "all") return true;
   return organisation.parts.some((each) => each === part || each === part.split("/")[0]);
+}
+
+/**
+ * Whether an organisation's staff pages have a place: a part it has, or
+ * one of the two pages outside the tree, the dashboard and Your account,
+ * which every organisation with staff pages has.
+ */
+export function hasPlace(organisation: Organisation, place: StaffPlace): boolean {
+  if (place === "dashboard" || place === "me") return hasStaffPages(organisation);
+  return hasPart(organisation, place);
 }
 
 /**

@@ -1,11 +1,11 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { NIGHTLY } from "@/lib/import-runs";
-import { siteUrl, siteUrlIfKnown } from "@/lib/site-url.server";
+import { apiAddressIfKnown } from "@/lib/site-url.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type JobStart, RUN_JOB } from "@/netlify/scheduled";
 import { orFallback } from "./fallback.server";
-import { refusal } from "./outside-failure.server";
+import { notSet, refusal } from "./outside-failure.server";
 import { noFake } from "@/lib/server/fixtures/fakes/none";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
@@ -14,19 +14,25 @@ const NETLIFY: Outside = { service: "netlify", fake: noFake };
 
 /** Whether this build has Netlify's functions to start, with the secret they need and its own address to start them at: none Netlify didn't make. */
 export function hasJobFunction(): boolean {
-  return !config.localBuild && Boolean(config.cronSecret) && siteUrlIfKnown("/", undefined) !== undefined;
+  return !config.localBuild && Boolean(config.cronSecret) && apiAddressIfKnown() !== undefined;
 }
 
 /**
  * Starts the background function that runs every job on Netlify
  * (netlify/functions/run-job-background), on this deploy, which answers
- * at once. Throws an OutsideFailure if it doesn't start.
+ * at once. It's started at the deploy's address that serves the jobs'
+ * routes (apiAddressIfKnown()), and told to have the site run the job
+ * there, whichever organisation's pages the run was asked from: that
+ * organisation is the start's `org`, and its own address may serve no
+ * job's route. Throws an OutsideFailure if it doesn't start.
  */
-export async function startJobFunction(start: JobStart): Promise<void> {
-  const res = await outsideFetch(NETLIFY, siteUrl(`/.netlify/functions/${RUN_JOB}`, undefined).toString(), {
+export async function startJobFunction(start: Omit<JobStart, "site">): Promise<void> {
+  const site = apiAddressIfKnown();
+  if (!site) throw notSet("netlify", "SITE_ORIGIN");
+  const res = await outsideFetch(NETLIFY, new URL(`/.netlify/functions/${RUN_JOB}`, site).toString(), {
     method: "POST",
     headers: { Authorization: `Bearer ${config.cronSecret}`, "Content-Type": "application/json" },
-    body: JSON.stringify(start),
+    body: JSON.stringify({ ...start, site } satisfies JobStart),
   });
   // A background function answers 202 as it starts.
   if (res.status !== 202) throw refusal("netlify", res);

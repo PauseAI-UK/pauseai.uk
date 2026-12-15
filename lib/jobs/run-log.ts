@@ -1,5 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
-import { type ImportJob, jobSchedule, runStatus } from "@/lib/import-runs";
+import { type ImportJob, isRoutine, jobSchedule, runStatus } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 import { staffDate } from "@/lib/staff-time";
 
@@ -20,20 +20,17 @@ export function gathers(job: ImportJob): boolean {
   return ["frequent", "quarter-hour", "hourly"].includes(jobSchedule(job));
 }
 
-/** How a run shows when it isn't the newest. */
+/**
+ * How a run shows when it isn't the newest: one that found nothing, quiet;
+ * one that failed, had problems or left work, a row of its own; and any
+ * other as its job says of its result (`routine` in JOBS).
+ */
 export function runShape(run: AnyImportRun): Shape {
   if (!gathers(run.job)) return "run";
   const status = runStatus(run);
   if (status === "unchanged") return "quiet";
-  if (run.status === "failed" || run.problems.length > 0) return "run";
-  switch (run.job) {
-    case "import-luma":
-      return status === "incomplete" ? "run" : "routine";
-    case "read-gmail":
-      return run.result.accounts.some((a) => a.restarted) ? "run" : "routine";
-    default:
-      return "run";
-  }
+  if (run.status === "failed" || run.problems.length > 0 || status === "incomplete") return "run";
+  return isRoutine(run.job, run.result) ? "routine" : "run";
 }
 
 /**

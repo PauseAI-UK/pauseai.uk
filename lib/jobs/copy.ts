@@ -5,7 +5,7 @@
 // (importRunsCopy, in lib/import-runs-copy.ts): each job's title here is
 // the one there.
 
-import type { AddressSearch } from "@/lib/import-run-types";
+import type { AddressSearch, ControlAiImportResult, LumaImportResult } from "@/lib/import-run-types";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
@@ -31,7 +31,10 @@ export const jobsCopy = {
     result: (r: { signatories: number; matched: number; added: number; removed: number }) =>
       `${r.signatories} names, ${r.matched} found here; ${r.added} added, ${r.removed} removed.`,
     columns: { name: "Name", problem: "Problem" },
-    kinds: { nobody: "Nobody here", several: "Could be:" } as Record<string, string>,
+    kinds: { nobody: "Nobody here", several: "Could be:" } satisfies Record<
+      ControlAiImportResult["problems"][number]["kind"],
+      string
+    >,
   },
   // The copy every 5 minutes of the Luma calendar's events, guests and contacts
   // (lib/events/luma-import.server.ts), on the Scheduled jobs page.
@@ -81,7 +84,7 @@ export const jobsCopy = {
       time: "Stopped: out of time.",
       "rate-limit": "Stopped: near Luma's rate limit.",
       running: "Another run was already going.",
-    } as Record<string, string>,
+    } satisfies Record<NonNullable<LumaImportResult["stoppedBy"]>, string>,
   },
   // The read every 5 minutes of the connected Gmail accounts for replies to our
   // letters and bounces (lib/jobs/gmail-reading.server.ts), on the Scheduled jobs page.
@@ -267,6 +270,10 @@ export const jobProblems = defineProblems(
     // and how many. The job's page links to each contact in CiviCRM, by its ID.
     civicrmNumbersUnread: (p: { count: number; contacts: readonly number[] }) =>
       `Some contacts' phone numbers were badly formatted, so they were imported without them. Fix them in CiviCRM: ${p.count}`,
+    // ControlAI's letter's import: names signed under the letter that are nobody here, or could be more than one
+    // of the politicians here. The run's detail lists each with which it was.
+    controlAiLetterUnmatched: (p: { names: readonly SafeText[] }) =>
+      `⁂ Names on ControlAI's letter we couldn't match to one politician here: ${listed(p.names)}`,
     // ControlAI's statement's import: links on the page to politicians we don't have.
     controlAiUnmatched: (p: { supporters: readonly SafeText[] }) =>
       `Supporters on ControlAI's page we couldn't find here: ${listed(p.supporters)}`,
@@ -274,5 +281,14 @@ export const jobProblems = defineProblems(
     edmUnmatched: (p: { signers: readonly SafeText[] }) =>
       `Signers of EDM 1133 we couldn't find here: ${listed(p.signers)}`,
   },
-  { amber: ["nameUnknown", "notUnderstood", "civicrmNumbersUnread", "controlAiUnmatched", "edmUnmatched"] },
+  {
+    amber: [
+      "nameUnknown",
+      "notUnderstood",
+      "civicrmNumbersUnread",
+      "controlAiLetterUnmatched",
+      "controlAiUnmatched",
+      "edmUnmatched",
+    ],
+  },
 );

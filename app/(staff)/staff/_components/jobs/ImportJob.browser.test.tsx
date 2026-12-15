@@ -1,9 +1,16 @@
-import { PAUSEAI_UK_ORGANISATION, postalCodeNameOf, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import {
+  hasPart,
+  PAUSEAI_UK_ORGANISATION,
+  postalCodeNameOf,
+  TREATY_ORGANISATION,
+  type Organisation,
+} from "@/lib/organisations";
+import { staffPartAt } from "@/lib/staff-sections";
 import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { IMPORT_JOBS, jobSchedule, NIGHTLY, type ImportJob } from "@/lib/import-runs";
+import { IMPORT_JOBS, jobSchedule, jobsOf, linksOf, NIGHTLY, type ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 
 const SCHEDULE_ORDER = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"];
@@ -293,6 +300,68 @@ describe("ImportJobPage", () => {
         jobsCopy.tidying.introLast.after,
       ].join(""),
     );
+  });
+
+  it("links a job's description only to the parts the organisation has, keeping the words of the rest", async () => {
+    for (const organisation of [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION]) {
+      for (const job of jobsOf(organisation)) {
+        const { container, unmount } = await render(
+          <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+        );
+        const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
+        const staffLinks = [...intro.querySelectorAll("a")]
+          .map((a) => a.getAttribute("href")!)
+          .filter((href) => href.startsWith("/staff/"));
+        // Each leads to a page the organisation has: one in a part of its staff pages, or Your account.
+        const dead = staffLinks.filter((href) => href !== "/staff/me" && !hasPart(organisation, staffPartAt(href)!.id));
+        expect(dead, `${organisation.name}, ${job}`).toEqual([]);
+        await unmount();
+      }
+    }
+    // AI Treaty Now runs the tidying, and has no audit log, mailings or errors: the words stay, as words.
+    const { container } = await render(
+      <ImportJobPage
+        organisation={TREATY_ORGANISATION}
+        job="tidy-logs"
+        runs={[]}
+        run={vi.fn()}
+        decide={vi.fn()}
+        now={NOW}
+      />,
+    );
+    const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
+    expect(intro.querySelectorAll("a")).toHaveLength(0);
+    expect(intro.textContent).toBe(
+      [
+        jobsCopy.tidying.intro.before,
+        jobsCopy.tidying.intro.link,
+        jobsCopy.tidying.intro.after,
+        jobsCopy.tidying.introThen.link,
+        jobsCopy.tidying.introThen.after,
+        jobsCopy.tidying.introLast.link,
+        jobsCopy.tidying.introLast.after,
+      ].join(""),
+    );
+  });
+
+  it("links each job's description to the places its declaration says, in order", async () => {
+    // PauseAI UK has every part, so every link shows. AI Treaty Now runs the one job it doesn't.
+    for (const job of IMPORT_JOBS) {
+      const organisation = jobsOf(PAUSEAI_UK_ORGANISATION).includes(job)
+        ? PAUSEAI_UK_ORGANISATION
+        : { ...TREATY_ORGANISATION, parts: "all" as const };
+      const { container, unmount } = await render(
+        <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+      );
+      const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
+      const places = [...intro.querySelectorAll("a")].map((a) => {
+        const href = a.getAttribute("href")!;
+        if (!href.startsWith("/staff/")) return "outside";
+        return href === "/staff/me" ? "me" : staffPartAt(href)!.id;
+      });
+      expect(places, job).toEqual(linksOf(job));
+      await unmount();
+    }
   });
 
   it("links Luma's import to the organisation's own calendar, saying it tags events only where it has Events", async () => {

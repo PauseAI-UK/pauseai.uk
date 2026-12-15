@@ -5,7 +5,6 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { CONTROLAI_STATEMENT_ASK } from "@/lib/asks/asks";
 import { CONTROLAI_STATEMENT_PAGE } from "@/lib/server/outside-services/controlai-statement";
 import { NIGHTLY } from "@/lib/import-runs";
-import type { ControlAiStatementImport } from "@/lib/import-run-types";
 import { importControlAiStatement } from "./controlai-statement-import.server";
 import { query } from "@/lib/server/db.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";
@@ -75,7 +74,7 @@ describeWithDatabase("importControlAiStatement", () => {
     const result = await importControlAiStatement(NIGHTLY);
     expect(result).toMatchObject({ matched: 4, added: 2, removed: 3 });
     expect(result.unmatched).toEqual(["https://members.parliament.uk/member/99999/contact"]);
-    const [run] = (await listRuns("import-controlai-statement")) as ControlAiStatementImport[];
+    const [run] = await listRuns("import-controlai-statement");
     expect(run.problems).toEqual([jobProblems.controlAiUnmatched({ supporters: result.unmatched.map(publicText) })]);
     expect(run.problems[0].what).toContain(result.unmatched[0]);
   });

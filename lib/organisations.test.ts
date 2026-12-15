@@ -3,6 +3,7 @@ import {
   addressOn,
   asksCookieConsent,
   hasPart,
+  hasPlace,
   hasSeveralTimeZones,
   hasStaffPages,
   hostsOf,
@@ -43,6 +44,14 @@ describe("the organisations", () => {
     expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
     expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(true);
     expect(hasPart(TREATY_ORGANISATION, "supporters/broadcasts")).toBe(false);
+  });
+
+  it("have a place by having its part, and the dashboard and Your account by having any staff pages", () => {
+    expect(hasPlace(TREATY_ORGANISATION, "admin/keys")).toBe(true);
+    expect(hasPlace(TREATY_ORGANISATION, "admin/audit-log")).toBe(false);
+    expect(hasPlace(TREATY_ORGANISATION, "me")).toBe(true);
+    expect(hasPlace(TREATY_ORGANISATION, "dashboard")).toBe(true);
+    expect(hasPlace({ ...TREATY_ORGANISATION, parts: [] }, "me")).toBe(false);
   });
 
   it("have staff pages by having a part", () => {

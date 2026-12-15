@@ -1,6 +1,6 @@
 import "server-only";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
-import type { AnyImportRun } from "@/lib/import-run-types";
+import type { AnyImportRun, RunOf } from "@/lib/import-run-types";
 import { query } from "./db.server";
 
 // The log of the jobs' runs (./import-runs.server.ts), as the jobs' pages
@@ -31,8 +31,8 @@ export async function runningNow(job: ImportJob): Promise<RunningJob | undefined
 }
 
 /** A job's newest run, if it has ever run. */
-export async function latestRun<Run extends AnyImportRun>(job: Run["job"]): Promise<Run | undefined> {
-  const [run] = await query<Run>(
+export async function latestRun<Job extends ImportJob>(job: Job): Promise<RunOf<Job> | undefined> {
+  const [run] = await query<RunOf<Job>>(
     `SELECT ${COLUMNS} FROM import_runs WHERE job = $1 ORDER BY at DESC, id DESC LIMIT 1`,
     [job],
   );
@@ -60,6 +60,6 @@ export async function runningJobs(): Promise<(RunningJob | undefined)[]> {
 }
 
 /** Every run of one job, newest first, for its page. */
-export async function listRuns(job: ImportJob): Promise<AnyImportRun[]> {
-  return query<AnyImportRun>(`SELECT ${COLUMNS} FROM import_runs WHERE job = $1 ORDER BY at DESC, id DESC`, [job]);
+export async function listRuns<Job extends ImportJob>(job: Job): Promise<RunOf<Job>[]> {
+  return query<RunOf<Job>>(`SELECT ${COLUMNS} FROM import_runs WHERE job = $1 ORDER BY at DESC, id DESC`, [job]);
 }

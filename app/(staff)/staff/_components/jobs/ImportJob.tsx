@@ -1,4 +1,4 @@
-import { hasPart, postalCodeNameOf, type Organisation } from "@/lib/organisations";
+import { hasPart, hasPlace, postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
@@ -8,15 +8,19 @@ import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-l
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
 import {
   IMPORT_JOBS,
+  type JOBS,
   jobSchedule,
   jobsOf,
   type ImportJob,
   importPath,
+  type LinkPlace,
+  linksOf,
   nextRun,
   type PoliticianImportJob,
   NIGHTLY,
   runStatus,
   runTone,
+  SCHEDULES,
 } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 import { CONTROLAI_STATEMENT_PAGE } from "@/lib/server/outside-services/controlai-statement";
@@ -73,129 +77,172 @@ const API_DOCS: Record<PoliticianImportJob, string> = {
   "import-ni-assembly": "https://data.niassembly.gov.uk/members.asmx",
 };
 
-/** A body's import's description, button and words before its first run, with its API's documentation linked. */
-function politicianImport(job: PoliticianImportJob) {
-  const words = politiciansCopy.politicianImports;
-  return {
-    intro: words.intros[job],
-    href: API_DOCS[job],
-    also: words.held,
-    button: words.importNow[job],
-  };
-}
+/** One link of a job's description: its words, where it goes, and the words that follow it. */
+type Linked = { link: string; href: string; after: string };
 
-/** A job's description, around a link to where it reads from, and its button and what to say before its first run. */
-type About = {
-  intro: { before: string; link: string; after: string };
-  /** Where it reads from. */
-  href: string;
-  /** More of the intro, each part with a link of its own, for a job that works on more than one place. */
-  then?: { link: string; after: string; href: string }[];
-  also?: string;
+/** A link for each place in `Places`, in their order. */
+type LinkedTo<Places extends readonly LinkPlace[]> = { readonly [Index in keyof Places]: Linked };
+
+/**
+ * A job's description and its button: the words it starts with, a link for
+ * each place its declaration says it links to (`links` in JOBS), each with
+ * the words after it, and for some a sentence more.
+ */
+type About<Job extends ImportJob> = {
+  before: string;
+  links: LinkedTo<(typeof JOBS)[Job]["links"]>;
+  also: string | null;
   button: string;
 };
+
+/** A description's first link, from its words, and the words before it. */
+const opening = (intro: { before: string; link: string; after: string }, href: string) => ({
+  before: intro.before,
+  first: { link: intro.link, after: intro.after, href },
+});
+
+/** A body's import's description and button, with its API's documentation linked. */
+function politicianImport<Job extends PoliticianImportJob>(job: Job) {
+  const words = politiciansCopy.politicianImports;
+  const { before, first } = opening(words.intros[job], API_DOCS[job]);
+  return { before, links: [first], also: words.held, button: words.importNow[job] } as const;
+}
 
 /**
  * Each job's, but the import of postal codes', whose words name them as the
  * organisation's country does, and Luma's, which reads the organisation's
  * own calendar (about()).
  */
-const ABOUT: Record<Exclude<ImportJob, "import-postal-codes" | "import-luma">, About> = {
+const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma">]: About<Job> } = {
   "import-parliament": politicianImport("import-parliament"),
   "import-scottish-parliament": politicianImport("import-scottish-parliament"),
   "import-senedd": politicianImport("import-senedd"),
   "import-ni-assembly": politicianImport("import-ni-assembly"),
   "import-controlai": {
-    intro: jobsCopy.controlAi.intro,
-    href: CONTROLAI_LETTER_PAGE,
-    then: [{ ...jobsCopy.controlAi.introThen, href: askHref(CONTROLAI_LETTER_ASK) }],
+    before: jobsCopy.controlAi.intro.before,
+    links: [
+      opening(jobsCopy.controlAi.intro, CONTROLAI_LETTER_PAGE).first,
+      { ...jobsCopy.controlAi.introThen, href: askHref(CONTROLAI_LETTER_ASK) },
+    ],
+    also: null,
     button: jobsCopy.controlAi.importNow,
   },
   "import-controlai-statement": {
-    intro: jobsCopy.controlAiStatement.intro,
-    href: CONTROLAI_STATEMENT_PAGE,
-    then: [{ ...jobsCopy.controlAiStatement.introThen, href: askHref(CONTROLAI_STATEMENT_ASK) }],
+    before: jobsCopy.controlAiStatement.intro.before,
+    links: [
+      opening(jobsCopy.controlAiStatement.intro, CONTROLAI_STATEMENT_PAGE).first,
+      { ...jobsCopy.controlAiStatement.introThen, href: askHref(CONTROLAI_STATEMENT_ASK) },
+    ],
+    also: null,
     button: jobsCopy.controlAiStatement.importNow,
   },
   "import-edm": {
-    intro: jobsCopy.edm.intro,
-    href: EDM_PAGE,
-    then: [{ ...jobsCopy.edm.introThen, href: askHref(EDM_ASK) }],
+    before: jobsCopy.edm.intro.before,
+    links: [opening(jobsCopy.edm.intro, EDM_PAGE).first, { ...jobsCopy.edm.introThen, href: askHref(EDM_ASK) }],
+    also: null,
     button: jobsCopy.edm.importNow,
   },
   "import-press": {
-    intro: pressCopy.job.intro,
-    href: "/staff/outreach/press",
+    before: pressCopy.job.intro.before,
+    links: [opening(pressCopy.job.intro, "/staff/outreach/press").first],
+    also: null,
     button: pressCopy.job.importNow,
   },
   "import-civicrm": {
-    intro: jobsCopy.civicrm.intro,
-    href: CIVICRM_HOME,
+    before: jobsCopy.civicrm.intro.before,
+    links: [opening(jobsCopy.civicrm.intro, CIVICRM_HOME).first],
+    also: null,
     button: jobsCopy.civicrm.importNow,
   },
   "read-gmail": {
-    intro: jobsCopy.gmailReading.intro,
-    href: "/staff/me",
+    before: jobsCopy.gmailReading.intro.before,
+    links: [opening(jobsCopy.gmailReading.intro, "/staff/me").first],
+    also: null,
     button: jobsCopy.gmailReading.readNow,
   },
   "send-mailings": {
-    intro: jobsCopy.sending.intro,
-    href: "/staff/supporters/campaigns",
-    then: [
+    before: jobsCopy.sending.intro.before,
+    links: [
+      opening(jobsCopy.sending.intro, "/staff/supporters/campaigns").first,
       { ...jobsCopy.sending.introThen, href: "/staff/politicians/mailings" },
       { ...jobsCopy.sending.introLast, href: "/staff/supporters/broadcasts" },
     ],
+    also: null,
     button: jobsCopy.sending.sendNow,
   },
   "tidy-logs": {
-    intro: jobsCopy.tidying.intro,
-    href: "/staff/admin/audit-log",
-    then: [
+    before: jobsCopy.tidying.intro.before,
+    links: [
+      opening(jobsCopy.tidying.intro, "/staff/admin/audit-log").first,
       { ...jobsCopy.tidying.introThen, href: "/staff/politicians/mailings" },
       { ...jobsCopy.tidying.introLast, href: ERRORS_LIST.path },
     ],
+    also: null,
     button: jobsCopy.tidying.tidyNow,
   },
 };
 
 /** What a job does at `organisation`, and its button. */
-function about(job: ImportJob, organisation: Organisation): About {
+function about(job: ImportJob, organisation: Organisation): About<ImportJob> {
   const postalCodes = jobsCopy.postalCodes(postalCodeNameOf(organisation));
-  const all: Record<ImportJob, About> = {
+  const luma = opening(jobsCopy.luma.intro, organisation.lumaCalendar);
+  const all: { [Job in ImportJob]: About<Job> } = {
     ...ABOUT,
-    "import-postal-codes": { intro: postalCodes.intro, href: GEONAMES, button: postalCodes.importNow },
+    "import-postal-codes": {
+      before: postalCodes.intro.before,
+      links: [opening(postalCodes.intro, GEONAMES).first],
+      also: null,
+      button: postalCodes.importNow,
+    },
     "import-luma": {
-      intro: {
-        ...jobsCopy.luma.intro,
-        after: jobsCopy.luma.intro.after + (hasPart(organisation, "outreach/events") ? jobsCopy.luma.tags : ""),
-      },
-      href: organisation.lumaCalendar,
+      before: luma.before,
+      links: [
+        {
+          ...luma.first,
+          after: luma.first.after + (hasPart(organisation, "outreach/events") ? jobsCopy.luma.tags : ""),
+        },
+      ],
+      also: null,
       button: jobsCopy.luma.importNow,
     },
   };
   return all[job];
 }
 
-/** A link in a job's intro: to a staff page in this tab, or out of the site in a new one. */
-function IntroLink({ href, children }: { href: string; children: string }) {
-  return href.startsWith("/staff") ? (
-    <StaffLink href={href}>{children}</StaffLink>
-  ) : (
-    <ExternalLink href={href}>{children}</ExternalLink>
-  );
+/**
+ * A link in a job's description, to the place its job declares: out of the
+ * site in a new tab; or to a staff page in this one, where the organisation
+ * has that place, and otherwise its words alone, as a link there would
+ * lead to a page it hasn't.
+ */
+function IntroLink({
+  href,
+  place,
+  organisation,
+  children,
+}: {
+  href: string;
+  place: LinkPlace;
+  organisation: Organisation;
+  children: string;
+}) {
+  if (place === "outside") return <ExternalLink href={href}>{children}</ExternalLink>;
+  return hasPlace(organisation, place) ? <StaffLink href={href}>{children}</StaffLink> : children;
 }
 
-/** What the job does, with its source linked. */
+/** What the job does, with each place it reads from or works on linked. */
 function Intro({ job, organisation }: { job: ImportJob; organisation: Organisation }) {
-  const { intro, href, then, also } = about(job, organisation);
+  const { before, links, also } = about(job, organisation);
+  const places = linksOf(job);
+  const parts: readonly Linked[] = links;
   return (
     <>
-      {intro.before}
-      <IntroLink href={href}>{intro.link}</IntroLink>
-      {intro.after}
-      {then?.map((part) => (
+      {before}
+      {parts.map((part, i) => (
         <Fragment key={part.href}>
-          <IntroLink href={part.href}>{part.link}</IntroLink>
+          <IntroLink href={part.href} place={places[i]} organisation={organisation}>
+            {part.link}
+          </IntroLink>
           {part.after}
         </Fragment>
       ))}
@@ -236,10 +283,6 @@ function untilNext(job: ImportJob, now: Date, organisation: Organisation): strin
   const next = nextRun(job, now);
   return words.runsAgain(dueIn(next, now), staffClock(next, organisation));
 }
-
-/** /staff/admin/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
-/** The overview's sections, each the jobs that run that often, in this order. */
-const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"] as const;
 
 /**
  * Every job that runs for the organisation (jobsOf()), a card each, under a
