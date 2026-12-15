@@ -2,6 +2,10 @@ import { expect, it } from "vitest";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { query } from "@/lib/server/db.server";
+import { IMPORT_JOBS, nextRun, organisationsRunning } from "@/lib/import-runs";
+import { WRONG_IN_A_ROW } from "@/lib/oversight/health";
+import { checkHealth } from "@/lib/oversight/health.server";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { tidyLogs } from "./log-retention.server";
 
 /** Adds a run of `job`, `age` ago, ok unless `status` says. Returns its ID. */
@@ -65,4 +69,36 @@ describeWithDatabase("tidying the logs", () => {
     expect(await tidyLogs()).toEqual({ importRuns: 0, auditEntries: 5 });
     expect(await ids("audit_log")).toEqual(kept);
   });
+
+  it.each(IMPORT_JOBS)(
+    "keeps the runs the health check's rule reads, so %s failing at three scheduled times in a row turns its check bad",
+    async (job) => {
+      await inOrganisation(organisationsRunning(job)[0], async () => {
+        // Three of its scheduled times in a row, the furthest apart its schedule has them: a monthly job's
+        // across July and August.
+        const first = nextRun(job, new Date("2026-06-30T12:00:00Z"));
+        const second = nextRun(job, first);
+        const third = nextRun(job, second);
+        const now = new Date();
+        /** A failed run at one of the times, as long before now as that time is before the third. */
+        const failedAt = (time: Date) =>
+          addRow("import_runs", {
+            job,
+            status: "failed",
+            failure: { said: "It broke" },
+            at: new Date(now.getTime() - (third.getTime() - time.getTime())),
+          });
+        await failedAt(first);
+        await failedAt(second);
+        // The tidying runs every night, so it has run since the second time, and runs again after the third.
+        await tidyLogs();
+        await failedAt(third);
+        await tidyLogs();
+        expect((await checkHealth("technical/database-and-jobs", now))!.checks.jobs).toMatchObject({
+          status: "bad",
+          goingWrong: [{ job, runs: WRONG_IN_A_ROW }],
+        });
+      });
+    },
+  );
 });
