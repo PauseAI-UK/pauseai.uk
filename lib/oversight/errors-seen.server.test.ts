@@ -9,6 +9,7 @@ import {
   keepBrowserError,
   keepProblem,
   keepRequestError,
+  problemsKept,
   NEW_BROWSER_ERRORS_AN_HOUR,
   SERVER_EMAILS_AN_HOUR,
 } from "./errors-seen.server";
@@ -302,7 +303,8 @@ describeWithDatabase("problems reported outside a run", () => {
   it("are kept outside a request too, where nothing holds the work open", async () => {
     held.outside = true;
     keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached", said: "fetch failed" });
-    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    // Kept, and staff told, before the test ends and its database goes.
+    await problemsKept();
     expect(await rows()).toEqual([
       expect.objectContaining({
         words: "Turnstile couldn't be reached",
@@ -346,7 +348,7 @@ describeWithDatabase("whose an error is", () => {
     request.host = undefined;
     held.outside = true;
     keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached" });
-    await vi.waitFor(async () => expect(await filed()).toHaveLength(4));
+    await problemsKept();
     expect(await filed()).toEqual([
       { words: "At aitreaty.now", org: null },
       { words: "On /ai-treaty-now", org: null },

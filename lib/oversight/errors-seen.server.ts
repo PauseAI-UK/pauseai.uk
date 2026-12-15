@@ -262,6 +262,16 @@ export function keepProblem(problem: ReportedProblem): void {
     browser: null,
   });
   heldOpen(kept);
+  started.add(kept);
+  void kept.finally(() => started.delete(kept));
+}
+
+/** The problems being kept (keepProblem), till each is kept and staff are told. */
+const started = new Set<Promise<void>>();
+
+/** Once every problem being kept now is kept, and staff told: what a test waits for before its database goes. */
+export async function problemsKept(): Promise<void> {
+  await Promise.all(started);
 }
 
 /** Has the platform wait for work already started, where there's a request to hold open. */
