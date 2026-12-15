@@ -90,12 +90,8 @@ const OWN_CATCHES = [
   // A public page leaves Luma out when the organisation's key can't be read, as when the build can't reach the
   // database, rather than failing the page and its build; the failure is reported.
   "lib/server/outside-services/luma-api.server.ts",
-  // Answers Luma 500 whatever fails in recording its webhook, so Luma sends it again.
-  "app/api/luma/webhook/route.ts",
   // Answers the page 500 when our database can't give the signatories: no outside service is asked.
   "app/api/signatories/route.ts",
-  // Answers Meta 500 whatever fails in recording its webhook, so Meta sends it again.
-  "app/api/whatsapp/route.ts",
   // Forgets the number it kept as well as reporting, so the next to need it asks WhatsApp again.
   "lib/broadcasts/channels.server.ts",
   // Sending words for approval reads WhatsApp's reason from the error, and covers keeping the template's ID here.
@@ -174,6 +170,9 @@ const OWN_CATCHES = [
   "lib/server/outside-services/outside-fetch.server.ts",
   // WhatsApp's binding: a send WhatsApp refuses is an answer, with its code and reason; any other failure is thrown on.
   "lib/server/outside-services/whatsapp.server.ts",
+  // A webhook's body that can't be read is reported with the reader's own error, and answered 200, as sending it again
+  // would read no better; what a handler throws isn't caught (webhookRoute()).
+  "lib/server/webhook-route.server.ts",
   // Only notes Luma failing as someone opts out; and a bulk notice failing, in our database too, never stops a sign-up.
   "lib/supporters/email-settings.server.ts",
   // Stops at the first failure, of postcodes.io or of storing what it said, keeping what's stored for the next run.

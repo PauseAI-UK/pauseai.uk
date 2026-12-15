@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deliveryProblem, isPostmark } from "./postmark-webhooks.server";
+import { bounceProblem, complaintProblem, deliveryProblem, isPostmark } from "./postmark-webhooks.server";
 
 const basic = (credentials: string) => `Basic ${Buffer.from(credentials).toString("base64")}`;
 const withAuth = (authorization?: string) =>
@@ -74,5 +74,17 @@ describe("deliveryProblem", () => {
     expect(
       deliveryProblem({ RecordType: "Bounce", Type: "AutoResponder", Email: "a@example.org", MessageID: "msg-1" }),
     ).toBeUndefined();
+  });
+});
+
+describe("bounceProblem and complaintProblem", () => {
+  it("read a record of their own type, as the webhook's route hands each its own", () => {
+    const record = { MessageID: "m", Email: "a@example.org", Inactive: true };
+    expect(bounceProblem({ RecordType: "Bounce", ...record })).toMatchObject({ kind: "hard", messageId: "m" });
+    expect(bounceProblem({ RecordType: "Bounce", ...record, Inactive: false })).toMatchObject({ kind: "soft" });
+    expect(complaintProblem({ RecordType: "SpamComplaint", ...record })).toMatchObject({ kind: "complaint" });
+    // One that names no address is nothing, and so is an automatic reply.
+    expect(complaintProblem({ RecordType: "SpamComplaint" })).toBeUndefined();
+    expect(bounceProblem({ RecordType: "Bounce", Type: "AutoResponder", ...record })).toBeUndefined();
   });
 });

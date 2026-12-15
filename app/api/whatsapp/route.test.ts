@@ -62,10 +62,6 @@ it("turns away a webhook not signed with the app's secret, or with none set", as
   expect((await post(stopped)).status).toBe(401);
 });
 
-it("refuses a signed body that isn't JSON", async () => {
-  expect((await post("not json")).status).toBe(400);
-});
-
 describeWithDatabase("POST /api/whatsapp", () => {
   useTestDatabase();
 
@@ -74,15 +70,35 @@ describeWithDatabase("POST /api/whatsapp", () => {
     const res = await post(stopped);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ applied: 1 });
-    expect(console.info).toHaveBeenLastCalledWith("WhatsApp webhook: 1 applied");
+    expect(console.info).toHaveBeenLastCalledWith('WhatsApp webhook, user_preferences: {"applied":1}');
     // One stop of every text.
     expect(await query("SELECT list FROM opt_outs WHERE source = 'whatsapp'")).toEqual([{ list: "all" }]);
   });
 
-  it("answers 500, reporting it, when it can't be recorded, so Meta sends it again", async () => {
+  it("reports a signed body it can't read, and answers 200, so Meta doesn't send it again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await withDatabaseDown(() => post(stopped));
-    expect(res.status).toBe(500);
-    expect(console.error).toHaveBeenCalledWith(broadcastProblems.whatsAppWebhookNotRecorded().what, expect.anything());
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    // Not JSON, and JSON that's no webhook's body.
+    for (const body of ["not json", "null"]) {
+      const res = await post(body);
+      expect(res.status, body).toBe(200);
+      expect(await res.json()).toEqual({ applied: 0 });
+    }
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledWith(broadcastProblems.whatsAppWebhookNotRecorded().what, expect.any(String));
+  });
+
+  it("notes a change in a field it doesn't handle, by the field, and answers 200", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const res = await post({ entry: [{ changes: [{ field: "security", value: { event: "PIN_CHANGED" } }] }] });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ applied: 0 });
+    expect(console.info).toHaveBeenCalledWith("WhatsApp webhook: no handler for security");
+  });
+
+  it("throws what goes wrong as it applies one, for Next to answer 500, so Meta sends it again, and keep as an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(withDatabaseDown(() => post(stopped))).rejects.toThrow();
+    expect(console.error).not.toHaveBeenCalled();
   });
 });

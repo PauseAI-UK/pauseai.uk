@@ -1,9 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "@/lib/server/config.server";
-import { parseJsonIfAny } from "@/lib/server/json.server";
-import { signedByMeta } from "@/lib/server/outside-services/whatsapp.server";
-import { note, problem } from "@/lib/server/problems.server";
-import { recordWhatsAppWebhook, type WhatsAppWebhook } from "@/lib/broadcasts/whatsapp-webhooks.server";
+import { webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
+import {
+  isMeta,
+  WHATSAPP_FIELDS,
+  whatsAppApplied,
+  whatsAppChanges,
+  whatsAppHandlers,
+} from "@/lib/broadcasts/whatsapp-webhooks.server";
 import { verifyToken } from "@/lib/broadcasts/whatsapp-verify-token.mjs";
 import { broadcastProblems } from "@/lib/broadcasts/copy";
 
@@ -22,25 +26,22 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * WhatsApp's webhook, signed with the Meta app's secret: what became of
- * texts, messages to us, stops and resumes, and what it decided of
- * templates (lib/broadcasts/whatsapp-webhooks.server.ts). Says how many changes it applied, in the
- * answer and the function's log. 500 on a failure to, so Meta sends it again.
+ * WhatsApp's webhook: what became of texts, messages to us, stops and
+ * resumes, and what it decided of templates
+ * (lib/broadcasts/whatsapp-webhooks.server.ts). Says how many things it
+ * changed.
  */
-export async function POST(request: Request) {
-  const body = await request.text();
-  const secret = config.whatsappAppSecret;
-  if (!secret || !signedByMeta(secret, body, request.headers.get("x-hub-signature-256"))) {
-    return NextResponse.json({ error: "Not allowed" }, { status: 401 });
-  }
-  const payload = parseJsonIfAny(body) as WhatsAppWebhook | undefined;
-  if (payload === undefined) return NextResponse.json({ error: "Not JSON" }, { status: 400 });
-  try {
-    const applied = await recordWhatsAppWebhook(payload);
-    note(`WhatsApp webhook: ${applied} applied`);
-    return NextResponse.json({ applied });
-  } catch (error) {
-    problem(broadcastProblems.whatsAppWebhookNotRecorded(), error);
-    return NextResponse.json({ error: "Not recorded" }, { status: 500 });
-  }
-}
+export const POST = webhookRoute({
+  from: "WhatsApp",
+  // The Meta app's secret is the environment's, one for every call, so nothing in a call says whose it is.
+  verify: (request: Request, body: string) => (isMeta(request, body) ? { organisation: WHOSE_ADDRESS } : undefined),
+  // Meta gives a call no ID. Each status, message and decision is applied once by its own, but for a copy's
+  // failure, whose event is added again, and an alert about our number or account, which staff are told of again.
+  id: null,
+  body: "json",
+  events: whatsAppChanges,
+  types: WHATSAPP_FIELDS,
+  handlers: whatsAppHandlers,
+  problems: { unreadable: broadcastProblems.whatsAppWebhookNotRecorded() },
+  answer: whatsAppApplied,
+});

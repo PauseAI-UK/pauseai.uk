@@ -115,4 +115,12 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
       expect(res.status).toBe(401);
     }
   });
+
+  it("notes a record of a type it doesn't handle, by the type, and answers 200", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const opened = await POST(webhookRequest("/api/postmark/bounce", { RecordType: "Open", MessageID: "msg-1" }));
+    expect(opened.status).toBe(200);
+    expect(await opened.json()).toEqual({ recorded: false });
+    expect(console.info).toHaveBeenCalledWith("Postmark webhook: no handler for Open");
+  });
 });
