@@ -21,6 +21,15 @@ export function isWaitingState(value: string): value is WaitingState {
 /** The waiting room's staff page; its tabs are `?show=` a state. */
 export const WAITING_ROOM_PATH = "/staff/supporters/waiting-room";
 
+/** A message's bubble in the waiting room, by its ID, for a link to it. */
+export const waitingMessageAnchor = (messageId: number) => `message-${messageId}`;
+
+/** The waiting room opened on person `personId`'s row, and, with `messageId`, at that message. */
+export function waitingPersonPath(personId: number, messageId?: number): string {
+  const path = `${WAITING_ROOM_PATH}?person=${personId}`;
+  return messageId === undefined ? path : `${path}#${waitingMessageAnchor(messageId)}`;
+}
+
 /** The waiting room page's tab its `show` asks for: held, unless it names another. */
 export function waitingStateOf(show: string | undefined): WaitingState {
   return show && isWaitingState(show) ? show : "held";
@@ -73,6 +82,23 @@ export type ChatLinkResult = { ok: true; link: string } | Refused<SpamReason | "
 /** Whether a message ends as the button's does, with its code in brackets: "… I'd like to join (parents)". */
 export function endsAsTheButtons(words: string): boolean {
   return CODE_AT_END.test(words);
+}
+
+/** Words as compared with the button's: in lower case, curly apostrophes straight, each run of spaces one. */
+const plain = (words: string) => words.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ");
+
+/** Whether words have a letter or a number in them, not only spaces and punctuation. */
+const SAYS_SOMETHING = /[\p{L}\p{N}]/u;
+
+/**
+ * Whether a message is only the button's, pressed again: it says something,
+ * and once the words the button types (`button`) and any code in brackets
+ * are taken out, nothing of their own is left, only spaces and punctuation.
+ * A message with no words, as a photo or voice note has, is no button's.
+ */
+export function onlyTheButtons(words: string, button: string): boolean {
+  const rest = plain(words).replace(plain(button), "").replace(new RegExp(CODE_IN_BRACKETS.source, "gi"), "");
+  return SAYS_SOMETHING.test(words) && !SAYS_SOMETHING.test(rest);
 }
 
 /** A link that opens a WhatsApp chat with `number` (as +447…, or with spaces), `text` typed in its message box. */

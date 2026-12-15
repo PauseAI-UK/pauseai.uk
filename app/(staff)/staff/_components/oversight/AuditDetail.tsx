@@ -9,7 +9,8 @@ import { FieldChanges, fieldLabel, fieldValue } from "../politicians/FieldChange
 import CampaignName from "../CampaignName";
 import { importPath } from "@/lib/import-runs";
 import { signupUploadPath } from "@/lib/supporters/signup-csv";
-import type { LoggedChange, Named } from "@/lib/oversight/audit-log.server";
+import type { Linked, LoggedChange, Named } from "@/lib/oversight/audit-log.server";
+import { accountHref } from "@/lib/accounts/list-search";
 import { DotParts } from "../ui/Logged";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
@@ -17,6 +18,10 @@ import { emailCopy } from "@/lib/email/copy";
 import { permissionNames } from "../accounts/permission-names";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { phoneWords } from "@/lib/phone";
+import { waitingPersonPath } from "@/lib/broadcasts/waiting-room";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
 
@@ -27,7 +32,7 @@ const ticksNamed = (value: unknown): string => permissionNames(value as string[]
 const partNames = (list: string[]): string => permissionNames(list, copy.noCategories);
 
 /** Someone the entry is about: their name linked to their page while they're here; otherwise the name it gave, or their ID. */
-function Who({ named, href, name, id }: { named: Named | null; href: string; name: string; id: unknown }) {
+function Who({ named, href, name, id }: { named?: Named | null; href: string; name: string; id: unknown }) {
   const shown = named?.name || name || copy.gone(String(named?.id ?? id));
   return named ? <StaffLink href={`${href}/${named.id}`}>{shown}</StaffLink> : <>{shown}</>;
 }
@@ -87,7 +92,6 @@ export default function AuditDetail({ change, organisation }: { change: LoggedCh
 
 /** The fields an action logs that name a staff member, by their address, beyond what its lead says. */
 const STAFF_FIELDS: Partial<Record<AuditAction, string[]>> = {
-  "end staff sessions": ["email"],
   "connect gmail": ["email"],
   "disconnect gmail": ["email"],
   "set event owner": ["owner", "previous"],
@@ -176,14 +180,173 @@ const heldSync: LeadOf<
   fields: ["id"],
 });
 
-const account: LeadOf<"add staff account" | "remove staff account"> = (details) => ({
-  parts: [<StaffMember key="email" email={details.email} />],
+/** A staff member, linked to their account's page while they have one. */
+function AccountLink({ email, change }: { email: string; change: LoggedChange }) {
+  const member = <StaffMember email={email} />;
+  return change.linked ? <StaffLink href={accountHref(email)}>{member}</StaffLink> : member;
+}
+
+const account: LeadOf<"add staff account" | "remove staff account" | "end staff sessions"> = (details, change) => ({
+  parts: [<AccountLink key="email" email={details.email} change={change} />],
   fields: ["email"],
 });
 
-const address: LeadOf<"block address" | "unblock address" | "record opt-out"> = (details) => ({
+/**
+ * What an entry is about beyond whom (Linked), linked to its page (`path`)
+ * while it's here: by `logged`, the name the entry gave it, as it was then,
+ * where it gave one, else by its name now; gone, by `gone`.
+ */
+function linkedPart(change: LoggedChange, path: (linked: Linked) => string, gone: string, logged?: string): ReactNode {
+  const { linked } = change;
+  return linked ? (
+    <StaffLink key="about" href={path(linked)}>
+      {logged ?? linked.name}
+    </StaffLink>
+  ) : (
+    gone
+  );
+}
+
+const mailing: LeadOf<
+  | "create mailing"
+  | "schedule mailing"
+  | "reschedule mailing"
+  | "stop mailing"
+  | "delete mailing"
+  | "start mailing"
+  | "finish mailing"
+> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/politicians/mailings/${linked.id}`, copy.gone(String(details.id)))],
+  fields: ["id"],
+});
+
+const broadcast: LeadOf<
+  | "create broadcast"
+  | "change broadcast consent"
+  | "submit broadcast template"
+  | "withdraw broadcast template"
+  | "delete broadcast template"
+  | "schedule broadcast"
+  | "stop broadcast"
+  | "resume broadcast"
+  | "change broadcast times"
+  | "change rolling broadcast times"
+  | "unschedule broadcast"
+> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/supporters/broadcasts/${linked.id}`, copy.gone(String(details.id)))],
+  fields: ["id"],
+});
+
+/** The conversation with a copy of a broadcast, by whom the reply is from. */
+const conversation = (linked: Linked) => `/staff/supporters/broadcasts/${linked.id}/${linked.in}`;
+
+/** A link to a conversation or thread, in the words the pages that list them use (`words`). */
+const onward = (href: string, words: string) => (
+  <StaffLink key="onward" href={href}>
+    {words}
+  </StaffLink>
+);
+
+/**
+ * A reply to a broadcast, as a broadcast's page lists its copies: whom it's
+ * from, linked to their page while they're a supporter, then Thread → to the
+ * conversation.
+ */
+const broadcastReply: LeadOf<"deal with reply" | "answer reply" | "react to reply"> = (
+  details,
+  change,
+  organisation,
+) => ({
+  parts: change.linked
+    ? [
+        <Who
+          key="about"
+          named={change.linked.who}
+          href="/staff/supporters/people"
+          // A texted copy's address, written as staff pages write a number; an email's as it is.
+          name={phoneWords(change.linked.name, organisation.country)}
+          id=""
+        />,
+        onward(conversation(change.linked), broadcastsCopy.broadcastPages.threadLink),
+      ]
+    : [copy.gone(String(details.replyId))],
+  fields: ["replyId", "answerId"],
+});
+
+/**
+ * A politician's reply to a mailing's letter, as a mailing's page lists its
+ * letters: the politician, linked to their page, then Letter → to the letter's.
+ */
+const letterReply: LeadOf<"nothing to do on letter reply" | "answer letter reply"> = (details, change) => ({
+  parts: change.linked
+    ? [
+        <Who key="about" named={change.linked.who} href="/staff/politicians/people" name={change.linked.name} id="" />,
+        onward(
+          `/staff/politicians/mailings/${change.linked.id}/letters/${change.linked.in}`,
+          staffVocabulary.theLetter,
+        ),
+      ]
+    : [copy.gone(String(details.letterId))],
+  fields: ["replyId", "letterId", "answerId"],
+});
+
+const ask: LeadOf<"add ask" | "edit ask" | "delete ask"> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/politicians/asks/${linked.id}`, details.title, details.title)],
+  fields: ["slug", "title"],
+});
+
+const campaign: LeadOf<"add campaign" | "edit campaign" | "delete campaign"> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.title, details.title)],
+  fields: ["slug", "title"],
+});
+
+const conferenceHref = (linked: Linked) => `/staff/outreach/conferences/${linked.id}`;
+
+const conference: LeadOf<"add conference" | "edit conference"> = (details, change) => ({
+  parts: [linkedPart(change, conferenceHref, details.name, details.name)],
+  fields: ["slug", "name"],
+});
+
+const conferenceDecision: LeadOf<"decide conference place"> = (details, change) => ({
+  parts: [linkedPart(change, conferenceHref, details.slug)],
+  fields: ["slug"],
+});
+
+/**
+ * A decision on a bed: the conference, then who signed up, linked to their
+ * page while they're a supporter; else the sign-up by its ID, which isn't a count.
+ */
+const bedDecision: LeadOf<"decide conference bed"> = (details, change) => ({
+  parts: [
+    linkedPart(change, conferenceHref, details.slug),
+    change.linked?.who ? (
+      <Who key="who" named={change.linked.who} href="/staff/supporters/people" name="" id={details.signup} />
+    ) : (
+      <>
+        <strong>{fieldLabel("signup")}</strong> {copy.gone(String(details.signup))}
+      </>
+    ),
+  ],
+  fields: ["slug", "signup"],
+});
+
+const event: LeadOf<"set event owner" | "set event doc"> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/outreach/events/${encodeURIComponent(linked.id)}`, details.eventId)],
+  fields: ["eventId"],
+});
+
+const address: LeadOf<"block address" | "unblock address"> = (details) => ({
   parts: [details.address],
   fields: ["address"],
+});
+
+/** The address opted out, and, for one recorded from a reply, the conversation it was in. */
+const optOut: LeadOf<"record opt-out"> = (details, change) => ({
+  parts: [
+    details.address,
+    ...(change.linked ? [onward(conversation(change.linked), broadcastsCopy.broadcastPages.threadLink)] : []),
+  ],
+  fields: ["address", "replyId"],
 });
 
 /** About a politician, and the address added to or removed from theirs. */
@@ -194,6 +357,36 @@ const politicianAddress: LeadOf<"add politician address" | "remove politician ad
   ],
   fields: ["politicianId", "address"],
 });
+
+/**
+ * About someone in the waiting room, while they're here, as a reply is: by
+ * their WhatsApp name or else their number, linked to their page once
+ * they're a supporter, then Thread → to their row, and for an answer, to the
+ * message it sent.
+ */
+const waitingPerson: LeadOf<
+  "answer in waiting room" | "let in from waiting room" | "dismiss from waiting room" | "nothing to do in waiting room"
+> = (details, change, organisation) => {
+  const person = change.waiting;
+  if (!person) return { parts: [copy.gone(String(details.personId))], fields: ["personId", "messageId"] };
+  const shown = person.name || phoneWords(person.number, organisation.country);
+  return {
+    parts: [
+      <Who
+        key="about"
+        named={person.supporter === null ? null : { id: person.supporter, name: shown }}
+        href="/staff/supporters/people"
+        name={shown}
+        id=""
+      />,
+      onward(
+        waitingPersonPath(person.id, "messageId" in details ? details.messageId : undefined),
+        broadcastsCopy.broadcastPages.threadLink,
+      ),
+    ],
+    fields: ["personId", "messageId"],
+  };
+};
 
 /** Each action's lead: whom or what it's about, linked where there's a page. */
 const LEADS: { [A in AuditAction]: LeadOf<A> } = {
@@ -223,21 +416,24 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "apply held politician import": heldImport,
   "discard held politician import": heldImport,
   "add staff account": account,
-  "set staff permissions": (details) => ({
+  "set staff permissions": (details, change) => ({
     parts: [
-      <StaffMember key="email" email={details.email} />,
+      <AccountLink key="email" email={details.email} change={change} />,
       `${ticksNamed(details.from)} → ${ticksNamed(details.to)}`,
     ],
     fields: ["email", "from", "to"],
   }),
   "remove staff account": account,
-  "set deals with": (details) => ({
-    parts: [<StaffMember key="email" email={details.email} />, `${partNames(details.from)} → ${partNames(details.to)}`],
+  "set deals with": (details, change) => ({
+    parts: [
+      <AccountLink key="email" email={details.email} change={change} />,
+      `${partNames(details.from)} → ${partNames(details.to)}`,
+    ],
     fields: ["email", "from", "to"],
   }),
   "block address": address,
   "unblock address": address,
-  "record opt-out": address,
+  "record opt-out": optOut,
   "apply politician sync": none,
   "hold politician sync": none,
   "apply MP sync": none,
@@ -257,23 +453,27 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "import signatories from Airtable": none,
   "copy PauseAI emails": none,
   "remove supports status": none,
-  "add ask": none,
-  "edit ask": none,
-  "delete ask": none,
-  "add campaign": none,
-  "edit campaign": none,
-  "delete campaign": none,
-  "add conference": none,
-  "edit conference": none,
-  "decide conference place": none,
-  "decide conference bed": none,
-  "end staff sessions": none,
+  "add ask": ask,
+  "edit ask": ask,
+  "delete ask": ask,
+  "add campaign": campaign,
+  "edit campaign": campaign,
+  "delete campaign": campaign,
+  "add conference": conference,
+  "edit conference": conference,
+  "decide conference place": conferenceDecision,
+  "decide conference bed": bedDecision,
+  "end staff sessions": account,
   "set organisation key": none,
   "connect gmail": none,
   "disconnect gmail": none,
-  "set event owner": none,
-  "set event doc": none,
+  "set event owner": event,
+  "set event doc": event,
   "set waiting room link": none,
+  "answer in waiting room": waitingPerson,
+  "let in from waiting room": waitingPerson,
+  "dismiss from waiting room": waitingPerson,
+  "nothing to do in waiting room": waitingPerson,
   "add press find": none,
   "remove press find": none,
   "edit press piece": none,
@@ -281,29 +481,29 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "add press piece": none,
   "edit press find": none,
   "restore press piece": none,
-  "create mailing": none,
-  "schedule mailing": none,
-  "reschedule mailing": none,
-  "stop mailing": none,
-  "delete mailing": none,
-  "start mailing": none,
-  "finish mailing": none,
-  "create broadcast": none,
-  "change broadcast consent": none,
-  "submit broadcast template": none,
-  "withdraw broadcast template": none,
-  "delete broadcast template": none,
-  "schedule broadcast": none,
-  "stop broadcast": none,
-  "resume broadcast": none,
-  "change broadcast times": none,
-  "change rolling broadcast times": none,
-  "unschedule broadcast": none,
-  "deal with reply": none,
-  "answer reply": none,
-  "react to reply": none,
-  "nothing to do on letter reply": none,
-  "answer letter reply": none,
+  "create mailing": mailing,
+  "schedule mailing": mailing,
+  "reschedule mailing": mailing,
+  "stop mailing": mailing,
+  "delete mailing": mailing,
+  "start mailing": mailing,
+  "finish mailing": mailing,
+  "create broadcast": broadcast,
+  "change broadcast consent": broadcast,
+  "submit broadcast template": broadcast,
+  "withdraw broadcast template": broadcast,
+  "delete broadcast template": broadcast,
+  "schedule broadcast": broadcast,
+  "stop broadcast": broadcast,
+  "resume broadcast": broadcast,
+  "change broadcast times": broadcast,
+  "change rolling broadcast times": broadcast,
+  "unschedule broadcast": broadcast,
+  "deal with reply": broadcastReply,
+  "answer reply": broadcastReply,
+  "react to reply": broadcastReply,
+  "nothing to do on letter reply": letterReply,
+  "answer letter reply": letterReply,
   "download supporters": none,
   "download blocked emails": none,
   "download letters": none,

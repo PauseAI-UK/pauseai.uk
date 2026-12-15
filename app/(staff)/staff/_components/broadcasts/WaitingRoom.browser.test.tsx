@@ -6,6 +6,7 @@ import { refused } from "@/lib/form-result";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
+import { waitingMessageAnchor } from "@/lib/broadcasts/waiting-room";
 import { staffTime } from "@/lib/staff-time";
 import { mailingsCopy } from "../mailings/copy";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -52,6 +53,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleHeld]}
           counts={exampleCounts}
@@ -78,6 +80,7 @@ describe("WaitingRoom", () => {
     const { rerender } = await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -89,6 +92,7 @@ describe("WaitingRoom", () => {
     await rerender(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -100,6 +104,7 @@ describe("WaitingRoom", () => {
     await rerender(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -114,6 +119,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[exampleHeld]}
         counts={exampleCounts}
@@ -130,6 +136,7 @@ describe("WaitingRoom", () => {
     const screen = (person: typeof held) => (
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[person]}
         counts={exampleCounts}
@@ -147,6 +154,8 @@ describe("WaitingRoom", () => {
       await page.getByRole("button", { name: answers.send }).click();
       await expect.element(page.getByText(words, { exact: true })).toBeVisible();
     }
+    // Each says who sent it, the viewer, as soon as it's on the chat.
+    expect(page.getByText(answers.sentBy("jo@pauseai.uk"), { exact: false }).elements()).toHaveLength(2);
     expect(sent.answer.mock.calls[0][0]).toBe(1);
     expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
     // Approve and Reject stay beside Reply.
@@ -158,6 +167,7 @@ describe("WaitingRoom", () => {
       ours: true,
       kind: null,
       body,
+      sentBy: "jo@pauseai.uk",
     }));
     await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
     expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
@@ -168,6 +178,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleQuestion]}
           counts={exampleCounts}
@@ -188,6 +199,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[letIn]}
         counts={exampleCounts}
@@ -208,6 +220,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[exampleLetIn]}
         counts={exampleCounts}
@@ -224,6 +237,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="asked"
         people={[{ ...exampleAsked, answerable: true }]}
         counts={exampleCounts}
@@ -242,6 +256,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="asked"
         people={[exampleAskedWhy]}
         counts={exampleCounts}
@@ -254,11 +269,53 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByRole("button", { name: answers.followUp })).toBeVisible();
   });
 
+  it("says who sent each of our messages before its time, the site's as automatic, and only the time on theirs", async () => {
+    const [theirs, welcome, , ours] = exampleAskedWhy.messages;
+    const when = (message: { at: Date }) => staffTime(message.at, PAUSEAI_UK_ORGANISATION);
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
+        state="asked"
+        people={[exampleAskedWhy]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    await page.getByText("hi", { exact: true }).first().click();
+    await expect.element(page.getByText(`${answers.sentBy("jo@pauseai.uk")} · ${when(ours)}`)).toBeVisible();
+    await expect.element(page.getByText(`${replies.sentAutomatically} · ${when(welcome)}`)).toBeVisible();
+    // Theirs: its time alone, in the chat and in the row's summary.
+    expect(page.getByText(when(theirs), { exact: true }).elements()).toHaveLength(2);
+  });
+
+  it("opens the row a link asks for, each message with an anchor to link to", async () => {
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
+        opened={exampleAskedWhy.id}
+        state="asked"
+        people={[exampleAsked, exampleAskedWhy]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    const [, , , ours] = exampleAskedWhy.messages;
+    const bubble = document.getElementById(waitingMessageAnchor(ours.id));
+    expect(bubble?.textContent).toContain(ours.body);
+    expect(bubble?.closest("details")?.open).toBe(true);
+    // Gone quiet, not linked to: closed.
+    const welcome = document.getElementById(waitingMessageAnchor(exampleAsked.messages[1].id));
+    expect(welcome?.closest("details")?.open).toBe(false);
+  });
+
   it("leaves the chat as it was when a reply doesn't go", async () => {
     const sent = { ...actions(), answer: vi.fn<WaitingRoomActions["answer"]>(async () => refused("failed")) };
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[{ ...exampleHeld, answerable: true }]}
         counts={exampleCounts}
@@ -279,6 +336,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleQuestion]}
           counts={exampleCounts}
@@ -301,6 +359,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="stray"
         people={[exampleStray]}
         counts={exampleCounts}
@@ -319,6 +378,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="held"
           people={[exampleStrayWaiting]}
           counts={exampleCounts}
@@ -340,6 +400,7 @@ describe("WaitingRoom", () => {
       <RefusalPlace>
         <WaitingRoom
           organisation={PAUSEAI_UK_ORGANISATION}
+          viewer="jo@pauseai.uk"
           state="asked"
           people={[exampleAsked]}
           counts={{ ...exampleCounts, held: 0 }}
@@ -359,6 +420,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[exampleLetIn, exampleLetInByStaff]}
         counts={exampleCounts}
@@ -388,6 +450,7 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="held"
         people={[{ ...exampleHeld, heldWhy: null }]}
         counts={exampleCounts}
@@ -402,14 +465,15 @@ describe("WaitingRoom", () => {
     await render(
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
         state="let-in"
         people={[
           {
             ...exampleLetIn,
             messages: [
               ...exampleLetIn.messages.slice(0, 2),
-              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null },
-              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long },
+              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null, sentBy: null },
+              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long, sentBy: null },
             ],
           },
         ]}

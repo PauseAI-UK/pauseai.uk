@@ -1504,7 +1504,10 @@ Someone in it (`waiting_room`, one row per number) is in one of five states:
   can answer in words of our own for a day, with no template. A reply
   that's only a postcode or email gets one message asking why, unless
   we've said something since the welcome, and they stay asked; their next
-  reply goes to the check with it.
+  reply goes to the check with it. A message that's only the button's, its
+  words and any page's code in brackets (`onlyTheButtons`), is the button
+  pressed again, not a reply; with words of their own, before or after, it
+  is one.
 - **held**: their reply went to the check, which held it, or couldn't be
   asked, or there was no community link to send. Staff decide on the
   waiting room page, under Supporters, which its notification counts
@@ -1549,11 +1552,18 @@ dismissed, and someone let in can be marked as needing nothing more.
 Someone gone quiet can be followed up the same way, within a day of their
 asking. A reply or Nothing to do answers them, recording who did it. A
 postcode or email the site keeps answers them too, with no staff member,
-unless a message before it waits.
+unless a message before it waits. Each reply, Nothing to do, letting in
+and dismissing by staff is logged in the audit log, with the person's
+`waiting_room` row, and a reply's message. The log names them, linked to
+the waiting room opened on their row (`?person=`), and for a reply, at its
+message.
 
 Every message both ways is kept (`waiting_room_messages`) and shown in the
 chat in the order they came, theirs timed by WhatsApp's clock and ours by
-ours. Someone let in who replied has their reply, in their own words,
+ours. Ours says who sent it (`sent_by`), as a broadcast's answer does: a
+staff member, or Sent automatically for the site's own. Those sent before
+the site kept it say only their time, but for each person's latest
+answer from staff, matched to who last answered them. Someone let in who replied has their reply, in their own words,
 shown on their supporter page as the oldest of their notes, read from the
 chat. It isn't a note anyone wrote, so it can't be changed, and isn't kept
 twice.

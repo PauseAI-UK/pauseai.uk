@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import { TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { staffMemberText } from "@/lib/staff-member";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { TextButton, TextPlace } from "@/lib/broadcasts/text-parts";
@@ -45,8 +46,10 @@ function Ticks({ receipt }: { receipt: "sent" | "delivered" | "read" }) {
  * its foot, as WhatsApp shows a reaction. A text's buttons are in it, at its
  * foot (BubbleButtons). One as a phone shows it (`phone`) is a phone's width.
  * One `wide` is as wide as its wall lets it be, for what has no width of its own.
+ * One with an `id` can be linked to.
  */
 export function ChatBubble({
+  id,
   who,
   when,
   ours = false,
@@ -58,6 +61,7 @@ export function ChatBubble({
   wide = false,
   children,
 }: {
+  id?: string;
   who?: string;
   when: ReactNode;
   ours?: boolean;
@@ -79,7 +83,7 @@ export function ChatBubble({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={classes}>
+    <div className={classes} id={id}>
       {beside && <span className={styles.beside}>{beside}</span>}
       {badge && (
         <span className={styles.badge} aria-hidden="true">
@@ -101,6 +105,11 @@ export function ChatBubble({
       <BubbleButtons buttons={buttons} />
     </div>
   );
+}
+
+/** Who sent a message of ours, as a bubble's foot says it before its time: the site itself, or a staff member. */
+export function sentByWords(sentBy: string): string {
+  return sentBy === SITE_ACTOR ? words.replies.sentAutomatically : words.replies.sentBy(staffMemberText(sentBy));
 }
 
 /** A web address in a text: http(s):// or www., up to a space, less any punctuation ending a sentence after it. */

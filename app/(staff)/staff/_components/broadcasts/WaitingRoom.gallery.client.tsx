@@ -30,6 +30,7 @@ export function WaitingRoomExample({
           />
           <WaitingRoom
             organisation={DEFAULT_ORGANISATION}
+            viewer="jo@pauseai.uk"
             state={state}
             people={people}
             counts={exampleCounts}

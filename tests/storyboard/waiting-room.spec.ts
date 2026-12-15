@@ -1,6 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { sql } from "../build";
@@ -8,7 +9,7 @@ import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { emailFrame } from "./email-frame";
-import { logIn, WITH_SUPPORTERS } from "./login-steps";
+import { EVERYTHING, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -247,6 +248,59 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await openWaitingRoom(browser);
   await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
   await frame(browser, "Nobody left to check");
+  story("Among those let in, her chat says who sent each message of ours: the site, or the staff member who replied.");
+  await openWaitingRoom(browser, "let-in");
+  const answered = browser.getByRole("listitem", { name: "Priya" });
+  // The row's second line has her replies run together, her question last.
+  await answered.getByText("Is there a group that meets in Leeds?", { exact: false }).first().click();
+  await expect(answered.getByText(mailingsCopy.answers.sentBy(staffEmail()), { exact: false })).toBeVisible();
+  await inView(answered.getByText(reply, { exact: true }));
+  await frame(browser, "Her chat, saying who sent ours");
+});
+
+test("From the audit log to an answer", async ({ page: browser, request, flowDatabase }) => {
+  story('Tom asks to join, then answers only "hi". The check holds it, and an admin asks him why.');
+  await messageUs(request, "447700900330", "Tom", "Hi PauseAI UK, I'd like to join (footer)", -15);
+  await messageUs(request, "447700900330", "Tom", "hi", -12);
+  await logIn(browser, flowDatabase, EVERYTHING);
+  await openWaitingRoom(browser);
+  const tom = browser.getByRole("listitem", { name: "Tom" });
+  await tom.getByRole("button", { name: mailingsCopy.answers.reply }).click();
+  const asked = "Hi Tom! What brings you to PauseAI UK?";
+  await tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(asked);
+  await tom.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  // The answer box closes once the answer is sent and logged; till then its own words would pass for the sent answer's.
+  await expect(tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel })).toHaveCount(0);
+  await expect(tom.getByText(asked, { exact: true })).toBeVisible();
+  story("The audit log has the answer, by Tom's name, with a link to his thread.");
+  await browser.goto(`${BASE}/staff/admin/audit-log`);
+  await hydrated(browser);
+  const answer = browser.getByRole("row").filter({ hasText: "answer in waiting room" });
+  // Tom isn't a supporter, so his name is words, then Thread → to his row.
+  await expect(answer.getByRole("cell").filter({ hasText: /^Tom · / })).toBeVisible();
+  await frame(browser, "The answer in the audit log");
+  story("Thread opens the waiting room on his tab, his row open, at the answer.");
+  await answer.getByRole("link", { name: broadcastsCopy.broadcastPages.threadLink }).click();
+  await browser.waitForURL(/\/staff\/supporters\/waiting-room\?person=\d+#message-\d+$/);
+  await hydrated(browser);
+  await expect(browser.getByRole("listitem", { name: "Tom" }).getByText(asked, { exact: true })).toBeInViewport();
+  await frame(browser, "Tom's chat, at the answer");
+});
+
+test("A reply written after the button's message", async ({ page: browser, request, flowDatabase }) => {
+  linkSet(flowDatabase);
+  story("Ravi asks to join, then answers by editing the button's message again, adding why after it.");
+  await messageUs(request, "447700900329", "Ravi", "Hi PauseAI UK, I'd like to join (scotland)", -10);
+  await messageUs(
+    request,
+    "447700900329",
+    "Ravi",
+    "Hi PauseAI UK, I'd like to join (scotland) I've campaigned on data centres in Edinburgh and want to help",
+    -8,
+  );
+  story("It's a reply, not the button pressed again, so the check reads it, lets him in, and the link goes to him.");
+  await expect.poll(() => ourNewest("+447700900329")).toContain(LINK);
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900329") }, "The link to the community");
 });
 
 test("A message that answers nothing", async ({ page: browser, request, flowDatabase }) => {

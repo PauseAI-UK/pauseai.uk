@@ -25,6 +25,8 @@ import {
   receiveWaitingRoomMessage,
   setCommunityLink,
   waitingRoom,
+  waitingRoomAt,
+  waitingTabOf,
   type Incoming,
 } from "./waiting-room.server";
 
@@ -112,7 +114,7 @@ const entry = async () => {
 const setLink = () => setCommunityLink(LINK, "jo@pauseai.uk");
 
 /** Jane asks and replies, so is held, or let in where the link is set and her reply passes. */
-async function asksAndReplies(reply: string) {
+async function asksAndReplies(reply: string | null) {
   await receiveWaitingRoomMessage(from(JOIN));
   await receiveWaitingRoomMessage(from(reply));
 }
@@ -209,6 +211,30 @@ describeWithDatabase("the waiting room", () => {
   it("takes the button pressed again, before a reply, as no reply", async () => {
     await setLink();
     await asksAndReplies(JOIN);
+    expect(await jane()).toMatchObject({ state: "asked" });
+  });
+
+  it("checks a reply written after the button's own message, with its code, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(`${JOIN} ${REASON}`);
+    expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
+  });
+
+  it("checks a reply written before the code, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(`${REASON}, I'd like to join (parents)`);
+    expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
+  });
+
+  it("checks a reply with no words, a photo or voice note, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(null);
+    expect(await jane()).toMatchObject({ state: "held" });
+  });
+
+  it("takes another page's button pressed, in any case and spacing, as no reply", async () => {
+    await setLink();
+    await asksAndReplies("hi pauseai uk,  I’d like to join (footer)");
     expect(await jane()).toMatchObject({ state: "asked" });
   });
 
@@ -353,6 +379,52 @@ describeWithDatabase("staff in the waiting room", () => {
 
   const janeId = async () => (await query<{ id: number }>("SELECT id::int AS id FROM waiting_room"))[0].id;
 
+  /** What the audit log holds, oldest first. */
+  const audited = () =>
+    query<{ actor: string; action: string; details: object }>(
+      "SELECT actor, action, details FROM audit_log ORDER BY id",
+    );
+
+  /** Who sent each of our messages, in the order they went. */
+  const senders = async () =>
+    (await query<{ by: string | null }>("SELECT sent_by AS by FROM waiting_room_messages WHERE ours ORDER BY id")).map(
+      (message) => message.by,
+    );
+
+  it("are logged letting in, dismissing, answering, and Nothing to do, and named as each message's sender", async () => {
+    await setLink();
+    await receiveWaitingRoomMessage(from(JOIN));
+    await receiveWaitingRoomMessage(soon("hi", 0));
+    const id = await janeId();
+    expect(await answerWaiting(id, docFromText("Hi Jane, what brings you here?"), "Jo@pauseai.uk")).toEqual({
+      sent: true,
+    });
+    await letInByStaff(id, "sam@pauseai.uk");
+    expect((await waitingRoom("let-in")).people[0].messages.filter((message) => message.ours)).toMatchObject([
+      { sentBy: "pauseai.uk" },
+      { sentBy: "jo@pauseai.uk" },
+      { sentBy: "pauseai.uk" },
+    ]);
+    await receiveWaitingRoomMessage(soon("Thanks!", 1));
+    await nothingToDo(id, "jo@pauseai.uk");
+    await receiveWaitingRoomMessage(from(JOIN, { number: "+447700900456" }));
+    const other = id + 1;
+    await dismiss(other, "sam@pauseai.uk");
+    // Dismissed already: nothing more is logged.
+    await dismiss(other, "jo@pauseai.uk");
+    const [answer] = await query<{ id: number }>(
+      "SELECT id::int AS id FROM waiting_room_messages WHERE sent_by = 'jo@pauseai.uk'",
+    );
+    expect((await audited()).slice(1)).toEqual([
+      { actor: "Jo@pauseai.uk", action: "answer in waiting room", details: { personId: id, messageId: answer.id } },
+      { actor: "sam@pauseai.uk", action: "let in from waiting room", details: { personId: id } },
+      { actor: "jo@pauseai.uk", action: "nothing to do in waiting room", details: { personId: id } },
+      { actor: "sam@pauseai.uk", action: "dismiss from waiting room", details: { personId: other } },
+    ]);
+    // Jane's: the welcome, Jo's answer, the link; then the other number's welcome.
+    expect(await senders()).toEqual(["pauseai.uk", "jo@pauseai.uk", "pauseai.uk", "pauseai.uk"]);
+  });
+
   it("let someone held in, with what they gave as the check reads it, sending the link", async () => {
     await asksAndReplies(REASON);
     const id = await janeId();
@@ -393,6 +465,34 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await communityLink()).toMatchObject({ link: LINK, setBy: "jo@pauseai.uk" });
     const [logged] = await query<{ action: string; details: object }>("SELECT action, details FROM audit_log");
     expect(logged).toEqual({ action: "set waiting room link", details: { link: LINK } });
+  });
+
+  it("open a link to someone on their tab, though they're older than those it lists, and to no tab for someone gone", async () => {
+    await receiveWaitingRoomMessage(from(JOIN));
+    const id = await janeId();
+    expect(await waitingTabOf(id)).toBe("asked");
+    expect(await waitingTabOf(id + 1)).toBeUndefined();
+    // A hundred who asked after her fill the tab.
+    await query(
+      `INSERT INTO waiting_room (number, asked_at)
+       SELECT '+4477009' || lpad(n::text, 5, '0'), now() + n * interval '1 minute' FROM generate_series(1, 100) n`,
+    );
+    const listed = async (shown?: number) => (await waitingRoom("asked", shown)).people.map((person) => person.id);
+    expect(await listed()).not.toContain(id);
+    expect((await listed(id)).at(-1)).toBe(id);
+    expect(await listed(id)).toHaveLength(101);
+    // Listed already, or on another tab: nobody added.
+    const newest = (await listed())[0];
+    expect(await listed(newest)).toHaveLength(100);
+    expect(await waitingRoom("held", id)).toMatchObject({ people: [] });
+    // As the page's address asks: her tab, her row open; a tab, or by default To check; and someone gone, the tab asked.
+    expect(await waitingRoomAt("let-in", String(id))).toMatchObject({ state: "asked", opened: id });
+    expect(await waitingRoomAt("let-in", undefined)).toMatchObject({ state: "let-in", opened: undefined });
+    expect(await waitingRoomAt(undefined, "x")).toMatchObject({ state: "held", opened: undefined });
+    expect(await waitingRoomAt("dismissed", String(id + 1000))).toMatchObject({
+      state: "dismissed",
+      opened: id + 1000,
+    });
   });
 
   it("see each state's people with their chats, newest first, and how many are in each", async () => {

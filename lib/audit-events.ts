@@ -127,6 +127,11 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "set event doc": { eventId: string; url: string | null; previous: string | null };
   /** The WhatsApp community's invite link the waiting room sends (lib/broadcasts/waiting-room.server.ts). */
   "set waiting room link": { link: string };
+  /** Someone in the waiting room (`personId`, a waiting_room row), and the message a staff member sent them. */
+  "answer in waiting room": { personId: number; messageId: number };
+  "let in from waiting room": { personId: number };
+  "dismiss from waiting room": { personId: number };
+  "nothing to do in waiting room": { personId: number };
   /** A find of the press survey put on /press (lib/press/finds.server.ts), as the piece `coverageId`. */
   "add press find": { findId: number; coverageId: number; title: string; article: string };
   "remove press find": { findId: number; title: string };

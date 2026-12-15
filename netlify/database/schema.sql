@@ -3603,7 +3603,10 @@ CREATE TABLE public.waiting_room_messages (
     kind text,
     body text,
     provider_message_id text,
-    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    sent_by text,
+    CONSTRAINT waiting_room_messages_sent_by_check CHECK ((sent_by = lower(sent_by))),
+    CONSTRAINT waiting_room_messages_sent_by_ours CHECK (((sent_by IS NULL) OR ours))
 );
 
 ALTER TABLE ONLY public.waiting_room_messages FORCE ROW LEVEL SECURITY;
