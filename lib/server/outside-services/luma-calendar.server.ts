@@ -1,10 +1,18 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
+import type { Organisation } from "@/lib/organisations";
 import type { LumaEvent } from "@/lib/site-events";
 import { now } from "@/lib/now";
-import { LUMA_NOT_A_CONTACT, LUMA_PAGE_SIZE, lumaGet, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import {
+  LUMA_NOT_A_CONTACT,
+  LUMA_PAGE_SIZE,
+  lumaGet,
+  lumaKeyForPage,
+  lumaList,
+  lumaPost,
+  type LumaPage,
+} from "./luma-api.server";
 import { orFallback } from "./fallback.server";
-import { OutsideFailure, outsideJson } from "./outside-failure.server";
+import { OutsideFailure, outsideJson, refusal } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
@@ -63,39 +71,54 @@ function startOfDay(date: Date): Date {
 }
 
 /**
- * Our Luma calendar's events, through Luma's official API (LUMA_API_KEY,
- * scoped to the calendar). "future" is soonest first and "past" most recent
- * first, so both arrive nearest-to-today first.
+ * `organisation`'s Luma calendar's events, through Luma's official API
+ * (its key, scoped to the calendar), for a public page. "future" is
+ * soonest first and "past" most recent first, so both arrive
+ * nearest-to-today first. Null when they can't be had: the organisation
+ * has no key, or Luma fails. The organisation is named rather than read
+ * from the request, so a page that shows them can be built ahead of time.
  *
  * The split is at midnight UTC, so an event stays listed as upcoming for the
  * rest of its day. It also keeps the URL, and so Next's cached fetch, the same
  * all day.
  */
-export async function getEvents(period: EventPeriod = "future"): Promise<LumaEvent[]> {
-  if (!config.lumaApiKey) return [];
-
-  const today = startOfDay(now());
-  const params = new URLSearchParams({
-    [period === "future" ? "after" : "before"]: today.toISOString(),
-    sort_column: "start_at",
-    sort_direction: period === "future" ? "asc" : "desc",
-    pagination_limit: "50",
+export async function getEvents(
+  organisation: Organisation,
+  period: EventPeriod = "future",
+): Promise<LumaEvent[] | null> {
+  // Loaded when it's first asked, as the key store is (lumaKeyIfAny()): the gallery's browser tests bundle this.
+  const { inOrganisation } = await import("@/lib/server/organisation.server");
+  return inOrganisation(organisation, async () => {
+    const key = await lumaKeyForPage();
+    if (!key) return null;
+    const today = startOfDay(now());
+    const params = new URLSearchParams({
+      [period === "future" ? "after" : "before"]: today.toISOString(),
+      sort_column: "start_at",
+      sort_direction: period === "future" ? "asc" : "desc",
+      pagination_limit: "50",
+    });
+    // Events listed on the calendar but run from another (e.g. a local group's
+    // own Luma calendar) only come back if asked for, as "view".
+    params.append("access", "manage");
+    params.append("access", "view");
+    return publicEvents(key, params);
   });
-  // Events listed on our calendar but run from another (e.g. a local group's
-  // own Luma calendar) only come back if asked for, as "view".
-  params.append("access", "manage");
-  params.append("access", "view");
-  return publicEvents(config.lumaApiKey, params);
 }
 
-/** The calendar's public events that `params` asks for, by `key`; none, reported, if Luma fails. */
-async function publicEvents(key: string, params: URLSearchParams): Promise<LumaEvent[]> {
-  return orFallback(lumaProblems.lumaEventsDown(), [], async () => {
+/** `organisation`'s events, as getEvents gives them, or none when they can't be had, for a page that leaves them out then. */
+export async function eventsOrNone(organisation: Organisation, period: EventPeriod = "future"): Promise<LumaEvent[]> {
+  return (await getEvents(organisation, period)) ?? [];
+}
+
+/** The calendar's public events that `params` asks for, by `key`; null, reported, if Luma fails. */
+async function publicEvents(key: string, params: URLSearchParams): Promise<LumaEvent[] | null> {
+  return orFallback(lumaProblems.lumaEventsDown(), null, async () => {
     const res = await outsideFetch(LUMA, `https://public-api.luma.com/v1/calendars/events/list?${params}`, {
       headers: { "x-luma-api-key": key, accept: "application/json" },
       next: { revalidate: 3600 },
     });
-    if (!res.ok) return [];
+    if (!res.ok) throw refusal("luma", res);
     const data = await outsideJson("luma", res);
     const events: (ApiEvent | null)[] = data?.entries ?? [];
     return events.flatMap((event) => {

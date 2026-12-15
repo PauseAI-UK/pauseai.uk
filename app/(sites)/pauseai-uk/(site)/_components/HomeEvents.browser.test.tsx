@@ -55,6 +55,11 @@ describe("HomeEvents", () => {
     expect(shownEvents()).toEqual(["Meetup in London", "Online call 2", "Meetup in Oxford", "Meetup in Oxford"]);
   });
 
+  it("shows nothing when Luma's events couldn't be had", async () => {
+    const { container } = await render(<HomeEvents events={null} />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("points to the calendar when there's nothing on at all", async () => {
     await render(<HomeEvents events={[]} />);
     await expect.element(page.getByRole("link", { name: "event calendar" })).toBeVisible();

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { toCalendarEvents } from "@/lib/collateral/eventText";
-import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { eventsOrNone } from "@/lib/server/outside-services/luma-calendar.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import CollateralApp from "./_components/CollateralApp";
 import ToolPage from "@/components/tools/kit/ToolPage";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function CollateralPage() {
   // Upcoming events from our Luma calendar, for "fill in from one of our events". Cached for an hour by getEvents.
-  const events = toCalendarEvents(await getEvents("future"));
+  const events = toCalendarEvents(await eventsOrNone(PAUSEAI_UK_ORGANISATION));
   return (
     <ToolPage
       title="Collateral maker"

@@ -4,7 +4,8 @@ import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { found } from "@/lib/found";
 import { madeCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { pageMetadata } from "@/lib/metadata";
-import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { eventsOrNone } from "@/lib/server/outside-services/luma-calendar.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import LetterSent from "../../_components/LetterSent";
 import LetterStep from "../../_components/LetterStep";
 import NearbyEvents from "../../_components/NearbyEvents";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function Page({ params }: Params) {
   const campaign = found(await madeCampaign((await params).slug));
-  const events = await getEvents();
+  const events = await eventsOrNone(PAUSEAI_UK_ORGANISATION);
   return (
     <LetterStep title={copy.sent.title} after={<NearbyEvents campaignSlug={campaign.slug} events={events} />}>
       <LetterSent campaign={campaign} />

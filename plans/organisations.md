@@ -274,6 +274,18 @@ After it's deployed, AI Treaty Now's 1,865 people go in through its Import sign-
 
 The phone column is ignored, and the ZIP codes a spreadsheet dropped a leading zero from are put right as they're read.
 
+### Phase 5b. The March for an AI Treaty's count, and Luma's key from the table on every page
+
+AI Treaty Now's march page shows how many have registered on its Luma event, and the faces Luma features, as PauseAI UK's march page does. The count is read with AI Treaty Now's key.
+
+The public pages that read Luma (the events list, the home page's events and the marches' counts) read the key from the table, as every other reader of Luma's key already does. Each names its organisation, so it's still built ahead of time. A key that can't be read leaves Luma out: the home page has no events, a march page no count, and the events list says the events can't be shown.
+
+After it's deployed:
+
+- PauseAI UK's Luma key and webhook secret pasted into its Keys page, and seen to work there.
+- The events list, the home page's events and the UK march's count seen working.
+- `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` deleted from Netlify. A developer's machine and a fixture build still read Luma's key from the environment, for PauseAI UK.
+
 ### Phase 6. AI Treaty Now's emails
 
 AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
@@ -285,7 +297,6 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
 - The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
 - Postmark's keys move into `organisation_keys`, for both organisations.
-- PauseAI UK's Luma key and webhook secret move there too, pasted into its Keys page and seen to work. Its public pages that read Luma, such as the events list and the march's count, are refactored to read the key from the table, as the build can reach the database (`NETLIFY_DB_URL` is available in builds, https://docs.netlify.com/build/data-and-storage/netlify-database/tooling/). PauseAI UK then stops falling back on the environment for Luma, and `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` are deleted from Netlify.
 - The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles. That becomes the organisation's name.
 
 Who may be sent what is worked out in the database, by the views `consent_answers`, `consent_stops` and `contact_permissions`. With `org_id` they keep to one organisation's rows, but their rules are PauseAI UK's, written into the SQL:

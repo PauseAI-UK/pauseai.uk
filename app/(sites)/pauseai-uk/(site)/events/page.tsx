@@ -1,13 +1,14 @@
 import { pageMetadata } from "@/lib/metadata";
 import EventList from "@/components/events/EventList";
 import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { site } from "@/lib/content/pauseai-uk/site";
 import EventsSection from "@/components/events/EventsSection";
 import PageHero from "@/components/ui/PageHero";
 import FindYourGroup from "./_components/FindYourGroup";
 
 // A short, readable address for our events, used on printed collateral. The calendar itself lives on Luma,
-// so this page lists it (via getEvents, cached for an hour) and links through to subscribe.
+// so this page lists it (via getEvents, cached for an hour), or says it can't when Luma can't be asked, and links through to subscribe.
 export const metadata = pageMetadata({
   title: "Events",
   description:
@@ -17,7 +18,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function EventsPage() {
-  const events = await getEvents("future");
+  const events = await getEvents(PAUSEAI_UK_ORGANISATION, "future");
   return (
     <>
       <main>
@@ -27,7 +28,12 @@ export default async function EventsPage() {
         />
 
         <EventsSection heading="Upcoming events" calendar={{ label: "Subscribe on Luma →", href: site.social.luma }}>
-          <EventList events={events} lumaUrl={site.social.luma} showAll />
+          <EventList
+            events={events}
+            lumaUrl={site.social.luma}
+            showAll
+            unavailable="Sorry, for technical reasons we can't show the events right now. Look on our Luma calendar."
+          />
           <FindYourGroup />
         </EventsSection>
       </main>

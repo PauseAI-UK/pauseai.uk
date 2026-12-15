@@ -3,6 +3,8 @@ import { readJsonIfAny } from "@/lib/server/json.server";
 import { notSet, type OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { problem } from "../problems.server";
+import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 const LUMA: Outside = { service: "luma", fake: lumaFake };
 
@@ -55,6 +57,21 @@ async function lumaRefusal(res: Response, path: string): Promise<OutsideFailure>
 export async function lumaKeyIfAny(): Promise<string | undefined> {
   const { organisationKey } = await import("@/lib/server/organisation-keys.server");
   return organisationKey("luma");
+}
+
+/**
+ * The organisation's key to Luma, for what a public page shows of Luma. A
+ * key that can't be had (a pasted one that can't be decrypted, or a
+ * database the build can't reach) is reported and taken as none, so the
+ * page leaves Luma out rather than failing, and its build with it.
+ */
+export async function lumaKeyForPage(): Promise<string | undefined> {
+  try {
+    return await lumaKeyIfAny();
+  } catch (error) {
+    problem(lumaProblems.lumaKeyUnread(), error);
+    return undefined;
+  }
 }
 
 /** The organisation's key to Luma, or throws without one. */

@@ -11,7 +11,32 @@ function Shows({ name }: { name: string }) {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
+
+/** Answers every fetch with a count of `count`, keeping each address asked in the list it gives back. */
+function answerCount(count: number): string[] {
+  const asked: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (address: string) => {
+      asked.push(address);
+      return Response.json({ count });
+    }),
+  );
+  return asked;
+}
+
+/** Renders the count from `signups`, kept up to date `beside` the page, and waits for one refresh. */
+async function refreshed(beside?: string) {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  await render(
+    <MarchSignups signups={1234} beside={beside}>
+      <Shows name="hero" />
+    </MarchSignups>,
+  );
+  await vi.advanceTimersByTimeAsync(SIGNUPS_REFRESH_MS);
+}
 
 describe("MarchSignups", () => {
   it("gives everything in it the same count, kept up to date", async () => {
@@ -36,5 +61,19 @@ describe("MarchSignups", () => {
   it("gives none outside one", async () => {
     await render(<Shows name="hero" />);
     await expect.element(page.getByText("hero: none")).toBeVisible();
+  });
+
+  it("asks the UK march's route for the count, unless told otherwise", async () => {
+    const asked = answerCount(1250);
+    await refreshed();
+    await expect.element(page.getByText("hero: 1250")).toBeVisible();
+    expect(asked).toEqual(["/api/march/signups"]);
+  });
+
+  it("asks the route beside the page for the count, for another march", async () => {
+    const asked = answerCount(320);
+    await refreshed("signups");
+    await expect.element(page.getByText("hero: 320")).toBeVisible();
+    expect(asked).toEqual([`${window.location.pathname === "/" ? "" : window.location.pathname}/signups`]);
   });
 });
