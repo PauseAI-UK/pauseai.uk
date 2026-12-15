@@ -1,5 +1,6 @@
 import { BLOG, posts } from "../../lib/content/pauseai-uk/blog";
 import { BRIEFINGS, briefings } from "../../lib/content/pauseai-uk/briefings";
+import { CODE_CAMPAIGNS, campaignPath } from "../../lib/content/pauseai-uk/campaigns";
 import { feedPath } from "../../lib/content/pauseai-uk/posts";
 import { treatyMarch } from "../../lib/content/ai-treaty-now/march";
 import { TREATY_ORGANISATION } from "../../lib/organisations";
@@ -45,15 +46,21 @@ const MADE_CAMPAIGN = new Set(
 );
 // AI Treaty Now's 404 answers 404: "AI Treaty Now's missing page", below, pictures it.
 const TREATY_MISSING = DYNAMIC_EXAMPLES["/ai-treaty-now/[...missing]"];
-const PUBLIC_ROUTES = ROUTES.filter(
-  (route) =>
-    !isStaffRoute(route) &&
-    !EMPTY_STEP.test(route) &&
-    !GALLERY.test(route) &&
-    !SETTINGS_LINK.test(route) &&
-    !MADE_CAMPAIGN.has(route) &&
-    route !== TREATY_MISSING,
-);
+// Each of the code's campaigns has its sent page at [slug], whose one example is a campaign staff made, so
+// they're added here, each under its own address.
+const CODE_SENT = CODE_CAMPAIGNS.map((slug) => `${campaignPath({ slug })}/sent`);
+const PUBLIC_ROUTES = [
+  ...ROUTES.filter(
+    (route) =>
+      !isStaffRoute(route) &&
+      !EMPTY_STEP.test(route) &&
+      !GALLERY.test(route) &&
+      !SETTINGS_LINK.test(route) &&
+      !MADE_CAMPAIGN.has(route) &&
+      route !== TREATY_MISSING,
+  ),
+  ...CODE_SENT,
+];
 
 // Text a page shows only when it really renders lib/server/fixtures/ rather than
 // the live APIs, so the other flows are checking a known state.
