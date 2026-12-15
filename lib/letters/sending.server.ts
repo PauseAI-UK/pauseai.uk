@@ -12,6 +12,7 @@ import { letterEvent, type ReadLetter, sendLetterVia, transition } from "./lifec
 import { lettersInbox, proxyAddress } from "./letters-inbox.server";
 import { lettersInboxEmail } from "./channels.server";
 import { letterProblems } from "./copy";
+import { problem } from "@/lib/server/problems.server";
 import { mpName, proxyLine } from "./proxies.server";
 import { mailbox } from "@/lib/email/mailbox";
 import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
@@ -293,18 +294,27 @@ async function sendTakenCopy(
  * and each supporter's copy, that a run took to send and left sending, as
  * it may have gone, or not: a person checks, as sending it again could
  * send it twice. Only those left a while, so a run going now isn't caught.
- * A mailing waits for none of them to finish.
+ * A mailing waits for none of them to finish. The letters from the letters
+ * inbox it marks are reported, by their IDs, as a problem of the run, so
+ * staff are told to check its Sent mail; a mailing's letter and a copy
+ * have no problem that says so.
  */
 export async function uncertainLetters(): Promise<number> {
-  const left = await query<{ id: number; to: string | null }>(
-    `SELECT l.id::int AS id, n.email AS to FROM letters l JOIN notable_people n ON n.id = l.notable_person_id
+  const left = await query<{ id: number; to: string | null; fromInbox: boolean }>(
+    `SELECT l.id::int AS id, n.email AS to,
+       EXISTS (SELECT 1 FROM letters_from_supporters s WHERE s.id = l.id) AS "fromInbox"
+     FROM letters l JOIN notable_people n ON n.id = l.notable_person_id
      WHERE l.status = 'sending' AND l.taken_at < now() - interval '15 minutes' ORDER BY l.id`,
   );
   // Who it may have gone to, as every email's change says; one a run finished meanwhile is left as it is.
   const letters = [];
-  for (const { id, to } of left) {
-    letters.push(...(await transition(id, ["sending"], "uncertain", { event: "uncertain", details: { to } })));
+  const fromInbox = [];
+  for (const { id, to, ...letter } of left) {
+    const marked = await transition(id, ["sending"], "uncertain", { event: "uncertain", details: { to } });
+    letters.push(...marked);
+    if (letter.fromInbox) fromInbox.push(...marked);
   }
+  if (fromInbox.length) problem(letterProblems.lettersUncertain({ letters: fromInbox }));
   const copies = await query<{ id: number; to: string }>(
     `UPDATE letters_from_supporters s SET copy_state = 'uncertain' FROM form_entries f
      WHERE f.id = s.entry_id AND s.copy_state = 'sending' AND s.copy_taken_at < now() - interval '15 minutes'

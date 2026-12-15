@@ -23,6 +23,7 @@ import { noticeToSender, sendCopy, sendLetter, threading, uncertainLetters } fro
 import { submitLetter, type LetterForm } from "../../app/api/email-your-mp/letters/mp-letters.server";
 import { relay, resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
 import { letterProblems } from "./copy";
+import { inRun } from "@/lib/server/run-store.server";
 
 // The check of an address before something goes to it, which a test has say no once to stand for an address
 // blocked between that check and the send's own.
@@ -583,6 +584,33 @@ describeWithDatabase("the letters inbox's queue", () => {
     expect((await events()).at(-1)).toMatchObject({ status: "copy_uncertain", details: { to: JANE } });
     await sendCopy(id);
     expect(sent).toEqual([]);
+  });
+
+  it("reports the letters it marks uncertain, for staff to check, and nothing when it marks none, or only a copy", async () => {
+    const id = await queued();
+    /** What a run that marks what was left sending as uncertain reports. */
+    const reported = () => inRun(async (run) => (await uncertainLetters(), run.problems));
+    // Nothing left sending.
+    expect(await reported()).toEqual([]);
+    await query("UPDATE letters SET status = 'sending', taken_at = now() - interval '16 minutes'");
+    // Amber, as the run did its work and left this for staff, with the letter's ID alone.
+    expect(await reported()).toEqual([
+      {
+        code: "letters.lettersUncertain",
+        values: { letters: [id] },
+        what: `Letter ${id} may have been sent, and needs checking in the letters inbox's Sent folder`,
+        tone: "amber",
+      },
+    ]);
+    // Marked once, so the next run says nothing of it.
+    expect(await reported()).toEqual([]);
+    // A copy going uncertain isn't a letter to the MP, and is said by no problem.
+    await query("UPDATE letters SET status = 'sent'");
+    await query(
+      "UPDATE letters_from_supporters SET copy_state = 'sending', copy_taken_at = now() - interval '16 minutes'",
+    );
+    expect(await reported()).toEqual([]);
+    expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "uncertain" }]);
   });
 
   it("sends again what bounced to an MP once their address changes, and tells the supporter it's gone", async () => {

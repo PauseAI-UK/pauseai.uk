@@ -5,7 +5,7 @@
 // sending letters. The staff pages' own are in
 // app/(staff)/staff/_components/letters/copy.ts.
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import { count } from "@/lib/content/plural";
+import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 
@@ -408,21 +408,33 @@ export const lettersCopy = {
 // What went wrong without stopping the work (lib/problems.ts). Each can happen in a job or not: in a job, staff see
 // it on the job's page and in the email; not in one, it's kept as an error (lib/oversight/errors-seen.server.ts), on
 // the errors page and emailed to staff.
-export const letterProblems = defineProblems("letters", {
-  // Something went wrong sending a queued letter. It's back in the queue, and the writer is told it's on its way.
-  letterNotSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent, so it's gone back in the queue`,
-  // A letter, a supporter's copy of one, or a relay: it went, but recording that failed; its send broke off with no
-  // answer, so it may have gone; or, for a copy or a relay, something went wrong before it went.
-  letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
-  letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
-  copyNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`The supporter's copy of letter ${p.letter}`),
-  copySentUnrecorded: (p: { letter: number }) =>
-    emailCopy.sends.sentUnrecorded(`The supporter's copy of letter ${p.letter}`),
-  copyMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`The supporter's copy of letter ${p.letter}`),
-  relayNotSentYet: (p: { relay: number }) => emailCopy.sends.notSentYet(`Relay ${p.relay}`),
-  relaySentUnrecorded: (p: { relay: number }) => emailCopy.sends.sentUnrecorded(`Relay ${p.relay}`),
-  relayMayHaveGone: (p: { relay: number }) => emailCopy.sends.mayHaveGone(`Relay ${p.relay}`),
-  // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
-  // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
-  unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
-});
+export const letterProblems = defineProblems(
+  "letters",
+  {
+    // Something went wrong sending a queued letter. It's back in the queue, and the writer is told it's on its way.
+    letterNotSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent, so it's gone back in the queue`,
+    // A letter, a supporter's copy of one, or a relay: it went, but recording that failed; its send broke off with no
+    // answer, so it may have gone; or, for a copy or a relay, something went wrong before it went.
+    letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
+    letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
+    copyNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`The supporter's copy of letter ${p.letter}`),
+    copySentUnrecorded: (p: { letter: number }) =>
+      emailCopy.sends.sentUnrecorded(`The supporter's copy of letter ${p.letter}`),
+    copyMayHaveGone: (p: { letter: number }) =>
+      emailCopy.sends.mayHaveGone(`The supporter's copy of letter ${p.letter}`),
+    relayNotSentYet: (p: { relay: number }) => emailCopy.sends.notSentYet(`Relay ${p.relay}`),
+    relaySentUnrecorded: (p: { relay: number }) => emailCopy.sends.sentUnrecorded(`Relay ${p.relay}`),
+    relayMayHaveGone: (p: { relay: number }) => emailCopy.sends.mayHaveGone(`Relay ${p.relay}`),
+    // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
+    // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
+    unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
+    // On the sending job's run: the supporters' letters it marks uncertain, as a run left them sending. Each may have
+    // reached its MP from the letters inbox and is never sent again, so a person looks. Amber, as the job did its work.
+    lettersUncertain: (p: { letters: readonly number[] }) => {
+      const n = p.letters.length;
+      const which = new Intl.ListFormat(STAFF_WORDS_LOCALE).format(p.letters.map(String));
+      return `${plural(n, "Letter", "Letters")} ${which} may have been sent, and ${plural(n, "needs", "need")} checking in the letters inbox's Sent folder`;
+    },
+  },
+  { amber: ["lettersUncertain"] },
+);

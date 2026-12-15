@@ -18,6 +18,7 @@ import { createDraft, saveDraft } from "./drafts.server";
 import { scheduleMailing } from "./draft-sends.server";
 import { sendDueLetters, startDueMailings } from "./sending.server";
 import { mailingProblems } from "./copy";
+import { inRun } from "@/lib/server/run-store.server";
 
 const JO = "jo@pauseai.uk";
 const LETTER: MailingDoc = {
@@ -382,7 +383,8 @@ describeWithDatabase("sending mailings", () => {
     expect(await state(id)).toBe("sending");
     // A while later, it's uncertain, and the mailing is done; it isn't sent again.
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes' WHERE status = 'sending'");
-    expect(await uncertainLetters()).toBe(1);
+    // No problem says so: the one for a letter from the letters inbox names its Sent folder, which this didn't go by.
+    expect(await inRun(async (run) => [await uncertainLetters(), run.problems])).toEqual([1, []]);
     expect(await sendDueLetters({ until: Infinity, gap: 0, channel: next.channel })).toMatchObject({
       sent: 0,
       left: 0,

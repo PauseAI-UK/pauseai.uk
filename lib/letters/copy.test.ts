@@ -31,3 +31,15 @@ it("names the letter, copy, relay or message a problem is about, each with a cod
   expect(new Set(said.map(({ what }) => what)).size).toBe(said.length);
   expect(new Set(said.map(({ code }) => code)).size).toBe(said.length);
 });
+
+it("names the letters marked uncertain, one, two or more, as something for staff to tidy", () => {
+  const said = (...letters: number[]) => letterProblems.lettersUncertain({ letters });
+  expect(said(12).what).toBe("Letter 12 may have been sent, and needs checking in the letters inbox's Sent folder");
+  expect(said(12, 15).what).toBe(
+    "Letters 12 and 15 may have been sent, and need checking in the letters inbox's Sent folder",
+  );
+  expect(said(12, 15, 18).what).toBe(
+    "Letters 12, 15 and 18 may have been sent, and need checking in the letters inbox's Sent folder",
+  );
+  expect(said(12, 15)).toMatchObject({ tone: "amber", values: { letters: [12, 15] } });
+});
