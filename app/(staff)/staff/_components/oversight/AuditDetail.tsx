@@ -312,13 +312,20 @@ const conferenceDecision: LeadOf<"decide conference place"> = (details, change) 
   fields: ["slug"],
 });
 
-/** A decision on a bed: the conference, then the sign-up by its ID, which isn't a count. */
+/**
+ * A decision on a bed: the conference, then who signed up, linked to their
+ * page while they're a supporter; else the sign-up by its ID, which isn't a count.
+ */
 const bedDecision: LeadOf<"decide conference bed"> = (details, change) => ({
   parts: [
     linkedPart(change, conferenceHref, details.slug),
-    <>
-      <strong>{fieldLabel("signup")}</strong> {copy.gone(String(details.signup))}
-    </>,
+    change.linked?.who ? (
+      <Who key="who" named={change.linked.who} href="/staff/supporters/people" name="" id={details.signup} />
+    ) : (
+      <>
+        <strong>{fieldLabel("signup")}</strong> {copy.gone(String(details.signup))}
+      </>
+    ),
   ],
   fields: ["slug", "signup"],
 });

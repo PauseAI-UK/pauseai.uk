@@ -245,11 +245,15 @@ describe("ChangesTable", () => {
       "Frontier AI letter · Kind letter · Date 2026-01-01",
       "PauseCon · Nights [] · Events []",
       "PauseCon · Guest gst-1 · Event evt-2 · Decision declined",
+      "PauseCon · Jane Example · Decision declined",
+      "old-con · Signup #5 · Decision approved",
     ]);
     // Every link in an entry, in order.
     const hrefs = (i: number) =>
       [...rows[i].element().children[4].querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].map(hrefs)).toEqual([
+    expect(
+      [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54].map(hrefs),
+    ).toEqual([
       // Priya's a supporter; an answer's Thread → goes to the message it sent.
       ["/staff/supporters/people/9", "/staff/supporters/waiting-room?person=11#message-36"],
       ["/staff/supporters/waiting-room?person=12"],
@@ -272,6 +276,8 @@ describe("ChangesTable", () => {
       ["/staff/politicians/asks/frontier-ai-letter"],
       ["/staff/outreach/conferences/2"],
       ["/staff/outreach/conferences/2"],
+      ["/staff/outreach/conferences/2", "/staff/supporters/people/3"],
+      [],
     ]);
     const href = (i: number) => hrefs(i)[0];
     expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([

@@ -260,4 +260,13 @@ export const exampleChanges: LoggedChange[] = [
     { slug: "pausecon", guest: "gst-1", event: "evt-2", decision: "declined" },
     { linked: { id: 2, name: "PauseCon" } },
   ),
+  // Who signed up for a bed, while they're a supporter; with the conference gone, its slug and the sign-up's ID.
+  change(
+    54,
+    "jo@pauseai.uk",
+    "decide conference bed",
+    { slug: "pausecon", signup: 4, decision: "declined" },
+    { linked: { id: 2, name: "PauseCon", who: { id: 3, name: "Jane Example" } } },
+  ),
+  change(55, "jo@pauseai.uk", "decide conference bed", { slug: "old-con", signup: 5, decision: "approved" }),
 ];

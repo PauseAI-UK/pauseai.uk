@@ -150,6 +150,16 @@ describeWithDatabase("the change log", () => {
       name: "PauseCon",
       created_by: "jo@pauseai.uk",
     });
+    // Ada signed up for a bed at PauseCon, and is a supporter by her sign-up's form entry.
+    const { id: ada } = await addRow("supporters", {});
+    const adas = await addRow("form_entries", {
+      form: "pausecon-london-2027",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      contact_consent: true,
+    });
+    await addRow("supporter_links", { supporter_id: ada, form_entry_id: adas.id });
+    const { id: signup } = await addRow("conference_signups", { conference_id: conference, entry_id: adas.id });
     await addRow("luma_events", { id: "evt-1", name: "Leeds meetup", url: "e", start_at: sql("now()") });
     await addStaff("sam@pauseai.uk", []);
     const entries: [string, object][] = [
@@ -164,7 +174,7 @@ describeWithDatabase("the change log", () => {
       ["edit ask", { slug: "frontier-ai-letter", title: "Old title" }],
       ["delete ask", { slug: "gone-ask", title: "Gone" }],
       ["edit campaign", { slug: "pm-letter", title: "Write to the PM" }],
-      ["decide conference bed", { slug: "pausecon", signup: 1, decision: "approved" }],
+      ["decide conference bed", { slug: "pausecon", signup, decision: "approved" }],
       ["set event doc", { eventId: "evt-1", url: null, previous: null }],
       // As typed, in any case.
       ["set staff permissions", { email: "Sam@pauseai.uk", from: [], to: [] }],
@@ -185,7 +195,7 @@ describeWithDatabase("the change log", () => {
       { id: "frontier-ai-letter", name: expect.any(String) },
       null,
       { id: "pm-letter", name: "Write to the PM" },
-      { id: conference, name: "PauseCon" },
+      { id: conference, name: "PauseCon", who: { id: ada, name: "Ada Lovelace" } },
       { id: "evt-1", name: "Leeds meetup" },
       { id: "sam@pauseai.uk", name: "sam@pauseai.uk" },
       null,
