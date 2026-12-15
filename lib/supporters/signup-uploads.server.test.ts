@@ -530,6 +530,25 @@ describeWithDatabase("a bulk upload", () => {
     await imported(upload);
     expect(sent).toEqual([]);
   });
+
+  it("holds back the email of someone erased who never unsubscribed, whatever its case and spaces", async () => {
+    const id = await imported(bulk("Email\njo@example.com"));
+    await eraseSupporter((await getSignupUpload(id))!.people[0].supporterId!, "REQ-1", BY);
+    const again = bulk("Email\n  Jo@Example.COM \nsam@example.com", { filename: "longer.csv" });
+    expect((await planOf(again)).rows.map((row) => [row.pile, row.problem])).toEqual([
+      ["held", { kind: "erased-email" }],
+      ["none", null],
+    ]);
+    const upload = (await getSignupUpload(await imported(again)))!;
+    expect(upload).toMatchObject({ imported: 1, heldBack: 1 });
+    expect(upload.people.map((person) => person.email)).toEqual(["sam@example.com"]);
+  });
+
+  it("lets someone erased come back on a paper form, which they filled in again on purpose", async () => {
+    const id = await imported(bulk("Email\njo@example.com"));
+    await eraseSupporter((await getSignupUpload(id))!.people[0].supporterId!, "REQ-1", BY);
+    expect(piles(await planOf(input("Email\njo@example.com")))).toEqual(["none"]);
+  });
 });
 
 describeWithDatabase("uploading a WhatsApp group", () => {

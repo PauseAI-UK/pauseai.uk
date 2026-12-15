@@ -225,6 +225,10 @@ export type Insert = {
     problem_id: number;
     org_id?: number;
   };
+  email_erased: {
+    email_hash: string;
+    org_id?: number;
+  };
   email_problems: {
     id?: number;
     at?: string | Date;

@@ -25,6 +25,8 @@ type SignupKindRules = {
   onceEver: boolean;
   /** Whether someone with "No bulk emails" is emailed how to lift it: for someone who has just signed one of our forms. */
   bulkNotice: boolean;
+  /** Whether a row is held back for the email of someone erased: not for a form, which someone filling it in again comes back by on purpose. */
+  holdsErasedEmails: boolean;
   /** Whether staff give the date its people signed up, which their entries are dated; else they're dated the day it's uploaded. */
   dated: boolean;
 };
@@ -45,6 +47,7 @@ export const SIGNUP_KIND = {
     events: true,
     onceEver: false,
     bulkNotice: true,
+    holdsErasedEmails: false,
     dated: true,
   },
   whatsapp: {
@@ -54,6 +57,7 @@ export const SIGNUP_KIND = {
     events: false,
     onceEver: false,
     bulkNotice: false,
+    holdsErasedEmails: false,
     dated: false,
   },
   bulk: {
@@ -63,6 +67,7 @@ export const SIGNUP_KIND = {
     events: false,
     onceEver: true,
     bulkNotice: false,
+    holdsErasedEmails: true,
     dated: false,
   },
 } as const satisfies Record<string, SignupKindRules>;
@@ -331,6 +336,7 @@ export const SIGNUP_PROBLEM_FIELDS = {
   "no-phone": "phone",
   "same-phone": "phone",
   erased: "phone",
+  "erased-email": "email",
   "unread-yes-no": null,
 } as const satisfies Record<string, SignupField | null>;
 

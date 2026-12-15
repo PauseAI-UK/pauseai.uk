@@ -79,16 +79,20 @@ function repeated(input: SignupUploadInput, form: string, at: string): { sql: st
   };
 }
 
-/** What's held of the people in a file, by email and by mobile. */
+/** What's held of the people in a file, by email and by mobile, with whose email was erased, for a kind that holds them back. */
 async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
   const again = repeated(input, "$2", "$3");
   const emails = rows.map((row) => row.email);
   const phones = rows.flatMap((row) => (row.phone ? [row.phone] : []));
   const lower = async (sql: string, values: unknown[]) =>
     new Set((await query<{ email: string }>(sql, values)).map((row) => row.email));
-  const [known, blocked, entered, going, numbers, holds] = await Promise.all([
+  const [known, blocked, erased, entered, going, numbers, holds] = await Promise.all([
     lower("SELECT DISTINCT email FROM supporter_identity WHERE email = ANY($1::text[])", [emails]),
     lower("SELECT address AS email FROM email_blocks WHERE address = ANY($1::text[])", [emails]),
+    lower(
+      "SELECT email FROM unnest($1::text[]) email WHERE EXISTS (SELECT 1 FROM email_erased e WHERE e.email_hash = email_hash(email))",
+      [SIGNUP_KIND[input.kind].holdsErasedEmails ? emails : []],
+    ),
     lower(
       `SELECT DISTINCT email_lower AS email FROM form_entries WHERE email_lower = ANY($1::text[]) AND ${again.sql}`,
       [emails, ...again.values],
@@ -123,7 +127,7 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
       .filter((hold) => hold.reason !== "no-bulk-email" || (SIGNUP_KIND[input.kind].bulkNotice && !hold.noticed))
       .map((hold) => [hold.email, hold.reason === "no-bulk-email" ? ("bulk" as const) : ("no-email" as const)]),
   );
-  return { known, blocked, entered, going, numbers, notices };
+  return { known, blocked, erased, entered, going, numbers, notices };
 }
 
 /**
@@ -152,7 +156,13 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
   const held = await whatWeHold(read, input);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
-    const problem = row.problem ?? (held.blocked.has(row.email) ? ({ kind: "blocked" } as const) : null);
+    const problem =
+      row.problem ??
+      (held.erased.has(row.email)
+        ? ({ kind: "erased-email" } as const)
+        : held.blocked.has(row.email)
+          ? ({ kind: "blocked" } as const)
+          : null);
     const number = held.numbers.find((n) => n.given === row.phone)?.number;
     const byMobile = Boolean(number && seen.has(number));
     if (!problem && number) seen.add(number);

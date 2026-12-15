@@ -11,6 +11,9 @@ import type { SignupRowWarning } from "@/lib/supporters/signup-csv";
 const { lists } = wordsTheServerUses.supporters.filters;
 const { luma, lumaOnly, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
 
+/** What holds back a row of someone erased, by their number or by their email. */
+const forgotten = "Asked to be forgotten";
+
 export const supportersCopy = {
   ...wordsTheServerUses,
   // What an opt-out is from, by the channel of its address or number, as a supporter's history and the menu of
@@ -200,7 +203,8 @@ export const supportersCopy = {
         blocked: "Email blocked after a bounce or complaint",
         "no-phone": "No phone number",
         "same-phone": "Phone number used on another row",
-        erased: "Asked to be forgotten",
+        erased: forgotten,
+        "erased-email": forgotten,
       } as Record<string, string>,
       // What's left out of a row that still goes in, saying it's ignored rather than that the row is refused: each is
       // the row's SignupRowWarning, with a postal code named as the organisation's country names one.

@@ -99,6 +99,14 @@ LIMIT 1
 $$;
 
 --
+-- Name: email_hash(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.email_hash(email text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT encode(sha256(convert_to(lower(btrim(email)), 'UTF8')), 'hex') $$;
+
+--
 -- Name: merge_supporters_by_phone(bigint[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2186,6 +2194,17 @@ CREATE TABLE public.deals_with (
 ALTER TABLE ONLY public.deals_with FORCE ROW LEVEL SECURITY;
 
 --
+-- Name: email_erased; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_erased (
+    email_hash text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
+);
+
+ALTER TABLE ONLY public.email_erased FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: email_permissions; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -4110,6 +4129,13 @@ ALTER TABLE ONLY public.email_blocks
     ADD CONSTRAINT email_blocks_pkey PRIMARY KEY (address, org_id);
 
 --
+-- Name: email_erased email_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_erased
+    ADD CONSTRAINT email_erased_pkey PRIMARY KEY (email_hash, org_id);
+
+--
 -- Name: email_problems email_problems_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5862,6 +5888,13 @@ ALTER TABLE ONLY public.email_blocks
     ADD CONSTRAINT email_blocks_problem_id_fkey FOREIGN KEY (problem_id, org_id) REFERENCES public.email_problems(id, org_id);
 
 --
+-- Name: email_erased email_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_erased
+    ADD CONSTRAINT email_erased_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: email_problems email_problems_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6949,6 +6982,12 @@ ALTER TABLE public.deals_with ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_blocks ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: email_erased; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.email_erased ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: email_problems; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7283,6 +7322,12 @@ CREATE POLICY own_organisation ON public.deals_with USING ((org_id = (current_se
 --
 
 CREATE POLICY own_organisation ON public.email_blocks USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: email_erased own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.email_erased USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: email_problems own_organisation; Type: POLICY; Schema: public; Owner: -
