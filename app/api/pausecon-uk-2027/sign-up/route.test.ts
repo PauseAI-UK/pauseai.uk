@@ -131,12 +131,17 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     vi.restoreAllMocks();
   });
 
-  it("says someone isn't on the march when Luma didn't take them", async () => {
+  it("says someone is on the march when Luma didn't take them, as the march keeps them for the Luma import", async () => {
     await pausecon();
     vi.stubEnv("LUMA_API_KEY", "");
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: false });
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: true });
+    expect(
+      await query(
+        "SELECT status FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id WHERE f.form = 'march-2027-04'",
+      ),
+    ).toEqual([{ status: "not-configured" }]);
     vi.restoreAllMocks();
   });
 
