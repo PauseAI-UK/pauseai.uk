@@ -14,7 +14,7 @@ Each finding below is marked by how sure it is. Confirmed means the lines were r
 
 ## Fix
 
-Give each set one contract, in the order below, which ranks them by the harm of what each would flush out, how soon a new member is due, and the work. The form depends on the set:
+Give each set one contract. The parts are named REFACTOR001 to REFACTOR007, in the order to do them, which ranks them by the harm of what each would flush out, how soon a new member is due, and the work. A part comes out of this file when its pull request merges, and the others keep their names. The form depends on the set:
 
 - **An abstract class** where each member is behaviour, in a module that is pure or runs only on the server, as `PostalCodes` is. A base-class method that quietly does nothing is the same fault as a `default:` branch, so a member with nothing to give overrides it to say so.
 - **A table of entries of one type**, `satisfies Record<Kind, Entry>`, where each member is data, or where client components and `next.config.ts` read the facts. A kind with both server-only behaviour and facts the browser reads has two tables keyed by the same union, as `NOTIFICATION_KINDS` and `OPEN_KINDS` are.
@@ -25,30 +25,18 @@ Three rules hold every one of them, each by a check:
 - No code outside a kind's module compares a kind, as `tests/checks/organisations.test.ts` holds for organisations.
 - A list of the members that SQL also holds is compared with the code's, as `netlify/database/check-constraints.test.ts` does for CHECK lists.
 
-A part comes out of this file when its pull request merges. Five have: erasure, a send's outcome, the scheduled jobs, the parliaments and the webhooks. What they left is at the end.
-
 ### What a second organisation's broadcasts need first
 
-AI Treaty Now is due to send broadcasts by email, through a Postmark server and a sender of its own, with its own topics and its own rule for who may be emailed. Four of the parts below stand in the way of that, in this order:
+AI Treaty Now is due to send broadcasts by email, through a Postmark server and a sender of its own, with its own topics and its own rule for who may be emailed (phase 6 of `plans/organisations.md`). The first four parts stand in the way of that, in their order:
 
-1. **A filter's values said once**, from "Places for each country". A broadcast's audience is a stored filter of the supporters list, and one by State loses its state today, so a broadcast to one state would go to every state.
-2. **Opt-out lists and consent reasons.** The topics and the rules for a yes are PauseAI UK's, written into the consent views, the CHECKs and the word tables. They can't be made each organisation's own until they're in one place.
-3. **Senders**, or its first step: one stored sender, each sender's facts in a table, and which senders an organisation has. The sender is where an organisation's Postmark server, its From address and its postal address belong, and the writer has to hide texts from an organisation with no text provider.
-4. **Outside-service bindings**, for Postmark's at least: its key read through one `key()` that is the organisation's or the environment's, and the name the site gives itself to a service made the organisation's.
+- **REFACTOR001**, a filter's values said once. A broadcast's audience is a stored filter of the supporters list, and one by State loses its state today, so a broadcast to one state would go to every state.
+- **REFACTOR002**. The topics and the rules for a yes are PauseAI UK's, written into the consent views, the CHECKs and the word tables. They can't be made each organisation's own until they're in one place.
+- **REFACTOR003**, or its first step: one stored sender, each sender's facts in a table, and which senders an organisation has. The sender is where an organisation's Postmark server, its From address and its postal address belong, and the writer has to hide texts from an organisation with no text provider.
+- **REFACTOR004**, for Postmark's at least: its key read through one `key()` that is the organisation's or the environment's, and the name the site gives itself to a service made the organisation's.
 
-Two things the done parts left bear on it too, both listed at the end: Postmark's webhook has to say whose call it is once there are two Postmark servers, which is now one line in its spec's `verify`, and an erased person who comes back in a later bulk upload would be emailed again.
+Two of the loose ends at the end bear on it too: Postmark's webhook has to say whose call it is once there are two Postmark servers, which is one line in its spec's `verify`, and an erased person who comes back in a later bulk upload would be emailed again.
 
-### Senders: Postmark, Gmail, WhatsApp, and then SMS
-
-Who sends a broadcast is split over two columns, `channel` and `send_by`, and worked out again by a ternary at about 70 places in `lib/broadcasts/` and its components. `MailingChannel` (`lib/letters/channels.server.ts`) has four members, all email, and two of its five methods are never called. WhatsApp implements none of it. SMS is planned as a second text provider, for a second organisation, and every branch that reads "not email, so WhatsApp" will be wrong for it with no compile error. The fix is one stored sender, a pure table of each sender's facts (its channel, name, words for a limit, receipts, where its blocks are kept), and a server table of what each does (ready, daily limit, pace, send, lift a block, apply a refusal).
-
-- **Confirmed.** A broadcast sent by Postmark that gives up tells staff "Gmail rate limits what we can send".
-- **Confirmed.** A WhatsApp outage is reported as "An email of type 'broadcast' couldn't be sent".
-- **Confirmed.** The audit log says Postmark blocked an address whose bounce was read from a staff member's Gmail, and unblocking it asks Postmark to lift a suppression it never had.
-- **Reported.** A copy sent by Gmail that gets a delay notice ends as "Error: soft bounce" even if it arrived, as nothing marks a Gmail copy delivered.
-- Reported: a Gmail account disconnected part-way through a broadcast shows it sending with no reason, and a WhatsApp refusal is handled once at the send and once by the webhook, differently.
-
-### Places for each country, and a filter's values said once
+### REFACTOR001. Places for each country, and a filter's values said once
 
 Each country's postal codes are a contract already (`PostalCodes` in `lib/postal-codes.ts`). Three things are left.
 
@@ -64,14 +52,31 @@ What it flushes out:
 - **Confirmed.** AI Treaty Now's Activities filter offers Member, Wrote to MP, Paper sign-up and WhatsApp group, none of which its supporters can have, and its Events pages say "Postcode".
 - The date on a dated sign-up upload is written by PauseAI UK's content helper, in en-GB and London time. No organisation outside the UK has a dated kind of upload yet.
 
-### Outside-service bindings
+### REFACTOR002. Opt-out lists and consent reasons
+
+An opt-out is from one of five lists and a yes or no has one of 17 reasons. Their words are tables that are cast or partial, and the topic-by-way pairs are written out several times in the consent views with nothing comparing them with `TOPIC_WAYS` (`lib/supporters/contact-permissions.ts`). The fix is a whole table for each, with `null` written where a list or reason has no words, and a check of the views. It changes no tables. Making the topics and rules each organisation's own is phase 6's, and needs a plan.
+
+- Confirmed: a stop of every bulk email shows in a supporter's History as "Unsubscribed from bulk", by its stored word (`lib/supporters/copy.ts`).
+- Reported: "every text" is recorded three ways with different force, and the public preferences page says "you haven't asked for these" for eight reasons it has no words for.
+
+### REFACTOR003. Senders: Postmark, Gmail, WhatsApp, and then SMS
+
+Who sends a broadcast is split over two columns, `channel` and `send_by`, and worked out again by a ternary at about 70 places in `lib/broadcasts/` and its components. `MailingChannel` (`lib/letters/channels.server.ts`) has four members, all email, and two of its five methods are never called. WhatsApp implements none of it. SMS is planned as a second text provider, for a second organisation, and every branch that reads "not email, so WhatsApp" will be wrong for it with no compile error. The fix is one stored sender, a pure table of each sender's facts (its channel, name, words for a limit, receipts, where its blocks are kept), and a server table of what each does (ready, daily limit, pace, send, lift a block, apply a refusal). It touches the Postmark and Gmail bindings, as REFACTOR004 does, so the two are done one at a time.
+
+- **Confirmed.** A broadcast sent by Postmark that gives up tells staff "Gmail rate limits what we can send".
+- **Confirmed.** A WhatsApp outage is reported as "An email of type 'broadcast' couldn't be sent".
+- **Confirmed.** The audit log says Postmark blocked an address whose bounce was read from a staff member's Gmail, and unblocking it asks Postmark to lift a suppression it never had.
+- **Reported.** A copy sent by Gmail that gets a delay notice ends as "Error: soft bounce" even if it arrived, as nothing marks a Gmail copy delivered.
+- Reported: a Gmail account disconnected part-way through a broadcast shows it sending with no reason, and a WhatsApp refusal is handled once at the send and once by the webhook, differently.
+
+### REFACTOR004. Outside-service bindings
 
 What a binding does with an answer that isn't ok is left to each file in `lib/server/outside-services/`, and they differ. The services are listed three times with nothing comparing the lists: `OUTSIDE_SERVICES`, the fakes, and the hosts in Oxlint's `SERVICES`. The fix is an abstract class a binding extends, which holds its service, hosts, fake and key, throws for an answer that isn't ok unless the caller names the status it takes, and reads a body as JSON or fails as an `OutsideFailure`. An Oxlint rule that refuses `if (!res.ok) return` in a binding would catch the first finding below before the class exists.
 
 - **Confirmed.** Five lookups a public page makes give an empty answer when the service refuses, and report nothing, though each already sits inside `orFallback` with a declared problem. A revoked Luma key empties the events pages, postcodes.io answering an error fails Email your MP, and a rotated Stripe key empties the wall of thanks.
 - Reported: a page of HTML served with a 200 fails Parliament's and the devolved bodies' imports with a bare `SyntaxError`, and Turnstile doesn't check its answer was ok.
 
-### Public forms, marches and conferences
+### REFACTOR005. Public forms, marches and conferences
 
 The kinds of sign-up upload are a contract already (`SIGNUP_KIND` in `lib/supporters/signup-csv.ts`), though the upload's server code and components still compare a kind in about twenty places. Three sets are left.
 
@@ -88,14 +93,7 @@ What it flushes out:
 - Reported: the UK march tells someone it failed and the import then registers them, the spam check is wired three ways, and a conference whose slug is a site page's gets a "See public page" link to that page.
 - Reported: Email your MP has no length limit or control-character check on a name that goes into a From line. The other forms share one, copied in two files.
 
-### Opt-out lists and consent reasons
-
-An opt-out is from one of five lists and a yes or no has one of 17 reasons. Their words are tables that are cast or partial, and the topic-by-way pairs are written out several times in the consent views with nothing comparing them with `TOPIC_WAYS` (`lib/supporters/contact-permissions.ts`). The fix is a whole table for each, with `null` written where a list or reason has no words, and a check of the views.
-
-- Confirmed: a stop of every bulk email shows in a supporter's History as "Unsubscribed from bulk", by its stored word (`lib/supporters/copy.ts`).
-- Reported: "every text" is recorded three ways with different force, and the public preferences page says "you haven't asked for these" for eight reasons it has no words for.
-
-### Campaign kinds, ask kinds and dashboard tiles
+### REFACTOR006. Campaign kinds, ask kinds and dashboard tiles
 
 - **Campaigns** come in three kinds and nothing holds the kind, which is worked out six ways. The code's two keep their title and ask in both a row and a constant, so this wants a plan before anything stored changes.
 - **Ask kinds.** `ASK_STATUSES` (`lib/asks/asks.ts`) is one good table, and about ten places go round it, such as `ask.kind === "letter" ? "signed" : "going"`.
@@ -103,7 +101,7 @@ An opt-out is from one of five lists and a yes or no has one of 17 reasons. Thei
 
 Confirmed: the dashboard's bar by campaign knows only the code's two, so letters in a campaign staff made count in the number and are in no segment. A tile shows if the organisation has any part of its section, whatever the person may open, so a new account sees tiles that link to pages that refuse them.
 
-### Word tables that are cast, and lists kept only in SQL
+### REFACTOR007. Word tables that are cast, and lists kept only in SQL
 
 This backs every part above, and is done last or a feature at a time, as it edits every feature's words.
 
@@ -112,9 +110,9 @@ This backs every part above, and is done last or a feature at a time, as it edit
 - Some lists of values exist only in SQL, named in `UNLISTED` in `netlify/database/check-constraints.test.ts`.
 - Each kind gets its check that fails on comparing it outside its module.
 
-## Left by the parts that are done
+## Loose ends in the contracts that exist
 
-Each of these was found while a part was done, and left because it needs a migration, new words or a decision.
+Each of these is in a set that has its contract, and is left because it needs a migration, new words or a decision.
 
 - **Erasure.**
   - A supporter's History doesn't show that they stopped texts or calls unless they gave no email, as the `supporter_activity` view joins opt-outs on the address a record was linked by.
