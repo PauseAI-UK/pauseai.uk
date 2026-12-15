@@ -1,6 +1,6 @@
 import "server-only";
 import { gunzipSync } from "node:zlib";
-import type { LetterEvent } from "./status";
+import type { LetterEvent, RelayStatus } from "./status";
 import { query } from "@/lib/server/db.server";
 import { isBlocked, sentBy, type SendResult } from "@/lib/email/email.server";
 import { send } from "@/lib/email/sending.server";
@@ -62,7 +62,7 @@ async function relayEvent(relayId: number, status: LetterEvent, details: object 
   await letterEvent(relay.letterId, status, { ...details, gmailMessageId: relay.gmailMessageId });
 }
 
-async function setStatus(relayId: number, status: string, reason: string | null = null) {
+async function setStatus(relayId: number, status: RelayStatus, reason: string | null = null) {
   await query("UPDATE letter_relays SET status = $2, reason = $3 WHERE id = $1", [relayId, status, reason]);
 }
 
@@ -265,7 +265,7 @@ export async function resendAfterFix(fix: { address?: string; politicianId?: num
     [params[0]],
   );
   for (const { id } of copies) await sendCopy(id);
-  const relays = await query<{ id: number; letterId: number; status: string }>(
+  const relays = await query<{ id: number; letterId: number; status: RelayStatus }>(
     `SELECT r.id::int AS id, r.letter_id::int AS "letterId", r.status
      FROM letter_relays r JOIN ${FROM} ON l.id = r.letter_id
      WHERE (r.status = 'held' OR (r.status = 'bounced' AND r.created_at > ${RESEND_SINCE}))

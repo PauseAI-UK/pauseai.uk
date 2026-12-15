@@ -8,6 +8,10 @@ import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
+import type { NotUnderstoodReason } from "@/lib/import-run-types";
+import type { CountedState, TaggedState } from "./copy-states";
+import type { LetterStatus, RecordedLetterEvent } from "./status";
+import type { LetterBackend } from "./list-search";
 
 export const lettersCopy = {
   letters: {
@@ -42,6 +46,7 @@ export const lettersCopy = {
       basedOn: "Based on the campaign",
       noHistory: "Nothing recorded yet.",
       // What a change of status recorded, each field's name before its value: Postmark's, a bounce's, a reply's.
+      // Partial, as it's read from what was recorded, where a field not here is named as it was recorded.
       fields: {
         messageId: "Message ID",
         type: "Type",
@@ -68,10 +73,11 @@ export const lettersCopy = {
         // Why WhatsApp couldn't deliver a text, as it said it.
         code: "WhatsApp's code",
         title: "WhatsApp said",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       // The value of uncertain: the reply named none of the supporter's letters to the MP, so it was put with the newest.
       uncertainLetter: "A guess: their newest to this MP, as the reply didn't say which it answers",
-      // A reason, recorded as a word, in words: why a letter, copy or relay waits or wasn't relayed.
+      // A reason, recorded as a word, in words: why a letter, copy or relay waits or wasn't relayed. Partial, as it's
+      // read from what was recorded, where a reason not here is shown as it was recorded.
       reasons: {
         not_connected: "The letters inbox isn't connected",
         daily_limit: "The letters inbox reached its daily limit",
@@ -79,13 +85,14 @@ export const lettersCopy = {
         blocked: "The address is blocked, as it bounced",
         not_verified: "It failed authentication, so may be forged",
         over_cap: "Over the letter's limit on relays, in case of a loop",
-      } as Record<string, string>,
-      // What a notice to the supporter said.
+      } as Partial<Record<string, string>>,
+      // What a notice to the supporter said. Partial, as it's read from what was recorded, where a notice not here is
+      // shown as it was recorded.
       notices: {
         bounced: "Their message hasn't reached the MP",
         resent: "It has now gone",
         notResent: "It wasn't sent within a week, and we gave up",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       // Under a reply, what was done with it: each line's name, before who to; "Not forwarded" when it went to no one.
       handling: {
         forwarded: "Forwarded to",
@@ -107,9 +114,12 @@ export const lettersCopy = {
       },
     },
     none: "No letters.",
+    // Each status a letter can have, and each event in its history.
     status: {
       sending: "Sending",
       sent: "Sent",
+      // A mailing's letter refused by what sent it, which made it Not sent.
+      failed: "⁂ Refused, so not sent",
       // Left sending by a run that stopped: it may have gone, or not, so it isn't sent again; a person checks.
       uncertain: "Uncertain",
       not_sent: "Not sent",
@@ -138,7 +148,7 @@ export const lettersCopy = {
       not_relayed: "Not relayed",
       notice: "Supporter told",
       office_told: "MP's office told",
-    } as Record<string, string>,
+    } satisfies Record<LetterStatus | RecordedLetterEvent, string>,
     columns: {
       created: "Written",
       sent: "Sent",
@@ -156,7 +166,7 @@ export const lettersCopy = {
     ownWords: (share: number) => `${Math.round(share * 100)}%`,
     // What sent a letter: pauseai.info's old form, whose letters are copied from Airtable, or this site, by Postmark
     // or by a staff member's Gmail.
-    backends: { airtable: "Airtable", postmark: "Postmark", gmail: "Gmail" },
+    backends: { airtable: "Airtable", postmark: "Postmark", gmail: "Gmail" } satisfies Record<LetterBackend, string>,
     // The filter by the MP's markers, which are the politicians list's.
     mpFlag: "MP marked",
   },
@@ -217,7 +227,7 @@ export const lettersCopy = {
       not_verified: "failed authentication",
       over_cap: "over its letter's limit on relays",
       bounce: "a bounce of nothing we sent",
-    } as Record<string, string>,
+    } satisfies Record<NotUnderstoodReason, string>,
     openInGmail: "Open in Gmail",
     // Behind the "i" after it: what a screen reader calls the "i"; then, for someone Gmail shows their own inbox,
     // which mailbox it needs and how to add it.
@@ -320,7 +330,7 @@ export const lettersCopy = {
       held: "delayed",
       // A broadcast's copy whose turn hasn't come yet, or that's being sent.
       "to-go": "queued",
-    } as Record<string, string>,
+    } satisfies Record<CountedState, string>,
     tabs: {
       sent: "Sent",
       delivered: "Delivered",
@@ -335,13 +345,14 @@ export const lettersCopy = {
       "not-sent": "Not sent",
       held: "Delayed, still trying",
       "to-go": "Queued",
-    } as Record<string, string>,
+    } satisfies Record<CountedState, string>,
     // On its page, its counts in groups, each under its total: those that went, those still to go, and those that didn't.
     groups: { went: "went", toGo: "still to go", gone: "didn't go" },
     // In a list, after the counts that need a look, the rest folded behind how many are fine; or all.
     andFine: (n: number) => `and ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
     allFine: (n: number) => `all ${n.toLocaleString(STAFF_WORDS_LOCALE)} fine`,
-    // A recipient's one tag: its state, and why, by state and why (state:why), or its state alone.
+    // A recipient's one tag: its state, and why, by state and why (state:why), or its state alone. Every state has
+    // words of its own; a why is open, so only some have words, and one without says its state's.
     tags: {
       queued: "Queued",
       scheduled: "Scheduled",
@@ -352,6 +363,8 @@ export const lettersCopy = {
       "held:whatsapp-limit": "Delayed: WhatsApp limit",
       "held:soft-bounce": "Delayed: soft bounce",
       "held:postmark-silent": "Delayed: Postmark silent",
+      // A copy delayed, or not reaching them, always has a why, so its state's own words show only for a why not here.
+      held: "⁂ Delayed",
       "to-go": "Queued",
       sent: "Sent",
       // A letter that only an automatic reply has come back to, such as an out-of-office.
@@ -385,6 +398,8 @@ export const lettersCopy = {
       "error:whatsapp-limit": "Error: WhatsApp limit",
       "error:soft-bounce": "Error: soft bounce",
       "error:postmark-silent": "Error: Postmark silent",
+      // As held, above.
+      unreached: "⁂ Didn't reach",
       "unreached:bounced": "Didn't reach: bounced",
       "unreached:not-on-whatsapp": "Didn't reach: not on WhatsApp",
       "not-sent": "Not sent",
@@ -401,7 +416,7 @@ export const lettersCopy = {
       // A mailing's letter to a politician who has left office, or has no address we know.
       "not-sent:left-office": "Not sent: left office",
       "not-sent:no-email": "Not sent: no email address",
-    } as Record<string, string>,
+    } satisfies Record<TaggedState, string> & Partial<Record<`${TaggedState}:${string}`, string>>,
   },
 };
 

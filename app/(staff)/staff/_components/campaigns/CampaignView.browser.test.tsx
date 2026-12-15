@@ -152,7 +152,7 @@ describe("CampaignView", () => {
     const { unmount } = await render(view(exampleCampaignNoAsk));
     expect(document.body.textContent).toContain(asksCopy.asks.noAsk);
     expect(document.querySelector("progress")).toBeNull();
-    await expect.element(page.getByText(lettersCopy.copyStates.counts.answered!)).not.toBeInTheDocument();
+    await expect.element(page.getByText(lettersCopy.copyStates.counts.answered)).not.toBeInTheDocument();
     await unmount();
     // A count chosen heads the letters, and pressed again shows them all; so does the changed wording.
     const { unmount: again } = await render(

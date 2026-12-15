@@ -109,3 +109,23 @@ export type LetterEvent = (typeof LETTER_EVENTS)[number];
  * older mailings' letters still have, when a run took each one.
  */
 export const RECORDED_LETTER_EVENTS = [...LETTER_EVENTS, "sending"] as const;
+export type RecordedLetterEvent = (typeof RECORDED_LETTER_EVENTS)[number];
+
+/** Who a letter is from (letters.kind): a supporter, written through a campaign, or PauseAI, in a mailing. */
+export const LETTER_KINDS = ["supporter", "pauseai"] as const;
+export type LetterKind = (typeof LETTER_KINDS)[number];
+
+/**
+ * Where a supporter's copy of their letter is (letters_from_supporters.copy_state):
+ * waiting to go, being sent, sent, held while their address is blocked, or
+ * left sending by a run that stopped, so it may have gone.
+ */
+export const SUPPORTER_COPY_STATES = ["queued", "sending", "sent", "held", "uncertain"] as const;
+export type SupporterCopyState = (typeof SUPPORTER_COPY_STATES)[number];
+
+/**
+ * Where a relay of a message between a supporter and their MP is
+ * (letter_relays.status): as a supporter's copy is, or bounced.
+ */
+export const RELAY_STATUSES = ["queued", "sending", "sent", "held", "bounced", "uncertain"] as const;
+export type RelayStatus = (typeof RELAY_STATUSES)[number];

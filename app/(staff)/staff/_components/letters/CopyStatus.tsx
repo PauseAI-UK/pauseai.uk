@@ -2,7 +2,14 @@
 // (lib/letters/copy-states.ts): each copy's one tag, and the counts of each state,
 // in the colours of their tags (docs/style-guide.md, "Status colours").
 import Tag from "@/components/ui/Tag";
-import { DIDNT_GO, STATE_TONES, STILL_TO_GO, type StateTone } from "@/lib/letters/copy-states";
+import {
+  DIDNT_GO,
+  STATE_TONES,
+  STILL_TO_GO,
+  type CountedState,
+  type StateTone,
+  type TaggedState,
+} from "@/lib/letters/copy-states";
 import type { Count } from "../ui/Counts";
 import { lettersCopy } from "./copy";
 
@@ -12,8 +19,8 @@ const words = lettersCopy.copyStates;
 export type CountGroup = { key: string; label: string; counts: Count[] };
 
 /** A count of each of `keys`, its states, from how many are in each, in the colour of their tags. */
-export function stateCounts<K extends string>(states: Record<K, number>, keys: K[]): Count[] {
-  return keys.map((key) => ({ key, n: states[key], label: words.counts[key]!, tone: STATE_TONES[key] ?? "grey" }));
+export function stateCounts<K extends CountedState>(states: Record<K, number>, keys: K[]): Count[] {
+  return keys.map((key) => ({ key, n: states[key], label: words.counts[key], tone: STATE_TONES[key] ?? "grey" }));
 }
 
 /**
@@ -30,16 +37,19 @@ export function wentAndGone(counts: Count[]): CountGroup[] {
   ];
 }
 
+/** The tags' words with a why (copyStates.tags), by any state and why, as only some whys have words of their own. */
+const WHY_WORDS: Partial<Record<string, string>> = words.tags;
+
 /** A copy's one tag: its state's words, with why where it has one, in its state's colour. */
-export function copyStatus({ state, why }: { state: string; why: string | null }): {
+export function copyStatus({ state, why }: { state: TaggedState; why: string | null }): {
   words: string;
   tone?: StateTone;
 } {
-  return { words: words.tags[`${state}:${why}`] ?? words.tags[state]!, tone: STATE_TONES[state] };
+  return { words: WHY_WORDS[`${state}:${why}`] ?? words.tags[state], tone: STATE_TONES[state] };
 }
 
 /** Where a copy stands, as one tag (copyStatus). */
-export function CopyStatus({ copyOf }: { copyOf: { state: string; why: string | null } }) {
+export function CopyStatus({ copyOf }: { copyOf: { state: TaggedState; why: string | null } }) {
   const { words, tone } = copyStatus(copyOf);
   return <Tag tone={tone}>{words}</Tag>;
 }

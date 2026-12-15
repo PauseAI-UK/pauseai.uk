@@ -3,8 +3,14 @@ import { CopyStatus } from "./CopyStatus";
 import styles from "./LetterStatus.module.css";
 import { lettersCopy } from "./copy";
 
+/**
+ * Each status's and event's words, by any text: the callers' statuses are
+ * read from rows as text, and one not here is shown as it's stored.
+ */
+const STATUS_WORDS: Partial<Record<string, string>> = lettersCopy.letters.status;
+
 /** A letter's status, in words. */
-export const statusOf = (status: string) => lettersCopy.letters.status[status] ?? status;
+export const statusOf = (status: string) => STATUS_WORDS[status] ?? status;
 
 /**
  * Where a letter to a politician stands, as one tag (letterState), the same

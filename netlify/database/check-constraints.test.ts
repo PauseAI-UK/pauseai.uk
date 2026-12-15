@@ -6,7 +6,7 @@ import { CHANNELS as CONTACT_CHANNELS, TOPICS, WAYS, type Topic } from "@/lib/su
 import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import type { ImportRunStatus } from "@/lib/import-run-types";
-import { RECORDED_LETTER_EVENTS } from "@/lib/letters/status";
+import { LETTER_KINDS, RECORDED_LETTER_EVENTS, RELAY_STATUSES, SUPPORTER_COPY_STATES } from "@/lib/letters/status";
 import { NATIONS } from "@/lib/politicians/filters";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import type { Backend, ProblemKind } from "@/lib/email/email.server";
@@ -82,6 +82,9 @@ const LISTED: Record<string, readonly string[]> = {
   "import_runs.job": IMPORT_JOBS,
   "import_runs.status": every<ImportRunStatus>()(["ok", "failed", "unchanged", "held", "applied", "discarded"]),
   "letter_events.status": RECORDED_LETTER_EVENTS,
+  "letter_relays.status": RELAY_STATUSES,
+  "letters.kind": LETTER_KINDS,
+  "letters_from_supporters.copy_state": SUPPORTER_COPY_STATES,
   "letters_from_pauseai.skip_reason": every<SkipReason>()(["blocked", "left-office", "no-email"]),
   "luma_events.access": every<CalendarEvent["access"]>()(["manage", "view"]),
   "luma_events.location_visibility": every<CalendarEvent["locationVisibility"]>()(["public", "guests-only"]),
@@ -180,13 +183,7 @@ const LISTED: Record<string, readonly string[]> = {
 };
 
 /** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */
-const UNLISTED = [
-  "email_sends.outcome",
-  "letter_relays.status",
-  "letters.kind",
-  "letters_from_supporters.copy_state",
-  "mailings.audience",
-];
+const UNLISTED = ["email_sends.outcome", "mailings.audience"];
 
 /** The values a CHECK lists for its column: `col = ANY (ARRAY[…])`, as Postgres writes `col IN (…)`, or `col <@ ARRAY[…]` for an array. */
 const LIST_CHECK = /^CHECK \(\((\w+) (?:= ANY \(|<@ )ARRAY\[([^\]]*)\]\)+$/;

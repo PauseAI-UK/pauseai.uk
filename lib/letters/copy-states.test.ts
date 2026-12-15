@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { DIDNT_GO, LETTER_STATES, letterState, STATE_TONES } from "./copy-states";
 import { lettersCopy } from "./copy";
 
+/** The tags' words by state and why, as copyStatus reads them. */
+const whyWords: Partial<Record<string, string>> = lettersCopy.copyStates.tags;
+
 const schema = readFileSync(path.resolve(import.meta.dirname, "../../netlify/database/schema.sql"), "utf8");
 
 /** Every value a CHECK constraint in the schema allows, by the constraint's name. */
@@ -47,7 +50,7 @@ describe("letterState", () => {
     for (const reason of reasons) {
       const { state, why } = letterState({ status: "skipped", skipReason: reason as "blocked", ...plain });
       expect(state).toBe("not-sent");
-      expect(lettersCopy.copyStates.tags[`${state}:${why}`]).toMatch(/^Not sent: /);
+      expect(whyWords[`${state}:${why}`]).toMatch(/^Not sent: /);
     }
   });
 
@@ -60,18 +63,20 @@ describe("letterState", () => {
 });
 
 describe("the states", () => {
-  it("has a count and a tab for each of a letter's states, and a tag for each state it can have without a why", () => {
+  it("has a count, a tab and a tag for each of a letter's states", () => {
     for (const state of LETTER_STATES) {
       expect(lettersCopy.copyStates.counts[state]).toBeDefined();
       expect(lettersCopy.copyStates.tabs[state]).toBeDefined();
-    }
-    // A letter that didn't reach them always bounced, so has its why.
-    for (const state of LETTER_STATES.filter((one) => one !== "unreached")) {
       expect(lettersCopy.copyStates.tags[state]).toBeDefined();
     }
   });
 
+  it("has a tag for a broadcast's copy held back, without a why", () => {
+    expect(lettersCopy.copyStates.tags.held).toBeDefined();
+  });
+
   it("colours what didn't go red or amber, but not sent, which is expected", () => {
-    expect([...DIDNT_GO].map((state) => STATE_TONES[state])).toEqual(["red", "amber", undefined]);
+    expect([...DIDNT_GO]).toEqual(["error", "unreached", "not-sent"]);
+    expect([STATE_TONES.error, STATE_TONES.unreached, STATE_TONES["not-sent"]]).toEqual(["red", "amber", undefined]);
   });
 });

@@ -11,8 +11,19 @@ import { statusIn } from "./status";
 /** A state's colour: red bad, amber sad, green good, blue for staff to do; none for normal, grey. */
 export type StateTone = "red" | "amber" | "green" | "blue";
 
+/**
+ * Every state a copy is counted in: a letter's (LETTER_STATES), and a
+ * broadcast's copy's (COPY_STATES in lib/broadcasts/copy-states.server.ts),
+ * whose pages pass their states here, so a state of theirs not here is a
+ * type error.
+ */
+export type CountedState = CountedLetterState | "opted-out" | "read" | "delivered" | "held" | "to-go";
+
+/** Every state a copy's tag can say: one counted, or a letter still to go, or a broadcast's copy not yet sending. */
+export type TaggedState = CountedState | LetterState;
+
 /** Every state's colour, a broadcast's copy's and a letter's; one not here is grey. */
-export const STATE_TONES: Record<string, StateTone> = {
+export const STATE_TONES: Partial<Record<TaggedState, StateTone>> = {
   look: "blue",
   "opted-out": "red",
   spam: "red",
