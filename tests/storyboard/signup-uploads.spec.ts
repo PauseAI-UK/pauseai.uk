@@ -411,7 +411,7 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   await expect(page.getByRole("button", { name: copy.preview.importOnly(4) })).toBeVisible();
   await previewWorkedOut(page);
   await expect(page.getByRole("cell", { name: "02139" })).toBeVisible();
-  await expect(page.getByText(copy.preview.happens.unreadPostcode("ZIP code"))).toBeVisible();
+  await expect(page.getByText(copy.preview.warnings["bad-postcode"]("ZIP code"))).toBeVisible();
   await atFoot(page);
   await frame(page, "Everyone on the list, to be emailed and not texted");
 

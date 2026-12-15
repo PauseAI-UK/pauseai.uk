@@ -5,7 +5,8 @@ import { phoneNumber } from "@/lib/phone";
 const person = {
   phone: null,
   postcode: null,
-  unreadPostcode: null,
+  warnings: [],
+  given: {},
   city: null,
   going: false,
   problem: null,

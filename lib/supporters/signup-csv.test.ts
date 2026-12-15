@@ -7,6 +7,7 @@ import {
   signupHeading,
   signupPileCounts,
   signupRows,
+  signupWrongCells,
   whatsappRows,
   type SignupFileRead,
   type SignupPlan,
@@ -129,7 +130,8 @@ describe("signupRows", () => {
         email: "jane@example.com",
         phone: null,
         postcode: null,
-        unreadPostcode: null,
+        warnings: [],
+        given: { name: "Jane   Smith", email: "jane@example.com" },
         city: null,
         going: false,
         problem: null,
@@ -148,7 +150,15 @@ describe("signupRows", () => {
       email: "jo@example.com",
       phone: "+447700900123",
       postcode: "SE15 1AA",
-      unreadPostcode: null,
+      warnings: [],
+      // Each cell as the file had it, for showing one that's wrong.
+      given: {
+        name: "Jo Bloggs",
+        email: "JO Bloggs <JO@Example.com>",
+        phone: "7700900123",
+        postcode: "se15   1aa",
+        town: "Leeds",
+      },
       city: "Leeds",
       going: true,
       problem: null,
@@ -315,13 +325,25 @@ describe("a bulk upload's file", () => {
     ]);
   });
 
-  it("puts back a ZIP code's leading zero a spreadsheet dropped, and says what it couldn't read", () => {
+  it("puts back a ZIP code's leading zero a spreadsheet dropped, and warns of one it couldn't read, which it ignores", () => {
     const file = readSignupFile("email,zip\na@example.com,2139\nb@example.com,12\nc@example.com,", "bulk", "US");
     if (!file.ok) throw new Error(file.reason);
-    expect(signupRows(file, null, "US").map((row) => [row.postcode, row.unreadPostcode])).toEqual([
-      ["02139", null],
-      [null, "12"],
-      [null, null],
+    const read = signupRows(file, null, "US");
+    expect(read.map((row) => [row.postcode, row.warnings, row.problem])).toEqual([
+      ["02139", [], null],
+      [null, [{ kind: "bad-postcode" }], null],
+      [null, [], null],
+    ]);
+    expect(signupWrongCells(read[1])).toEqual({ error: null, warnings: ["postcode"] });
+    expect(read[1].given).toEqual({ email: "b@example.com", postcode: "12" });
+  });
+
+  it("names the cell a problem holds its row back for", () => {
+    const file = readSignupFile("email,phone\njo@example,\nkim@example.com,0770 bad", "paper", "GB");
+    if (!file.ok) throw new Error(file.reason);
+    expect(signupRows(file, null, "GB").map(signupWrongCells)).toEqual([
+      { error: "email", warnings: [] },
+      { error: "phone", warnings: [] },
     ]);
   });
 });

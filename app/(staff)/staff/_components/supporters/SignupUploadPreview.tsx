@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
+import { ErrorText, WarningText } from "@/components/ui/Text";
 import { useReadAgain } from "@/components/ui/useReadAgain";
 import { useSave } from "@/components/ui/useSave";
 import { reportBrowserError, thrownByServer } from "@/lib/browser-errors";
@@ -15,6 +16,8 @@ import {
   signupFields,
   signupPileCounts,
   signupUploadPath,
+  signupWrongCells,
+  type SignupField,
   type SignupPlan,
   type SignupPlanRow,
   type SignupKind,
@@ -37,16 +40,30 @@ const words = copy.preview;
 /** The columns' names, as what the file needs calls them. */
 const fields = copy.help.fields;
 
+/**
+ * A cell of a field's column: as read, unless it's what's wrong with the row
+ * (signupWrongCells()). Then it's as the file had it, in the danger colour if
+ * it holds the row back, or the warning colour if it's left out of a row that
+ * goes in.
+ */
+function Cell({ row, field, children }: { row: SignupPlanRow; field: SignupField; children: ReactNode }) {
+  const wrong = signupWrongCells(row);
+  if (wrong.error === field) return <ErrorText>{row.given[field] || children}</ErrorText>;
+  if (wrong.warnings.includes(field)) return <WarningText>{row.given[field]}</WarningText>;
+  return <>{children}</>;
+}
+
 /** Why a person is held back, in words. */
 function whyHeld(problem: SignupRowProblem): string {
   return problem.kind === "unread-yes-no" ? words.unread(problem.value, problem.column) : words.problems[problem.kind];
 }
 
 /**
- * What will happen to one person, a lozenge each: held back and why; or
- * already imported; or the supporter they'll be, Luma, and how they can be
- * contacted: a WhatsApp member by newsletter texts alone, and someone in a
- * bulk upload by email alone.
+ * What will happen to one person, a lozenge each: held back and why, in the
+ * danger colour; or what's left out of them, in the warning colour, then
+ * whether they're already imported, the supporter they'll be, Luma, and how
+ * they can be contacted: a WhatsApp member by newsletter texts alone, and
+ * someone in a bulk upload by email alone.
  */
 function Happens({ row, kind, postcodeName }: { row: SignupPlanRow; kind: SignupKind; postcodeName: string }) {
   const said = words.happens;
@@ -54,12 +71,17 @@ function Happens({ row, kind, postcodeName }: { row: SignupPlanRow; kind: Signup
     return (
       <span className={styles.lozenges}>
         <Tag tone="red">{said.notImported}</Tag>
-        <Tag tone="amber">{whyHeld(row.problem!)}</Tag>
+        <Tag tone="red">{whyHeld(row.problem!)}</Tag>
       </span>
     );
   }
   return (
     <span className={styles.lozenges}>
+      {row.warnings.map((warning) => (
+        <Tag key={warning.kind} tone="amber">
+          {words.warnings[warning.kind](postcodeName)}
+        </Tag>
+      ))}
       {!row.newEntry && <Tag>{said.alreadyImported}</Tag>}
       {row.newEntry && row.known && <Tag tone="blue">{said.known[row.known]}</Tag>}
       {row.pile === "register" && <Tag tone="green">{said.register}</Tag>}
@@ -69,7 +91,6 @@ function Happens({ row, kind, postcodeName }: { row: SignupPlanRow; kind: Signup
       {row.newEntry && kind === "paper" && row.phone && <Tag tone="green">{said.phone}</Tag>}
       {row.notice === "bulk" && <Tag tone="amber">{said.notice}</Tag>}
       {row.notice === "no-email" && <Tag tone="red">{said.noEmail}</Tag>}
-      {row.unreadPostcode && <Tag tone="amber">{said.unreadPostcode(postcodeName)}</Tag>}
     </span>
   );
 }
@@ -109,13 +130,23 @@ function NoticesLine({ n, input }: { n: number; input: Pick<SignupUploadInput, "
   );
 }
 
-/** The people, each with what will happen to them, those held back first, as they're what needs doing. */
+/**
+ * Where a person comes in the table: those held back first, then those going
+ * in with a value left out, as they're what needs doing, then the rest by
+ * their pile.
+ */
+function shownOrder(row: SignupPlanRow): number {
+  if (row.pile === "held") return 0;
+  return row.warnings.length > 0 ? 1 : 1 + SIGNUP_PILES.indexOf(row.pile);
+}
+
+/** The people, each with what will happen to them, those that need doing first (shownOrder()). */
 export function SignupPlanView({ plan }: { plan: SignupPlan }) {
   const organisation = useOrganisation();
   const { country } = organisation;
   const counts = signupPileCounts(plan);
   const fresh = plan.rows.filter((row) => row.newEntry);
-  const shown = [...plan.rows].sort((a, b) => SIGNUP_PILES.indexOf(a.pile) - SIGNUP_PILES.indexOf(b.pile));
+  const shown = [...plan.rows].sort((a, b) => shownOrder(a) - shownOrder(b));
   const summary = words.summary;
   const known = fresh.filter((row) => row.known).length;
   const notices = plan.rows.filter((row) => row.notice === "bulk").length;
@@ -156,9 +187,27 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
             <tr key={row.line}>
               <td>{row.line}</td>
               <td>{row.name}</td>
-              {!whatsapp && <td className={styles.email}>{row.email}</td>}
-              {phones && <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>}
-              {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
+              {!whatsapp && (
+                <td className={styles.email}>
+                  <Cell row={row} field="email">
+                    {row.email}
+                  </Cell>
+                </td>
+              )}
+              {phones && (
+                <td className={styles.nowrap}>
+                  <Cell row={row} field="phone">
+                    {row.phone && phoneWords(row.phone, country)}
+                  </Cell>
+                </td>
+              )}
+              {!whatsapp && (
+                <td className={styles.nowrap}>
+                  <Cell row={row} field="postcode">
+                    {row.postcode}
+                  </Cell>
+                </td>
+              )}
               {towns && <td>{row.city}</td>}
               <td>
                 <Happens row={row} kind={plan.input.kind} postcodeName={postalCodeNameOf(organisation).one} />

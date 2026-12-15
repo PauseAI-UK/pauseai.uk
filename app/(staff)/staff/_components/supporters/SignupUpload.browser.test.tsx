@@ -815,15 +815,45 @@ describe("a bulk upload", () => {
     expect(lines[4]).not.toContain(said.phone);
   });
 
-  it("marks a row whose ZIP code it couldn't read, which goes in without one", async () => {
-    const rows = bulkPlan.rows.map((row, i) => (i === 0 ? { ...row, unreadPostcode: "12" } : row));
+  it("warns of a ZIP code it couldn't read, which the row goes in without, showing what it said, after those held back", async () => {
+    const ben = bulkPlan.rows.findIndex((row) => row.pile === "none");
+    const rows = bulkPlan.rows.map((row, i) =>
+      i === ben ? { ...row, warnings: [{ kind: "bad-postcode" as const }], given: { postcode: "12" } } : row,
+    );
     await render(
       <OrganisationProvider organisation={TREATY_ORGANISATION}>
         <SignupPlanView plan={{ ...bulkPlan, rows }} />
       </OrganisationProvider>,
     );
-    await expect.element(page.getByText(said.unreadPostcode("ZIP code"))).toBeInTheDocument();
-    expect(page.getByText(/^Invalid ZIP code$/).elements()).toHaveLength(1);
+    await expect.element(page.getByText(words.warnings["bad-postcode"]("ZIP code"))).toBeInTheDocument();
+    expect(page.getByText(/^Ignoring bad ZIP code$/).elements()).toHaveLength(1);
+    const lines = page
+      .getByRole("row")
+      .all()
+      .slice(1)
+      .map((row) => row.element().textContent!);
+    expect(lines.map((line) => line.includes(said.notImported))).toEqual([true, true, false, false, false, false]);
+    expect(lines[2]).toContain(rows[ben].name);
+    expect(lines[2]).toContain("12");
+  });
+
+  it("shows a held-back row's bad email and number as the file had them", async () => {
+    const plan: SignupPlan = {
+      ...exampleSignupPlan,
+      rows: [
+        { ...exampleSignupPlan.rows[0], pile: "held", problem: { kind: "bad-email" }, email: "jo@example" },
+        {
+          ...exampleSignupPlan.rows[1],
+          pile: "held",
+          problem: { kind: "bad-phone" },
+          phone: null,
+          given: { phone: "0770 bad" },
+        },
+      ],
+    };
+    await render(<SignupPlanView plan={plan} />);
+    await expect.element(page.getByText("jo@example", { exact: true })).toBeInTheDocument();
+    await expect.element(page.getByText("0770 bad", { exact: true })).toBeInTheDocument();
   });
 
   it("heads its upload with the list's date and description, and shows each person with email updates alone", async () => {

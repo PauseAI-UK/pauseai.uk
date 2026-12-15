@@ -10,3 +10,8 @@ export function Muted({ children }: { children: ReactNode }) {
 export function ErrorText({ children }: { children: ReactNode }) {
   return <span className={styles.error}>{children}</span>;
 }
+
+/** Words saying something is amiss, though it still went ahead, in the warning colour, inside other text. */
+export function WarningText({ children }: { children: ReactNode }) {
+  return <span className={styles.warning}>{children}</span>;
+}

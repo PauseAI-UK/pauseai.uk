@@ -310,21 +310,36 @@ function cleanEmail(cell: string): string {
     .toLowerCase();
 }
 
+/**
+ * What's wrong with a row, of two sorts. A problem holds the whole row back:
+ * nothing of it goes in. A warning leaves out one value, and the row goes in
+ * without it. Each is the field whose cell is wrong, if one is, so the preview
+ * shows that cell as the file had it, as an error or a warning.
+ */
+export const SIGNUP_PROBLEM_FIELDS = {
+  "long-name": "name",
+  "no-email": "email",
+  "bad-email": "email",
+  "same-email": "email",
+  blocked: "email",
+  "bad-phone": "phone",
+  "no-phone": "phone",
+  "same-phone": "phone",
+  erased: "phone",
+  "unread-yes-no": null,
+} as const satisfies Record<string, SignupField | null>;
+
+export const SIGNUP_WARNING_FIELDS = {
+  "bad-postcode": "postcode",
+} as const satisfies Record<string, SignupField>;
+
 /** Why a row can't go in. `value` and `column` are the cell that says so, for a yes or no it can't read. */
 export type SignupRowProblem =
-  | {
-      kind:
-        | "long-name"
-        | "no-email"
-        | "bad-email"
-        | "bad-phone"
-        | "same-email"
-        | "blocked"
-        | "no-phone"
-        | "same-phone"
-        | "erased";
-    }
+  | { kind: Exclude<keyof typeof SIGNUP_PROBLEM_FIELDS, "unread-yes-no"> }
   | { kind: "unread-yes-no"; value: string; column: string };
+
+/** A value left out of a row that still goes in. */
+export type SignupRowWarning = { kind: keyof typeof SIGNUP_WARNING_FIELDS };
 
 /** A person as a row of the file gives them. */
 export type SignupRow = {
@@ -336,14 +351,28 @@ export type SignupRow = {
   phone: PhoneNumber | null;
   /** Their postal code as the organisation's country keeps one, or null for none, or one that can't be its. */
   postcode: string | null;
-  /** What their postal code's cell said when it can't be one of the country's, such as a ZIP code that lost its leading zero, which is left out; else null. */
-  unreadPostcode: string | null;
   /** Their town and its state, as the file has them: "Leeds", "Lexington, Kentucky". */
   city: string | null;
   /** A yes in the column linked to an event. */
   going: boolean;
+  /** What holds the row back, or null if it goes in. */
   problem: SignupRowProblem | null;
+  /** What's left out of a row that goes in. */
+  warnings: SignupRowWarning[];
+  /** Each cell the row has a field's column for, as the file has it, for showing one that's wrong. */
+  given: Partial<Record<SignupField, string>>;
 };
+
+/** The fields whose cells are wrong in a row: the one its problem names, as an error, and its warnings'. */
+export function signupWrongCells(row: Pick<SignupRow, "problem" | "warnings">): {
+  error: SignupField | null;
+  warnings: SignupField[];
+} {
+  return {
+    error: row.problem ? SIGNUP_PROBLEM_FIELDS[row.problem.kind] : null,
+    warnings: row.warnings.map((warning) => SIGNUP_WARNING_FIELDS[warning.kind]),
+  };
+}
 
 /**
  * A phone number in international format, read as one of `country`'s where
@@ -413,12 +442,18 @@ export function signupRows(
       email,
       phone: phone ?? null,
       postcode,
-      unreadPostcode: cell("postcode") && !postcode ? cell("postcode") : null,
       city: cityOf(cell("town"), cell("state")),
       going: yesNoOf(answer(event)) === "yes",
       problem,
+      warnings: cell("postcode") && !postcode ? [{ kind: "bad-postcode" }] : [],
+      given: givenCells(file, row),
     };
   });
+}
+
+/** A row's cells, by the field each column goes into, as the file has them. */
+function givenCells(file: Extract<SignupFileRead, { ok: true }>, row: SignupRecord): SignupRow["given"] {
+  return Object.fromEntries(file.columns.flatMap((c) => (c.field ? [[c.field, row.cells[c.index] ?? ""]] : [])));
 }
 
 /**
@@ -447,10 +482,11 @@ export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>, countr
       email: "",
       phone: phone ?? null,
       postcode: null,
-      unreadPostcode: null,
       city: cityOf(cell(row, "town"), cell(row, "state")),
       going: false,
       problem,
+      warnings: [],
+      given: givenCells(file, row),
     };
   });
 }

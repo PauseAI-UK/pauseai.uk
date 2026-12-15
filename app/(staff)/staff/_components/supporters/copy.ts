@@ -4,6 +4,7 @@
 // (lib/supporters/copy.ts).
 import { supportersCopy as wordsTheServerUses } from "@/lib/supporters/copy";
 import { count } from "@/lib/content/plural";
+import type { SignupRowWarning } from "@/lib/supporters/signup-csv";
 
 export const supportersCopy = {
   ...wordsTheServerUses,
@@ -86,7 +87,7 @@ export const supportersCopy = {
       // What a postal code's column holds, by the organisation's country. Its label is the country's name for one.
       postcodeValues: {
         GB: "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
-        US: "⁂ A five-digit ZIP code, or ZIP+4. A leading zero a spreadsheet dropped is put back.",
+        US: "A five-digit ZIP code, or ZIP+4. Tolerant of missing leading zeros.",
       },
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
@@ -126,7 +127,7 @@ export const supportersCopy = {
       // A bulk upload's, in place of the forms' words above.
       bulk: {
         formsTitle: "About this list",
-        signedOn: "Date of the list",
+        signedOn: "Date list exported",
         note: "Description",
         noteHint: "Sign-ups from Nightingale",
       },
@@ -172,9 +173,9 @@ export const supportersCopy = {
         texts: "Updates by text",
         notice: "Emailed: “No bulk emails”",
         noEmail: "“Do not email”",
-        // A postal code its country can't have, which is left out, named as the country names one: "Invalid ZIP code".
-        unreadPostcode: (name: string) => `Invalid ${name}`,
       },
+      // What holds a row back, after "Not imported", saying what's wrong: "Invalid email". Each is the row's
+      // SignupRowProblem.
       problems: {
         "long-name": "Name too long",
         "no-email": "No email",
@@ -186,6 +187,11 @@ export const supportersCopy = {
         "same-phone": "Phone number used on another row",
         erased: "Asked to be forgotten",
       } as Record<string, string>,
+      // What's left out of a row that still goes in, saying it's ignored rather than that the row is refused: each is
+      // the row's SignupRowWarning, with a postal code named as the organisation's country names one.
+      warnings: {
+        "bad-postcode": (postcode: string) => `Ignoring bad ${postcode}`,
+      } satisfies Record<SignupRowWarning["kind"], (postcode: string) => string>,
       unread: (value: string, column: string) => `Unclear answer in ${column}: "${value}"`,
       importNow: (people: number, luma: number) => `Import ${people} people and register ${luma} on Luma`,
       importOnly: (people: number) => `Import ${people} people`,

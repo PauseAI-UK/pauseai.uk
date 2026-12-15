@@ -6,3 +6,7 @@
 .error {
   color: var(--danger);
 }
+
+.warning {
+  color: var(--status-amber);
+}
