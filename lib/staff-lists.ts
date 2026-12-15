@@ -2,7 +2,7 @@
 // parameter its URL takes, those that choose what it shows with the values
 // each can be, and its sortable columns. From that come reading its URL
 // (read), its sort (sort), what a saved filter keeps (saved), and which of a
-// filter's values an organisation has (valuesAt, valuesAnywhere), which its
+// filter's values an organisation has (valuesAt, listedAt, valuesAnywhere), which its
 // filter bar, its parser and the check of a kept filter
 // (lib/server/stored-filters.server.ts) all read. Each list's definition is its feature's, with
 // what each filter means and finds (lib/<feature>/list-search.ts), beside
