@@ -846,8 +846,10 @@ gets a contract first").
 - **The members are listed once.** Every other list of them is made from
   the module's. A list that SQL also holds, a `CHECK (… IN (…))` list or a
   literal in a view, is compared with the code's by a test, as
-  `netlify/database/check-constraints.test.ts` does for the `CHECK` lists
-  and `tests/checks/organisations.test.ts` for the organisations' table.
+  `netlify/database/check-constraints.test.ts` does for the `CHECK` lists,
+  `netlify/database/consent-views.test.ts` for the topics and ways the
+  consent views write out, and `tests/checks/organisations.test.ts` for the
+  organisations' table.
 - **A new contract gets a check in the same change**, in `tests/checks/`,
   that fails on comparing its kind outside its module, where that's
   practical, as `tests/checks/organisations.test.ts` does for an

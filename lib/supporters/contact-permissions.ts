@@ -25,7 +25,11 @@ export type Topic = (typeof TOPICS)[number];
 /** A consent: a topic, by a way. */
 export type Consent = { topic: Topic; way: Way };
 
-/** The ways each topic goes by: a call only ever about volunteering, as a newsletter or an event isn't one. */
+/**
+ * The ways each topic goes by: a call only ever about volunteering, as a
+ * newsletter or an event isn't one. The consent views write them out too,
+ * which netlify/database/consent-views.test.ts compares with these.
+ */
 const TOPIC_WAYS = {
   newsletter: ["email", "text"],
   events: ["email", "text"],
