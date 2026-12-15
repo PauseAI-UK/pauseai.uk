@@ -6,7 +6,8 @@ import { supportersCopy as wordsTheServerUses } from "@/lib/supporters/copy";
 import { count } from "@/lib/content/plural";
 import type { Channel } from "@/lib/supporters/contact-permissions";
 import type { OptOutList } from "@/lib/supporters/opt-out-lists";
-import type { SignupField, SignupRowWarning } from "@/lib/supporters/signup-csv";
+import type { RegisteringStatus } from "@/lib/supporters/forms";
+import type { SignupField, SignupRowProblem, SignupRowWarning } from "@/lib/supporters/signup-csv";
 
 const { lists } = wordsTheServerUses.supporters.filters;
 const { luma, lumaOnly, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
@@ -205,7 +206,7 @@ export const supportersCopy = {
         "same-phone": "Phone number used on another row",
         erased: forgotten,
         "erased-email": forgotten,
-      } as Record<string, string>,
+      } satisfies Record<Exclude<SignupRowProblem["kind"], "unread-yes-no">, string>,
       // What's left out of a row that still goes in, saying it's ignored rather than that the row is refused: each is
       // the row's SignupRowWarning, with a postal code named as the organisation's country names one.
       warnings: {
@@ -244,7 +245,7 @@ export const supportersCopy = {
         skipped: "Not registered: unsubscribed from our Luma calendar",
         "not-configured": "Not registered: Luma isn't set up",
         failed: "Not registered: Luma had an error. Upload the file again to retry.",
-      } as Record<string, string>,
+      } satisfies Record<RegisteringStatus, string>,
     },
     uploads: {
       title: "Past imports",
