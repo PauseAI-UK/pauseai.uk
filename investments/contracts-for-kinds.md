@@ -31,7 +31,7 @@ AI Treaty Now is due to send broadcasts by email, through a Postmark server and 
 
 - **REFACTOR003**, or its first step: one stored sender, each sender's facts in a table, and which senders an organisation has. The sender is where an organisation's Postmark server, its From address and its postal address belong, and the writer has to hide texts from an organisation with no text provider.
 
-Two of the loose ends at the end bear on it too: Postmark's webhook has to say whose call it is once there are two Postmark servers, which is one line in its spec's `verify`, and an erased person who comes back in a later bulk upload would be emailed again.
+The first and third loose ends, at the end, bear on it too.
 
 ### REFACTOR003. Senders: Postmark, Gmail, WhatsApp, and then SMS
 
@@ -54,15 +54,9 @@ This backs every part above, and is done last or a feature at a time, as it edit
 
 ## Loose ends that matter
 
-Each of these is in a set that has its contract, and was left because it needs a migration, new words or a decision. Smaller ones, of tidiness alone, are in the pull requests that found them.
-
-- **An erased person comes back** if a later bulk or paper upload has them, as erased emails aren't kept as erased numbers are (`whatsapp_erased`).
-- **Someone with no supporter can't be erased** from the staff pages: a person in the waiting room who was never let in, a sender of unmatched mail, an address with only preference links or opt-outs.
-- **A wish to stop every text is kept three ways.** WhatsApp's own stop and Stop everything write one stop of every text, which beats any later yes. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses.
-- **A supporter's History misses stops by a number** unless they're linked by that number, as `supporter_activity` joins opt-outs on the linked address and has no way, so staff can't see that someone stopped texts or calls.
+- **An erased person comes back** if a later bulk or paper upload has them, and is emailed again, as erased emails aren't kept as erased numbers are (`whatsapp_erased`).
+- **A wish to stop every text is kept three ways.** WhatsApp's own stop and Stop everything write one stop of every text. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses, so they can be texted again.
 - **A second organisation's bounces wouldn't be found**, as Postmark's and WhatsApp's webhooks take the organisation from the address they came to. Phase 6 needs this, as one line in each spec's `verify`.
-- **An uncertain letter has no way out.** A letter, copy or relay whose send was cut off has no button to mark it sent or send it again, and nothing clears "Unsure if your answer sent" once staff have checked.
-- **A monthly job can fail for months unseen**, as its health check goes bad only after three failures running.
 
 ## Hits
 
