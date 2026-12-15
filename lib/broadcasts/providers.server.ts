@@ -123,13 +123,14 @@ export async function skip(id: number, reason: SkipReason): Promise<void> {
 
 /**
  * A copy failed, with an event saying so and why: what its provider said,
- * or that its send never finished.
+ * or that its send never finished; at `at`, when its provider said so, or
+ * now.
  */
-export async function fail(id: number, why: Record<string, unknown>): Promise<void> {
+export async function fail(id: number, why: Record<string, unknown>, at?: Date): Promise<void> {
   await query(
     `WITH copy AS (UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1 RETURNING id)
-     INSERT INTO broadcast_message_events (message_id, kind, details) SELECT id, 'failed', $2 FROM copy`,
-    [id, JSON.stringify(why)],
+     INSERT INTO broadcast_message_events (message_id, kind, details, at) SELECT id, 'failed', $2, coalesce($3, now()) FROM copy`,
+    [id, JSON.stringify(why), at ?? null],
   );
 }
 
@@ -182,26 +183,27 @@ async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> 
     case "unreachable":
       await markUnreachable(copy.address, copy.id);
       await skip(copy.id, "not-on-whatsapp");
-      if (copy.said) await saidOf(copy.id, copy.said);
+      if (copy.said) await saidOf(copy.id, copy.said, copy.at);
       return;
     case "stopped":
       await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
       return skip(copy.id, "unsubscribed");
     case "held":
       // Its broadcast has stopped trying: there's no later for it.
-      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {});
+      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
     // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
     case "later":
     case "refused":
-      return fail(copy.id, copy.said ?? { reason: unsent.detail });
+      return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
   }
 }
 
-/** Keeps in a copy's history what its provider said of it, as it said it. */
-async function saidOf(id: number, said: Record<string, unknown>): Promise<void> {
-  await query("INSERT INTO broadcast_message_events (message_id, kind, details) VALUES ($1, 'failed', $2)", [
+/** Keeps in a copy's history what its provider said of it at `at`, as it said it. */
+async function saidOf(id: number, said: Record<string, unknown>, at: Date): Promise<void> {
+  await query("INSERT INTO broadcast_message_events (message_id, kind, details, at) VALUES ($1, 'failed', $2, $3)", [
     id,
     JSON.stringify(said),
+    at,
   ]);
 }
 

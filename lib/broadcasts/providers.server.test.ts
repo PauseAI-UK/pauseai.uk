@@ -204,10 +204,12 @@ describeWithDatabase("a refusal of a copy", () => {
       "SELECT status, skip_reason AS skip, not_before IS NOT NULL AS held FROM broadcast_messages WHERE id = $1",
       [id],
     );
-    const events = await query<{ kind: string; details: object }>(
-      "SELECT kind, details FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
+    const events = await query<{ kind: string; details: object; at: Date }>(
+      "SELECT kind, details, at FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
       [id],
     );
+    // Each when its provider said it.
+    expect(events.map((event) => event.at)).toEqual(events.map(() => at));
     return { ...row, events: events.map((event) => [event.kind, event.details]) };
   }
 
