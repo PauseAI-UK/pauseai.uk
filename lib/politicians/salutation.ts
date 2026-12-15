@@ -17,38 +17,28 @@ export type Gender = "male" | "female" | "other" | undefined;
  */
 export type TitlePlace = "in-name" | "own-field";
 
-/**
- * A title read from a body's list: `known` if it's one a salutation uses,
- * written as a salutation writes it (personalTitle in
- * lib/politician-names.ts); otherwise as the list gives it.
- */
-export type ListedTitle = { title: string; known: boolean };
-
-/** The title `listed` is, if it's one a salutation uses. */
-function knownTitle(listed: string): ListedTitle | null {
-  const title = personalTitle(listed);
-  return title ? { title, known: true } : null;
-}
-
 /** Whatever `listed` says, as a title: trimmed, with no dot after it. Null if it says nothing. */
-function keptTitle(listed: string): ListedTitle | null {
-  const title = listed.trim().replace(/\.$/, "").trim();
-  return title ? { title, known: false } : null;
+function keptTitle(listed: string): string | null {
+  return listed.trim().replace(/\.$/, "").trim() || null;
 }
 
-/** How a title is read from what a body's list has where one goes, by where that is. Null for none there. */
-export const READ_TITLE: Record<TitlePlace, (listed: string) => ListedTitle | null> = {
+/**
+ * How a title is read from what a body's list has where one goes, by where
+ * that is: as a salutation writes it, if it's one a salutation uses
+ * (personalTitle in lib/politician-names.ts). Null for none there.
+ */
+export const READ_TITLE: Record<TitlePlace, (listed: string) => string | null> = {
   // At the start of their given names, where only a title a salutation uses can be told from a name.
-  "in-name": knownTitle,
-  // In a field of its own, so whatever it says is their title: one a salutation uses as a salutation writes it,
-  // and any other ("Rev", "Lord") kept as it's listed, for staff to check, as their gender would address them wrongly.
-  "own-field": (listed) => knownTitle(listed) ?? keptTitle(listed),
+  "in-name": (listed) => personalTitle(listed) ?? null,
+  // In a field of its own, so whatever it says is their title: any other ("Rev", "Lord") is kept as it's listed,
+  // as their gender would address a peer or a minister of religion wrongly.
+  "own-field": (listed) => personalTitle(listed) ?? keptTitle(listed),
 };
 
 /** The title at the start of `words`, as one in a name is read, and the words after it. */
 function titled(words: string): { title?: string; rest: string } {
   const [first, ...rest] = words.trim().split(/\s+/);
-  const title = READ_TITLE["in-name"](first)?.title;
+  const title = READ_TITLE["in-name"](first);
   return title ? { title, rest: rest.join(" ") } : { rest: words.trim() };
 }
 

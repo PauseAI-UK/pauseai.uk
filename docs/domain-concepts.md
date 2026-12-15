@@ -61,10 +61,9 @@ and staff can correct it, saying why. An import keeps a salutation staff
 set by hand, and reports where the body's own title for them differs, for
 staff to check. A member whose list records no title for them, as an
 MSP's and an MS's never does and an MLA's may not, has Mr or Ms by their
-gender, from Wikidata where their list has none. A title their list
-records that the rule doesn't know, such as an MLA's "Rev", is kept as
-listed, and the salutation marked to check. Gender is read only to
-choose Mr or Ms, never kept.
+gender, from Wikidata where their list has none. A title the Assembly
+records that the rule doesn't know, such as "Rev", is kept as listed.
+Gender is read only to choose Mr or Ms, never kept.
 
 Where they come from:
 

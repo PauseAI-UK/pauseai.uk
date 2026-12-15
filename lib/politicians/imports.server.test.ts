@@ -363,7 +363,7 @@ describeWithDatabase("importPoliticians", () => {
     expect(asked).not.toContain('"93002"');
   });
 
-  it("keeps an MLA's title that isn't one a salutation uses, to check, and asks Wikidata only of one with no title", async () => {
+  it("keeps an MLA's title that isn't one a salutation uses, and asks Wikidata only of one with no title", async () => {
     const [aoife] = NI_ASSEMBLY.members.AllMembersList.Member;
     const mla = (PersonId: string, MemberFirstName: string, MemberPrefix: string | null) => ({
       ...aoife,
@@ -402,8 +402,9 @@ describeWithDatabase("importPoliticians", () => {
     );
     await importPoliticians("ni-assembly", JO);
     expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
-      ["Aoife Example", "Rev Example", true],
-      ["Brendan Example", "Lord Example", true],
+      // A proper salutation, so not one waiting to be made from their name.
+      ["Aoife Example", "Rev Example", false],
+      ["Brendan Example", "Lord Example", false],
       // No title at all: her gender chooses one.
       ["Ciara Example", "Ms Example", false],
       ["Declan Example", "Mr Example", false],

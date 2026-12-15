@@ -55,11 +55,12 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
       emails: listedEmails(contacts.filter((c) => c.PersonId === m.PersonId).map((c) => c.EmaiAddress)),
       websites: [],
       photo: photoAddress(m.MemberImgUrl, BODY_PHOTO_HOSTS["ni-assembly"]),
-      salutation: personalSalutation({ title: title?.title, first: m.MemberFirstName.trim(), surname }, undefined),
-      // The Assembly records an MLA's title, as its Official Report uses it. One a salutation doesn't use is kept
-      // as it's listed, for staff to check, and isn't taken as how they asked to be addressed.
-      ...(title?.known ? { titled: true as const } : {}),
-      ...(title && !title.known ? { toCheck: true as const } : {}),
+      salutation: personalSalutation(
+        { title: title ?? undefined, first: m.MemberFirstName.trim(), surname },
+        undefined,
+      ),
+      // The Assembly records an MLA's title, as its Official Report uses it.
+      ...(title ? { titled: true as const } : {}),
     };
   });
 }

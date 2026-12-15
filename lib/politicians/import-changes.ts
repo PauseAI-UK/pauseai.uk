@@ -33,12 +33,6 @@ export type OfficialMember = {
   salutation: string | null;
   /** Their body records their title, so `salutation` is how they asked to be addressed, and wins over ours. */
   titled?: true;
-  /**
-   * Their body records a title for them that isn't one a salutation uses
-   * ("Rev", "Lord"), so `salutation` has it as it's listed, for staff to
-   * check, and wins over nothing of ours but their name.
-   */
-  toCheck?: true;
   /** Their surname, where their body gives it apart, to make their salutation when it can't. */
   surname?: string;
   /** The address of their photo on their body's site, where it has one (photoAddress). */
@@ -230,7 +224,7 @@ export function updated(ours: OurPolitician, member: OfficialMember): ImportedFi
     email: nextEmail(ours, member.emails),
     status: "in_office",
     salutation: remake ? member.salutation! : ours.salutation,
-    salutationToCheck: remake ? member.toCheck === true : ours.salutationToCheck,
+    salutationToCheck: remake ? false : ours.salutationToCheck,
   };
 }
 
@@ -246,7 +240,7 @@ export function added(member: OfficialMember): ImportedFields {
     email: nextEmail({ email: null, listed: [] }, member.emails),
     status: "in_office",
     salutation: member.salutation ?? member.name,
-    salutationToCheck: member.salutation === null || member.toCheck === true,
+    salutationToCheck: member.salutation === null,
   };
 }
 

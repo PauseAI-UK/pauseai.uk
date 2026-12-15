@@ -4,8 +4,8 @@ import { mpSalutation, mpTitled, peerSalutation, personalSalutation, READ_TITLE,
 describe("a title as a body's list has it", () => {
   it("is read as a salutation writes it, wherever the list has it, when it's one a salutation uses", () => {
     for (const read of Object.values(READ_TITLE)) {
-      expect(read("Mr.")).toEqual({ title: "Mr", known: true });
-      expect(read("prof")).toEqual({ title: "Professor", known: true });
+      expect(read("Mr.")).toBe("Mr");
+      expect(read("prof")).toBe("Professor");
       expect(read("")).toBeNull();
     }
   });
@@ -16,8 +16,8 @@ describe("a title as a body's list has it", () => {
   });
 
   it("is whatever a field of its own says, any other kept as it's listed, without a dot after it", () => {
-    expect(READ_TITLE["own-field"]("Rev")).toEqual({ title: "Rev", known: false });
-    expect(READ_TITLE["own-field"](" Lord. ")).toEqual({ title: "Lord", known: false });
+    expect(READ_TITLE["own-field"]("Rev")).toBe("Rev");
+    expect(READ_TITLE["own-field"](" Lord. ")).toBe("Lord");
     expect(READ_TITLE["own-field"]("  ")).toBeNull();
     expect(READ_TITLE["own-field"](".")).toBeNull();
   });
