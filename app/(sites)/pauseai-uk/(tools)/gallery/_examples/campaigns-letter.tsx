@@ -206,6 +206,16 @@ export const campaignsLetter: Group = {
             </div>
           ),
         },
+        {
+          label: "A letter whose send broke off, which staff check",
+          render: () => (
+            <div className="container">
+              <Column>
+                <LetterSentExample queued="unconfirmed" />
+              </Column>
+            </div>
+          ),
+        },
       ],
     },
     {

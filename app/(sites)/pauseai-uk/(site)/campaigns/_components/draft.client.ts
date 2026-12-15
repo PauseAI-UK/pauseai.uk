@@ -9,6 +9,7 @@ import type { Place } from "@/lib/site-events";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { Mp } from "@/lib/politicians/mp-lookup";
 import type { MpStatuses } from "@/lib/content/pauseai-uk/email-your-mp";
+import type { LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 
 // "-3" since the lookup holds the address and the MP's conditions: one saved before either is ignored.
 const LOOKUP_KEY = "email-your-mp-lookup-3";
@@ -55,11 +56,25 @@ export type Draft = {
   nickname: string;
 };
 
+/** What the server says became of a letter it kept that didn't go at once (LetterSubmitted). */
+type NotGone = NonNullable<Extract<LetterSubmitted, { ok: true }>["queued"]>;
+
 /**
- * The letter just sent: to whom, and whether it waits in the queue, for a
- * while ("soon") or until the MP's address works ("blocked").
+ * What the sent page says of a letter that didn't go at once, by what the
+ * server said became of it: it waits in the queue, for a while ("soon") or
+ * until the MP's address works ("blocked"); or its send broke off, so staff
+ * check whether it reached the MP ("unconfirmed").
  */
-export type Sent = { campaign: string; mpName: string; queued?: "soon" | "blocked" };
+export const SENT_LATER = {
+  not_connected: "soon",
+  daily_limit: "soon",
+  failed: "soon",
+  blocked: "blocked",
+  "may-have-gone": "unconfirmed",
+} as const satisfies Record<NotGone, string>;
+
+/** The letter just sent: to whom, and what the page says of it if it didn't go at once (SENT_LATER). */
+export type Sent = { campaign: string; mpName: string; queued?: (typeof SENT_LATER)[NotGone] };
 
 function save(key: string, value: unknown): boolean {
   try {

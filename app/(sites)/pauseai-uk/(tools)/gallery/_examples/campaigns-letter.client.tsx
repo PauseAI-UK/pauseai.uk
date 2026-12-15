@@ -190,10 +190,10 @@ export function LetterPreviewPlainExample() {
   );
 }
 
-/** Thanks, naming the MP. */
-export function LetterSentExample() {
+/** Thanks, naming the MP; or, with `queued`, what the page says of a letter that didn't go at once. */
+export function LetterSentExample({ queued }: { queued?: Sent["queued"] }) {
   return (
-    <Seeded lookup={exampleLookup} sent={{ campaign: letterToPm.slug, mpName: exampleMp.name }}>
+    <Seeded lookup={exampleLookup} sent={{ campaign: letterToPm.slug, mpName: exampleMp.name, queued }}>
       <LetterSent campaign={letterToPm} />
     </Seeded>
   );

@@ -310,7 +310,8 @@ found is from one of a letter's two parties is relayed.
   taken it, so it's left `sending` and a later run marks it uncertain, for
   a person to check. The run that marks a letter so reports it as an amber
   problem, naming it, so staff are told to look in the letters inbox's
-  Sent mail.
+  Sent mail, and the page its writer sees says we have the letter and
+  someone will check that it reaches their MP.
 
 - **Reading and relaying** (`lib/letters/letters-inbox-reading.server.ts`,
   `lib/letters/relays.server.ts`): the `read-gmail` job reads the letters

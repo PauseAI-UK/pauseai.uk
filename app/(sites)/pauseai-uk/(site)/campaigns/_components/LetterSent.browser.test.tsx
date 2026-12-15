@@ -33,6 +33,17 @@ describe("LetterSent", () => {
     await expect.element(page.getByRole("status")).toHaveTextContent(copy.sent.waiting("Polly Placeholder"));
   });
 
+  it("says a letter whose send broke off is with us and being checked, not that it's on its way", async () => {
+    markSent({ campaign: letterToPm.slug, mpName: "Polly Placeholder", queued: "unconfirmed" });
+    await render(<LetterSent campaign={letterToPm} />);
+    await expect
+      .element(page.getByRole("status"))
+      .toHaveTextContent(
+        "We have your letter to Polly Placeholder, but couldn't confirm it was delivered. One of our team will check and make sure it reaches them. You don't need to do anything.",
+      );
+    await expect.element(page.getByText(copy.sent.more)).toBeVisible();
+  });
+
   it("says nothing's been sent for another campaign, or none at all, and links to the form", async () => {
     markSent({ campaign: letterToPm.slug, mpName: "Polly Placeholder" });
     await render(<LetterSent campaign={bill} />);

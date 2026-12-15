@@ -113,7 +113,7 @@ describe("LetterPreview", () => {
     await expect.element(send()).toHaveAttribute("aria-busy", "true");
   });
 
-  it("says on the sent page a letter that's queued will go soon, or once its MP's address works", async () => {
+  it("says on the sent page a letter that's queued will go soon, or once its MP's address works, or is being checked", async () => {
     respond = async () => Response.json({ ok: true, queued: "daily_limit" });
     saveDraft(DRAFT);
     await render(<LetterPreview campaign={letterToPm} />);
@@ -121,13 +121,21 @@ describe("LetterPreview", () => {
     await vi.waitFor(() =>
       expect(readSent(letterToPm.slug)).toEqual({ campaign: letterToPm.slug, mpName: MP.name, queued: "soon" }),
     );
-    respond = async () => Response.json({ ok: true, queued: "blocked" });
-    saveDraft(DRAFT);
-    await render(<LetterPreview campaign={letterToPm} />);
-    await page.getByRole("button", { name: copy.preview.send }).last().click();
-    await vi.waitFor(() =>
-      expect(readSent(letterToPm.slug)).toEqual({ campaign: letterToPm.slug, mpName: MP.name, queued: "blocked" }),
-    );
+    // Each of the server's other answers for one kept and not gone, with what the sent page then says of it.
+    for (const [queued, says] of [
+      ["blocked", "blocked"],
+      ["not_connected", "soon"],
+      ["failed", "soon"],
+      ["may-have-gone", "unconfirmed"],
+    ]) {
+      respond = async () => Response.json({ ok: true, queued });
+      saveDraft(DRAFT);
+      await render(<LetterPreview campaign={letterToPm} />);
+      await page.getByRole("button", { name: copy.preview.send }).last().click();
+      await vi.waitFor(() =>
+        expect(readSent(letterToPm.slug)).toEqual({ campaign: letterToPm.slug, mpName: MP.name, queued: says }),
+      );
+    }
   });
 
   it("adds to an existing dataLayer", async () => {

@@ -196,6 +196,9 @@ export const copy = {
     // In place of body, when the MP's address bounced before: it goes once staff fix it.
     waiting: (mpName: string) =>
       `Your letter to ${mpName} will go as soon as their email address works again. We're looking into it.`,
+    // In place of body, when the send broke off before Gmail said whether it had gone: staff check, and send it if not.
+    unconfirmed: (mpName: string) =>
+      `We have your letter to ${mpName}, but couldn't confirm it was delivered. One of our team will check and make sure it reaches them. You don't need to do anything.`,
     // Under that, a paragraph of its own.
     more: "Please do ask your friends to write to their MPs too, or come along to a PauseAI event.",
     // Opened without having just sent one.
