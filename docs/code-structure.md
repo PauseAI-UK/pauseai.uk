@@ -877,7 +877,10 @@ gets a contract first").
   that fails on comparing its kind outside its module, where that's
   practical, as `tests/checks/organisations.test.ts` does for an
   organisation, `tests/checks/campaign-kinds.test.ts` for a kind of
-  campaign, and `tests/checks/providers.test.ts` for a provider.
+  campaign, and `tests/checks/providers.test.ts` for a provider. A kind
+  whose names are distinct enough to find by name alone, such as the
+  purposes of an email, is an entry in
+  `tests/checks/kind-comparisons.test.ts` instead.
 
 ## Comments
 
