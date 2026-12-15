@@ -10,15 +10,15 @@ const copy = politiciansCopy.politician;
 
 const MARKS: Mark[] = ["importantTarget", "personalConnection"];
 
-/** A mark's tag's colour, as the politicians list has it: an important target amber, the rest plain. */
-const TONES: Partial<Record<Mark, "amber">> = { importantTarget: "amber" };
+/** A mark's tag's colour, as the politicians list has it: an important target amber, the rest plain (null). */
+const TONES: Record<Mark, "amber" | null> = { importantTarget: "amber", personalConnection: null };
 
 /** Turns a mark the way its form says (the politicians' setMarkNow), and is never refused. */
 export type SetMark = (form: FormData) => Promise<FormResult<never>>;
 
 /** A mark as a lozenge: on, filled, as the politicians list's tag; off, an empty dashed one. */
-function Lozenge({ on, tone, children }: { on: boolean; tone?: "amber"; children: string }) {
-  return on ? <Tag tone={tone}>{children}</Tag> : <span className={styles.off}>{children}</span>;
+function Lozenge({ on, tone, children }: { on: boolean; tone?: "amber" | null; children: string }) {
+  return on ? <Tag tone={tone ?? undefined}>{children}</Tag> : <span className={styles.off}>{children}</span>;
 }
 
 /**

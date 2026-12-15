@@ -168,7 +168,7 @@ test("A supporter's letter on their MP's page", async ({ page, request, flowData
   await expect(
     page
       .getByRole("list", { name: politiciansCopy.politician.historyTitle })
-      .getByText(politiciansCopy.politician.history.letter),
+      .getByText(politiciansCopy.politician.history.letter!),
   ).toBeVisible();
   await expect(page.getByText("Jane Smith")).toHaveCount(0);
   await expect(page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`).first()).toBeVisible();

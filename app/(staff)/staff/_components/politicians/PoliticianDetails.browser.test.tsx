@@ -968,7 +968,7 @@ describe("PoliticianDetails", () => {
     const event = row("edinburgh-conference-2026");
     expect(answer(event).firstElementChild!.textContent).toBe(asksCopy.statuses.declined);
     expect(answer(event).firstElementChild!.className).not.toMatch(/yes/);
-    await expect.element(event.getByText(politiciansCopy.politician.fromImport.airtable)).toBeVisible();
+    await expect.element(event.getByText(politiciansCopy.politician.fromImport.airtable!)).toBeVisible();
     // What they were asked, then its title with its date after it.
     await expect.element(event.getByText(asksCopy.asks.askedThem.event, { exact: true })).toBeVisible();
     await expect.element(event.getByText("· 1 Nov 2026", { exact: true })).toBeVisible();
