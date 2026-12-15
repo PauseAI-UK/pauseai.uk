@@ -12,11 +12,24 @@ import { sql, type Sql } from "@/lib/server/sql.server";
 /** Someone an entry is about, while they're still here: their ID, and their name if they have one. */
 export type Named = { id: number; name: string | null };
 
-/** An entry for the audit log's page, with the politician or supporter it's about. */
-export type LoggedChange = AuditEntry & { politician: Named | null; supporter: Named | null };
+/** Someone in the waiting room an entry is about, while they're still here: their WhatsApp name, if any, and number. */
+export type WaitingNamed = Named & { number: string };
+
+/** An entry for the audit log's page, with the politician, supporter or person in the waiting room it's about. */
+export type LoggedChange = AuditEntry & {
+  politician: Named | null;
+  supporter: Named | null;
+  waiting: WaitingNamed | null;
+};
 
 /** The ID of the supporter an entry is about. */
 const SUPPORTER_ID = `(CASE WHEN a.action = ${auditActions("view supporter")} THEN a.details->>'id' ELSE a.details->>'supporterId' END)::bigint`;
+
+/** The ID of the person in the waiting room an entry is about. */
+const WAITING_ID = `(a.details->>'personId')::bigint`;
+
+/** What a person in the waiting room is found by in a search: their WhatsApp name, or else their number. */
+const WAITING_NAME = `coalesce(nullif(w.profile_name, ''), w.number)`;
 
 /** Entries on a page of the audit log. */
 export const AUDIT_PAGE_SIZE = 100;
@@ -43,7 +56,7 @@ export type ChangesPage = { changes: LoggedChange[]; total: number; pages: numbe
 
 /**
  * A page of the entries a filter finds, newest first unless it says
- * otherwise, each with whom it's about; with a `limit` of null, every one,
+ * otherwise, each with whom it's about (LoggedChange); with a `limit` of null, every one,
  * for a download. Only admins see the log, and they see every entry. Whom
  * it's about is looked up for the page's entries only, not every one before
  * them.
@@ -58,7 +71,8 @@ export async function recentChanges(
     conditions.push(
       sql`a.actor ILIKE ${like} OR a.action ILIKE ${like} OR a.details::text ILIKE ${like}
         OR a.politician_id IN (SELECT n.id FROM notable_people n WHERE n.name ILIKE ${like})
-        OR ${sql.raw(SUPPORTER_ID)} IN (SELECT s.id FROM supporters_listed s WHERE s.name ILIKE ${like})`,
+        OR ${sql.raw(SUPPORTER_ID)} IN (SELECT s.id FROM supporters_listed s WHERE s.name ILIKE ${like})
+        OR ${sql.raw(WAITING_ID)} IN (SELECT w.id FROM waiting_room w WHERE ${sql.raw(WAITING_NAME)} ILIKE ${like})`,
     );
   }
   if (actor) conditions.push(sql`a.actor = ANY(${actor})`);
@@ -74,7 +88,9 @@ export async function recentChanges(
        (SELECT json_build_object('id', p.id, 'name', p.name) FROM notable_people p
         WHERE p.id = a.politician_id) AS politician,
        (SELECT json_build_object('id', s.id, 'name', s.name) FROM supporters_listed s
-        WHERE s.id = ${sql.raw(SUPPORTER_ID)}) AS supporter
+        WHERE s.id = ${sql.raw(SUPPORTER_ID)}) AS supporter,
+       (SELECT json_build_object('id', w.id, 'name', nullif(w.profile_name, ''), 'number', w.number) FROM waiting_room w
+        WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting
      FROM (SELECT a.* FROM audit_log a ${where} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * (limit ?? 0)}) a ORDER BY ${order}`,
   );
   return { changes, total, pages: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)), pageSize: AUDIT_PAGE_SIZE };

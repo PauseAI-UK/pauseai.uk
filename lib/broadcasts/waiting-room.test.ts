@@ -8,8 +8,17 @@ import {
   isWaitingState,
   joinMessage,
   SITE_CODE,
+  waitingMessageAnchor,
+  waitingPersonPath,
   waitingStateOf,
 } from "./waiting-room";
+
+describe("waitingPersonPath", () => {
+  it("opens the waiting room on someone's row, and at a message, by its bubble's anchor", () => {
+    expect(waitingPersonPath(11)).toBe("/staff/supporters/waiting-room?person=11");
+    expect(waitingPersonPath(11, 36)).toBe(`/staff/supporters/waiting-room?person=11#${waitingMessageAnchor(36)}`);
+  });
+});
 
 describe("cameFromCode", () => {
   it("takes a utm_source that can be a code, in lower case, and the site's for anything else", () => {

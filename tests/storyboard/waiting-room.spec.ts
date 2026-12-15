@@ -8,7 +8,7 @@ import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { emailFrame } from "./email-frame";
-import { logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { EVERYTHING, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -255,6 +255,32 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await expect(answered.getByText(mailingsCopy.answers.sentBy(staffEmail()), { exact: false })).toBeVisible();
   await inView(answered.getByText(reply, { exact: true }));
   await frame(browser, "Her chat, saying who sent ours");
+});
+
+test("From the audit log to an answer", async ({ page: browser, request, flowDatabase }) => {
+  story('Tom asks to join, then answers only "hi". The check holds it, and an admin asks him why.');
+  await messageUs(request, "447700900330", "Tom", "Hi PauseAI UK, I'd like to join (footer)", -15);
+  await messageUs(request, "447700900330", "Tom", "hi", -12);
+  await logIn(browser, flowDatabase, EVERYTHING);
+  await openWaitingRoom(browser);
+  const tom = browser.getByRole("listitem", { name: "Tom" });
+  await tom.getByRole("button", { name: mailingsCopy.answers.reply }).click();
+  const asked = "Hi Tom! What brings you to PauseAI UK?";
+  await tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(asked);
+  await tom.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  await expect(tom.getByText(asked, { exact: true })).toBeVisible();
+  story("The audit log has the answer, by Tom's name.");
+  await browser.goto(`${BASE}/staff/admin/audit-log`);
+  await hydrated(browser);
+  const answer = browser.getByRole("row").filter({ hasText: "answer in waiting room" });
+  await expect(answer.getByRole("link", { name: "Tom" })).toBeVisible();
+  await frame(browser, "The answer in the audit log");
+  story("His name opens the waiting room on his tab, his row open, at the answer.");
+  await answer.getByRole("link", { name: "Tom" }).click();
+  await browser.waitForURL(/\/staff\/supporters\/waiting-room\?person=\d+#message-\d+$/);
+  await hydrated(browser);
+  await expect(browser.getByRole("listitem", { name: "Tom" }).getByText(asked, { exact: true })).toBeInViewport();
+  await frame(browser, "Tom's chat, at the answer");
 });
 
 test("A reply written after the button's message", async ({ page: browser, request, flowDatabase }) => {

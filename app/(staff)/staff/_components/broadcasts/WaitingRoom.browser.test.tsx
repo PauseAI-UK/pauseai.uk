@@ -6,6 +6,7 @@ import { refused } from "@/lib/form-result";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
+import { waitingMessageAnchor } from "@/lib/broadcasts/waiting-room";
 import { staffTime } from "@/lib/staff-time";
 import { mailingsCopy } from "../mailings/copy";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -286,6 +287,27 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText(`${replies.sentAutomatically} · ${when(welcome)}`)).toBeVisible();
     // Theirs: its time alone, in the chat and in the row's summary.
     expect(page.getByText(when(theirs), { exact: true }).elements()).toHaveLength(2);
+  });
+
+  it("opens the row a link asks for, each message with an anchor to link to", async () => {
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
+        opened={exampleAskedWhy.id}
+        state="asked"
+        people={[exampleAsked, exampleAskedWhy]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    const [, , , ours] = exampleAskedWhy.messages;
+    const bubble = document.getElementById(waitingMessageAnchor(ours.id));
+    expect(bubble?.textContent).toContain(ours.body);
+    expect(bubble?.closest("details")?.open).toBe(true);
+    // Gone quiet, not linked to: closed.
+    const welcome = document.getElementById(waitingMessageAnchor(exampleAsked.messages[1].id));
+    expect(welcome?.closest("details")?.open).toBe(false);
   });
 
   it("leaves the chat as it was when a reply doesn't go", async () => {

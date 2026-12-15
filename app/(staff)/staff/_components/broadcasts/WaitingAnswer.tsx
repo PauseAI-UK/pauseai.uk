@@ -10,6 +10,7 @@ import { staffTime } from "@/lib/staff-time";
 import type { FormResult } from "@/lib/form-result";
 import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "../mailings/AnswerableReply";
 import { ChatBubble, ChatWall, draftBubble, MessageWords, sentByWords } from "./TextBubble";
+import { waitingMessageAnchor } from "@/lib/broadcasts/waiting-room";
 import styles from "./WaitingRoom.module.css";
 
 const replies = broadcastsCopy.broadcastPages.replies;
@@ -32,6 +33,7 @@ function WaitingChat({ messages }: { messages: ChatMessage[] }) {
       {messages.map((message) => (
         <ChatBubble
           key={message.id}
+          id={waitingMessageAnchor(message.id)}
           ours={message.ours}
           when={[message.sentBy && sentByWords(message.sentBy), staffTime(message.at, organisation)]
             .filter(Boolean)

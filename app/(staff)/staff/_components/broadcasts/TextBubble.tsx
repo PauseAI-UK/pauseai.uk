@@ -46,8 +46,10 @@ function Ticks({ receipt }: { receipt: "sent" | "delivered" | "read" }) {
  * its foot, as WhatsApp shows a reaction. A text's buttons are in it, at its
  * foot (BubbleButtons). One as a phone shows it (`phone`) is a phone's width.
  * One `wide` is as wide as its wall lets it be, for what has no width of its own.
+ * One with an `id` can be linked to.
  */
 export function ChatBubble({
+  id,
   who,
   when,
   ours = false,
@@ -59,6 +61,7 @@ export function ChatBubble({
   wide = false,
   children,
 }: {
+  id?: string;
   who?: string;
   when: ReactNode;
   ours?: boolean;
@@ -80,7 +83,7 @@ export function ChatBubble({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={classes}>
+    <div className={classes} id={id}>
       {beside && <span className={styles.beside}>{beside}</span>}
       {badge && (
         <span className={styles.badge} aria-hidden="true">

@@ -97,18 +97,21 @@ const REPLY_LINE = 140;
  * box as wide as a broadcast's thread, with where from, their chat, and
  * what's become of them, or the buttons to decide; and for those to check,
  * the buttons to answer them, the answer under the chat. Rows of those to
- * check start open; not those held whom staff have answered, gone quiet.
+ * check start open; not those held whom staff have answered, gone quiet;
+ * and the row a link asks for (`opened`).
  */
 function Person({
   person,
   actions,
   organisation,
   viewer,
+  opened,
 }: {
   person: WaitingPerson;
   actions: WaitingRoomActions;
   organisation: Organisation;
   viewer: string;
+  opened: boolean;
 }) {
   const facts = [
     phoneWords(person.number, organisation.country),
@@ -118,7 +121,7 @@ function Person({
   return (
     <FoldRow
       id={`waiting-${person.id}`}
-      open={(person.state === "held" && !person.waitsOnThem) || person.toAnswer}
+      open={opened || (person.state === "held" && !person.waitsOnThem) || person.toAnswer}
       half
       title={
         person.supporterId ? (
@@ -220,9 +223,12 @@ export default function WaitingRoom({
   actions,
   organisation,
   viewer,
+  opened,
 }: {
   /** The staff member looking, whom a reply sent from here names as its sender till the page next loads. */
   viewer: string;
+  /** The person a link asks for, whose row starts open. */
+  opened?: number;
   state: WaitingState;
   people: WaitingPerson[];
   counts: Record<WaitingState, number>;
@@ -253,7 +259,14 @@ export default function WaitingRoom({
           <Column span={6}>
             <Rows label={copy.tabs[state]} onPage>
               {people.map((person) => (
-                <Person organisation={organisation} key={person.id} person={person} actions={actions} viewer={viewer} />
+                <Person
+                  organisation={organisation}
+                  key={person.id}
+                  person={person}
+                  actions={actions}
+                  viewer={viewer}
+                  opened={person.id === opened}
+                />
               ))}
             </Rows>
           </Column>

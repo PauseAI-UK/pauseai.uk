@@ -25,6 +25,7 @@ import {
   receiveWaitingRoomMessage,
   setCommunityLink,
   waitingRoom,
+  waitingTabOf,
   type Incoming,
 } from "./waiting-room.server";
 
@@ -445,6 +446,26 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await communityLink()).toMatchObject({ link: LINK, setBy: "jo@pauseai.uk" });
     const [logged] = await query<{ action: string; details: object }>("SELECT action, details FROM audit_log");
     expect(logged).toEqual({ action: "set waiting room link", details: { link: LINK } });
+  });
+
+  it("open a link to someone on their tab, though they're older than those it lists, and to no tab for someone gone", async () => {
+    await receiveWaitingRoomMessage(from(JOIN));
+    const id = await janeId();
+    expect(await waitingTabOf(id)).toBe("asked");
+    expect(await waitingTabOf(id + 1)).toBeUndefined();
+    // A hundred who asked after her fill the tab.
+    await query(
+      `INSERT INTO waiting_room (number, asked_at)
+       SELECT '+4477009' || lpad(n::text, 5, '0'), now() + n * interval '1 minute' FROM generate_series(1, 100) n`,
+    );
+    const listed = async (shown?: number) => (await waitingRoom("asked", shown)).people.map((person) => person.id);
+    expect(await listed()).not.toContain(id);
+    expect((await listed(id)).at(-1)).toBe(id);
+    expect(await listed(id)).toHaveLength(101);
+    // Listed already, or on another tab: nobody added.
+    const newest = (await listed())[0];
+    expect(await listed(newest)).toHaveLength(100);
+    expect(await waitingRoom("held", id)).toMatchObject({ people: [] });
   });
 
   it("see each state's people with their chats, newest first, and how many are in each", async () => {

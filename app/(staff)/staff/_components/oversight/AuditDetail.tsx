@@ -17,6 +17,8 @@ import { emailCopy } from "@/lib/email/copy";
 import { permissionNames } from "../accounts/permission-names";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { phoneWords } from "@/lib/phone";
+import { waitingPersonPath } from "@/lib/broadcasts/waiting-room";
 
 const copy = oversightCopy.changes;
 
@@ -195,6 +197,33 @@ const politicianAddress: LeadOf<"add politician address" | "remove politician ad
   fields: ["politicianId", "address"],
 });
 
+/**
+ * About someone in the waiting room, by their WhatsApp name or else their
+ * number, linked to their row while they're here, and for an answer, to the
+ * message it sent.
+ */
+const waitingPerson: LeadOf<
+  "answer in waiting room" | "let in from waiting room" | "dismiss from waiting room" | "nothing to do in waiting room"
+> = (details, change, organisation) => {
+  const person = change.waiting;
+  const shown = person && (person.name || phoneWords(person.number, organisation.country));
+  return {
+    parts: [
+      person ? (
+        <StaffLink
+          key="about"
+          href={waitingPersonPath(person.id, "messageId" in details ? details.messageId : undefined)}
+        >
+          {shown}
+        </StaffLink>
+      ) : (
+        copy.gone(String(details.personId))
+      ),
+    ],
+    fields: ["personId", "messageId"],
+  };
+};
+
 /** Each action's lead: whom or what it's about, linked where there's a page. */
 const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "set status": status,
@@ -274,10 +303,10 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "set event owner": none,
   "set event doc": none,
   "set waiting room link": none,
-  "answer in waiting room": none,
-  "let in from waiting room": none,
-  "dismiss from waiting room": none,
-  "nothing to do in waiting room": none,
+  "answer in waiting room": waitingPerson,
+  "let in from waiting room": waitingPerson,
+  "dismiss from waiting room": waitingPerson,
+  "nothing to do in waiting room": waitingPerson,
   "add press find": none,
   "remove press find": none,
   "edit press piece": none,

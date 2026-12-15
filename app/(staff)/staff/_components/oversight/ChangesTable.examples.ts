@@ -9,7 +9,7 @@ function change(
   about: Partial<LoggedChange> = {},
 ): LoggedChange {
   const at = new Date(`2026-10-${id > 20 ? 11 : 12}T09:${String(60 - id).padStart(2, "0")}:00Z`);
-  return { id, at, actor, action, details, politician: null, supporter: null, ...about };
+  return { id, at, actor, action, details, politician: null, supporter: null, waiting: null, ...about };
 }
 
 const POLLY = { id: 7, name: "Polly Placeholder" };
@@ -128,4 +128,19 @@ export const exampleChanges: LoggedChange[] = [
     { politician: POLLY },
   ),
   change(32, "jo@pauseai.uk", "remove politician address", { politicianId: 7, address: "polly@example.com" }),
+  change(
+    33,
+    "jo@pauseai.uk",
+    "answer in waiting room",
+    { personId: 11, messageId: 36 },
+    { waiting: { id: 11, name: "Priya", number: "+447700900789" } },
+  ),
+  change(
+    34,
+    "jo@pauseai.uk",
+    "let in from waiting room",
+    { personId: 12 },
+    { waiting: { id: 12, name: null, number: "+447700900456" } },
+  ),
+  change(35, "jo@pauseai.uk", "dismiss from waiting room", { personId: 13 }),
 ];

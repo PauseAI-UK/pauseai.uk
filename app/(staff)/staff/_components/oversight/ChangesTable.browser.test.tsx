@@ -219,9 +219,13 @@ describe("ChangesTable", () => {
       ...Array(4).fill(copy.savedFilter("events", "3")),
       "Polly Placeholder · polly@example.com",
       `${copy.gone("7")} · polly@example.com`,
+      // Someone in the waiting room by their WhatsApp name, else their number as staff pages write it.
+      "Priya",
+      "07700 900456",
+      copy.gone("13"),
     ]);
     const href = (i: number) => rows[i].element().children[4].querySelector("a")?.getAttribute("href");
-    expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([
+    expect([0, 1, 4, 7, 8, 14, 23, 24, 25, 32, 33, 34].map(href)).toEqual([
       "/staff/politicians/people/7",
       undefined,
       undefined,
@@ -230,6 +234,10 @@ describe("ChangesTable", () => {
       undefined,
       "/staff/politicians/people/7",
       "/staff/supporters/people/3",
+      undefined,
+      // An answer, at the message it sent.
+      "/staff/supporters/waiting-room?person=11#message-36",
+      "/staff/supporters/waiting-room?person=12",
       undefined,
     ]);
     // An Airtable ID is just text: Airtable is gone.

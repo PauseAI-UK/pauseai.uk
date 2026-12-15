@@ -58,6 +58,26 @@ describeWithDatabase("the change log", () => {
     ]);
   });
 
+  it("names someone in the waiting room an entry is about, while they're here, and finds them by name", async () => {
+    const { id: priya } = await addRow("waiting_room", {
+      number: "+447700900789",
+      profile_name: "Priya",
+      asked_at: sql("now()"),
+    });
+    const { id: unnamed } = await addRow("waiting_room", { number: "+447700900456", asked_at: sql("now()") });
+    await addAuditEntry("jo@pauseai.uk", "answer in waiting room", { personId: priya, messageId: 36 });
+    await addAuditEntry("jo@pauseai.uk", "let in from waiting room", { personId: unnamed });
+    await addAuditEntry("jo@pauseai.uk", "dismiss from waiting room", { personId: unnamed + 1 });
+    expect((await recentChanges()).changes.map(({ action, waiting }) => [action, waiting])).toEqual([
+      ["dismiss from waiting room", null],
+      ["let in from waiting room", { id: unnamed, name: null, number: "+447700900456" }],
+      ["answer in waiting room", { id: priya, name: "Priya", number: "+447700900789" }],
+    ]);
+    const found = async (search: string) => (await recentChanges({ search })).changes.map((c) => c.action);
+    expect(await found("priya")).toEqual(["answer in waiting room"]);
+    expect(await found("900456")).toEqual(["let in from waiting room"]);
+  });
+
   it("gives every entry and everyone in the log, with what they've done, for the filters", async () => {
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 1 });
     await addAuditEntry("postmark", "block address", { address: "jane@example.com" });

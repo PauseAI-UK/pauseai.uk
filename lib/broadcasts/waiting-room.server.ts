@@ -462,13 +462,20 @@ async function withChats(rows: (Row & { supporterId: number | null })[]): Promis
   }));
 }
 
+/** The tab person `id` is on, as a link to them opens it; none for someone gone. */
+export async function waitingTabOf(id: number): Promise<WaitingState | undefined> {
+  const [row] = await query<{ tab: WaitingState }>(`SELECT ${TAB} AS tab FROM waiting_room w WHERE w.id = $1`, [id]);
+  return row?.tab;
+}
+
 /**
  * Everyone on one tab, newest first (by when they asked, or were decided;
  * those let in who are waiting for staff, by their newest message), with
- * their chats; and how many are on each.
+ * their chats, and person `shown`, though older; and how many are on each.
  */
 export async function waitingRoom(
   state: WaitingState,
+  shown?: number,
 ): Promise<{ people: WaitingPerson[]; counts: Record<WaitingState, number> }> {
   const onTab = `${TAB} = $1`;
   const rows = await query<Row & { supporterId: number | null }>(
@@ -478,6 +485,15 @@ export async function waitingRoom(
      LIMIT 100`,
     [state],
   );
+  // Someone a link asks for (`shown`), on this tab but older than those listed: after them.
+  if (shown !== undefined && !rows.some((row) => row.id === shown)) {
+    rows.push(
+      ...(await query<Row & { supporterId: number | null }>(`SELECT ${LISTED} WHERE ${onTab} AND w.id = $2`, [
+        state,
+        shown,
+      ])),
+    );
+  }
   const counted = await query<{ state: WaitingState; n: number }>(
     `SELECT ${TAB} AS state, count(*)::int AS n FROM waiting_room w GROUP BY 1`,
   );

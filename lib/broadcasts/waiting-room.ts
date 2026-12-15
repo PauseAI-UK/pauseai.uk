@@ -21,6 +21,15 @@ export function isWaitingState(value: string): value is WaitingState {
 /** The waiting room's staff page; its tabs are `?show=` a state. */
 export const WAITING_ROOM_PATH = "/staff/supporters/waiting-room";
 
+/** A message's bubble in the waiting room, by its ID, for a link to it. */
+export const waitingMessageAnchor = (messageId: number) => `message-${messageId}`;
+
+/** The waiting room opened on person `personId`'s row, and, with `messageId`, at that message. */
+export function waitingPersonPath(personId: number, messageId?: number): string {
+  const path = `${WAITING_ROOM_PATH}?person=${personId}`;
+  return messageId === undefined ? path : `${path}#${waitingMessageAnchor(messageId)}`;
+}
+
 /** The waiting room page's tab its `show` asks for: held, unless it names another. */
 export function waitingStateOf(show: string | undefined): WaitingState {
   return show && isWaitingState(show) ? show : "held";

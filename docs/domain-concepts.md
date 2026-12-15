@@ -1553,7 +1553,9 @@ asking. A reply or Nothing to do answers them, recording who did it. A
 postcode or email the site keeps answers them too, with no staff member,
 unless a message before it waits. Each reply, Nothing to do, letting in
 and dismissing by staff is logged in the audit log, with the person's
-`waiting_room` row, and a reply's message.
+`waiting_room` row, and a reply's message. The log names them, linked to
+the waiting room opened on their row (`?person=`), and for a reply, at its
+message.
 
 Every message both ways is kept (`waiting_room_messages`) and shown in the
 chat in the order they came, theirs timed by WhatsApp's clock and ours by
