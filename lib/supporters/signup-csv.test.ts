@@ -129,6 +129,7 @@ describe("signupRows", () => {
         email: "jane@example.com",
         phone: null,
         postcode: null,
+        unreadPostcode: null,
         city: null,
         going: false,
         problem: null,
@@ -147,6 +148,7 @@ describe("signupRows", () => {
       email: "jo@example.com",
       phone: "+447700900123",
       postcode: "SE15 1AA",
+      unreadPostcode: null,
       city: "Leeds",
       going: true,
       problem: null,
@@ -170,14 +172,14 @@ describe("signupRows", () => {
     expect(long).toMatchObject({ city: null, problem: null });
   });
 
-  it("keeps a postal code as the organisation's country does, and leaves out one that can't be its", () => {
+  it("keeps a postal code as the organisation's country does, a dropped zero put back, and leaves out one that can't be its", () => {
     const codes = (country: "GB" | "US") =>
       signupRows(
         read("Email,Zip\na@example.com,02139-4307\nb@example.com,2139\nc@example.com,se15"),
         null,
         country,
       ).map((p) => p.postcode);
-    expect(codes("US")).toEqual(["02139", null, null]);
+    expect(codes("US")).toEqual(["02139", "02139", null]);
     expect(codes("GB")).toEqual(["02139-4307", "2139", "SE15"]);
   });
 
@@ -310,6 +312,16 @@ describe("a bulk upload's file", () => {
     expect(file.columns.map((c) => c.field)).toEqual(["email", "name", null, "postcode", "town", "state"]);
     expect(signupRows(file, null, "US").map((row) => [row.phone, row.postcode, row.city])).toEqual([
       [null, "02139", "Boston, MA"],
+    ]);
+  });
+
+  it("puts back a ZIP code's leading zero a spreadsheet dropped, and says what it couldn't read", () => {
+    const file = readSignupFile("email,zip\na@example.com,2139\nb@example.com,12\nc@example.com,", "bulk", "US");
+    if (!file.ok) throw new Error(file.reason);
+    expect(signupRows(file, null, "US").map((row) => [row.postcode, row.unreadPostcode])).toEqual([
+      ["02139", null],
+      [null, "12"],
+      [null, null],
     ]);
   });
 });

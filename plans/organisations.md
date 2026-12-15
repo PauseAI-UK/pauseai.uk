@@ -269,9 +269,10 @@ Built.
 
 After it's deployed, AI Treaty Now's 1,865 people go in through its Import sign-ups as a bulk upload. Its file's columns are email, name, phone, city, postal_code, place and state. Before it's uploaded:
 
-- the typed `city` column is deleted, as `place` is the same, tidied, and a file can't have two columns for a town;
-- the 4 emails that are on two rows each are made one row each, or they're held back;
-- the 17 ZIP codes that lost their leading zero in a spreadsheet are put right, or they're left out.
+- `city`, what each person typed, and `place`, the same tidied, are made one column, `place` where a row has one and `city` where it doesn't, as a file can't have two columns for a town;
+- the 4 emails that are on two rows each are made one row each, or they're held back.
+
+The phone column is ignored, and the ZIP codes a spreadsheet dropped a leading zero from are put right as they're read.
 
 ### Phase 6. AI Treaty Now's emails
 

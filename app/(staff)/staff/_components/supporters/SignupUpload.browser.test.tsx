@@ -815,6 +815,17 @@ describe("a bulk upload", () => {
     expect(lines[4]).not.toContain(said.phone);
   });
 
+  it("marks a row whose ZIP code it couldn't read, which goes in without one", async () => {
+    const rows = bulkPlan.rows.map((row, i) => (i === 0 ? { ...row, unreadPostcode: "12" } : row));
+    await render(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <SignupPlanView plan={{ ...bulkPlan, rows }} />
+      </OrganisationProvider>,
+    );
+    await expect.element(page.getByText(said.unreadPostcode("ZIP code", "12"))).toBeInTheDocument();
+    expect(page.getByText(/not read/).elements()).toHaveLength(1);
+  });
+
   it("heads its upload with the list's date and description, and shows each person with email updates alone", async () => {
     const upload = { ...exampleSignupUploadPeople, kind: "bulk" as const, eventName: null, eventId: null };
     await render(

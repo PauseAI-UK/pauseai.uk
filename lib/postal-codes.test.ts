@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postalCode, postalCodeWords } from "./postal-codes";
+import { postalCode, postalCodeFromSpreadsheet, postalCodeWords } from "./postal-codes";
 
 describe("postalCode", () => {
   it("keeps a UK postcode as typed, in capitals", () => {
@@ -19,6 +19,26 @@ describe("postalCode", () => {
 
   it.each(["9410", "941033", "9410a", "SW1A 1AA", "94103-12", ""])("takes %j for no ZIP code", (typed) => {
     expect(postalCode(typed, "US")).toBeNull();
+  });
+});
+
+describe("postalCodeFromSpreadsheet", () => {
+  it.each([
+    ["2139", "02139"],
+    ["501", "00501"],
+    ["2139-1234", "02139"],
+    ["94103", "94103"],
+    ["94103-1234", "94103"],
+  ])("puts back the leading zeros a spreadsheet dropped from %j: %j", (typed, kept) => {
+    expect(postalCodeFromSpreadsheet(typed, "US")).toBe(kept);
+  });
+
+  it.each(["21", "941033", "2139a", "SW1A 1AA", ""])("takes %j for no ZIP code", (typed) => {
+    expect(postalCodeFromSpreadsheet(typed, "US")).toBeNull();
+  });
+
+  it("keeps a UK postcode as postalCode() does", () => {
+    expect(postalCodeFromSpreadsheet(" se15 4qq ", "GB")).toBe("SE15 4QQ");
   });
 });
 

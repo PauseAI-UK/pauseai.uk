@@ -5,7 +5,7 @@
 import { townsHaveRegions, type Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
 import type { FormName } from "./forms";
-import { postalCode } from "@/lib/postal-codes";
+import { postalCodeFromSpreadsheet } from "@/lib/postal-codes";
 
 /** What a column of a file can go into. */
 export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "state"] as const;
@@ -336,6 +336,8 @@ export type SignupRow = {
   phone: PhoneNumber | null;
   /** Their postal code as the organisation's country keeps one, or null for none, or one that can't be its. */
   postcode: string | null;
+  /** What their postal code's cell said when it can't be one of the country's, such as a ZIP code that lost its leading zero, which is left out; else null. */
+  unreadPostcode: string | null;
   /** Their town and its state, as the file has them: "Leeds", "Lexington, Kentucky". */
   city: string | null;
   /** A yes in the column linked to an event. */
@@ -365,10 +367,10 @@ function cityOf(town: string, state: string): string | null {
   return optional([town, state].filter(Boolean).join(", "));
 }
 
-/** A row's postal code as `country` keeps one (postalCode()), or null. */
+/** A row's postal code as `country` keeps one, with any leading zeros a spreadsheet dropped put back (postalCodeFromSpreadsheet()), or null. */
 function postcodeOf(cell: string, country: Country): string | null {
   const given = optional(cell.replace(/\s+/g, " "));
-  return given && postalCode(given, country);
+  return given && postalCodeFromSpreadsheet(given, country);
 }
 
 /** The people in a file, with `eventColumn` the column that says who's going to the upload's event. */
@@ -392,6 +394,7 @@ export function signupRows(
   return cleaned.map(({ row, cell, email }) => {
     const name = cell("name").replace(/\s+/g, " ");
     const phone = cleanPhone(cell("phone"), country);
+    const postcode = postcodeOf(cell("postcode"), country);
     const answer = (from: SignupColumn | undefined) => (from ? (row.cells[from.index] ?? "") : "");
     const problem = ((): SignupRowProblem | null => {
       if (!email) return { kind: "no-email" };
@@ -409,7 +412,8 @@ export function signupRows(
       name,
       email,
       phone: phone ?? null,
-      postcode: postcodeOf(cell("postcode"), country),
+      postcode,
+      unreadPostcode: cell("postcode") && !postcode ? cell("postcode") : null,
       city: cityOf(cell("town"), cell("state")),
       going: yesNoOf(answer(event)) === "yes",
       problem,
@@ -443,6 +447,7 @@ export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>, countr
       email: "",
       phone: phone ?? null,
       postcode: null,
+      unreadPostcode: null,
       city: cityOf(cell(row, "town"), cell(row, "state")),
       going: false,
       problem,

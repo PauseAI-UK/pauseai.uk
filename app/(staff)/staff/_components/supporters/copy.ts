@@ -86,7 +86,7 @@ export const supportersCopy = {
       // What a postal code's column holds, by the organisation's country. Its label is the country's name for one.
       postcodeValues: {
         GB: "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
-        US: "⁂ A five-digit ZIP code, or ZIP+4. One that has lost its leading zero is left out.",
+        US: "⁂ A five-digit ZIP code, or ZIP+4. A leading zero a spreadsheet dropped is put back.",
       },
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
@@ -128,7 +128,7 @@ export const supportersCopy = {
         formsTitle: "About this list",
         signedOn: "Date of the list",
         note: "Description",
-        noteHint: "⁂ Sign-ups from pauseai.info",
+        noteHint: "Sign-ups from Nightingale",
       },
     },
     preview: {
@@ -172,6 +172,8 @@ export const supportersCopy = {
         texts: "Updates by text",
         notice: "Emailed: “No bulk emails”",
         noEmail: "“Do not email”",
+        // A postal code its country can't have, which is left out, with what the cell said: "ZIP code not read: “2139”".
+        unreadPostcode: (name: string, given: string) => `⁂ ${name} not read: “${given}”`,
       },
       problems: {
         "long-name": "Name too long",
@@ -202,8 +204,8 @@ export const supportersCopy = {
       group: (name: string) => `WhatsApp group: ${name}`,
       // A bulk upload's, in place of the forms' words above.
       bulk: {
-        signedOn: (day: string) => `⁂ List dated ${day}`,
-        note: (note: string) => `⁂ Description: ${note}`,
+        signedOn: (day: string) => `List dated ${day}`,
+        note: (note: string) => `Description: ${note}`,
       },
       columns: {
         person: "Name",

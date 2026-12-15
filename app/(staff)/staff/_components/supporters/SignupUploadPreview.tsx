@@ -47,7 +47,7 @@ function whyHeld(problem: SignupRowProblem): string {
  * contacted: a WhatsApp member by newsletter texts alone, and someone in a
  * bulk upload by email alone.
  */
-function Happens({ row, kind }: { row: SignupPlanRow; kind: SignupKind }) {
+function Happens({ row, kind, postcodeName }: { row: SignupPlanRow; kind: SignupKind; postcodeName: string }) {
   const said = words.happens;
   if (row.pile === "held") {
     return (
@@ -68,6 +68,7 @@ function Happens({ row, kind }: { row: SignupPlanRow; kind: SignupKind }) {
       {row.newEntry && kind === "paper" && row.phone && <Tag tone="green">{said.phone}</Tag>}
       {row.notice === "bulk" && <Tag tone="amber">{said.notice}</Tag>}
       {row.notice === "no-email" && <Tag tone="red">{said.noEmail}</Tag>}
+      {row.unreadPostcode && <Tag tone="amber">{said.unreadPostcode(postcodeName, row.unreadPostcode)}</Tag>}
     </span>
   );
 }
@@ -159,7 +160,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
               {towns && <td>{row.city}</td>}
               <td>
-                <Happens row={row} kind={plan.input.kind} />
+                <Happens row={row} kind={plan.input.kind} postcodeName={signupFieldLabel("postcode", organisation)} />
               </td>
             </tr>
           ))}
