@@ -30,7 +30,8 @@ function refused(): Record<string, string[]> {
   );
 }
 
-describe("each site file's allowances", () => {
+// Running oxlint on the made-up files takes over Vitest's five seconds on a loaded machine.
+describe("each site file's allowances", { timeout: 60_000 }, () => {
   it("are what every block covering the file allows, together", () => {
     expect(allowancesOf(BLOCKS, "lib/a/listed.ts")).toEqual({ env: true, console: true });
     expect(allowancesOf(BLOCKS, "lib/b/listed.ts")).toEqual({ console: true });

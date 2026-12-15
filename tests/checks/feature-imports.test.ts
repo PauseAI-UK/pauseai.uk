@@ -146,7 +146,8 @@ const cases = {
   belowTests: refused("lib/server/saved-filters.server.test.ts", ["@/lib/events/owners"]),
 };
 
-describe("feature imports", () => {
+// The first test runs oxlint on every made-up file, which takes over Vitest's five seconds on a loaded machine.
+describe("feature imports", { timeout: 60_000 }, () => {
   it("lets a feature's components use the kit, the frame, their own folder, the features listed and what all share", () => {
     expect(cases.uiAllowed()).toEqual([]);
   });
