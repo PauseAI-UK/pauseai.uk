@@ -6,6 +6,7 @@ import { TextInput } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
+import { channelOf } from "@/lib/supporters/contact-permissions";
 import { choiceValue, type OptOutChoice } from "@/lib/supporters/opt-out-choices";
 import type { FilterOption } from "@/lib/staff-list-filters";
 import { phoneWords } from "@/lib/phone";
@@ -20,17 +21,9 @@ import { supportersCopy } from "./copy";
 const copy = supportersCopy.supporters.detail.permissions;
 const words = copy.recordOptOut;
 
-/**
- * What a choice is called, as the Consent filter names its lists: Updates and
- * Volunteering; events by email, Luma's own messages, as opting out takes them
- * off our Luma calendar; events by text, our texts to a number only inc.
- * Luma reaches, by that list's name on a person's page (copy.lumaOnly), as
- * the row above the menu has it; or every bulk email.
- */
+/** What a choice is called, as a supporter's history names its list (supportersCopy.optOutLists). */
 function choiceName({ list, way }: OptOutChoice): string {
-  if (list === "bulk") return words.bulk;
-  if (list === "events") return way === "email" ? copy.luma.name : copy.lumaOnly.name;
-  return supportersCopy.supporters.filters.lists[list === "newsletter" ? "updates" : "volunteering"];
+  return supportersCopy.optOutLists[list][channelOf(way)];
 }
 
 /**

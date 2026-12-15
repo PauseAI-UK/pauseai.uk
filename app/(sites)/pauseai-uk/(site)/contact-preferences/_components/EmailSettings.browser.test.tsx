@@ -168,7 +168,7 @@ describe("EmailSettings", () => {
     done.save.mockResolvedValueOnce(exampleChanged({ ...exampleSettings, onLuma: false }));
     await expect.element(card("events").getByText(copy.lumaOff.body, { exact: false })).not.toBeInTheDocument();
     // While they're on it, why, as a topic's card says it.
-    await expect.element(why("events", copy.why.reasons.following!(""))).toBeVisible();
+    await expect.element(why("events", copy.why.reasons.following())).toBeVisible();
     await card("events").getByRole("checkbox").click();
     // Sent as drawn but unticked, which is what takes them off.
     expect(fields(done.save.mock.calls[0][0])).toContainEqual(["choice", LUMA_OFFERED]);
@@ -182,13 +182,13 @@ describe("EmailSettings", () => {
       .element(card("events").getByRole("link", { name: copy.lumaOff.link }))
       .toHaveAttribute("href", site.social.luma);
     await expect
-      .element(card("events").getByText(copy.why.reasons.following!(""), { exact: false }))
+      .element(card("events").getByText(copy.why.reasons.following(), { exact: false }))
       .not.toBeInTheDocument();
   });
 
   it("says a yes from PauseAI Global's volunteering list was given on joining", async () => {
     await show(exampleVolunteer);
-    await expect.element(why("volunteering", copy.why.reasons.volunteered!(""))).toBeVisible();
+    await expect.element(why("volunteering", copy.why.reasons.volunteered())).toBeVisible();
   });
 
   it("offers a fresh link when a change finds the page's link has run out", async () => {
@@ -282,7 +282,7 @@ describe("EmailSettings", () => {
       ["kind", "copy"],
       ["token", "tok"],
     ]);
-    await expect.element(why("newsletter", copy.why.reasons.unsubscribed!(copy.sourceWords("link")))).toBeVisible();
+    await expect.element(why("newsletter", copy.why.reasons.unsubscribed(copy.sourceWords("link")))).toBeVisible();
     await expect.element(card("newsletter").getByRole("checkbox", { name: copy.ways.email })).not.toBeChecked();
     await expect.element(card("events").getByRole("checkbox")).toBeChecked();
   });
@@ -372,25 +372,33 @@ describe("EmailSettings", () => {
     await expect.element(page.getByText(copy.expired.body)).toBeVisible();
   });
 
-  it("explains a no by its words, or as never asked where it has none, and a yes it has no words for by nothing", async () => {
+  it("explains a no by its words, and an answer whose reason is never a topic's why by nothing", async () => {
     await show({
       ...exampleSettings,
       numbers: [],
       answers: [
         { ...exampleSettings.answers[0], send: "no", reason: "declined" },
         { ...exampleSettings.answers[0], topic: "events", send: "no", reason: "not-following", source: "luma" },
-        { ...exampleSettings.answers[0], topic: "volunteering", send: "yes", reason: "left", source: "nowhere" },
+        { ...exampleSettings.answers[0], topic: "volunteering", send: "no", reason: "not-following", source: "luma" },
       ],
     });
-    await expect
-      .element(why("newsletter", copy.why.reasons.declined!(copy.sourceWords("march-2026-11"))))
-      .toBeVisible();
+    await expect.element(why("newsletter", copy.why.reasons.declined(copy.sourceWords("march-2026-11")))).toBeVisible();
     // Events' no doesn't stand in for the newsletter's; Luma's card says why they get its messages.
     await expect.element(card("newsletter").getByRole("checkbox", { name: copy.ways.email })).not.toBeChecked();
-    await expect.element(why("events", copy.why.reasons.following!(""))).toBeVisible();
-    // A yes the page has no words for: no why, and nothing to open on a phone.
+    await expect.element(why("events", copy.why.reasons.following())).toBeVisible();
+    // A reason the page has no words for: no why, and nothing to open on a phone.
     await expect.element(card("volunteering").getByText(copy.why.yes)).not.toBeInTheDocument();
     await expect.element(card("volunteering").getByRole("button", { name: copy.why.ask })).not.toBeInTheDocument();
+  });
+
+  it("says why for someone who left PauseAI, rather than that they never asked", async () => {
+    await show({
+      ...exampleSettings,
+      numbers: [],
+      answers: [{ ...exampleSettings.answers[0], send: "no", reason: "left", source: "civicrm" }],
+    });
+    await expect.element(why("newsletter", copy.why.reasons.left())).toBeVisible();
+    await expect.element(why("newsletter", copy.why.unasked)).not.toBeInTheDocument();
   });
 });
 

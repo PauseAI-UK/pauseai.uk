@@ -4,10 +4,26 @@
 // (lib/supporters/copy.ts).
 import { supportersCopy as wordsTheServerUses } from "@/lib/supporters/copy";
 import { count } from "@/lib/content/plural";
+import type { Channel } from "@/lib/supporters/contact-permissions";
+import type { OptOutList } from "@/lib/supporters/opt-out-lists";
 import type { SignupRowWarning } from "@/lib/supporters/signup-csv";
+
+const { lists } = wordsTheServerUses.supporters.filters;
+const { luma, lumaOnly, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
 
 export const supportersCopy = {
   ...wordsTheServerUses,
+  // What an opt-out is from, by the channel of its address or number, as a supporter's history and the menu of
+  // "Unsubscribe them" name it. Events by email is Luma's own messages, as opting out takes them off our Luma
+  // calendar; by text, our texts to a number only Updates + Luma reaches. Every bulk email is by email alone. All,
+  // by email, is "Do not email"; by a number, every text or every call, which the history can't tell apart.
+  optOutLists: {
+    newsletter: { email: lists.updates, phone: lists.updates },
+    events: { email: luma.name, phone: lumaOnly.name },
+    volunteering: { email: lists.volunteering, phone: lists.volunteering },
+    bulk: { email: recordOptOut.bulk, phone: recordOptOut.bulk },
+    all: { email: "Do not email (PauseAI Global)", phone: "Every text or call" },
+  } satisfies Record<OptOutList, Record<Channel, string>>,
   // At the foot of a supporter's consents in a fixture build: a button per address that opens their contact preferences.
   devPreferences: {
     title: "Dev: links in our emails to them",

@@ -97,12 +97,6 @@ export const supportersCopy = {
     },
     // Where a supporter came from: one of our forms, by its name (./forms.ts), Luma or CiviCRM.
     sources: { luma: "Luma", ...formWords("name"), civicrm: "Member" } as Record<string, string>,
-    // In a supporter's history, what an opt-out was from.
-    lists: {
-      newsletter: "Updates",
-      events: "Luma messages",
-      volunteering: "Volunteering",
-    } as Record<string, string>,
     // A supporter's page: one box of what we know, then the history.
     detail: {
       emails: "Email",
@@ -141,7 +135,8 @@ export const supportersCopy = {
         phone: "Phone",
         why: "details",
         // The short reason under the answer, with when, where it came from in the words of `sources` below, and its
-        // topic. CiviCRM gives no dates, so its are when we saw it, which is "by" then.
+        // topic. CiviCRM gives no dates, so its are when we saw it, which is "by" then. A block's are what blocked
+        // it (blockedBecause), so it has none here.
         reasons: {
           // A yes on one of our forms, in the form's own words (./forms.ts): "Agreed on…" is for a source the
           // forms don't list.
@@ -157,7 +152,7 @@ export const supportersCopy = {
               ? `Gave it when joining as a volunteer or lead, ${when}`
               : `Chose volunteering on ${source}, ${when}`,
           chose: (when: string) => `Chose it in their contact preferences, ${when}`,
-          blocked: () => "",
+          blocked: null,
           "do-not-email": (when: string, source: string) =>
             source === "CiviCRM" ? `“Do not email” in CiviCRM, ${when}` : `No email at all, via ${source}, ${when}`,
           "no-bulk-email": (when: string, source: string) =>
@@ -169,7 +164,10 @@ export const supportersCopy = {
           "not-volunteer": (when: string) => `Gave it when joining, not as a volunteer, ${when}`,
           "not-following": () => "Not a follower of the Luma calendar",
           left: (when: string, source: string) => `No longer shared with us by ${source}, ${when}`,
-        } as Record<Reason, (when: string, source: string, topic?: Topic, from?: string | null) => string>,
+        } satisfies Record<
+          Reason,
+          ((when: string, source: string, topic?: Topic, from?: string | null) => string) | null
+        >,
         // Where an answer came from, by its source: a form, Luma, its webhook or its list of the calendar's
         // contacts, or CiviCRM.
         sources: {

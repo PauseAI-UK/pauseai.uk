@@ -9,7 +9,9 @@ import {
 } from "@/lib/server/outside-services/civicrm.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { problem } from "@/lib/server/problems.server";
+import type { Topic, Way } from "./contact-permissions";
 import { supporterProblems } from "./copy";
+import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
 
 // Our opt-outs of email sent to CiviCRM's updateSubscriptions, so Global's
 // records and mail honour them too, and the opt-ins a person makes on the
@@ -22,17 +24,13 @@ import { supporterProblems } from "./copy";
 // CiviCRM's "Do not SMS" and "Do not phone" are a person's word to Global,
 // which we honour (contact_permission()) and never set.
 
-/** What an opt-out of ours is to CiviCRM, if it's anything: the newsletter or volunteering by email, or every bulk email. */
-export function civicrmChange(list: string, way: string): Pick<SubscriptionEvent, "change" | "list"> | undefined {
-  if (way !== "email") return undefined;
-  if (list === "newsletter") return { change: "unsubscribe", list: "newsletter" };
-  if (list === "volunteering") return { change: "unsubscribe", list: "volunteer_updates" };
-  if (list === "bulk") return { change: "no_bulk_email" };
-  return undefined;
+/** What an opt-out of ours is to CiviCRM, if it's anything: its list's, by email (OPT_OUT_LISTS). */
+export function civicrmChange(list: OptOutList, way: Way): Pick<SubscriptionEvent, "change" | "list"> | undefined {
+  return (way === "email" && OPT_OUT_LISTS[list].civicrm) || undefined;
 }
 
 /** What a yes from the contact preferences page is to CiviCRM, if it's anything: a resubscribe to the list it unsubscribes from. */
-export function civicrmResubscribe(topic: string, way: string): Pick<SubscriptionEvent, "change" | "list"> | undefined {
+export function civicrmResubscribe(topic: Topic, way: Way): Pick<SubscriptionEvent, "change" | "list"> | undefined {
   const list = civicrmChange(topic, way)?.list;
   return list && { change: "resubscribe", list };
 }
@@ -41,7 +39,7 @@ export function civicrmResubscribe(topic: string, way: string): Pick<Subscriptio
 const sourceName = (source: string): string => `pauseai.uk:${source}`;
 
 /** An opt-out of ours, as queued for CiviCRM. */
-type Queued = { id: number; address: string; list: string; way: string; source: string; at: Date };
+type Queued = { id: number; address: string; list: OptOutList; way: Way; source: string; at: Date };
 
 /**
  * Queues an opt-out of ours for CiviCRM, if it's one it takes (civicrmChange)
@@ -89,7 +87,7 @@ export async function queueBulkLift(
  * (civicrmResubscribe). Returns whether it queued it.
  */
 export async function queueResubscribe(
-  choice: { id: number; address: string; topic: string; way: string; at: Date; wording: string },
+  choice: { id: number; address: string; topic: Topic; way: Way; at: Date; wording: string },
   db?: Queryable,
 ): Promise<boolean> {
   const change = civicrmResubscribe(choice.topic, choice.way);

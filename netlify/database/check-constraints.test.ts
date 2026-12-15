@@ -20,7 +20,8 @@ import type { MailingState } from "@/lib/mailings/drafts.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import type { WhatsAppVariant } from "@/lib/broadcasts/written.server";
 import type { AddressSource } from "@/lib/politicians/aliases.server";
-import type { OptOutList, OptOutSource } from "@/lib/supporters/opt-outs.server";
+import type { OptOutSource } from "@/lib/supporters/opt-outs.server";
+import { OPT_OUT_LISTS } from "@/lib/supporters/opt-out-lists";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import type { BroadcastSendBy } from "@/lib/broadcasts/broadcasts";
 import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
@@ -117,7 +118,7 @@ const LISTED: Record<string, readonly string[]> = {
   // How a notification ended (lib/email/notify.server.ts): done, by what finished it, or dismissed, as news.
   "notifications.ended_how": ["dismissed", "done"],
   "opt_outs.way": WAYS,
-  "opt_outs.list": every<OptOutList>()(["newsletter", "events", "volunteering", "bulk", "all"]),
+  "opt_outs.list": Object.keys(OPT_OUT_LISTS),
   "opt_outs.source": every<OptOutSource>()([
     "luma-webhook",
     "luma-contacts",

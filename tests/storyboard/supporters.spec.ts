@@ -76,7 +76,7 @@ async function postLumaWebhook(
 /** A reason's words on a supporter's page, from `source`, without its date, which a flow's fixture data moves. */
 function said(reason: Reason, source: string, topic?: Topic): string {
   const { reasons, sources } = copy.detail.permissions;
-  return reasons[reason]("", sources[source], topic).replace(/[, ]*(by|since)?\s*$/, "");
+  return (reasons[reason]?.("", sources[source], topic) ?? "").replace(/[, ]*(by|since)?\s*$/, "");
 }
 
 /** Opens everything we hold of a supporter, folded at the foot of their page, with the erase button at its end. */
@@ -310,9 +310,7 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
   });
   await reload(page);
   // A contact again, since before Luma's webhook, her email and number alike, and her email under Luma's own messages.
-  await expect(
-    page.getByText(reasons.following("20 Sept 2026", copy.detail.permissions.sources.luma), { exact: false }),
-  ).toHaveCount(3);
+  await expect(page.getByText(reasons.following("20 Sept 2026"), { exact: false })).toHaveCount(3);
   await openHistory(page);
   await expect(history.getByText(copy.detail.kinds.resubscribed, { exact: false })).toBeVisible();
   await frame(page, "Jane's page, subscribed again");
@@ -939,6 +937,39 @@ test("Recording an opt-out told to staff", async ({ page, request, flowDatabase 
   await expect(page.getByText(said("unsubscribed", "staff"), { exact: false })).toBeVisible();
   await inView(page.getByRole("heading", { name: copy.detail.listsTitle }));
   await frame(page, "Her consents, volunteering by email off", { window: true });
+});
+
+test("Stops of everything, in a supporter's history", async ({ page, request, flowDatabase }) => {
+  story(
+    "Jane pressed Stop everything on her contact preferences page, which stops every bulk email to her address. Later PauseAI Global's check before a broadcast said never to email her at all. Her history names each stop.",
+  );
+  await importCivicrm(request, BASE);
+  const address = "jane.fixture@example.com";
+  // As Stop everything leaves it, then as the check before a broadcast does.
+  addRowTo(flowDatabase, "opt_outs", {
+    address,
+    list: "bulk",
+    source: "preferences",
+    source_ref: `preferences stop-all flow email bulk ${address}`,
+    unsubscribed_at: sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 day'`),
+  });
+  addRowTo(flowDatabase, "opt_outs", {
+    address,
+    list: "all",
+    source: "civicrm-check",
+    source_ref: "check flow",
+    unsubscribed_at: sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 hour'`),
+  });
+  await logInWithSupporters(page, flowDatabase);
+  const [jane] = runSql(flowDatabase, `SELECT supporter_id FROM supporter_links WHERE matched_value = '${address}'`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
+  await openHistory(page);
+  const history = page.getByRole("list", { name: copy.detail.activityTitle });
+  const lists = supportersCopy.optOutLists;
+  await expect(history.getByText(lists.bulk.email, { exact: false })).toBeVisible();
+  await expect(history.getByText(lists.all.email, { exact: false })).toBeVisible();
+  await inView(history);
+  await frame(page, "Jane's history: every bulk email, then all email", { window: true });
 });
 
 test("Taking someone only Luma reaches off our emails", async ({ page, request, flowDatabase }) => {

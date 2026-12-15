@@ -16,6 +16,8 @@ import type {
   SupporterLetter,
   SupporterSource,
 } from "@/lib/supporters/supporters";
+import type { OptOutList } from "@/lib/supporters/opt-out-lists";
+import { isNumber } from "@/lib/supporters/settings-view";
 import CampaignName from "../CampaignName";
 import { eventHref } from "@/lib/staff-sections";
 import ExternalLink from "../ui/ExternalLink";
@@ -105,15 +107,12 @@ const heldColumns = (organisation: Organisation): ListColumn<Held>[] => [
 ];
 
 /**
- * What an opt-out in the history was from, or a return to, in words: the
- * list, or as it's stored for one the copy has no name for. Events is two
- * things. By email it's Luma's own messages, as the opt-out takes them off
- * our calendar. By text, the only other way it goes, it's our texts to a
- * number only Updates + Luma reaches. The line's address or number says which.
+ * What an opt-out in the history was from, or a return to, in words, by the
+ * channel of the line's address or number (supportersCopy.optOutLists). Its
+ * title is the opt-out's list, which the table's CHECK holds to one.
  */
-function optedOutOf(item: SupporterActivity): string | null {
-  if (item.title === "events" && item.detail?.startsWith("+")) return copy.filters.lists["updates-luma"];
-  return copy.lists[item.title ?? ""] ?? item.title;
+function optedOutOf(item: SupporterActivity): string {
+  return supportersCopy.optOutLists[item.title as OptOutList][isNumber(item.detail!) ? "phone" : "email"];
 }
 
 /**

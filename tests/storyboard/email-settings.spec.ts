@@ -21,7 +21,8 @@ export const section: Section = { name: "Contact preferences", part: "Public sit
 // database: asking for a link; changing what you get; Stop everything and
 // Restart; an email's unsubscribe link, fresh and old; "No bulk emails",
 // lifted; "Do not email", "Do not SMS" and "Do not phone"; a blocked
-// address; a change that doesn't save; and the email
+// address; someone who left PauseAI; a number given when joining, not to
+// volunteer; a change that doesn't save; and the email
 // to someone with "No bulk emails" who just ticked a box. A link is made in the
 // flow's database with a token the flow knows, as an email would carry it.
 
@@ -33,6 +34,8 @@ const SASHA = "sasha.chapter@example.com";
 const TOM = "tom.seed@example.com";
 const CASEY = "casey.chapter@example.com";
 const ALEX = "alex.fixture@example.com";
+const TOM_NUMBER = "+447700900456";
+const ROBIN_NUMBER = "+447700900333";
 
 /** A link to `address`'s settings, made `daysAgo`, with this flow's own token; its path. */
 function link(database: string, address: string, daysAgo = 0): string {
@@ -89,6 +92,13 @@ const topicCard = (page: Page, topic: "newsletter" | "events" | "volunteering") 
 /** Whether the flow runs on the phone, where the page folds why and PauseAI Global's emails. */
 const onPhone = () => test.info().project.name === "phone";
 
+/** Shows a topic's why, `words`: behind its "?" on a phone, under its boxes on a wide screen. */
+async function showWhy(page: Page, topic: "newsletter" | "volunteering", words: string) {
+  const card = topicCard(page, topic);
+  if (onPhone()) await openBubble(card.getByRole("button", { name: copy.why.ask }));
+  await expect(onPhone() ? card.getByText(words).first() : card.getByText(words).last()).toBeVisible();
+}
+
 test("Asking for a link to your contact preferences", { tag: "@phone" }, async ({ page, request }) => {
   story(
     "Someone wants to change what PauseAI UK emails them. They open Contact preferences, give their address, and pass the spam check.",
@@ -130,7 +140,7 @@ test("Changing what you get", async ({ page, request, flowDatabase }) => {
   if (onPhone()) {
     story("Each topic says why she gets it. On a phone, that's behind the “?” beside its name.");
     await openBubble(topicCard(page, "newsletter").getByRole("button", { name: copy.why.ask }));
-    await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.member!("")).first()).toBeVisible();
+    await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.member()).first()).toBeVisible();
     await frame(page, "Why she gets the newsletter");
     await page.keyboard.press("Escape");
   }
@@ -230,6 +240,31 @@ test("“Do not SMS” and “Do not phone”", async ({ page, request, flowData
   await open(page, link(flowDatabase, TOM));
   await expect(page.getByRole("heading", { name: copy.doNotTextOrCall.title })).toBeVisible();
   await frame(page, "Texts and calls locked");
+  story(
+    "He opens the page for his number alone, as the answer to a stop links to it. Each topic says why: he asked never to be texted.",
+  );
+  await open(page, link(flowDatabase, TOM_NUMBER));
+  await showWhy(page, "volunteering", copy.why.reasons["do-not-sms"]());
+  await frame(page, "His number's page");
+});
+
+test("Someone who has left PauseAI", async ({ page, request, flowDatabase }) => {
+  story("Owen is no longer among the contacts PauseAI Global shares with us. His page says why we send him nothing.");
+  await importCivicrm(request, BASE);
+  runSql(flowDatabase, `UPDATE civicrm_contacts SET gone_at = now() WHERE email = '${OWEN}'`);
+  await open(page, link(flowDatabase, OWEN));
+  await showWhy(page, "newsletter", copy.why.reasons.left());
+  await frame(page, "Owen's settings, after he left");
+});
+
+test("A number given when joining, not to volunteer", async ({ page, request, flowDatabase }) => {
+  story(
+    "Robin gave their number when joining PauseAI, to keep informed rather than to volunteer. The page for that number says why volunteering texts and calls are off.",
+  );
+  await importCivicrm(request, BASE);
+  await open(page, link(flowDatabase, ROBIN_NUMBER));
+  await showWhy(page, "volunteering", copy.why.reasons["not-volunteer"]());
+  await frame(page, "Robin's number's page");
 });
 
 test("An address we can't email", async ({ page, request, flowDatabase }) => {

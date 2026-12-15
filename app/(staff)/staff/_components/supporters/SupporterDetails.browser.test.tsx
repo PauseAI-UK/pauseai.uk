@@ -170,7 +170,7 @@ describe("SupporterDetails", () => {
       `${copy.detail.kinds.letter} Polly Placeholder ${copy.detail.about} ${campaigns[0].title} · ${lettersCopy.letters.status.sent}`,
     );
 
-    await expect.element(history.getByText(copy.lists["events"], { exact: false })).toBeVisible();
+    await expect.element(history.getByText(supportersCopy.optOutLists.events.email, { exact: false })).toBeVisible();
     await expect.element(history.getByText(copy.detail.kinds["luma-contact"], { exact: false })).toBeVisible();
 
     // A letter for a campaign nobody runs any more, with no page to link: its name and status as stored.
@@ -343,13 +343,14 @@ describe("SupporterDetails", () => {
               href: null,
               status: null,
             },
+            // A stop of every bulk email, as a spam complaint makes.
             {
-              source: "x",
+              source: "postmark-complaint",
               at: new Date("2026-01-02T00:00:00Z"),
               kind: "opted-out",
-              title: "other-list",
+              title: "bulk",
               campaignTitle: null,
-              detail: null,
+              detail: "bulk@example.com",
               href: null,
               status: null,
             },
@@ -427,7 +428,7 @@ describe("SupporterDetails", () => {
               source: "x",
               at: new Date("2026-01-02T00:00:00Z"),
               kind: "resubscribed",
-              title: null,
+              title: "all",
               campaignTitle: null,
               detail: "x@example.com",
               href: null,
@@ -477,10 +478,15 @@ describe("SupporterDetails", () => {
     await expect.element(page.getByText(copy.sources.luma, { exact: true }).first()).toBeVisible();
     await expect.element(page.getByText("Thing", { exact: false }).first()).toBeVisible();
     await expect.element(page.getByText(copy.detail.statuses.waitlist, { exact: false }).first()).toBeVisible();
-    await expect.element(page.getByText("other-list", { exact: false })).toBeVisible();
     const history = [...document.querySelectorAll("li")].map((li) => li.textContent ?? "");
+    expect(history.find((line) => line.includes("bulk@example.com"))).toContain(
+      `${copy.detail.kinds["opted-out"]} ${copy.detail.permissions.recordOptOut.bulk}`,
+    );
+    expect(history.find((line) => line.includes(copy.detail.kinds.resubscribed))).toContain(
+      `${copy.detail.kinds.resubscribed} ${supportersCopy.optOutLists.all.email}`,
+    );
     expect(history.find((line) => line.includes("luma@example.com"))).toContain(
-      `${copy.detail.kinds["opted-out"]} ${copy.lists.events}`,
+      `${copy.detail.kinds["opted-out"]} ${supportersCopy.optOutLists.events.email}`,
     );
     expect(history.find((line) => line.includes("+447700900009"))).toContain(
       `${copy.detail.kinds["opted-out"]} ${copy.filters.lists["updates-luma"]}`,
@@ -804,7 +810,7 @@ describe("SupporterDetails, a member", () => {
     // Her membership's yes, under PauseAI UK Updates.
     await expect
       .element(
-        page.getByText(copy.detail.permissions.reasons.member("10 Nov 2026", copy.detail.permissions.sources.civicrm), {
+        page.getByText(copy.detail.permissions.reasons.member("10 Nov 2026"), {
           exact: false,
         }),
       )
