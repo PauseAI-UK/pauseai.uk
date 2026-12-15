@@ -52,15 +52,13 @@ writes every one into one tar file, each gzipped as the site keeps it and
 named by its key, and the Worker stores the file beside the dump
 (`container/messages.ts`).
 
-A key's message never changes, so most come from last night's archive,
-which the Worker sends the container. The rest it fetches through the
-site's read-only route (`app/api/backup/messages`), with the site's
-`BACKUP_SECRET`. It also fetches a seventh of the messages again each
-night, so every message is checked against the site once a week, and a
-copy spoilt in one archive isn't carried on for long. If the site fails
-one of those, last night's copy is kept. It asks the site for
-a few messages a second at most, as the site stops answering a quick burst
-of a thousand or so.
+A key's message never changes, so most come from last night's archive.
+The rest it fetches through the site's read-only route
+(`app/api/backup/messages`), with the site's `BACKUP_SECRET`. It also
+fetches a seventh of the messages again each night, so every message is
+checked against the site once a week. It asks the site for a few messages
+a second at most, as the site stops answering a quick burst of a thousand
+or so.
 
 A message it still can't fetch after several tries is left out of that
 night's archive, which is stored all the same, and the next night tries it
@@ -71,11 +69,9 @@ If last night's archive is missing or can't be read, it fetches every
 message, and the manifest says why (`previousUnused`). If the archive
 can't be made at all, the dump is still kept, and the problem emailed.
 
-The manifest records the archive: how many messages it has, how many were
-fetched, which the site listed but had none for, and which couldn't be
-fetched. The checks report a problem if any are missing or couldn't be
-fetched, or if the archive has more than 20% fewer messages than the night
-before.
+The manifest records the archive too. The checks report a problem if any
+messages are missing or couldn't be fetched, or if the archive has more
+than 20% fewer messages than the night before.
 
 Any problem, or a backup that fails outright, is emailed through Postmark.
 If a Healthchecks.io ping URL is set (`HEALTHCHECK_URL`), every run pings it

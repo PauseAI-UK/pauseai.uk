@@ -24,16 +24,12 @@ however small, is made one shared piece on the same branch, as the grey
 "?" and "i" are `HelpButton`.
 
 The look is in the components, and this file says how to use them. Each
-one owns its styles in a CSS module beside it. The only global CSS is two
-files:
-
-- `styles/tokens.css`: the fonts, every colour, width, space, type size
-  and corner as a variable, and the compact density;
-- `styles/base.css`: element defaults and `.container`.
-
-The rules for writing styles are in `docs/code-structure.md` ("Styling").
-Where this guide and the code differ, the code is what visitors see; fix
-whichever is wrong.
+one owns its styles in a CSS module beside it. The only global CSS is
+`styles/tokens.css`, which has every colour, space, type size and corner
+as a variable, and `styles/base.css`, the element defaults. The rules for
+writing styles are in `docs/code-structure.md` ("Styling"). Where this
+guide and the code differ, the code is what visitors see; fix whichever is
+wrong.
 
 ## The look
 
@@ -53,85 +49,50 @@ warm terracotta sky with bold black type.
 
 ## Colours
 
-Every colour is a variable in `styles/tokens.css`, which has its value,
-and the gallery's tokens page (`/gallery/tokens`) draws each one.
-Stylelint refuses a hex, `rgb()` with numbers or a named colour anywhere
-else, so a new colour is a new token there. An alpha uses a token's `-rgb`
-channels: `rgb(var(--white-rgb) / 0.1)`.
+Every colour is a variable in `styles/tokens.css`, and the gallery's
+tokens page (`/gallery/tokens`) draws each one. Stylelint refuses a hex,
+`rgb()` with numbers or a named colour anywhere else, so a new colour is a
+new token there. An alpha uses a token's `-rgb` channels:
+`rgb(var(--white-rgb) / 0.1)`. Use a colour that's there before adding
+another.
 
 The palette is the brand image's. The terracotta sky is the accent, the
 dove's white is the surfaces, and the black type is the text colour.
 Every colour is warm, with no blue-greys or cool neutrals.
 
-| Token                        | For                                                 |
-| ---------------------------- | --------------------------------------------------- |
-| `--bg`                       | The page's background, a warm cream                 |
-| `--surface`                  | Cards and anything else raised off the page, white  |
-| `--surface-2`                | Muted sections and asides, a darker cream           |
-| `--text`                     | Text, a warm near-black                             |
-| `--text-secondary`           | Secondary text, a warm dark grey                    |
-| `--muted`                    | Captions and small notes, a warm mid grey           |
-| `--accent`, `--pause-orange` | The site's orange, for links and buttons            |
-| `--accent-strong`            | A link or button under the mouse (the same orange)  |
-| `--accent-light`             | Fills in a light tint of the orange                 |
-| `--accent-bg`                | A white band among cream ones (`Section`'s `white`) |
-| `--border`                   | Card borders and rules                              |
-| `--border-strong`            | A border that has to show more, as a ghost button's |
-| `--shadow`                   | A card's shadow                                     |
-| `--shadow-strong`            | The shadow of something lifted further off the page |
-
-`styles/tokens.css` also has the header and footer's dark colours
-(`--charcoal`, `--on-dark`), warm tints, form greys and status colours
-(`--danger`, `--status-green` and the rest). Use one of those before
-adding another.
+| Token              | For                                                 |
+| ------------------ | --------------------------------------------------- |
+| `--bg`             | The page's background, a warm cream                 |
+| `--surface`        | Cards and anything else raised off the page, white  |
+| `--surface-2`      | Muted sections and asides, a darker cream           |
+| `--text`           | Text, a warm near-black                             |
+| `--text-secondary` | Secondary text, a warm dark grey                    |
+| `--muted`          | Captions and small notes, a warm mid grey           |
+| `--accent`         | Links and buttons, the site's orange                |
+| `--accent-light`   | Fills in a light tint of the accent                 |
+| `--border-strong`  | A border that has to show more, as a ghost button's |
 
 ## Typography
 
-### Fonts
+Headings are Lato, through `--font-display`, at a heavy weight. Body text
+and everything else is Inter, through `--font-text`. Lato is plain and
+holds up at heavy weights. Inter stays legible at small sizes. A small
+label in capitals, such as a heading in the footer, is Inter with space
+between the letters.
 
-- Headings (`h1`, `h2`) are Lato, through `--font-display`, at weight 900,
-  or 700 for the page hero's title.
-- Body text and everything else is Inter, through `--font-text`, at weight
-  400 or 500. It's served from `public/fonts`.
-- A small label in capitals, such as a heading in the footer, is Inter at
-  weight 600 with space between the letters.
+`--font-text` is Inter with a stand-in sized to it, so a page keeps its
+length when Inter arrives after the page. A rule that sets the text font
+uses it; Stylelint refuses `Inter` named anywhere else.
 
-Lato is plain and holds up at heavy weights. Inter stays legible at small
-sizes.
-
-`--font-text` is Inter with a stand-in sized to it (`styles/tokens.css`),
-so a page keeps its length when Inter arrives after the page. A rule that
-sets the text font uses it; Stylelint refuses `Inter` named anywhere else.
-
-### Type scale
-
-Sizes are set in the components that use them. These are the main ones.
-
-| Element         | Where             | Size                       | Weight |
-| --------------- | ----------------- | -------------------------- | ------ |
-| Page title      | `PageHero`        | `clamp(44px, 6.5vw, 84px)` | 700    |
-| Section heading | `SectionHeader`   | `clamp(28px, 4vw, 44px)`   | 900    |
-| Body            | `styles/base.css` | `16px` (`17px` in prose)   | 400    |
-| Small / caption | each component    | `14px`                     | 500    |
-
-### Line heights
-
-- Headings: tight, around `1.1`
-- Body text: `1.65` (`styles/base.css`)
+Headings and prose set their sizes in their own components, and headings
+scale with `clamp()`, not by breakpoint.
 
 ## Spacing, type sizes and corners
 
 All three are tokens in `styles/tokens.css`, and the gallery's tokens
-page (`/gallery/tokens`) draws them.
-
-- **Spacing** is an 8px grid, `--space-1` (4px) to `--space-9` (80px),
-  with 4px and 12px for the tight places.
-- **Type sizes** for interface text (labels, fields, notes, tables, tags)
-  are `--text-xs` (12px) to `--text-lg` (18px). Headings and prose set
-  their own in their components (the type scale above).
-- **Corners** are `--radius-sm` (4px), `--radius-md` (8px: buttons,
-  fields), `--radius-lg` (12px: cards), `--radius-xl` (16px: hero images)
-  and `--radius-pill`.
+page (`/gallery/tokens`) draws them. Spacing is an 8px grid, with 4px and
+12px for the tight places. The type sizes are for interface text (labels,
+fields, notes, tables, tags).
 
 In `components/ui/`, Stylelint refuses a raw `px` or `rem` in a margin,
 padding, gap, font size or corner: they're tokens there. The kit's files
@@ -147,14 +108,14 @@ other than the group is to what's around it.
 
 | Step                     | For                                                                               |
 | ------------------------ | --------------------------------------------------------------------------------- |
-| `--space-1` (4px)        | Inside a small thing: a tag's padding, a note after a label, an icon and its word |
-| `--space-2` (8px)        | Items of one kind side by side: a row of tags, a hint under its field             |
-| `--space-3` (12px)       | A row of buttons or filters, a compact box's padding                              |
-| `--space-4` (16px)       | A box's padding, a form above or below the list it filters                        |
-| `--space-5` (24px)       | A card's padding, cards in a grid, one field to the next                          |
-| `--space-6` (32px)       | Parts of a section: a heading to what's under it, one group to the next           |
-| `--space-7`, `--space-8` | Big blocks of a page, and its top and bottom (48px, 64px)                         |
-| `--space-9` (80px)       | A `Section` band's top and bottom                                                 |
+| `--space-1`              | Inside a small thing: a tag's padding, a note after a label, an icon and its word |
+| `--space-2`              | Items of one kind side by side: a row of tags, a hint under its field             |
+| `--space-3`              | A row of buttons or filters, a compact box's padding                              |
+| `--space-4`              | A box's padding, a form above or below the list it filters                        |
+| `--space-5`              | A card's padding, cards in a grid, one field to the next                          |
+| `--space-6`              | Parts of a section: a heading to what's under it, one group to the next           |
+| `--space-7`, `--space-8` | Big blocks of a page, and its top and bottom                                      |
+| `--space-9`              | A `Section` band's top and bottom                                                 |
 
 - **Fields, tables and tags use the density's tokens, not `--space-*`**:
   `--field-gap` between a label and its control, `--form-gap` between
@@ -216,13 +177,12 @@ components share, and it goes in `styles/tokens.css` with what it's for.
 
 ## Borders and shadows
 
-Corners are the `--radius-*` tokens ("Spacing, type sizes and corners",
-above). A tag is a pill, an avatar is round, and an image in a card has no
-corners of its own, as it runs to the card's edge.
+A tag is a pill, an avatar is round, and an image in a card has no corners
+of its own, as it runs to the card's edge.
 
-Cards have a `1px solid var(--border)` border. There are no heavy or
-coloured borders, except for active and focus states and the feature
-card's accent edge.
+Cards have a thin border in `--border`. There are no heavy or coloured
+borders, except for active and focus states and the feature card's accent
+edge.
 
 A box that shows a state says so with its tint. The background is the
 status colour's `-bg` token (`--status-red-bg`, `--status-amber-bg`,
@@ -237,13 +197,9 @@ log has only a dot of its colour before how it ended ("A job's log",
 below).
 
 Shadows are warm, a brown-black and never a blue-black, from the two
-shadow tokens:
-
-| Level    | Value                             | Usage                           |
-| -------- | --------------------------------- | ------------------------------- |
-| Subtle   | `0 1px 3px var(--shadow)`         | Default cards                   |
-| Medium   | `0 4px 16px var(--shadow)`        | Hovered cards                   |
-| Elevated | `0 8px 32px var(--shadow-strong)` | A hero image, the cookie banner |
+shadow tokens. A card's is slight, it deepens under the mouse, and only
+what's lifted furthest off the page, such as a hero image or the cookie
+banner, has the strong one.
 
 ## Imagery
 
@@ -254,15 +210,14 @@ shadow tokens:
 
 ## Phones and wide screens
 
-- `.container` is `1140px` at most, with `24px` of side padding, unless a
-  component narrows the containers inside it by setting
+- `.container` (`styles/base.css`) keeps a page's content to a width,
+  unless a component narrows the containers inside it by setting
   `--container-width` on its own root.
 - A page's reading column is `--measure-page`, and a page of cards is
   `--measure-wide`.
-- Most components change at `720px` or `860px` (and `520px` for the
-  smallest phones); the nav switches to its burger at `1024px`.
-- Headings scale with `clamp()`, not by breakpoint; spacing drops by whole
-  steps on a phone ("Using the spacing", above).
+- Most components change at `720px` or `860px`, and the nav switches to
+  its burger below `1024px`.
+- Spacing drops by whole steps on a phone ("Using the spacing", above).
 - Check both: the storyboard pictures every page, and the gallery every
   component, on desktop and a phone.
 
@@ -307,10 +262,9 @@ A button whose work waits on a server, another site or a big file made
 in the browser shows it's working from the moment it's pressed until
 its work is done or the next page comes. It greys at once, as a disabled
 button does, and can't be pressed again. If its work takes more than a
-moment (0.3s), a spinner takes the place of its words, which keep their
-room, so the button stays the same size. The cursor stays as it was. A
-quick one only greys for a moment, and a button whose work is instant,
-such as one that opens a menu, doesn't wait at all.
+moment, a spinner takes the place of its words, which keep their room, so
+the button stays the same size. A button whose work is instant, such as
+one that opens a menu, doesn't wait at all.
 
 - **A form's submit button** is `SubmitButton`. It's pending while a
   Server Action runs, and for a form that posts to a URL (logging in or
@@ -330,8 +284,7 @@ such as one that opens a menu, doesn't wait at all.
   (`StaffLink`, and `data-pending` on anything else that waits for a
   page, such as Log out in the navigation). Nothing spins. Oxlint
   refuses `next/link` in the staff pages, and a plain `<a>` with
-  `buttonClass` there (`STAFF_LINK_IMPORT` and `STAFF_BUTTON_LINK_RULES`
-  in `oxlint.config.mts`).
+  `buttonClass` there.
 
 A button with a look of its own (the donate page's) puts its words in
 `ButtonInside` and greys itself while `aria-busy`.
@@ -349,12 +302,10 @@ counted again for each list (`BroadcastWriter`, `BroadcastConsent`).
 ### Deleting, pressed twice
 
 Delete is a ghost button naming what it deletes ("Delete ask"). Pressed
-once, it turns into a red "Press again to delete it" ("Confirm?" where
-there's little room), which takes the focus; pressed again, it deletes.
-It goes back to how it was after a few seconds, or as soon as the focus
-leaves it, so a stray click deletes nothing (`DeleteTwice`). There's no
-dialog. While it deletes it stays red, with its spinner, as every button
-does while its work goes on.
+once, it turns red and asks to be pressed again, and takes the focus;
+pressed again, it deletes. It goes back to how it was after a few seconds,
+or as soon as the focus leaves it, so a stray click deletes nothing
+(`DeleteTwice`). There's no dialog.
 
 That's the standard way to delete one thing whose deleting has no
 consequence beyond its being gone: a draft, an ask nobody has answered,
@@ -370,20 +321,11 @@ Delete is offered only when the thing can be deleted. While something
 refers to it (an ask politicians have answered, a mailing that's been
 sent), there's no button, and a `Hint` says why in its place.
 
-### How they look
-
-Each variant's look is in `components/ui/Button.module.css`, and the
-gallery shows them all. Every button has the same padding, corners and
-type (Inter at weight 600), and each size changes only the padding and the
-type size. A primary button lifts a pixel under the mouse, with a stronger
-shadow, and a ghost button's border and words turn orange.
-
 ## Links
 
 - A link is in the accent (`styles/base.css`).
 - A link set in text that should stand out from it is `.inline-link`,
   which is bold, and underlined under the mouse.
-- The footer's links are light, on its dark background.
 - A link out of the site opens in a new tab and sends no referrer:
   `target="_blank" rel="noreferrer"`. On public pages it has no icon or
   other mark. On staff pages it's `ui/ExternalLink`, with an arrow after its
@@ -392,45 +334,22 @@ shadow, and a ghost button's border and words turn orange.
   link inside a letter's preview, which shows the letter as it's sent.
   Links within the site, `mailto:` and `#anchor` links open in place.
   `tests/checks/new-tabs.test.ts` fails on a `target="_blank"` written
-  anywhere else in the staff pages, and lists the few files that open a
-  new tab of their own, with why.
+  anywhere else in the staff pages.
 
 ## Forms
 
-Every field is the kit's, in `components/ui/`.
-`tests/checks/form-controls.test.ts` fails on an `<input>`, `<select>` or
-`<textarea>` written anywhere else; the few exceptions are listed there,
-with why.
+Every field is the kit's, in `components/ui/` (`Field.tsx`, `Controls.tsx`
+and `Form.tsx`, with a few controls only the staff pages have in their own
+kit). `tests/checks/form-controls.test.ts` fails on an `<input>`,
+`<select>` or `<textarea>` written anywhere else; the few exceptions are
+listed there, with why. The gallery's forms page (`/gallery/forms`) shows
+each one.
 
-- **Fields** (`Field.tsx`):
-  - `Field` is a label's words over the control inside it.
-  - `Label` is a label on its own, over a control elsewhere or a group of
-    buttons.
-  - `Hint` is a note under a control.
-  - `FieldError` says what's wrong, in the danger colour with an orange
-    rule beside it. With `announce="alert"` it's read out, for a form that
-    has just failed.
-  - `FieldGroup` keeps a field and what's under it together.
-  - `FieldSet` is a field of several controls, with its label as their
-    legend.
-  - `Required` (`Required.tsx`) puts a red asterisk after the label's
-    words of a field that must be filled in.
-- **Controls** (`Controls.tsx`): `TextInput`, `Select`, `TextArea`,
-  `FileInput`, `Checkbox` (its label beside it), `Radio` and `Segmented`
-  (a row of choices). A day is a `DatePicker` (`DatePicker.tsx`), and two
-  of them are a `DateRange`.
-- **Controls only the staff pages have** (their kit,
-  `app/(staff)/staff/_components/ui/`): `MenuSelect` is a dropdown for
-  choices a native select can't show, such as choices in groups with
-  icons. `ChoiceCards` is a choice of a few, each a large button that says
-  what it means. `DropArea` is a box to drop files on.
-- **Layout** (`Form.tsx`): `FormStack` is fields in a column. `FilterForm`
-  is a row of filters over a list, lined up along their bottoms.
 - **Focus**: every control and button has the same ring when it's focused
-  from the keyboard: `--focus-ring` (2px of orange), set `--focus-offset`
-  outside it.
+  from the keyboard, `--focus-ring`.
 - **Errors**: a field that's wrong has `aria-invalid`, which gives it a
-  danger-coloured border, and a `FieldError` under it.
+  danger-coloured border, and a `FieldError` under it. With
+  `announce="alert"` it's read out, for a form that has just failed.
 - **A staff form that's refused** says why in the same way, under the
   field it's about, or under the button of a form with no field: its
   `Refusal` (`ui/ResultForm` in the staff kit). That its thing has gone
@@ -439,13 +358,11 @@ with why.
 
 ## Density
 
-The same components come at two densities:
-
-- **Comfortable** is the public site's: 48px fields, 16px labels.
-- **Compact** is for screens of tables and filters that people work
-  through, which is the staff interface. It has 36px fields (the small
-  button's height, so a row of filters lines up), 14px labels and table
-  text, and tight table cells and tags.
+The same components come at two densities. **Comfortable** is the public
+site's. **Compact** is for screens of tables and filters that people work
+through, which is the staff interface. It has shorter fields, as tall as
+the small button so a row of filters lines up, smaller labels and table
+text, and tight table cells and tags.
 
 A container sets `data-density="compact"` on itself (`StaffPage` does), and
 everything inside it is compact. The components need no prop.
@@ -454,51 +371,22 @@ Density changes only sizes and spacing, never colour, behaviour, the
 focus ring or the look of an error. There are only the two densities. A
 field's text stays 16px on a phone at either density, because otherwise
 iOS Safari zooms the page when the field is focused. The tokens that
-density sets are the `--control-*`, `--label-font-size`,
-`--note-font-size`, `--field-gap`, `--form-gap`, `--table-*` and `--tag-*`
-ones in `styles/tokens.css`. The gallery's forms page (`/gallery/forms`)
-shows every field, table and tag at both densities.
+density sets are in `styles/tokens.css`, and the gallery's forms page
+shows every field, table and tag at both.
 
-## Cards
+## Cards and sections
+
+A public page is a run of `Section` bands (`components/ui/Section.tsx`),
+whose `tone` sets one off from the next. A page's top is `PageHero`, and
+an introduction under it is `Foreword`. Words with an action beside them
+inside a section are `Callout`. A page that ends by asking people to join
+ends with `Closing`. A page of plain prose, a reading column wide, such as
+the privacy policy, is `ProsePage`.
 
 The public site's cards are in `components/ui/`, and an area's own cards
-are built on the same look (`PersonCard`, the local groups' cards). All of
-them are white with the card border, `--radius-lg` corners and the subtle
-shadow.
-
-- **`PhotoCard`** (an activity, a local group) has an image above its
-  words. The image is the card's full width at `3:2`, clipped to its
-  corners. Under the mouse the card takes the medium shadow and lifts two
-  pixels.
-- **`FeatureCard`** (the mission's pillars) is the same box with a `3px`
-  edge in the accent at its left.
-- **`PersonCard`** has a round photo beside its words.
-
-A staff page's cards are a different component (`Card` in `ui/Grid`, in
-"Surfaces", below).
-
-## Header and navigation
-
-`Nav` (`components/layout/Nav.tsx`) is black, with light text
-(`--on-dark`), and stays at the top of the window as the page scrolls. At
-1024px and below a burger opens the menu over the page.
-
-## Sections
-
-A page is a run of `Section` bands (`components/ui/Section.tsx`), and a
-band's `tone` prop picks its background. A page's top is `PageHero`, and
-an introduction under it is `Foreword`.
-
-- **Default**: the page's cream (`--bg`), with `--space-9` above and
-  below, less on a phone.
-- **Muted** (`tone="muted"`): the darker cream (`--surface-2`), to set one
-  section off from the next.
-- **White** (`tone="white"`): white (`--accent-bg`).
-
-Words with an action beside them (a button, a photo) inside a section are
-`Callout`. A page that ends by asking people to join ends with `Closing`.
-A page of plain prose, a reading column wide, such as the privacy policy,
-is `ProsePage`.
+are built on the same look. All of them are white with the card border,
+the card's corners and the slight shadow. A staff page's cards are a different component
+(`Card` in `ui/Grid`, in "Surfaces", below).
 
 ## Parts with a look of their own
 
@@ -507,11 +395,10 @@ styles are organised is in `docs/code-structure.md` ("The weekly
 briefings", "The march sign-up").
 
 - **The weekly briefings** (`/campaigns/briefings`) follow their
-  designer's A4 layout. Each is a white sheet on the page, with a masthead
-  (logo, byline, the week's calendar, title, an orange rule), then boxes
-  ruled in a topic's colour with the heading on a tab, and charts of their
-  own. The sizes are the design's, scaled so the text is 16px, and the
-  topic colours are the `--briefing-*` tokens.
+  designer's A4 layout. Each is a white sheet on the page, with a masthead,
+  then boxes ruled in a topic's colour with the heading on a tab, and
+  charts of their own. The sizes are the design's, scaled so the text is
+  16px, and the topic colours are the `--briefing-*` tokens.
 - **The march sign-up** (`/demonstrations/march-against-ai-extinction-apr-27`,
   and the pages of past marches) uses the site's header, footer, type,
   colours and buttons, with three looks of its own, from the march's
@@ -531,14 +418,10 @@ briefings", "The march sign-up").
   title in Montserrat.
 - **Each organisation's staff pages** take its accent and its logo, and
   nothing else of its look: the design is the same for every organisation,
-  on PauseAI UK's warm backgrounds. The accent's tokens (`--accent`,
-  `--accent-strong`, `--accent-rgb`, `--accent-light`) are set for each
+  on PauseAI UK's warm backgrounds. The accent is set for each
   organisation in `styles/tokens.css`, and the logo is its entry's
-  `staffTitle` (`lib/organisations.ts`). AI Treaty Now's accent is the blue
-  of its logo (`--treaty-blue`), and at the top of its sidebar is the
-  picture of its name, with the blue "AI" alone when the sidebar is
-  folded. So a component on the staff pages says "the accent"
-  (`var(--accent)`), never the orange by its own name
+  `staffTitle` (`lib/organisations.ts`). So a component on the staff pages
+  says "the accent" (`var(--accent)`), never the orange by its own name
   (`--pause-orange`), which is PauseAI UK's public pages'.
 
 ## Interface text
@@ -549,8 +432,8 @@ briefings", "The march sign-up").
 - **No colon to set something up**: not "sends its own emails: mainly Critical Alerts…", but a plain sentence, "may email you Critical Alerts when something urgent happens, and other news now and then". The colon version reads as machine-written. A tag's colon before its why ("Not sent: no consent"; "Status colours", below) stays.
 - **WhatsApp approves the template**: "the template is waiting for WhatsApp to approve it", "WhatsApp rejected the template", never "its words" or "these words", though the code calls a template's text its words.
 - **Dates as people say them**, the way the organisation's country writes them (`localeOf()` in `lib/organisations.ts`): in the UK "23 Oct 2026", and with a time, "23 Oct 2026, 10:34"; in the US "Oct 23, 2026" and "Oct 23, 2026, 10:34 AM PT". Never "2026-10-23". A time says its zone where the country has more than one.
-- **The organisation's time.** Every date and time on the staff pages, and in the emails staff get, is in the organisation's time zone, summer time included: London's for PauseAI UK (`staffDate`, `staffTime`, `staffClock` and `staffDay` in `lib/staff-time.ts`, each given the organisation). So is the day anything is put under, counted as today, or dated. A time is never cut to its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL), and a day alone, such as an ask's date, is written as the day it names whatever the zone (`staffDateOfDay`). A server component has the organisation from `requireStaff()` or `currentOrganisation()`, a `"use client"` one from `useOrganisation()` (`components/layout/Organisation.tsx`), and a function from its caller. No staff code names a time zone or a locale: `tests/checks/organisation-times.test.ts` fails on one that does. A number, a list or an order of words in one of the staff pages' sentences is in the language the words are written in (`STAFF_WORDS_LOCALE` in `lib/staff-vocabulary.ts`).
-- **Dates in a download** are for a spreadsheet to read and sort. A CSV's times are "2026-10-23 10:34", in the organisation's time zone, or "2026-10-23" in a column the list shows as days (`day` on its column, `lib/staff-list.ts`). JSON has each in full, as ISO 8601.
+- **The organisation's time.** Every date and time on the staff pages, and in the emails staff get, is in the organisation's time zone, summer time included, through the functions in `lib/staff-time.ts`. So is the day anything is put under, counted as today, or dated. A time is never cut to its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL). No staff code names a time zone or a locale: `tests/checks/organisation-times.test.ts` fails on one that does.
+- **Dates in a download** are for a spreadsheet to read and sort. A CSV's times are "2026-10-23 10:34", in the organisation's time zone, or "2026-10-23" in a column the list shows as days. JSON has each in full, as ISO 8601.
 
 ## Staff pages
 
@@ -592,11 +475,9 @@ places on each, so a title is where the last page's was:
 - at the right, the page's buttons (below, "Where buttons that add go").
 
 Every page the navigation leads to says what it is under its title. A
-strip for the whole page goes under the head, never over it. The space
-under the head is the head's own, the same on every page.
-
-A record's page starts with the band instead (below, "The band"). No
-other component writes an `<h1>`.
+strip for the whole page goes under the head, never over it. A record's
+page starts with the band instead (below, "The band"). No other component
+writes an `<h1>`.
 
 ### The trail
 
@@ -612,36 +493,24 @@ draws the trail.
 its kind, on a trail that's missing or disagrees with the sidebar, and on
 an `<h1>` outside the two heads.
 
-### The sidebar
-
-In the sidebar (`StaffNav`), each page has its icon (`NavIcon`) beside its
-name. On wider screens, a round button at the top of the sidebar's edge
-(`ui/NavFold`) folds the sidebar to a rail of the icons. On the rail, a
-short rule stands for each section's heading, and a page's name shows
-beside its icon on hover or focus. A cookie for the staff pages remembers
-whether the sidebar is folded, and the server draws it so
-(`lib/staff-nav.ts`).
-
 ### The grid
 
-The grid (`ui/Grid`) has six columns when it's at least 1,000px wide, and
-two below that. Everything boxed is an item of a grid and says how much of
-the row it takes: a sixth, a third, a half, two-thirds or all (`span` 1,
-2, 3, 4 or 6). On two columns, a sixth takes one column and anything wider
-takes the row. So a phone shows the dashboard's tiles two to a row, and
-cards one to a row.
+The grid (`ui/Grid`) has six columns on a wide window, and two on a narrow
+one. Everything boxed is an item of a grid and says how much of the row it
+takes: a sixth, a third, a half, two-thirds or all. On two columns, a
+sixth takes one column and anything wider takes the row. So a phone shows
+the dashboard's tiles two to a row, and cards one to a row.
 
 Items are as tall as what's in them. A grid of things of one kind side by
 side (the dashboard's tiles, the import jobs) is `even`: each item is as
 tall as its row.
 
-On a page laid out on the grid, the content is never wider than 88rem, so
-the columns don't stretch on a big monitor. A new page is laid out on the
-grid, and its sections are cards the full six columns wide, even a section
-that's a short table. The exception is a list whose table needs the room,
-because it has many columns with filters over them (the supporters, the
-politicians). That list takes the whole width, and its filters are as wide
-as its table.
+A new page is laid out on the grid, where the content keeps to a width so
+the columns don't stretch on a big monitor, and its sections are cards the
+full six columns wide, even a section that's a short table. The exception
+is a list whose table needs the room, because it has many columns with
+filters over them (the supporters, the politicians). That list takes the
+whole width, and its filters are as wide as its table.
 
 ### Widths
 
@@ -649,31 +518,28 @@ A component never sets its own `max-width` or `width`: the grid gives a
 box its width, and anything read line by line (a form, a short list) takes
 the measure, `var(--staff-measure)`. `tests/checks/staff-widths.test.ts`
 fails on any other `max-width`, but for the few it lists with their
-reasons (a popover, the login page's card, a field).
+reasons.
 
 ### Surfaces
 
 Each surface means one thing:
 
-| Surface                        | Look                                                       | For                                                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The page                       | the background, no box                                     | headings, prose, the history, tables                                                                                                 |
-| A record (`Card`, the default) | white                                                      | the thing a page is about, or a thing to open: an MP's or a supporter's facts, an import job                                         |
-| An aside (`Card look="aside"`) | the second tint, `--surface-2`                             | what sits beside a record: an MP's campaigns, a supporter's mailing lists                                                            |
-| A log (`Card look="log"`)      | the palest of the accent: `--accent-light` at 30% on white | a history, each entry ruled from the next                                                                                            |
-| A tile                         | white, bordered, an item of an `even` grid                 | sets of like things: the dashboard's numbers                                                                                         |
-| A strip (`ui/Strip`)           | the tone's tint, no border, `--radius-md`                  | how something stands: green done or signed, amber waiting, red broken, blue going on now, plain neither; dark, a mode the page is in |
+| Surface                        | Look                                       | For                                                                                                                                  |
+| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The page                       | the background, no box                     | headings, prose, the history, tables                                                                                                 |
+| A record (`Card`, the default) | white                                      | the thing a page is about, or a thing to open: an MP's or a supporter's facts, an import job                                         |
+| An aside (`Card look="aside"`) | the second tint, `--surface-2`             | what sits beside a record: an MP's campaigns, a supporter's mailing lists                                                            |
+| A log (`Card look="log"`)      | the palest of the accent                   | a history, each entry ruled from the next                                                                                            |
+| A tile                         | white, bordered, an item of an `even` grid | sets of like things: the dashboard's numbers                                                                                         |
+| A strip (`ui/Strip`)           | the tone's tint, no border                 | how something stands: green done or signed, amber waiting, red broken, blue going on now, plain neither; dark, a mode the page is in |
 
-Every card has the same edge, a `1px` `--border` and `--radius-lg`. Only
-its fill changes, and only among the three card looks in the table, all
-warm. Colour stays for meaning: orange for what you can press, the status
-colours for state.
-
-### A column of cards
+Every card has the same edge. Only its fill changes, and only among the
+three card looks in the table, all warm. Colour stays for meaning: the
+accent for what you can press, the status colours for state.
 
 When the asides beside a record are more than one card, such as a letter's
 ask over its history, they stack in a `Column` (`ui/Grid`) that takes the
-rest of the row. The cards in it have no span.
+rest of the row.
 
 ### No box under or beside a box
 
@@ -687,34 +553,18 @@ content.
 ### The band
 
 A record whose page is about it alone (a supporter, a mailing) starts with
-a tinted band (`ui/Band`). The band has:
-
-- the record's title and a tag; a broadcast's title has its channel's
-  icon before it, email or text;
-- its facts (`BandFact`), each with a quiet line under it, which can say
-  more of the same fact so it needs no fact of its own: who a mailing is
-  from has what sent it under it ("via Gmail"). A fact of lozenges is on the
-  line the values beside it are on (`level`), the lozenges' middle level
-  with the middle of those words; a supporter's are larger there than in
-  the list, whose rows they keep low;
-- at the facts' right, its numbers in one white box (`ui/Counts`), or for
-  a mailing, broadcast or campaign, in two groups (`CountGroups`, "Status
-  colours", below). Each number is a link (`StaffLink`, in "Buttons that
-  wait", above) to what it counts.
+a tinted band (`ui/Band`). It has the record's title and a tag, its facts,
+and at their right its numbers in one white box (`ui/Counts`). A fact has
+a quiet line under it, which can say more of the same fact so it needs no
+fact of its own: who a mailing is from has what sent it under it ("via
+Gmail"). Each number is a link to what it counts. When the list under the
+band is the record's own, as a mailing's recipients are, each count is a
+filter that toggles.
 
 What can be done with the record, such as Watching, Copy or Edit, is one
 group of small joined buttons at the top right of its page
 (`ui/CornerActions`). What else can be done with a page or a row, besides
 its main buttons, is in the menu behind a "⋯" (`ui/MoreMenu`).
-
-When the list under the band is the record's own, as a mailing's
-recipients are, each count is a filter that toggles. Pressed, it shows
-only those it counts, and is underlined. While it's on, pressing it again
-shows everyone, as the list's own "Show everyone" link does.
-
-A list of mailings, broadcasts or campaigns shows in each row only the
-counts that need a look (`NeedsAndFine`), each leading to the record with
-that count chosen.
 
 ### Rows in a card
 
@@ -725,13 +575,11 @@ A card that lists things has rows (`ui/Rows`), each ruled from the next:
 - at its right, something of the row's own: a button, or how it stands.
 
 What ends the rows lines up down the card. A thing named by its day has
-its date first, before the main line, and the dates line up too (the
-events in a list by owner). On a phone the date goes over the main line,
-so the words have the row's width. The card's title says what the rows
-share, and its action can be how many there are. Your sessions are rows
-too, and a politician's asks are laid out the same way (`AskRow`).
-Something that's compared down its columns, such as a supporter's events
-with their dates, is a table in the card instead (`ListTable`).
+its date first, before the main line, and the dates line up too. The
+card's title says what the rows share, and its action can be how many
+there are. Something that's compared down its columns, such as a
+supporter's events with their dates, is a table in the card instead
+(`ListTable`).
 
 ### A form in a card
 
@@ -787,46 +635,38 @@ A strip (`ui/Strip`) does one of these jobs:
   address is blocked, and a form has one for an error after it's sent.
 - Inside a card, a strip is that thing's state: a broadcast that's
   waiting on WhatsApp or has stopped, a draft that can't be sent. A strip
-  that's an answer, not a warning, leaves out the icon (`icon={false}`).
+  that's an answer, not a warning, leaves out the icon.
 - After something a person did, a strip says how it went: green when it
-  worked, amber for a warning, red for an error. The amber and red ones
-  have their icon. One that's read out as it appears, with room of its own
-  above and below, is an `Alert` (`ui/Alert`).
+  worked, amber for a warning, red for an error. One that's read out as it
+  appears, with room of its own above and below, is an `Alert`
+  (`ui/Alert`).
 
 A strip on the page itself, not in a card, is spaced from what's above and
-below it as the grid's cards are (`StaffPage.module.css`), so a page puts
-it there with no margin of its own.
+below it as the grid's cards are, so a page puts it there with no margin
+of its own.
 
-### Progress
+### Progress and a pause
 
 How far something has got is a sentence over a thin bar (`ui/Progress`):
 blue while it's going out, green for answers. It goes in its own card
 under a band, and is thin in a list's row.
 
-### A pause
-
 Something going out that has nothing going for now, such as a broadcast at
 a day's limit, looks the same wherever it's shown. Its bar is grey, with
 words that say it's waiting. In a list its row leads with that in amber,
 over what it waits for or till when, in place of the blue "Sending now".
-On its own page an amber strip with a clock (`waiting`) says why in full,
-under the bar.
+On its own page an amber strip with a clock says why in full, under the
+bar.
 
 ### Drawing the eye
 
 When a page opens on something a person just did or picked, that one thing
-pulses once in the accent's tint (`--accent-light`, or the orange at 40%)
-and settles. The pulse lasts about a second and a half, starts just after
-the page appears, and never repeats. It's a change of colour, not a
-movement, so it stays with motion turned off. These do it:
-
-- the ask a link picked out on an asks list, and every piece of the outlet
-  a link picks out on `/press` (`/press#bbc`), each of which stays tinted
-  (`components/ui/Picked.module.css`);
-- the address just added to a politician's, in their email's bubble
-  (`PoliticianWriting.module.css`);
-- a notice that opens after something happened (`ui/Notice.module.css`),
-  which starts lit and fades to plain over eight seconds.
+pulses once in the accent's tint and settles. The pulse is short, starts
+just after the page appears, and never repeats. It's a change of colour,
+not a movement, so it stays with motion turned off. What a link picked
+out does it, such as an ask on an asks list, and stays tinted
+(`components/ui/Picked.module.css`). So does a notice that opens after
+something happened, which fades to plain.
 
 ### The dashboard's numbers
 
@@ -839,10 +679,10 @@ hidden ("Filters", below).
 
 ### Tables
 
-A table (`components/ui/Table`) is white with every other row tinted
-(`--table-stripe`), so the eye keeps to a row across. A cell's content
-sits at the cell's top, so the lines of text in a row start level, however
-many lines each cell wraps to.
+A table (`components/ui/Table`) is white with every other row tinted, so
+the eye keeps to a row across. A cell's content sits at the cell's top, so
+the lines of text in a row start level, however many lines each cell wraps
+to.
 
 A table whose rows hold buttons, checkboxes or fields is `align="middle"`
 (the accounts table, your sessions). A control is taller than a line of
@@ -854,58 +694,39 @@ the text lines up with the control's middle.
 
 Every list is one frame (`ui/ListFrame`), so no list designs its own
 table. A list says its columns once, as data (`ListColumn`): for each, the
-heading, the cell, and the value in a download. The frame draws:
+heading, the cell, and the value in a download. The frame draws the count
+and Download over the table, the striped table with its sorting, and the
+paging under it. What it holds to:
 
-- Over the table, ruled off from it, a row for the count and Download. At
-  the left it says how many there are, "250 politicians", and which of
-  them this page shows, "· showing 101–200". At the right is Download. Its
-  menu has CSV and JSON of every page the filters find, and vCard for a
-  list of people. In a vCard file each name starts "PauseAI <code> - ",
-  with one code for the whole file, so a download's contacts can be found
-  on a phone.
-- The striped table. A short column (a house, a date, a count) never
-  wraps, so the long columns take the room. The frame is as wide as the
-  page's column, even past the 88rem that a page laid out on the grid
-  keeps to, so a list wraps less on a big screen.
-- A column the list can be sorted by has its heading as a link
-  (`ui/SortHeading`). The column the list is sorted by has an arrow for
-  the direction, and its link sorts the other way.
 - A table too wide for its window scrolls sideways, on a laptop as on a
-  phone. No column is hidden or moved under another to make it fit. Three
-  things keep it readable while it does:
-  - A column of words says so (`words`), and keeps room for a few of them
-    on a line: a `"name"` (a person's, a place's) two or three, a `"line"`
-    (a subject, a title, a sentence) four or five. Without it the browser
-    squeezes every wrapping column to its longest word before the table
-    scrolls, and a name stands four lines tall.
-  - A date never breaks across lines, nor a time with it. A column of
-    dates is a short one. A date beside or under other words in a cell is
-    a `When` (`ui/When`). The storyboard fails on a date on two lines
-    (`docs/testing.md`, "The storyboard").
-  - A row's buttons (an `end` column) stay at the window's right edge
-    while the table scrolls under them, except on a phone, where they'd
-    cover too much of the row.
+  phone. No column is hidden or moved under another to make it fit. A
+  row's buttons stay at the window's right edge while the table scrolls
+  under them, except on a phone, where they'd cover too much of the row.
+- A short column (a house, a date, a count) never wraps, so the long
+  columns take the room. A column of words says so (`words`), and keeps
+  room for a few of them on a line. Without it the browser squeezes every
+  wrapping column to its longest word before the table scrolls, and a name
+  stands four lines tall.
+- A date never breaks across lines, nor a time with it. A column of
+  dates is a short one. A date beside or under other words in a cell is
+  a `When` (`ui/When`). The storyboard fails on a date on two lines
+  (`docs/testing.md`, "The storyboard").
 - Words too long for a row are cut short, with "…" in a small pill after
-  them that unfolds the whole in their place (`ui/Shortened`): a bounce's
-  reason to its first sentence, a sent email's subject at a word. Not
+  them that unfolds the whole in their place (`ui/Shortened`). Not
   words that are the way to the row's page, which keep their click and
   show the rest in a tip ("Hover or click", below), nor a column whose
   whole text is its point.
-- Under the table, when there's more than one page, the paging: "101–200
-  of 250", then Previous, the page numbers (the first and last pages and
-  two either side of this one) and Next. On a phone, "Page 6 of 50" takes
-  the place of the numbers.
 - A list with nothing in it keeps its frame, so a page doesn't change
-  shape when its filters find no one: the count, "0 supporters", the
-  headings, and under them one row with the list's words for it in grey.
-  When a search or a filter emptied it, the row has Clear filters too,
-  which leads where the filter bar's does (`clearedPath`). There are no
-  buttons over it, as there's nothing to act on or download.
+  shape when its filters find no one: the count, the headings, and under
+  them one row with the list's words for it in grey. When a search or a
+  filter emptied it, the row has Clear filters too.
 
-A downloaded file is named for the list, its filters and the time, in
-lower case with underscores:
-`politicians_party_labour_2026_10_27_1430.csv`. Downloads of supporters,
-their letters and their blocked addresses go in the audit log.
+Buttons that act on what a list's filters found ("Mail these 42…",
+Download) sit over the table, in the frame's count row. A page whose list
+isn't a table has Download (`ui/DownloadMenu`, the same button) beside its
+title's button instead. A downloaded file is named for the list, its
+filters and the time, and has every page the filters find. Downloads of
+supporters, their letters and their blocked addresses go in the audit log.
 
 A table that isn't a whole list, inside a card, is a `ListTable`, or a
 plain `Table`. It is striped, with no count or downloads.
@@ -941,153 +762,66 @@ What the first column is depends on the row:
 If people say the date when they mean the thing, the date goes first;
 otherwise it goes last.
 
-### Columns the filters fix
-
 Columns the filters fix are left out, as in the politicians table: the
-house column under a house tab, the party column with one party found, the
-status column with one status. It's the filters that decide, never the
-rows on the page, which may agree by chance. A choice that's left out
-fixes nothing.
+house column under a house tab, the party column with one party found. It's
+the filters that decide, never the rows on the page, which may agree by
+chance. A choice that's left out fixes nothing.
 
 ### Filters
 
 Every list's filters are the same bar above it (`ui/FilterBar`), and a
-list's own filters component only says what its filters are:
+list's own filters component only says what its filters are. The `Filter`
+type in `lib/staff-list-filters.ts` says what each kind of filter does.
+What the bar holds to, and when a filter is which kind:
 
 - The search box comes first, its button, Search, beside it. Until
   something's typed, the box says what it searches ("Name, email or
-  phone"), which is its accessible name too. A search waits for the button,
-  or Enter, so the list doesn't change while someone types. While there's a
-  search, an × in the box empties it.
+  phone"). A search waits for the button, or Enter, so the list doesn't
+  change while someone types.
 - Only the filters that are on are shown, each as a chip with the
   filter's name and its choice: "Party: Labour". A filter is on when it
   isn't at its default, so a glance at the chips says what the list is
-  filtered by. A chip opens a menu with its choices, in one column that
-  scrolls when it's long, and Remove.
-- "+ Filter" lists every other filter, a row each. A row opens its choices
-  under it, one row at a time, and a choice applies at once. The rows are
-  `ChoiceGroups` (`ui/ChoiceGroups.tsx`), which a letter's menu of who a
-  part is for is made of too (`mailings/ConditionMenu.tsx`). A filter has
-  the name of the column it filters, and the filters come in the columns'
-  order. Not every column gets a filter, only those someone will filter
-  by. A filter with no column of its own goes beside the column it's
-  about: Near and MP by Place, Event by Luma events.
-- A filter that only a dashboard tile needs, and that isn't useful on its
-  own, is hidden as a rule (`linkedOnly`). It isn't in "+ Filter", and
-  it's on only when the tile's link turns it on. Then it's a chip like any
-  other.
-- A filter that makes sense more than once (`repeat`: a party, a nation,
-  an event) can be chosen again. It finds what has any of its choices,
-  whereas different filters must all match. All it finds are on one chip,
-  "Party: Labour or Green", with the "or" lighter. Its menu
-  (`ui/ManyChoices`) works like this:
-  - It has a row for each choice. A click on a row swaps to that choice
-    alone, and the menu closes.
-  - "+ Add", in the menu's foot, turns the rows into tick boxes, with the
-    filter's choices ticked. "Just one" then takes its place, and turns
-    the boxes back into rows, keeping only the first choice ticked.
-  - Each tick changes the list at once, and the menu stays open. A tick
-    replaces the URL, so Back isn't full of them, and the newest tick
-    wins.
-  - Clicking away or pressing Escape just closes the menu.
-  - With several chosen, the menu opens as boxes, so a click on a row
-    can't clear them.
-  - Unticking everything takes the filter off the list at once. Its chip
-    goes when the menu closes.
-  - While someone is ticking, `ui/FilterBarLines` holds the bar as it is.
-
-  A filter that doesn't repeat has no "+ Add". A choice in two parts
-  doesn't repeat.
-
-- A filter that repeats can also leave choices out. "+ Filter" is then cut
-  in two, "+ Filter | Except", and Except lists the filters that repeat,
-  to choose something to leave out. All the choices a filter leaves out
-  are on a chip of their own among the others. That chip is white with a
-  dashed edge and a struck-through circle, and its words say "not":
-  "Party: not Labour or Green". The list then shows what has none of the
-  choices left out and any of the choices found. Each chip's menu has,
-  beside Remove, a link that turns all the chip's choices the other way:
-  "Except this" or "Only this", and "Except these" or "Only these" for
-  several. Leaving out every choice removes the filter. In the URL, a
-  choice left out is the same parameter with its value marked `!`:
-  `event=!evt-2`.
-- Where a record has only one value of a filter (`oneEach`: a nation, a
-  party, who did it), finding one value already leaves the others out. So
-  such a filter only ever has one chip: adding a choice to find drops the
-  choices left out, and adding a choice to leave out drops the choices
-  found. A filter from an old link or a saved filter that has both kinds
-  shows both chips until it changes. Where a record can have several
-  values (a tag, an event), the filter keeps both chips.
-- Politicians, Supporters, Events and the audit log have saved filters
-  (`ui/SavedFilters`, FilterBar's `saved`, and "Saved filters" in
-  `docs/domain-concepts.md`):
-  - Where it sits: the saved filters are a white lozenge at the right of
-    the bar's first row. On a phone the lozenge shares a row with the
-    search, which takes the room the lozenge leaves, or, where it doesn't
-    fit, has its own row under the search. If the search, the chips and
-    the lozenge don't all fit on one line, the chips start a line of their
-    own (`ui/FilterBarLines`).
-  - Its first half: the bookmark is outlined, or filled in the accent when
-    a saved filter is loaded. With one loaded, the lozenge is named for
-    it. A long name is cut at about 17rem, with the full name on hover.
-    "edited" comes after the name and is never cut.
-  - Its second half is there only when there's something to save. With a
-    filter or search on and no saved filter loaded, it's Save, which opens
-    a small form with the name filled in. Once a loaded one has been
-    edited, it's Save ▾, a menu with Update for all, Save as new and Undo
-    my changes.
-  - The list of saved filters has a box that narrows it by name. Each row
-    has a saved filter's name, summary, creator and date, and is a link
-    that loads it. Each row also has a menu to rename or delete the saved
-    filter without loading it.
-  - Clear filters unloads a saved filter too. A loaded one that names
-    something gone says so under the bar.
+  filtered by. "+ Filter" lists every other filter.
+- A filter has the name of the column it filters, and the filters come in
+  the columns' order. Not every column gets a filter, only those someone
+  will filter by. A filter with no column of its own goes beside the
+  column it's about: Near and MP by Place, Event by Luma events.
+- A filter that makes sense more than once (a party, a nation, an event)
+  can be chosen again. It finds what has any of its choices, whereas
+  different filters must all match. All it finds are on one chip, "Party:
+  Labour or Green". It can also leave choices out, on a chip of their
+  own that says "not". Where a record has only one value of a filter
+  (`oneEach`: a nation, a party), finding one value already leaves the
+  others out, so the filter only ever has one chip.
 - A filter with too many choices to read (`searchable`: the events) has a
   search box over its choices, and shows none of them until something's
   typed.
-- A place filter (`place`: Near) is a small form for a place in words and
-  how far from it. Its chip says what it found: "Near: Leeds, 10 miles".
-- A filter can come after another (`after`). Once the first filter is on,
-  the two are one chip in two halves, and each half opens its own choices.
-  The second filter goes when the first does. An ask's chip is "Edinburgh
-  conference | Declined", with "Any reply" in the second half until an
-  answer is chosen. When the second filter is on without the first, as it
-  can be from a link, it's an ordinary chip: "Answer: Signed".
-- When the filter that comes `after` another repeats, as an ask's answers
-  do, the menu of the chip's second half has "+ Add": "Edinburgh
-  conference | Going or Declined". Ticking nothing means its blank choice,
-  "Any reply". Changing the first half clears the second. A filter like
-  this can't leave choices out.
-- A choice list can have headings (an option's `group`, its icon once)
-  and a quiet `detail` after a choice. A choice that's one of what
-  another finds is set in beneath it (`under`), as Signed, Declined and
-  Other reply are under Any reply. A repeating filter whose choices
-  are in groups has a chip for each group it finds, and one for each it
-  leaves out, the group's icon first. A group can name its chip (its
-  `chip`): "✉ Email consent: Newsletter or Events only" and "💬 Text
-  consent: not Events only". "+ Add" ticks the group's choices alone. The Consent filter is one: its topics come under
-  Email, Text and Call, each finding those we can contact about it that
-  way. Its values are each a parameter: `contact=email:newsletter:yes`,
-  `contact=!text:events:yes`. Leaving out every consent still finds those
-  with none, so it never takes the filter off.
+- A filter can come after another (`after`), as an ask's answer comes
+  after the ask. Once the first is on, the two are one chip in two
+  halves, and the second goes when the first does.
+- A filter that only a dashboard tile needs, and that isn't useful on its
+  own, is hidden as a rule (`linkedOnly`). It's on only when the tile's
+  link turns it on.
 - A filter that matters most has its own button (`own`) before
-  "+ Filter", and "+ Filter" doesn't offer it, though Except does. Once
-  it finds something, its chip comes first. The supporters list's Consent
-  is one, as it's what a broadcast needs.
+  "+ Filter". The supporters list's Consent is one, as it's what a
+  broadcast needs.
 - A filter whose finding can't change in a mode is `locked`, and says why
-  on hover. The chip of what it finds is there, with a padlock in place of
-  its arrow, but doesn't open. "+ Filter" doesn't offer it, and Clear
-  filters keeps what it finds. What it leaves out can change, and Except
-  offers it. Consent is locked while the list is choosing who a broadcast
-  goes to, because the broadcast's writer is where it changes; leaving
-  consents out there only narrows who it goes to.
+  on hover. Consent is locked while the list is choosing who a broadcast
+  goes to, because the broadcast's writer is where it changes.
 - Clear filters comes last, and shows while anything is on. It empties the
   search, every filter and the sort. A tab over the list, such as the
   politicians' houses, isn't a filter, so Clear filters keeps it.
 - Every choice is a link, so the URL holds the filters. A new filter
-  starts from the first page. A chip's menu is a popover (`ui/Menu`).
+  starts from the first page.
 - Filters shown where they can't be changed, such as who a mailing is to,
   are `Pills` (`ui/Pills`): the chips' look without their menus.
+
+Politicians, Supporters, Events and the audit log have saved filters
+(`ui/SavedFilters`, and "Saved filters" in `docs/domain-concepts.md`), a
+lozenge at the right of the bar's first row. It's named for the saved
+filter that's loaded, with "edited" after the name once it's been changed,
+and offers to save only when there's something to save. Clear filters
+unloads a saved filter too.
 
 ### Tabs
 
@@ -1105,43 +839,21 @@ what they chose.
 
 The mode is in the address (a draft's ID, `mailing=12`, on the politicians
 list), so the tabs, filters and pages all keep it. Each row has a tick
-box, and a tick is saved as it's clicked. The box over the rows ticks
-everyone the filters find, on every page. A last tab shows only those
-ticked. What's ticked is what's chosen, never what the filters find, so
-the person can search for one, tick them, and search for the next.
+box, and a tick is saved as it's clicked. What's ticked is what's chosen,
+never what the filters find, so the person can search for one, tick them,
+and search for the next.
 
-Apart from the tick boxes and that tab, the page is as it always is, with
-two bars added:
-
-- **At the top, held there as the page scrolls** (`ChoosingHead`): a dark
-  strip, like the bar at the foot. It says what's being chosen and what
-  for (a new mailing, or the draft by its title), with a line on how. For
-  a new mailing it has the way out at its right: Cancel, which deletes the
-  mailing. Only the strip is held, not the title under it. The strip sits
-  inside a plain box around the whole page, because the router scrolls a
-  new page's first element into view, and if that element were the held
-  strip the page would be left scrolled.
-- **At the foot of the window, held there** (`ChoosingBar`): a dark bar.
-  It says how many are ticked, and has light buttons to see them and to
-  untick everyone, and Paste names, whose box opens above the bar. At its
-  right is the orange button on to what they're for ("Write to these 5").
-  Ticks are saved as they're made. So this button is also the way back
-  into a draft, and it shows even when no one is ticked. For a new
-  mailing, it's greyed until someone is ticked.
-
-While the list is choosing, the page's own button for the same thing (New
-mailing, or Mail these) is hidden, so there's one way on. The person
-chooses with tools they already know. The top always says what they're
-doing and how to stop, and the foot always shows the result and the way
-on, however far they've scrolled.
+Apart from the tick boxes, the page is as it always is, with two dark bars
+added, each held in place as the page scrolls. The one at the top
+(`ChoosingHead`) says what's being chosen, what for, and how to stop. The
+one at the foot of the window (`ChoosingBar`) says how many are ticked,
+and has the button on to what they're for ("Write to these 5"). The
+page's own button for the same thing is hidden, so there's one way on.
 
 The supporters list chooses who a broadcast goes to with the same two
 bars, but with no ticks. There the filters say who, and the button at the
-foot keeps the filters for the draft (`ChoosingBroadcastFrame` in
-`_components/broadcasts/BroadcastSupporters.tsx`). A new choosing mode
-uses these two bars too, not a design of its own. The mailing's bars are
-in `_components/politicians/PoliticiansList.tsx`, and the broadcast's bars
-share its stylesheet.
+foot keeps the filters for the draft. A new choosing mode uses these two
+bars too, not a design of its own.
 
 ### Where buttons that add go
 
@@ -1157,7 +869,7 @@ for each kind of adding:
   the page it leads to say the same thing. It has no "+": "New" already
   says it.
 - **More to what a list shows: in the filter bar.** "+ Filter" ends the
-  row of chips, and what it adds is a chip among them (`ui/FilterBar`).
+  row of chips, and what it adds is a chip among them.
 - **A part of the thing being written: in the section it belongs to.**
   "Add files" is in the attachments' box, where the files then show. The
   letter's "+ Only for those who…" is beside the letter, next to the
@@ -1169,11 +881,6 @@ for each kind of adding:
 
 "+" marks a small control that adds to something already on the screen,
 a filter or a part of the letter, never a button that makes a new thing.
-
-Buttons that act on what a list's filters found ("Mail these 42…",
-Download) aren't adding. They sit over the table, in the list frame's
-count row. A page whose list isn't a table has Download
-(`ui/DownloadMenu`, the same button) beside its title's button instead.
 
 ### A thing's name leads to it
 
@@ -1210,8 +917,6 @@ to anchor a bubble, which shows it in the middle as a fallback. A choice
 that needs confirming is confirmed in place, as Delete draft is pressed
 twice.
 
-### A row of a table is edited in a bubble
-
 A row's Edit opens its form in a bubble hung from the button, over the
 table, with Save and Cancel (the events' owner and doc, an account's
 permissions). The row never turns into its form: the cells would change
@@ -1220,23 +925,14 @@ either, as a field takes a column's width from the words: a blocked
 address's "Unblock…" opens a bubble that asks why, with Unblock and
 Cancel.
 
-### A bubble's pointer
-
-A bubble you click open to work in or read has a pointer up to its button
-(`components/ui/Bubble`). A bubble that holds a form, or a few words on
-the thing beside it, is a small dialog: an Edit, Add staff, Change the
-time, a "?", a {}. Its pointer says what it belongs to, which matters most
-where the same button is down every row, as {} is down a history. The
-pointer points to its button's middle at any width, on a phone too, while
-the bubble is kept inside the window's margins.
-
-Two things have no pointer. One is anything that is a control opened out
-(`ui/Menu`): a dropdown of choices, or a date picker's calendar, which is
-the field's own and not something about the thing beside it. The other is
-a tooltip that comes and goes with the mouse.
-
-On staff pages that's the rule. On the public pages, which each have their
-own look, it's only a guide.
+A bubble you click open to work in or read has a pointer up to its button.
+Its pointer says what it belongs to, which matters most where the same
+button is down every row, as {} is down a history. Two things have no
+pointer. One is anything that is a control opened out (`ui/Menu`): a
+dropdown of choices, or a date picker's calendar, which is the field's own
+and not something about the thing beside it. The other is a tooltip that
+comes and goes with the mouse. On staff pages that's the rule. On the
+public pages, which each have their own look, it's only a guide.
 
 ### Hover or click
 
@@ -1265,9 +961,8 @@ such as a hint on a field. It never repeats words already on the screen.
 A column of details stored as JSON (`Logged.tsx`), as the audit log's
 details and a letter's history are, is never shown raw. Each field gets
 its label in bold from the copy, then its value in words: a status by its
-name, a date as a date, someone linked to their page. The fields go
-between middle dots (`DotParts`). A field with no label in the copy shows
-its key as stored, so nothing logged is hidden.
+name, a date as a date, someone linked to their page. A field with no
+label in the copy shows its key as stored, so nothing logged is hidden.
 
 Beside the words, a {} button (`LoggedJson`) opens the JSON exactly as
 stored, in a bubble by the button. That's the fallback, for checking
@@ -1278,23 +973,16 @@ exactly what was recorded, or for a field the words don't cover yet.
 A history (`LetterHistory`) is a letter's events, newest first, each with
 its fields in words and a {} for what it recorded. Every email in it says
 who it went to, and its tag says what sent it or brought it in, Postmark
-or Gmail. The tag is what the email's event recorded or, for an event
-recorded before events kept that, what the letter went by. A Sent with no
-event of its own comes from the letter's dates.
+or Gmail.
 
 An entry that belongs to another goes under it, a size smaller:
 
 - A reply's relay goes under the reply: every entry naming the reply's
-  message in Gmail (relayed, waiting, held, bounced, uncertain, not
-  relayed, and the MP's office told it can't be passed on).
-- The supporter's copy (sent, held, bounced, delayed) goes under Sent: the
-  last Sent before the copy, or the first Sent if the copy was recorded a
-  moment earlier.
+  message in Gmail.
+- The supporter's copy (sent, held, bounced, delayed) goes under Sent.
 - A notice to the supporter goes under what it tells of. A notice that the
   letter bounced goes under the last bounce before it, and a notice that
-  it went again goes under the last Sent. When that bounce or sending
-  again was a relay's, it is under its reply, so the notice goes there
-  too, beside it.
+  it went again goes under the last Sent.
 
 Anything else stays in the list, in its place. So does a notice with
 nothing before it to go under.
@@ -1302,16 +990,13 @@ nothing before it to go under.
 ### A job's log
 
 A job's runs are rows under a heading for each day, newest first
-(`RunList.tsx`, laid out by `lib/jobs/run-log.ts`). A run's row (`RunBox`)
-has its time, then how it ended, in words after a dot of its colour, then
-what it found or why it failed. What went wrong along the way comes under
-that in amber. The job's detail is folded under the row, and the newest
-run's starts unfolded, as that run is how the job stands, unless a run is
-going. On a phone the words go under the time and how it ended.
+(`RunList.tsx`, laid out by `lib/jobs/run-log.ts`). A run's row has its
+time, then how it ended, in words after a dot of its colour, then what it
+found or why it failed. The newest run's detail starts unfolded, as that
+run is how the job stands.
 
-A job that runs every 5 or 15 minutes or hourly makes many runs a day,
-nearly all alike, so its page gathers them for a problem or a change to
-stand out:
+A job that runs every few minutes makes many runs a day, nearly all
+alike, so its page gathers them for a problem or a change to stand out:
 
 - A stretch of runs that found nothing is one muted row, with its time
   range where a run's time goes.
