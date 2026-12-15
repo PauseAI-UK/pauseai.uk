@@ -234,7 +234,8 @@ describe("ChangesTable", () => {
       `jane.smith@example.com · ${thread} · List email · Way reply · How STOP`,
       "Write to the PM",
       "An old ask · Kind letter · Date 2026-01-01",
-      "PauseCon · 3 signup · Decision approved",
+      // A bed's sign-up by its ID, not as a count.
+      "PauseCon · Signup #3 · Decision approved",
       "Leeds meetup",
       "jo@pauseai.uk · 2 sessions",
       `07700 900123 · ${thread} · Emoji 👍`,
@@ -243,11 +244,12 @@ describe("ChangesTable", () => {
       "sam@example.org · List bulk · Way complaint · How Spam",
       "Frontier AI letter · Kind letter · Date 2026-01-01",
       "PauseCon · Nights [] · Events []",
+      "PauseCon · Guest gst-1 · Event evt-2 · Decision declined",
     ]);
     // Every link in an entry, in order.
     const hrefs = (i: number) =>
       [...rows[i].element().children[4].querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51].map(hrefs)).toEqual([
+    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].map(hrefs)).toEqual([
       // Priya's a supporter; an answer's Thread → goes to the message it sent.
       ["/staff/supporters/people/9", "/staff/supporters/waiting-room?person=11#message-36"],
       ["/staff/supporters/waiting-room?person=12"],
@@ -268,6 +270,7 @@ describe("ChangesTable", () => {
       [],
       [],
       ["/staff/politicians/asks/frontier-ai-letter"],
+      ["/staff/outreach/conferences/2"],
       ["/staff/outreach/conferences/2"],
     ]);
     const href = (i: number) => hrefs(i)[0];

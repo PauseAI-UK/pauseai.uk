@@ -253,4 +253,11 @@ export const exampleChanges: LoggedChange[] = [
       linked: { id: 2, name: "PauseCon" },
     },
   ),
+  change(
+    53,
+    "jo@pauseai.uk",
+    "decide conference place",
+    { slug: "pausecon", guest: "gst-1", event: "evt-2", decision: "declined" },
+    { linked: { id: 2, name: "PauseCon" } },
+  ),
 ];

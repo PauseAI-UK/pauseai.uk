@@ -307,9 +307,20 @@ const conference: LeadOf<"add conference" | "edit conference"> = (details, chang
   fields: ["slug", "name"],
 });
 
-const conferenceDecision: LeadOf<"decide conference place" | "decide conference bed"> = (details, change) => ({
+const conferenceDecision: LeadOf<"decide conference place"> = (details, change) => ({
   parts: [linkedPart(change, conferenceHref, details.slug)],
   fields: ["slug"],
+});
+
+/** A decision on a bed: the conference, then the sign-up by its ID, which isn't a count. */
+const bedDecision: LeadOf<"decide conference bed"> = (details, change) => ({
+  parts: [
+    linkedPart(change, conferenceHref, details.slug),
+    <>
+      <strong>{fieldLabel("signup")}</strong> {copy.gone(String(details.signup))}
+    </>,
+  ],
+  fields: ["slug", "signup"],
 });
 
 const event: LeadOf<"set event owner" | "set event doc"> = (details, change) => ({
@@ -444,7 +455,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "add conference": conference,
   "edit conference": conference,
   "decide conference place": conferenceDecision,
-  "decide conference bed": conferenceDecision,
+  "decide conference bed": bedDecision,
   "end staff sessions": account,
   "set organisation key": none,
   "connect gmail": none,
