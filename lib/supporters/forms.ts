@@ -132,11 +132,11 @@ export const FORMS = {
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
     name: "Bulk upload",
-    yes: (when: string) => `⁂ In a bulk import, ${when}`,
-    yesToThem: "⁂ you signed up to hear from us, and we imported your details.",
-    from: "⁂ a bulk import",
-    firstCame: "⁂ first came in a bulk import",
-    when: "⁂ when you signed up to hear from us",
+    yes: (when: string) => `In a bulk import, ${when}`,
+    yesToThem: "you signed up to hear from us, and we imported your details.",
+    from: "a bulk import",
+    firstCame: "first came in a bulk import",
+    when: "when you signed up to hear from us",
   },
 } as const satisfies Record<string, FormWords>;
 
