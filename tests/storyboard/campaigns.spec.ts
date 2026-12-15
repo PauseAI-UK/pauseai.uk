@@ -314,6 +314,21 @@ test("A letter refused", async ({ page }) => {
   await frame(page, "Back to the letter");
 });
 
+test("A name too long for the letter", async ({ page }) => {
+  story(
+    "Jane gives a name far longer than anyone's, finds her MP and sends her letter. It's refused, as the name goes in the line that says who the letter is from, and she's told to check it.",
+  );
+  const name = "Jane Alexandra Beatrice Charlotte Dorothea Eleanor Florence Georgina Harriet Isabella Josephine Smith";
+  await lookUpTestMp(page, BASE, undefined, name);
+  await expect(page).toHaveURL(`${PAGE}/write`);
+  await fillAndPreview(page, "jane@example.com");
+  await page.getByRole("button", { name: copy.preview.send }).click();
+
+  await expect(page.getByText(copy.errors.checkName)).toBeVisible();
+  expect(await adsEvents(page)).toBe(0);
+  await frame(page, "The name refused");
+});
+
 test("A later step, opened from a link", async ({ page }) => {
   story(
     "Opened from a link, with no letter in this browser, the write, preview and sent pages have nothing to show. Each links back to the campaign.",
