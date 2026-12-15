@@ -1,6 +1,6 @@
 # A set of kinds is handled by scattered branches, not one contract
 
-Size: L, in eight parts that each stand alone. Kind: architecture.
+Size: L, in seven parts that each stand alone. Kind: architecture.
 
 ## Problem
 
@@ -59,19 +59,6 @@ What a binding does with an answer that isn't ok is left to each file in `lib/se
 
 - **B7, confirmed.** Five lookups a public page makes give an empty answer when the service refuses, and report nothing, though each already sits inside `orFallback` with a declared problem. A revoked Luma key empties the events pages, postcodes.io answering an error fails Email your MP, and a rotated Stripe key empties the wall of thanks.
 - Reported: a page of HTML served with a 200 fails Parliament's and the devolved bodies' imports with a bare `SyntaxError`, and Turnstile doesn't check its answer was ok.
-
-### R6. Scheduled jobs
-
-**In progress**, in #701.
-
-`JOBS` (`lib/import-runs.ts`) and the typed tables that hang off it are sound. A job's result type isn't tied to it, and whether it carries on across calls, left work over, folds its routine runs, needs a key or links to a page is decided in scattered compares. Three imports of who signed something are one shape in three files. The fix is a map from each job to its result type, a declaration with every one of those facts required, a view for each job, and one definition the three imports share.
-
-- **B8, confirmed.** ControlAI's letter import shows "Done" in green when it can't match a signatory, where the other two report a problem.
-- **B9, confirmed.** The monthly postal codes job can fail every month and its health check stays good, as "gone wrong" needs three runs and the tidy keeps a month of them.
-- **B16, suspected.** A job's button on AI Treaty Now's staff pages may never run the job in production, as the background function calls back at the address it was started on and `/api/cron` isn't served there.
-- **B17, confirmed.** At AI Treaty Now a notification whose email failed is never sent again, as the sweep runs only inside the sending job.
-- **B18, confirmed.** The Tidying job's card links to three pages AI Treaty Now doesn't have.
-- **L1, confirmed.** A third key kept for an organisation would be handed Luma's webhook secret from the environment (`lib/server/organisation-keys.server.ts`).
 
 ### R7. Public forms, marches and conferences
 
