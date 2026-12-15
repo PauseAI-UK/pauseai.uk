@@ -8,10 +8,11 @@
 // names, so a new house or body is refused by the types until each has its
 // entry.
 //
-// No code compares a house or a body with its name: it reads what it needs
-// from the entry (tests/checks/politician-houses.test.ts). This file is
-// below every feature, as letters reads a house's addresses and its shared
-// inbox, and may not use politicians.
+// The houses and the bodies are each a category (docs/code-structure.md,
+// "Kinds of a thing"), so no code compares one with its name: it reads what
+// it needs from the entry (tests/checks/politician-houses.test.ts). This
+// file is below every feature, as letters reads a house's addresses and its
+// shared inbox, and may not use politicians.
 
 /** The bodies whose lists the imports read. Parliament's has two houses, with one ID for a member of either. */
 export const BODIES = ["parliament", "scottish-parliament", "senedd", "ni-assembly"] as const;

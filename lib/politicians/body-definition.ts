@@ -4,8 +4,9 @@ import type { OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
 
 // What a body is, beyond its name and its houses (lib/politician-houses.ts):
-// a class each body extends in its own file, which has to say every part,
-// as none has a default. Its houses and its photo hosts are said elsewhere
+// the bodies' contract (docs/code-structure.md, "Kinds of a thing"), a
+// class each body extends in its own file, which has to say every part, as
+// none has a default. Its houses and its photo hosts are said elsewhere
 // for every body, and read here. ./bodies.ts holds the four, by name, and
 // ./body-imports.server.ts each one's own steps of its import, which only
 // the server runs.
