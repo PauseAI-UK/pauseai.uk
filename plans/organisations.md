@@ -32,7 +32,7 @@ An organisation owns its data, sends its messages and has its staff. The list is
 
 ```ts
 { id: 1, name: "PauseAI UK", slug: "pauseai-uk", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomains: ["pauseai.uk"], parts: "all" }
-{ id: 2, name: "AI Treaty Now", slug: "ai-treaty-now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "admin/accounts", "admin/keys", "admin/scheduled-jobs"] }
+{ id: 2, name: "AI Treaty Now", slug: "ai-treaty-now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomains: ["pauseai.uk"], parts: ["supporters/people", "supporters/import-sign-ups", "outreach/events", "admin/scheduled-jobs", "admin/audit-log", "admin/errors", "admin/accounts", "admin/keys"] }
 ```
 
 - `id` never changes, so an organisation can be renamed without touching the database.
@@ -292,6 +292,7 @@ AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
 
 - Broadcasts go through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account.
 - Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
+- An email to AI Treaty Now's staff, such as one about an error or a job that failed, comes from an aitreaty.now address. Today it comes from PauseAI UK's, at `notify.pauseai.uk`, through PauseAI UK's Postmark server.
 - Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
 - The supporters list's lists and what they mean, such as "Everyone who wants to hear from PauseAI UK", become the organisation's.
 - The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.

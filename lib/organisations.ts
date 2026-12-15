@@ -183,6 +183,8 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "supporters/import-sign-ups",
       "outreach/events",
       "admin/scheduled-jobs",
+      "admin/audit-log",
+      "admin/errors",
       "admin/accounts",
       "admin/keys",
     ],

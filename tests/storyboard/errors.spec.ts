@@ -8,7 +8,8 @@ import { sql } from "../build";
 import { FAILING_DIR } from "../checkout.mjs";
 import { fillLetter, lookUpTestMp } from "./letter-steps";
 import { settled } from "./loading-steps";
-import { EVERYTHING, logIn } from "./login-steps";
+import { addStaffAccount, EVERYTHING, logIn, logInAsStaff, staffEmail } from "./login-steps";
+import { addStaffAccountAt, addSupportersAt, putOnAllAt, visitAs } from "./organisation-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -19,6 +20,7 @@ import { addRowsTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 import { oversightCopy } from "@/lib/oversight/copy";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 
 export const section: Section = { name: "Errors", part: "Staff pages", order: 135 };
 
@@ -29,10 +31,14 @@ export const section: Section = { name: "Errors", part: "Staff pages", order: 13
 // know its email has gone.
 
 const errors = oversightCopy.errorsSeen;
+const treaty = TREATY_ORGANISATION;
 
-/** The email to the admins with this subject, once it's there, as the admin is on All for technical things. */
-async function notified(subject: string) {
-  const sent = () => newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject);
+/**
+ * The email with this subject to `to`, once it's there: to the admin unless
+ * given, as the admin is on All for technical things.
+ */
+async function notified(subject: string, to = ADMIN) {
+  const sent = () => newestEmail((email) => sentTo(email, to) && email.Subject === subject);
   await expect.poll(sent).toBeTruthy();
   return sent()!;
 }
@@ -91,6 +97,49 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await expect(page.getByText('relation "notes" does not exist', { exact: true })).toBeVisible();
   // The stack starts with the error's class, whose name the build minifies.
   await expect(page.getByText(/^\w+: relation "notes" does not exist\n\s+at /)).toBeVisible();
+});
+
+test("A staff page breaks at AI Treaty Now", async ({ page, flowDatabase }) => {
+  story(
+    "Someone who works at AI Treaty Now, and is on All for its Errors, opens Dana's page there. A bug stops it from loading: here, a table it reads has gone. They see a page saying so in its place.",
+  );
+  addSupportersAt(flowDatabase, treaty, [{ first: "Dana", last: "Treaty", email: "dana.treaty@example.com" }]);
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters", "admin"]);
+  putOnAllAt(flowDatabase, treaty, staffEmail(), ["admin/errors"]);
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  const dana = await page.getByRole("link", { name: "Dana Treaty" }).getAttribute("href");
+  runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
+  // The page's 500, and React saying a Server Component threw (#441).
+  expectConsole(/500 \(Internal Server Error\)|Minified React error #441/);
+  await page.goto(`${BASE}${dana}`);
+  await expect(page.getByRole("heading", { level: 1, name: shellCopy.error.title })).toBeVisible();
+  await settled(page);
+  await frame(page, "The page in place of Dana's");
+
+  story("They're emailed, as the error is AI Treaty Now's. The email names its address, and links to the error there.");
+  const words = "relation <text> does not exist";
+  const email = await notified(errors.notification.server.title("aitreaty.now", words), staffEmail());
+  expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
+  await emailFrame(page, email, "The email to them");
+
+  story("They open AI Treaty Now's Errors, and it's there.");
+  // Counted twice, as the page's title and the page itself each read the table.
+  await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
+  await page.goto(`${BASE}/staff/admin/errors`);
+  await expect(page.getByRole("row").filter({ hasText: words })).toBeVisible();
+  await settled(page);
+  await frame(page, "AI Treaty Now's errors");
+
+  story("They work at PauseAI UK too. Its Errors hasn't got it, and its admin wasn't emailed.");
+  addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
+  await visitAs(page);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/errors");
+  await expect(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/errors"] })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: words })).toHaveCount(0);
+  expect(newestEmail((sent) => sentTo(sent, ADMIN) && sent.Subject === email.Subject)).toBeUndefined();
+  await settled(page);
+  await frame(page, "PauseAI UK's errors, without it");
 });
 
 test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {

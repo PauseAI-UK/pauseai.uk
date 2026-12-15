@@ -1141,6 +1141,13 @@ INSERT INTO organisation_keys (org_id, service, secret, set_by, set_at) VALUES
   (2, 'luma-webhook', '\x070707070707070707070707e73aa564103681c94356bc70204427ff536b273751bf6ff5b4e697c4ca62f8f4ba5bcebdd86583108669caa05a',
    'admin@pauseai.uk', now() - interval '2 days');
 
+-- Its audit log: what its admin did there, the key above among it. None of
+-- the entries above is its own.
+INSERT INTO audit_log (at, actor, action, details, org_id) VALUES
+  (now() - interval '30 days', 'admin@pauseai.uk', 'add staff account', '{"email": "jo@pauseai.uk", "to": ["supporters"]}', 2),
+  (now() - interval '9 days', 'admin@pauseai.uk', 'end staff sessions', '{"email": "jo@pauseai.uk", "sessions": 1}', 2),
+  (now() - interval '2 days', 'admin@pauseai.uk', 'set organisation key', '{"service": "luma-webhook"}', 2);
+
 -- Its events, on its own calendar, which has no tags, each at a time of
 -- day in its own zone: the march in San Francisco at noon, Pacific time, as
 -- its staff pages are, and a teach-in in New York at 7 PM, Eastern time,

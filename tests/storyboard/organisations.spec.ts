@@ -14,6 +14,7 @@ import { addFilter } from "./list-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowsTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { notesCopy } from "@/app/(staff)/staff/_components/notes/copy";
@@ -52,15 +53,16 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await frame(page, "Its scheduled jobs");
 
   story(
-    "The tidying's page says what it deletes. AI Treaty Now has no audit log, mailings or errors pages, so there those words link nowhere.",
+    "The tidying's page says what it deletes. Its audit log and its errors are linked. AI Treaty Now has no mailings page, so there that word links nowhere.",
   );
   await page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("tidy-logs")}`);
   await expect(page.getByText(jobsCopy.tidying.introLast.after)).toBeVisible();
-  for (const words of [jobsCopy.tidying.intro, jobsCopy.tidying.introThen, jobsCopy.tidying.introLast]) {
-    await expect(page.getByRole("link", { name: words.link, exact: true })).toHaveCount(0);
+  for (const words of [jobsCopy.tidying.intro, jobsCopy.tidying.introLast]) {
+    await expect(page.getByRole("link", { name: words.link, exact: true })).toBeVisible();
   }
-  await frame(page, "The tidying's page, its description without links");
+  await expect(page.getByRole("link", { name: jobsCopy.tidying.introThen.link, exact: true })).toHaveCount(0);
+  await frame(page, "The tidying's page, with no link to mailings");
 
   story("Its staff accounts are its own: who works there, and who else can log in.");
   await page.goto(`${BASE}/staff/admin/accounts`);
@@ -79,6 +81,18 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await frame(page, "A person's page, with its parts to tick");
 
+  story("Its audit log is its own: what was done there, and nothing done at PauseAI UK.");
+  addRowsTo(
+    flowDatabase,
+    "audit_log",
+    { actor: staffEmail(), action: "set organisation key", details: { service: "luma" }, org_id: treaty.id },
+    { actor: "sync", action: "sync politicians" },
+  );
+  await page.goto(`${BASE}/staff/admin/audit-log`);
+  await expect(page.getByRole("table")).toContainText("set organisation key");
+  await expect(page.getByRole("table")).not.toContainText("sync politicians");
+  await frame(page, "Its audit log");
+
   story("A job that isn't its own, or a part it hasn't got, such as Broadcasts, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
@@ -94,7 +108,13 @@ test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDat
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle(treaty.name) });
-  const parts = ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] as const;
+  const parts = [
+    "supporters/people",
+    "admin/scheduled-jobs",
+    "admin/audit-log",
+    "admin/errors",
+    "admin/accounts",
+  ] as const;
   for (const part of parts) await expect(nav.getByRole("link", { name: shellCopy.nav.parts[part] })).toBeVisible();
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })).toHaveCount(0);

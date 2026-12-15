@@ -12,6 +12,7 @@ import { inFlowDatabase } from "@/lib/server/flow-database.server";
 import { DEFAULT_ORGANISATION, hasPart, ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { givenOrganisation, inOrganisation, requestOrganisation } from "@/lib/server/organisation.server";
 import { organisationFor, requestHost } from "@/lib/site-hosts";
+import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
@@ -195,6 +196,8 @@ async function tell(id: number, happening: Happening, told: readonly Organisatio
   }
 }
 
+const HOST_HEADER = "host";
+
 /**
  * Keeps a happening and tells staff, never throwing: what goes wrong on the
  * way is logged, and not kept in turn. Nothing is kept in development, where
@@ -203,7 +206,7 @@ async function tell(id: number, happening: Happening, told: readonly Organisatio
 async function keep(happening: Happening, request?: ErrorRequest, path?: string): Promise<void> {
   if (config.nodeEnv === "development") return;
   const organisation = request
-    ? organisationFor(requestHost(new Headers({ host: String(request.headers.host ?? "") })), request.path)
+    ? organisationFor(requestHost(addressHeaders(request)), request.path)
     : (givenOrganisation() ?? (await requestOrganisation(path)));
   const filedUnder = organisation && hasPart(organisation, "admin/errors") ? organisation : undefined;
   const told = filedUnder ? [filedUnder] : ORGANISATIONS.filter((each) => hasPart(each, "admin/errors"));
@@ -228,6 +231,13 @@ async function keep(happening: Happening, request?: ErrorRequest, path?: string)
 
 /** The request an error was thrown in, as Next's onRequestError has it. */
 type ErrorRequest = { headers: NodeJS.Dict<string | string[]>; path: string };
+
+/** The headers of `request` that say which address it was made to, as requestHost() reads them. */
+function addressHeaders(request: ErrorRequest): Headers {
+  return new Headers(
+    [HOST_HEADER, FIXTURE_HOST_HEADER].map((name): [string, string] => [name, String(request.headers[name] ?? "")]),
+  );
+}
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */
 export const keepRequestError: Instrumentation.onRequestError = async (thrown, request, context) => {
