@@ -41,9 +41,9 @@ export type SourcePoint = SeriesPoint & { sources: Partial<Record<SupporterSourc
 /**
  * The chart of new supporters' parts, bottom up, each the sources it adds
  * together: every letter to an MP is one part, as are the marches,
- * WhatsApp, the conferences, and the paper and bulk uploads Import
- * sign-ups brings in, so there are few enough parts for each to
- * have its own colour.
+ * WhatsApp and the conferences, so there are few enough parts for each to
+ * have its own colour (StackedBars.module.css). A new part goes last, so
+ * the others keep their colours.
  * Every source is in exactly one.
  */
 export const SOURCE_GROUPS = {
@@ -51,9 +51,10 @@ export const SOURCE_GROUPS = {
   civicrm: ["civicrm"],
   letters: ["email-your-mp", "web-form", "web-form-before-box"],
   marches: MARCH_FORMS,
-  imported: ["paper-signup", "bulk-upload"],
+  "paper-signup": ["paper-signup"],
   whatsapp: WHATSAPP_FORMS,
   conferences: CONFERENCE_FORMS,
+  "bulk-upload": ["bulk-upload"],
 } as const satisfies Record<string, readonly SupporterSource[]>;
 export type SourceGroup = keyof typeof SOURCE_GROUPS;
 

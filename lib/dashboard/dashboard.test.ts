@@ -3,10 +3,10 @@ import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
 import { countsByGroup, isCampaignMetric, isSeriesMetric, METRIC_LINKS, SOURCE_GROUPS, agreedHref } from "./dashboard";
 
 describe("the chart of new supporters' parts", () => {
-  it("has every source in exactly one, and few enough parts for the chart's seven colours", () => {
+  it("has every source in exactly one, and few enough parts for the chart's eight colours", () => {
     const grouped = Object.values(SOURCE_GROUPS).flat();
     expect([...grouped].sort()).toEqual([...SUPPORTER_SOURCES].sort());
-    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(7);
+    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(8);
   });
 
   it("adds a bar's sources up into its parts, leaving out a part with none", () => {

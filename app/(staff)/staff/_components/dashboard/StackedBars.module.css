@@ -71,6 +71,11 @@
   background: var(--chart-plum);
 }
 
+.part[data-part="7"],
+.swatch[data-part="7"] {
+  background: var(--chart-sky);
+}
+
 .ends {
   display: flex;
   justify-content: space-between;

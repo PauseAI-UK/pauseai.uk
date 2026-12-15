@@ -9,7 +9,7 @@ import {
   readSignupFile,
   signupEventColumns,
   signupRows,
-  SIGNUP_KIND_FORMS,
+  SIGNUP_KIND,
   SIGNUP_KINDS,
   whatsappRows,
   type SignupFileRead,
@@ -31,7 +31,7 @@ import { linkSupporters } from "./records.server";
 // Uploading a CSV of paper sign-ups, of a WhatsApp group's members, or of a
 // bulk upload's list: what it would do, for the preview, and doing it. Each
 // person becomes a form entry, with the town their row gives, and with a yes
-// for a paper or bulk upload's event, a guest on Luma. Nothing is kept of the file but its name.
+// for a paper upload's event, a guest on Luma. Nothing is kept of the file but its name.
 // docs/domain-concepts.md, "Form entries".
 
 /** An event a file can sign people up for: one to come, on a calendar we manage. */
@@ -51,11 +51,11 @@ export async function signupKinds(): Promise<SignupKind[]> {
   const forms = new Set(
     (
       await query<{ form: string }>("SELECT form FROM forms WHERE form = ANY($1::text[])", [
-        Object.values(SIGNUP_KIND_FORMS),
+        SIGNUP_KINDS.map((kind) => SIGNUP_KIND[kind].form),
       ])
     ).map((row) => row.form),
   );
-  return SIGNUP_KINDS.filter((kind) => forms.has(SIGNUP_KIND_FORMS[kind]));
+  return SIGNUP_KINDS.filter((kind) => forms.has(SIGNUP_KIND[kind].form));
 }
 
 /** The time a paper or bulk entry is dated: midday on the date on the forms or the list, which says the day and no more. */
@@ -75,7 +75,7 @@ export type SignupUploadRefused = Extract<SignupFileRead, { ok: false }> | { ok:
 function repeated(input: SignupUploadInput, form: string, at: string): { sql: string; values: unknown[] } {
   return {
     sql: `form = ${form} AND (${at}::timestamptz IS NULL OR created_at = ${at})`,
-    values: [SIGNUP_KIND_FORMS[input.kind], input.kind === "bulk" ? null : entryTime(input.signedOn)],
+    values: [SIGNUP_KIND[input.kind].form, SIGNUP_KIND[input.kind].onceEver ? null : entryTime(input.signedOn)],
   };
 }
 
@@ -117,10 +117,10 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
       [emails, NOTICE_DAYS],
     ),
   ]);
-  // A bulk upload emails nobody with "No bulk emails": the email is for someone who has just signed a form.
+  // Only a kind whose rules say so emails someone with "No bulk emails": the email is for someone who has just signed one of our forms.
   const notices = new Map(
     holds
-      .filter((hold) => hold.reason !== "no-bulk-email" || (input.kind !== "bulk" && !hold.noticed))
+      .filter((hold) => hold.reason !== "no-bulk-email" || (SIGNUP_KIND[input.kind].bulkNotice && !hold.noticed))
       .map((hold) => [hold.email, hold.reason === "no-bulk-email" ? ("bulk" as const) : ("no-email" as const)]),
   );
   return { known, blocked, entered, going, numbers, notices };
@@ -140,8 +140,8 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
   const fits =
     /^\d{4}-\d{2}-\d{2}$/.test(input.signedOn) &&
     !Number.isNaN(Date.parse(input.signedOn)) &&
-    // A WhatsApp group signs nobody up for an event.
-    !(input.kind === "whatsapp" && input.eventId) &&
+    // Only paper forms sign anyone up for an event.
+    (SIGNUP_KIND[input.kind].events || !input.eventId) &&
     (input.eventId ? Boolean(input.eventColumn && signupEventColumns(file).includes(input.eventColumn)) : true);
   if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file, country);
   const events = input.eventId ? await signupEventChoices() : [];
@@ -317,7 +317,7 @@ export async function finishSignupUpload(
   const fresh = plan.rows.filter((row) => row.newEntry);
   const registering = plan.rows.filter((row) => row.pile === "register");
   const heldBack = plan.rows.filter((row) => row.pile === "held").length;
-  const form = SIGNUP_KIND_FORMS[input.kind];
+  const form = SIGNUP_KIND[input.kind].form;
   const { uploadId, entries } = await transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO signup_uploads (kind, filename, signed_on, note, event_id, imported, held_back, uploaded_by, uploaded_at)

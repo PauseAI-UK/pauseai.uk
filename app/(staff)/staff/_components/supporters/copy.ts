@@ -56,13 +56,13 @@ export const supportersCopy = {
       title: "What the file needs",
       short: {
         // Paper forms' and a bulk upload's, with the columns each can take as the organisation names them: "Name, Phone,
-        // Postcode and Town".
-        forms: (optional: string) => [
+        // Postcode and Town"; and for paper forms, which can sign people up for an event, a column for it.
+        forms: (optional: string, event: boolean) => [
           "Fix any mistakes before you upload it",
           "One row per person, with column names in the first row",
           "Email column (required)",
           `${optional} columns (optional)`,
-          "A yes/no column for an event (optional)",
+          ...(event ? ["A yes/no column for an event (optional)"] : []),
           "Other columns are ignored",
         ],
         whatsapp: [
@@ -125,7 +125,7 @@ export const supportersCopy = {
       groupHint: "PauseAI UK Oxford",
       // A bulk upload's, in place of the forms' words above.
       bulk: {
-        formsTitle: "⁂ About this list",
+        formsTitle: "About this list",
         signedOn: "⁂ Date of the list",
         note: "Description",
         noteHint: "⁂ Sign-ups from pauseai.info",

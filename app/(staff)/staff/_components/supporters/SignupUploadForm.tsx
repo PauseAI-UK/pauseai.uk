@@ -12,6 +12,7 @@ import Tag from "@/components/ui/Tag";
 import type { SignupEventChoice } from "@/lib/supporters/signup-uploads.server";
 import {
   MAX_SIGNUP_FILE_BYTES,
+  SIGNUP_KIND,
   readSignupFile,
   signupEventColumns,
   signupFileText,
@@ -61,8 +62,9 @@ const NOTE_MISSING: Record<SignupKind, string> = {
  * file, beside what it should look like, and once read, what each of its
  * columns will do; an event; and what importing will do, worked out as soon
  * as there's enough to go on, with the button that does it. A bulk upload
- * has the same, in its own words. A WhatsApp group has its name in place of
- * the date and note, and no event. With one kind, it's chosen already.
+ * has the same in its own words, but no event. A WhatsApp group has its name
+ * in place of the date and note, and no event. With one kind, it's chosen
+ * already.
  * The file is read in the browser, and sent to the server only to preview
  * and import it.
  */
@@ -118,6 +120,7 @@ function SignupSteps({
   const [note, setNote] = useState("");
   const [allNames, setAllNames] = useState(false);
   const whatsapp = kind === "whatsapp";
+  const forEvents = SIGNUP_KIND[kind].events;
   // The date and note's words: a bulk upload's list, or paper forms.
   const about = kind === "bulk" ? copy.form.bulk : copy.form;
 
@@ -151,8 +154,8 @@ function SignupSteps({
   }
 
   const read = fileRead?.ok ? fileRead : null;
-  // A WhatsApp group signs nobody up for an event, so has no column for one.
-  const choices = read && !whatsapp ? signupEventColumns(read) : [];
+  // Only paper forms sign anyone up for an event, so only theirs have a column for one.
+  const choices = read && forEvents ? signupEventColumns(read) : [];
   const chosenEvent = events.find((event) => event.id === eventId);
   // A column chosen, and then an event, are the upload's event sign-up; either alone is none.
   const eventColumn = column && eventId ? column : "";
@@ -287,8 +290,8 @@ function SignupSteps({
         </Card>
       )}
 
-      {/* A paper or bulk upload's event, which its yes column signs people up for. */}
-      {!whatsapp && (
+      {/* A paper upload's event, which its yes column signs people up for. */}
+      {forEvents && (
         <Card span={6} title={<Numbered n={4}>{copy.form.eventTitle}</Numbered>} id="upload-event">
           <div className={styles.fields}>
             <Field label={copy.form.eventColumn}>
@@ -341,7 +344,7 @@ function SignupSteps({
         </Card>
       )}
 
-      <SignupUploadPreview step={whatsapp ? 4 : 5} input={input} blockers={blockers} {...actions} />
+      <SignupUploadPreview step={forEvents ? 5 : 4} input={input} blockers={blockers} {...actions} />
     </>
   );
 }

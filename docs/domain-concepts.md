@@ -1458,10 +1458,11 @@ its upload.
 else who agreed to hear from the organisation, such as AI Treaty Now's
 list from pauseai.info. Staff upload it on the same page, choosing Bulk
 upload at its top. It's read and imported as a file of paper forms is,
-with an email on every row, a date and a description in place of the date
-and place collected, and an event if staff choose one. An upload is a row
-of `signup_uploads` of the kind `bulk`. Its differences from paper forms
-are:
+with an email on every row, and a date and a description in place of the
+date and place collected. An upload is a row of `signup_uploads` of the
+kind `bulk`. Its differences from paper forms are:
+
+- it signs nobody up for an event, so it has no column for one;
 
 - an email with a bulk upload's entry already, of any date, gets no other,
   so a longer copy of a list adds only its new people;

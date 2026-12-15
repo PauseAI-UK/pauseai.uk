@@ -771,10 +771,10 @@ describe("a bulk upload", () => {
       `2${copy.form.bulk.formsTitle}`,
       `3${copy.steps.file}`,
       copy.help.title,
-      `4${copy.form.eventTitle}`,
-      `5${copy.steps.check}`,
+      `4${copy.steps.check}`,
     ]);
-    // The columns it takes, as the US names a postal code and a region, and no phone.
+    // The columns it takes, as the US names a postal code and a region, and no phone or event.
+    expect(page.getByText(/column for an event/).elements()).toEqual([]);
     await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
     await expect.element(page.getByText(words.blockers.bulk)).toBeVisible();
     await choose(csvFile("Email,ZIP,State,State \nsam@example.com,02139,Massachusetts,MA\n"));
@@ -793,7 +793,7 @@ describe("a bulk upload", () => {
     await page.getByRole("button", { name: copy.help.more }).click();
     await expect.element(page.getByRole("row", { name: /^ZIP code/ })).toBeVisible();
     await expect.element(page.getByText(copy.help.postcodeValues.US)).toBeVisible();
-    await expect.element(page.getByRole("row", { name: new RegExp(`^${copy.help.event.label}`) })).toBeVisible();
+    expect(page.getByRole("row", { name: new RegExp(`^${copy.help.event.label}`) }).elements()).toEqual([]);
   });
 
   it("previews each person with email updates, with no phone column and a ZIP code's named as such", async () => {

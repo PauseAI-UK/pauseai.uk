@@ -495,20 +495,11 @@ describeWithDatabase("a bulk upload", () => {
     ]);
   });
 
-  it("registers for an event, again for one Luma didn't take, on the entry from an earlier upload", async () => {
+  it("refuses an event, as only paper forms sign anyone up for one", async () => {
     await event(EVENT);
-    server.use(http.post(ADD, () => new HttpResponse("down", { status: 500 })));
-    const first = await imported(bulk("Email,March\njo@example.com,Y", { eventId: EVENT, eventColumn: "March" }));
-    expect((await getSignupUpload(first))!.people[0]).toMatchObject({ newEntry: true, luma: "failed" });
-    server.use(http.post(ADD, () => HttpResponse.json({ skipped: [] })));
-    const retry = bulk("Email,March\njo@example.com,Y", {
-      eventId: EVENT,
-      eventColumn: "March",
-      signedOn: "2026-12-01",
-    });
-    expect((await planOf(retry)).rows[0]).toMatchObject({ pile: "register", newEntry: false });
-    const second = await imported(retry);
-    expect((await getSignupUpload(second))!.people[0]).toMatchObject({ newEntry: false, luma: "added" });
+    expect(
+      await planSignupUpload(bulk("Email,March\njo@example.com,Y", { eventId: EVENT, eventColumn: "March" })),
+    ).toEqual({ ok: false, reason: "bad-choice" });
   });
 
   it("emails nobody with “No bulk emails”, and still marks one with “Do not email”", async () => {

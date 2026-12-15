@@ -7,48 +7,67 @@ import { phoneNumber, type PhoneNumber } from "@/lib/phone";
 import type { FormName } from "./forms";
 import { postalCode } from "@/lib/postal-codes";
 
-/**
- * What a file is of: paper sign-up forms, each with an email; a group of
- * our WhatsApp community, each with a number and, if their profile has one,
- * a name; or a bulk upload, a list of people from anywhere else, each with
- * an email, which is read as paper forms are.
- */
-export const SIGNUP_KINDS = ["paper", "whatsapp", "bulk"] as const;
-export type SignupKind = (typeof SIGNUP_KINDS)[number];
-
-/** The form each kind's people are entries of. An organisation offers the kinds whose form it has a row of `forms` for. */
-export const SIGNUP_KIND_FORMS = {
-  paper: "paper-signup",
-  whatsapp: "whatsapp-community",
-  bulk: "bulk-upload",
-} as const satisfies Record<SignupKind, FormName>;
-
-/** The column a file of each kind can't go in without, which also finds its headings. */
-export const REQUIRED: Record<SignupKind, "email" | "phone"> = {
-  paper: "email",
-  whatsapp: "phone",
-  bulk: "email",
-};
-
 /** What a column of a file can go into. */
 export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "state"] as const;
 export type SignupField = (typeof SIGNUP_FIELDS)[number];
 
-/**
- * What each kind of file takes: a WhatsApp member is known by their number
- * alone, so their group's file has no email or postcode; a bulk upload's
- * person by their email alone, so its file has no phone.
- */
-const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
-  paper: SIGNUP_FIELDS,
-  whatsapp: ["name", "phone", "town", "state"],
-  // No phone: a bulk upload is a yes to email alone, and a number we hold is one we can text.
-  bulk: ["name", "email", "postcode", "town", "state"],
+/** How a kind of upload works: everything the code asks of a kind is here, so a new kind is an entry. */
+type SignupKindRules = {
+  /** The form its people are entries of. An organisation offers the kinds whose form it has a row of `forms` for. */
+  form: FormName;
+  /** The column a file can't go in without, which also finds its headings. */
+  required: "email" | "phone";
+  /** The columns it takes. */
+  fields: readonly SignupField[];
+  /** Whether a yes/no column can sign its people up for an event. */
+  events: boolean;
+  /** Whether someone with an entry of its form from any earlier upload, whatever its date, is already imported, rather than only from one of the same date. */
+  onceEver: boolean;
+  /** Whether someone with "No bulk emails" is emailed how to lift it: for someone who has just signed one of our forms. */
+  bulkNotice: boolean;
 };
+
+/**
+ * What a file is of, and how each kind works: paper sign-up forms, each with
+ * an email; a group of our WhatsApp community, each with a number and, if
+ * their profile has one, a name, known by their number alone, so with no
+ * email or postcode; or a bulk upload, a list of people from anywhere else,
+ * each with an email, read as paper forms are, but with no phone, as it's a
+ * yes to email alone and a number we hold is one we can text.
+ */
+export const SIGNUP_KIND = {
+  paper: {
+    form: "paper-signup",
+    required: "email",
+    fields: SIGNUP_FIELDS,
+    events: true,
+    onceEver: false,
+    bulkNotice: true,
+  },
+  whatsapp: {
+    form: "whatsapp-community",
+    required: "phone",
+    fields: ["name", "phone", "town", "state"],
+    events: false,
+    onceEver: false,
+    bulkNotice: false,
+  },
+  bulk: {
+    form: "bulk-upload",
+    required: "email",
+    fields: ["name", "email", "postcode", "town", "state"],
+    events: false,
+    onceEver: true,
+    bulkNotice: false,
+  },
+} as const satisfies Record<string, SignupKindRules>;
+
+export type SignupKind = keyof typeof SIGNUP_KIND;
+export const SIGNUP_KINDS = Object.keys(SIGNUP_KIND) as SignupKind[];
 
 /** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */
 export function signupFields(kind: SignupKind, country: Country): readonly SignupField[] {
-  return KIND_FIELDS[kind].filter((field) => field !== "state" || townsHaveRegions(country));
+  return SIGNUP_KIND[kind].fields.filter((field) => field !== "state" || townsHaveRegions(country));
 }
 
 /** The headings each field goes by, as signupHeading() writes them. */
@@ -229,7 +248,7 @@ export function readSignupFile(text: string, kind: SignupKind, country: Country)
     const field = FIELD_OF_HEADING.get(signupHeading(heading));
     return field && fields.includes(field) ? field : null;
   };
-  const key = REQUIRED[kind];
+  const key = SIGNUP_KIND[kind].required;
   const found = records
     .slice(0, ROWS_TO_FIND_HEADINGS)
     .findIndex((record) => record.cells.some((cell) => fieldOf(cell) === key));

@@ -3,7 +3,7 @@ import Required from "@/components/ui/Required";
 import Table from "@/components/ui/Table";
 import { postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import {
-  REQUIRED,
+  SIGNUP_KIND,
   signupFields,
   SIGNUP_FIELD_NAMES,
   SIGNUP_YES,
@@ -42,8 +42,11 @@ function listed(words: string[]): string {
 /** What a file of the kind needs, in a few lines: paper forms' and a bulk upload's name the columns each takes at `organisation`. */
 function shortLines(kind: SignupKind, organisation: Organisation): readonly string[] {
   if (kind === "whatsapp") return copy.short.whatsapp;
-  const optional = signupFields(kind, organisation.country).filter((field) => field !== REQUIRED[kind]);
-  return copy.short.forms(listed(optional.map((field) => signupFieldLabel(field, organisation))));
+  const optional = signupFields(kind, organisation.country).filter((field) => field !== SIGNUP_KIND[kind].required);
+  return copy.short.forms(
+    listed(optional.map((field) => signupFieldLabel(field, organisation))),
+    SIGNUP_KIND[kind].events,
+  );
 }
 
 /**
@@ -103,7 +106,7 @@ export function SignupColumnNames({ kind = "paper", organisation }: { kind?: Sig
     state: { label: signupFieldLabel("state", organisation), values: copy.stateValues },
     ...(kind === "whatsapp" ? copy.whatsappFields : {}),
   };
-  const required = (field: SignupField) => REQUIRED[kind] === field;
+  const required = (field: SignupField) => SIGNUP_KIND[kind].required === field;
   return (
     <>
       <p>{copy.intro}</p>
@@ -125,7 +128,7 @@ export function SignupColumnNames({ kind = "paper", organisation }: { kind?: Sig
               <td>{fields[field].values}</td>
             </tr>
           ))}
-          {kind !== "whatsapp" && (
+          {SIGNUP_KIND[kind].events && (
             <tr>
               <td className={styles.nowrap}>{copy.event.label}</td>
               <td>{copy.event.names}</td>
