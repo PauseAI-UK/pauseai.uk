@@ -22,7 +22,7 @@ export const supportersCopy = {
     events: { email: luma.name, phone: lumaOnly.name },
     volunteering: { email: lists.volunteering, phone: lists.volunteering },
     bulk: { email: recordOptOut.bulk, phone: recordOptOut.bulk },
-    all: { email: "⁂ WORDS030 All email", phone: "⁂ WORDS031 Every text or call" },
+    all: { email: "All email", phone: "Every text or call" },
   } satisfies Record<OptOutList, Record<Channel, string>>,
   // At the foot of a supporter's consents in a fixture build: a button per address that opens their contact preferences.
   devPreferences: {

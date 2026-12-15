@@ -185,13 +185,13 @@ export const emailSettingsCopy = {
       "do-not-email": null,
       "no-bulk-email": null,
       // PauseAI Global's "Do not SMS" and "Do not phone", for a number.
-      "do-not-sms": () => "⁂ WORDS032 you've asked PauseAI never to text you.",
-      "do-not-phone": () => "⁂ WORDS033 you've asked PauseAI never to call you.",
+      "do-not-sms": () => "you've asked PauseAI never to text you.",
+      "do-not-phone": () => "you've asked PauseAI never to call you.",
       // A number they gave when joining PauseAI, not as a volunteer.
-      "not-volunteer": () => "⁂ WORDS034 you gave your number when you joined PauseAI, but not to volunteer.",
+      "not-volunteer": () => "you gave your number when you joined PauseAI, but not to volunteer.",
       "not-following": null,
       // PauseAI Global no longer shares them with us, as they've left or asked it to stop.
-      left: () => "⁂ WORDS035 PauseAI Global no longer shares your details with us.",
+      left: () => "PauseAI Global no longer shares your details with us.",
     } satisfies Record<Reason, ((source: string, from?: string | null) => string) | null>,
   },
   sourceWords: from,
