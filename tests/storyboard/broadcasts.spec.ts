@@ -1791,7 +1791,7 @@ test("Stop, replied in WhatsApp", async ({ page, request, flowDatabase }) => {
   story("Their page shows the stop of that topic's texts, and that it came from WhatsApp.");
   const [supporter] = runSql(flowDatabase, `SELECT supporter_id FROM broadcast_messages WHERE id = ${sent.copy}`);
   await page.goto(`${BASE}/staff/supporters/people/${supporter}`);
-  await expect(page.getByText(supportersCopy.supporters.detail.permissions.sources.whatsapp).first()).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.detail.permissions.sources.whatsapp!).first()).toBeVisible();
   await frame(page, "Their page, texts stopped");
 });
 

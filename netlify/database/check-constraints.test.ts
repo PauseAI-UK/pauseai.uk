@@ -2,7 +2,7 @@ import type { AnswerStatus } from "@/lib/broadcasts/answers.server";
 import { expect, it } from "vitest";
 import { ASK_STATUSES } from "@/lib/asks/asks";
 import { CAMPAIGN_KINDS } from "@/lib/campaign-kinds";
-import { TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
+import { CHANNELS as CONTACT_CHANNELS, TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
 import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import type { ImportRunStatus } from "@/lib/import-run-types";
@@ -119,6 +119,7 @@ const LISTED: Record<string, readonly string[]> = {
   // How a notification ended (lib/email/notify.server.ts): done, by what finished it, or dismissed, as news.
   "notifications.ended_how": ["dismissed", "done"],
   "opt_outs.way": WAYS,
+  "supporter_links.matched_by": CONTACT_CHANNELS,
   "opt_outs.list": Object.keys(OPT_OUT_LISTS),
   "opt_outs.source": every<OptOutSource>()([
     "luma-webhook",
@@ -185,7 +186,6 @@ const UNLISTED = [
   "letters.kind",
   "letters_from_supporters.copy_state",
   "mailings.audience",
-  "supporter_links.matched_by",
 ];
 
 /** The values a CHECK lists for its column: `col = ANY (ARRAY[…])`, as Postgres writes `col IN (…)`, or `col <@ ARRAY[…]` for an array. */

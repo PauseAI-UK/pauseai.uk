@@ -159,8 +159,10 @@ export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];
 /** Our WhatsApp community's forms: a member in an upload of it, or someone let in from its waiting room. */
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];
 
-/** One phrase of every form that has it, by the form's name. */
-export function formWords(phrase: Phrase): Record<string, string> {
+/** One phrase of every form that has it, by the form's name: every form has each but `where`. */
+export function formWords(phrase: Exclude<Phrase, "where">): Record<FormName, string>;
+export function formWords(phrase: "where"): Record<EmailBoxForm, string>;
+export function formWords(phrase: Phrase): Partial<Record<FormName, string>> {
   return Object.fromEntries(
     FORM_NAMES.flatMap((form) => {
       const words: FormWords = FORMS[form];

@@ -24,7 +24,7 @@ it("counts a sign-up for any march as signing up for a march", () => {
 
 it("gives a registration's status with a capital, or registered when approved or unknown", () => {
   const { statuses, registered } = supportersCopy.supporters.detail;
-  expect(registrationStatus("waitlist")).toBe(statuses.waitlist[0].toUpperCase() + statuses.waitlist.slice(1));
+  expect(registrationStatus("waitlist")).toBe(statuses.waitlist![0].toUpperCase() + statuses.waitlist!.slice(1));
   expect(registrationStatus("waitlist")).toMatch(/^[A-Z]/);
   expect(registrationStatus("approved")).toBe(registered);
   expect(registrationStatus(null)).toBe(registered);

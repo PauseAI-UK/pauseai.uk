@@ -34,7 +34,7 @@ describe("PermissionTiles", () => {
     expect(lines(lumaOnly)).toEqual([`07700 900001${copy.answers.text.no}`]);
     expect(answers(lumaOnly).map((a) => (a as HTMLElement).dataset.send)).toEqual(["no"]);
     // Why, where from and when, under each.
-    expect(reasons(lumaOnly)).toEqual([copy.reasons.unsubscribed("12 Oct 2026", copy.sources.luma)]);
+    expect(reasons(lumaOnly)).toEqual([copy.reasons.unsubscribed("12 Oct 2026", copy.sources.luma!)]);
     expect(reasons(updates)).toEqual([FORMS["email-your-mp"].yes("15 Oct 2026")]);
     // Green we can, plain we can't: the colour on the answer alone.
     expect(updates.querySelector("[class*=green]")).not.toBeNull();
@@ -90,7 +90,7 @@ describe("PermissionTiles", () => {
     await rerender(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[newsletter]} luma={[off]} />);
     const [, gone] = rows();
     expect(lines(gone)).toEqual([`jane@example.com${copy.luma.off}`]);
-    expect(reasons(gone)).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff)]);
+    expect(reasons(gone)).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff!)]);
     expect(gone.querySelector("[class*=green]")).toBeNull();
   });
 
@@ -108,7 +108,7 @@ describe("PermissionTiles", () => {
     );
     expect(rows().map(head)).toEqual([`${copy.lumaOnly.name}?`]);
     expect(lines(rows()[0])).toEqual([`jane@example.com${copy.answers.email.no}`]);
-    expect(reasons(rows()[0])).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff)]);
+    expect(reasons(rows()[0])).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff!)]);
   });
 
   it("opens what one list means from its own ?, as beside each list in the Consent menu and a broadcast's", async () => {
@@ -152,7 +152,7 @@ describe("PermissionTiles", () => {
     expect(reasons(rows()[0])).toEqual([
       // A yes in its form's own words; a no in the one sentence, with where.
       FORMS["march-2026-11"].yes("16 Oct 2026"),
-      copy.reasons.declined("16 Oct 2026", copy.sources["email-your-mp"]),
+      copy.reasons.declined("16 Oct 2026", copy.sources["email-your-mp"]!),
       FORMS["web-form"].yes("16 Oct 2026"),
       copy.reasons.asked("16 Oct 2026", copy.otherSource),
       copy.reasons.asked("16 Oct 2026", copy.otherSource),
@@ -175,7 +175,7 @@ describe("PermissionTiles", () => {
       `07700 900002${copy.answers.text.yes}${copy.answers.call.yes}`,
     ]);
     expect(volunteering.querySelector("a[href='tel:+447700900002']")).not.toBeNull();
-    expect(reasons(volunteering)[0]).toBe(copy.reasons["no-bulk-email"]("10 Nov 2026", copy.sources.civicrm));
+    expect(reasons(volunteering)[0]).toBe(copy.reasons["no-bulk-email"]("10 Nov 2026", copy.sources.civicrm!));
   });
 
   it("gives a number's text and call answers a line each when they differ, a text's link to WhatsApp", async () => {
@@ -212,7 +212,7 @@ describe("PermissionTiles", () => {
       />,
     );
     expect(reasons(rows()[0])).toEqual([
-      copy.reasons.left("10 Nov 2026", copy.sources.civicrm),
+      copy.reasons.left("10 Nov 2026", copy.sources.civicrm!),
       copy.reasons.left("10 Nov 2026", copy.otherSource),
     ]);
   });
@@ -222,7 +222,7 @@ describe("PermissionTiles", () => {
     expect(rows().map(head)).toEqual([`${lists.updates}?`]);
     for (const row of rows()) {
       expect(lines(row)).toEqual([`gus@example.com${copy.answers.email.no}`]);
-      expect(reasons(row)).toEqual([`${copy.blockedBecause.complaint("5 Oct 2026")} · ${copy.seeBlocked}`]);
+      expect(reasons(row)).toEqual([`${copy.blockedBecause.complaint!("5 Oct 2026")} · ${copy.seeBlocked}`]);
       expect(row.querySelector("[class*=green], [class*=amber], [class*=red]")).toBeNull();
       expect(row.querySelectorAll("[class*=address] a")).toHaveLength(0);
     }
@@ -243,7 +243,7 @@ describe("PermissionTiles", () => {
     await render(<PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={permissions} />);
     for (const reason of REASONS)
       expect(document.body.textContent, reason).toContain(
-        copy.reasons[reason]?.("12 Sept 2026", copy.sources.civicrm) ?? "",
+        copy.reasons[reason]?.("12 Sept 2026", copy.sources.civicrm!) ?? "",
       );
   });
 
@@ -260,8 +260,8 @@ describe("PermissionTiles", () => {
     );
     // Updates, then Volunteering.
     expect(rows().map((row) => reasons(row)[0])).toEqual([
-      copy.reasons.volunteered("10 Nov 2026", copy.sources.civicrm),
-      copy.reasons.volunteered("10 Nov 2026", copy.sources.preferences),
+      copy.reasons.volunteered("10 Nov 2026", copy.sources.civicrm!),
+      copy.reasons.volunteered("10 Nov 2026", copy.sources.preferences!),
     ]);
     expect(reasons(rows()[0])[0]).not.toBe(reasons(rows()[1])[0]);
   });
@@ -271,11 +271,11 @@ describe("PermissionTiles", () => {
     const { rerender } = await render(
       <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: "hard" }]} />,
     );
-    expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hard("5 Oct 2026")} · ${copy.seeBlocked}`]);
+    expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hard!("5 Oct 2026")} · ${copy.seeBlocked}`]);
     await rerender(
       <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: "hold" }]} />,
     );
-    expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hold("5 Oct 2026")} · ${copy.seeBlocked}`]);
+    expect(reasons(rows()[0])).toEqual([`${copy.blockedBecause.hold!("5 Oct 2026")} · ${copy.seeBlocked}`]);
     await rerender(
       <PermissionTiles organisation={PAUSEAI_UK_ORGANISATION} permissions={[{ ...blocked, source: null }]} />,
     );

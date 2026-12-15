@@ -5,7 +5,11 @@
 // and lib/supporters/permissions-for.server.ts reads them.
 import { notValue, valuesOf, type ParamValue } from "@/lib/list-params";
 
-/** What we'd reach someone at: an email address, or a phone number. */
+/**
+ * What we'd reach someone at: an email address, or a phone number. A
+ * supporter is linked to each of their records by one of these too
+ * (supporter_links.matched_by).
+ */
 export const CHANNELS = ["email", "phone"] as const;
 export type Channel = (typeof CHANNELS)[number];
 

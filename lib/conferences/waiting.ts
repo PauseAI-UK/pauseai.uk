@@ -1,4 +1,5 @@
 import type { GuestStatus } from "@/lib/events/guests";
+import type { SupporterSource } from "@/lib/supporters/supporters";
 import type { SignupAnswer } from "./signups";
 
 // The registrations waiting for staff to decide something at a conference, as its
@@ -35,7 +36,7 @@ export type WaitingPerson = {
   /** When the site first saw them and when they were last active, and the source it first saw them in, such as "luma" or a form's name. */
   firstSeen: Date | null;
   lastActive: Date | null;
-  firstSource: string | null;
+  firstSource: SupporterSource | null;
   /** How many notes staff have written on their supporter page. */
   notes: number;
   places: WaitingPlace[];
