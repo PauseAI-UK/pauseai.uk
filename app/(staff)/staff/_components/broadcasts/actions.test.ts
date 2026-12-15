@@ -388,7 +388,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     await saveBroadcast(email, 1, { subject: "Hi", body: EVENT_WORDS });
     expect(await sendBroadcastTestNow(email, meets)).toEqual({ ok: true, to: JO });
     // What sends it refused it.
-    vi.mocked(sendBroadcastTest).mockResolvedValueOnce({ sent: false, reason: "failed" });
+    vi.mocked(sendBroadcastTest).mockResolvedValueOnce({ sent: false, why: "refused", detail: "No" });
     expect(await sendBroadcastTestNow(email, meets)).toEqual({ ok: false, reason: "not-sent" });
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await sendBroadcastTestNow(999, meets, "me@pauseai.uk")).toEqual(GONE);

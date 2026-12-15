@@ -150,7 +150,8 @@ export const emailCopy = {
   sends: {
     // Something went wrong before an email went: the letter or broadcast copy is back in line for the next run.
     notSentYet: (what: string) => `${what} couldn't be sent, it will be tried again`,
-    // An email went, but recording that failed: a person must check, as sending it again would send it twice.
+    // An email went, but recording that failed; or its send broke off with no answer, so it may have gone, which
+    // has no words of its own. Either way a person must check, as sending it again could send it twice.
     sentUnrecorded: (what: string) => `${what} was sent, but couldn't be marked as sent. Check before sending it again`,
   },
 };

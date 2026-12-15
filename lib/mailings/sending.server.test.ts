@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/fixtures/msw";
 import {
   addRow,
   addTestPolitician,
@@ -178,9 +180,9 @@ describeWithDatabase("sending mailings", () => {
     await startDueMailings();
     const { channel } = recording((m) =>
       m.to.address === "cat@example.org"
-        ? { sent: false, reason: "failed", detail: "Message rejected: the recipient address is invalid" }
+        ? { sent: false, why: "refused", detail: "Message rejected: the recipient address is invalid" }
         : m.to.address === "dan@example.org"
-          ? { sent: false, reason: "blocked" }
+          ? { sent: false, why: "blocked" }
           : SENT(),
     );
     expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({
@@ -198,6 +200,17 @@ describeWithDatabase("sending mailings", () => {
     expect(await query("SELECT status, details FROM letter_events WHERE status <> 'skipped'")).toEqual([
       { status: "failed", details: { detail: "Message rejected: the recipient address is invalid" } },
     ]);
+  });
+
+  it("marks a letter not sent, with nothing said, were its channel to refuse it as WhatsApp does a text", async () => {
+    await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
+    await scheduled();
+    vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
+    await startDueMailings();
+    const { channel } = recording(() => ({ sent: false, why: "unreachable" }));
+    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({ sent: 0, failed: 1, left: 0 });
+    expect((await letters()).map((letter) => letter.status)).toEqual(["not_sent"]);
+    expect(await query("SELECT status, details FROM letter_events")).toEqual([{ status: "failed", details: {} }]);
   });
 
   it("puts a letter back to go next run when sending it throws, and the rest of its mailing wait, failing none", async () => {
@@ -237,7 +250,7 @@ describeWithDatabase("sending mailings", () => {
     await scheduled();
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { channel } = recording(() => ({ sent: false, reason: "failed", retry: true }));
+    const { channel } = recording(() => ({ sent: false, why: "later", fixNeeded: false, detail: "Busy" }));
     expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({
       sent: 0,
       failed: 0,
@@ -314,6 +327,38 @@ describeWithDatabase("sending mailings", () => {
     expect(await query("SELECT backend, sender, purpose FROM email_sends")).toEqual([
       { backend: "gmail", sender: JO, purpose: "mailing" },
     ]);
+  });
+
+  it("leaves a letter whose send broke off with no answer sending, as it may have gone, and goes on to the rest", async () => {
+    await addTestPolitician({ airtableId: null, name: "Dora", email: "dora@example.org" });
+    await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
+    const id = await scheduled();
+    vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
+    await startDueMailings();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Gmail had Dora's letter when the connection broke, so she may have it; Polly's goes.
+    let asked = 0;
+    server.use(
+      http.post("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", () =>
+        ++asked === 1 ? HttpResponse.error() : HttpResponse.json({ id: "g2", threadId: "t2" }),
+      ),
+    );
+    expect(await sendDueLetters({ until: Infinity, gap: 0 })).toMatchObject({ sent: 1, failed: 1, left: 0 });
+    expect(await letters()).toEqual([
+      { name: "Dora", status: "sending", skipReason: null, sentAt: false },
+      { name: "Polly", status: "sent", skipReason: null, sentAt: true },
+    ]);
+    const [{ dora }] = await query<{ dora: number }>("SELECT min(id)::int AS dora FROM letters_from_pauseai");
+    expect(error.mock.calls.map(([what]) => what)).toContain(
+      mailingProblems.letterSentUnrecorded({ letter: dora }).what,
+    );
+    // Left a while, it's uncertain, for a person to check, and the mailing is done: it never goes again.
+    await query("UPDATE letters SET taken_at = now() - interval '16 minutes' WHERE status = 'sending'");
+    expect(await uncertainLetters()).toBe(1);
+    expect(await sendDueLetters({ until: Infinity, gap: 0 })).toMatchObject({ sent: 0, left: 0 });
+    expect(asked).toBe(2);
+    expect(await state(id)).toBe("sent");
+    expect((await letters())[0]).toMatchObject({ name: "Dora", status: "uncertain" });
   });
 
   it("finishes a mailing whose run stopped after a send, its letter uncertain rather than sent twice", async () => {

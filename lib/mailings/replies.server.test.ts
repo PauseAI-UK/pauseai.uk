@@ -13,6 +13,7 @@ import {
 import { server } from "@/tests/fixtures/msw";
 import { stubBlobsEnv } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
+import { recordProblem } from "@/lib/email/email.server";
 import { threadMessages } from "@/lib/letters/threads.server";
 import { answerLetterReply, canAnswerFrom, markNothingToDo, replyWaiting } from "./replies.server";
 import { mailingProblems } from "./copy";
@@ -234,6 +235,20 @@ describeWithDatabase("replies to mailings", () => {
     server.use(http.post(`${GMAIL}/send`, () => HttpResponse.json({ error: { message: "no" } }, { status: 500 })));
     expect(await answerLetterReply(reply, DRAFT, words("Hi"), SAM)).toEqual({ sent: false, reason: "failed" });
     expect(await query("SELECT * FROM letter_answers")).toEqual([]);
+    // Gmail refusing the email itself, and an address blocked: forgotten too.
+    server.use(http.post(`${GMAIL}/send`, () => new HttpResponse("Bad", { status: 400 })));
+    expect(await answerLetterReply(reply, DRAFT, words("Hi"), SAM)).toEqual({ sent: false, reason: "failed" });
+    await recordProblem({
+      address: "polly.placeholder.mp@parliament.uk",
+      messageId: null,
+      kind: "hard",
+      reason: "No such user",
+      canReset: true,
+    });
+    expect(await answerLetterReply(reply, DRAFT, words("Hi"), SAM)).toEqual({ sent: false, reason: "blocked" });
+    expect(await query("SELECT * FROM letter_answers")).toEqual([]);
+    await query("DELETE FROM email_blocks");
+    server.use(http.post(`${GMAIL}/send`, () => HttpResponse.json({ error: { message: "no" } }, { status: 500 })));
     // And then logging that failing, so the send throws: forgotten too.
     await refuseWrites("email_sends", "NEW.outcome = 'failed'", "INSERT");
     expect(await answerLetterReply(reply, DRAFT, words("Hi"), SAM)).toEqual({ sent: false, reason: "failed" });
@@ -246,5 +261,25 @@ describeWithDatabase("replies to mailings", () => {
     expect(await query("SELECT kept_id FROM letter_answers")).toEqual([{ kept_id: null }]);
     expect((await replyWaiting(letter, SAM)).waiting).not.toBeNull();
     expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerSentUnrecorded({ reply }).what);
+  });
+
+  it("are kept when their send broke off with no answer, as they may have gone, so a second press sends nothing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await connectTestGmail(POLICY);
+    const { letter, reply } = await replied();
+    let asked = 0;
+    server.use(
+      http.post(`${GMAIL}/send`, () => {
+        asked++;
+        return HttpResponse.error();
+      }),
+    );
+    await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
+    expect(await query("SELECT kept_id FROM letter_answers")).toEqual([{ kept_id: null }]);
+    expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerSentUnrecorded({ reply }).what);
+    await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
+    expect(asked).toBe(1);
+    // The reply still waits, for whoever checks the mailbox's Sent mail.
+    expect((await replyWaiting(letter, SAM)).waiting).not.toBeNull();
   });
 });

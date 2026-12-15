@@ -91,16 +91,54 @@ async function lettersLeft(): Promise<number> {
 }
 
 /**
- * What became of a mailing's letter that didn't go: skipped, with its
- * reason, failed, `waiting` for the next run as Gmail can't send for now,
- * or `putBack` to go next run as something went wrong before it went.
+ * What became of a mailing's letter that didn't go: `skipped`, with its
+ * reason; `failed`, as Gmail refused it; `waiting` for the next run, as
+ * Gmail can't send for now; `put-back` to go next run, as something went
+ * wrong before it went; or `left` sending, as its send broke off with no
+ * answer, so it may have gone.
  */
-type Unsent = { sent: false; skipped: boolean; waiting?: true; putBack?: true };
+type Unsent = { sent: false; became: "skipped" | "failed" | "waiting" | "put-back" | "left" };
 
 /** A letter skipped, with why. */
 async function skipped(letterId: number, reason: SkipReason): Promise<Unsent> {
   await skip(letterId, reason);
-  return { sent: false, skipped: true };
+  return { sent: false, became: "skipped" };
+}
+
+/** A letter back to go next run, as it never went. */
+async function backToGo(letterId: number, became: "waiting" | "put-back"): Promise<Unsent> {
+  await transition(letterId, ["sending"], "scheduled");
+  return { sent: false, became };
+}
+
+/** A letter not sent, as its channel refused it, with what the channel said, for its history. */
+async function notSent(letterId: number, detail?: string): Promise<Unsent> {
+  await transition(letterId, ["sending"], "not_sent", { event: "failed", details: { detail } });
+  return { sent: false, became: "failed" };
+}
+
+/**
+ * Counts in `run` what became of a letter from `account` that didn't go,
+ * and says whether its mailing's next letter goes now: not once Gmail can't
+ * send for now, when the account's letters wait, nor once something went
+ * wrong before a letter went.
+ */
+function counted(run: SendingRun, became: Unsent["became"], account: string): boolean {
+  switch (became) {
+    case "skipped":
+      run.skipped++;
+      return true;
+    case "failed":
+    // One that may have gone counts as failed, as nothing says it went.
+    case "left":
+      run.failed++;
+      return true;
+    case "waiting":
+      run.waiting.push(account);
+      return false;
+    case "put-back":
+      return false;
+  }
 }
 
 /**
@@ -149,10 +187,9 @@ export async function sendDueLetters({
           sentUnrecorded: mailingProblems.letterSentUnrecorded({ letter: letter.id }),
         },
         // It never went: back to go next run, and the rest of this mailing with it.
-        putBack: async () => {
-          await transition(letter.id, ["sending"], "scheduled");
-          return { sent: false, skipped: false, putBack: true };
-        },
+        putBack: () => backToGo(letter.id, "put-back"),
+        // It stays sending, for uncertainLetters to mark uncertain, and the rest go on.
+        mayHaveGone: () => ({ sent: false, became: "left" }),
         read: async () => ({
           purpose: "mailing",
           held: async () => {
@@ -176,27 +213,28 @@ export async function sendDueLetters({
             // A mailing's letter goes from its mailing's Gmail.
             ...sentBy({ name: "gmail", account: mailing.sentFrom }),
           }),
-          unsent: async ({ reason, retry, detail }) => {
-            if (reason === "blocked") return skipped(letter.id, "blocked");
-            if (retry) {
+          unsent: (result) => {
+            switch (result.why) {
+              case "blocked":
+                return skipped(letter.id, "blocked");
               // Gmail can't send for now: it waits for the next run, as the rest from its account do.
-              await transition(letter.id, ["sending"], "scheduled");
-              return { sent: false, skipped: false, waiting: true };
+              case "later":
+                return backToGo(letter.id, "waiting");
+              // Gmail's own words, for the letter's history.
+              case "refused":
+                return notSent(letter.id, result.detail);
+              // A text's, which no channel a mailing goes by says.
+              case "unreachable":
+              case "stopped":
+              case "held":
+                return notSent(letter.id);
             }
-            // Gmail's own words, for the letter's history.
-            await transition(letter.id, ["sending"], "not_sent", { event: "failed", details: { detail } });
-            return { sent: false, skipped: false };
           },
         }),
       });
       // One that went counts as sent though it couldn't be marked so: it stays sending, so it isn't sent twice.
       if (result.sent) run.sent++;
-      else if (result.skipped) run.skipped++;
-      else if (result.putBack) break;
-      else if (result.waiting) {
-        run.waiting.push(mailing.sentFrom);
-        break;
-      } else run.failed++;
+      else if (!counted(run, result.became, mailing.sentFrom)) break;
     }
   }
   await finishMailings();

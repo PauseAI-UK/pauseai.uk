@@ -385,6 +385,16 @@ describeWithDatabase("submitLetter", () => {
     ]);
   });
 
+  it("tells the sender a letter whose send broke off is on its way, as nothing else fits, and leaves it for staff to check", async () => {
+    // Gmail had the letter when the connection broke, so the MP may have it.
+    const broken = recordGmail(() => HttpResponse.error());
+    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "failed" });
+    expect(broken).toHaveLength(1);
+    // Not queued, so no run sends it again, and nothing in its history says it waits.
+    expect(await query("SELECT status FROM letters")).toEqual([{ status: "sending" }]);
+    expect(await query("SELECT status, details FROM letter_events")).toEqual([]);
+  });
+
   it("queues every letter while the letters inbox isn't connected, or is at its daily limit", async () => {
     await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
     expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "not_connected" });

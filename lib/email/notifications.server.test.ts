@@ -3,6 +3,9 @@ import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/databas
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { emailNotification, staffLink } from "./notifications.server";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/fixtures/msw";
+import { recordProblem } from "./email.server";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -42,5 +45,25 @@ describeWithDatabase("emailNotification", () => {
     expect(await query("SELECT purpose, letter_id FROM email_sends")).toEqual([
       expect.objectContaining({ purpose: "staff-alert", letter_id: null }),
     ]);
+  });
+
+  it("says one didn't go, whatever became of it, so it's sent again: to a blocked address, refused, or broken off", async () => {
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const message = { subject: "Subject", text: "Body", html: "<p>Body</p>" };
+    const postmark = (answer: () => Response) => server.use(http.post("https://api.postmarkapp.com/email", answer));
+    // Postmark refusing the email itself, then being down, then the send breaking off with no answer.
+    postmark(() => HttpResponse.json({ ErrorCode: 300, Message: "Invalid" }, { status: 422 }));
+    expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
+    postmark(() => new HttpResponse("Down", { status: 503 }));
+    expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
+    postmark(() => HttpResponse.error());
+    expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
+    await recordProblem({ address: "jo@pauseai.uk", messageId: null, kind: "hard", reason: "No", canReset: true });
+    expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
+    expect(await query("SELECT outcome FROM email_sends ORDER BY id")).toEqual(
+      ["failed", "failed", "failed", "refused"].map((outcome) => ({ outcome })),
+    );
+    vi.restoreAllMocks();
   });
 });

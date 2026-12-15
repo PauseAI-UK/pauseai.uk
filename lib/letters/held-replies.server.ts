@@ -53,9 +53,19 @@ export async function tellOfficesOfHeldReplies(): Promise<void> {
       letterId,
       { backend: lettersBackend() },
     );
-    // Naming the reply, so the letter's history shows it under that.
-    if (result.sent) {
-      await letterEvent(letterId, "office_told", { to: letter.mpEmail, gmailMessageId, ...sentBy(result.backend) });
+    if (!result.sent) {
+      switch (result.why) {
+        // Nothing went: the next run tries again.
+        case "blocked":
+        case "refused":
+        case "later":
+          continue;
+        // It may have gone, so the history takes the office as told, and no run sends it again.
+        case "may-have-gone":
+          break;
+      }
     }
+    // Naming the reply, so the letter's history shows it under that.
+    await letterEvent(letterId, "office_told", { to: letter.mpEmail, gmailMessageId, ...sentBy(lettersBackend()) });
   }
 }

@@ -3,7 +3,7 @@ import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from 
 import { query, transaction } from "@/lib/server/db.server";
 import { defineProblems } from "@/lib/problems";
 import { inRun } from "@/lib/server/run-store.server";
-import type { MailingChannel } from "./channels.server";
+import type { ChannelResult, DidNotGo, MailingChannel } from "./channels.server";
 import { letterEvent, sendLetterVia, transition, transitionReading } from "./lifecycle.server";
 import { sql } from "@/lib/server/sql.server";
 
@@ -107,6 +107,7 @@ describeWithDatabase("a letter's transitions", () => {
         id,
         problems: { notSentYet: problems.notSentYet(), sentUnrecorded: problems.sentUnrecorded() },
         putBack,
+        mayHaveGone: () => "may have gone" as const,
         read: async () => ({
           purpose: "letter" as const,
           held: async () => undefined,
@@ -125,5 +126,38 @@ describeWithDatabase("a letter's transitions", () => {
     expect(outcome.problems).toEqual([{ ...problems.sentUnrecorded(), said: "no details" }]);
     expect(putBack).not.toHaveBeenCalled();
     expect((await letter(id)).status).toBe("sending");
+  });
+
+  it("leaves a letter sending, reporting it, when its channel says it may have gone, and asks only of one that didn't what to do", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const id = await addTestLetter({ politicianId: await addTestMp(), status: "sending", sentAt: null });
+    const problems = defineProblems("posting", { notSentYet: "It never went", sentUnrecorded: "It went, unrecorded" });
+    const putBack = vi.fn(async () => "put back");
+    const unsent = vi.fn(async ({ why }: DidNotGo) => `unsent, ${why}`);
+    const sending = (result: ChannelResult) =>
+      inRun(async (run) => ({
+        result: await sendLetterVia({ send: async () => result } as unknown as MailingChannel, {
+          id,
+          problems: { notSentYet: problems.notSentYet(), sentUnrecorded: problems.sentUnrecorded() },
+          putBack,
+          mayHaveGone: () => "may have gone",
+          read: async () => ({
+            purpose: "letter" as const,
+            held: async () => undefined,
+            message: async () => ({ subject: "Hello" }) as never,
+            sentDetails: () => ({}),
+            unsent,
+          }),
+        }),
+        problems: run.problems,
+      }));
+    expect(await sending({ sent: false, why: "may-have-gone" })).toEqual({
+      result: "may have gone",
+      problems: [problems.sentUnrecorded()],
+    });
+    expect(unsent).not.toHaveBeenCalled();
+    expect(putBack).not.toHaveBeenCalled();
+    expect((await letter(id)).status).toBe("sending");
+    expect(await sending({ sent: false, why: "blocked" })).toEqual({ result: "unsent, blocked", problems: [] });
   });
 });

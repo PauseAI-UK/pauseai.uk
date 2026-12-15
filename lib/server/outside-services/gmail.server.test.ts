@@ -518,6 +518,16 @@ describe("the Gmail API", () => {
   });
 });
 
+it("says whose fault a failure to send is: the account's till it's fixed, passing by itself, or the email's own", () => {
+  const fault = (status: number, revoked = false) => new GmailError("Refused", status, revoked).sendFault;
+  // Not connected or our keys not set, its token revoked, or its credentials refused.
+  expect([fault(0), fault(400, true), fault(401)]).toEqual(["fix", "fix", "fix"]);
+  // A sending limit, a quota of the API, and Google's own errors.
+  expect([429, 403, 500, 503].map((status) => fault(status))).toEqual(["later", "later", "later", "later"]);
+  // The email's own.
+  expect([400, 404, 200].map((status) => fault(status))).toEqual(["message", "message", "message"]);
+});
+
 it("takes a message Gmail no longer has as gone, and passes on any other failure", () => {
   expect(unlessGone(new GmailError("Gmail answered 404 for /messages/m1", 404))).toBeUndefined();
   const broken = new GmailError("Gmail answered 500 for /messages/m1", 500);

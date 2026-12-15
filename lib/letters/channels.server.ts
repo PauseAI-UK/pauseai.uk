@@ -1,5 +1,5 @@
 import "server-only";
-import type { Purpose } from "@/lib/email/email.server";
+import type { Purpose, UnsentEmail } from "@/lib/email/email.server";
 import { send } from "@/lib/email/sending.server";
 import { sentToday } from "@/lib/email/gmail-accounts.server";
 import { mailbox } from "@/lib/email/mailbox";
@@ -40,25 +40,43 @@ export type ChannelMessage = {
 };
 
 /**
+ * What a message that didn't go came to: what an email's does (UnsentEmail,
+ * which says what each means), a text's too, where the provider is
+ * WhatsApp; or, for a text alone, WhatsApp refusing it as the number isn't
+ * on WhatsApp (`unreachable`), or as the person stopped marketing messages
+ * there (`stopped`), or holding it back a day, as they've had enough
+ * marketing messages lately (`held`).
+ */
+export type UnsentMessage = UnsentEmail | { why: "unreachable" } | { why: "stopped" } | { why: "held" };
+
+/** A message that didn't go, and can't have: every UnsentMessage but the one that may have gone. */
+export type DidNotGo = Exclude<UnsentMessage, { why: "may-have-gone" }>;
+
+/**
  * A send, with the Message-ID it went with and its Gmail thread, if it had
- * them; or why not, and whether to try again (SendResult). A text can also
- * be refused as the number isn't on WhatsApp (`unreachable`), as the person
- * stopped marketing messages there (`stopped`), or held back a day, as
- * they've had enough marketing messages lately (`held`).
+ * them; or what became of one that didn't go (UnsentMessage).
  */
 export type ChannelResult =
-  | { sent: true; id: string; messageId?: string | null; threadId?: string | null }
-  | {
-      sent: false;
-      reason: "blocked" | "failed" | "unreachable" | "stopped" | "held";
-      retry?: true;
-      /** The refusal that's to be tried later lasts till someone fixes the account (SendResult). */
-      fixNeeded?: true;
-      /** Its send broke off with no answer, so the provider may have taken it: it's never sent again (SendResult). */
-      mayHaveGone?: true;
-      /** What the provider said of a failure, as it said it. */
-      detail?: string;
-    };
+  { sent: true; id: string; messageId?: string | null; threadId?: string | null } | ({ sent: false } & UnsentMessage);
+
+/**
+ * Whether a message someone asked for once, as a test copy, went, which is
+ * all they're told. Nothing sends such a message again but their asking,
+ * so one that didn't go and one that may have both say it wasn't sent.
+ */
+export function wentOnce(result: ChannelResult): boolean {
+  if (result.sent) return true;
+  switch (result.why) {
+    case "blocked":
+    case "refused":
+    case "later":
+    case "may-have-gone":
+    case "unreachable":
+    case "stopped":
+    case "held":
+      return false;
+  }
+}
 
 /** What a provider reported about a message it sent: its ID, and what happened. */
 export type ChannelReport = { messageId: string; kind: "delivered" | "failed" | "bounced" | "opted-out" | "replied" };

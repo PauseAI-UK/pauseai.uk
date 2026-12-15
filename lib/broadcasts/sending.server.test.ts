@@ -819,6 +819,31 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sams()).toEqual(["scheduled"]);
   });
 
+  it("fails nobody when Postmark won't send from our account, or has no token of ours, as every copy would fail the same", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const name of ["jane", "sam", "pat"]) await addFollower(`usr-${name}`, `${name}@example.com`, name);
+    await pulled();
+    const id = await broadcast("email:events:yes", "postmark");
+    await startDueBroadcasts();
+    const statuses = async () => (await copies()).map((copy) => copy.status);
+    // Postmark's answers for an account it hasn't approved yet, each a 422 with its own code.
+    for (const [ErrorCode, Message] of [
+      [412, "While your account is pending approval, all recipient addresses must share the same domain as the From"],
+      [413, "This account is not approved to send email."],
+    ] as const) {
+      server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode, Message }, { status: 422 })));
+      expect(await inRun(() => sendDueBroadcasts(LATER))).toMatchObject({ sent: 0, failed: 0, left: 3 });
+      expect(await statuses()).toEqual(["scheduled", "scheduled", "scheduled"]);
+      await rested();
+    }
+    // Our token not set at all: nothing is asked of Postmark, and nobody is failed.
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
+    expect(await inRun(() => sendDueBroadcasts(LATER))).toMatchObject({ sent: 0, failed: 0, left: 3 });
+    expect(await statuses()).toEqual(["scheduled", "scheduled", "scheduled"]);
+    // Each try counts towards stopping it, as none would ever go till someone fixes the account.
+    expect(await query("SELECT failed_in_a_row AS n FROM mailings WHERE id = $1", [id])).toEqual([{ n: 3 }]);
+  });
+
   it("fails a copy Gmail refuses for itself and goes on with the rest, as one address's trouble is its own", async () => {
     let tries = 0;
     const gmail = recordGmail(() => (++tries === 1 ? new HttpResponse("Bad", { status: 400 }) : undefined));

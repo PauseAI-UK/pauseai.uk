@@ -305,7 +305,10 @@ found is from one of a letter's two parties is relayed.
   so Reply and Reply all reach only our proxies. What can't go at once
   waits, with its reason, for the `send-mailings` job
   (`lib/letters/queue.server.ts`). A letter that can be sent and has waited
-  for hours turns the "letters-queue" health check red.
+  for hours turns the "letters-queue" health check red. A letter, copy or
+  relay whose send broke off with no answer doesn't wait: Gmail may have
+  taken it, so it's left `sending` and a later run marks it uncertain, for
+  a person to check.
 
 - **Reading and relaying** (`lib/letters/letters-inbox-reading.server.ts`,
   `lib/letters/relays.server.ts`): the `read-gmail` job reads the letters
@@ -318,7 +321,9 @@ found is from one of a letter's two parties is relayed.
 
 - **Bounces**: when the letter, or a relay to the MP, bounces hard, the
   site blocks the MP's address, emails staff, and tells the supporter, in
-  our own words, in their copy's thread. Once staff unblock the address,
+  our own words, in their copy's thread. If that notice can't go as the
+  bounce comes, a later run of the queue sends it (`tellOfBounces` in
+  `lib/letters/queue.server.ts`). Once staff unblock the address,
   or the MP's address changes, what bounced goes again and the supporter
   is told (`resendAfterFix`). That lasts a week (`RESEND_DAYS`). Past it,
   what bounced never goes again, and the supporter is told so, once: a
@@ -521,6 +526,8 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   person wrote. An answer to a text goes by WhatsApp, as words of our own,
   which WhatsApp takes only within a day of the person's message. So a
   broadcast's replies waiting are emailed to staff when the first waits.
+  An answer whose send broke off with no answer may have gone, so it's
+  kept as sending, and Send doesn't send it again.
 
 ### Mailings to politicians
 
@@ -548,8 +555,9 @@ kept encrypted (`GMAIL_TOKEN_KEY`), and deleted on disconnecting.
 - **Sending** (`lib/mailings/sending.server.ts`): the `send-mailings` job
   sends each due mailing's letters at Gmail's pace, checking each just
   before it goes. A mailing's time is one of the job's runs (`SENDING` in
-  `lib/staff-time.ts`). A letter a run left marked sending is marked
-  `uncertain`, not sent again, as it may have gone: a person checks
+  `lib/staff-time.ts`). A letter a run left marked sending, or whose
+  send broke off with no answer, is marked `uncertain`, not sent again,
+  as it may have gone: a person checks
   (`uncertainLetters` in `lib/letters/sending.server.ts`). A mailing
   doesn't wait for an uncertain letter, so it finishes, and its page shows
   the letter in red.
@@ -1429,6 +1437,26 @@ Every email has its words as HTML as well as text, so a mail app shows it in
 its own font, wrapped to its window. Postmark is told to leave links as
 written (`TrackLinks`), so a link to a page of someone's own never goes
 through Postmark's address.
+
+An email that doesn't go comes to one of four things (`UnsentEmail` in
+`lib/email/email.server.ts`), and what sent it says what it does about
+each:
+
+- **blocked**: its address is blocked or has "Do not email" (below), or
+  Postmark had suppressed it;
+- **refused**: Gmail or Postmark answered that it won't take this email;
+- **later**: nothing went, for a reason that isn't the email's, so it's
+  tried again. Either it passes by itself, as a sending limit or an outage
+  does, or it lasts till someone fixes the account, as a refused or unset
+  token, a disconnected Gmail and a Postmark account not yet approved do.
+  Each provider's binding says which, from its own statuses and codes
+  (`sendFault`);
+- **may have gone**: the send broke off with no answer once the email was
+  handed over, so the provider may have taken it. It's never sent again.
+  What was being sent is left as it was taken, for a person to check, and
+  reported: a letter, its copy and a relay become uncertain, a broadcast's
+  copy fails as never finished, and staff's answer to a reply is kept as
+  sent.
 
 Admins read the log at `/staff/admin/sent-emails`
 (`lib/oversight/sent-emails.server.ts`). A row never shows the email's

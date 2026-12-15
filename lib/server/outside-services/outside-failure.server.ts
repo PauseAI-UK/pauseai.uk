@@ -50,6 +50,19 @@ export type OutsideService = keyof typeof OUTSIDE_SERVICES;
  */
 export type FailureKind = "unreachable" | "timeout" | "refused" | "rate-limited" | "unauthorised" | "not-found";
 
+/**
+ * Whose fault a failure to send a message is, as the binding that sends it
+ * says of its own (GmailError, PostmarkError), from the service's statuses
+ * and codes:
+ *
+ * - `fix`: the account's, till someone fixes it, as when its credentials are refused;
+ * - `later`: the account's or the service's for now, as a limit or an outage is, which passes by itself;
+ * - `message`: the message's own, which no other message shares.
+ *
+ * Nothing went in any of them: the service answered, or was never asked.
+ */
+export type SendFault = "fix" | "later" | "message";
+
 /** How much of a service's own message is kept. */
 const SAID_KEPT = 500;
 

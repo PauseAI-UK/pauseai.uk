@@ -13,6 +13,7 @@ import {
   sendCopy,
   sendLetter,
   sentMessageId,
+  type NotSent,
   type QueueReason,
 } from "./sending.server";
 import { letterEvent, transition } from "./lifecycle.server";
@@ -22,7 +23,7 @@ import { letterReply } from "@/lib/server/outside-services/blobs.server";
 import { letterProblems } from "./copy";
 import { mpName, proxyLine } from "./proxies.server";
 import { mailbox } from "@/lib/email/mailbox";
-import { sendWithCare } from "@/lib/email/send-with-care.server";
+import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
 
 // Relays: each message the MP's office or the supporter sends through a
 // proxy, kept whole (letter_replies), sent on to the other side from the
@@ -76,9 +77,9 @@ async function requeue(relayId: number, to: string, reason: QueueReason, was: st
  * the thread of their copy; or to the MP's address as it is now from the
  * supporter's proxy, naming the letter. Held while the address it's to is
  * blocked; left queued while the letters inbox can't send. Says whether it
- * went.
+ * went, and of one it took that didn't, what became of it (NotSent).
  */
-export async function sendRelay(relayId: number): Promise<{ sent: boolean; reason?: QueueReason }> {
+export async function sendRelay(relayId: number): Promise<{ sent: boolean; reason?: NotSent["reason"] }> {
   const [relay] = await query<{
     letterId: number;
     toSupporter: boolean;
@@ -94,15 +95,12 @@ export async function sendRelay(relayId: number): Promise<{ sent: boolean; reaso
     [relayId],
   );
   if (!relay) return { sent: false };
-  const result = await sendWithCare<RelayWent, RelayUnsent>({
+  const result = await sendWithCare<RelayWent, NotSent>({
     problems: {
       notSentYet: letterProblems.relayNotSentYet({ relay: relayId }),
       sentUnrecorded: letterProblems.relaySentUnrecorded({ relay: relayId }),
     },
-    send: async () => {
-      const sent = await sendTakenRelay(relayId, relay);
-      return "result" in sent ? { went: sent } : { unsent: sent };
-    },
+    send: () => sendTakenRelay(relayId, relay),
     // It went: one that can't be marked sent is left sending, for uncertainRelays to mark uncertain.
     record: async ({ result, from, to }) => {
       await query(
@@ -120,17 +118,19 @@ export async function sendRelay(relayId: number): Promise<{ sent: boolean; reaso
   return result.sent ? { sent: true } : result;
 }
 
-/** What a relay that didn't go says: why it waits or is held. */
-type RelayUnsent = { sent: false; reason: QueueReason };
-
 /** A relay that went: what Gmail said of it, and whom it was from and to. */
 type RelayWent = { result: Extract<SendResult, { sent: true }>; from: string; to: string };
 
-/** Sends a relay sendRelay has taken, unless held or left queued, saying what it went with, or why not. */
+/**
+ * Sends a relay sendRelay has taken, unless held or left queued, saying
+ * what it went with, or why it waits or is held. One whose send broke off
+ * with no answer may have gone, so it's left sending, as one that went and
+ * couldn't be marked sent is.
+ */
 async function sendTakenRelay(
   relayId: number,
   relay: { letterId: number; toSupporter: boolean; blobKey: string; reason: string | null; autoReply: boolean },
-): Promise<RelayUnsent | RelayWent> {
+): Promise<CarefulSend<RelayWent, NotSent>> {
   const letter = (await outgoingLetter(relay.letterId))!;
   const [from, to, toName, thread] = relay.toSupporter
     ? [proxyLine(mpName(letter.mpName), letter.mpTag), letter.senderEmail, letter.senderName, "letter-copy" as const]
@@ -144,10 +144,10 @@ async function sendTakenRelay(
   if (!to || isLettersInboxAddress(to) || (await isBlocked(to))) {
     await setStatus(relayId, "held", "blocked");
     await relayEvent(relayId, "relay_held", { to, reason: "blocked" });
-    return { sent: false, reason: "blocked" };
+    return { unsent: { sent: false, reason: "blocked" } };
   }
   const full = await cannotSend(1);
-  if (full) return requeue(relayId, to, full, relay.reason);
+  if (full) return { unsent: await requeue(relayId, to, full, relay.reason) };
   const original = gunzipSync((await letterReply(relay.blobKey))!);
   const references = await sentMessageId(relay.letterId, thread);
   const result = await send({ From: from, To: toLine, Subject: "", TextBody: "" }, "relay", relay.letterId, {
@@ -166,9 +166,16 @@ async function sendTakenRelay(
           : []),
       ]),
   });
-  // A block found only as it went is one the next try finds first.
-  if (!result.sent) return requeue(relayId, to, "failed", relay.reason);
-  return { result, from, to };
+  if (result.sent) return { went: { result, from, to } };
+  switch (result.why) {
+    // Nothing went: back in the queue for the next run, which holds it if its address is blocked by then.
+    case "blocked":
+    case "refused":
+    case "later":
+      return { unsent: await requeue(relayId, to, "failed", relay.reason) };
+    case "may-have-gone":
+      return { mayHaveGone: { sent: false, reason: "may-have-gone" } };
+  }
 }
 
 /**
@@ -203,7 +210,11 @@ export async function uncertainRelays(): Promise<number> {
   return left.length;
 }
 
-/** After a bounce of relay `relayId` to the MP: marks it bounced, and tells the supporter, naming the message. */
+/**
+ * After a bounce of relay `relayId` to the MP: marks it bounced, and tells
+ * the supporter, naming the message. If that can't go now, a later run
+ * tells them (tellOfBounces in queue.server.ts).
+ */
 export async function relayBounced(relayId: number, letterId: number): Promise<void> {
   await setStatus(relayId, "bounced");
   await noticeToSender(letterId, "bounced", (await relayed(relayId)).gmailMessageId);

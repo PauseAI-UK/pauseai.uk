@@ -22,6 +22,7 @@ import {
   type MailingAttachmentSummary,
 } from "@/lib/mailings/drafts.server";
 import { scheduleMailing, sendTestCopy } from "@/lib/mailings/draft-sends.server";
+import { wentOnce } from "@/lib/letters/channels.server";
 import { politicianAudience } from "@/lib/mailings/recipients.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
 import { looksLikeEmail } from "@/lib/email-address";
@@ -116,7 +117,7 @@ export async function sendMailingTest(
     return refused(mailing ? "not-recipient" : "gone");
   }
   const result = await sendTestCopy(mailing, recipient, address);
-  return result.sent ? { ok: true, to: address } : refused("not-sent");
+  return wentOnce(result) ? { ok: true, to: address } : refused("not-sent");
 }
 
 /**

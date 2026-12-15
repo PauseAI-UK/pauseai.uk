@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { defineProblems } from "@/lib/problems";
 import { inRun } from "@/lib/server/run-store.server";
-import { sendWithCare } from "./send-with-care.server";
+import { sendWithCare, type CarefulSend } from "./send-with-care.server";
 
 const problems = defineProblems("posting", {
   notSentYet: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent`,
@@ -15,10 +15,7 @@ const LETTER = {
 afterEach(() => vi.restoreAllMocks());
 
 /** Sends with care, in a run, with steps that note what was called: what it came to, the calls, and the run's problems. */
-async function sending(steps: {
-  send: () => Promise<{ went: string } | { unsent: string }>;
-  record?: () => Promise<void>;
-}) {
+async function sending(steps: { send: () => Promise<CarefulSend<string, string>>; record?: () => Promise<void> }) {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const calls: string[] = [];
   return inRun(async (run) => {
@@ -60,6 +57,14 @@ it("puts back one whose sending threw, as nothing went, and reports it", async (
     result: "back in the queue",
     calls: ["put back"],
     problems: [{ ...LETTER.notSentYet, said: "fetch failed" }],
+  });
+});
+
+it("leaves one that may have gone as it was taken, never put back or recorded, and reports it", async () => {
+  expect(await sending({ send: async () => ({ mayHaveGone: "left for a person" }) })).toEqual({
+    result: "left for a person",
+    calls: [],
+    problems: [LETTER.sentUnrecorded],
   });
 });
 

@@ -3,7 +3,7 @@ import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests
 import { query } from "@/lib/server/db.server";
 import { LETTERS_INBOX, recordGmail, testProxy } from "@/tests/gmail-sends";
 import { LETTERS_DAILY_LIMIT } from "./letters-inbox.server";
-import { lettersInboxEmail } from "./channels.server";
+import { lettersInboxEmail, wentOnce, type UnsentMessage } from "./channels.server";
 
 const MESSAGE_TO_POLLY = {
   from: { name: "Jo Staff", address: "jo@pauseai.uk" },
@@ -13,6 +13,20 @@ const MESSAGE_TO_POLLY = {
   text: "Hi",
   attachments: [],
 };
+
+it("says a message asked for once went only when it did, whatever became of one that didn't", () => {
+  expect(wentOnce({ sent: true, id: "m1" })).toBe(true);
+  const unsent: UnsentMessage[] = [
+    { why: "blocked" },
+    { why: "refused", detail: "No" },
+    { why: "later", fixNeeded: false, detail: "Busy" },
+    { why: "may-have-gone" },
+    { why: "unreachable" },
+    { why: "stopped" },
+    { why: "held" },
+  ];
+  expect(unsent.map((each) => wentOnce({ sent: false, ...each }))).toEqual(unsent.map(() => false));
+});
 
 describeWithDatabase("lettersInboxEmail", () => {
   useTestDatabase();

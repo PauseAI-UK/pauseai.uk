@@ -14,7 +14,7 @@ import { lettersInboxEmail } from "./channels.server";
 import { letterProblems } from "./copy";
 import { mpName, proxyLine } from "./proxies.server";
 import { mailbox } from "@/lib/email/mailbox";
-import { sendWithCare } from "@/lib/email/send-with-care.server";
+import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
 
 // Supporters' letters to MPs, sent from the letters inbox
 // (lib/letters/letters-inbox.server.ts): the letter, from the supporter's proxy to
@@ -23,7 +23,9 @@ import { sendWithCare } from "@/lib/email/send-with-care.server";
 // letter passes the form's checks it's kept, queued, and never deleted for
 // failing to send: the request tries at once, and whatever stops it waits,
 // with its reason, for the hourly run (sendLetterQueue in queue.server.ts), or, for a blocked
-// MP's address, for staff to fix it.
+// MP's address, for staff to fix it. One whose send broke off with no answer
+// may have gone, so it doesn't wait: it's left sending, for a person to check
+// (uncertainLetters).
 
 /**
  * Why a letter, a copy or a relay waits: the letters inbox isn't
@@ -31,6 +33,13 @@ import { sendWithCare } from "@/lib/email/send-with-care.server";
  * reached, or the address it's to is blocked.
  */
 export type QueueReason = "not_connected" | "daily_limit" | "failed" | "blocked";
+
+/**
+ * What became of a letter or a relay that didn't go: it waits, and why; or
+ * its send broke off with no answer, so it's left sending, for a person to
+ * check, as it may have gone. Only why it waits is ever kept.
+ */
+export type NotSent = { sent: false; reason: QueueReason | "may-have-gone" };
 
 /** What a letter needs to go, from its rows: who it's from and to, by name, address and proxy, and what it says. */
 export type OutgoingLetter = {
@@ -103,7 +112,7 @@ async function attachments(campaignSlug: string) {
 }
 
 /** Puts a letter back in the queue, saying why in its history unless it already said so last. */
-async function requeue(letterId: number, reason: QueueReason): Promise<{ sent: false; reason: QueueReason }> {
+async function requeue(letterId: number, reason: QueueReason): Promise<NotSent> {
   const [last] = await query<{ status: string; reason: string | null }>(
     `SELECT status, details->>'reason' AS reason FROM letter_events WHERE letter_id = $1 ORDER BY at DESC, id DESC LIMIT 1`,
     [letterId],
@@ -116,12 +125,13 @@ async function requeue(letterId: number, reason: QueueReason): Promise<{ sent: f
 /**
  * Sends a queued letter, then its copy: to the MP's address as it is now,
  * which may have changed since it was written. Takes the letter first, so
- * a run that's sending it too doesn't. Says whether it went, or why not.
+ * a run that's sending it too doesn't. Says whether it went, or what became
+ * of it (NotSent).
  */
-export async function sendLetter(id: number): Promise<{ sent: true } | { sent: false; reason: QueueReason }> {
+export async function sendLetter(id: number): Promise<{ sent: true } | NotSent> {
   const [taken] = await transition(id, ["queued"], "sending", { stamp: "taken_at" });
   if (!taken) return { sent: true };
-  const result = await sendLetterVia(lettersInboxEmail, {
+  const result = await sendLetterVia<NotSent>(lettersInboxEmail, {
     id,
     problems: {
       notSentYet: letterProblems.letterNotSent({ letter: id }),
@@ -129,6 +139,8 @@ export async function sendLetter(id: number): Promise<{ sent: true } | { sent: f
     },
     // It never went: back in the queue, so the next run tries again; whoever wrote it is told it's on its way.
     putBack: () => requeue(id, "failed"),
+    // It stays sending, so no run sends it again, and its copy waits with it.
+    mayHaveGone: () => ({ sent: false, reason: "may-have-gone" }),
     read: () => takenLetter(id),
   });
   if (!result.sent) return result;
@@ -141,7 +153,7 @@ export async function sendLetter(id: number): Promise<{ sent: true } | { sent: f
  * A letter sendLetter has taken, as it goes: from the supporter's proxy to
  * the MP's address, by the letters inbox.
  */
-async function takenLetter(id: number): Promise<ReadLetter<{ sent: false; reason: QueueReason }>> {
+async function takenLetter(id: number): Promise<ReadLetter<NotSent>> {
   const letter = (await outgoingLetter(id))!;
   const to = letter.mpEmail;
   return {
@@ -170,8 +182,19 @@ async function takenLetter(id: number): Promise<ReadLetter<{ sent: false; reason
       messageId: sent.messageId,
       ...sentBy(lettersBackend()),
     }),
-    // A block found only as it went is one the next try finds first.
-    unsent: () => requeue(id, "failed"),
+    unsent: ({ why }) => {
+      switch (why) {
+        // Nothing went, whatever stopped it: back in the queue for the next run, which finds a block before it tries.
+        case "blocked":
+        case "refused":
+        case "later":
+        // A text's, which the letters inbox never says.
+        case "unreachable":
+        case "stopped":
+        case "held":
+          return requeue(id, "failed");
+      }
+    },
   };
 }
 
@@ -197,10 +220,7 @@ export async function sendCopy(id: number): Promise<void> {
       notSentYet: letterProblems.copyNotSentYet({ letter: id }),
       sentUnrecorded: letterProblems.copySentUnrecorded({ letter: id }),
     },
-    send: async () => {
-      const went = await sendTakenCopy(id, state);
-      return went ? { went } : { unsent: undefined };
-    },
+    send: () => sendTakenCopy(id, state),
     // It went: one that can't be marked sent is left sending, for uncertainLetters to mark uncertain.
     record: async (went) => {
       await state("sent");
@@ -211,15 +231,26 @@ export async function sendCopy(id: number): Promise<void> {
   });
 }
 
-/** Sends a copy sendCopy has taken, unless held or left queued (`state`), saying what its event records once it went. */
-async function sendTakenCopy(id: number, state: (copyState: string) => Promise<unknown>) {
+/**
+ * Sends a copy sendCopy has taken, unless held or left queued (`state`),
+ * saying what its event records once it went. One whose send broke off
+ * with no answer may have gone, so it's left sending, as one that went and
+ * couldn't be marked sent is.
+ */
+async function sendTakenCopy(
+  id: number,
+  state: (copyState: string) => Promise<unknown>,
+): Promise<CarefulSend<object, void>> {
   const letter = (await outgoingLetter(id))!;
   if (await isBlocked(letter.senderEmail)) {
     await state("held");
     await letterEvent(id, "copy_held", { to: letter.senderEmail, reason: "blocked" });
-    return undefined;
+    return { unsent: undefined };
   }
-  if (await cannotSend(1)) return void (await state("queued"));
+  if (await cannotSend(1)) {
+    await state("queued");
+    return { unsent: undefined };
+  }
   const doc = checkDoc(letter.letter)!;
   const line = copy.letterCopy(mpName(letter.mpName));
   const from = proxyLine(letter.senderName, letter.supporterTag);
@@ -239,8 +270,20 @@ async function sendTakenCopy(id: number, state: (copyState: string) => Promise<u
     id,
     { backend: lettersBackend() },
   );
-  if (!result.sent) return void (await state("queued"));
-  return { from, to: letter.senderEmail, replyTo, messageId: result.messageId, ...sentBy(result.backend) };
+  if (result.sent) {
+    const went = { from, to: letter.senderEmail, replyTo, messageId: result.messageId, ...sentBy(result.backend) };
+    return { went };
+  }
+  switch (result.why) {
+    // Nothing went: left queued for the next run, which holds it if her address is blocked by then.
+    case "blocked":
+    case "refused":
+    case "later":
+      await state("queued");
+      return { unsent: undefined };
+    case "may-have-gone":
+      return { mayHaveGone: undefined };
+  }
 }
 
 /**
@@ -281,7 +324,12 @@ export const RESEND_DAYS = 7;
  * Our own short email to a letter's sender, `notice` of copy.notices, from
  * the letters inbox's own address as "PauseAI", in the thread of their
  * copy. `about` is the message in Gmail it's about, when that's a relay
- * and not the letter. Says whether it went.
+ * and not the letter. Says whether it went. One that didn't, as the
+ * letters inbox can't send or Gmail wouldn't take it, is sent by a later
+ * run where one sends such a notice again (tellOfBounces and
+ * tellOfNotResent in queue.server.ts), which go by the notice in the
+ * letter's history. One whose send broke off with no answer may have gone,
+ * so the history takes it as told, and no run sends it again.
  */
 export async function noticeToSender(
   letterId: number,
@@ -302,13 +350,21 @@ export async function noticeToSender(
     letterId,
     { backend: lettersBackend() },
   );
-  if (result.sent) {
-    await letterEvent(letterId, "notice", {
-      to: letter.senderEmail,
-      notice,
-      ...(about ? { gmailMessageId: about } : {}),
-      ...sentBy(result.backend),
-    });
+  if (!result.sent) {
+    switch (result.why) {
+      case "blocked":
+      case "refused":
+      case "later":
+        return false;
+      case "may-have-gone":
+        break;
+    }
   }
+  await letterEvent(letterId, "notice", {
+    to: letter.senderEmail,
+    notice,
+    ...(about ? { gmailMessageId: about } : {}),
+    ...sentBy(lettersBackend()),
+  });
   return result.sent;
 }

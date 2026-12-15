@@ -2,7 +2,7 @@ import "server-only";
 import type { LetterEvent, LetterStatus } from "./status";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Purpose } from "@/lib/email/email.server";
-import type { ChannelMessage, ChannelResult, MailingChannel } from "./channels.server";
+import type { ChannelMessage, ChannelResult, DidNotGo, MailingChannel } from "./channels.server";
 import { sql, Sql } from "@/lib/server/sql.server";
 import { sendWithCare, type SendProblems, type SentWithCare } from "@/lib/email/send-with-care.server";
 
@@ -77,10 +77,12 @@ export async function transitionReading<Row extends Record<string, unknown>>(
  */
 export type TakenLetter<Unsent> = {
   id: number;
-  /** What's reported when it never went, and when it went but couldn't be marked sent. */
+  /** What's reported when it never went, and when it's left sending, as it went or may have. */
   problems: SendProblems;
   /** Puts it back to try again, when anything went wrong before it went, and what that says. */
   putBack(): Promise<Unsent>;
+  /** What's said of it when its send broke off with no answer: it may have gone, so it's left sending, never put back. */
+  mayHaveGone(): Unsent;
   /** Reads what it needs to go. Its own step, as a read that fails is one more thing going wrong before it went. */
   read(): Promise<ReadLetter<Unsent>>;
 };
@@ -93,18 +95,18 @@ export type ReadLetter<Unsent> = {
   message(): Promise<ChannelMessage>;
   /** The details of the event logged when it went. */
   sentDetails(result: Extract<ChannelResult, { sent: true }>): object;
-  /** What's done with it when the channel didn't send it, by why and whether to try again, and what that says. */
-  unsent(result: Extract<ChannelResult, { sent: false }>): Promise<Unsent>;
+  /** What's done with it when the channel didn't send it and nothing went, by what that came to, and what that says. */
+  unsent(result: DidNotGo): Promise<Unsent>;
 };
 
 /**
  * Sends a letter a run has taken, by `channel`: unless it's held, sends it,
  * and marks it sent, logging the event, or else leaves it as `unsent` says.
  * Every kind of letter goes this way, each by its own channel, with care
- * (sendWithCare): one that never went is put back and reported, and one
- * that went but couldn't be marked sent is reported and left sending, for
- * uncertainLetters to mark uncertain, as sending it again would send it
- * twice.
+ * (sendWithCare): one that never went is put back and reported. One that
+ * went but couldn't be marked sent, or whose send broke off with no answer,
+ * so it may have gone, is reported and left sending, for uncertainLetters
+ * to mark uncertain, as sending it again could send it twice.
  */
 export async function sendLetterVia<Unsent>(
   channel: MailingChannel,
@@ -119,7 +121,9 @@ export async function sendLetterVia<Unsent>(
       if (held !== undefined) return { unsent: held };
       // The channel never throws once it has sent (send in email.server.ts), so whatever's thrown here, nothing went.
       const result = await channel.send(await read.message(), read.purpose);
-      return result.sent ? { went: { read, result } } : { unsent: await read.unsent(result) };
+      if (result.sent) return { went: { read, result } };
+      if (result.why === "may-have-gone") return { mayHaveGone: letter.mayHaveGone() };
+      return { unsent: await read.unsent(result) };
     },
     // Its event's details are worked out here, once it has gone: nothing that fails from now on may put it back.
     record: ({ read, result }) =>

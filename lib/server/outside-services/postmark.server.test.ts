@@ -152,6 +152,21 @@ describe("sendEmail", () => {
     });
   });
 
+  it("says whose fault a failure to send is: the account's till it's fixed, passing by itself, or the email's own", () => {
+    const fault = (status: number, code?: number) => new PostmarkError("Refused", code, status).sendFault;
+    // Our token isn't set, or Postmark refuses it.
+    expect(new PostmarkError("POSTMARK_SERVER_TOKEN is not set").sendFault).toBe("fix");
+    expect(fault(401, 10)).toBe("fix");
+    // An account Postmark hasn't approved, which it answers 422, as it does an email's own fault.
+    expect(fault(422, 412)).toBe("fix");
+    expect(fault(422, 413)).toBe("fix");
+    // A rate limit, Postmark's own errors and maintenance, and a status its docs don't list.
+    expect([429, 500, 503, 403].map((status) => fault(status))).toEqual(["later", "later", "later", "later"]);
+    // The email's own: invalid, or to an inactive recipient, or anything else Postmark says of it.
+    expect([300, 406, undefined].map((code) => fault(422, code))).toEqual(["message", "message", "message"]);
+    expect(fault(200)).toBe("message");
+  });
+
   it("throws when Postmark refuses, answers oddly, or there's no token", async () => {
     server.use(
       http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 406, Message: "Inactive recipient" }, { status: 422 })),

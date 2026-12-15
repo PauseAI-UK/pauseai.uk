@@ -446,8 +446,16 @@ named `site/…`, as in a comment that turns one off for a line
     doesn't.
   - **Sending something a run has taken** goes through `sendWithCare()`
     (`lib/email/send-with-care.server.ts`), so one that went but couldn't
-    be marked sent is never sent twice. A letter of any kind goes through
-    `sendLetterVia()` (`lib/letters/lifecycle.server.ts`), built on it.
+    be marked sent, or whose send broke off with no answer, is never sent
+    twice. A letter of any kind goes through `sendLetterVia()`
+    (`lib/letters/lifecycle.server.ts`), built on it.
+  - **A send that didn't go says what it came to**, one of a fixed set
+    (`UnsentEmail` in `lib/email/email.server.ts`; `UnsentMessage` in
+    `lib/letters/channels.server.ts` adds a text's own): `blocked`,
+    `refused` for the message's own sake, `later` for the account's or the
+    provider's, or `may-have-gone`. Whatever reads a send's result says
+    what it does about each, in a `switch` with no `default`. Only `later`
+    is ever tried again by itself.
   - **Nothing in the site's code uses `console`**, which reaches only
     Netlify's logs (`CONSOLE_RULE` in `oxlint.config.mts`). What isn't a
     failure is written there with `note()`, beside `problem()`.
@@ -521,7 +529,9 @@ named `site/…`, as in a comment that turns one off for a line
     do (`tests/checks/error-text.test.ts`). The binding works out the
     kind, from the status and the service's own code. Where a service says
     something only in its message, such as the addresses Postmark names as
-    inactive, its binding reads the message and sets a field.
+    inactive, its binding reads the message and sets a field. Whose fault
+    a failure to send an email is, the account's or the email's own, is
+    such a field too (`sendFault` on `GmailError` and `PostmarkError`).
   - **Code that carries on without a service** uses `orFallback()`
     (`lib/server/outside-services/fallback.server.ts`), which reports the
     failure as a problem and gives a fallback. It catches only an

@@ -4,6 +4,9 @@ import { paramName } from "./whatsapp-template";
 import { query } from "@/lib/server/db.server";
 import type { ChannelResult } from "@/lib/letters/channels.server";
 import type { TemplateParam, WhatsAppSend } from "@/lib/server/outside-services/whatsapp.server";
+import { emailProblems } from "@/lib/email/copy";
+import type { Purpose } from "@/lib/email/purposes";
+import { problem } from "@/lib/server/problems.server";
 
 // Sending a text by its template (lib/broadcasts/whatsapp-template.ts): each person's
 // words for its fields, and what became of a send. A template's words are
@@ -48,19 +51,35 @@ export const WHATSAPP_ERRORS = {
   fix: [190, 132016],
 } as const;
 
-/** What a send by WhatsApp was, as sending keeps it. */
+/** What a send WhatsApp answered was, as sending keeps it. */
 export function textResult(send: WhatsAppSend): ChannelResult {
   if (send.sent) return { sent: true, id: send.id };
-  if (send.code === WHATSAPP_ERRORS.unreachable) return { sent: false, reason: "unreachable" };
-  if (send.code === WHATSAPP_ERRORS.stopped) return { sent: false, reason: "stopped" };
-  if (send.code === WHATSAPP_ERRORS.held) return { sent: false, reason: "held" };
+  if (send.code === WHATSAPP_ERRORS.unreachable) return { sent: false, why: "unreachable" };
+  if (send.code === WHATSAPP_ERRORS.stopped) return { sent: false, why: "stopped" };
+  if (send.code === WHATSAPP_ERRORS.held) return { sent: false, why: "held" };
   if ((WHATSAPP_ERRORS.later as readonly (number | null)[]).includes(send.code)) {
-    return { sent: false, reason: "failed", retry: true, detail: send.reason };
+    return { sent: false, why: "later", fixNeeded: false, detail: send.reason };
   }
   if ((WHATSAPP_ERRORS.fix as readonly (number | null)[]).includes(send.code)) {
-    return { sent: false, reason: "failed", retry: true, fixNeeded: true, detail: send.reason };
+    return { sent: false, why: "later", fixNeeded: true, detail: send.reason };
   }
-  return { sent: false, reason: "failed", detail: send.reason };
+  return { sent: false, why: "refused", detail: send.reason };
+}
+
+/**
+ * Sends a text of `purpose` with `send`, and says what became of it. WhatsApp's
+ * binding gives back what WhatsApp answered and throws anything else
+ * (lib/server/outside-services/whatsapp.server.ts), so a send that throws
+ * broke off with no answer, and WhatsApp may have taken the text by then.
+ * That's reported, as an email's is, and it may have gone: never sent twice.
+ */
+export async function textSent(purpose: Purpose, send: () => Promise<WhatsAppSend>): Promise<ChannelResult> {
+  try {
+    return textResult(await send());
+  } catch (error) {
+    problem(emailProblems.sendFailed({ purpose }), error);
+    return { sent: false, why: "may-have-gone" };
+  }
 }
 
 /**

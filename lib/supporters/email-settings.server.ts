@@ -624,5 +624,13 @@ async function bulkNotice(entryId: number, where: string, request?: Request): Pr
     },
     "bulk-notice",
   );
-  return sent.sent;
+  if (sent.sent) return true;
+  switch (sent.why) {
+    // The try is logged, whatever became of it, so none follows for NOTICE_DAYS: one that may have gone isn't sent twice.
+    case "blocked":
+    case "refused":
+    case "later":
+    case "may-have-gone":
+      return false;
+  }
 }

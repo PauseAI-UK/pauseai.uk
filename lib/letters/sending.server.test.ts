@@ -14,14 +14,28 @@ import {
 import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX, recordGmail, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
-import { recordProblem } from "@/lib/email/email.server";
+import { isBlocked, recordProblem } from "@/lib/email/email.server";
 import { handleDeliveryProblem, unblock } from "@/lib/oversight/delivery-problems.server";
 import { readGmail } from "@/lib/jobs/gmail-reading.server";
 import { sendLetterQueue } from "./queue.server";
+import { tellOfficesOfHeldReplies } from "./held-replies.server";
 import { noticeToSender, sendCopy, sendLetter, threading, uncertainLetters } from "./sending.server";
 import { submitLetter, type LetterForm } from "../../app/api/email-your-mp/letters/mp-letters.server";
 import { relay, resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
 import { letterProblems } from "./copy";
+
+// The check of an address before something goes to it, which a test has say no once to stand for an address
+// blocked between that check and the send's own.
+vi.mock("@/lib/email/email.server", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/email/email.server")>();
+  return { ...real, isBlocked: vi.fn(real.isBlocked) };
+});
+
+/** An address blocked just after the next check of one says it isn't, as by a bounce read meanwhile. */
+async function blockedAfterTheCheck(address: string): Promise<void> {
+  await block(address);
+  vi.mocked(isBlocked).mockResolvedValueOnce(false);
+}
 
 const JANE = "jane@example.com";
 /** Jane as every email to her is addressed: her name and her own address. */
@@ -143,6 +157,113 @@ describeWithDatabase("the letters inbox's queue", () => {
     expect(sent).toHaveLength(1);
     expect(await statusOf()).toBe("sending");
     expect(error.mock.calls[0][0]).toBe(letterProblems.letterSentUnrecorded({ letter: id }).what);
+  });
+
+  it("leaves a letter whose send broke off with no answer sending, for a person to check, never sent again", async () => {
+    const id = await queued();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Gmail had the letter when the connection broke, so the MP may have it.
+    const broken = recordGmail(() => HttpResponse.error());
+    await sendLetter(id);
+    expect(broken).toHaveLength(1);
+    expect(await statusOf()).toBe("sending");
+    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.letterSentUnrecorded({ letter: id }).what);
+    // No later run sends it, and once it has been left a while it's uncertain.
+    const later = recordGmail();
+    expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
+    await query("UPDATE letters SET taken_at = now() - interval '16 minutes'");
+    expect(await uncertainLetters()).toBe(1);
+    expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
+    expect(later).toEqual([]);
+    expect(await statusOf()).toBe("uncertain");
+  });
+
+  it("leaves a copy whose send broke off with no answer sending, for a person to check, never sent again", async () => {
+    await submitLetter(FORM);
+    const id = (await query<{ id: number }>("SELECT id::int AS id FROM letters"))[0].id;
+    await query("UPDATE letters_from_supporters SET copy_state = 'queued'");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = recordGmail(() => HttpResponse.error());
+    await sendCopy(id);
+    expect(broken).toHaveLength(1);
+    expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "sending" }]);
+    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.copySentUnrecorded({ letter: id }).what);
+    const later = recordGmail();
+    expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
+    expect(later).toEqual([]);
+  });
+
+  it("leaves a relay whose send broke off with no answer sending, for a person to check, never sent again", async () => {
+    await replied();
+    await query("UPDATE letter_relays SET status = 'queued'");
+    const [{ relayId }] = await query<{ relayId: number }>('SELECT id::int AS "relayId" FROM letter_relays');
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = recordGmail(() => HttpResponse.error());
+    expect((await sendRelay(relayId)).sent).toBe(false);
+    expect(broken).toHaveLength(1);
+    expect(await query("SELECT status FROM letter_relays")).toEqual([{ status: "sending" }]);
+    expect(error.mock.calls.map(([what]) => what)).toContain(
+      letterProblems.relaySentUnrecorded({ relay: relayId }).what,
+    );
+    const later = recordGmail();
+    expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
+    expect(later).toEqual([]);
+  });
+
+  it("takes a notice whose send broke off with no answer as told, so no later run sends it again", async () => {
+    await submitLetter(FORM);
+    const id = (await query<{ id: number }>("SELECT id::int AS id FROM letters"))[0].id;
+    const broken = recordGmail(() => HttpResponse.error());
+    await noticeToSender(id, "notResent");
+    expect(broken).toHaveLength(1);
+    expect((await events()).at(-1)).toMatchObject({ status: "notice", details: { to: JANE, notice: "notResent" } });
+  });
+
+  it("queues a letter Gmail refuses for itself, or whose MP's address is blocked only as it goes", async () => {
+    const id = await queued();
+    recordGmail(() => new HttpResponse("Bad", { status: 400 }));
+    expect(await sendLetter(id)).toEqual({ sent: false, reason: "failed" });
+    expect(await statusOf()).toBe("queued");
+    await blockedAfterTheCheck(MP);
+    const sent = recordGmail();
+    expect(await sendLetter(id)).toEqual({ sent: false, reason: "failed" });
+    expect(sent).toEqual([]);
+    expect(await statusOf()).toBe("queued");
+    // The next try finds the block first.
+    expect(await sendLetter(id)).toEqual({ sent: false, reason: "blocked" });
+  });
+
+  it("leaves a copy queued that Gmail refuses for itself, or whose address is blocked only as it goes", async () => {
+    await submitLetter(FORM);
+    const id = (await query<{ id: number }>("SELECT id::int AS id FROM letters"))[0].id;
+    const copyState = () => query("SELECT copy_state FROM letters_from_supporters");
+    await query("UPDATE letters_from_supporters SET copy_state = 'queued'");
+    recordGmail(() => new HttpResponse("Bad", { status: 400 }));
+    await sendCopy(id);
+    expect(await copyState()).toEqual([{ copy_state: "queued" }]);
+    await blockedAfterTheCheck(JANE);
+    const sent = recordGmail();
+    await sendCopy(id);
+    expect(sent).toEqual([]);
+    expect(await copyState()).toEqual([{ copy_state: "queued" }]);
+    // The next try finds the block first, and holds it.
+    await sendCopy(id);
+    expect(await copyState()).toEqual([{ copy_state: "held" }]);
+  });
+
+  it("queues a relay Gmail refuses for itself, or whose address is blocked only as it goes", async () => {
+    await replied();
+    await query("UPDATE letter_relays SET status = 'queued'");
+    const [{ relayId }] = await query<{ relayId: number }>('SELECT id::int AS "relayId" FROM letter_relays');
+    recordGmail(() => new HttpResponse("Bad", { status: 400 }));
+    expect(await sendRelay(relayId)).toEqual({ sent: false, reason: "failed" });
+    await blockedAfterTheCheck(JANE);
+    const sent = recordGmail();
+    expect(await sendRelay(relayId)).toEqual({ sent: false, reason: "failed" });
+    expect(sent).toEqual([]);
+    expect(await query("SELECT status, reason FROM letter_relays")).toEqual([{ status: "queued", reason: "failed" }]);
+    // The next try finds the block first, and holds it.
+    expect(await sendRelay(relayId)).toEqual({ sent: false, reason: "blocked" });
   });
 
   it("queues a letter when Gmail refuses the MP's address as blocked", async () => {
@@ -275,11 +396,19 @@ describeWithDatabase("the letters inbox's queue", () => {
     expect((await events()).filter((e) => e.status === "notice")).toHaveLength(1);
   });
 
-  it("sends no notice when Gmail refuses it", async () => {
+  it("sends no notice when Gmail refuses it, for now or for itself, nor to an address that's blocked", async () => {
     await submitLetter(FORM);
     const id = (await query<{ id: number }>("SELECT id::int AS id FROM letters"))[0].id;
     recordGmail(() => HttpResponse.json({ error: { code: 500 } }, { status: 500 }));
     expect(await noticeToSender(id, "bounced")).toBe(false);
+    recordGmail(() => new HttpResponse("Bad", { status: 400 }));
+    expect(await noticeToSender(id, "bounced")).toBe(false);
+    await block(JANE);
+    const sent = recordGmail();
+    expect(await noticeToSender(id, "bounced")).toBe(false);
+    expect(sent).toEqual([]);
+    // Nothing went, so the history says nothing of a notice.
+    expect((await events()).filter((e) => e.status === "notice")).toEqual([]);
   });
 
   it("sends no notice while the letters inbox can't, nor for a letter that's gone", async () => {
@@ -340,6 +469,36 @@ describeWithDatabase("the letters inbox's queue", () => {
       expect(notice.headers.get("in-reply-to")).toMatch(/^<.+>$/);
       expect(notice.text).toBe(copy.notices.office("Jane Smith"));
       expect((await events()).at(-1)).toMatchObject({ status: "office_told", details: { to: MP, backend: "gmail" } });
+    });
+
+    it("takes its send breaking off with no answer as the office told, so no later run sends it again", async () => {
+      await block(JANE);
+      await replied();
+      await aDayHeld();
+      const broken = recordGmail(() => HttpResponse.error());
+      await sendLetterQueue(Date.now() + 10_000);
+      expect(broken).toHaveLength(1);
+      const later = recordGmail();
+      await sendLetterQueue(Date.now() + 10_000);
+      expect(later).toEqual([]);
+      expect((await events()).at(-1)).toMatchObject({ status: "office_told", details: { to: MP } });
+    });
+
+    it("tries again next run when Gmail refuses it for itself, or the office's address is blocked only as it goes", async () => {
+      await block(JANE);
+      await replied();
+      await aDayHeld();
+      recordGmail(() => new HttpResponse("Bad", { status: 400 }));
+      await tellOfficesOfHeldReplies();
+      await blockedAfterTheCheck(MP);
+      const sent = recordGmail();
+      await tellOfficesOfHeldReplies();
+      expect(sent).toEqual([]);
+      expect((await events()).filter((e) => e.status === "office_told")).toEqual([]);
+      // Unblocked, the office is told.
+      await query("DELETE FROM email_blocks WHERE address = $1", [MP]);
+      await tellOfficesOfHeldReplies();
+      expect(await officeNotices()).toHaveLength(1);
     });
 
     it("answers a reply with no Re: or Message-ID, and passes over an MP with no address now", async () => {
@@ -558,6 +717,86 @@ describeWithDatabase("the letters inbox's queue", () => {
       expect(sent).toEqual([]);
       await bounce(id, MP);
       expect(sent.map((s) => s.headers.get("to"))).toEqual([JANE_LINE]);
+    });
+
+    it("tells the supporter of a bounce in a later run, when the letters inbox couldn't as it came", async () => {
+      await submitLetter(FORM);
+      const letter = await sentId("letter");
+      await disconnect();
+      await bounce(letter, MP);
+      expect(await statusOf()).toBe("bounced");
+      expect((await events()).filter((e) => e.status === "notice")).toEqual([]);
+      await connectTestGmail(LETTERS_INBOX);
+      const sent = recordGmail();
+      // Not straight away, as whatever brought the bounce may still be telling her.
+      await sendLetterQueue(Date.now() + 10_000);
+      expect(sent).toEqual([]);
+      await query("UPDATE email_problems SET at = now() - interval '16 minutes'");
+      await sendLetterQueue(Date.now() + 10_000);
+      await sendLetterQueue(Date.now() + 10_000);
+      expect(sent.map((s) => s.headers.get("to"))).toEqual([JANE_LINE]);
+      expect(sent[0].text).toBe(copy.notices.bounced("Testy McTestface MP"));
+    });
+
+    it("tells the supporter of a relay's bounce in a later run, when Gmail refused the notice as it came", async () => {
+      await replied();
+      deliverToLettersInbox(testMail({ from: JANE, to: testProxy("testy.mctestface.mp"), text: "Thanks\r\n" }));
+      await readGmail("test");
+      recordGmail(() => new HttpResponse(null, { status: 503 }));
+      await bounce(await sentId("relay", MP), MP);
+      expect((await events()).filter((e) => e.status === "notice")).toEqual([]);
+      const sent = recordGmail();
+      await query("UPDATE email_problems SET at = now() - interval '16 minutes'");
+      await sendLetterQueue(Date.now() + 10_000);
+      await sendLetterQueue(Date.now() + 10_000);
+      expect(sent.map((s) => s.headers.get("to"))).toEqual([JANE_LINE]);
+      expect(sent[0].text).toBe(copy.notices.bounced("Testy McTestface MP"));
+      // It names the message relayed, as one told at once does.
+      const [notice] = (await events()).filter((e) => e.status === "notice");
+      expect(notice.details).toMatchObject({ notice: "bounced", gmailMessageId: expect.any(String) });
+    });
+
+    /** A run of the queue once every bounce is old enough that what brought it has done its own telling. */
+    async function aLaterRun() {
+      await query("UPDATE email_problems SET at = now() - interval '16 minutes'");
+      await sendLetterQueue(Date.now() + 10_000);
+    }
+
+    it("tells nobody of a bounce twice, nor later of a soft one, which nobody is told of", async () => {
+      await submitLetter(FORM);
+      const letter = await sentId("letter");
+      const sent = recordGmail();
+      await bounce(letter, MP, "soft");
+      await aLaterRun();
+      expect(sent).toEqual([]);
+      // Told as the hard bounce came, she isn't told again.
+      await bounce(letter, MP);
+      await aLaterRun();
+      await aLaterRun();
+      expect(sent.map((s) => s.text)).toEqual([copy.notices.bounced("Testy McTestface MP")]);
+    });
+
+    it("tells nobody late of a bounce while their own address is blocked, or once what bounced can't or needn't go again", async () => {
+      await submitLetter(FORM);
+      const letter = await sentId("letter");
+      await disconnect();
+      await bounce(letter, MP);
+      await connectTestGmail(LETTERS_INBOX);
+      const sent = recordGmail();
+      await block(JANE);
+      await aLaterRun();
+      await query("DELETE FROM email_blocks WHERE address = $1", [JANE]);
+      // Too old to go again, so the notice, which says it will, would be untrue.
+      await query("UPDATE letters SET created_at = now() - interval '8 days'");
+      await aLaterRun();
+      await query("UPDATE letters SET created_at = now()");
+      // Gone again since.
+      await query("UPDATE letters SET status = 'sent'");
+      await aLaterRun();
+      expect(sent).toEqual([]);
+      await query("UPDATE letters SET status = 'bounced'");
+      await aLaterRun();
+      expect(sent.map((s) => s.text)).toEqual([copy.notices.bounced("Testy McTestface MP")]);
     });
 
     /** The MP's address works again, both ways: staff unblock it, then it changes; and the queue runs twice. */

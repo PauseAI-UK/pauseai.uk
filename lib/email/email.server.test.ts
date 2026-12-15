@@ -80,7 +80,7 @@ describeWithDatabase("send", () => {
       }),
     );
     await recordProblem(BOUNCE);
-    expect(await send(EMAIL, "forwarded-reply")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send(EMAIL, "forwarded-reply")).toEqual({ sent: false, why: "blocked" });
     expect(asked).toBe(false);
     expect(await sends()).toMatchObject([{ outcome: "refused", messageId: null }]);
   });
@@ -89,7 +89,7 @@ describeWithDatabase("send", () => {
     server.use(
       http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 406, Message: "Inactive recipient" }, { status: 422 })),
     );
-    expect(await send(EMAIL, "staff-login")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send(EMAIL, "staff-login")).toEqual({ sent: false, why: "blocked" });
     expect(await isBlocked("jo@example.org")).toBe(true);
     expect(await query("SELECT kind, can_reset, message_id FROM email_problems")).toEqual([
       { kind: "hard", can_reset: true, message_id: null },
@@ -101,7 +101,7 @@ describeWithDatabase("send", () => {
     server.use(
       http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 406, Message: "Inactive recipient" }, { status: 422 })),
     );
-    expect(await sendWith({}, EMAIL, "staff-alert")).toEqual({ sent: false, reason: "blocked" });
+    expect(await sendWith({}, EMAIL, "staff-alert")).toEqual({ sent: false, why: "blocked" });
     expect(await isBlocked("jo@example.org")).toBe(true);
   });
 
@@ -120,9 +120,9 @@ describeWithDatabase("send", () => {
         return HttpResponse.json({ ErrorCode: 0, MessageID: "alert" });
       }),
     );
-    expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, why: "blocked" });
     expect(alerts).toEqual([emailCopy.addressBlocked.title("Testy McTestface MP")]);
-    expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, why: "blocked" });
     expect(alerts).toHaveLength(1);
   });
 
@@ -142,7 +142,7 @@ describeWithDatabase("send", () => {
     refusal("Copy@Example.org, other@example.org");
     expect(await send(EMAIL, "letter")).toEqual({
       sent: false,
-      reason: "failed",
+      why: "refused",
       detail: expect.stringContaining("inactive"),
     });
     expect(await isBlocked("copy@example.org")).toBe(true);
@@ -151,11 +151,11 @@ describeWithDatabase("send", () => {
     // A Cc already blocked stays so.
     expect(await send(EMAIL, "letter")).toEqual({
       sent: false,
-      reason: "failed",
+      why: "refused",
       detail: expect.stringContaining("inactive"),
     });
     refusal("jo@example.org");
-    expect(await send(EMAIL, "letter")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send(EMAIL, "letter")).toEqual({ sent: false, why: "blocked" });
     expect(await sends()).toMatchObject([{ outcome: "failed" }, { outcome: "failed" }, { outcome: "refused" }]);
   });
 
@@ -163,7 +163,7 @@ describeWithDatabase("send", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 300, Message: "Invalid" }, { status: 422 })));
     // What Postmark said, kept for the copy's tag.
-    expect(await send(EMAIL, "staff-alert")).toEqual({ sent: false, reason: "failed", detail: expect.any(String) });
+    expect(await send(EMAIL, "staff-alert")).toEqual({ sent: false, why: "refused", detail: expect.any(String) });
     expect(error.mock.calls[0][0]).toBe(emailProblems.sendFailed({ purpose: "staff-alert" }).what);
     expect(await sends()).toMatchObject([{ outcome: "failed", messageId: null }]);
     expect(await isBlocked("jo@example.org")).toBe(false);
@@ -171,28 +171,34 @@ describeWithDatabase("send", () => {
 
   it("fails to be tried again when Postmark is down, busy or refuses our token, as the next email would fail the same", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    for (const status of [500, 503, 429, 401]) {
+    for (const status of [500, 503, 429, 403, 401]) {
       server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 0, Message: "No" }, { status })));
       expect(await send(EMAIL, "staff-alert")).toEqual({
         sent: false,
-        reason: "failed",
-        retry: true,
+        why: "later",
         // Our token refused lasts till someone fixes it; the rest pass by themselves.
-        ...(status === 401 && { fixNeeded: true }),
+        fixNeeded: status === 401,
         detail: expect.any(String),
       });
     }
   });
 
+  it("fails to be tried again once someone has fixed the account, when Postmark won't send from it or has no token of ours", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const toFix = { sent: false, why: "later", fixNeeded: true, detail: expect.any(String) };
+    // Postmark's answers for an account it hasn't approved, each a 422 with its own code, as an email's own fault is.
+    for (const ErrorCode of [412, 413]) {
+      server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode, Message: "Not approved" }, { status: 422 })));
+      expect(await send(EMAIL, "staff-alert")).toEqual(toFix);
+    }
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
+    expect(await send(EMAIL, "staff-alert")).toEqual(toFix);
+  });
+
   it("says one whose send broke off before an answer may have gone, so it's never sent again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.post(POSTMARK, () => HttpResponse.error()));
-    expect(await send(EMAIL, "staff-alert")).toEqual({
-      sent: false,
-      reason: "failed",
-      mayHaveGone: true,
-      detail: expect.any(String),
-    });
+    expect(await send(EMAIL, "staff-alert")).toEqual({ sent: false, why: "may-have-gone" });
   });
 
   it("sends with a Message-ID of ours when given one, as a mailing's letter, counting it against its sender", async () => {
@@ -322,20 +328,18 @@ describeWithDatabase("send by Gmail", () => {
   it("fails to be tried again when Gmail answers that it's busy, down or refusing the account, and not when it refuses the email", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await connectTestGmail();
-    for (const [status, retry, fixNeeded] of [
-      [429, true, false],
-      [503, true, false],
-      [401, true, true],
-      [403, true, false],
-      [400, false, false],
-      [404, false, false],
+    for (const [status, came] of [
+      [429, { why: "later", fixNeeded: false }],
+      [503, { why: "later", fixNeeded: false }],
+      [401, { why: "later", fixNeeded: true }],
+      [403, { why: "later", fixNeeded: false }],
+      [400, { why: "refused" }],
+      [404, { why: "refused" }],
     ] as const) {
       server.use(http.post(SEND, () => new HttpResponse("No", { status })));
       expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toEqual({
         sent: false,
-        reason: "failed",
-        ...(retry && { retry }),
-        ...(fixNeeded && { fixNeeded }),
+        ...came,
         detail: expect.any(String),
       });
     }
@@ -351,18 +355,18 @@ describeWithDatabase("send by Gmail", () => {
     );
     expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toEqual({
       sent: false,
-      reason: "failed",
-      retry: true,
+      why: "later",
       fixNeeded: true,
       detail: expect.any(String),
     });
   });
 
-  it("fails, saying which account, when Gmail can't send or the account isn't connected", async () => {
+  it("fails to be tried again once it's connected, saying which account, when the account isn't connected", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toEqual({
       sent: false,
-      reason: "failed",
+      why: "later",
+      fixNeeded: true,
       detail: expect.any(String),
     });
     expect(error.mock.calls[0][0]).toBe(
@@ -386,8 +390,8 @@ describeWithDatabase("send by Gmail", () => {
     );
     expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toEqual({
       sent: false,
-      reason: "failed",
-      retry: true,
+      why: "later",
+      fixNeeded: false,
       detail: expect.any(String),
     });
     expect(sent).toEqual([]);
@@ -397,7 +401,7 @@ describeWithDatabase("send by Gmail", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await connectTestGmail();
     server.use(http.post(SEND, () => HttpResponse.error()));
-    expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toMatchObject({ sent: false, mayHaveGone: true });
+    expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toEqual({ sent: false, why: "may-have-gone" });
   });
 
   it("fails to be tried again, sending nothing, when its sender has no way to reach Gmail", async () => {
@@ -406,8 +410,8 @@ describeWithDatabase("send by Gmail", () => {
     const blocked = vi.fn();
     expect(await sendWith({ blocked }, EMAIL, "mailing", null, { backend: GMAIL })).toEqual({
       sent: false,
-      reason: "failed",
-      retry: true,
+      why: "later",
+      fixNeeded: false,
       detail: "No way to reach jo@pauseai.uk's Gmail",
     });
     expect(error.mock.calls[0][0]).toBe(
@@ -505,7 +509,7 @@ describeWithDatabase("send to an address with “Do not email”", () => {
       unsubscribed_at: sql("now()"),
     });
     const email = { From: "a@notify.pauseai.uk", To: "jo@example.org", Subject: "S", TextBody: "T" };
-    expect(await send(email, "mailing")).toEqual({ sent: false, reason: "blocked" });
+    expect(await send(email, "mailing")).toEqual({ sent: false, why: "blocked" });
     expect(await send(email, "preferences-link")).toMatchObject({ sent: true });
     // An event message's copy, a broadcast to someone going to the event it's about.
     expect(await send(email, "broadcast", null, { transactional: true })).toMatchObject({ sent: true });
