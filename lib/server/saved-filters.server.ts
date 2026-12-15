@@ -176,25 +176,20 @@ function paramsWithout(params: Params, details: string[]): Params {
   return Object.fromEntries(Object.entries(params).filter(([name]) => !without.includes(name)));
 }
 
+/** Someone's details that a saved filter's name or typed parameters can hold. */
+type TypedDetails = { names: string[]; emails: string[]; numbers: string[]; postcodes: string[] };
+
 /**
- * Takes supporter `id`'s names, emails, phone numbers and postcodes out of
+ * Takes a supporter's names, emails, phone numbers and postcodes out of
  * every saved filter's name and typed parameters, as `by`, in an erasure's
- * transaction, before their records go. It matches each exactly, ignoring
+ * transaction. It matches each exactly, ignoring
  * case, so a misspelling or part of a name stays; a number as people in
  * the organisation's country write it too (phoneWords()), with its spaces or without, as staff search
  * by it so.
  */
-export async function eraseFromSavedFilters(id: number, by: string, db: Queryable): Promise<void> {
-  const [{ details: found }] = await query<{ details: string[] }>(
-    `SELECT coalesce(array_agg(DISTINCT lower(trim(d))), '{}') AS details FROM (
-       SELECT name AS d FROM supporter_identity WHERE supporter_id = $1
-       UNION SELECT email FROM supporter_identity WHERE supporter_id = $1
-       UNION SELECT phone FROM supporter_contact WHERE supporter_id = $1
-       UNION SELECT postcode FROM supporter_contact WHERE supporter_id = $1
-     ) found WHERE trim(d) <> ''`,
-    [id],
-    db,
-  );
+export async function eraseFromSavedFilters(theirs: TypedDetails, by: string, db: Queryable): Promise<void> {
+  const given = [...theirs.names, ...theirs.emails, ...theirs.numbers, ...theirs.postcodes];
+  const found = [...new Set(given.map((detail) => detail.trim().toLowerCase()))].filter((detail) => detail !== "");
   const { country } = await currentOrganisation();
   const written = found.filter(isInternational).map((number) => phoneWords(number, country));
   const details = [...new Set([...found, ...written.flatMap((words) => [words, words.replace(/ /g, "")])])];

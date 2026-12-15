@@ -551,22 +551,22 @@ export async function getOneOffThread(id: number): Promise<OneOffThread | undefi
 }
 
 /**
- * Deletes every one-off message with a supporter's address on it or in what
+ * Deletes every one-off message with one of `emails`, a supporter's addresses in lower case, on it or in what
  * it quotes, for their erasure, and any thread left empty, noting each in one_off_erased so that
  * reading its thread again doesn't keep it again. Gives the blobs to delete after.
  */
-export async function eraseOneOffs(supporterId: number, db: Queryable): Promise<string[]> {
+export async function eraseOneOffs(emails: string[], db: Queryable): Promise<string[]> {
   const gone = await query<{ blobKey: string; threadId: number }>(
     `WITH gone AS (
-       DELETE FROM one_off_messages m USING supporter_links k
-       WHERE k.supporter_id = $1 AND k.matched_value = ANY(m.addresses || coalesce(m.quoted_addresses, '{}'))
+       DELETE FROM one_off_messages m
+       WHERE (m.addresses || coalesce(m.quoted_addresses, '{}')) && $1::text[]
        RETURNING m.account, m.gmail_message_id, m.rfc_message_id, m.blob_key, m.thread_id
      ), noted AS (
        INSERT INTO one_off_erased (account, gmail_message_id, rfc_sha256)
        SELECT account, gmail_message_id, ${RFC_HASH("rfc_message_id")} FROM gone
      )
      SELECT blob_key AS "blobKey", thread_id::int AS "threadId" FROM gone`,
-    [supporterId],
+    [emails],
     db,
   );
   await query(

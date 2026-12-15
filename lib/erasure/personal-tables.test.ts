@@ -1,0 +1,474 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { query } from "@/lib/server/db.server";
+import { docFromMarkup } from "@/lib/letters/format";
+import {
+  addAuditEntry,
+  addRow,
+  addRows,
+  addTestMp,
+  connectTestGmail,
+  describeWithDatabase,
+  importFromLuma,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql, type Table } from "@/tests/build";
+import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/letters-inbox";
+import { LETTERS_INBOX, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
+import { readGmail } from "@/lib/jobs/gmail-reading.server";
+import { submitLetter } from "../../app/api/email-your-mp/letters/mp-letters.server";
+import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
+import { recordOptOut } from "@/lib/supporters/opt-outs.server";
+import { linkSupporters } from "@/lib/supporters/records.server";
+import { keepStray } from "@/lib/broadcasts/waiting-room.server";
+import { addAdmin } from "@/tests/notifications";
+import { eraseSupporter } from "./erase.server";
+import { type OnErasure, type PersonalTable, personalTables } from "./personal-tables";
+
+// The register is held to what erasure does: someone with an email address
+// and a number, and a row in every table it lists, is erased, and each
+// table's rows are then as its entry says.
+
+// Jane, as the fixture's Luma calendar has her, with the number she registered by there, and another she gave a
+// form. Her records are linked by her email, so nothing but the records themselves says the numbers are hers.
+const EMAIL = "jane.fixture@example.com";
+const LUMA_NUMBER = "+447700900001";
+const FORM_NUMBER = "+447700900123";
+const NAME = "Jane Fixture";
+/** What a row that still names her would hold. */
+const NAMES_HER = [EMAIL, LUMA_NUMBER, FORM_NUMBER, NAME].map((detail) => `t::text ILIKE '%${detail}%'`).join(" OR ");
+
+/** The rows the test adds for her, by the IDs its conditions find them by. */
+type Seeded = {
+  id: number;
+  entry: number;
+  letter: number;
+  /** Her letter's own send to the MP. */
+  letterSend: number;
+  copy: number;
+  reply: number;
+  broadcast: number;
+  waiting: number;
+  /** What we sent CiviCRM for her: those it has answered, for her address and for her number, and an opt-out it hasn't yet. */
+  answered: number[];
+  unanswered: number;
+  /** A thread of one-off emails that's only hers, and one a politician wrote in too. */
+  ownThread: number;
+  sharedThread: number;
+  filter: number;
+};
+
+/**
+ * Which rows of each table are hers, as a condition on its rows `t`; and
+ * those its entry's `except` is about, for an entry that has one. A new
+ * entry in the register has no condition here until it's given one, and no
+ * row until the test adds one, either of which fails.
+ */
+const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((jane: Seeded) => string) | null }> = {
+  supporters: { rows: (jane) => `t.id = ${jane.id}`, except: null },
+  supporter_links: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: null },
+  supporter_merges: { rows: (jane) => `t.into_id = ${jane.id}`, except: null },
+  notes: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: null },
+  form_entries: { rows: () => `t.email_lower = '${EMAIL}'`, except: null },
+  form_entry_luma: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
+  signup_upload_entries: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
+  conference_signups: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
+  letters: { rows: (jane) => `t.id = ${jane.letter}`, except: null },
+  letters_from_supporters: { rows: (jane) => `t.id = ${jane.letter}`, except: null },
+  letter_events: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
+  letter_replies: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
+  letter_relays: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
+  proxies: { rows: () => `t.supporter_email = '${EMAIL}'`, except: null },
+  email_sends: {
+    rows: (jane) => `t.address = '${EMAIL}' AND t.id <> ${jane.letterSend}`,
+    except: (jane) => `t.id = ${jane.letterSend}`,
+  },
+  luma_people: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
+  luma_guests: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
+  luma_event_hosts: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
+  // The protest she hosts.
+  luma_events: { rows: () => "t.id = 'evt-fixture-london-protest'", except: null },
+  luma_erased: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
+  civicrm_contacts: { rows: () => "t.contact_id = 101", except: null },
+  civicrm_erased: { rows: () => "t.contact_id = 101", except: null },
+  civicrm_updates: {
+    rows: (jane) => `t.id IN (${jane.answered.join(", ")})`,
+    except: (jane) => `t.id = ${jane.unanswered}`,
+  },
+  whatsapp_erased: {
+    rows: () => `t.number_hash IN (whatsapp_number_hash('${LUMA_NUMBER}'), whatsapp_number_hash('${FORM_NUMBER}'))`,
+    except: null,
+  },
+  opt_outs: { rows: () => `t.address IN ('${EMAIL}', '${FORM_NUMBER}')`, except: null },
+  email_problems: { rows: () => `t.address = '${EMAIL}'`, except: null },
+  email_blocks: { rows: () => `t.address = '${EMAIL}'`, except: null },
+  preference_links: { rows: () => "t.token_hash LIKE 'jane-%'", except: null },
+  preference_choices: { rows: () => "t.wording = 'Yes, Jane'", except: null },
+  whatsapp_unreachable: { rows: () => `t.number = '${FORM_NUMBER}'`, except: null },
+  waiting_room: { rows: (jane) => `t.id = ${jane.waiting}`, except: null },
+  waiting_room_messages: { rows: (jane) => `t.person_id = ${jane.waiting}`, except: null },
+  unmatched_mail: { rows: () => "t.gmail_message_id = 'jane-unmatched'", except: null },
+  one_off_messages: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: null },
+  one_off_threads: { rows: (jane) => `t.id = ${jane.ownThread}`, except: (jane) => `t.id = ${jane.sharedThread}` },
+  one_off_erased: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: null },
+  broadcast_messages: { rows: (jane) => `t.id = ${jane.copy}`, except: null },
+  broadcast_message_events: { rows: (jane) => `t.message_id = ${jane.copy}`, except: null },
+  broadcast_replies: { rows: (jane) => `t.id = ${jane.reply}`, except: null },
+  broadcast_answers: { rows: (jane) => `t.reply_id = ${jane.reply}`, except: null },
+  mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: null },
+  saved_filters: { rows: (jane) => `t.id = ${jane.filter}`, except: null },
+  audit_log: { rows: () => `t.action = 'erase supporter' OR t.details ->> 'address' = '${EMAIL}'`, except: null },
+};
+
+/**
+ * How many of `table`'s rows `where` finds. A table of the register that the
+ * schema doesn't have fails the type check where it's handed in
+ * (tests/columns.generated.ts).
+ */
+async function count(table: Table, where: string): Promise<number> {
+  const [{ rows }] = await query<{ rows: number }>(`SELECT count(*)::int AS rows FROM ${table} t WHERE ${where}`);
+  return rows;
+}
+
+/** Jane with a row in every table of the register. */
+async function janeEverywhere(): Promise<Seeded> {
+  await addTestMp();
+  // From Luma: her account, her registrations, with a number, and the protest she hosts.
+  await importFromLuma({ alone: false });
+  // A member, as the CiviCRM import would save her.
+  const since = "2026-09-12";
+  await addRow("civicrm_contacts", {
+    contact_id: 101,
+    email: EMAIL,
+    first_name: "Jane",
+    last_name: "Fixture",
+    phone: FORM_NUMBER,
+    on_hold: false,
+    on_hold_since: since,
+    no_bulk_email: false,
+    no_bulk_email_since: since,
+    do_not_email: false,
+    do_not_email_since: since,
+    do_not_phone: false,
+    do_not_phone_since: since,
+    do_not_sms: false,
+    do_not_sms_since: since,
+    newsletter: "subscribed",
+    newsletter_since: since,
+    volunteer_updates: "subscribed",
+    volunteer_updates_since: since,
+  });
+  // Her letter to her MP, from her proxy on the letters inbox, and the office's reply, kept and relayed to her.
+  await submitLetter({
+    campaign: "regulate-letter-pm",
+    name: NAME,
+    postcode: "zz9 9zz",
+    address: "1 High Street",
+    email: EMAIL,
+    subject: "Please back a pause",
+    letter: docFromMarkup("Dear Mr McTestface,\n\nPlease back a pause."),
+    draftHash: "",
+    consent: false,
+    nickname: "",
+    turnstileToken: "",
+  });
+  deliverToLettersInbox(testMail({ from: "test-mp@parliament.example", to: testProxy("jane.fixture") }));
+  await readGmail("test");
+  // A conference sign-up from an import of paper forms, with her other number: an entry with what hangs from one.
+  const entry = await addRow("form_entries", {
+    form: "pausecon-london-2027",
+    name: NAME,
+    email: EMAIL,
+    phone: FORM_NUMBER,
+    contact_consent: true,
+  });
+  await addRow("form_entry_luma", { entry_id: entry.id, event_id: "evt-march", status: "added" });
+  const upload = await addRow("signup_uploads", {
+    filename: "forms.csv",
+    signed_on: "2026-11-01",
+    imported: 1,
+    held_back: 0,
+    uploaded_by: "jo@pauseai.uk",
+    uploaded_at: sql("now()"),
+  });
+  await addRow("signup_upload_entries", { entry_id: entry.id, upload_id: upload.id, new_entry: true });
+  const conference = await addRow("conferences", { slug: "pausecon", name: "PauseCon", created_by: "jo@pauseai.uk" });
+  await addRow("conference_signups", {
+    conference_id: conference.id,
+    entry_id: entry.id,
+    answers: [{ question: "why", answer: "Worried" }],
+  });
+  await linkSupporters();
+  const [{ id }] = await query<{ id: number }>(
+    "SELECT DISTINCT supporter_id::int AS id FROM supporter_links WHERE matched_value = $1",
+    [EMAIL],
+  );
+  const [{ letter, letterSend }] = await query<{ letter: number; letterSend: number }>(
+    `SELECT s.id::int AS letter, e.id::int AS "letterSend" FROM letters_from_supporters s
+       JOIN email_sends e ON e.letter_id = s.id AND e.purpose = 'letter'`,
+  );
+  await addRow("notes", { supporter_id: id, body: "Met her at the stall", written_by: "jo@pauseai.uk" });
+  await addRow("supporter_merges", { from_id: id + 1000, into_id: id });
+
+  // Under her address, and under each number.
+  const problem = await addRow("email_problems", { address: EMAIL, reason: "gone", can_reset: true });
+  await addRow("email_blocks", { address: EMAIL, problem_id: problem.id });
+  const stopped = { address: EMAIL, source: "link" as const, unsubscribedAt: new Date() };
+  // CiviCRM has answered the first of these, and not the second.
+  await recordOptOut({ ...stopped, list: "newsletter", sourceRef: "jane-1" });
+  const [{ answered }] = await query<{ answered: number }>(
+    "UPDATE civicrm_updates SET status = 'accepted', answered_at = now() RETURNING id::int AS answered",
+  );
+  await recordOptOut({ ...stopped, list: "bulk", sourceRef: "jane-2" });
+  const [{ unanswered }] = await query<{ unanswered: number }>(
+    "SELECT id::int AS unanswered FROM civicrm_updates WHERE status IS NULL",
+  );
+  // A stop of texts to her number, which CiviCRM has answered too.
+  const stop = await addRow("opt_outs", {
+    address: FORM_NUMBER,
+    list: "events",
+    way: "text",
+    source: "whatsapp",
+    source_ref: "jane",
+    unsubscribed_at: sql("now()"),
+  });
+  const byNumber = await addRow("civicrm_updates", {
+    opt_out_id: stop.id,
+    change: "do_not_sms",
+    phone: FORM_NUMBER,
+    occurred_at: sql("now()"),
+    source: "pauseai.uk:whatsapp",
+    status: "accepted",
+    answered_at: sql("now()"),
+  });
+  await addRows(
+    "preference_links",
+    { token_hash: "jane-email", address: EMAIL, expires_at: sql("now()") },
+    { token_hash: "jane-number", address: FORM_NUMBER, expires_at: sql("now()") },
+  );
+  await addRows(
+    "preference_choices",
+    { address: EMAIL, way: "email", topic: "volunteering", wording: "Yes, Jane" },
+    { address: LUMA_NUMBER, way: "text", topic: "events", wording: "Yes, Jane" },
+  );
+  await addRow("whatsapp_unreachable", { number: FORM_NUMBER });
+  // She wrote to our WhatsApp number, answering no text of ours: a chat in the waiting room.
+  await keepStray({
+    number: FORM_NUMBER,
+    messageId: "wamid.jane",
+    at: new Date(),
+    kept: { kind: null, body: "Hello" },
+    profileName: "Jane",
+  });
+  const [waiting] = await query<{ id: number }>("SELECT id::int AS id FROM waiting_room");
+  await addRow("unmatched_mail", {
+    account: "policy@pauseai.uk",
+    gmail_message_id: "jane-unmatched",
+    sender: EMAIL,
+    subject: "About me",
+  });
+  await addRow("email_sends", { purpose: "preferences-link", address: EMAIL, message_id: "jane-link" });
+
+  // One-off emails: a thread that's only hers, and one where the politician's answer doesn't quote her address.
+  const ownThread = await addRow("one_off_threads", { subject: "A question", latest_at: sql("now()") });
+  const sharedThread = await addRow("one_off_threads", { subject: `From ${NAME}`, latest_at: sql("now()") });
+  const oneOff = {
+    account: "policy@pauseai.uk",
+    gmail_thread_id: "t",
+    from_address: EMAIL,
+    addresses: [EMAIL],
+    at: sql("now()"),
+    size: 1,
+  };
+  await addRows(
+    "one_off_messages",
+    { ...oneOff, thread_id: ownThread.id, gmail_message_id: "jane-own", blob_key: "one-off/jane-own" },
+    { ...oneOff, thread_id: sharedThread.id, gmail_message_id: "jane-shared", blob_key: "one-off/jane-shared" },
+    {
+      ...oneOff,
+      thread_id: sharedThread.id,
+      gmail_message_id: "mp-answer",
+      blob_key: "one-off/mp-answer",
+      from_address: "test-mp@parliament.example",
+      addresses: ["test-mp@parliament.example"],
+    },
+  );
+
+  // A broadcast found by a search for her, her copy of it, what became of the copy, her reply and our answer.
+  const broadcast = await addRow("mailings", {
+    title: "News",
+    topic: "newsletter",
+    filter: { list: "supporters", params: { q: EMAIL } },
+    body: {},
+    created_by: "jo@pauseai.uk",
+  });
+  const copy = await addRow("broadcast_messages", {
+    mailing_id: broadcast.id,
+    supporter_id: id,
+    address: EMAIL,
+    merge_values: { name: NAME },
+  });
+  await addRow("broadcast_message_events", {
+    message_id: copy.id,
+    kind: "bounced",
+    details: { reason: `550 5.1.1 <${EMAIL}>: Recipient address rejected` },
+  });
+  await saveLetterReply("hello@pauseai.uk/jane-reply.eml.gz", Buffer.from("x"));
+  const reply = await addRow("broadcast_replies", {
+    message_id: copy.id,
+    received_at: sql("now()"),
+    from_address: EMAIL,
+    subject: "Re: News",
+    account: "hello@pauseai.uk",
+    gmail_message_id: "jane-reply",
+    gmail_thread_id: "t-reply",
+    blob_key: "hello@pauseai.uk/jane-reply.eml.gz",
+  });
+  await addRow("broadcast_answers", {
+    reply_id: reply.id,
+    draft_id: sql("gen_random_uuid()"),
+    body: {},
+    sent_at: sql("now()"),
+  });
+
+  const filter = await addRow("saved_filters", {
+    list: "supporters",
+    name: `Supporters: Search ${EMAIL}`,
+    params: { q: EMAIL },
+    created_by: "sam@pauseai.uk",
+  });
+  // An opt-out staff recorded for her, as the log keeps it.
+  await addAuditEntry("jo@pauseai.uk", "record opt-out", {
+    address: EMAIL,
+    list: "events",
+    way: "email",
+    how: "phone",
+  });
+  return {
+    id,
+    entry: entry.id,
+    letter,
+    letterSend,
+    copy: copy.id,
+    reply: reply.id,
+    broadcast: broadcast.id,
+    waiting: waiting.id,
+    answered: [answered, byNumber.id],
+    unanswered,
+    ownThread: ownThread.id,
+    sharedThread: sharedThread.id,
+    filter: filter.id,
+  };
+}
+
+/** Whether erasure leaves rows with this outcome in the table, whatever it takes out of them. */
+const stays = (onErasure: OnErasure) => onErasure.rows !== "deleted";
+
+/** Whether rows with this outcome may still name her afterwards. */
+const mayNameHer = (onErasure: OnErasure) => onErasure.rows === "kept" || onErasure.rows === "not reached";
+
+/**
+ * What's wrong with `table`'s rows `where` finds, of which there were
+ * `before`, now that she's erased, by what the register says becomes of them.
+ */
+async function wrongAfter(table: Table, where: string, before: number, onErasure: OnErasure): Promise<string[]> {
+  const after = await count(table, where);
+  const wrong: string[] = [];
+  // A row the erasure writes itself, an ID kept so she isn't copied back, is there only afterwards.
+  if (before === 0 && !mayNameHer(onErasure)) wrong.push(`${table}: the test adds no row of hers (${where})`);
+  if (stays(onErasure) && after === 0) wrong.push(`${table}: ${onErasure.rows}, but no row of hers is left (${where})`);
+  if (!stays(onErasure) && after > 0) wrong.push(`${table}: deleted, but ${after} of her rows are left (${where})`);
+  if (onErasure.rows === "blanked") {
+    for (const column of onErasure.columns) {
+      const held = await count(table, `(${where}) AND t.${column} IS NOT NULL`);
+      if (held > 0) wrong.push(`${table}.${column}: blanked, but a row of hers still holds it`);
+    }
+  }
+  if (!mayNameHer(onErasure) && (await count(table, `(${where}) AND (${NAMES_HER})`)) > 0) {
+    wrong.push(`${table}: ${onErasure.rows}, but a row of hers still names her`);
+  }
+  return wrong;
+}
+
+describeWithDatabase("the register of personal tables", () => {
+  useTestDatabase();
+  beforeEach(async () => {
+    stubLettersInboxEnv();
+    resetLettersInbox();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await connectTestGmail(LETTERS_INBOX);
+    // On All for letters, so the MP's reply to check is emailed to them.
+    await addAdmin();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  // One test for every table of the register, so it adds a row to each and then asks each table what's left: a
+  // second or two alone, and past the usual five where every other file's tests run beside it.
+  it(
+    "says what erasing someone does to their rows in every table it lists, found by their email or by their number",
+    {
+      timeout: 60_000,
+    },
+    async () => {
+      const jane = await janeEverywhere();
+      // Linked by her email alone.
+      expect(await query("SELECT DISTINCT matched_by FROM supporter_links WHERE supporter_id = $1", [jane.id])).toEqual(
+        [{ matched_by: "email" }],
+      );
+
+      const seeded: { table: PersonalTable; where: string; before: number; onErasure: OnErasure }[] = [];
+      const unseeded: string[] = [];
+      for (const [table, entry] of personalTables()) {
+        const hers = HERS[table];
+        seeded.push({
+          table,
+          where: hers.rows(jane),
+          before: await count(table, hers.rows(jane)),
+          onErasure: entry.onErasure,
+        });
+        // An entry with an exception has rows for it, and one without has none.
+        expect(hers.except === null, `${table}'s exception`).toBe(entry.except === null);
+        if (hers.except && entry.except) {
+          const where = hers.except(jane);
+          seeded.push({ table, where, before: await count(table, where), onErasure: entry.except.onErasure });
+        }
+        // A table found by an address has a row under her email, and one under a number, whichever it can hold.
+        if (entry.found.by !== "address") continue;
+        if (entry.found.email && (await count(table, `t.${entry.found.email} = '${EMAIL}'`)) === 0) {
+          unseeded.push(`${table}.${entry.found.email}: no row under her email`);
+        }
+        const numbers = `t.${entry.found.number} IN ('${LUMA_NUMBER}', '${FORM_NUMBER}')`;
+        if (entry.found.number && (await count(table, numbers)) === 0) {
+          unseeded.push(`${table}.${entry.found.number}: no row under a number of hers`);
+        }
+      }
+      expect(unseeded).toEqual([]);
+
+      expect(await eraseSupporter(jane.id, "ICO-1", "jo@pauseai.uk")).toMatchObject({ notCleared: [] });
+
+      const wrong: string[] = [];
+      for (const { table, where, before, onErasure } of seeded) {
+        wrong.push(...(await wrongAfter(table, where, before, onErasure)));
+      }
+      expect(wrong).toEqual([]);
+
+      // Nothing else in the database names her: only the tables the register says keep rows of hers, or aren't
+      // reached. A table that isn't in the register holds no one, so mustn't.
+      const mayName = new Set<string>(
+        personalTables()
+          .filter(([, entry]) => mayNameHer(entry.onErasure) || (entry.except && mayNameHer(entry.except.onErasure)))
+          .map(([table]) => table),
+      );
+      const every = await query<{ table: Table }>(
+        "SELECT tablename AS table FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
+      );
+      const naming: string[] = [];
+      for (const { table } of every) {
+        if (!mayName.has(table) && (await count(table, NAMES_HER)) > 0) naming.push(table);
+      }
+      expect(naming).toEqual([]);
+    },
+  );
+});
