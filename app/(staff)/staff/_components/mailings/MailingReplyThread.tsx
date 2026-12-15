@@ -22,7 +22,11 @@ import type { Politician } from "@/lib/politicians/records.server";
 
 const copy = mailingsCopy.answers;
 
-/** Who dealt with a message of a letter's thread: who said a reply needed nothing, and who sent our answer from its page. */
+/**
+ * Who dealt with a message of a letter's thread: who said a reply needed
+ * nothing, and who sent our answer from its page; and, under a reply whose
+ * answer may not have gone, where to check before answering again.
+ */
 export function ReplyDealt({ message }: { message: ThreadMessage }) {
   const organisation = useOrganisation();
   return (
@@ -40,6 +44,7 @@ export function ReplyDealt({ message }: { message: ThreadMessage }) {
           <StaffSentence words={copy.sentBy} email={message.sentBy} />
         </p>
       )}
+      {message.unsureAnswerFrom && <p className={styles.dealt}>{copy.unsureSent(message.unsureAnswerFrom)}</p>}
     </>
   );
 }

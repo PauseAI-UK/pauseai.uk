@@ -34,6 +34,7 @@ export const exampleThread: LetterThread = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
     {
       id: 2,
@@ -50,6 +51,7 @@ export const exampleThread: LetterThread = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
   ],
 };

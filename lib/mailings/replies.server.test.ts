@@ -179,6 +179,8 @@ describeWithDatabase("replies to mailings", () => {
       [false, null, null],
       [true, SAM, "Thank you, Polly."],
     ]);
+    // Kept on the letter, so nothing is unsure of it.
+    expect(messages.map((m) => m.unsureAnswerFrom)).toEqual([null, null]);
     // Answered, it no longer waits, but it's still their latest, to follow up.
     expect(await replyWaiting(letter, SAM)).toEqual({
       waiting: null,
@@ -279,7 +281,8 @@ describeWithDatabase("replies to mailings", () => {
     expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerMayHaveGone({ reply }).what);
     await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
     expect(asked).toBe(1);
-    // The reply still waits, for whoever checks the mailbox's Sent mail.
+    // The reply still waits, for whoever checks the mailbox's Sent mail, which its thread names under it.
     expect((await replyWaiting(letter, SAM)).waiting).not.toBeNull();
+    expect((await threadMessages(letter)).map((m) => m.unsureAnswerFrom)).toEqual([POLICY]);
   });
 });

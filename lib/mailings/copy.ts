@@ -337,6 +337,10 @@ export const mailingsCopy = {
     nothingDone: (by: string, when: string) => `Nothing to do, said ${by}, ${when}`,
     // Our answer in the thread: who sent it.
     sentBy: (by: string) => `Sent by ${by}`,
+    // Under a politician's reply, in place of our answer to it, when the answer's send broke off or it couldn't be
+    // put on the letter, so the page can't say whether it went: the mailbox it went from, to check.
+    unsureSent: (account: string) =>
+      `Unsure if your answer sent. Check ${account}'s Sent folder in Gmail before answering again.`,
     // Under a politician's reply to a mailing's letter that came to a staff member's own mailbox, to anyone else,
     // in place of Reply: only that staff member can reply to it from here.
     answerElsewhere: (account: string) => `This came to ${account}, so only they can reply to it (here or in Gmail).`,

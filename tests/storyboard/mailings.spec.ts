@@ -982,6 +982,31 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   await frame(page, "The answer, sent");
 });
 
+test("An answer that may not have sent", async ({ page, request, flowDatabase }) => {
+  story(
+    "Polly Placeholder's reply came to your own Gmail, and you answered it from her letter's page. Gmail took the answer, then the connection broke before it said whether it had gone. The site never sends it a second time, so her reply still waits.",
+  );
+  await importPoliticians(request, BASE, flowDatabase);
+  const { mailing, letter } = await pollyReplied(request, flowDatabase, staffEmail());
+  // An answer whose send broke off, which the fake Gmail never does: kept, and never put on the letter.
+  const [reply] = runSql(flowDatabase, `SELECT id FROM letter_replies WHERE letter_id = ${letter} AND NOT from_us`);
+  addRowTo(flowDatabase, "letter_answers", {
+    reply_id: Number(reply),
+    draft_id: "6f1c2a0e-5b7d-4c1e-9a3f-2d8e4b6c0a11",
+    sent_by: staffEmail(),
+  });
+  addStaffAccount(flowDatabase, staffEmail());
+  await logInAsStaff(page, BASE, staffEmail(), `/staff/politicians/mailings/${mailing}/letters/${letter}`);
+  story(
+    "Under her reply, her letter's page says nobody knows whether the answer sent, and to check the mailbox's Sent mail before answering again. Reply and Nothing to do are still there.",
+  );
+  const answers = mailingsCopy.answers;
+  await expect(page.getByText(answers.unsureSent(staffEmail()))).toBeVisible();
+  await expect(page.getByRole("button", { name: answers.reply })).toBeVisible();
+  await expect(page.getByRole("button", { name: answers.nothing })).toBeVisible();
+  await frame(page, "Her reply, with an answer that may not have sent");
+});
+
 test("A reply to someone else's mailbox", async ({ page, request, flowDatabase }) => {
   story(
     "Polly's reply came to Jo's own Gmail, so only Jo can answer it from the site. Anyone else is told so, and can say there's nothing to do.",

@@ -583,7 +583,9 @@ kept encrypted (`GMAIL_TOKEN_KEY`), and deleted on disconnecting.
   answer to the mailing's ask deals with it; an import setting the answer
   doesn't. Only the policy team's shared mailbox (`POLICY_INBOX`) can be
   answered from by any staff member; a reply that came to a person's own
-  mailbox has Reply only for them.
+  mailbox has Reply only for them. An answer whose send broke off with no
+  answer isn't sent again, and the reply says under it to check the
+  mailbox's Sent mail.
 
 ### Old letters
 

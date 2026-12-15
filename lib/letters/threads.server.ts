@@ -37,6 +37,14 @@ export type ThreadMessage = {
   dealtAt: Date | null;
   /** For our answer sent from its page, the staff member who sent it. */
   sentBy: string | null;
+  /**
+   * For a politician's reply to a mailing's letter, the mailbox an answer to
+   * it went from that isn't kept on the letter, so nobody knows here whether
+   * it went: its send broke off with no answer, or it went and couldn't be
+   * kept (answerLetterReply in lib/mailings/replies.server.ts). Null with
+   * no such answer.
+   */
+  unsureAnswerFrom: string | null;
 };
 
 /** One of PauseAI's letters and its thread: the letter as it went, rebuilt from its mailing (lib/mailings/letter-thread.server.ts), and each message after. */
@@ -98,6 +106,8 @@ export async function threadMessages(letterId: number): Promise<ThreadMessage[]>
     `SELECT id::int AS id, at, from_name AS "fromName", from_address AS "fromAddress", from_us AS "fromUs",
        from_supporter AS "fromSupporter", subject, blob_key AS "blobKey", dealt_by AS "dealtBy", dealt_at AS "dealtAt",
        (SELECT a.sent_by FROM letter_answers a WHERE a.kept_id = r.id) AS "sentBy",
+       CASE WHEN EXISTS (SELECT 1 FROM letter_answers a WHERE a.reply_id = r.id AND a.kept_id IS NULL)
+         THEN r.account END AS "unsureAnswerFrom",
        EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = r.letter_id AND e.status = 'auto_reply'
          AND e.details->>'gmailMessageId' = r.gmail_message_id) AS auto
      FROM letter_replies r WHERE letter_id = $1 ORDER BY at, id`,

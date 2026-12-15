@@ -174,6 +174,7 @@ export const exampleProxiedLetterDetails: SupporterLetterDetails = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
     {
       id: 2,
@@ -190,6 +191,7 @@ export const exampleProxiedLetterDetails: SupporterLetterDetails = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
   ],
 };
@@ -218,6 +220,7 @@ export const exampleAutoRepliedLetterDetails: SupporterLetterDetails = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
     {
       id: 4,
@@ -234,6 +237,7 @@ export const exampleAutoRepliedLetterDetails: SupporterLetterDetails = {
       dealtBy: null,
       dealtAt: null,
       sentBy: null,
+      unsureAnswerFrom: null,
     },
   ],
 };

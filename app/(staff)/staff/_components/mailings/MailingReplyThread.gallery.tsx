@@ -27,6 +27,14 @@ export const mailingReplyThreadGallery: Example[] = [
         ),
       },
       {
+        label: "A reply waiting whose answer may not have gone: where to check before answering again",
+        render: () => (
+          <StaffPage as="div">
+            <MailingReplyThreadExample unsure />
+          </StaffPage>
+        ),
+      },
+      {
         label: "None waiting, our answer last: Follow up, which answers their latest reply",
         render: () => (
           <StaffPage as="div">

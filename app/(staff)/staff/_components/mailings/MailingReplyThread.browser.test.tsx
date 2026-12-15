@@ -129,6 +129,24 @@ describe("MailingReplyThread", () => {
       .toHaveTextContent('deal({"replyId":"1"})');
   });
 
+  it("says under a reply whose answer may not have gone where to check, and still offers Reply and Nothing to do", async () => {
+    const { unmount } = await render(<MailingReplyThreadExample unsure />);
+    await expect
+      .element(
+        page.getByText(
+          "Unsure if your answer sent. Check jo@pauseai.uk's Sent folder in Gmail before answering again.",
+        ),
+      )
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: copy.reply })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: copy.nothing })).toBeVisible();
+    // A reply with no such answer says nothing of one.
+    await unmount();
+    await render(<MailingReplyThreadExample />);
+    await expect.element(page.getByRole("button", { name: copy.reply })).toBeVisible();
+    await expect.element(page.getByText(/Unsure if your answer sent/)).not.toBeInTheDocument();
+  });
+
   it("says who sent our answer from the page and who marked a reply as needing nothing, with only Reply once none waits", async () => {
     await render(<MailingReplyThreadExample dealt />);
     await expect.element(page.getByText(copy.sentBy("jo@pauseai.uk"))).toBeVisible();

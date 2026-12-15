@@ -48,22 +48,32 @@ export const exampleDealtThread: LetterThread = {
   ],
 };
 
+/** Polly's reply, still waiting, as the answer to it from Jo's mailbox broke off as it went, so it may have gone. */
+export const exampleUnsureThread: LetterThread = {
+  ...exampleThread,
+  messages: [{ ...exampleThread.messages[0], unsureAnswerFrom: "jo@pauseai.uk" }],
+};
+
 /**
  * A mailing's letter's thread: with a reply waiting, which the staff member
- * can answer from its mailbox (`canAnswer`), or not; with none waiting, our
- * answer last (`answered`), to follow up; or with none waiting and their
- * reply last (`dealt`), each message saying who dealt with it.
+ * can answer from its mailbox (`canAnswer`), or not; with one waiting whose
+ * answer may not have gone (`unsure`); with none waiting, our answer last
+ * (`answered`), to follow up; or with none waiting and their reply last
+ * (`dealt`), each message saying who dealt with it.
  */
 export function MailingReplyThreadExample({
   canAnswer = true,
   answered = false,
   dealt = false,
+  unsure = false,
 }: {
   canAnswer?: boolean;
   answered?: boolean;
   dealt?: boolean;
+  unsure?: boolean;
 }) {
-  const thread = dealt ? exampleDealtThread : answered ? exampleAnsweredThread : exampleWaitingThread;
+  const waitingThread = unsure ? exampleUnsureThread : exampleWaitingThread;
+  const thread = dealt ? exampleDealtThread : answered ? exampleAnsweredThread : waitingThread;
   return (
     <Logged>
       {(log) => (
