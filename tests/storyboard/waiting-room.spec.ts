@@ -269,6 +269,8 @@ test("From the audit log to an answer", async ({ page: browser, request, flowDat
   const asked = "Hi Tom! What brings you to PauseAI UK?";
   await tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(asked);
   await tom.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  // The answer box closes once the answer is sent and logged; till then its own words would pass for the sent answer's.
+  await expect(tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel })).toHaveCount(0);
   await expect(tom.getByText(asked, { exact: true })).toBeVisible();
   story("The audit log has the answer, by Tom's name, with a link to his thread.");
   await browser.goto(`${BASE}/staff/admin/audit-log`);
