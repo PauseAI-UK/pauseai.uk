@@ -322,11 +322,6 @@ export function regionsOf(organisation: Organisation): { label: string; names: R
   return COUNTRIES[organisation.country].region;
 }
 
-/** Every region's code, of every country, for reading one from an address. */
-export const REGION_CODES: readonly string[] = Object.values(COUNTRIES).flatMap((country) =>
-  Object.keys(country.region.names),
-);
-
 /** Where an organisation's supporters' places are found (PLACE_SOURCES). */
 export function placeSourceOf(organisation: Organisation): PlaceSource {
   return COUNTRIES[organisation.country].places;
