@@ -10,7 +10,8 @@ Seen so, each once, with the load between 40 and 90 on 14 cores (the broadcast s
 
 - `tests/checks/site-code-rules.test.ts`, "let a listed file keep its folder's allowance as it gains the list's", which runs Oxlint, at the default 5s;
 - `lib/supporters/form-entries.server.test.ts`, the test of migration 0044, at its own 30s;
-- `app/(staff)/staff/_components/mailings/MailingEditor.browser.test.tsx`, "quotes the line a cursor starts", whose matcher gave up waiting.
+- `app/(staff)/staff/_components/mailings/MailingEditor.browser.test.tsx`, "quotes the line a cursor starts", whose matcher gave up waiting;
+- `lib/supporters/records.server.test.ts`, "gives the views each supporter's name, emails, contact details, activity and opt-outs in their history", at the default 5s, after which the file's next two tests failed on what it left behind.
 
 ## Fix
 
@@ -19,3 +20,4 @@ Find which tests take over a second alone (`vitest --reporter=verbose` prints ea
 ## Hits
 
 - 2026-12-15: three tests timed out across two runs of `npm run test:changed` while other checkouts ran their gates, ~10 min
+- 2026-12-15: `lib/supporters/records.server.test.ts` timed out in a later `npm run test:changed` at a load of about 40, failing the run; passed alone, ~5 min
