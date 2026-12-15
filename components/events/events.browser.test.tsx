@@ -203,7 +203,7 @@ describe("UpcomingEvents", () => {
 
 describe("GroupEvents", () => {
   it("lists the group's upcoming and past events, online ones only when they name the group", async () => {
-    getEvents.mockImplementation(async (period: string) =>
+    getEvents.mockImplementation(async (_organisation: unknown, period: string) =>
       period === "future"
         ? [
             event(1, { name: "London social", geo_address_info: { city: "London" } }),
@@ -232,9 +232,16 @@ describe("GroupEvents", () => {
     await expect.element(page.getByRole("heading", { name: "Past events in Oxford" })).not.toBeInTheDocument();
   });
 
+  it("says the group has nothing on when Luma's events can't be had", async () => {
+    getEvents.mockResolvedValue(null);
+    await render(await GroupEvents({ groupName: "Oxford" }));
+    await expect.element(page.getByText(/Nothing is listed in Oxford just now/)).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Past events in Oxford" })).not.toBeInTheDocument();
+  });
+
   it("lists an affinity group's events, which name it, under the group's own words", async () => {
     const { words } = groupNamed("Parents");
-    getEvents.mockImplementation(async (period: string) =>
+    getEvents.mockImplementation(async (_organisation: unknown, period: string) =>
       period === "future"
         ? [event(1, { name: "PauseAI Parents Online Meet" }), event(2, { name: "Online intro" })]
         : [],

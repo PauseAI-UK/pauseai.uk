@@ -1,8 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { LUMA_NOT_A_CONTACT, lumaList, lumaPost } from "./luma-api.server";
+import { UnreadableKey } from "@/lib/server/organisation-keys.server";
+import { LUMA_NOT_A_CONTACT, lumaKeyForPage, lumaList, lumaPost } from "./luma-api.server";
 import { OutsideFailure } from "./outside-failure.server";
+
+const { organisationKey, problem } = vi.hoisted(() => ({ organisationKey: vi.fn(), problem: vi.fn() }));
+// The key as a test gives it, else the environment's, as every other test reads it.
+vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
+  const { config } = await import("@/lib/server/config.server");
+  organisationKey.mockImplementation(async () => config.lumaApiKey);
+  return { ...keys, organisationKey };
+});
+vi.mock("../problems.server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../problems.server")>()),
+  problem,
+}));
 
 const LIST = "https://public-api.luma.com/v1/things/list";
 
@@ -140,5 +154,26 @@ describe("lumaPost", () => {
       kind: "not-found",
       serviceCode: LUMA_NOT_A_CONTACT,
     });
+  });
+});
+
+describe("lumaKeyForPage", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("gives the organisation's key", async () => {
+    vi.stubEnv("LUMA_API_KEY", "k");
+    expect(await lumaKeyForPage()).toBe("k");
+  });
+
+  it("gives none for a pasted key that can't be decrypted, and reports it", async () => {
+    const unreadable = new UnreadableKey("luma", new Error("bad tag"));
+    organisationKey.mockRejectedValueOnce(unreadable);
+    expect(await lumaKeyForPage()).toBeUndefined();
+    expect(problem).toHaveBeenCalledWith(expect.objectContaining({ code: "server.lumaKeyUnreadable" }), unreadable);
+  });
+
+  it("throws on anything else, such as the database failing", async () => {
+    organisationKey.mockRejectedValueOnce(new Error("connection refused"));
+    await expect(lumaKeyForPage()).rejects.toThrow("connection refused");
   });
 });

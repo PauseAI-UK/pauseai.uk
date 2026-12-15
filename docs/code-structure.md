@@ -931,9 +931,11 @@ data is kept apart.
   `organisationKey(service)`, never from `config`. Which services its page
   asks for follows from its jobs. An organisation whose entry says
   `environmentKeys` falls back on the environment's key for a service it
-  has none pasted for. Luma's key and webhook secret are kept this way; a
-  public page that reads Luma, such as the events list, still reads
-  PauseAI UK's from the environment, so it can be built ahead of time.
+  has none pasted for. Luma's key and webhook secret are kept this way. A
+  public page that reads Luma, such as the events list or a march's count,
+  names its organisation rather than reading it from the request, so it
+  can still be built ahead of time, and leaves Luma out if the key can't
+  be read (`lumaKeyForPage()`), rather than failing the build.
   Luma's webhook is at every organisation's address, and the secret that
   signed a call says whose it is, whichever address it came to.
 - **Its places are looked up only where its country's are**

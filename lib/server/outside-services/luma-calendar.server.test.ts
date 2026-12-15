@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import {
   applyEventTag,
   getEvents,
@@ -18,6 +19,13 @@ function calendar(...entries: unknown[]) {
 }
 
 describe("getEvents", () => {
+  /** PauseAI UK's events, which a test expects Luma to give. */
+  async function listed(period?: "future" | "past") {
+    const events = await getEvents(PAUSEAI_UK_ORGANISATION, period);
+    expect(events).not.toBeNull();
+    return events!;
+  }
+
   beforeEach(() => {
     vi.stubEnv("LUMA_API_KEY", "k");
   });
@@ -36,7 +44,7 @@ describe("getEvents", () => {
         return undefined;
       }),
     );
-    const events = await getEvents();
+    const events = await listed();
     const params = new URL(request!.url).searchParams;
     expect(params.get("after")).toBe("2026-11-21T00:00:00.000Z");
     expect(params.has("before")).toBe(false);
@@ -55,13 +63,13 @@ describe("getEvents", () => {
         return undefined;
       }),
     );
-    const events = await getEvents("past");
+    const events = await listed("past");
     expect(url?.searchParams.get("before")).toBe("2026-11-21T00:00:00.000Z");
     expect(url?.searchParams.get("sort_direction")).toBe("desc");
     expect(events[0].url).toBe("fixture-past-london-march");
   });
 
-  it("returns nothing without an API key, without calling Luma", async () => {
+  it("gives null without an API key, without calling Luma", async () => {
     vi.stubEnv("LUMA_API_KEY", "");
     let called = false;
     server.use(
@@ -70,7 +78,7 @@ describe("getEvents", () => {
         return HttpResponse.json({});
       }),
     );
-    expect(await getEvents()).toEqual([]);
+    expect(await getEvents(PAUSEAI_UK_ORGANISATION)).toBeNull();
     expect(called).toBe(false);
   });
 
@@ -91,7 +99,7 @@ describe("getEvents", () => {
         geo_address_json: null,
       },
     );
-    expect(await getEvents()).toEqual([
+    expect(await listed()).toEqual([
       {
         url: "pauseai-nov26",
         name: "March",
@@ -115,7 +123,7 @@ describe("getEvents", () => {
       { ...event, url: "no-latitude", coordinate: { longitude: -0.12 } },
       { ...event, url: "no-longitude", coordinate: { latitude: 51.5 } },
     );
-    expect((await getEvents()).map((e) => [e.url, e.place])).toEqual([
+    expect((await listed()).map((e) => [e.url, e.place])).toEqual([
       ["placed", { latitude: 51.5, longitude: -0.12 }],
       ["no-coordinate", undefined],
       ["no-latitude", undefined],
@@ -133,7 +141,7 @@ describe("getEvents", () => {
       geo_address_json: { address: "12 Private Road", city: "Bristol", region: "England", country: "United Kingdom" },
       coordinate: { latitude: 51.45, longitude: -2.59 },
     });
-    expect(await getEvents()).toEqual([
+    expect(await listed()).toEqual([
       {
         url: "secret-venue",
         name: "Meeting",
@@ -150,7 +158,7 @@ describe("getEvents", () => {
       visibility: "public",
       geo_address_json: { address: "Venue TBD", city: null, region: "Scotland", country: null },
     });
-    expect(await getEvents()).toEqual([
+    expect(await listed()).toEqual([
       {
         url: "untitled",
         name: "",
@@ -166,7 +174,7 @@ describe("getEvents", () => {
       { url: "members", name: "B", start_at: "2030-01-01T00:00:00Z", visibility: "members-only" },
       { url: "private", name: "C", start_at: "2030-01-01T00:00:00Z", visibility: "private" },
     );
-    expect((await getEvents()).map((e) => e.url)).toEqual(["public"]);
+    expect((await listed()).map((e) => e.url)).toEqual(["public"]);
   });
 
   it("drops entries without a url or start time", async () => {
@@ -177,22 +185,22 @@ describe("getEvents", () => {
       {},
       null,
     );
-    expect((await getEvents()).map((e) => e.url)).toEqual(["ok"]);
+    expect((await listed()).map((e) => e.url)).toEqual(["ok"]);
   });
 
   it("returns nothing when Luma sends no entries", async () => {
     server.use(http.get(CALENDAR, () => HttpResponse.json({})));
-    expect(await getEvents()).toEqual([]);
+    expect(await listed()).toEqual([]);
   });
 
-  it("returns nothing when Luma rejects the key", async () => {
+  it("gives null when Luma rejects the key", async () => {
     server.use(http.get(CALENDAR, () => new HttpResponse(null, { status: 401 })));
-    expect(await getEvents()).toEqual([]);
+    expect(await getEvents(PAUSEAI_UK_ORGANISATION)).toBeNull();
   });
 
-  it("returns nothing when the request fails", async () => {
+  it("gives null when the request fails", async () => {
     server.use(http.get(CALENDAR, () => HttpResponse.error()));
-    expect(await getEvents()).toEqual([]);
+    expect(await getEvents(PAUSEAI_UK_ORGANISATION)).toBeNull();
   });
 });
 

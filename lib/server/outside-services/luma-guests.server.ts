@@ -1,8 +1,15 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
-import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaKeyIfAny, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import {
+  LUMA_PAGE_SIZE,
+  lumaGetIfFound,
+  lumaKeyForPage,
+  lumaKeyIfAny,
+  lumaList,
+  lumaPost,
+  type LumaPage,
+} from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -73,7 +80,7 @@ const TRACKER_REVALIDATE = 60;
  * Pages through Luma's authenticated guest list for an event, a counted
  * status at a time (COUNTED_STATUSES), each page
  * cached for a minute, so however many open a tracker, Luma is asked about
- * once a minute. Returns null when LUMA_API_KEY is missing or Luma errors,
+ * once a minute. Returns null when the organisation has no Luma key or Luma errors,
  * so the page can say so rather than show a misleading zero.
  */
 export async function getSourceCounts(
@@ -117,12 +124,12 @@ const GUEST_COUNT_REVALIDATE = 60;
  * event page counts them, from the event's details
  * (https://docs.luma.com/reference/get_v1-events-get), which give the counts
  * only for an event our calendar manages. Cached for a minute, so however
- * many visitors ask, Luma is asked about once a minute. Null when
- * LUMA_API_KEY is missing, Luma errs or gives no count, so the page can show
- * nothing rather than a misleading zero.
+ * many visitors ask, Luma is asked about once a minute. Null when the
+ * organisation in hand has no key, Luma errs or gives no count, so the page
+ * can show nothing rather than a misleading zero.
  */
 export async function getEventGuestCount(eventId: string): Promise<number | null> {
-  const key = config.lumaApiKey;
+  const key = await lumaKeyForPage();
   if (!key) return null;
   return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
     const res = await outsideFetch(
@@ -256,7 +263,7 @@ export type NewGuest = {
  * What adding a guest came to. "added" means Luma took the request: it adds
  * guests in the background, so it doesn't prove the guest is there yet.
  * "skipped" is Luma declining this guest (unsubscribed from the calendar,
- * removed or blocked). "not-configured" is LUMA_API_KEY not being set.
+ * removed or blocked). "not-configured" is the organisation having no Luma key.
  */
 export type LumaAddGuestResult =
   { status: "added" } | { status: "skipped" } | { status: "not-configured" } | { status: "failed" };

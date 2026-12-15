@@ -10,6 +10,8 @@ export const lumaProblems = defineProblems("server", {
   lumaGuestsDown: "Luma couldn't be asked about an event's guests",
   // A page that lists events shows none.
   lumaEventsDown: "Luma couldn't be asked for the events, so the page shows none",
+  // A public page that shows Luma's events or a march's count leaves them out.
+  lumaKeyUnreadable: "The organisation's pasted Luma key can't be decrypted, so its pages show nothing from Luma",
   // Someone a form, a paper sign-up upload or the Luma import asked Luma to register, and it errored. Their details are
   // kept, and the Luma import tries again while the event is still to come.
   lumaRefusedGuest: "Luma wouldn't register someone who signed up",

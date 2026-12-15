@@ -3,6 +3,7 @@ import EventsSection from "./EventsSection";
 import { groupNamed, type GroupName } from "@/lib/content/pauseai-uk/groups";
 import { filterEventsForGroup } from "@/lib/site-events";
 import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { site } from "@/lib/content/pauseai-uk/site";
 
 // Enough to show a group is active without turning its page into an
@@ -23,9 +24,12 @@ const PAST_EVENTS_SHOWN = 8;
 export default async function GroupEvents({ groupName }: { groupName: GroupName }) {
   const { eventMatchers, words } = groupNamed(groupName);
 
-  const [future, past] = await Promise.all([getEvents("future"), getEvents("past")]);
-  const upcoming = filterEventsForGroup(future, eventMatchers);
-  const previous = filterEventsForGroup(past, eventMatchers).slice(0, PAST_EVENTS_SHOWN);
+  const [future, past] = await Promise.all([
+    getEvents(PAUSEAI_UK_ORGANISATION, "future"),
+    getEvents(PAUSEAI_UK_ORGANISATION, "past"),
+  ]);
+  const upcoming = filterEventsForGroup(future ?? [], eventMatchers);
+  const previous = filterEventsForGroup(past ?? [], eventMatchers).slice(0, PAST_EVENTS_SHOWN);
 
   return (
     <>

@@ -40,10 +40,27 @@ async function pastedRow(service: KeyService) {
   return row;
 }
 
+/** A pasted key that can't be decrypted, as when ORG_KEYS_KEY has changed, with the decryption's error as its cause. */
+export class UnreadableKey extends Error {
+  constructor(service: KeyService, cause: unknown) {
+    super(`The pasted key to ${service} can't be decrypted`, { cause });
+    this.name = "UnreadableKey";
+  }
+}
+
+/** The pasted key `secret` to `service`, decrypted, or throws an UnreadableKey. */
+function readable(service: KeyService, secret: Buffer): string {
+  try {
+    return unseal(secret, "ORG_KEYS_KEY", config.orgKeysKey);
+  } catch (error) {
+    throw new UnreadableKey(service, error);
+  }
+}
+
 /**
  * The organisation in hand's key to `service`: the one pasted into its Keys
- * page, else the environment's where it reads that, else none. Throws if
- * the pasted one can't be decrypted, as when ORG_KEYS_KEY has changed.
+ * page, else the environment's where it reads that, else none. Throws an
+ * UnreadableKey if the pasted one can't be decrypted.
  */
 export async function organisationKey(service: KeyService): Promise<string | undefined> {
   const organisation = await currentOrganisation();
@@ -52,11 +69,7 @@ export async function organisationKey(service: KeyService): Promise<string | und
   const known = kept.get(name);
   if (known && known.until > Date.now()) return known.key;
   const row = await pastedRow(service);
-  const key = row
-    ? unseal(row.secret, "ORG_KEYS_KEY", config.orgKeysKey)
-    : organisation.environmentKeys
-      ? fromEnvironment(service)
-      : undefined;
+  const key = row ? readable(service, row.secret) : organisation.environmentKeys ? fromEnvironment(service) : undefined;
   kept.set(name, { key, until: Date.now() + KEPT_MS });
   return key;
 }

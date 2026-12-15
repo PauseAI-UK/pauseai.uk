@@ -1,5 +1,6 @@
 import { pageMetadata } from "@/lib/metadata";
 import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import GetInvolved from "./_components/GetInvolved";
 import HeroMarqueeEffects from "./_components/HeroMarqueeEffects";
 import HomeEvents from "./_components/HomeEvents";
@@ -22,13 +23,13 @@ export const metadata = pageMetadata({
 });
 
 export default async function HomePage() {
-  const events = await getEvents();
+  const events = await getEvents(PAUSEAI_UK_ORGANISATION);
 
   return (
     <>
       <main>
         <HomeHero />
-        <HomeEvents events={events} />
+        {events && <HomeEvents events={events} />}
         <PressMarquee />
         <LocalGroupsSection />
         <PeopleSection />

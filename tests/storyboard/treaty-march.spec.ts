@@ -9,9 +9,9 @@ import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { logInAsStaff, staffEmail } from "./login-steps";
-import { addStaffAccountAt, visitAs } from "./organisation-steps";
+import { addLumaKeyAt, addStaffAccountAt, visitAs } from "./organisation-steps";
 import type { Section } from "./report/frames";
-import { hydrated, inView, openBubble, press } from "./settle";
+import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
 import { lumaEvent } from "../luma-calendar";
@@ -87,6 +87,29 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);
   await frame(page, "Jane's page");
+});
+
+test("How many have registered for the March for an AI Treaty", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Once AI Treaty Now has a Luma key, the march's page at aitreaty.now says how many have registered on its Luma event, with some of their faces, under the Register now button.",
+  );
+  addLumaKeyAt(flowDatabase, treaty);
+  await visitAs(page, treaty);
+  await page.goto(`${BASE}/`);
+  await hydrated(page);
+  const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+  // The fixture event's approved guests.
+  const going = "Join 1,234+ people already registered";
+  await inView(hero.getByText(going));
+  await scrollSettled(page);
+  await expect(hero.getByText(going)).toBeInViewport();
+  await frame(page, "The count under the buttons", { window: true });
+
+  story("When someone comes back to the page from another tab, it gets the latest count at once.");
+  const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  expect(await (await asked).json()).toEqual({ count: 1234 });
+  await expect(hero).toContainText(going);
 });
 
 test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
