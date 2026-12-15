@@ -177,6 +177,8 @@ describe("sendEmail", () => {
     await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 200 300 Invalid email request");
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 0 })));
     await expect(sendEmail(EMAIL)).rejects.toThrow(PostmarkError);
+    server.use(http.post(POSTMARK, () => new HttpResponse("not json")));
+    await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 200");
     await expect(sendEmail(EMAIL)).rejects.toMatchObject({ inactive: false });
     server.use(http.post(POSTMARK, () => new HttpResponse("not json", { status: 500 })));
     await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 500");

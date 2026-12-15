@@ -92,8 +92,10 @@ describe("consent", () => {
       kind: "unauthorised",
       sendFault: "fix",
     });
+    vi.stubEnv("GOOGLE_CLIENT_ID", "");
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
     vi.stubEnv("DATA_FIXTURES", "1");
+    expect(gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toContain("code=fixture");
     expect(await gmailAccessToken("fixture-refresh:jo@pauseai.uk")).toMatchObject({
       token: "fixture-access:jo@pauseai.uk",
     });
@@ -200,6 +202,8 @@ describe("tokens", () => {
 
   it("refuses an answer with no refresh token", async () => {
     server.use(http.post(TOKEN, () => HttpResponse.json({ access_token: "a" })));
+    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
+    server.use(http.post(TOKEN, () => new HttpResponse("not json")));
     await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
   });
 

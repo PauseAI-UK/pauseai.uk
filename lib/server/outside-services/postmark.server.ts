@@ -26,15 +26,14 @@ const STREAMS = { transactional: "outbound", broadcast: "broadcast" } as const;
 export type PostmarkStream = keyof typeof STREAMS;
 const unsuppressUrl = (stream: string) => `https://api.postmarkapp.com/message-streams/${stream}/suppressions/delete`;
 /**
- * Whether Postmark's answer says there's no such stream: 404 for an entity
- * that isn't there, or 422 with its error 1226, "The message stream for the
+ * Whether Postmark's answer of 404 or 422 says there's no such stream: 404
+ * for an entity that isn't there, or 422 with its error 1226, "The message stream for the
  * provided ID was not found" (https://postmarkapp.com/developer/api/overview).
  * Its docs don't say which a stream's suppressions give, so either is
  * taken; a 422 for anything else isn't.
  */
 async function noSuchStream(res: Response): Promise<boolean> {
   if (res.status === 404) return true;
-  if (res.status !== 422) return false;
   const body = ((await readJsonIfAny(res.clone())) ?? {}) as Record<string, unknown>;
   return body.ErrorCode === 1226;
 }
