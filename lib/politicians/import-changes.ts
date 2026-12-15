@@ -25,7 +25,7 @@ export type OfficialMember = {
   constituency: string | null;
   party: string;
   country: Nation | null;
-  /** Each email their body lists for them, lowercased, the one to write to first. */
+  /** Each email their body lists for them (listedEmails), the one to write to first. */
   emails: string[];
   /** Each web address their body lists for them. */
   websites: string[];
@@ -40,14 +40,30 @@ export type OfficialMember = {
 };
 
 /**
+ * The email addresses among what a body lists as one, each trimmed and
+ * lowercased, once, in the order given: every body's list is read through
+ * this. What isn't one address is dropped, as a list can say "n/a", give
+ * two in one, or leave half of one out, and politician_addresses refuses a
+ * row that isn't an address, which would fail the whole import.
+ */
+export function listedEmails(listed: readonly (string | null | undefined)[]): string[] {
+  const emails = listed.map((email) => email?.trim().toLowerCase() ?? "");
+  return [...new Set(emails.filter((email) => /^[^\s@]+@[^\s@]+$/.test(email)))];
+}
+
+/**
  * A photo's address as a body lists it, made secure, as a page served over
  * https can only show a picture that is: http becomes https, which each
- * body's site serves too. Undefined for none, or one that isn't a web
- * address.
+ * body's site serves too. Undefined for none, one that isn't a web address,
+ * or one on a host that isn't one of `hosts`, the body's own photo hosts:
+ * a page can show a picture only from a host the site allows, which are
+ * those (lib/politicians/photo-hosts.ts).
  */
-export function photoAddress(listed: string | null | undefined): string | undefined {
-  const address = listed?.trim().replace(/^http:\/\//i, "https://");
-  return address && /^https:\/\/\S+$/i.test(address) ? address : undefined;
+export function photoAddress(listed: string | null | undefined, hosts: readonly string[]): string | undefined {
+  const address = listed?.trim().replace(/^http:\/\//i, "https://") ?? "";
+  // The host ends at the path, the port or the end, so text before an @, which is a login, is never taken for it.
+  const host = /^https:\/\/([^\s/?#:@]+)(?:[/?#:]\S*)?$/i.exec(address)?.[1].toLowerCase();
+  return host !== undefined && hosts.includes(host) ? address : undefined;
 }
 
 /** One of our politicians in a body, as an import compares them. */

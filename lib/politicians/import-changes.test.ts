@@ -5,6 +5,7 @@ import {
   holdsImport,
   importChangeCount,
   keptSalutations,
+  listedEmails,
   matchMembers,
   MAX_UNCHECKED_IMPORT_CHANGES,
   missingHonours,
@@ -316,16 +317,58 @@ describe("sharedAddresses", () => {
   });
 });
 
+describe("listedEmails", () => {
+  it("keeps each email address once, trimmed and lowercased, in the order listed", () => {
+    expect(listedEmails([" Second@Example.org ", "first@example.org", "second@example.org"])).toEqual([
+      "second@example.org",
+      "first@example.org",
+    ]);
+  });
+
+  it("drops what isn't one address: none, words, half of one, or two in one", () => {
+    expect(
+      listedEmails([
+        null,
+        undefined,
+        "",
+        "  ",
+        "n/a",
+        "01234 567890",
+        "x@",
+        "@",
+        "@example.org",
+        "a@b.wales; c@b.wales",
+      ]),
+    ).toEqual([]);
+  });
+});
+
 describe("photoAddress", () => {
+  const HOSTS = ["aims.niassembly.gov.uk", "business.senedd.wales"];
+
   it("makes a photo's address secure, and gives none for none, or one that isn't a web address", () => {
-    expect(photoAddress(" http://aims.niassembly.gov.uk/images/mla/1_s.jpg ")).toBe(
+    expect(photoAddress(" http://aims.niassembly.gov.uk/images/mla/1_s.jpg ", HOSTS)).toBe(
       "https://aims.niassembly.gov.uk/images/mla/1_s.jpg",
     );
-    expect(photoAddress("https://business.senedd.wales/bigpic.jpg")).toBe("https://business.senedd.wales/bigpic.jpg");
-    expect(photoAddress(null)).toBeUndefined();
-    expect(photoAddress(undefined)).toBeUndefined();
-    expect(photoAddress("")).toBeUndefined();
-    expect(photoAddress("javascript:alert(1)")).toBeUndefined();
-    expect(photoAddress("https://example.org/a photo.jpg")).toBeUndefined();
+    expect(photoAddress("https://Business.Senedd.Wales/bigpic.jpg", HOSTS)).toBe(
+      "https://Business.Senedd.Wales/bigpic.jpg",
+    );
+    expect(photoAddress("https://business.senedd.wales", HOSTS)).toBe("https://business.senedd.wales");
+    expect(photoAddress(null, HOSTS)).toBeUndefined();
+    expect(photoAddress(undefined, HOSTS)).toBeUndefined();
+    expect(photoAddress("", HOSTS)).toBeUndefined();
+    expect(photoAddress("javascript:alert(1)", HOSTS)).toBeUndefined();
+    expect(photoAddress("https://business.senedd.wales/a photo.jpg", HOSTS)).toBeUndefined();
+  });
+
+  it("gives none for a photo on a host that isn't one of the body's, as no page could show it", () => {
+    expect(photoAddress("https://elsewhere.example/photo.jpg", HOSTS)).toBeUndefined();
+    expect(photoAddress("https://business.senedd.wales.elsewhere.example/photo.jpg", HOSTS)).toBeUndefined();
+    // A host written as a login to another isn't that host.
+    expect(photoAddress("https://business.senedd.wales@elsewhere.example/photo.jpg", HOSTS)).toBeUndefined();
+    expect(photoAddress("https://business.senedd.wales:8443/photo.jpg", HOSTS)).toBe(
+      "https://business.senedd.wales:8443/photo.jpg",
+    );
+    expect(photoAddress("https://business.senedd.wales/photo.jpg", [])).toBeUndefined();
   });
 });

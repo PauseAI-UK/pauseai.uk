@@ -1,4 +1,5 @@
 import "server-only";
+import type { Body } from "@/lib/politician-houses";
 import { refusal } from "./outside-failure.server";
 import { devolvedBodiesFake } from "@/lib/server/fixtures/fakes/devolved-bodies";
 import { outsideFetch } from "./outside-fetch.server";
@@ -14,23 +15,22 @@ import { outsideFetch } from "./outside-fetch.server";
  */
 const USER_AGENT = "PauseAI UK (https://pauseai.uk)";
 
-export type DevolvedBody = "scottish-parliament" | "senedd" | "ni-assembly";
+/** A body whose open data this asks: each but Parliament, which has a binding of its own (parliament.server.ts). */
+export type DevolvedBody = Exclude<Body, "parliament">;
 
-async function fetchOk(body: DevolvedBody, url: string, accept: string): Promise<Response> {
+/** How an answer is asked for and read, by what it's written in: JSON as it parses, XML as its text. */
+const FORMATS = {
+  json: { accept: "application/json", read: (res: Response): Promise<unknown> => res.json() },
+  xml: { accept: "text/xml", read: (res: Response): Promise<unknown> => res.text() },
+};
+
+/** What a body's open data answers at `url`: JSON as it parses, or XML as its text. */
+export async function devolvedBodyAnswer(body: DevolvedBody, url: string, as: keyof typeof FORMATS): Promise<unknown> {
+  const { accept, read } = FORMATS[as];
   const res = await outsideFetch({ service: body, fake: devolvedBodiesFake }, url, {
     headers: { Accept: accept, "User-Agent": USER_AGENT },
     cache: "no-store",
   });
   if (!res.ok) throw refusal(body, res, { asked: url });
-  return res;
-}
-
-/** What a body's open data answers at `url`, as JSON. */
-export async function devolvedBodyJson(body: DevolvedBody, url: string): Promise<unknown> {
-  return (await fetchOk(body, url, "application/json")).json();
-}
-
-/** What a body's open data answers at `url`, as XML's text. */
-export async function devolvedBodyXml(body: DevolvedBody, url: string): Promise<string> {
-  return (await fetchOk(body, url, "text/xml")).text();
+  return read(res);
 }

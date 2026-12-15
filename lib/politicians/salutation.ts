@@ -21,11 +21,20 @@ function titled(words: string): { title?: PersonalTitle; rest: string } {
 }
 
 /**
+ * A title as a body's list records it on its own, as the NI Assembly's
+ * does, read as one in a name is: undefined for none, or for a word that
+ * isn't a title a salutation uses.
+ */
+export function listedTitle(listed: string | null | undefined): PersonalTitle | undefined {
+  return personalTitle(listed ?? "");
+}
+
+/**
  * Title and surname: Sir and Dame take the first name ("Sir Mark"); with
  * no title, Mr or Ms by gender, Mx for another, and null if it isn't known.
  */
 export function personalSalutation(
-  { title, first, surname }: { title?: string; first: string; surname: string },
+  { title, first, surname }: { title?: PersonalTitle; first: string; surname: string },
   gender: Gender,
 ): string | null {
   if (title === "Sir" || title === "Dame") return `${title} ${first}`;

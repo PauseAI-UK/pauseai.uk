@@ -1,15 +1,17 @@
 // The Northern Ireland Assembly's members, from its open data
 // (https://data.niassembly.gov.uk/members.asmx, no key needed): those
 // sitting now, and their addresses, in two lists keyed by the member's
-// PersonId. ./official-lists.server.ts asks for them, through the binding
+// PersonId. ./body-imports.server.ts asks for them, through the binding
 // (lib/server/outside-services/devolved-bodies.server.ts).
 
-import { photoAddress, type OfficialMember } from "./import-changes";
-import { personalSalutation } from "./salutation";
+import { BodyDefinition, type BodyList } from "./body-definition";
+import { listedEmails, photoAddress, type OfficialMember } from "./import-changes";
+import { BODY_PHOTO_HOSTS } from "./photo-hosts";
+import { listedTitle, personalSalutation } from "./salutation";
 
 const NI_ASSEMBLY_API = "https://data.niassembly.gov.uk/members.asmx";
-export const NI_MEMBERS_URL = `${NI_ASSEMBLY_API}/GetAllCurrentMembers_JSON`;
-export const NI_CONTACTS_URL = `${NI_ASSEMBLY_API}/GetAllMemberContactDetails_JSON`;
+const NI_MEMBERS_URL = `${NI_ASSEMBLY_API}/GetAllCurrentMembers_JSON`;
+const NI_CONTACTS_URL = `${NI_ASSEMBLY_API}/GetAllMemberContactDetails_JSON`;
 
 /** A member's page on the Assembly's site, by their PersonId. */
 export const mlaProfile = (id: number) => `https://aims.niassembly.gov.uk/mlas/details.aspx?per=${id}`;
@@ -39,11 +41,7 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
   const contacts = membersOf<Contact>(contactsData, "contacts");
   return membersOf<Member>(membersData, "members").map((m) => {
     const surname = m.MemberLastName.trim();
-    const title = m.MemberPrefix?.trim() || undefined;
-    const emails = contacts
-      .filter((c) => c.PersonId === m.PersonId)
-      .map((c) => c.EmaiAddress?.trim().toLowerCase() ?? "")
-      .filter((email) => email.includes("@"));
+    const title = listedTitle(m.MemberPrefix);
     return {
       officialId: Number(m.PersonId),
       house: "ni-assembly",
@@ -51,12 +49,34 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
       constituency: m.ConstituencyName?.trim() || null,
       party: m.PartyName?.trim() ?? "",
       country: "northern-ireland",
-      emails: [...new Set(emails)],
+      emails: listedEmails(contacts.filter((c) => c.PersonId === m.PersonId).map((c) => c.EmaiAddress)),
       websites: [],
-      photo: photoAddress(m.MemberImgUrl),
+      photo: photoAddress(m.MemberImgUrl, BODY_PHOTO_HOSTS["ni-assembly"]),
       salutation: personalSalutation({ title, first: m.MemberFirstName.trim(), surname }, undefined),
-      // The Assembly records every MLA's title, as its Official Report uses it.
+      // The Assembly records an MLA's title, as its Official Report uses it.
       ...(title ? { titled: true as const } : {}),
     };
   });
+}
+
+/** The Northern Ireland Assembly: its members, read from a list of them and one of their addresses. */
+export class NiAssembly extends BodyDefinition {
+  readonly body = "ni-assembly";
+  readonly job = "import-ni-assembly";
+  readonly lists: readonly BodyList[] = [
+    { url: NI_MEMBERS_URL, as: "json" },
+    { url: NI_CONTACTS_URL, as: "json" },
+  ];
+  /** By the ID the Assembly gives a member (P5870). */
+  readonly wikidata = { property: "P5870", theyWorkForYouScheme: null };
+  /** Its list records a member's title, and no gender, for one it records none for. */
+  readonly salutations = { titles: "listed", genders: "wikidata" } as const;
+
+  members([members, contacts]: readonly unknown[]): OfficialMember[] {
+    return niAssemblyMembers(members, contacts);
+  }
+
+  profile({ officialId }: { officialId: number }): string {
+    return mlaProfile(officialId);
+  }
 }

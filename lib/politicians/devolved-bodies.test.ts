@@ -5,6 +5,9 @@ import { mspName, scottishParliamentMembers, type ScottishParliamentLists } from
 import { seneddMembers, seneddName } from "./senedd";
 
 const NOW = new Date("2026-11-13T12:00:00Z");
+
+/** What a list can have where an email goes that isn't one address. */
+const NOT_ADDRESSES = ["n/a", "x@", "@", "a@senedd.wales; b@senedd.wales"];
 const lists = (changes: Partial<ScottishParliamentLists> = {}) =>
   ({ ...SCOTTISH_PARLIAMENT, ...changes }) as ScottishParliamentLists;
 
@@ -62,6 +65,28 @@ describe("the Scottish Parliament's members", () => {
     expect(() => scottishParliamentMembers(lists({ members: {} }), NOW)).toThrow("members isn't a list");
   });
 
+  it("keeps only what's an email address, trimmed and lowercased", () => {
+    const [morag] = scottishParliamentMembers(
+      lists({
+        emailaddresses: [
+          ...NOT_ADDRESSES.map((Address) => ({ PersonID: 91001, Address, IsDefault: true })),
+          { PersonID: 91001, Address: " Morag.Example.msp@Parliament.scot ", IsDefault: false },
+        ],
+      }),
+      NOW,
+    );
+    expect(morag.emails).toEqual(["morag.example.msp@parliament.scot"]);
+  });
+
+  it("keeps a photo only from a host the Scottish Parliament serves them from", () => {
+    const [{ PhotoURL: _, ...member }] = SCOTTISH_PARLIAMENT.members as { PhotoURL?: string }[];
+    const [morag] = scottishParliamentMembers(
+      lists({ members: [{ ...member, PhotoURL: "https://elsewhere.example/morag.jpg" }] }),
+      NOW,
+    );
+    expect(morag.photo).toBeUndefined();
+  });
+
   it("writes a member's name first name first, preferring the name they go by", () => {
     expect(mspName({ ParliamentaryName: "Constance, Angela", PreferredName: null })).toEqual({
       name: "Angela Constance",
@@ -98,6 +123,19 @@ describe("the Senedd's members", () => {
     expect(member).toMatchObject({ name: "Siân O'Brien & Co A <x> &nbsp;AS", constituency: null, emails: [] });
     expect(seneddName("Rhun ap Iorwerth AS")).toBe("Rhun ap Iorwerth");
     expect(() => seneddMembers("<html>Forbidden</html>")).toThrow("no constituencies");
+  });
+
+  it("keeps only what's an email address, and a photo only from the Senedd's own site", () => {
+    const member = (email: string) =>
+      `<ward><wardtitle>A</wardtitle><councillor><councillorid>1</councillorid><fullusername>Sam Example MS</fullusername>
+        <workaddress><email>${email}</email></workaddress>
+        <photobigurl>https://elsewhere.example/sam.jpg</photobigurl></councillor></ward>`;
+    for (const listed of NOT_ADDRESSES) {
+      expect(seneddMembers(`<wards>${member(listed)}</wards>`)[0].emails, listed).toEqual([]);
+    }
+    const [sam] = seneddMembers(`<wards>${member(" Sam.Example@Senedd.Wales ")}</wards>`);
+    expect(sam.emails).toEqual(["sam.example@senedd.wales"]);
+    expect(sam.photo).toBeUndefined();
   });
 });
 
@@ -138,5 +176,48 @@ describe("the NI Assembly's members", () => {
     expect(() => niAssemblyMembers({}, NI_ASSEMBLY.contacts)).toThrow("members has no members");
     expect(() => niAssemblyMembers(NI_ASSEMBLY.members, null)).toThrow("contacts has no members");
     expect(mlaProfile(93001)).toBe("https://aims.niassembly.gov.uk/mlas/details.aspx?per=93001");
+  });
+
+  it("keeps only what's an email address, and a photo only from the Assembly's own site", () => {
+    const [sam] = niAssemblyMembers(
+      {
+        AllMembersList: {
+          Member: [
+            {
+              PersonId: "5",
+              MemberFirstName: "Sam",
+              MemberLastName: "Example",
+              MemberImgUrl: "http://elsewhere.example/sam.jpg",
+            },
+          ],
+        },
+      },
+      {
+        AllMembersList: {
+          Member: [
+            ...NOT_ADDRESSES.map((EmaiAddress) => ({ PersonId: "5", EmaiAddress })),
+            { PersonId: "5", EmaiAddress: " Sam.Example@mla.niassembly.gov.uk " },
+          ],
+        },
+      },
+    );
+    expect(sam.emails).toEqual(["sam.example@mla.niassembly.gov.uk"]);
+    expect(sam.photo).toBeUndefined();
+  });
+
+  it("reads the title it records as a salutation does: no dot after it, as it's capitalised, Professor in full", () => {
+    const titled = (MemberPrefix: string) =>
+      niAssemblyMembers(
+        {
+          AllMembersList: {
+            Member: [{ PersonId: "5", MemberFirstName: "Sam", MemberLastName: "Example", MemberPrefix }],
+          },
+        },
+        { AllMembersList: { Member: [] } },
+      )[0];
+    expect(titled("Mr.")).toMatchObject({ salutation: "Mr Example", titled: true });
+    expect(titled("sir")).toMatchObject({ salutation: "Sir Sam", titled: true });
+    expect(titled("Prof")).toMatchObject({ salutation: "Professor Example", titled: true });
+    expect(titled(" Dr ")).toMatchObject({ salutation: "Dr Example", titled: true });
   });
 });
