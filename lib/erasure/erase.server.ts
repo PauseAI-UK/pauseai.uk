@@ -1,12 +1,14 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
-import { query, transaction } from "@/lib/server/db.server";
+import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { deleteLetterReply } from "@/lib/server/outside-services/blobs.server";
 import { trashGmailMessage } from "@/lib/server/outside-services/gmail.server";
 import { deleteOneOffBlobs, eraseOneOffs, eraseRepliesToFormLetters } from "@/lib/letters/one-off-emails.server";
-import { eraseFromSavedFilters } from "@/lib/server/saved-filters.server";
+import { eraseFromSavedFilters, withoutDetails } from "@/lib/server/saved-filters.server";
+import type { StoredFilter } from "@/lib/stored-filters";
+import { now } from "@/lib/now";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { problem } from "@/lib/server/problems.server";
 import type { EraseLeftover } from "./leftovers";
@@ -65,6 +67,31 @@ function byAddress(person: Pick<Theirs, "emails" | "numbers">): Sql[] {
   });
 }
 
+/**
+ * Takes a supporter's details out of who each broadcast that will take no
+ * more copies was to: its search and its Near filter, as a saved filter
+ * loses them (withoutDetails()). Those are one that has all gone, one staff
+ * stopped, and one that stopped itself whose end has passed. A draft, one
+ * scheduled or sending, and one that stopped itself and can be set going
+ * again (resumeBroadcast() in lib/broadcasts/drafts.server.ts) keep theirs:
+ * without its search, a broadcast still to send would go to everyone its
+ * other filters find.
+ */
+async function eraseFromFinishedBroadcasts(person: Theirs, db: Queryable): Promise<void> {
+  const withoutTheirs = await withoutDetails(person);
+  const finished = await query<{ id: number; filter: StoredFilter }>(
+    sql`SELECT id::int AS id, filter FROM mailings
+        WHERE audience = 'supporters' AND jsonb_typeof(filter -> 'params') = 'object'
+          AND (state = 'sent' OR (state = 'cancelled' AND (NOT gave_up OR ends_at <= ${now()})))
+        FOR UPDATE`,
+    db,
+  );
+  for (const { id, filter } of finished) {
+    const params = withoutTheirs(filter.params);
+    if (params) await query(sql`UPDATE mailings SET filter = ${{ ...filter, params }} WHERE id = ${id}`, db);
+  }
+}
+
 /** Erases supporter `id`, as `by`, under the request's `reference`. Undefined if there's no such supporter. */
 export async function eraseSupporter(id: number, reference: string, by: string): Promise<ErasureResult | undefined> {
   return transaction(async (db) => {
@@ -78,6 +105,7 @@ export async function eraseSupporter(id: number, reference: string, by: string):
     const lettersOfTheirs = sql`(SELECT id FROM letters_from_supporters WHERE entry_id = ANY(${entries}))`;
     const copiesOfTheirs = sql`(SELECT id FROM broadcast_messages WHERE supporter_id = ${id})`;
     await eraseFromSavedFilters(person, by, db);
+    await eraseFromFinishedBroadcasts(person, db);
     // Every number they gave, hashed, so that a WhatsApp group's next upload doesn't bring them back.
     await query(
       sql`INSERT INTO whatsapp_erased (number_hash)
@@ -93,6 +121,17 @@ export async function eraseSupporter(id: number, reference: string, by: string):
             WHERE message_id IN ${copiesOfTheirs} OR from_address = ANY(${emails}) OR from_address = ANY(${numbers})
             RETURNING blob_key)
           SELECT blob_key AS "blobKey" FROM gone WHERE blob_key IS NOT NULL`,
+      db,
+    );
+    // What became of each copy they were sent keeps what happened and when, without anything in its details that
+    // is words: a provider's reason for a failure, or a bounce's, can quote their address. A number or a flag there
+    // stays, such as that a send never finished, which the copy's state is read from. Before their copies lose
+    // their supporter.
+    await query(
+      sql`UPDATE broadcast_message_events e
+          SET details = (SELECT coalesce(jsonb_object_agg(d.key, d.value), '{}') FROM jsonb_each(e.details) d
+                         WHERE jsonb_typeof(d.value) IN ('number', 'boolean'))
+          WHERE e.message_id IN ${copiesOfTheirs}`,
       db,
     );
     // What's kept under an address or number of theirs: their links and yeses on the contact preferences page,

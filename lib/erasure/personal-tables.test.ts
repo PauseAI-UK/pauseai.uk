@@ -46,7 +46,11 @@ type Seeded = {
   letterSend: number;
   copy: number;
   reply: number;
+  /** Our answer to her reply. */
+  answer: number;
+  /** A broadcast that has all gone, and a draft, each to those a search for her finds. */
   broadcast: number;
+  draft: number;
   waiting: number;
   /** What we sent CiviCRM for her: those it has answered, for her address and for her number, and an opt-out it hasn't yet. */
   answered: number[];
@@ -111,10 +115,13 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
   one_off_threads: { rows: (jane) => `t.id = ${jane.ownThread}`, except: (jane) => `t.id = ${jane.sharedThread}` },
   one_off_erased: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: null },
   broadcast_messages: { rows: (jane) => `t.id = ${jane.copy}`, except: null },
-  broadcast_message_events: { rows: (jane) => `t.message_id = ${jane.copy}`, except: null },
+  broadcast_message_events: {
+    rows: (jane) => `t.message_id = ${jane.copy}`,
+    except: (jane) => `t.answer_id = ${jane.answer}`,
+  },
   broadcast_replies: { rows: (jane) => `t.id = ${jane.reply}`, except: null },
   broadcast_answers: { rows: (jane) => `t.reply_id = ${jane.reply}`, except: null },
-  mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: null },
+  mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: (jane) => `t.id = ${jane.draft}` },
   saved_filters: { rows: (jane) => `t.id = ${jane.filter}`, except: null },
   audit_log: { rows: () => `t.action = 'erase supporter' OR t.details ->> 'address' = '${EMAIL}'`, except: null },
 };
@@ -293,14 +300,20 @@ async function janeEverywhere(): Promise<Seeded> {
     },
   );
 
-  // A broadcast found by a search for her, her copy of it, what became of the copy, her reply and our answer.
-  const broadcast = await addRow("mailings", {
+  // A broadcast to those a search for her finds, which has all gone, and a draft to the same; her copy of the
+  // first, what became of the copy, her reply and our answer.
+  const searched = {
     title: "News",
     topic: "newsletter",
     filter: { list: "supporters", params: { q: EMAIL } },
     body: {},
     created_by: "jo@pauseai.uk",
-  });
+  };
+  const [broadcast, draft] = await addRows(
+    "mailings",
+    { ...searched, state: "sent", sent_from: "hello@pauseai.uk", from_name: "PauseAI UK", due_at: sql("now()") },
+    searched,
+  );
   const copy = await addRow("broadcast_messages", {
     mailing_id: broadcast.id,
     supporter_id: id,
@@ -323,12 +336,13 @@ async function janeEverywhere(): Promise<Seeded> {
     gmail_thread_id: "t-reply",
     blob_key: "hello@pauseai.uk/jane-reply.eml.gz",
   });
-  await addRow("broadcast_answers", {
+  const answer = await addRow("broadcast_answers", {
     reply_id: reply.id,
     draft_id: sql("gen_random_uuid()"),
     body: {},
     sent_at: sql("now()"),
   });
+  await addRow("broadcast_message_events", { answer_id: answer.id, kind: "delivered" });
 
   const filter = await addRow("saved_filters", {
     list: "supporters",
@@ -350,7 +364,9 @@ async function janeEverywhere(): Promise<Seeded> {
     letterSend,
     copy: copy.id,
     reply: reply.id,
+    answer: answer.id,
     broadcast: broadcast.id,
+    draft: draft.id,
     waiting: waiting.id,
     answered: [answered, byNumber.id],
     unanswered,

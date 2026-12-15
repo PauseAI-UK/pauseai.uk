@@ -314,9 +314,16 @@ export const PERSONAL_TABLES = {
   broadcast_message_events: {
     holds:
       "What became of each copy they were sent: sent, delivered, read, failed, replied, opted out, and for a failure or a bounce the provider's own words, which can quote their address",
-    found: { by: "nothing" },
-    onErasure: { rows: "kept", why: "It stays with the copy, so the broadcast's counts stay true" },
-    except: null,
+    found: { by: "hand", how: "The events of the copies they were sent (broadcast_messages.supporter_id)" },
+    // What happened and when stays with the copy, so the broadcast's counts stay true.
+    onErasure: {
+      rows: "rewritten",
+      how: "Everything in its details that is words goes; a number or a flag there stays, such as that a send never finished",
+    },
+    except: {
+      which: "What became of our answers to their replies, which go with the answers, by the database's cascade",
+      onErasure: { rows: "deleted" },
+    },
   },
   broadcast_replies: {
     holds:
@@ -337,12 +344,21 @@ export const PERSONAL_TABLES = {
   mailings: {
     holds:
       "Who each broadcast is to, as the supporters list's filters, whose search or Near filter can hold their name, email address, number or postcode",
-    found: { by: "nothing" },
-    onErasure: {
-      rows: "not reached",
-      why: "Taking a search out of a broadcast still to go, as it's taken out of a saved filter, would send it to everyone the other filters find",
+    found: {
+      by: "hand",
+      how: "Every broadcast that will take no more copies is read for their exact details: one that has all gone, one staff stopped, and one that stopped itself whose end has passed (eraseFromFinishedBroadcasts())",
     },
-    except: null,
+    onErasure: {
+      rows: "rewritten",
+      how: "Their names, email addresses, numbers and postcodes come out of its search and its Near filter, as out of a saved filter's",
+    },
+    except: {
+      which: "A draft, a broadcast scheduled or sending, and one that stopped itself and can be set going again",
+      onErasure: {
+        rows: "not reached",
+        why: "Taking the search out of a broadcast that can still send would send it to everyone its other filters find",
+      },
+    },
   },
 
   // What staff keep and did.

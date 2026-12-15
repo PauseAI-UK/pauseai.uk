@@ -180,19 +180,26 @@ function paramsWithout(params: Params, details: string[]): Params {
 type TypedDetails = { names: string[]; emails: string[]; numbers: string[]; postcodes: string[] };
 
 /**
- * Takes a supporter's names, emails, phone numbers and postcodes out of
- * every saved filter's name and typed parameters, as `by`, in an erasure's
- * transaction. It matches each exactly, ignoring
- * case, so a misspelling or part of a name stays; a number as people in
- * the organisation's country write it too (phoneWords()), with its spaces or without, as staff search
- * by it so.
+ * A supporter's details as staff would have typed them, in lower case, each
+ * once: a number as people in the organisation's country write it too
+ * (phoneWords()), with its spaces or without, as staff search by it so.
  */
-export async function eraseFromSavedFilters(theirs: TypedDetails, by: string, db: Queryable): Promise<void> {
+async function asTyped(theirs: TypedDetails): Promise<string[]> {
   const given = [...theirs.names, ...theirs.emails, ...theirs.numbers, ...theirs.postcodes];
   const found = [...new Set(given.map((detail) => detail.trim().toLowerCase()))].filter((detail) => detail !== "");
   const { country } = await currentOrganisation();
   const written = found.filter(isInternational).map((number) => phoneWords(number, country));
-  const details = [...new Set([...found, ...written.flatMap((words) => [words, words.replace(/ /g, "")])])];
+  return [...new Set([...found, ...written.flatMap((words) => [words, words.replace(/ /g, "")])])];
+}
+
+/**
+ * Takes a supporter's names, emails, phone numbers and postcodes out of
+ * every saved filter's name and typed parameters, as `by`, in an erasure's
+ * transaction. It matches each exactly, ignoring case, so a misspelling or
+ * part of a name stays.
+ */
+export async function eraseFromSavedFilters(theirs: TypedDetails, by: string, db: Queryable): Promise<void> {
+  const details = await asTyped(theirs);
   const filters = await query<{ id: number; name: string; params: Params }>(
     "SELECT id::int AS id, name, params FROM saved_filters FOR UPDATE",
     [],
@@ -209,4 +216,18 @@ export async function eraseFromSavedFilters(theirs: TypedDetails, by: string, db
       );
     }
   }
+}
+
+/**
+ * What takes a supporter's details out of a list's kept parameters, as
+ * eraseFromSavedFilters() takes them out of a saved filter's, for filters
+ * kept elsewhere, such as a broadcast's: given the parameters, those left,
+ * or undefined when they held none of the details.
+ */
+export async function withoutDetails(theirs: TypedDetails): Promise<(params: Params) => Params | undefined> {
+  const details = await asTyped(theirs);
+  return (params) => {
+    const left = paramsWithout(params, details);
+    return sameParams(left, params) ? undefined : left;
+  };
 }

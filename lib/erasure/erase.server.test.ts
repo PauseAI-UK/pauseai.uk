@@ -27,6 +27,7 @@ import { linkSupporters } from "@/lib/supporters/records.server";
 import { erasureProblems } from "./copy";
 import { addAdmin } from "@/tests/notifications";
 import { receiveWaitingRoomMessage, setCommunityLink } from "@/lib/broadcasts/waiting-room.server";
+import { resumeBroadcast } from "@/lib/broadcasts/drafts.server";
 
 beforeEach(() => {
   vi.stubEnv("LUMA_API_KEY", "k");
@@ -582,6 +583,130 @@ describeWithDatabase("eraseSupporter", () => {
       { purpose: "letter", address: "test-mp@parliament.example" },
       { purpose: "preferences-link", address: "someone@example.com" },
     ]);
+  });
+
+  /** Jane, from a march sign-up alone, with an email, a number and a postcode; her supporter ID. */
+  async function janeFromTheMarch(): Promise<number> {
+    await addRow("form_entries", {
+      form: "march-2026-11",
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      phone: "+447700900123",
+      postcode: "ZZ99 9ZZ",
+      contact_consent: true,
+    });
+    await linkSupporters();
+    const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
+    return id;
+  }
+
+  it("takes a provider's words out of what became of each copy they were sent, keeping what happened and when", async () => {
+    const id = await janeFromTheMarch();
+    const other = await addRow("supporters", {});
+    const broadcast = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+    });
+    const [hers, theirs] = await addRows(
+      "broadcast_messages",
+      { mailing_id: broadcast.id, supporter_id: id, address: "jane.smith@example.com" },
+      { mailing_id: broadcast.id, supporter_id: other.id, address: "someone@example.com" },
+    );
+    const quoting = { reason: "550 5.1.1 <someone@example.com>: Recipient address rejected" };
+    await addRows(
+      "broadcast_message_events",
+      { message_id: hers.id, kind: "sent", at: "2026-11-02T10:00:00Z" },
+      // A bounce read from Gmail quotes the address it couldn't reach.
+      {
+        message_id: hers.id,
+        kind: "bounced",
+        at: "2026-11-02T10:01:00Z",
+        details: { reason: "550 5.1.1 <jane.smith@example.com>: Recipient address rejected" },
+      },
+      // WhatsApp's failure, by its code and its words; and a send that never finished, which is only a flag.
+      {
+        message_id: hers.id,
+        kind: "failed",
+        at: "2026-11-02T10:02:00Z",
+        details: { code: 131026, title: "Message undeliverable to +447700900123" },
+      },
+      { message_id: hers.id, kind: "failed", at: "2026-11-02T10:03:00Z", details: { unfinished: true } },
+      { message_id: theirs.id, kind: "bounced", at: "2026-11-02T10:04:00Z", details: quoting },
+    );
+    await eraseSupporter(id, "ICO-14", "jo@pauseai.uk");
+    expect(
+      await query(
+        `SELECT kind, to_char(at AT TIME ZONE 'UTC', 'HH24:MI') AS at, details FROM broadcast_message_events ORDER BY at`,
+      ),
+    ).toEqual([
+      { kind: "sent", at: "10:00", details: {} },
+      { kind: "bounced", at: "10:01", details: {} },
+      { kind: "failed", at: "10:02", details: { code: 131026 } },
+      { kind: "failed", at: "10:03", details: { unfinished: true } },
+      // Someone else's is as it was.
+      { kind: "bounced", at: "10:04", details: quoting },
+    ]);
+  });
+
+  it("takes their details out of the search of each broadcast that will take no more copies, leaving one that can still send", async () => {
+    const id = await janeFromTheMarch();
+    const search = { q: "Jane.Smith@example.com", near: "zz99 9zz", within: "10", contact: "email:newsletter:yes" };
+    const filter = { list: "supporters", params: search };
+    const past = "2026-01-01T00:00:00Z";
+    const broadcast = {
+      title: "",
+      topic: "newsletter",
+      filter,
+      body: {},
+      created_by: "jo@pauseai.uk",
+      sent_from: "hello@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: past,
+    };
+    // One the site stopped, as it hadn't all gone in time, which staff can set going again.
+    const stoppedItself = { state: "cancelled", gave_up: true, wait_reason: "late", waiting_since: past };
+    const rolling = { after_days: 1, after_what: "first-seen" };
+    const [draft, scheduled, sending, sent, stoppedByStaff, resumable, rollingEnded, rollingOn, someoneElses] =
+      await addRows(
+        "mailings",
+        { ...broadcast, state: "draft" },
+        { ...broadcast, state: "scheduled" },
+        { ...broadcast, state: "sending" },
+        { ...broadcast, state: "sent" },
+        { ...broadcast, state: "cancelled" },
+        { ...broadcast, ...stoppedItself },
+        // A rolling one that stopped itself, whose end has passed, and one whose end is still to come.
+        { ...broadcast, ...stoppedItself, ...rolling, ends_at: past },
+        { ...broadcast, ...stoppedItself, ...rolling, ends_at: "2099-01-01T00:00:00Z" },
+        { ...broadcast, state: "sent", filter: { list: "supporters", params: { q: "Sam", contact: search.contact } } },
+      );
+    await eraseSupporter(id, "ICO-15", "jo@pauseai.uk");
+    const searched = async () =>
+      (
+        await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE filter = $1::jsonb ORDER BY id", [
+          JSON.stringify(filter),
+        ])
+      ).map((row) => row.id);
+    // Those that can still send keep their search, which taking out would send them to everyone else.
+    expect(await searched()).toEqual([draft.id, scheduled.id, sending.id, resumable.id, rollingOn.id]);
+    // The rest keep only what names no one, the list and their other filters.
+    expect(
+      await query("SELECT DISTINCT filter FROM mailings WHERE id = ANY($1::bigint[])", [
+        [sent.id, stoppedByStaff.id, rollingEnded.id],
+      ]),
+    ).toEqual([{ filter: { list: "supporters", params: { contact: search.contact } } }]);
+    expect(await query("SELECT filter FROM mailings WHERE id = $1", [someoneElses.id])).toEqual([
+      { filter: { list: "supporters", params: { q: "Sam", contact: search.contact } } },
+    ]);
+    // None of those it took the search out of can be set going again; those it left can.
+    for (const finished of [sent, stoppedByStaff, rollingEnded]) {
+      expect(await resumeBroadcast(finished.id, "jo@pauseai.uk")).toBe(false);
+    }
+    expect(await resumeBroadcast(resumable.id, "jo@pauseai.uk")).toBe(true);
+    expect(await resumeBroadcast(rollingOn.id, "jo@pauseai.uk")).toBe(true);
   });
 
   it("takes their details out of saved filters, while it can still find them", async () => {
