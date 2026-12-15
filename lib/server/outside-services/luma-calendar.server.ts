@@ -106,6 +106,11 @@ export async function getEvents(
   });
 }
 
+/** `organisation`'s events, as getEvents gives them, or none when they can't be had, for a page that leaves them out then. */
+export async function eventsOrNone(organisation: Organisation, period: EventPeriod = "future"): Promise<LumaEvent[]> {
+  return (await getEvents(organisation, period)) ?? [];
+}
+
 /** The calendar's public events that `params` asks for, by `key`; null, reported, if Luma fails. */
 async function publicEvents(key: string, params: URLSearchParams): Promise<LumaEvent[] | null> {
   return orFallback(lumaProblems.lumaEventsDown(), null, async () => {

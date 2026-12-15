@@ -87,6 +87,9 @@ const OWN_CATCHES = [
   "app/(staff)/staff/api/google/callback/route.ts",
   // Answers the visitor that their letter wasn't kept when our database fails: no outside service is asked.
   "app/api/email-your-mp/letters/mp-letters.server.ts",
+  // A public page leaves Luma out when the organisation's key can't be read, as when the build can't reach the
+  // database, rather than failing the page and its build; the failure is reported.
+  "lib/server/outside-services/luma-api.server.ts",
   // Answers Luma 500 whatever fails in recording its webhook, so Luma sends it again.
   "app/api/luma/webhook/route.ts",
   // Answers the page 500 when our database can't give the signatories: no outside service is asked.

@@ -48,6 +48,16 @@ describe("EventList", () => {
     expect(container.querySelector("button")).toBeNull();
   });
 
+  it("says what it's given when the events couldn't be had, and points to the calendar without it", async () => {
+    const { rerender } = await render(
+      <EventList lumaUrl={site.social.luma} events={null} unavailable="Look on Luma" />,
+    );
+    await expect.element(page.getByText("Look on Luma")).toBeVisible();
+    await rerender(<EventList lumaUrl={site.social.luma} events={null} empty="Nothing here" />);
+    await expect.element(page.getByRole("link", { name: "event calendar" })).toBeVisible();
+    expect(document.body.textContent).not.toContain("Nothing here");
+  });
+
   it("shows allowed cover images, and a placeholder for others", async () => {
     const { container } = await render(
       <EventList

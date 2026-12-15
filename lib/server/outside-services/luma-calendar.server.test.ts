@@ -4,6 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import {
   applyEventTag,
+  eventsOrNone,
   getEvents,
   listCalendarContacts,
   listCalendarEvents,
@@ -201,6 +202,17 @@ describe("getEvents", () => {
   it("gives null when the request fails", async () => {
     server.use(http.get(CALENDAR, () => HttpResponse.error()));
     expect(await getEvents(PAUSEAI_UK_ORGANISATION)).toBeNull();
+  });
+});
+
+describe("eventsOrNone", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("gives the events, or none when they can't be had", async () => {
+    vi.stubEnv("LUMA_API_KEY", "k");
+    expect((await eventsOrNone(PAUSEAI_UK_ORGANISATION)).length).toBeGreaterThan(0);
+    vi.stubEnv("LUMA_API_KEY", "");
+    expect(await eventsOrNone(PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });
 });
 

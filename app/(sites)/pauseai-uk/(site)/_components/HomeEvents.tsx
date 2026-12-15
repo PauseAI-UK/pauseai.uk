@@ -32,9 +32,15 @@ function rememberInUrl(showing: EventsShowing) {
  * The home page's events: every one, soonest first, until the visitor
  * chooses where to see in-person ones near, or only the online ones, which
  * anyone can join from wherever they are. A link can ask for a local
- * group's or the online ones (lib/site-events-url.ts).
+ * group's or the online ones (lib/site-events-url.ts). Nothing when
+ * Luma's events couldn't be had (null).
  */
-export default function HomeEvents({ events }: { events: LumaEvent[] }) {
+export default function HomeEvents({ events }: { events: LumaEvent[] | null }) {
+  return events && <ChosenEvents events={events} />;
+}
+
+/** The events, and the choice of which to show. */
+function ChosenEvents({ events }: { events: LumaEvent[] }) {
   const [where, setWhere] = useState<EventsWhere>(ANYWHERE);
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [choosing, setChoosing] = useState(false);

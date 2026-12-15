@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { UnreadableKey } from "@/lib/server/organisation-keys.server";
 import { LUMA_NOT_A_CONTACT, lumaKeyForPage, lumaList, lumaPost } from "./luma-api.server";
 import { OutsideFailure } from "./outside-failure.server";
 
@@ -165,15 +164,10 @@ describe("lumaKeyForPage", () => {
     expect(await lumaKeyForPage()).toBe("k");
   });
 
-  it("gives none for a pasted key that can't be decrypted, and reports it", async () => {
-    const unreadable = new UnreadableKey("luma", new Error("bad tag"));
-    organisationKey.mockRejectedValueOnce(unreadable);
+  it("gives none when the key can't be read, as without a database, and reports it", async () => {
+    const failure = new Error("NETLIFY_DB_URL is not set");
+    organisationKey.mockRejectedValueOnce(failure);
     expect(await lumaKeyForPage()).toBeUndefined();
-    expect(problem).toHaveBeenCalledWith(expect.objectContaining({ code: "server.lumaKeyUnreadable" }), unreadable);
-  });
-
-  it("throws on anything else, such as the database failing", async () => {
-    organisationKey.mockRejectedValueOnce(new Error("connection refused"));
-    await expect(lumaKeyForPage()).rejects.toThrow("connection refused");
+    expect(problem).toHaveBeenCalledWith(expect.objectContaining({ code: "server.lumaKeyUnread" }), failure);
   });
 });

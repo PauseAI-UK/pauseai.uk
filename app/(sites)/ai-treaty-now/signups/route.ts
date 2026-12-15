@@ -1,5 +1,5 @@
 // How many are going to the March for an AI Treaty, for its page's count to
-// keep up with while it's open (TreatySignups). In AI Treaty Now's folder,
+// keep up with while it's open (MarchSignups). In AI Treaty Now's folder,
 // beside its page, as its sign-up's route is (../register/route.ts).
 import { NextResponse } from "next/server";
 import { getTreatyMarchSignupCount } from "@/lib/events/march.server";

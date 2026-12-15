@@ -9,7 +9,7 @@ import { postJson } from "@/lib/ask-server";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { treatyFormAsks, treatyFormCopy, treatyMarch, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import styles from "../treaty.module.css";
-import { routeBeside } from "./route-beside";
+import { routeBeside } from "../../_components/route-beside";
 
 /** Where the march's sign-up route is from its page at `pathname` (routeBeside()). */
 export const registerPath = (pathname: string) => routeBeside(pathname, "register");

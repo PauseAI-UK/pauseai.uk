@@ -89,9 +89,11 @@ export default function EventList({
   events,
   lumaUrl,
   empty,
+  unavailable,
   showAll = false,
 }: {
-  events: LumaEvent[];
+  /** The events, or null when they couldn't be had from Luma. */
+  events: LumaEvent[] | null;
   lumaUrl: string;
   /** List every event at once, without the "Show more" button. For the events page, where the list is the point. */
   showAll?: boolean;
@@ -101,14 +103,15 @@ export default function EventList({
    * there and it passes a line that says the city itself is quiet.
    */
   empty?: ReactNode;
+  /** What to say, in place of `empty`, when the events couldn't be had. */
+  unavailable?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const hasMore = !showAll && events.length > 4;
 
-  if (events.length === 0) {
+  if (events === null || events.length === 0) {
     return (
       <p className={styles.empty}>
-        {empty ?? (
+        {(events === null ? unavailable : empty) ?? (
           <>
             See our{" "}
             <a href={lumaUrl} target="_blank" rel="noreferrer">
@@ -120,6 +123,8 @@ export default function EventList({
       </p>
     );
   }
+
+  const hasMore = !showAll && events.length > 4;
 
   return (
     <>

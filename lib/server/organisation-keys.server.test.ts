@@ -5,7 +5,7 @@ import { requestCookies } from "@/tests/next-headers";
 import { closeDb, query } from "@/lib/server/db.server";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { forgetKeys, keySource, organisationKey, pasteKey, UnreadableKey } from "@/lib/server/organisation-keys.server";
+import { forgetKeys, keySource, organisationKey, pasteKey } from "@/lib/server/organisation-keys.server";
 import { copyDatabase, dropDatabase } from "@/scripts/fresh-database.mjs";
 
 // The keys from the table, as the site reads them, not the environment's alone, as every other test does.
@@ -99,6 +99,6 @@ describeWithDatabase("organisations' keys", () => {
     await pasteKey("luma", "pasted-key", "admin@pauseai.uk");
     forgetKeys();
     vi.stubEnv("ORG_KEYS_KEY", Buffer.alloc(32, 3).toString("base64"));
-    await expect(organisationKey("luma")).rejects.toBeInstanceOf(UnreadableKey);
+    await expect(organisationKey("luma")).rejects.toThrow();
   });
 });

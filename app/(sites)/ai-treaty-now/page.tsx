@@ -3,6 +3,7 @@ import SignupDay from "../_components/SignupDay";
 import SignupDemand from "../_components/SignupDemand";
 import SignupPhotos from "../_components/SignupPhotos";
 import SignupRegister from "../_components/SignupRegister";
+import MarchSignups from "../_components/MarchSignups";
 import {
   treatyInvolved,
   treatyLaw,
@@ -15,7 +16,6 @@ import { config } from "@/lib/server/config.server";
 import TreatyHero from "./_components/TreatyHero";
 import TreatyMarching from "./_components/TreatyMarching";
 import TreatyRegisterForm from "./_components/TreatyRegisterForm";
-import TreatySignups from "./_components/TreatySignups";
 import styles from "./treaty.module.css";
 
 // The March for an AI Treaty's landing page: the marches' sign-up, in San
@@ -27,7 +27,7 @@ export default async function TreatyPage() {
   const [signups, guests] = await Promise.all([getTreatyMarchSignupCount(), getTreatyMarchGuests()]);
   return (
     <main id="main">
-      <TreatySignups signups={signups}>
+      <MarchSignups signups={signups} beside="signups">
         <TreatyHero guests={guests} />
         <div className={styles["white-on-marks"]}>
           <SignupCase believers="Millions of people across America" />
@@ -43,7 +43,7 @@ export default async function TreatyPage() {
         <div className={styles["blue-band"]}>
           <SignupRegister form={<TreatyRegisterForm turnstileSiteKey={config.turnstileSiteKey} />} movement="We are" />
         </div>
-      </TreatySignups>
+      </MarchSignups>
     </main>
   );
 }

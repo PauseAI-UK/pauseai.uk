@@ -29,14 +29,10 @@ export default async function EventsPage() {
 
         <EventsSection heading="Upcoming events" calendar={{ label: "Subscribe on Luma →", href: site.social.luma }}>
           <EventList
-            events={events ?? []}
+            events={events}
             lumaUrl={site.social.luma}
             showAll
-            empty={
-              events === null
-                ? "Sorry, for technical reasons we can't show the events right now. Look on our Luma calendar."
-                : undefined
-            }
+            unavailable="Sorry, for technical reasons we can't show the events right now. Look on our Luma calendar."
           />
           <FindYourGroup />
         </EventsSection>

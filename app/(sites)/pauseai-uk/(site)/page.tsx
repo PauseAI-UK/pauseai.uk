@@ -29,7 +29,7 @@ export default async function HomePage() {
     <>
       <main>
         <HomeHero />
-        {events && <HomeEvents events={events} />}
+        <HomeEvents events={events} />
         <PressMarquee />
         <LocalGroupsSection />
         <PeopleSection />

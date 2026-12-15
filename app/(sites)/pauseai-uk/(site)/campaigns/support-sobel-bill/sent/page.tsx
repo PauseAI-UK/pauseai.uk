@@ -1,7 +1,7 @@
 import { codeCampaign } from "@/lib/campaigns/email-your-mp";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { pageMetadata } from "@/lib/metadata";
-import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";
+import { eventsOrNone } from "@/lib/server/outside-services/luma-calendar.server";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import LetterSent from "../../_components/LetterSent";
 import LetterStep from "../../_components/LetterStep";
@@ -20,7 +20,7 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const events = (await getEvents(PAUSEAI_UK_ORGANISATION)) ?? [];
+  const events = await eventsOrNone(PAUSEAI_UK_ORGANISATION);
   return (
     <LetterStep title={copy.sent.title} after={<NearbyEvents campaignSlug="support-sobel-bill" events={events} />}>
       <LetterSent campaign={campaign} />

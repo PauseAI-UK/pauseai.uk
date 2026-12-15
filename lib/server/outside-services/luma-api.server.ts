@@ -60,17 +60,16 @@ export async function lumaKeyIfAny(): Promise<string | undefined> {
 }
 
 /**
- * The organisation's key to Luma, for what a public page shows of Luma: a
- * pasted one that can't be decrypted is reported and taken as none, so the
+ * The organisation's key to Luma, for what a public page shows of Luma. A
+ * key that can't be had (a pasted one that can't be decrypted, or a
+ * database the build can't reach) is reported and taken as none, so the
  * page leaves Luma out rather than failing, and its build with it.
  */
 export async function lumaKeyForPage(): Promise<string | undefined> {
-  const { UnreadableKey } = await import("@/lib/server/organisation-keys.server");
   try {
     return await lumaKeyIfAny();
   } catch (error) {
-    if (!(error instanceof UnreadableKey)) throw error;
-    problem(lumaProblems.lumaKeyUnreadable(), error);
+    problem(lumaProblems.lumaKeyUnread(), error);
     return undefined;
   }
 }
