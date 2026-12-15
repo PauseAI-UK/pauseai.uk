@@ -61,6 +61,7 @@ import type { Reported } from "@/lib/problems";
 import { templateParams } from "./whatsapp-texts.server";
 import { unreachable } from "./unreachable.server";
 import { broadcastProblems } from "./copy";
+import type { StopReason, WaitReason } from "./statuses";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
 
@@ -99,21 +100,6 @@ const JOB = "send-mailings";
 
 /** How old the latest complete CiviCRM pull can be, for a broadcast to go. */
 const FRESH_HOURS = 24;
-
-/**
- * Why a broadcast is waiting: CiviCRM didn't answer its check, no pull has
- * completed for a day, or WhatsApp hasn't approved a text's template yet.
- */
-export type WaitReason = "civicrm" | "pull" | "approval";
-
-/**
- * Why a broadcast stopped before it had all gone: it waited too long for
- * CiviCRM, or reached its finish before WhatsApp approved its template
- * ("approval"); it reached its finish before it had all gone ("limit"),
- * WhatsApp paused or disabled a text's template, it reached its finish while
- * it waited for CiviCRM ("late"), or its copies kept failing ("failing").
- */
-export type StopReason = WaitReason | "limit" | "template" | "late" | "failing";
 
 type Due = {
   id: number;

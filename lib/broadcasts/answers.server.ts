@@ -17,6 +17,7 @@ import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
 import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { REACTION_DAYS, REACTIONS } from "./broadcasts";
+import type { AnswerEventKind } from "./statuses";
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { watch } from "@/lib/email/watchers.server";
 
@@ -55,7 +56,7 @@ export type BroadcastAnswer = {
 };
 
 /** Something WhatsApp said became of our answer, with its why for a failure. */
-export type AnswerEvent = { at: Date; kind: string; details: Record<string, unknown> };
+export type AnswerEvent = { at: Date; kind: AnswerEventKind; details: Record<string, unknown> };
 
 /** An emoji staff put on a reply to a text, as its Thread page shows it, with what WhatsApp said became of it. */
 export type BroadcastReaction = {

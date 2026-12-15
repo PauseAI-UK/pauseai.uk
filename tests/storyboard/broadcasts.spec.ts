@@ -412,7 +412,7 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
   await inView(preview);
   await frame(page, "The preview, for someone with an MP", { window: true });
-  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
+  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP]! });
   await hasMp.click();
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you write to", { exact: false })).toHaveCount(0);
@@ -448,7 +448,7 @@ test("An email to those with an MP", async ({ page, request, flowDatabase }) => 
   story("The preview has no reader without an MP to show, and nothing stops it being scheduled.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
-  await expect(preview.getByRole("button", { name: copy.previewCases[HAS_MP] })).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: copy.previewCases[HAS_MP]! })).toHaveCount(0);
   await expect(page.getByText(copy.problems["mp-field-without-mp"])).toHaveCount(0);
   await inView(preview);
   await frame(page, "The preview, everyone with an MP", { window: true });
@@ -499,7 +499,7 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   await inView(preview);
   await frame(page, "The preview, for someone whose MP hasn't signed", { window: true });
   story("Whether they have an MP is a button too. Without one, the part isn't there.");
-  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
+  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP]! });
   await hasMp.click();
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you ask your MP", { exact: false })).toHaveCount(0);
@@ -671,7 +671,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await postWhatsAppWebhook(request, BASE, templateStatus(name, "REJECTED", "INVALID_FORMAT"));
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(
-    page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false }),
+    page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT!, { exact: false }),
   ).toBeVisible();
   await frame(page, "Rejected, and what to do");
   story("The list says so too, until the words go for approval again or a template is chosen.");
@@ -761,7 +761,7 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   await expect(page.getByText(copy.gaveUpApproval)).toBeVisible();
   await frame(page, "Never sent, as WhatsApp didn't approve the template");
   await page.goto(`${BASE}/staff/supporters/broadcasts`);
-  await expect(page.getByText(copy.standing.gaveUp.approval!(0, TEXTABLE))).toBeVisible();
+  await expect(page.getByText(copy.standing.gaveUp.approval())).toBeVisible();
   await frame(page, "The list, the text never sent");
 });
 
@@ -1229,7 +1229,9 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   );
   await postWhatsAppWebhook(request, BASE, templateStatus(rejected!, "REJECTED", "INVALID_FORMAT"));
   await reload(page);
-  const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false });
+  const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT!, {
+    exact: false,
+  });
   await inView(why);
   await frame(page, "The variant WhatsApp rejected, and why", { window: true });
   await caretAtEnd(words);

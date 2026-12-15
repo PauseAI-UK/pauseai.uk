@@ -11,7 +11,9 @@ import { defineProblems, type SafeText } from "@/lib/problems";
 import type { Purpose } from "@/lib/email/purposes";
 import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
 import type { AfterWhat } from "./rolling";
-import type { BroadcastChannel } from "./broadcasts";
+import type { BroadcastChannel, BroadcastScheduleProblem } from "./broadcasts";
+import type { TemplateDeleteResult } from "./drafts.server";
+import type { AnswerEventKind, NeverWentWhy, StopReason } from "./statuses";
 import { PROVIDERS, type Channel, type Provider } from "@/lib/providers";
 
 /** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
@@ -94,12 +96,13 @@ export const broadcastsCopy = {
       mpStands: (ask: string, level: string) => `have an MP in “${ask}: ${level}”`,
       mpDoesNotStand: (ask: string, level: string) => `have an MP, but not in “${ask}: ${level}”`,
     },
-    // The preview's buttons, of the one made-up recipient: each field they have; a part's own words say the rest.
+    // The preview's buttons, of the one made-up recipient: each field they have; a part's own words say the rest,
+    // so it's Partial.
     previewCases: {
       "has:firstName": "has a first name",
       "has:name": "has a name",
       "has:mpName": "has an MP",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
     // The numbered sections of a draft.
     sections: { who: "To", write: "Write", preview: "Preview", from: "Sent from", when: "When", send: "Send" },
     // The preview's title over new words, as it's where they go to WhatsApp for approval.
@@ -216,7 +219,7 @@ export const broadcastsCopy = {
       used: "Another broadcast has used this template since, so it wasn't deleted.",
       gone: "This template has already been deleted.",
       failed: "WhatsApp gave an error while deleting the template. Try again later.",
-    } as Record<string, string>,
+    } satisfies Record<Exclude<TemplateDeleteResult, "deleted">, string>,
     newTemplateHint: "WhatsApp needs to approve the new template before it can go. This takes up to 24 hours.",
     // As the email of it says it (notifications.templateRejected).
     rejected: (reason: string) => broadcastsCopy.notifications.templateRejected.detail(reason),
@@ -342,7 +345,7 @@ export const broadcastsCopy = {
       // A rolling broadcast counting from sign-ups for events, whose Event filter has gone since.
       "after-gone": "Choose an event to count sign-ups from, or count from when we first see them.",
       "cannot-send": "Sending isn't built yet.",
-    } as Record<string, string>,
+    } satisfies Record<BroadcastScheduleProblem | "fix-preview" | "no-consent", string>,
     // What a broadcast's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it
     // gives, where the page has no other words for it. Those said at the top of the page are said once the page
     // has caught up with what changed.
@@ -478,7 +481,7 @@ export const broadcastsCopy = {
         approval: () => "WhatsApp never approved the template, so it wasn't sent",
         failing: (n: number, of: number) =>
           `Kept failing to send: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
-      } as Record<string, (n: number, of: number) => string>,
+      } satisfies Record<StopReason, (n: number, of: number) => string>,
     },
     // A reply under our email on its Thread: what staff can record it as, and what they did.
     replies: {
@@ -524,14 +527,14 @@ export const broadcastsCopy = {
         delivered: "Our reply delivered",
         read: "Our reply read",
         failed: "Our reply failed",
-      } as Record<string, string>,
+      } satisfies Record<AnswerEventKind, string>,
       // Under a text's bubble, ours or the broadcast's, that WhatsApp said it couldn't deliver, with its why if it gave one.
       undelivered: (why: string | null) =>
         why ? `WhatsApp couldn't deliver this: ${why}` : "WhatsApp couldn't deliver this",
       noText: "No text to show. Open it in Gmail.",
       // A reply to a text that's more than words, in grey over whatever words it came with, such as a photo's
       // caption: what it is. Its file isn't kept, so the site can't show that; a place and a contact card are
-      // kept whole.
+      // kept whole. Partial, as WhatsApp may send a kind not here, which kindOther names.
       kinds: {
         image: "Photo, which can't be shown here",
         video: "Video, which can't be shown here",
@@ -542,7 +545,7 @@ export const broadcastsCopy = {
         location: "A location they shared",
         button: "Tapped a button",
         contacts: "A contact card they shared",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       // Any other kind, by WhatsApp's name for it.
       kindOther: (type: string) => `Message (${type}), which can't be shown here`,
       // A reaction of theirs to one of our messages, whose emoji is on it, in the thread as who reacted and when
@@ -675,7 +678,9 @@ export const broadcastsCopy = {
         late: "the broadcast stopped trying while CiviCRM was down",
         approval: "WhatsApp never approved the template",
         failing: "the broadcast stopped after its sending kept failing",
-      } as Record<string, string>,
+        // Held by WhatsApp, as they'd had enough marketing messages lately, until the broadcast stopped trying.
+        "whatsapp-limit": "⁂ WhatsApp held it back for its limit until the broadcast stopped trying",
+      } satisfies Record<NeverWentWhy, string>,
       notYet: "The broadcast is still sending, so this hasn't gone yet.",
     },
     headers: { from: "From", to: "To" },
@@ -804,6 +809,7 @@ export const broadcastsCopy = {
     // Why WhatsApp rejected a template, by its code, in a plain sentence; WhatsApp's code itself only for one we
     // don't know, so it can be looked up
     // (https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review).
+    // Partial, as WhatsApp may give a code not here, which other() names.
     templateRejectedWhy: {
       reasons: {
         ABUSIVE_CONTENT: "WhatsApp found the template abusive or against its policies.",
@@ -812,7 +818,7 @@ export const broadcastsCopy = {
         PROMOTIONAL: "WhatsApp thought the template was too promotional.",
         SCAM: "WhatsApp thought the template might be a scam.",
         TAG_CONTENT_MISMATCH: "WhatsApp thought the template wasn't marketing.",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       other: (code: string) => `WhatsApp rejected the template, giving its reason as “${code}”.`,
     },
     // WhatsApp's quality score for a template dropped, as people blocked, reported or didn't read texts on it, as a

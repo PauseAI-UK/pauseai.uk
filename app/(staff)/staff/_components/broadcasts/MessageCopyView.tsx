@@ -28,6 +28,7 @@ import { supportersCopy } from "../supporters/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { receiptOf } from "@/lib/broadcasts/receipts";
+import { neverWentWhy } from "@/lib/broadcasts/statuses";
 
 const copy = broadcastsCopy.broadcastPages;
 
@@ -39,18 +40,13 @@ const copy = broadcastsCopy.broadcastPages;
  */
 function NotReached({ one }: { one: MessageCopy }) {
   if (one.sentAt) return null;
-  const words =
-    one.status === "failed"
-      ? copy.notReached.refused(PROVIDERS[one.provider].words.name)
-      : ["scheduled", "sending"].includes(one.status)
-        ? copy.notReached.notYet
-        : copy.notReached.never(
-            // Its broadcast stopped by itself (an error, why it gave up), or by us.
-            copy.notReached.why[
-              one.status === "skipped" ? one.skipReason! : one.state === "error" ? one.why! : "cancelled"
-            ],
-          );
-  return <Strip tone="amber">{words}</Strip>;
+  if (one.status === "failed")
+    return <Strip tone="amber">{copy.notReached.refused(PROVIDERS[one.provider].words.name)}</Strip>;
+  if (one.status === "scheduled" || one.status === "sending")
+    return <Strip tone="amber">{copy.notReached.notYet}</Strip>;
+  // Its broadcast stopped by itself (an error, why it gave up), or by us.
+  const why = neverWentWhy(one.status === "skipped" ? one.skipReason : one.state === "error" ? one.why : "cancelled");
+  return <Strip tone="amber">{copy.notReached.never(copy.notReached.why[why])}</Strip>;
 }
 
 /**

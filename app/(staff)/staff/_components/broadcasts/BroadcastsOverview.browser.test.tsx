@@ -4,6 +4,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { mailingGroups } from "@/lib/mailings/groups";
 import type { BroadcastSummary } from "@/lib/broadcasts/pages.server";
+import type { StopReason } from "@/lib/broadcasts/statuses";
 import { exampleBroadcastSummary } from "./BroadcastWriter.examples";
 import BroadcastsOverview from "./BroadcastsOverview";
 import { mailingsCopy } from "../mailings/copy";
@@ -287,7 +288,7 @@ describe("BroadcastsOverview", () => {
       ...more,
     });
     const stopped = { state: "cancelled" as const };
-    const gaveUp = (waitReason: string) => ({ state: "cancelled" as const, gaveUp: true, waitReason });
+    const gaveUp = (waitReason: StopReason) => ({ state: "cancelled" as const, gaveUp: true, waitReason });
     await render(
       <BroadcastsOverview
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -318,11 +319,11 @@ describe("BroadcastsOverview", () => {
     for (const said of [
       mailingsCopy.mailingPages.standing.sent(5),
       mailingsCopy.mailingPages.standing.stopped(3, 5),
-      words.gaveUp.limit!(3, 5),
-      words.gaveUp.template!(3, 5),
-      words.gaveUp.late!(3, 5),
-      words.gaveUp.failing!(3, 5),
-      words.gaveUp.approval!(0, 5),
+      words.gaveUp.limit(3, 5),
+      words.gaveUp.template(3, 5),
+      words.gaveUp.late(3, 5),
+      words.gaveUp.failing(3, 5),
+      words.gaveUp.approval(),
     ]) {
       await expect.element(page.getByText(said)).toBeVisible();
     }

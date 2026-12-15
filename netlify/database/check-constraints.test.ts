@@ -25,7 +25,7 @@ import { OPT_OUT_LISTS } from "@/lib/supporters/opt-out-lists";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
 import { CHANNELS, PROVIDER_NAMES } from "@/lib/providers";
-import type { StopReason } from "@/lib/broadcasts/sending.server";
+import { COPY_EVENTS, COPY_SKIP_REASONS, COPY_STATUSES, STOP_REASONS } from "@/lib/broadcasts/statuses";
 import {
   INTENTS,
   LIST_STATUSES,
@@ -134,8 +134,11 @@ const LISTED: Record<string, readonly string[]> = {
     "whatsapp",
   ]),
   "broadcast_replies.outcome": every<NonNullable<BroadcastReply["outcome"]>>()(["opted-out", "nothing", "answered"]),
+  "broadcast_message_events.kind": COPY_EVENTS,
+  "broadcast_messages.skip_reason": COPY_SKIP_REASONS,
+  "broadcast_messages.status": COPY_STATUSES,
   "broadcast_answers.status": every<AnswerStatus>()(["sending", "sent"]),
-  "mailings.wait_reason": every<StopReason>()(["civicrm", "pull", "limit", "template", "late", "failing", "approval"]),
+  "mailings.wait_reason": STOP_REASONS,
   "mailings.provider": PROVIDER_NAMES,
   "mailings.after_what": AFTER_WHATS,
   "civicrm_updates.change": every<SubscriptionEvent["change"]>()([
@@ -177,9 +180,6 @@ const LISTED: Record<string, readonly string[]> = {
 
 /** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */
 const UNLISTED = [
-  "broadcast_message_events.kind",
-  "broadcast_messages.skip_reason",
-  "broadcast_messages.status",
   "email_sends.outcome",
   "letter_relays.status",
   "letters.kind",

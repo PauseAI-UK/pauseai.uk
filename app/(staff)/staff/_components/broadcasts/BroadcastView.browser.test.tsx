@@ -171,8 +171,8 @@ describe("a broadcast's page", () => {
   it("leads to a copy only once it has gone", async () => {
     const [one] = exampleBroadcastSent.recipients;
     const recipients = [
-      { ...one, copyId: 31, status: "scheduled", state: "scheduled" as const, sentAt: null },
-      { ...one, copyId: 32, status: "cancelled", state: "not-sent" as const, why: "cancelled", sentAt: null },
+      { ...one, copyId: 31, status: "scheduled" as const, state: "scheduled" as const, sentAt: null },
+      { ...one, copyId: 32, status: "cancelled" as const, state: "not-sent" as const, why: "cancelled", sentAt: null },
     ];
     await render(
       <BroadcastView
@@ -392,7 +392,7 @@ describe("a broadcast's page", () => {
       recipients: [
         {
           ...exampleBroadcastSent.recipients[0],
-          status: "scheduled",
+          status: "scheduled" as const,
           sentAt: null,
           heldTill,
           state: "held" as const,

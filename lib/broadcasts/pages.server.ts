@@ -56,6 +56,7 @@ import { supportersFilterProblems } from "@/lib/supporters/filter-problems.serve
 import { supporterChoices, type SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_STATES, COPY_WHY, HELD, TO_LOOK_AT, type CopyState } from "./copy-states.server";
+import type { BroadcastCopyEvent, BroadcastCopyStatus, BroadcastSkipReason, StopReason } from "./statuses";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
 // What the pages of broadcasts to supporters show: the list of them, a draft
@@ -85,9 +86,9 @@ export type BroadcastSummary = MailingBase & {
   approved: boolean;
   /** A draft whose new words WhatsApp rejected, until they're sent again or a template's chosen. */
   rejected: boolean;
-  /** One that stopped by itself, and why (StopReason in sending.server.ts). */
+  /** One that stopped by itself, and why. */
   gaveUp: boolean;
-  waitReason: string | null;
+  waitReason: StopReason | null;
   /** How many of its copies are in each state (COPY_STATES). */
   states: Record<(typeof COPY_STATES)[number], number>;
   /** Why nothing of it is going out for now, if it's sending or past its time and nothing is (sendingPause). */
@@ -240,8 +241,8 @@ export type MessageRecipient = {
   /** None for someone erased since. */
   name: string | null;
   place: string | null;
-  status: string;
-  skipReason: string | null;
+  status: BroadcastCopyStatus;
+  skipReason: BroadcastSkipReason | null;
   sentAt: Date | null;
   /** When it last changed: the newest thing in its history, or when it was sent; null for one that hasn't gone. */
   changedAt: Date | null;
@@ -582,8 +583,8 @@ export type MessageCopy = {
   name: string | null;
   address: string | null;
   merge: MailingRecipientValues | null;
-  status: string;
-  skipReason: string | null;
+  status: BroadcastCopyStatus;
+  skipReason: BroadcastSkipReason | null;
   /** Where they are, as sending found it. */
   place: string | null;
   sentAt: Date | null;
@@ -615,7 +616,7 @@ export type MessageCopy = {
 };
 
 /** Something that happened to a copy, as its provider reported it. */
-export type BroadcastEvent = { at: Date; kind: string; details: Record<string, unknown> };
+export type BroadcastEvent = { at: Date; kind: BroadcastCopyEvent; details: Record<string, unknown> };
 
 /** One copy of a broadcast, by its broadcast's ID and its own; or undefined. */
 export async function messageCopy(broadcastId: number, copyId: number): Promise<MessageCopy | undefined> {
