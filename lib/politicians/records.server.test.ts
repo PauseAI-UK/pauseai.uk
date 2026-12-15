@@ -647,6 +647,21 @@ describeWithDatabase("politicians", () => {
     expect(await politicianHistory(mp, null)).toHaveLength(1);
   });
 
+  it("gives the title of each campaign a history entry names by its slug, and none for one since gone", async () => {
+    const mp = await addTestPolitician();
+    // As statuses were logged before asks: by campaign.
+    for (const campaign of ["regulate-letter-pm", "gone-campaign"])
+      await addRow("audit_log", {
+        actor: "jo@pauseai.uk",
+        action: "set status",
+        details: { politicianId: mp, status: "signed", campaign },
+      });
+    expect((await politicianHistory(mp, null)).map((change) => change.campaignTitles)).toEqual([
+      {},
+      { "regulate-letter-pm": "Regulate AI developers now" },
+    ]);
+  });
+
   it("lists who signed, by name, never the test MP, those without a status or those who declined", async () => {
     const mp = await addTestPolitician();
     const peer = await addPeer();

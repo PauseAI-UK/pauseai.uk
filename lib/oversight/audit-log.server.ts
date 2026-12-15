@@ -2,7 +2,7 @@ import "server-only";
 import type { ChangeSort } from "./list-search";
 import { windowStart } from "@/lib/time-windows";
 import type { SortSpec } from "@/lib/staff-sort";
-import { auditActions, type AuditEntry } from "@/lib/server/audit.server";
+import { auditActions, CAMPAIGN_TITLES, type AuditEntry, type CampaignTitles } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 
@@ -33,6 +33,8 @@ export type LoggedChange = AuditEntry & {
   supporter: Named | null;
   waiting: WaitingNamed | null;
   linked: Linked | null;
+  /** The titles of the campaigns it names by slug (CAMPAIGN_TITLES). */
+  campaignTitles: CampaignTitles;
 };
 
 /** Each kind of thing an entry can be about beyond whom (Linked), and how it's found from what the entry logged. */
@@ -159,7 +161,7 @@ export async function recentChanges(
        (SELECT json_build_object('id', w.id, 'name', nullif(w.profile_name, ''), 'number', w.number,
           'supporter', (SELECT k.supporter_id FROM supporter_links k WHERE k.form_entry_id = w.entry_id))
         FROM waiting_room w WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting,
-       ${sql.raw(LINKED)} AS linked
+       ${sql.raw(LINKED)} AS linked, ${sql.raw(CAMPAIGN_TITLES)} AS "campaignTitles"
      FROM (SELECT a.* FROM audit_log a ${where} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * (limit ?? 0)}) a ORDER BY ${order}`,
   );
   return { changes, total, pages: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)), pageSize: AUDIT_PAGE_SIZE };

@@ -202,6 +202,24 @@ describeWithDatabase("the change log", () => {
     ]);
   });
 
+  it("gives the title of each campaign an entry names by its slug, and none for one since gone", async () => {
+    // As statuses were logged before asks, by campaign; and a campaign as a changed field, one of them since gone.
+    await addAuditEntry("jo@pauseai.uk", "set status", {
+      politicianId: 1,
+      status: "signed",
+      campaign: "regulate-letter-pm",
+    });
+    await addAuditEntry("jo@pauseai.uk", "edit politician", {
+      id: 1,
+      changed: { campaign: ["support-sobel-bill", "gone-campaign"] },
+    });
+    const { changes } = await recentChanges({});
+    expect(changes.map((change) => change.campaignTitles)).toEqual([
+      { "support-sobel-bill": "Support the Artificial Superintelligence Bill" },
+      { "regulate-letter-pm": "Regulate AI developers now" },
+    ]);
+  });
+
   it("gives every entry and everyone in the log, with what they've done, for the filters", async () => {
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 1 });
     await addAuditEntry("postmark", "block address", { address: "jane@example.com" });

@@ -691,6 +691,7 @@ describe("PoliticianDetails", () => {
         at: new Date("2026-07-15T10:00:00Z"),
         actor: "import",
         action: "add politician",
+        campaignTitles: {},
         details: { id: MP.id, name: MP.name },
       },
     ];
@@ -777,6 +778,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-09-01T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "set status",
+            campaignTitles: {},
             details: { politicianId: 7, campaign: "gone", status: null, note: "" },
           },
           {
@@ -784,6 +786,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-15T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "set status",
+            campaignTitles: { [pm.slug]: pm.title },
             details: { politicianId: 7, campaign: pm.slug, status: "odd", note: "" },
           },
           {
@@ -791,6 +794,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-12T10:00:00Z"),
             actor: "airtable",
             action: "set status",
+            campaignTitles: {},
             details: { politicianId: 7, ask: "an-old-ask", status: "signed", note: "" },
           },
           {
@@ -798,14 +802,23 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-10T10:00:00Z"),
             actor: "postmark",
             action: "block address",
+            campaignTitles: {},
             details: { address: "polly@example.org", kind: "weird" },
           },
-          { id: 5, at: new Date("2026-08-01T10:00:00Z"), actor: "x", action: "strange", details: {} },
+          {
+            id: 5,
+            at: new Date("2026-08-01T10:00:00Z"),
+            actor: "x",
+            action: "strange",
+            campaignTitles: {},
+            details: {},
+          },
           {
             id: 10,
             at: new Date("2026-07-25T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "edit politician",
+            campaignTitles: {},
             details: {
               id: 7,
               name: "Polly Placeholder",
@@ -818,6 +831,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-22T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "add politician address",
+            campaignTitles: {},
             details: { politicianId: 7, address: "polly.home@example.org", note: "She writes from it" },
           },
           {
@@ -825,6 +839,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-20T10:00:00Z"),
             actor: "sync",
             action: "edit politician",
+            campaignTitles: {},
             details: { id: 7, name: "Polly Placeholder", changed: { party: ["Labour", "Labour (Co-op)"] } },
           },
           {
@@ -832,6 +847,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-15T10:00:00Z"),
             actor: "import",
             action: "add politician",
+            campaignTitles: {},
             details: { politicianId: 7, name: "Polly Placeholder" },
           },
         ]}
@@ -858,7 +874,7 @@ describe("PoliticianDetails", () => {
       `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
       `2 Sept 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       `1 Sept 2026, 11:00${statusLine(politiciansCopy.politician.statusCleared, "gone")} · jo@pauseai.uk`,
-      `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.slug)} · jo@pauseai.uk`,
+      `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.title)} · jo@pauseai.uk`,
       `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), "an-old-ask")} · airtable`,
       `1 Jul 2026, 09:00${copy.letter} · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
@@ -1179,6 +1195,7 @@ describe("PoliticianDetails", () => {
       at: new Date(at),
       actor: "airtable",
       action: "set status",
+      campaignTitles: {},
       details: { politicianId: 7, ask: "frontier-ai-letter", status: "signed", date, note: "" },
     });
     await render(
@@ -1212,6 +1229,7 @@ describe("PoliticianDetails", () => {
       at: new Date(`2026-11-0${id}T10:00:00Z`),
       actor: "jo@pauseai.uk",
       action: "set status",
+      campaignTitles: {},
       details: { politicianId: 7, ask: slug, status: "invited", date: null, note: "" },
     });
     await render(

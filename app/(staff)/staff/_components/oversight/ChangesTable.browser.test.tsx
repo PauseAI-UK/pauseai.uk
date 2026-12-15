@@ -192,7 +192,7 @@ describe("ChangesTable", () => {
     const thread = broadcastsCopy.broadcastPages.threadLink;
     const count = (n: number, key: string) => `${n} ${copy.counts[key](n)}`;
     expect(details).toEqual([
-      `Polly Placeholder · ${signed.before}${pm.slug}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
+      `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
       `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.party} Labour → Independent · ${fields.email} ${staffVocabulary.logged.empty} → polly@example.org`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${politiciansCopy.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
@@ -209,8 +209,8 @@ describe("ChangesTable", () => {
       copy.run("12"),
       `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,
       `odd@example.org · ${labels.kind} weird`,
-      `Polly Placeholder · ${odd.before}${pm.slug}${odd.after}`,
-      `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.slug}`,
+      `Polly Placeholder · ${odd.before}${pm.title}${odd.after}`,
+      `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.title}`,
       `Old MP · ${fields.house} ${politiciansCopy.houses.commons} → ${politiciansCopy.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
       copy.run("13"),
       copy.run("14"),

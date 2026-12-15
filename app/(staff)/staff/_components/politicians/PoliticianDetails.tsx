@@ -167,7 +167,13 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
           {words.before.includes(ANSWER) && label}
           {rest}
           {/* Logged by ask, or, before asks, by campaign. The ask leads where it does in the asks card. */}
-          {ask ? <AskTitle ask={ask} /> : details.ask ? text("ask") : <CampaignName slug={text("campaign")} />}
+          {ask ? (
+            <AskTitle ask={ask} />
+          ) : details.ask ? (
+            text("ask")
+          ) : (
+            <CampaignName slug={text("campaign")} title={change.campaignTitles[text("campaign")]} />
+          )}
           {words.after}
           {text("note") && <Muted> · {text("note")}</Muted>}
         </>
@@ -181,7 +187,10 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
           {details.changed ? (
             <>
               <Muted> · </Muted>
-              <FieldChanges changed={details.changed as Record<string, FieldChange>} />
+              <FieldChanges
+                changed={details.changed as Record<string, FieldChange>}
+                campaignTitles={change.campaignTitles}
+              />
               {/* A staff member's change of salutation or email says why. */}
               {text("note") && <Muted> · {text("note")}</Muted>}
             </>
