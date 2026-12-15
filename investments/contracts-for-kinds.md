@@ -54,7 +54,7 @@ This backs every part above, and is done last or a feature at a time, as it edit
 
 ## Loose ends that matter
 
-- **An erased person comes back** if a later bulk or paper upload has them, and is emailed again, as erased emails aren't kept as erased numbers are (`whatsapp_erased`).
+- **A bulk upload brings back an erased email.** An upload holds back a number that was erased (`whatsapp_erased`), and an email with a stop of all bulk email, but nothing holds back an email that was erased without one, so it's added and emailed again. A paper form someone fills in again brings them back on purpose.
 - **A wish to stop every text is kept three ways.** WhatsApp's own stop and Stop everything write one stop of every text. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses, so they can be texted again.
 - **A second organisation's bounces wouldn't be found**, as Postmark's and WhatsApp's webhooks take the organisation from the address they came to. Phase 6 needs this, as one line in each spec's `verify`.
 
