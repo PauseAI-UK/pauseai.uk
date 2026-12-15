@@ -1,6 +1,6 @@
 # A set of kinds is handled by scattered branches, not one contract
 
-Size: L, in eleven parts that each stand alone. Kind: architecture.
+Size: L, in ten parts that each stand alone. Kind: architecture.
 
 ## Problem
 
@@ -122,14 +122,6 @@ An opt-out is from one of five lists and a yes or no has one of 17 reasons. Thei
 
 - Confirmed: a stop of every bulk email shows in a supporter's History as "Unsubscribed from bulk", by its stored word (`lib/supporters/copy.ts`).
 - Reported: "every text" is recorded three ways with different force, and the public preferences page says "you haven't asked for these" for eight reasons it has no words for.
-
-### R10. Webhooks
-
-**In progress**, in #697.
-
-Three receivers each answer the same questions their own way: whose call it is, what a body that isn't JSON gets, what an unknown event does, and what a failure does. The fix is one function a route hands its spec to, as `jobRoute()` (`lib/jobs/job-route.server.ts`) is for a job.
-
-- **L4, suspected.** A bounce of an email another organisation sent wouldn't be found, as Postmark's webhook runs as PauseAI UK and only Luma's says whose call it is.
 
 ### R11. Campaign kinds, ask kinds and dashboard tiles
 
