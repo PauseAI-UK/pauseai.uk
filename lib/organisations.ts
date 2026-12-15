@@ -184,6 +184,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "outreach/events",
       "admin/scheduled-jobs",
       "admin/audit-log",
+      "admin/errors",
       "admin/accounts",
       "admin/keys",
     ],

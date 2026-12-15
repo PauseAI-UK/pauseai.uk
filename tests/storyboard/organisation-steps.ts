@@ -3,6 +3,7 @@
 // key in the flow's database.
 import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
+import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import type { Organisation } from "@/lib/organisations";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { TREATY_MARCH_FORM } from "@/lib/content/ai-treaty-now/march";
@@ -34,6 +35,16 @@ export function addStaffAccountAt(database: string, organisation: Organisation, 
      INSERT INTO staff_permissions (email, permissions, org_id) VALUES ('${email}', '${list}', ${organisation.id})
      ON CONFLICT (email, org_id) DO UPDATE SET permissions = '${list}'`,
   );
+}
+
+/**
+ * Puts `email` on All for each of `parts` at `organisation`, in a flow's
+ * database, as they would on Your account there, so every notification in
+ * them at that organisation is theirs.
+ */
+export function putOnAllAt(database: string, organisation: Organisation, email: string, parts: NotificationPartId[]) {
+  const rows = parts.map((part) => `('${email}', '${part}', ${organisation.id})`);
+  runSql(database, `INSERT INTO deals_with (email, part, org_id) VALUES ${rows.join(", ")} ON CONFLICT DO NOTHING`);
 }
 
 /** The march's event on AI Treaty Now's Luma calendar (TREATY_MARCH_EVENT_ID in lib/events/march.server.ts, which a flow can't import). */

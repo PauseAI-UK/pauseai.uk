@@ -107,7 +107,13 @@ test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDat
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle(treaty.name) });
-  const parts = ["supporters/people", "admin/scheduled-jobs", "admin/audit-log", "admin/accounts"] as const;
+  const parts = [
+    "supporters/people",
+    "admin/scheduled-jobs",
+    "admin/audit-log",
+    "admin/errors",
+    "admin/accounts",
+  ] as const;
   for (const part of parts) await expect(nav.getByRole("link", { name: shellCopy.nav.parts[part] })).toBeVisible();
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })).toHaveCount(0);
