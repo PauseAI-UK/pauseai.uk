@@ -250,7 +250,8 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   story("Among those let in, her chat says who sent each message of ours: the site, or the staff member who replied.");
   await openWaitingRoom(browser, "let-in");
   const answered = browser.getByRole("listitem", { name: "Priya" });
-  await answered.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first().click();
+  // The row's second line has her replies run together, her question last.
+  await answered.getByText("Is there a group that meets in Leeds?", { exact: false }).first().click();
   await expect(answered.getByText(mailingsCopy.answers.sentBy(staffEmail()), { exact: false })).toBeVisible();
   await inView(answered.getByText(reply, { exact: true }));
   await frame(browser, "Her chat, saying who sent ours");
