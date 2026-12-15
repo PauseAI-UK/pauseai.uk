@@ -32,7 +32,7 @@ export const supportersCopy = {
         paper: "Forms from canvasing, which you've already photographed, OCRd into a spreadsheet, and checked.",
         whatsapp:
           "Exports of people in WhatsApp groups, just name and phone number, already converted to a spreadsheet.",
-        bulk: "⁂ A list of people from anywhere else who agreed to hear from us, with an email for each.",
+        bulk: "Email addresses from another sign-up list, with names and places if it has them. Only used for email.",
       },
     },
     steps: { file: "Choose a file", check: "What will happen" },
