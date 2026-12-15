@@ -14,6 +14,7 @@ import { addFilter } from "./list-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowsTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { notesCopy } from "@/app/(staff)/staff/_components/notes/copy";
@@ -79,6 +80,18 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await frame(page, "A person's page, with its parts to tick");
 
+  story("Its audit log is its own: what was done there, and nothing done at PauseAI UK.");
+  addRowsTo(
+    flowDatabase,
+    "audit_log",
+    { actor: staffEmail(), action: "set organisation key", details: { service: "luma" }, org_id: treaty.id },
+    { actor: "sync", action: "sync politicians" },
+  );
+  await page.goto(`${BASE}/staff/admin/audit-log`);
+  await expect(page.getByRole("table")).toContainText("set organisation key");
+  await expect(page.getByRole("table")).not.toContainText("sync politicians");
+  await frame(page, "Its audit log");
+
   story("A job that isn't its own, or a part it hasn't got, such as Broadcasts, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
@@ -94,7 +107,7 @@ test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDat
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle(treaty.name) });
-  const parts = ["supporters/people", "admin/scheduled-jobs", "admin/accounts"] as const;
+  const parts = ["supporters/people", "admin/scheduled-jobs", "admin/audit-log", "admin/accounts"] as const;
   for (const part of parts) await expect(nav.getByRole("link", { name: shellCopy.nav.parts[part] })).toBeVisible();
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })).toHaveCount(0);
