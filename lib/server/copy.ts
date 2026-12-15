@@ -12,7 +12,8 @@ export const serverProblems = defineProblems("server", {
   letterNotKept: "A letter couldn't be kept",
   // A march sign-up that couldn't be saved here. The visitor gets Luma's answer, worked or failed.
   signUpNotKept: "A march sign-up couldn't be kept",
-  // A march sign-up with no Luma key set. The visitor is told it failed, and their details are kept.
+  // A march sign-up with no Luma key set. The visitor is told they're registered, and their details are kept for the
+  // Luma import to send once there's a key.
   lumaNotConfigured: "A march sign-up couldn't go to Luma, as its organisation has no Luma key",
   // The signatories list's API answers with an error.
   signatoriesUnread: "The signatories couldn't be read",

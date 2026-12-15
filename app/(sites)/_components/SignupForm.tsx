@@ -27,11 +27,11 @@ function toFix({ name, email, phone, postcode }: MarchInvalid["fields"], wrong: 
 
 /**
  * What to say of a form that wasn't taken. A field to fix is said as is, and
- * so is the spam check's refusal; anything else is the form's `failed`,
- * offering Luma's own page instead.
+ * so is the spam check's refusal; a form that didn't reach the site is the
+ * form's `failed`, offering Luma's own page instead.
  */
 function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable", copy: MarchFormCopy): FormError {
-  if (result === "unreachable" || result.reason === "luma-failed") return { message: copy.failed, offerLuma: true };
+  if (result === "unreachable") return { message: copy.failed, offerLuma: true };
   if (result.reason === "invalid") return { message: toFix(result.fields, copy.wrong), offerLuma: false };
   return { message: spamCheckCopy.refused[result.reason], offerLuma: false };
 }

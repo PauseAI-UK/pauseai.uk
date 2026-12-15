@@ -39,16 +39,8 @@ export function marchSignupForm(id: SigningUpMarchId): SignupForm<MarchRegistrat
     // Luma has them, and has emailed them, so its answer stands.
     ifNotKept: serverProblems.signUpNotKept(),
     bulkNotice: signup.bulkNotice && FORMS[signup.bulkNotice].where,
-    async answer(_, [{ status }]) {
-      switch (signup.ifLumaFailed) {
-        case "tell":
-          // "skipped" is the person's own doing, or an admin's, on Luma's calendar, so not an error: Luma's own
-          // page, which the form offers, still takes most of them.
-          return status === "added" ? { ok: true } : { ok: false, reason: "luma-failed" };
-        case "say-registered":
-          return { ok: true };
-      }
-    },
+    // Kept, whatever Luma said, so the Luma import registers them later if Luma didn't now.
+    answer: async () => ({ ok: true }),
   };
 }
 

@@ -142,12 +142,27 @@ test("Registering for the march", { tag: "@phone" }, async ({ page }) => {
   await frame(page, "The share card");
 });
 
-test("Registration fails", { tag: "@phone" }, async ({ page }) => {
+test("Luma doesn't take a registration", { tag: "@phone" }, async ({ page }) => {
   story(
-    "Someone registers, but their registration doesn't reach the march's event on Luma. The form says so, and links to the Luma event page to register there instead.",
+    "Someone registers, but the march's event on Luma doesn't take them. The form still says they're registered, as the site keeps them and registers them on Luma later.",
   );
   await openSignup(page);
   await fillIn(page, "luma-fails@example.org");
+  await page.getByRole("button", { name: copy.form.submit, exact: true }).click();
+  const confirmation = registered(page);
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toContainText("luma-fails@example.org");
+  await scrollSettled(page);
+  await frame(page, "The share card");
+});
+
+test("The registration doesn't reach the site", { tag: "@phone" }, async ({ page }) => {
+  story(
+    "Someone registers, but their registration never reaches the site, as their connection drops. The form says so, and links to the march's event page on Luma to register there instead.",
+  );
+  await openSignup(page);
+  await fillIn(page, "testy@example.org");
+  await page.route("**/api/march/register", (route) => route.abort());
   await page.getByRole("button", { name: copy.form.submit, exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toContainText(copy.form.failed);
   await expect(page.getByRole("link", { name: copy.form.lumaFallback })).toHaveAttribute("href", march.lumaUrl);

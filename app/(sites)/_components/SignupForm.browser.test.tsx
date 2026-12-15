@@ -165,17 +165,6 @@ describe("SignupForm", () => {
     expect(page.getByRole("alert").element().textContent).not.toContain("full name");
   });
 
-  it("offers the Luma page when Luma didn't take them", async () => {
-    await render(<SignupForm {...formProps} register={async () => ({ ok: false, reason: "luma-failed" })} />);
-    await fillIn();
-    await page.getByRole("button", { name: "Register" }).click();
-    await expect.element(page.getByRole("alert")).toMatchTextContent(/^Sorry, your registration didn.t go through\./);
-    await expect
-      .element(page.getByRole("link", { name: "Register on our Luma event page instead." }))
-      .toHaveAttribute("href", "https://luma.com/pauseai-april-27");
-    expect(pushed()).toEqual([]);
-  });
-
   it("offers the Luma page when the server can't be reached", async () => {
     await render(
       <SignupForm

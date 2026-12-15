@@ -149,30 +149,25 @@ describeWithDatabase("POST /api/march/register", () => {
     expect(await registerForMarch({ ...person, website: "  " })).toEqual({ ok: true });
   });
 
-  it("fails when Luma skips the guest, keeping what they gave, and logs it as the person's choice rather than an error", async () => {
-    expect(await registerForMarch({ ...person, email: "luma-skips@example.org" })).toEqual({
-      ok: false,
-      reason: "luma-failed",
-    });
+  it("says they're registered when Luma skips the guest, keeping what they gave, and logs it as the person's choice rather than an error", async () => {
+    expect(await registerForMarch({ ...person, email: "luma-skips@example.org" })).toEqual({ ok: true });
     expect(await entries()).toEqual([expect.objectContaining({ email: "luma-skips@example.org", status: "skipped" })]);
     expect(console.info).toHaveBeenCalledWith(expect.stringMatching(/^\[march\] Kept sign-up \d+: Luma skipped\.$/));
     expect(console.error).not.toHaveBeenCalled();
   });
 
-  it("fails when Luma does", async () => {
-    expect(await registerForMarch({ ...person, email: "luma-fails@example.org" })).toEqual({
-      ok: false,
-      reason: "luma-failed",
-    });
+  it("says they're registered when Luma fails, keeping them for the Luma import to register", async () => {
+    expect(await registerForMarch({ ...person, email: "luma-fails@example.org" })).toEqual({ ok: true });
+    expect(await entries()).toEqual([expect.objectContaining({ email: "luma-fails@example.org", status: "failed" })]);
     expect(console.error).toHaveBeenCalledWith(
       lumaProblems.lumaRefusedGuest().what,
       "Luma answered 500: Fixture failure",
     );
   });
 
-  it("fails, rather than pretending, when there's no Luma key", async () => {
+  it("says they're registered when there's no Luma key, keeping them for the import to send once there is", async () => {
     vi.stubEnv("LUMA_API_KEY", undefined);
-    expect(await registerForMarch(person)).toEqual({ ok: false, reason: "luma-failed" });
+    expect(await registerForMarch(person)).toEqual({ ok: true });
     expect(console.error).toHaveBeenCalledWith(serverProblems.lumaNotConfigured().what);
     expect(await entries()).toEqual([expect.objectContaining({ status: "not-configured" })]);
   });

@@ -63,8 +63,6 @@ export type MarchRegistrationCheck = { ok: true; registration: MarchRegistration
 export type MarchRegisterResult =
   | { ok: true }
   | MarchInvalid
-  /** Not on the guest list: Luma failed, skipped them, or isn't set up. */
-  | Refused<"luma-failed">
   /** Stopped by the spam check, on a form that has one. */
   | Refused<SpamReason>;
 

@@ -27,20 +27,15 @@ export type MarchFilm = { src: string; poster: string; label: string };
 
 /**
  * How a march's form signs someone up, while the march is to come: what it
- * asks, how it tells a bot from a person, what someone Luma didn't take is
- * told, and the turnout we hope for.
+ * asks, how it tells a bot from a person, and the turnout we hope for.
+ * Everyone it keeps is told they're registered, whatever Luma said, as the
+ * Luma import registers on Luma later those it didn't take
+ * (RETRY_REGISTERING_FOR).
  */
 export type MarchSignup = {
   asks: MarchFormAsks;
   /** A hidden field alone, or with Turnstile too. */
   guard: "honeypot" | "honeypot-and-turnstile";
-  /**
-   * What they're told when Luma didn't take them: "tell", that it failed,
-   * so the form offers Luma's own page; or "say-registered", as if it
-   * worked, while the Luma import tries again for a few days
-   * (RETRY_REGISTERING_FOR).
-   */
-  ifLumaFailed: "tell" | "say-registered";
   /** Its form, if its box is a yes to email, for the email to someone who has stopped our bulk email. */
   bulkNotice: EmailBoxForm | null;
   /** The turnout we hope for, as its page's figures give it; null for a march whose page gives none. */
@@ -223,7 +218,6 @@ export const MARCHES = {
     signup: {
       asks: marchFormAsks,
       guard: "honeypot",
-      ifLumaFailed: "tell",
       bulkNotice: "march-2027-04",
       goal: "5,000",
     },
@@ -248,7 +242,6 @@ export const MARCHES = {
       // phone number, for texts alone, as the US asks none before an email.
       asks: { city: false, postcode: "listed", consent: "texts" },
       guard: "honeypot-and-turnstile",
-      ifLumaFailed: "say-registered",
       // Its box is a yes to texts alone.
       bulkNotice: null,
       goal: null,

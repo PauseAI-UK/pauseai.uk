@@ -2,7 +2,8 @@
 
 // The march sign-up's examples that call back: the cards, whose callbacks
 // log, and the form and the register band, whose register is a stand-in
-// that logs what it's sent and says Luma failed, so the form stays put. The
+// that logs what it's sent and fails as if the site couldn't be reached, so
+// the form stays put. The
 // March for an AI Treaty's form's stand-in takes the sign-up, so its note
 // that they're registered takes the form's place.
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
@@ -26,7 +27,7 @@ const loggedRegister =
   (log: Log) =>
   async (input: unknown): Promise<MarchRegisterResult> => {
     log("register")(input);
-    return { ok: false, reason: "luma-failed" };
+    throw new Error("The gallery's stand-in for the site, which can't be reached");
   };
 
 /** A card on its own, at the width it has in the register band. */
