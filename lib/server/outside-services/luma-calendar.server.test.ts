@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { inRun } from "@/lib/server/run-store.server";
+import { lumaProblems } from "./luma-copy";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import {
   applyEventTag,
@@ -79,7 +81,12 @@ describe("getEvents", () => {
         return HttpResponse.json({});
       }),
     );
-    expect(await getEvents(PAUSEAI_UK_ORGANISATION)).toBeNull();
+    expect(
+      await inRun(async (run) => ({
+        events: await getEvents(PAUSEAI_UK_ORGANISATION),
+        reported: run.problems.map((problem) => problem.code),
+      })),
+    ).toEqual({ events: null, reported: [lumaProblems.lumaEventsDown().code] });
     expect(called).toBe(false);
   });
 

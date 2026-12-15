@@ -1,23 +1,11 @@
 import "server-only";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
-import {
-  LUMA_PAGE_SIZE,
-  lumaGetIfFound,
-  lumaKeyForPage,
-  lumaKeyIfAny,
-  lumaList,
-  lumaPost,
-  type LumaPage,
-} from "./luma-api.server";
+import { LUMA_PAGE_SIZE, luma, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
-import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
-import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { retryAfterOf } from "./outside-failure.server";
 import { problem } from "../problems.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
-
-const LUMA: Outside = { service: "luma", fake: lumaFake };
 
 // An event's guests, through Luma's official API: the list, for the flyering
 // trackers' tallies and for the import, which keeps each guest; how many are
@@ -124,24 +112,17 @@ const GUEST_COUNT_REVALIDATE = 60;
  * event page counts them, from the event's details
  * (https://docs.luma.com/reference/get_v1-events-get), which give the counts
  * only for an event our calendar manages. Cached for a minute, so however
- * many visitors ask, Luma is asked about once a minute. Null when the
- * organisation in hand has no key, Luma errs or gives no count, so the page
- * can show nothing rather than a misleading zero.
+ * many visitors ask, Luma is asked about once a minute. Null when Luma
+ * gives no count, so the page can show nothing rather than a misleading
+ * zero, and null, reported, when the organisation in hand's key isn't set
+ * or Luma errs.
  */
 export async function getEventGuestCount(eventId: string): Promise<number | null> {
-  const key = await lumaKeyForPage();
-  if (!key) return null;
   return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
-    const res = await outsideFetch(
-      LUMA,
-      `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`,
-      {
-        headers: { "x-luma-api-key": key, accept: "application/json" },
-        next: { revalidate: GUEST_COUNT_REVALIDATE },
-      },
-    );
-    if (!res.ok) return null;
-    const data = (await outsideJson("luma", res)) as { guest_counts?: { approved?: { guests?: unknown } } } | null;
+    const res = await luma.api(`/v1/events/get?${new URLSearchParams({ event_id: eventId })}`, {
+      next: { revalidate: GUEST_COUNT_REVALIDATE },
+    });
+    const data = (await luma.json(res)) as { guest_counts?: { approved?: { guests?: unknown } } } | null;
     const going = data?.guest_counts?.approved?.guests;
     return typeof going === "number" ? going : null;
   });
@@ -281,10 +262,9 @@ export async function addLumaGuest(
   guest: NewGuest,
   timeoutMs = ADD_GUEST_TIMEOUT_MS,
 ): Promise<LumaAddGuestResult> {
-  const key = await lumaKeyIfAny();
-  if (!key) return { status: "not-configured" };
-
   try {
+    const key = await luma.keyIfAny();
+    if (!key) return { status: "not-configured" };
     const skipped = await addGuests(eventId, [guest], key, timeoutMs);
     return skipped.has(guest.email.toLowerCase()) ? { status: "skipped" } : { status: "added" };
   } catch (error) {
@@ -307,15 +287,18 @@ export async function addLumaGuests(
   eventId: string,
   guests: NewGuest[],
 ): Promise<Map<string, LumaAddGuestResult["status"]>> {
-  const key = await lumaKeyIfAny();
+  const key = await orFallback(lumaProblems.lumaRefusedGuest(), "failed" as const, () => luma.keyIfAny());
   const statuses = new Map<string, LumaAddGuestResult["status"]>();
   for (let i = 0; i < guests.length; i += GUESTS_AT_ONCE) {
     const batch = guests.slice(i, i + GUESTS_AT_ONCE);
-    const skipped = key
-      ? await orFallback(lumaProblems.lumaRefusedGuest(), "failed" as const, () =>
-          addGuests(eventId, batch, key, ADD_GUESTS_TIMEOUT_MS),
-        )
-      : "not-configured";
+    const skipped =
+      key === "failed"
+        ? key
+        : key === null
+          ? "not-configured"
+          : await orFallback(lumaProblems.lumaRefusedGuest(), "failed" as const, () =>
+              addGuests(eventId, batch, key, ADD_GUESTS_TIMEOUT_MS),
+            );
     for (const { email } of batch) {
       const lower = email.toLowerCase();
       statuses.set(lower, typeof skipped === "string" ? skipped : skipped.has(lower) ? "skipped" : "added");
@@ -337,8 +320,8 @@ const ADD_GUESTS_URL = "https://public-api.luma.com/v1/events/guests/add";
 async function addGuests(eventId: string, guests: NewGuest[], key: string, timeoutMs: number): Promise<Set<string>> {
   const deadline = Date.now() + timeoutMs;
   const event = await eventForGuests(eventId, key, deadline);
-  const res = await lumaRetrying(deadline, (signal) =>
-    outsideFetch(LUMA, ADD_GUESTS_URL, {
+  const res = await lumaRetrying(ADD_GUESTS_URL, deadline, (signal) =>
+    luma.ask(ADD_GUESTS_URL, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
       body: JSON.stringify({
@@ -355,10 +338,10 @@ async function addGuests(eventId: string, guests: NewGuest[], key: string, timeo
         ...(event.requireApproval && { approval_status: "pending_approval" }),
       }),
       signal,
+      answers: [429],
     }),
   );
-  if (!res.ok) throw await guestsRefusal(res);
-  const data = (await outsideJson("luma", res)) as { skipped?: { email?: unknown }[] } | null;
+  const data = (await luma.json(res)) as { skipped?: { email?: unknown }[] } | null;
   return new Set((data?.skipped ?? []).flatMap((s) => (typeof s.email === "string" ? [s.email.toLowerCase()] : [])));
 }
 
@@ -370,15 +353,16 @@ const EVENT_REVALIDATE = 60;
 
 /** The event's details for adding guests, from Get Event (https://docs.luma.com/reference/get_v1-events-get). Throws as addGuests does. */
 async function eventForGuests(eventId: string, key: string, deadline: number): Promise<EventForGuests> {
-  const res = await lumaRetrying(deadline, (signal) =>
-    outsideFetch(LUMA, `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`, {
+  const url = `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`;
+  const res = await lumaRetrying(url, deadline, (signal) =>
+    luma.ask(url, {
       headers: { "x-luma-api-key": key, accept: "application/json" },
       next: { revalidate: EVENT_REVALIDATE },
       signal,
+      answers: [429],
     }),
   );
-  if (!res.ok) throw await guestsRefusal(res);
-  const data = (await outsideJson("luma", res)) as {
+  const data = (await luma.json(res)) as {
     require_approval?: unknown;
     registration_questions?: { id?: unknown; label?: unknown }[] | null;
   } | null;
@@ -407,22 +391,26 @@ function answersFor(questions: EventForGuests["questions"], guest: NewGuest) {
 const RATE_LIMIT_RETRIES = 3;
 
 /**
- * Sends a request to Luma until it isn't refused for its rate limit: again
- * after the wait its Retry-After asks, a few times, if that wait ends before
- * `deadline`; else Luma's refusal stands. Each try is given what time is left.
+ * Sends a request to `url` until Luma doesn't refuse it for its rate limit:
+ * again after the wait its Retry-After asks, a few times, if that wait ends
+ * before `deadline`; else Luma's refusal is thrown. `send` takes a 429 as an
+ * answer, and throws for any other refusal. Each try is given what time is
+ * left.
  */
-async function lumaRetrying(deadline: number, send: (signal: AbortSignal) => Promise<Response>): Promise<Response> {
+async function lumaRetrying(
+  url: string,
+  deadline: number,
+  send: (signal: AbortSignal) => Promise<Response>,
+): Promise<Response> {
   for (let tries = 0; ; tries++) {
     const res = await send(AbortSignal.timeout(Math.max(0, deadline - Date.now())));
-    const wait = res.status === 429 ? retryAfterOf(res) : undefined;
-    if (wait === undefined || tries === RATE_LIMIT_RETRIES || Date.now() + wait * 1000 >= deadline) return res;
+    if (res.status !== 429) return res;
+    const wait = retryAfterOf(res);
+    if (wait === undefined || tries === RATE_LIMIT_RETRIES || Date.now() + wait * 1000 >= deadline) {
+      throw await luma.refusal(res, url, {});
+    }
     await new Promise((resolve) => setTimeout(resolve, wait * 1000));
   }
-}
-
-/** The failure for Luma refusing guests. The start of its body says why: a bad key, an unknown event, a rate limit. */
-async function guestsRefusal(res: Response): Promise<OutsideFailure> {
-  return refusal("luma", res, { said: (await res.text()).slice(0, 300) });
 }
 
 /**

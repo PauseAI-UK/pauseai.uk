@@ -7,10 +7,20 @@ import { type JobStart, RUN_JOB } from "@/netlify/scheduled";
 import { orFallback } from "./fallback.server";
 import { notSet, refusal } from "./outside-failure.server";
 import { noFake } from "@/lib/server/fixtures/fakes/none";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
 
-const NETLIFY: Outside = { service: "netlify", fake: noFake };
+class NetlifyFunctions extends OutsideBinding {
+  readonly service = "netlify";
+  /** The deploy's own address, which Netlify gives. */
+  readonly hosts = null;
+  /** A fixture build has no functions to start (hasJobFunction()). */
+  readonly fake = noFake;
+  /** The secret the function and the jobs' routes check, which it hands on. */
+  readonly keyFrom = { setting: "CRON_SECRET", read: () => config.cronSecret };
+}
+
+const netlify = new NetlifyFunctions();
 
 /** Whether this build has Netlify's functions to start, with the secret they need and its own address to start them at: none Netlify didn't make. */
 export function hasJobFunction(): boolean {
@@ -29,9 +39,9 @@ export function hasJobFunction(): boolean {
 export async function startJobFunction(start: Omit<JobStart, "site">): Promise<void> {
   const site = apiAddressIfKnown();
   if (!site) throw notSet("netlify", "SITE_ORIGIN");
-  const res = await outsideFetch(NETLIFY, new URL(`/.netlify/functions/${RUN_JOB}`, site).toString(), {
+  const res = await netlify.ask(new URL(`/.netlify/functions/${RUN_JOB}`, site).toString(), {
     method: "POST",
-    headers: { Authorization: `Bearer ${config.cronSecret}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${await netlify.key()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ ...start, site } satisfies JobStart),
   });
   // A background function answers 202 as it starts.

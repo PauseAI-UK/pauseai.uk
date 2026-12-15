@@ -173,6 +173,8 @@ describe("sendEmail", () => {
     );
     await expect(sendEmail(EMAIL)).rejects.toThrow("422 406 Inactive recipient");
     await expect(sendEmail(EMAIL)).rejects.toMatchObject({ inactive: true });
+    server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 300, Message: "Invalid email request" })));
+    await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 200 300 Invalid email request");
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 0 })));
     await expect(sendEmail(EMAIL)).rejects.toThrow(PostmarkError);
     await expect(sendEmail(EMAIL)).rejects.toMatchObject({ inactive: false });
@@ -221,17 +223,20 @@ describe("unsuppress", () => {
   });
 
   it("goes on when Postmark won't for the broadcast stream, as a server without one has nothing suppressed on it", async () => {
-    const asked: string[] = [];
-    server.use(
-      http.post(UNSUPPRESS, ({ params }) => {
-        asked.push(String(params.stream));
-        return params.stream === "broadcast"
-          ? HttpResponse.json({ ErrorCode: 1226, Message: "No such stream" }, { status: 422 })
-          : HttpResponse.json({ Suppressions: [] });
-      }),
-    );
-    await expect(unsuppress("a@example.org")).resolves.toBeUndefined();
-    expect(asked).toEqual(["outbound", "broadcast"]);
+    for (const noStream of [
+      HttpResponse.json({ ErrorCode: 1226, Message: "No such stream" }, { status: 422 }),
+      new HttpResponse(null, { status: 404 }),
+    ]) {
+      const asked: string[] = [];
+      server.use(
+        http.post(UNSUPPRESS, ({ params }) => {
+          asked.push(String(params.stream));
+          return params.stream === "broadcast" ? noStream : HttpResponse.json({ Suppressions: [] });
+        }),
+      );
+      await expect(unsuppress("a@example.org")).resolves.toBeUndefined();
+      expect(asked).toEqual(["outbound", "broadcast"]);
+    }
   });
 
   it("throws when Postmark won't for the transactional stream, or fails on the broadcast one", async () => {

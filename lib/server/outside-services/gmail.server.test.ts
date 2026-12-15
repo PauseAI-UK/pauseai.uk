@@ -81,11 +81,17 @@ describe("consent", () => {
   });
 
   it("needs the client's ID and secret, but for fixtures", async () => {
-    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
-    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow(GmailError);
-    vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
-    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow("aren't set");
+    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow(
+      new GmailError("GOOGLE_CLIENT_ID isn't set", 0),
+    );
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    expect(await gmailAccessToken("refresh").catch((error: unknown) => error)).toMatchObject({
+      message: "GOOGLE_CLIENT_SECRET isn't set",
+      kind: "unauthorised",
+      sendFault: "fix",
+    });
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
     vi.stubEnv("DATA_FIXTURES", "1");
     expect(await gmailAccessToken("fixture-refresh:jo@pauseai.uk")).toMatchObject({

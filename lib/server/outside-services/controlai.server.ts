@@ -2,11 +2,19 @@ import "server-only";
 import { extractText } from "unpdf";
 import { CONTROLAI_LETTER_PAGE, pdfUrlIn } from "./controlai-letter";
 import { CONTROLAI_STATEMENT_PAGE } from "./controlai-statement";
-import { OutsideFailure, refusal } from "./outside-failure.server";
+import { OutsideFailure } from "./outside-failure.server";
 import { controlaiFake } from "@/lib/server/fixtures/fakes/controlai";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 
-const CONTROLAI: Outside = { service: "controlai", fake: controlaiFake };
+class ControlAi extends OutsideBinding {
+  readonly service = "controlai";
+  /** Its site, and where the letter's PDF is kept. */
+  readonly hosts = ["controlai.org", "controlai.com"];
+  readonly fake = controlaiFake;
+  readonly keyFrom = null;
+}
+
+const controlai = new ControlAi();
 
 // ControlAI's letter to the PM, read from its page on their site and the
 // PDF it links to, and its statement's page. ./controlai-letter.ts reads
@@ -14,9 +22,7 @@ const CONTROLAI: Outside = { service: "controlai", fake: controlaiFake };
 // the statement.
 
 async function fetchOk(url: string): Promise<Response> {
-  const res = await outsideFetch(CONTROLAI, url, { cache: "no-store" });
-  if (!res.ok) throw refusal("controlai", res, { asked: url });
-  return res;
+  return controlai.ask(url, { asked: url, cache: "no-store" });
 }
 
 /** The statement's page, whose links are its supporters. */

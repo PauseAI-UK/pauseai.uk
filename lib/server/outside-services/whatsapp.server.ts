@@ -2,13 +2,11 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseJsonIfAny } from "../json.server";
 import { orFallback } from "./fallback.server";
-import { kindOfStatus, OutsideFailure } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
 import { GRAPH_VERSION } from "./graph-api";
 import { whatsAppFake } from "@/lib/server/fixtures/fakes/whatsapp";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { whatsAppProblems } from "@/lib/server/outside-services/whatsapp-copy";
-
-const WHATSAPP: Outside = { service: "whatsapp", fake: whatsAppFake };
 
 // The only file that talks to WhatsApp, through Meta's Cloud API, with our
 // WhatsApp account's permanent token (WHATSAPP_TOKEN) and its ID
@@ -37,15 +35,47 @@ export class WhatsAppRequestError extends OutsideFailure {
     readonly code: number | null = null,
     readonly reason: string | null = null,
     status = 0,
+    retryAfter?: number,
   ) {
     super("whatsapp", status ? kindOfStatus(status) : "refused", {
       status,
+      retryAfter,
       message,
       ...(code !== null && { serviceCode: code }),
       ...(reason !== null && { said: reason }),
     });
   }
 }
+
+class WhatsApp extends OutsideBinding {
+  readonly service = "whatsapp";
+  readonly hosts = ["graph.facebook.com"];
+  readonly fake = whatsAppFake;
+  /** WhatsApp's keys, which lib/broadcasts/channels.server.ts reads with the number they send from. */
+  readonly keyFrom = { handedIn: "the keys come with the number they send from (TextBackend)" };
+
+  /** A call WhatsApp refused, with its code and its words for people, which say what to change. */
+  override async refusal(res: Response): Promise<WhatsAppRequestError> {
+    const data = (parseJsonIfAny(await res.text()) ?? {}) as Record<string, unknown>;
+    const error = (data.error ?? {}) as {
+      message?: string;
+      code?: number;
+      error_user_title?: string;
+      error_user_msg?: string;
+    };
+    // Meta's words for people, as "Invalid parameter" alone doesn't say which.
+    const forPeople = [error.error_user_title, error.error_user_msg].filter(Boolean).join(": ");
+    return new WhatsAppRequestError(
+      `WhatsApp request failed with status ${res.status}: ${error.message ?? "no message"}${forPeople ? ` (${forPeople})` : ""}`,
+      typeof error.code === "number" ? error.code : null,
+      forPeople || error.message || null,
+      res.status,
+      retryAfterOf(res),
+    );
+  }
+}
+
+const whatsApp = new WhatsApp();
 
 /** Calls `path` under the Graph API, with `body` as JSON, and gives its answer; throws on a refusal. */
 async function graph(
@@ -58,7 +88,7 @@ async function graph(
     headers?: Record<string, string>;
   } = {},
 ): Promise<Record<string, unknown>> {
-  const res = await outsideFetch(WHATSAPP, `${GRAPH}/${path}`, {
+  const res = await whatsApp.ask(`${GRAPH}/${path}`, {
     method: init.method ?? "GET",
     headers: {
       Authorization: `Bearer ${keys.token}`,
@@ -69,24 +99,7 @@ async function graph(
     ...(init.bytes && { body: init.bytes as BodyInit }),
     cache: "no-store",
   });
-  const data = (parseJsonIfAny(await res.text()) ?? {}) as Record<string, unknown>;
-  if (!res.ok) {
-    const error = (data.error ?? {}) as {
-      message?: string;
-      code?: number;
-      error_user_title?: string;
-      error_user_msg?: string;
-    };
-    // Meta's words for people, as "Invalid parameter" alone doesn't say which.
-    const forPeople = [error.error_user_title, error.error_user_msg].filter(Boolean).join(": ");
-    throw new WhatsAppRequestError(
-      `WhatsApp request failed with status ${res.status}: ${error.message ?? "no message"}${forPeople ? ` (${forPeople})` : ""}`,
-      typeof error.code === "number" ? error.code : null,
-      forPeople || error.message || null,
-      res.status,
-    );
-  }
-  return data;
+  return (await whatsApp.json(res)) as Record<string, unknown>;
 }
 
 /**

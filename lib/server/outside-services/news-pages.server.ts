@@ -1,9 +1,17 @@
 import "server-only";
 import { newsPagesFake } from "@/lib/server/fixtures/fakes/news-pages";
-import { OutsideFailure, refusal } from "./outside-failure.server";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideFailure } from "./outside-failure.server";
+import { OutsideBinding, REDIRECTS } from "./outside-binding.server";
 
-const NEWS_PAGE: Outside = { service: "news-page", fake: newsPagesFake };
+class NewsPage extends OutsideBinding {
+  readonly service = "news-page";
+  /** Any news site's: wherever Google News's link leads. */
+  readonly hosts = null;
+  readonly fake = newsPagesFake;
+  readonly keyFrom = null;
+}
+
+const newsPages = new NewsPage();
 
 // A news article the press survey reads (lib/press/survey.server.ts), at
 // the address Google News's link leads to. Any site, so each redirect is
@@ -24,20 +32,22 @@ export async function newsPage(address: string): Promise<{ url: string; html: st
   let url = new URL(address);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") break;
-    const res = await outsideFetch(NEWS_PAGE, url.href, {
+    const ask = {
+      asked: url.href,
+      answers: REDIRECTS,
       headers: { "User-Agent": AGENT, Accept: "text/html", "Accept-Language": "en-GB,en;q=0.8" },
       cache: "no-store",
       redirect: "manual",
       publicOnly: true,
       // The BBC's and ITV's pages, among others, answer with more headers than fetch takes.
       largeHeaders: true,
-    });
-    const location = res.headers.get("location");
-    if (res.status >= 300 && res.status <= 399 && location !== null) {
-      url = new URL(location, url);
+    } as const;
+    const res = await newsPages.ask(url.href, ask);
+    const next = await newsPages.redirect(res, url.href, ask);
+    if (next) {
+      url = next;
       continue;
     }
-    if (!res.ok) throw refusal("news-page", res, { asked: url.href });
     if (!/html/i.test(res.headers.get("content-type") ?? "")) {
       throw new OutsideFailure("news-page", "not-found", { message: `${url.href} isn't a web page` });
     }

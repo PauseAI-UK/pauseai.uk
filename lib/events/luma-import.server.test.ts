@@ -1334,7 +1334,7 @@ describeWithDatabase("importLuma", () => {
     await importLuma("jo@pauseai.uk");
     const [latest] = await query<{ problems: unknown }>("SELECT problems FROM import_runs ORDER BY id DESC LIMIT 1");
     expect(latest.problems).toEqual([
-      { ...supporterProblems.lumaRemoveFailed(), said: "Luma answered 500 for /v1/calendars/contacts/remove" },
+      { ...supporterProblems.lumaRemoveFailed(), said: "Luma answered 500 for /v1/calendars/contacts/remove: Down" },
     ]);
   });
 

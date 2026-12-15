@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { inRun } from "@/lib/server/run-store.server";
 import { getThankedDonors, WALL_OF_THANKS_FIELD } from "./stripe.server";
+import { stripeProblems } from "./stripe-copy";
+
+/** The wall of thanks, and the codes of the problems reading it reported. */
+const thanked = () =>
+  inRun(async (run) => ({
+    donors: await getThankedDonors(),
+    reported: run.problems.map((problem) => problem.code),
+  }));
 
 const SESSIONS = "https://api.stripe.com/v1/checkout/sessions";
 const PAYMENTS = "https://api.stripe.com/v1/payment_intents";
@@ -116,10 +125,13 @@ describe("getThankedDonors", () => {
     expect(await getThankedDonors()).toEqual([]);
   });
 
-  it("dates by the checkouts when Stripe refuses the payments", async () => {
+  it("dates by the checkouts when Stripe refuses the payments, and reports it", async () => {
     sessions(session("cs_1", 100, "Jo Bloggs", "jo@example.org", "yes", "cus_1"));
     server.use(http.get(PAYMENTS, () => HttpResponse.json({}, { status: 403 })));
-    expect(await getThankedDonors()).toEqual([{ name: "Jo Bloggs", givenAt: new Date(100_000).toISOString() }]);
+    expect(await thanked()).toEqual({
+      donors: [{ name: "Jo Bloggs", givenAt: new Date(100_000).toISOString() }],
+      reported: [stripeProblems.stripeDown().code],
+    });
   });
 
   it("goes by each person's latest answer, so a later no takes them off", async () => {
@@ -190,11 +202,11 @@ describe("getThankedDonors", () => {
     expect(called).toBe(false);
   });
 
-  it("returns nobody when Stripe refuses", async () => {
-    server.use(
-      http.get(SESSIONS, () => HttpResponse.json({ error: { message: "Permission denied" } }, { status: 403 })),
-    );
-    expect(await getThankedDonors()).toEqual([]);
+  it("returns nobody when Stripe refuses, as when its key is rotated, and reports it", async () => {
+    for (const status of [401, 403]) {
+      server.use(http.get(SESSIONS, () => HttpResponse.json({ error: { message: "Permission denied" } }, { status })));
+      expect(await thanked()).toEqual({ donors: [], reported: [stripeProblems.stripeDown().code] });
+    }
   });
 
   it("returns nobody when Stripe can't be reached", async () => {

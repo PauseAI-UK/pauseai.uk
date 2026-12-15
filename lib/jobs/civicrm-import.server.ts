@@ -187,7 +187,7 @@ async function markGone(pulled: number[], before: number, db: Queryable): Promis
 export async function importCivicrm(startedBy: string): Promise<CivicrmImportResult> {
   let unblocked: string[] = [];
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
-    const key = civicrmKey();
+    const key = await civicrmKey();
     // Ours first, so the pull already has them.
     const updates = await sendCivicrmUpdates(key);
     const sentAny = updates.sent + updates.refused + updates.unanswered > 0;

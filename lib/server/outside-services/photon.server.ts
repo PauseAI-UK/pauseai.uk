@@ -1,6 +1,5 @@
 import "server-only";
-import { outsideJson, refusal } from "./outside-failure.server";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { photonFake } from "@/lib/server/fixtures/fakes/places";
 
 // Photon (https://photon.komoot.io), komoot's free geocoder built on
@@ -8,7 +7,14 @@ import { photonFake } from "@/lib/server/fixtures/fakes/places";
 // match some words, and the address at a point. Its public server makes no
 // promises, so a caller carries on without it (lib/broadcasts/places.server.ts).
 
-const PHOTON: Outside = { service: "photon", fake: photonFake };
+class Photon extends OutsideBinding {
+  readonly service = "photon";
+  readonly hosts = ["photon.komoot.io"];
+  readonly fake = photonFake;
+  readonly keyFrom = null;
+}
+
+const photon = new Photon();
 
 /** A place Photon knows: its OpenStreetMap name, its address written as a UK one is, and its point. */
 export type PhotonPlace = { name: string; address: string; latitude: number; longitude: number };
@@ -62,13 +68,13 @@ function addressOf(p: Properties): string {
  * off at 30, so the caller carries on without it.
  */
 async function features(url: string): Promise<Feature[]> {
-  const res = await outsideFetch(PHOTON, url, {
+  const res = await photon.ask(url, {
+    asked: new URL(url).pathname,
     headers: { accept: "application/json" },
     retries: 2,
     mostWait: 4,
   });
-  if (!res.ok) throw refusal("photon", res, { asked: new URL(url).pathname });
-  return ((await outsideJson("photon", res))?.features ?? []) as Feature[];
+  return ((await photon.json(res))?.features ?? []) as Feature[];
 }
 
 /**

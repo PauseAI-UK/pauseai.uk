@@ -103,6 +103,15 @@ describe("where a job's function is started", () => {
     },
   );
 
+  it("fails as Netlify's when the function answers without starting", async () => {
+    vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+    vi.stubEnv("CRON_SECRET", "secret");
+    server.use(http.post(BACKGROUND, () => new HttpResponse(null, { status: 200 })));
+    expect(
+      await startJobFunction({ job: "tidy-logs", org: 1, startedBy: "jo@pauseai.uk" }).catch((error: unknown) => error),
+    ).toMatchObject({ service: "netlify", kind: "refused", status: 200 });
+  });
+
   it("is nowhere on a build that doesn't know its own address, where starting it says what isn't set", async () => {
     vi.stubEnv("SITE_ORIGIN", "");
     await expect(startJobFunction({ job: "tidy-logs", org: 1, startedBy: "jo@pauseai.uk" })).rejects.toThrow(

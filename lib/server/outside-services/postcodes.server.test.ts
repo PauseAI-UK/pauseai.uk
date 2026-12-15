@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { inRun } from "@/lib/server/run-store.server";
+import { postcodesProblems } from "./postcodes-copy";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import {
@@ -68,11 +70,17 @@ describe("constituencyForPostcode", () => {
     expect(await constituencyForPostcode("GY1 1AA")).toEqual({ ok: false, reason: "no-constituency" });
   });
 
-  it("fails on a server error or a network error", async () => {
+  it("fails on a server error or a network error, and reports each", async () => {
+    const looked = () =>
+      inRun(async (run) => ({
+        result: await constituencyForPostcode("SW1A 1AA"),
+        reported: run.problems.map((problem) => problem.code),
+      }));
+    const failed = { result: { ok: false, reason: "failed" }, reported: [postcodesProblems.postcodesDown().code] };
     server.use(http.get(POSTCODES, () => new HttpResponse(null, { status: 500 })));
-    expect(await constituencyForPostcode("SW1A 1AA")).toEqual({ ok: false, reason: "failed" });
+    expect(await looked()).toEqual(failed);
     server.use(http.get(POSTCODES, () => HttpResponse.error()));
-    expect(await constituencyForPostcode("SW1A 1AA")).toEqual({ ok: false, reason: "failed" });
+    expect(await looked()).toEqual(failed);
   });
 });
 
@@ -122,16 +130,22 @@ describe("placeForPostcode", () => {
     expect(await placeForPostcode("AB1")).toEqual({ ok: false, reason: "not-found" });
   });
 
-  it("fails on a server error or a network error, for a postcode or an outcode", async () => {
+  it("fails on a server error or a network error, for a postcode or an outcode, and reports each", async () => {
+    const looked = (code: string) =>
+      inRun(async (run) => ({
+        result: await placeForPostcode(code),
+        reported: run.problems.map((problem) => problem.code),
+      }));
+    const failed = { result: { ok: false, reason: "failed" }, reported: [postcodesProblems.postcodesDown().code] };
     server.use(http.get(POSTCODES, () => new HttpResponse(null, { status: 500 })));
-    expect(await placeForPostcode("SW1A 1AA")).toEqual({ ok: false, reason: "failed" });
+    expect(await looked("SW1A 1AA")).toEqual(failed);
     server.use(
       http.get(POSTCODES, () => new HttpResponse(null, { status: 404 })),
       http.get(OUTCODES, () => new HttpResponse(null, { status: 502 })),
     );
-    expect(await placeForPostcode("M1")).toEqual({ ok: false, reason: "failed" });
+    expect(await looked("M1")).toEqual(failed);
     server.use(http.get(OUTCODES, () => HttpResponse.error()));
-    expect(await placeForPostcode("M1")).toEqual({ ok: false, reason: "failed" });
+    expect(await looked("M1")).toEqual(failed);
   });
 });
 

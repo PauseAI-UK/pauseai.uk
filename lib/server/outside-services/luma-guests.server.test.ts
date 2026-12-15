@@ -13,6 +13,17 @@ import {
   questionKept,
 } from "./luma-guests.server";
 import { inRun } from "../run-store.server";
+import { lumaProblems } from "./luma-copy";
+
+const { organisationKey } = vi.hoisted(() => ({ organisationKey: vi.fn() }));
+// The key as a test gives it, else the environment's, as every other test reads it.
+vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
+  const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
+  organisationKey.mockImplementation(async (service: Parameters<typeof keys.environmentKey>[0]) =>
+    keys.environmentKey(service),
+  );
+  return { ...keys, organisationKey };
+});
 
 const TAGS = ["stratford", "brixton"] as const;
 const GUESTS = "https://public-api.luma.com/v1/events/guests/list";
@@ -351,7 +362,7 @@ describe("addLumaGuest", () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     expect(await addingReports(guest("luma-fails@example.org"))).toEqual({
       result: { status: "failed" },
-      said: ['Luma answered 500: {"message":"Fixture failure"}'],
+      said: ["Luma answered 500: Fixture failure"],
     });
     server.use(http.post(ADD, () => new HttpResponse(null, { status: 401 })));
     expect(await addingReports(guest("testy@example.org"))).toEqual({
@@ -491,7 +502,7 @@ describe("addLumaGuest", () => {
     );
     expect(await addingReports(guest("testy@example.org"))).toEqual({
       result: { status: "failed" },
-      said: ["Luma answered 429: rate limit"],
+      said: ["Luma's rate limit reached: retry after 60s"],
     });
     expect(posts).toBe(1);
 
@@ -519,6 +530,13 @@ describe("addLumaGuest", () => {
 
 describe("getEventGuestCount", () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  /** How many are going, and the codes of the problems it reported. */
+  const counted = () =>
+    inRun(async (run) => ({
+      count: await getEventGuestCount("evt-x"),
+      reported: run.problems.map((problem) => problem.code),
+    }));
 
   it("counts the guests Luma has approved, asking for the event with the key", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
@@ -550,16 +568,19 @@ describe("getEventGuestCount", () => {
         return HttpResponse.json({});
       }),
     );
-    expect(await getEventGuestCount("evt-x")).toBeNull();
+    expect(await counted()).toEqual({ count: null, reported: [lumaProblems.lumaGuestsDown().code] });
     expect(called).toBe(false);
   });
 
-  it("returns null when Luma errs, or the request throws", async () => {
+  it("returns null when Luma errs, refuses the key or the request throws, and reports each", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
+    const failed = { count: null, reported: [lumaProblems.lumaGuestsDown().code] };
     server.use(http.get(EVENT, () => new HttpResponse(null, { status: 404 })));
-    expect(await getEventGuestCount("evt-x")).toBeNull();
+    expect(await counted()).toEqual(failed);
+    server.use(http.get(EVENT, () => new HttpResponse(null, { status: 401 })));
+    expect(await counted()).toEqual(failed);
     server.use(http.get(EVENT, () => HttpResponse.error()));
-    expect(await getEventGuestCount("evt-x")).toBeNull();
+    expect(await counted()).toEqual(failed);
   });
 
   // Luma gives the counts only for an event our calendar manages.
@@ -640,6 +661,22 @@ describe("addLumaGuests", () => {
   it("says the key isn't set, without calling Luma", async () => {
     vi.stubEnv("LUMA_API_KEY", " ");
     expect((await addLumaGuests("evt-test", guests("a@example.org"))).get("a@example.org")).toBe("not-configured");
+  });
+
+  it("says each failed, and reports it, when the key can't be read", async () => {
+    organisationKey.mockRejectedValueOnce(new Error("ORG_KEYS_KEY can't decrypt it"));
+    expect(
+      await inRun(async (run) => ({
+        statuses: [...(await addLumaGuests("evt-test", guests("a@example.org", "b@example.org")))],
+        reported: run.problems.map((problem) => problem.code),
+      })),
+    ).toEqual({
+      statuses: [
+        ["a@example.org", "failed"],
+        ["b@example.org", "failed"],
+      ],
+      reported: [lumaProblems.lumaRefusedGuest().code],
+    });
   });
 });
 

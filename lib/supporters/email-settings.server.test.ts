@@ -364,7 +364,7 @@ describeWithDatabase("the contact preferences page", () => {
     expect(problems).toEqual([]);
     expect(warned).toHaveBeenCalledWith(
       supporterProblems.lumaRemoveFailed().what,
-      "Luma answered 500 for /v1/calendars/contacts/remove",
+      "Luma answered 500 for /v1/calendars/contacts/remove: Down",
     );
     warned.mockRestore();
     // Updates by email, ticked by her place on the calendar, went with it.
@@ -384,7 +384,7 @@ describeWithDatabase("the contact preferences page", () => {
       return run.problems;
     });
     expect(problems).toEqual([
-      { ...supporterProblems.lumaRemoveFailed(), said: "Luma answered 500 for /v1/calendars/contacts/remove" },
+      { ...supporterProblems.lumaRemoveFailed(), said: "Luma answered 500 for /v1/calendars/contacts/remove: Down" },
     ]);
     error.mockRestore();
   });

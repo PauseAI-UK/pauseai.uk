@@ -1,10 +1,8 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
-import { kindOfStatus, OutsideFailure, outsideJson } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
 import { civicrmFake } from "@/lib/server/fixtures/fakes/civicrm";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
-
-const CIVICRM: Outside = { service: "civicrm", fake: civicrmFake };
+import { OutsideBinding, REDIRECTS } from "./outside-binding.server";
 
 // The only file that talks to Global's CRM, CiviCRM, through its chapter
 // contacts API, with our UK chapter's key, CIVICRM_CHAPTER_KEY, and our
@@ -57,20 +55,38 @@ export type CivicrmContact = {
 
 /** CiviCRM failing: refusing a request, or answering with something that isn't what it's asked for. */
 class CivicrmRequestError extends OutsideFailure {
-  constructor(message: string, status = 0) {
-    super("civicrm", status ? kindOfStatus(status) : "refused", { status, message });
+  constructor(message: string, status = 0, retryAfter?: number) {
+    super("civicrm", status ? kindOfStatus(status) : "refused", { status, message, retryAfter });
   }
 }
 
-/** CIVICRM_CHAPTER_KEY, or throws: without it, nothing can be read from CiviCRM. */
-export function civicrmKey(): string {
-  const key = config.civicrmChapterKey;
-  if (!key) {
-    throw new OutsideFailure("civicrm", "unauthorised", {
+class Civicrm extends OutsideBinding {
+  readonly service = "civicrm";
+  readonly hosts = ["crm.pauseai.info"];
+  readonly fake = civicrmFake;
+  readonly keyFrom = { setting: "CIVICRM_CHAPTER_KEY", read: () => config.civicrmChapterKey };
+
+  /** CiviCRM refusing `url`'s action, with what it said. */
+  override async refusal(res: Response): Promise<CivicrmRequestError> {
+    return new CivicrmRequestError(
+      `CiviCRM request failed with status ${res.status}: ${said(await res.text())}`,
+      res.status,
+      retryAfterOf(res),
+    );
+  }
+
+  override notSet(): OutsideFailure {
+    return new OutsideFailure("civicrm", "unauthorised", {
       message: "CIVICRM_CHAPTER_KEY isn't set, so nothing can be read from CiviCRM",
     });
   }
-  return key;
+}
+
+const civicrm = new Civicrm();
+
+/** CIVICRM_CHAPTER_KEY, or throws: without it, nothing can be read from CiviCRM. */
+export function civicrmKey(): Promise<string> {
+  return civicrm.key();
 }
 
 /**
@@ -193,7 +209,7 @@ async function call(
   method: "GET" | "POST",
 ): Promise<Record<string, unknown>[]> {
   const encoded = new URLSearchParams({ params: JSON.stringify(params) });
-  const res = await outsideFetch(CIVICRM, method === "GET" ? `${API}/${action}?${encoded}` : `${API}/${action}`, {
+  const res = await civicrm.ask(method === "GET" ? `${API}/${action}?${encoded}` : `${API}/${action}`, {
     method,
     headers: {
       ...accessHeaders(),
@@ -204,16 +220,12 @@ async function call(
     ...(method === "POST" && { body: encoded.toString() }),
     cache: "no-store",
     redirect: "manual",
+    answers: REDIRECTS,
   });
-  if (res.status >= 300 && res.status < 400) {
+  if (REDIRECTS.includes(res.status)) {
     throw new CivicrmRequestError(`CiviCRM's ${action} answered with a redirect, status ${res.status}`, res.status);
   }
-  if (!res.ok)
-    throw new CivicrmRequestError(
-      `CiviCRM request failed with status ${res.status}: ${said(await res.text())}`,
-      res.status,
-    );
-  const data: unknown = await outsideJson("civicrm", res);
+  const data: unknown = await civicrm.json(res);
   const values = (data as { values?: unknown })?.values;
   if (!Array.isArray(values)) throw new CivicrmRequestError(`CiviCRM's answer to ${action} had no list of values`);
   return values as Record<string, unknown>[];

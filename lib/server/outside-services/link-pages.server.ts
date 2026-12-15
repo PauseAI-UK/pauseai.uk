@@ -1,8 +1,16 @@
 import "server-only";
 import { linkPagesFake } from "@/lib/server/fixtures/fakes/link-pages";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding, REDIRECTS } from "./outside-binding.server";
 
-const LINK_PAGE: Outside = { service: "link-page", fake: linkPagesFake };
+class LinkPage extends OutsideBinding {
+  readonly service = "link-page";
+  /** Any site's: wherever a text links. */
+  readonly hosts = null;
+  readonly fake = linkPagesFake;
+  readonly keyFrom = null;
+}
+
+const linkPages = new LinkPage();
 
 // Any web page a text links to, read as WhatsApp reads it to make the
 // link's card: the Open Graph tags in its head, which WhatsApp looks for in
@@ -83,22 +91,22 @@ export async function linkCard(address: string): Promise<LinkCard | null> {
     // Each redirect is followed here, so that where it leads is checked as the link is: a web page, on the public internet.
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-      const res = await outsideFetch(LINK_PAGE, url.href, {
+      const ask = {
+        answers: REDIRECTS,
         headers: { "User-Agent": WHATSAPP_AGENT },
         signal,
         cache: "no-store",
         redirect: "manual",
         publicOnly: true,
-      });
-      const location = res.headers.get("location");
-      if (res.status < 300 || res.status > 399 || location === null) {
-        return res.ok ? cardFrom(await res.text(), link) : null;
-      }
-      url = new URL(location, url);
+      } as const;
+      const res = await linkPages.ask(url.href, ask);
+      const next = await linkPages.redirect(res, url.href, ask);
+      if (!next) return cardFrom(await res.text(), link);
+      url = next;
     }
     return null;
   } catch {
-    // A page that can't be reached, or is on an internal address, gets no card.
+    // A page that can't be reached, refuses, or is on an internal address, gets no card.
     return null;
   }
 }

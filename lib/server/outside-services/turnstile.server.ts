@@ -2,13 +2,19 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import type { SpamReason } from "@/lib/content/spam-check";
 import { orFallback } from "./fallback.server";
-import { outsideJson } from "./outside-failure.server";
 import { turnstileFake } from "@/lib/server/fixtures/fakes/turnstile";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { note, problem } from "../problems.server";
 import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 
-const TURNSTILE: Outside = { service: "turnstile", fake: turnstileFake };
+class Turnstile extends OutsideBinding {
+  readonly service = "turnstile";
+  readonly hosts = ["challenges.cloudflare.com"];
+  readonly fake = turnstileFake;
+  readonly keyFrom = { setting: "TURNSTILE_SECRET_KEY", read: () => config.turnstileSecretKey };
+}
+
+const turnstile = new Turnstile();
 
 // Cloudflare Turnstile, checked on the server. Ported from pauseai-website's
 // src/lib/server/turnstile-verify.ts. With neither key set, it's skipped,
@@ -28,7 +34,7 @@ function isDev(): boolean {
 }
 
 async function verifyTurnstile(token: string | undefined): Promise<SpamReason | undefined> {
-  const secret = config.turnstileSecretKey;
+  const secret = await turnstile.keyIfAny();
   if (!secret && !config.turnstileSiteKey) {
     if (!isDev()) note("Turnstile keys are not set, so the spam check was skipped");
     return undefined;
@@ -45,12 +51,13 @@ async function verifyTurnstile(token: string | undefined): Promise<SpamReason | 
   if (!token) return "spam-wait";
 
   return orFallback(turnstileProblems.turnstileDown(), "spam-unreachable" as const, async () => {
-    const res = await outsideFetch(TURNSTILE, VERIFY_URL, {
+    // An answer that isn't ok is Turnstile failing, whatever its body says, never the visitor failing the check.
+    const res = await turnstile.ask(VERIFY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
     });
-    const result = await outsideJson("turnstile", res);
+    const result = await turnstile.json(res);
     if (result?.success !== true) {
       note("Turnstile rejected a submission:", result?.["error-codes"]);
       return "spam-failed" as const;

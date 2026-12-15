@@ -1,12 +1,19 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { stripeFake } from "@/lib/server/fixtures/fakes/stripe";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
-import { outsideJson } from "./outside-failure.server";
 import { stripeProblems } from "@/lib/server/outside-services/stripe-copy";
 
-const STRIPE: Outside = { service: "stripe", fake: stripeFake };
+class Stripe extends OutsideBinding {
+  readonly service = "stripe";
+  readonly hosts = ["api.stripe.com"];
+  readonly fake = stripeFake;
+  /** A restricted key that can read Checkout Sessions and Payment Intents. */
+  readonly keyFrom = { setting: "STRIPE_WALL_OF_THANKS_KEY", read: () => config.stripeWallOfThanksKey };
+}
+
+const stripe = new Stripe();
 
 /** The key of the question every donate link's checkout asks, "Are you happy to be named on our wall of thanks?". */
 export const WALL_OF_THANKS_FIELD = "areyouhappytobenamedonourwallofthanks";
@@ -39,38 +46,36 @@ type PaymentIntent = {
  * checkout, so monthly donors stay near the top while they give. Staff take
  * someone off by changing their answer to No in the Stripe Dashboard.
  *
- * Without the key, or when Stripe fails, there's nobody, and the page shows
- * no wall. If only the payments fail, dates are the checkouts'.
+ * Without the key, there's nobody, and the page shows no wall. When Stripe
+ * fails, that's reported, and there's nobody too, or if only the payments
+ * fail, dates are the checkouts'.
  */
 export async function getThankedDonors(): Promise<ThankedDonor[]> {
-  const key = config.stripeWallOfThanksKey;
+  const key = await stripe.keyIfAny();
   if (!key) return [];
 
   return orFallback(stripeProblems.stripeDown(), [], async () => {
     const sessions = await list<CheckoutSession>(key, "checkout/sessions", { status: "complete" });
-    if (!sessions) return [];
-    const payments = (await list<PaymentIntent>(key, "payment_intents", {})) ?? [];
+    const payments = await orFallback(stripeProblems.stripeDown(), [], () =>
+      list<PaymentIntent>(key, "payment_intents", {}),
+    );
     return thanked(sessions, monthlyPayments(payments));
   });
 }
 
-/** Every page of one of Stripe's lists, or null if Stripe refuses. */
-async function list<T extends { id: string }>(
-  key: string,
-  path: string,
-  query: Record<string, string>,
-): Promise<T[] | null> {
+/** Every page of one of Stripe's lists. */
+async function list<T extends { id: string }>(key: string, path: string, query: Record<string, string>): Promise<T[]> {
   const items: T[] = [];
   let after: string | undefined;
   do {
     const params = new URLSearchParams({ ...query, limit: "100" });
     if (after) params.set("starting_after", after);
-    const res = await outsideFetch(STRIPE, `https://api.stripe.com/v1/${path}?${params}`, {
+    const res = await stripe.ask(`https://api.stripe.com/v1/${path}?${params}`, {
+      asked: path,
       headers: { authorization: `Bearer ${key}` },
       next: { revalidate: 3600 },
     });
-    if (!res.ok) return null;
-    const page: { data: T[]; has_more: boolean } = await outsideJson("stripe", res);
+    const page: { data: T[]; has_more: boolean } = await stripe.json(res);
     items.push(...page.data);
     after = page.has_more ? page.data.at(-1)?.id : undefined;
   } while (after);

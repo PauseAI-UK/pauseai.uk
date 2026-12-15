@@ -2,22 +2,10 @@ import "server-only";
 import type { Organisation } from "@/lib/organisations";
 import type { LumaEvent } from "@/lib/site-events";
 import { now } from "@/lib/now";
-import {
-  LUMA_NOT_A_CONTACT,
-  LUMA_PAGE_SIZE,
-  lumaGet,
-  lumaKeyForPage,
-  lumaList,
-  lumaPost,
-  type LumaPage,
-} from "./luma-api.server";
+import { LUMA_NOT_A_CONTACT, LUMA_PAGE_SIZE, lumaGet, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
-import { OutsideFailure, outsideJson, refusal } from "./outside-failure.server";
-import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideFailure } from "./outside-failure.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
-
-const LUMA: Outside = { service: "luma", fake: lumaFake };
 
 /** The two halves of the calendar: from today on, and before today. */
 export type EventPeriod = "future" | "past";
@@ -74,9 +62,10 @@ function startOfDay(date: Date): Date {
  * `organisation`'s Luma calendar's events, through Luma's official API
  * (its key, scoped to the calendar), for a public page. "future" is
  * soonest first and "past" most recent first, so both arrive
- * nearest-to-today first. Null when they can't be had: the organisation
- * has no key, or Luma fails. The organisation is named rather than read
- * from the request, so a page that shows them can be built ahead of time.
+ * nearest-to-today first. Null, reported, when they can't be had: the
+ * organisation's key isn't set or can't be read, or Luma fails. The
+ * organisation is named rather than read from the request, so a page that
+ * shows them can be built ahead of time.
  *
  * The split is at midnight UTC, so an event stays listed as upcoming for the
  * rest of its day. It also keeps the URL, and so Next's cached fetch, the same
@@ -86,11 +75,10 @@ export async function getEvents(
   organisation: Organisation,
   period: EventPeriod = "future",
 ): Promise<LumaEvent[] | null> {
-  // Loaded when it's first asked, as the key store is (lumaKeyIfAny()): the gallery's browser tests bundle this.
+  // Loaded when it's first asked, as the key store is (OutsideBinding's keyIfAny()): the gallery's browser tests
+  // bundle this.
   const { inOrganisation } = await import("@/lib/server/organisation.server");
   return inOrganisation(organisation, async () => {
-    const key = await lumaKeyForPage();
-    if (!key) return null;
     const today = startOfDay(now());
     const params = new URLSearchParams({
       [period === "future" ? "after" : "before"]: today.toISOString(),
@@ -102,7 +90,7 @@ export async function getEvents(
     // own Luma calendar) only come back if asked for, as "view".
     params.append("access", "manage");
     params.append("access", "view");
-    return publicEvents(key, params);
+    return publicEvents(params);
   });
 }
 
@@ -111,17 +99,11 @@ export async function eventsOrNone(organisation: Organisation, period: EventPeri
   return (await getEvents(organisation, period)) ?? [];
 }
 
-/** The calendar's public events that `params` asks for, by `key`; null, reported, if Luma fails. */
-async function publicEvents(key: string, params: URLSearchParams): Promise<LumaEvent[] | null> {
+/** The calendar's public events that `params` asks for; null, reported, if Luma fails. */
+async function publicEvents(params: URLSearchParams): Promise<LumaEvent[] | null> {
   return orFallback(lumaProblems.lumaEventsDown(), null, async () => {
-    const res = await outsideFetch(LUMA, `https://public-api.luma.com/v1/calendars/events/list?${params}`, {
-      headers: { "x-luma-api-key": key, accept: "application/json" },
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) throw refusal("luma", res);
-    const data = await outsideJson("luma", res);
-    const events: (ApiEvent | null)[] = data?.entries ?? [];
-    return events.flatMap((event) => {
+    const { entries } = await lumaList<ApiEvent | null>("/v1/calendars/events/list", params, 3600);
+    return entries.flatMap((event) => {
       // The API key can see members-only and private events too; the site
       // lists only public ones. Rendering also assumes a url and start time
       // (EventList key, links, date formatting).

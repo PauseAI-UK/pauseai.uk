@@ -166,7 +166,7 @@ describeWithDatabase("POST /api/march/register", () => {
     });
     expect(console.error).toHaveBeenCalledWith(
       lumaProblems.lumaRefusedGuest().what,
-      'Luma answered 500: {"message":"Fixture failure"}',
+      "Luma answered 500: Fixture failure",
     );
   });
 

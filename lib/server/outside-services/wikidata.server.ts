@@ -1,26 +1,37 @@
 import "server-only";
-import { outsideJson, refusal } from "./outside-failure.server";
 import { wikidataFake } from "@/lib/server/fixtures/fakes/wikidata";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 
-const WIKIDATA: Outside = { service: "wikidata", fake: wikidataFake };
+class Wikidata extends OutsideBinding {
+  readonly service = "wikidata";
+  readonly hosts = ["query.wikidata.org", "raw.githubusercontent.com"];
+  readonly fake = wikidataFake;
+  readonly keyFrom = null;
+}
+
+const wikidata = new Wikidata();
 
 // Wikidata's query service, and TheyWorkForYou's people data on GitHub, no
 // key needed. lib/politicians/wikidata.ts knows their addresses, writes the
 // queries and reads the answers; this fetches them.
 
-/** Who we are, as Wikidata asks of every client (https://meta.wikimedia.org/wiki/User-Agent_policy). */
-const USER_AGENT = "PauseAI UK (https://pauseai.uk)";
-
-/** What `url` answers, as JSON: TheyWorkForYou's people data, or the query service, asked as `init` says. */
+/**
+ * What `url` answers, as JSON: TheyWorkForYou's people data, or the query
+ * service, asked as `init` says, saying who we are, as Wikidata asks of
+ * every client (https://meta.wikimedia.org/wiki/User-Agent_policy).
+ */
 export async function wikidataJson(url: string, init: RequestInit = {}): Promise<unknown> {
-  const res = await outsideFetch(WIKIDATA, url, {
+  const res = await wikidata.ask(url, {
     ...init,
-    headers: { Accept: "application/sparql-results+json, application/json", "User-Agent": USER_AGENT, ...init.headers },
+    asked: url,
+    headers: {
+      Accept: "application/sparql-results+json, application/json",
+      "User-Agent": await wikidata.introduction(),
+      ...init.headers,
+    },
     cache: "no-store",
   });
-  if (!res.ok) throw refusal("wikidata", res, { asked: url });
-  return outsideJson("wikidata", res);
+  return wikidata.json(res);
 }
 
 /** The answer to a query sent to Wikidata's query service, at `url`. */
