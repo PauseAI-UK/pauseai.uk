@@ -7,12 +7,18 @@ import { staffBack } from "@/lib/staff-back";
 import { ownId, ownText, typedText } from "@/lib/staff-forms";
 import { answeredByHand, ASK_STATUSES, INVITED, type AskKind, type RecordedStatus } from "./asks";
 
+/** How the last save of an ask went, as the asks page says it: an ask added, saved or deleted. */
+export const ASK_NOTICES = ["added", "saved", "deleted"] as const;
+export type AskNotice = (typeof ASK_NOTICES)[number];
+
 /**
  * An ask's form, from its URL: the page to go back to after saving (the
- * asks page unless it's another staff page), and how the last save went.
+ * asks page unless it's another staff page), and how the last save went,
+ * or null for none, or a notice that isn't one of these.
  */
-export function askFormSearch(params: Record<string, ParamValue>): { back: string; notice: string } {
-  return { back: staffBack(firstOf(params.back), "/staff/politicians/asks"), notice: firstOf(params.notice) };
+export function askFormSearch(params: Record<string, ParamValue>): { back: string; notice: AskNotice | null } {
+  const notice = ASK_NOTICES.find((one) => one === firstOf(params.notice)) ?? null;
+  return { back: staffBack(firstOf(params.back), "/staff/politicians/asks"), notice };
 }
 
 export type AskForm = {

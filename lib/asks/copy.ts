@@ -3,7 +3,16 @@
 // into a politician's answer to it.
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count, plural } from "@/lib/content/plural";
-import { byAskKind, isAnswer, type AskKind, type RecordedStatus } from "./asks";
+import {
+  ASK_KIND_LIST,
+  ASK_STATUSES,
+  byAskKind,
+  isAnswer,
+  type AskKind,
+  type AskStatus,
+  type RecordedStatus,
+} from "./asks";
+import type { AskNotice } from "./forms";
 
 const NO_REPLY = "(no reply)";
 
@@ -83,7 +92,7 @@ const answerWords = {
     going: "Going",
     other: "Other reply",
     declined: "Declined",
-  } as Record<string, string>,
+  } satisfies Record<AskStatus, string>,
   invited: eachKind("invited"),
   // The same, as a choice beside the answers, which has room to say they haven't answered: the politicians list's
   // filter, a politician's form and its asks card, and the columns of an ask's page. The card breaks the line before
@@ -102,6 +111,15 @@ const answerWords = {
 export function standingWord(status: RecordedStatus | null, kind: AskKind): string {
   if (isAnswer(status)) return answerWords.statuses[status];
   return (status ? answerWords.invited : answerWords.neverAsked)[kind];
+}
+
+/**
+ * An answer as the audit log recorded it, in words; one no ask allows, such
+ * as a campaign's "supports", as it was recorded.
+ */
+export function recordedAnswerWord(status: string): string {
+  const answer = ASK_KIND_LIST.flatMap((kind) => ASK_STATUSES[kind]).find((one) => one === status);
+  return answer ? answerWords.statuses[answer] : status;
 }
 
 /**
@@ -139,7 +157,7 @@ export const asksCopy = {
     delete: "Delete ask",
     notDeletable: askLimits.notDeletable,
     // After saving or deleting.
-    notices: { added: "Ask added.", saved: "Ask saved.", deleted: "Ask deleted." } as Record<string, string>,
+    notices: { added: "Ask added.", saved: "Ask saved.", deleted: "Ask deleted." } satisfies Record<AskNotice, string>,
     // Why a save or a delete was refused: the same as the form says beforehand, where it can.
     refusals: {
       named: askLimits.named,

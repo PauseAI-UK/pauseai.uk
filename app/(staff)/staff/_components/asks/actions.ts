@@ -9,14 +9,14 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { addAsk, type AskChange, type AskRefusal, deleteAsk, editAsk } from "@/lib/asks/records.server";
 import { refused, type FormResult, type Refused } from "@/lib/form-result";
 import { ownText } from "@/lib/staff-forms";
-import { askFrom } from "@/lib/asks/forms";
+import { askFrom, type AskNotice } from "@/lib/asks/forms";
 import { staffBack } from "@/lib/staff-back";
 
 /**
  * Where an ask's form goes after a save or a delete: to `back`, saying it's
  * `saved`; or nowhere, refused, for the form to say why.
  */
-function afterAsk(back: string, result: AskChange, saved: string): Refused<AskRefusal> {
+function afterAsk(back: string, result: AskChange, saved: AskNotice): Refused<AskRefusal> {
   refreshStaff();
   if (!result.saved) return refused(result.reason);
   const [path, query = ""] = back.split("?");

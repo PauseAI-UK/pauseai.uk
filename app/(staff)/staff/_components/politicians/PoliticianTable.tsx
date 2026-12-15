@@ -271,9 +271,10 @@ export function politicianContact(asks: Ask[]): (p: Politician) => Contact {
       marks(p),
       `${politiciansCopy.politicians.columns.emailsToThem}: ${p.emailsToThem}`,
       `${politiciansCopy.politicians.columns.emailsFromThem}: ${p.emailsFromThem}`,
-      ...asks
-        .filter((ask) => isAnswer(p.statuses[ask.slug]?.status))
-        .map((ask) => `${asksCopy.statuses[p.statuses[ask.slug].status]}: ${ask.title}`),
+      ...asks.flatMap((ask) => {
+        const status = p.statuses[ask.slug]?.status;
+        return isAnswer(status) ? [`${asksCopy.statuses[status]}: ${ask.title}`] : [];
+      }),
     ].filter(Boolean),
     url: `/staff/politicians/people/${p.id}`,
   });

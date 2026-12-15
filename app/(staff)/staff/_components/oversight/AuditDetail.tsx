@@ -18,7 +18,7 @@ import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
 import { permissionNames } from "../accounts/permission-names";
 import { oversightCopy } from "@/lib/oversight/copy";
-import { asksCopy } from "@/lib/asks/copy";
+import { recordedAnswerWord } from "@/lib/asks/copy";
 import { phoneWords } from "@/lib/phone";
 import { waitingPersonPath } from "@/lib/broadcasts/waiting-room";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -66,7 +66,7 @@ function Field({
   }
   let shown: ReactNode;
   if (name === "kind") shown = BLOCK_KIND_WORDS[String(value)] ?? String(value);
-  else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
+  else if (name === "status") shown = recordedAnswerWord(String(value));
   else if (name === "from" || name === "to" || name === "permissions") shown = ticksNamed(value);
   else if (name === "changed")
     return <FieldChanges changed={value as Record<string, FieldChange>} campaignTitles={titles} />;
@@ -146,7 +146,7 @@ const status: LeadOf<"set status"> = (details, change, organisation) => {
   const words =
     details.status === null
       ? politiciansCopy.politician.statusCleared
-      : politiciansCopy.politician.statusSet(asksCopy.statuses[details.status] ?? details.status);
+      : politiciansCopy.politician.statusSet(recordedAnswerWord(details.status));
   return {
     parts: [
       <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,

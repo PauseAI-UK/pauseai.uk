@@ -138,7 +138,7 @@ export type AskAnswer = {
  * how many are in it, how many of those are out of office, and the first
  * few of them.
  */
-export type AskAnswerGroup = { key: string; total: number; outOfOffice: number; people: AskAnswer[] };
+export type AskAnswerGroup = { key: RecordedStatus; total: number; outOfOffice: number; people: AskAnswer[] };
 
 /** An ask's own page: how it was put, and its answers' columns. */
 export type AskPageData = AskWithCounts & {

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { ASK_STATUSES, INVITED } from "./asks";
-import { asksCopy, standingWord } from "./copy";
+import { asksCopy, recordedAnswerWord, standingWord } from "./copy";
 
 it("names the ask being edited", () => {
   expect(asksCopy.asks.editTitle("Winter reception")).toContain("Winter reception");
@@ -13,6 +13,11 @@ it("says where someone stands on an ask: their answer, or by its kind that they 
   expect(standingWord(INVITED, "letter")).toBe(asksCopy.invited.letter);
   expect(standingWord(null, "letter")).toBe(asksCopy.neverAsked.letter);
   expect(standingWord(null, "event")).toBe(asksCopy.neverAsked.event);
+});
+
+it("says an answer the audit log recorded in words, and one no ask allows as it was recorded", () => {
+  expect(recordedAnswerWord("going")).toBe(asksCopy.statuses.going);
+  expect(recordedAnswerWord("supports")).toBe("supports");
 });
 
 it("has words for every answer any kind of ask allows, and for being asked or never, in each kind's", () => {

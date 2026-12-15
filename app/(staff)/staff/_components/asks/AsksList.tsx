@@ -2,9 +2,10 @@ import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { Organisation } from "@/lib/organisations";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { askAnswersHref, ASK_STATUSES, askHref, INVITED } from "@/lib/asks/asks";
+import { askAnswersHref, ASK_STATUSES, askHref, INVITED, type AskStatus } from "@/lib/asks/asks";
 import { askedWhen, askGroups } from "@/lib/asks/ask-groups";
 import type { AskWithCounts } from "@/lib/asks/summaries.server";
+import type { AskNotice } from "@/lib/asks/forms";
 import AskKindIcon from "./AskKindIcon";
 import IconText from "../ui/IconText";
 import AskWays from "./AskWays";
@@ -46,7 +47,7 @@ export function askCounts(ask: AskWithCounts) {
 const lowercase = (words: string) => words.toLocaleLowerCase(STAFF_WORDS_LOCALE);
 
 /** An answer's name after its number, as a mailing's counts are: "12 signed". */
-const answerWords = (status: string) => lowercase(asksCopy.statuses[status]!);
+const answerWords = (status: AskStatus) => lowercase(asksCopy.statuses[status]);
 
 /**
  * An ask's lozenges: those asked who haven't answered, then how many gave
@@ -132,20 +133,20 @@ function AskRow({ ask, picked, organisation }: { ask: AskWithCounts; picked: boo
 export default function AsksList({
   asks,
   now,
-  notice = "",
+  notice = null,
   picked = "",
   organisation,
 }: {
   asks: AskWithCounts[];
   /** What divides what's to come from what's gone, and which months have their own heading. */
   now: Date;
-  notice?: string;
+  notice?: AskNotice | null;
   picked?: string;
   organisation: Organisation;
 }) {
   return (
     <>
-      {copy.notices[notice] && (
+      {notice && (
         <div className={styles.notice}>
           <Strip tone="green" announce>
             {copy.notices[notice]}

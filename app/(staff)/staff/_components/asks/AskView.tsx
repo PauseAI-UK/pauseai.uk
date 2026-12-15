@@ -3,7 +3,7 @@ import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import { askPeriod } from "@/lib/asks/ask-groups";
-import { askAnswersHref, INVITED, type AskKind } from "@/lib/asks/asks";
+import { askAnswersHref, INVITED, type AskKind, type RecordedStatus } from "@/lib/asks/asks";
 import { staffVocabulary, STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { AskAnswerGroup, AskPageData } from "@/lib/asks/summaries.server";
 import { answeredOf, ANSWER_TONES, askCounts } from "./AsksList";
@@ -36,7 +36,7 @@ function whereItIs(url: string): string | undefined {
  * What a column of answers is called, as a politician's form and the politicians list's filter say it: its answer,
  * or for those asked who haven't, the words of the ask's kind.
  */
-function groupName(key: string, kind: AskKind): string {
+function groupName(key: RecordedStatus, kind: AskKind): string {
   return key === INVITED ? asksCopy.noReplyYet[kind] : asksCopy.statuses[key];
 }
 
