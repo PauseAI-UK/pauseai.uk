@@ -394,6 +394,7 @@ export const lettersCopy = {
       "error:template": "Error: broadcast stopped",
       "error:late": "Error: broadcast stopped",
       "error:failing": "Error: broadcast stopped",
+      "error:approval": "Error: broadcast stopped",
       // A broadcast's copy still delayed when its days ran out (SENDING_DAYS), by what delayed it.
       "error:whatsapp-limit": "Error: WhatsApp limit",
       "error:soft-bounce": "Error: soft bounce",

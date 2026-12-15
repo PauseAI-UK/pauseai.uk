@@ -62,7 +62,7 @@ describe("MessageCopyView", () => {
     expect(strip()).toBe(copy.notReached.never(copy.notReached.why.civicrm));
     // Every way a broadcast stops by itself has its own words, on the copy and its lozenge, and so does a copy
     // WhatsApp held for its limit till then.
-    for (const why of ["late", "failing", "whatsapp-limit"] as const) {
+    for (const why of ["late", "failing", "approval", "whatsapp-limit"] as const) {
       await rerender(
         <MessageCopyView
           organisation={PAUSEAI_UK_ORGANISATION}
