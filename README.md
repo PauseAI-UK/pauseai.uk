@@ -18,7 +18,7 @@ The [pauseai.uk](https://pauseai.uk) website. It's built with Next.js 16 and Rea
   - Supporters: the supporters, campaigns and their letters and replies, broadcasts by email and WhatsApp, blocked email addresses, imports of sign-ups, and the WhatsApp waiting room.
   - Politicians: the politicians and what they've signed, asks, mailings, one-off emails with them, and addresses to fix.
   - Outreach: our events and who on staff owns each, conferences, and press coverage.
-  - Admin: the scheduled jobs, sent emails, the audit log, errors on the site and staff accounts.
+  - Admin: the scheduled jobs, sent emails, the audit log, errors on the site, the organisation's keys to outside services and staff accounts.
 - **Component gallery:** `/gallery`, fixture builds only.
 
 What each is made of is in [docs/domain-concepts.md](docs/domain-concepts.md).

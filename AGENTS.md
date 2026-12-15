@@ -1,6 +1,6 @@
 # Agent notes
 
-Read `README.md` first. It links the docs in `docs/`, including the code's structure, where new code goes and the rules for it (`docs/code-structure.md`), test policy (`docs/testing.md`) and the style guide (`docs/style-guide.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`. They're temporary, deleted when the work is done, so nothing references them (`plans/README.md`).
+Read `README.md` first. It links the docs in `docs/`, including where new code goes and the rules for it (`docs/code-structure.md`), test policy (`docs/testing.md`) and the style guide (`docs/style-guide.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`, and are deleted when the work is done, so nothing references them (`plans/README.md`).
 
 ## Log friction in `investments/`
 
@@ -14,11 +14,11 @@ A comment says what the code does and why, as it stands. It doesn't tell the cod
 
 ## Claude Code's settings
 
-`.claude/settings.json` sets `CLAUDE_CODE_THRIFTY_SONIC=0`, which turns off an experiment in Claude Code's auto mode that tells agents to read with `cat` and edit with `sed` or scripts rather than the Read and Edit tools. Edit is safer: it needs the file read first and an exact match, and shows a diff. The variable isn't documented, so if a session's instructions still steer you to Bash, say so.
+`.claude/settings.json` sets `CLAUDE_CODE_THRIFTY_SONIC=0`, which turns off an experiment in Claude Code's auto mode that tells agents to read with `cat` and edit with `sed` or scripts rather than the Read and Edit tools. Edit is safer, as it needs the file read first and an exact match, and shows a diff. The variable isn't documented, so if a session's instructions still steer you to Bash, say so.
 
 ## Scratch files
 
-Put throwaway scripts, logs and screenshots in `tmp/` at the repo root. It's gitignored, and scripts there can import the project's `node_modules` (e.g. `@playwright/test`, `sharp`). Long-running checks, such as probing the site in Chromium, Firefox and WebKit, can run in the background and write their output there. To picture a page, use the storyboard rather than a script ("Screenshots", below).
+Put throwaway scripts, logs and screenshots in `tmp/` at the repo root. It's gitignored, and scripts there can import the project's `node_modules` (e.g. `@playwright/test`, `sharp`). Long-running checks can run in the background and write their output there. A picture of a page comes from the storyboard ("Screenshots", below).
 
 ## Worktrees
 
@@ -32,7 +32,7 @@ Link to a page that shows what the branch changes, such as the staff page of a f
 
 ## The CI gate
 
-The branch isn't done until `npm run gate` exits 0. It formats the files you changed with Prettier and runs the fast checks on them, then runs everything CI runs (`docs/testing.md`, "`npm run gate`").
+The branch isn't done until `npm run gate` exits 0. It formats the files you changed with Prettier first (`docs/testing.md`, "`npm run gate`").
 
 ```bash
 npm run gate                      # the fast checks on the files you changed, then everything CI runs
@@ -61,7 +61,7 @@ A title, then what the change does and why, in plain words, as short paragraphs.
 - When the PR has a conflict with main, rebase onto `origin/main` soon, check the migrations' numbers against main's, rerun the fast checks and push with `--force-with-lease`.
 - Mark it ready (`gh pr ready`) as soon as you're happy with it, and say so: don't ask whether to. You needn't wait for the gate, for CI, or for a review of every flow, if the frames of what changed look right. CI blocks the merge anyway; say what's red and why.
 - After the frames have been looked at, a rebase or a change no one would see (a test, a fix with no visible change) needs no local review: push and let CI's storyboard run the flows it reaches.
-- GitHub refuses a push that changes `.github/workflows/` from an agent's token, as it lacks the `workflow` scope. GitHub refuses the whole push, so keep such a change in the branch's last commit, push the commits before it (`git push origin HEAD~1:<branch>`), and tell the person you're working with, who pushes the rest.
+- GitHub refuses the whole of a push that changes `.github/workflows/` from an agent's token, which lacks the `workflow` scope. So keep such a change in the branch's last commit, push the commits before it (`git push origin HEAD~1:<branch>`), and tell the person you're working with, who pushes the rest.
 - Never merge a PR, and never push to main.
 
 ## A bug is reproduced before it's fixed
@@ -93,9 +93,22 @@ Don't fit a new thing into the tables that happen to be there. These are signs o
 
 When you see one, in your own change or in the code you're adding to, stop and say so, rather than build on it.
 
+## A second of a kind gets a contract first
+
+A change that adds a second member of a category, or any further one, never adds branches for it beside the first. A category is a fixed set of kinds, such as the countries, the providers of email or texts, the parliaments, or the kinds of form or scheduled job. The change first writes the contract every member implements in full, then moves the existing member behind it, and only then adds the new one, so the new member's gaps are compile errors (`docs/code-structure.md`, "Kinds of a thing").
+
+These are signs of a category hacked in:
+
+- a kind compared outside the module that defines the kinds;
+- a two-way `? :` or `if`/`else` on something that has, or could have, a third member;
+- an optional field, a `Partial<Record<…>>`, a cast table or a `default:` that lets a member provide nothing;
+- the same list of members written in a second place.
+
+When you see one, in your own change or in the code you're adding to, stop and say so, rather than build on it.
+
 ## Migrations are fixed once pushed
 
-Pushing a branch with an open PR makes a deploy preview, and Netlify applies its migrations to that preview's database, as it does to production's on deploy. It refuses a migration changed since it was applied, which fails the deploy. So once a migration has been pushed, it can't be edited or renamed, even if the branch hasn't merged (`docs/development.md`, "Adding a migration").
+Once a migration has been pushed, it can't be edited or renamed, even if the branch hasn't merged. Pushing a branch with an open PR makes a deploy preview, Netlify applies the branch's migrations to that preview's database, and it refuses one changed since it was applied, which fails the deploy (`docs/development.md`, "Adding a migration").
 
 - Don't push a migration early. If the branch has a migration that may still change, or you think it may need another, settle the schema first: the first push of the branch waits for that, however far along the rest of the work is.
 - Before changing a migration, `git fetch`, then check whether it's on the remote branch or main (`git log origin/<branch> origin/main -- netlify/database/migrations/<file>`). If it's there, leave the pushed file exactly as it was and add a new migration, numbered after the last. If it's only local, edit it.
@@ -119,14 +132,14 @@ npm run test:storyboard           # every flow, without pictures
 - Before saying a change is done, run the review and look at every changed frame on both viewports. List them with `npm run storyboard:changed` and open each one's PNGs with the Read tool, rather than reading `storyboard.json` with a script of your own. Say in the commit or PR what changed.
 - An icon, badge or number put beside words: look at its frame zoomed in, its middle level with the words', before saying it's done (`docs/style-guide.md`, "Lining something up with words"). The review never fails on a difference, so it proves nothing until you've looked.
 - Finish on a review run after your last change, so the latest run is one a person can open and check too. Say which run it is by its page, not its folder: `test-results/storyboard/runs/<when>/index.html`, after `tmp/worktrees/<branch>/` in a worktree.
-- The review pictures only the flows that the files your branch changes from main can reach, and those new to the suite (`docs/testing.md`, "Which flows a review runs"). What main merged doesn't count, so a rebase reruns only what main's merges and your change both reach. Neither the review nor CI on a pull request checks the flows a change doesn't reach, so when it might break some, run `npm run test:storyboard` too.
+- The review pictures only the flows that the files your branch changes from main can reach, and those new to the suite (`docs/testing.md`, "Which flows a review runs"). Neither the review nor CI on a pull request checks the flows a change doesn't reach, so when it might break some, run `npm run test:storyboard` too.
 - Watch a review's output as it runs. Once several flows fail on the same thing, stop the run and fix that, as each takes 15 seconds to fail (`docs/testing.md`, "Long runs in the background").
 - When a review pictures flows a change can't reach, or says it couldn't place a file, `scripts/storyboard-reach.mjs` has it wrong. Fix it on your branch at once, with a test, rather than logging it in `investments/`. `npm run reach -- --branch` says which changed file reaches the most. When the reach is real, through imports, but far wider than the change, split the module that pulls in too much, so the next change reaches less.
 - A flaky flow, or a frame that differs between two runs of the same build, is fixed, never retried, skipped or masked. Any flaky test, Vitest or Playwright, is fixed at once, in whatever branch finds it, even when the branch has nothing to do with it (`docs/testing.md`, "Rules for new code").
 
 ## Screenshots
 
-To see a page or a step of a flow, use the storyboard, not a script of your own. It builds the site on fixture data and waits for each page to settle, and any flow can get you logged in, partway through a form or past a bounce. Pick a section (spec file) and a flow (`-g`, a regex on the test's title; `public-pages` titles each test with its route):
+To see a page or a step of a flow, use the storyboard, not a script of your own, as any flow can get you logged in, partway through a form or past a bounce. Pick a section (spec file) and a flow (`-g`, a regex on the test's title; `public-pages` titles each test with its route):
 
 ```bash
 npm run storyboard -- --no-main --no-open --paths public-pages -g '/donate$'   # one page, both viewports
@@ -142,7 +155,7 @@ The component gallery (`/gallery`, fixture builds only) has an example of every 
 
 **Every file must stay at 100% coverage: branches, statements, functions and lines.** Branches matter most: every `? :`, `??`, `||`, `&&` and `if` needs a test for each way it can go. CI fails otherwise, and coverage-ignore comments are banned.
 
-Write the tests along with the code, not afterwards. While writing them, `npm run test:changed` runs the tests for the files you changed and lists what in those files isn't covered. Before you say a change is done, run `npm test`, through the gate (`npm run gate -- --only test`). A plain `vitest run` doesn't check coverage, so it can pass while CI fails (`docs/testing.md`, "Coverage").
+Write the tests along with the code, not afterwards. While writing them, `npm run test:changed` runs the tests for the files you changed and lists what in those files isn't covered. Before you say a change is done, run `npm test`, through the gate (`npm run gate -- --only test`), as a plain `vitest run` doesn't check coverage (`docs/testing.md`, "Coverage").
 
 ## Never write final copy
 
@@ -152,7 +165,7 @@ A placeholder is still a draft someone reads, so it follows the style guide ("In
 
 `npm run placeholders` fails while ⁂ appears anywhere in the repo outside this file, and names each line. CI and the gate run it, so placeholders can't be merged by accident. Netlify's build doesn't, so a branch with placeholders still gets a deploy preview, and the gate's other rows still say whether its tests and coverage pass.
 
-After every storyboard review of a branch with placeholders, run `npm run copy` and give the person you're working with the page it writes, `test-results/copy.html`, so they can see the copy waiting for approval: each placeholder the branch adds or changes, its file and line, and the frames that picture it (`docs/testing.md`, "The copy to approve").
+After every storyboard review of a branch with placeholders, run `npm run copy` and give the person you're working with the page it writes, `test-results/copy.html`, which shows the copy waiting for approval (`docs/testing.md`, "The copy to approve").
 
 ## The repo is public
 
