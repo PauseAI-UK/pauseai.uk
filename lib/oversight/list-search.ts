@@ -4,7 +4,8 @@
 // mean and find. Their filter bars are ./list-filters.ts.
 import { among, anyAndNone, notOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
-import { listWindow } from "@/lib/time-windows";
+import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
+import { oversightCopy } from "./copy";
 import type { ChangesFilter } from "./audit-log.server";
 import type { SentEmailsFilter } from "./sent-emails.server";
 
@@ -26,7 +27,7 @@ export const AUDIT_LOG_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: ["q", "actor", "action", "when"],
+  choosing: { q: "typed", actor: "loaded", action: "loaded", when: DASHBOARD_WINDOWS.map(String) },
   sorts: { columns: { day: "desc", actor: "asc", action: "asc" }, fallback: "day" },
 });
 
@@ -54,6 +55,9 @@ export function changesSearch(params: Partial<Record<string, ParamValue>>): Chan
   };
 }
 
+/** What a sent email can lead to, which its Links filter finds. */
+export const SENT_EMAIL_LINKS = ["letter", "campaign", "mailing"] as const;
+
 /** The send log. It's newest first unless another sort is chosen. */
 export const SENT_EMAILS_LIST = defineStaffList({
   path: "/staff/admin/sent-emails",
@@ -67,7 +71,13 @@ export const SENT_EMAILS_LIST = defineStaffList({
     dir: "one",
     page: "one",
   },
-  choosing: ["q", "purpose", "outcome", "backend", "link"],
+  choosing: {
+    q: "typed",
+    purpose: Object.keys(oversightCopy.sentEmails.purposes),
+    outcome: Object.keys(oversightCopy.sentEmails.outcomes),
+    backend: Object.keys(oversightCopy.sentEmails.backends),
+    link: SENT_EMAIL_LINKS,
+  },
   sorts: {
     columns: { when: "desc", what: "asc", to: "asc", from: "asc", backend: "asc", subject: "asc", outcome: "asc" },
     fallback: "when",
@@ -75,9 +85,6 @@ export const SENT_EMAILS_LIST = defineStaffList({
 });
 
 export type SentEmailSort = SortOf<typeof SENT_EMAILS_LIST>;
-
-/** What a sent email can lead to, which its Links filter finds. */
-export const SENT_EMAIL_LINKS = ["letter", "campaign", "mailing"] as const;
 
 /** The sent emails' URL filters. */
 export type SentEmailsSearch = SearchOf<typeof SENT_EMAILS_LIST.params>;

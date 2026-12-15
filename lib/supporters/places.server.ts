@@ -1,11 +1,12 @@
 import "server-only";
 import type { PlacesLookup } from "@/lib/import-run-types";
-import { looksUpPlaces, regionsOf, type Organisation } from "@/lib/organisations";
+import { placeSourceOf, regionsOf, type Country, type Organisation, type PlaceSource } from "@/lib/organisations";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { officialConstituency } from "@/lib/politicians/constituencies";
 import { isOutcode } from "./signup-csv";
 import {
+  placeFor,
   placeForOutcode,
   placeNamed,
   placesForPostcodes,
@@ -14,16 +15,18 @@ import {
 } from "@/lib/server/outside-services/postcodes.server";
 import { problem } from "@/lib/server/problems.server";
 import { supporterProblems } from "./copy";
+import { placeInPostalCodeList } from "./postal-codes.server";
 
 // Where an organisation's supporters are (the supporter_place view), worked
 // out once and kept, at the end of each Luma import (luma-import.server.ts)
-// and of an upload of sign-ups. For a UK organisation, each postcode and
-// town they or their events gave, and each postcode's constituency, are
-// looked up at postcodes.io. A run looks up a few hundred postcodes and a
-// few dozen towns, so a big import catches up over a few hours rather than
-// holding up one run. For a country whose postal codes are loaded whole
-// (./postal-codes.server.ts), a postal code is in that list already, and a
-// town is found in it.
+// and of an upload of sign-ups, and where the supporters list's Near filter
+// is. Each place source (PLACE_SOURCES, lib/organisations.ts) is a class
+// here that says how. At postcodes.io, the UK's, each postcode and town
+// they or their events gave, and each postcode's constituency, are looked
+// up: a run looks up a few hundred postcodes and a few dozen towns, so a big
+// import catches up over a few hours rather than holding up one run. In a
+// list of postal codes loaded whole (./postal-codes.server.ts), a postal code
+// is there already, and a town is found in it.
 
 /** How many postcodes and towns a run looks up, at most. */
 const POSTCODES_A_RUN = 5 * POSTCODES_AT_ONCE;
@@ -146,49 +149,101 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
   );
 }
 
+/** Where a place source finds places, and how a run looks up what it has waiting. */
+abstract class SourceOfPlaces {
+  /**
+   * Where what's typed in the Near filter is, a postal code as `country`
+   * types one, or a town where the source knows one by its name: null for
+   * nowhere it knows, "failed" when it couldn't say.
+   */
+  abstract find(typed: string, country: Country): Promise<FoundPlace | null | "failed">;
+
+  /** Looks up, or finds, the places the organisation's supporters gave that aren't known yet, in `db` if given. */
+  abstract lookUpPending(organisation: Organisation, db?: Queryable): Promise<PlacesLookup>;
+}
+
+/** postcodes.io, asked for each postcode and town as it comes. */
+class PostcodesIo extends SourceOfPlaces {
+  find(typed: string): Promise<FoundPlace | null | "failed"> {
+    return placeFor(typed);
+  }
+
+  /**
+   * Looks up the postcodes supporters gave and the towns they gave or their
+   * events were in that haven't been looked up yet, and stores what
+   * postcodes.io says of each. If postcodes.io fails, stops and says so,
+   * keeping what it stored; the next run carries on.
+   */
+  async lookUpPending(organisation: Organisation, db?: Queryable): Promise<PlacesLookup> {
+    const result: PlacesLookup = { postcodes: 0, towns: 0, failed: false };
+    const postcodes = (
+      await query<{ postcode: string }>(
+        `SELECT DISTINCT upper(replace(c.postcode, ' ', '')) AS postcode FROM supporter_contact c
+         WHERE c.postcode IS NOT NULL AND upper(replace(c.postcode, ' ', '')) <> ''
+           AND NOT EXISTS (
+             SELECT 1 FROM postcode_places p WHERE p.postcode = upper(replace(c.postcode, ' ', '')) AND p.constituency_checked
+           )
+         ORDER BY 1 LIMIT $1`,
+        [POSTCODES_A_RUN],
+        db,
+      )
+    ).map((row) => row.postcode);
+    const towns = (await query<{ name: string }>(`${TOWNS_TO_LOOK_UP} ORDER BY 1 LIMIT $1`, [TOWNS_A_RUN], db)).map(
+      (row) => row.name,
+    );
+    try {
+      for (let i = 0; i < postcodes.length; i += POSTCODES_AT_ONCE) {
+        const found = await placesForPostcodes(postcodes.slice(i, i + POSTCODES_AT_ONCE));
+        for (const [postcode, place] of found) {
+          // A bulk lookup doesn't know a postcode's first half alone, which is enough to say roughly where someone is.
+          await storePostcode(postcode, place ?? (isOutcode(postcode) ? await placeForOutcode(postcode) : null), db);
+        }
+        result.postcodes += found.size;
+      }
+      for (const town of towns) {
+        await storeTown(town, await placeNamed(town), db);
+        result.towns++;
+      }
+    } catch (error) {
+      problem(supporterProblems.placesFailed(), error);
+      result.failed = true;
+    }
+    return result;
+  }
+}
+
+/** The organisation's list of its country's postal codes, loaded whole, which has every code already. */
+class PostalCodeList extends SourceOfPlaces {
+  find(typed: string, country: Country): Promise<FoundPlace | null> {
+    return placeInPostalCodeList(typed, country);
+  }
+
+  /** Finds the towns not yet looked up in the list. Its postal codes need nothing. */
+  async lookUpPending(organisation: Organisation, db?: Queryable): Promise<PlacesLookup> {
+    return { postcodes: 0, towns: await findTownsInPostalCodes(organisation, db), failed: false };
+  }
+}
+
+const SOURCES: Record<PlaceSource, SourceOfPlaces> = {
+  "postcodes-io": new PostcodesIo(),
+  "postal-code-list": new PostalCodeList(),
+};
+
 /**
- * Looks up the postcodes supporters gave and the towns they gave or their
- * events were in that haven't been looked up yet, and stores what
- * postcodes.io says of each. If postcodes.io fails, stops and says so,
- * keeping what it stored; the next run carries on. For an organisation
- * whose places aren't looked up there, finds its towns in its list of
- * postal codes. In `db`, a run's transaction, if given.
+ * Looks up where the places the organisation's supporters gave are, those
+ * not yet known, from its place source, in `db`, a run's transaction, if
+ * given.
  */
 export async function lookUpPlaces(db?: Queryable): Promise<PlacesLookup> {
-  const result: PlacesLookup = { postcodes: 0, towns: 0, failed: false };
   const organisation = await currentOrganisation();
-  if (!looksUpPlaces(organisation)) return { ...result, towns: await findTownsInPostalCodes(organisation, db) };
-  const postcodes = (
-    await query<{ postcode: string }>(
-      `SELECT DISTINCT upper(replace(c.postcode, ' ', '')) AS postcode FROM supporter_contact c
-       WHERE c.postcode IS NOT NULL AND upper(replace(c.postcode, ' ', '')) <> ''
-         AND NOT EXISTS (
-           SELECT 1 FROM postcode_places p WHERE p.postcode = upper(replace(c.postcode, ' ', '')) AND p.constituency_checked
-         )
-       ORDER BY 1 LIMIT $1`,
-      [POSTCODES_A_RUN],
-      db,
-    )
-  ).map((row) => row.postcode);
-  const towns = (await query<{ name: string }>(`${TOWNS_TO_LOOK_UP} ORDER BY 1 LIMIT $1`, [TOWNS_A_RUN], db)).map(
-    (row) => row.name,
-  );
-  try {
-    for (let i = 0; i < postcodes.length; i += POSTCODES_AT_ONCE) {
-      const found = await placesForPostcodes(postcodes.slice(i, i + POSTCODES_AT_ONCE));
-      for (const [postcode, place] of found) {
-        // A bulk lookup doesn't know a postcode's first half alone, which is enough to say roughly where someone is.
-        await storePostcode(postcode, place ?? (isOutcode(postcode) ? await placeForOutcode(postcode) : null), db);
-      }
-      result.postcodes += found.size;
-    }
-    for (const town of towns) {
-      await storeTown(town, await placeNamed(town), db);
-      result.towns++;
-    }
-  } catch (error) {
-    problem(supporterProblems.placesFailed(), error);
-    result.failed = true;
-  }
-  return result;
+  return SOURCES[placeSourceOf(organisation)].lookUpPending(organisation, db);
+}
+
+/**
+ * Where what's typed in an organisation's supporters list's Near filter is,
+ * found by its place source: null for nowhere it knows, "failed" when it
+ * couldn't say.
+ */
+export function findPlace(typed: string, organisation: Organisation): Promise<FoundPlace | null | "failed"> {
+  return SOURCES[placeSourceOf(organisation)].find(typed, organisation.country);
 }

@@ -216,7 +216,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await expect(guests.locator("tbody tr")).toHaveCount(5);
   await expect(guests.locator("thead th")).toHaveText([
     eventsCopy.event.columns.name,
-    eventsCopy.event.columns.postcode,
+    eventsCopy.event.columns.postcode("postcode"),
     eventsCopy.event.columns.addressFirstLine,
     eventsCopy.event.columns.phone,
     eventsCopy.event.columns.cameFrom,
@@ -246,7 +246,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   });
   await fold.locator("summary").click();
   await expect(fold.getByRole("row").filter({ hasText: "What's your postcode?" })).toContainText(
-    eventsCopy.event.questions.kept.postcode,
+    eventsCopy.event.questions.kept.postcode("postcode"),
   );
   await expect(fold.getByRole("row").filter({ hasText: "First line of your address" })).toContainText(
     eventsCopy.event.questions.kept.addressFirstLine,

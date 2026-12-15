@@ -1,3 +1,4 @@
+import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -22,8 +23,8 @@ describe("SupporterFilters", () => {
     { slug: "made-by-staff", title: "Made by staff", lastLetterAt: new Date("2026-11-03T10:00:00Z"), onSite: true },
     { slug: "no-letters", title: "No letters", lastLetterAt: null, onSite: true },
   ];
-  const choices = { events, campaigns, mps };
-  const none = { events: [], campaigns: [], mps: [] };
+  const choices = { badges: SUPPORTER_BADGES, events, campaigns, mps };
+  const none = { badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] };
 
   // A list's value by text: a yes to each of its topics that goes by it.
   const textLuma = "text:newsletter:yes text:events:yes";

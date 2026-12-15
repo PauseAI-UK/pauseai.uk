@@ -6,6 +6,9 @@ import { orFallback } from "./fallback.server";
 import { retryAfterOf } from "./outside-failure.server";
 import { problem } from "../problems.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
+import type { Country } from "@/lib/organisations";
+import { asksForPostalCode, postalCode } from "@/lib/postal-codes";
+import { currentOrganisation } from "../organisation.server";
 
 // An event's guests, through Luma's official API: the list, for the flyering
 // trackers' tallies and for the import, which keeps each guest; how many are
@@ -141,7 +144,7 @@ export type EventGuest = {
   /** When a host added them to the event, or invited them, if they did. */
   invitedAt: string | null;
   phone: string | null;
-  /** Their answer to the registration question kept as their postcode (questionKept), as typed. */
+  /** Their answer to the registration question kept as their postal code (questionKept), as their organisation's country keeps one, or null for one that isn't. */
   postcode: string | null;
   /** Their answer to the one kept as the first line of their address, as typed. */
   addressFirstLine: string | null;
@@ -151,34 +154,33 @@ export type EventGuest = {
 /** What the site keeps of a guest's answers to an event's questions, and sends for someone it registers. */
 export type AnswerKept = "postcode" | "addressFirstLine";
 
-/** A question asking for a postcode, by its label. */
-const POSTCODE_LABEL = /postcode/i;
-
 /** A question asking for an address's first line, by its label. */
 const ADDRESS_LABEL = /first line of your address/i;
 
 /**
  * What the site keeps of the answers to a registration question, by its
- * label: a postcode for one containing "postcode", the first line of an
- * address for one containing "First line of your address", in any case;
- * null for any other question, whose answers it doesn't keep.
+ * label: a postal code for one asking for one of `country`'s, in its words
+ * (asksForPostalCode()), the first line of an address for one containing
+ * "First line of your address", in any case; null for any other question,
+ * whose answers it doesn't keep.
  */
-export function questionKept(label: string): AnswerKept | null {
-  return POSTCODE_LABEL.test(label) ? "postcode" : ADDRESS_LABEL.test(label) ? "addressFirstLine" : null;
+export function questionKept(label: string, country: Country): AnswerKept | null {
+  if (asksForPostalCode(label, country)) return "postcode";
+  return ADDRESS_LABEL.test(label) ? "addressFirstLine" : null;
 }
 
-/** The guest's answer to the first question kept as `kept`, if the event asked one and they gave it. */
-function answerKept(guest: ApiGuest, kept: AnswerKept): string | null {
+/** The guest's answer to the first question kept as `kept`, if the event asked one and they gave it, as typed. */
+function answerKept(guest: ApiGuest, kept: AnswerKept, country: Country): string | null {
   for (const answer of guest.registration_answers ?? []) {
-    if (questionKept(answer.label ?? "") !== kept) continue;
+    if (questionKept(answer.label ?? "", country) !== kept) continue;
     const given = typeof answer.answer === "string" ? answer.answer : answer.value;
     if (typeof given === "string" && given.trim()) return given.trim();
   }
   return null;
 }
 
-/** A guest as the import keeps them, or none for one without an ID, user or email. */
-function eventGuest(guest: ApiGuest): EventGuest[] {
+/** A guest as the import keeps them, in `country`, or none for one without an ID, user or email. */
+function eventGuest(guest: ApiGuest, country: Country): EventGuest[] {
   const id = guest.id ?? guest.api_id;
   const userId = guest.user_id ?? guest.user_api_id;
   const email = guest.user_email ?? guest.email;
@@ -193,11 +195,21 @@ function eventGuest(guest: ApiGuest): EventGuest[] {
       registeredAt: guest.registered_at ?? null,
       invitedAt: guest.invited_at ?? null,
       phone: guest.phone_number || null,
-      postcode: answerKept(guest, "postcode"),
-      addressFirstLine: answerKept(guest, "addressFirstLine"),
+      postcode: keptCode(answerKept(guest, "postcode", country), country),
+      addressFirstLine: answerKept(guest, "addressFirstLine", country),
       utmSource: guest.utm_source || null,
     },
   ];
+}
+
+/** A postal code answered, as `country` keeps one, or null. */
+function keptCode(answer: string | null, country: Country): string | null {
+  return answer && postalCode(answer, country);
+}
+
+/** The organisation's country, whose postal code question an event asks. */
+async function countryNow(): Promise<Country> {
+  return (await currentOrganisation()).country;
 }
 
 /** One page of an event's guests with status `status`, for the import. Throws as lumaList does. */
@@ -207,7 +219,8 @@ export async function listEventGuests(
   cursor?: string,
 ): Promise<LumaPage<EventGuest>> {
   const page = await guestsPage(eventId, status, cursor);
-  return { ...page, entries: page.entries.flatMap(eventGuest) };
+  const country = await countryNow();
+  return { ...page, entries: page.entries.flatMap((guest) => eventGuest(guest, country)) };
 }
 
 /**
@@ -221,7 +234,7 @@ export async function getEventGuest(eventId: string, guestId: string): Promise<L
     "/v1/events/guests/get",
     new URLSearchParams({ event_id: eventId, id: guestId }),
   );
-  return { entries: data ? eventGuest(data) : [], remaining };
+  return { entries: data ? eventGuest(data, await countryNow()) : [], remaining };
 }
 
 /** How long adding a guest may take, Luma's answers and any waits included, before the sign-up gives up and says so. */
@@ -234,7 +247,7 @@ const ADD_GUEST_TIMEOUT_MS = 5000;
 export type NewGuest = {
   name: string;
   email: string;
-  /** For a question kept as a postcode (questionKept). */
+  /** For a question kept as a postal code (questionKept). */
   postcode?: string | null;
   /** For a question kept as the first line of an address. */
   addressFirstLine?: string | null;
@@ -320,6 +333,7 @@ const ADD_GUESTS_URL = "https://public-api.luma.com/v1/events/guests/add";
 async function addGuests(eventId: string, guests: NewGuest[], key: string, timeoutMs: number): Promise<Set<string>> {
   const deadline = Date.now() + timeoutMs;
   const event = await eventForGuests(eventId, key, deadline);
+  const country = await countryNow();
   const res = await lumaRetrying(ADD_GUESTS_URL, deadline, (signal) =>
     luma.ask(ADD_GUESTS_URL, {
       method: "POST",
@@ -327,7 +341,7 @@ async function addGuests(eventId: string, guests: NewGuest[], key: string, timeo
       body: JSON.stringify({
         event_id: eventId,
         guests: guests.map((guest) => {
-          const answers = answersFor(event.questions, guest);
+          const answers = answersFor(event.questions, guest, country);
           // Luma takes a guest with no name, which an upload's row can be.
           return {
             email: guest.email,
@@ -375,13 +389,13 @@ async function eventForGuests(eventId: string, key: string, deadline: number): P
 }
 
 /**
- * A guest's answers to an event's questions: their postcode, and the first
- * line of their address, to each question that asks, where they gave one.
+ * A guest's answers to an event's questions: their postal code, and the first
+ * line of their address, to each question that asks in `country`'s words, where they gave one.
  * Nothing for a question the event doesn't ask, which Luma would refuse.
  */
-function answersFor(questions: EventForGuests["questions"], guest: NewGuest) {
+function answersFor(questions: EventForGuests["questions"], guest: NewGuest, country: Country) {
   return questions.flatMap(({ id, label }) => {
-    const kept = questionKept(label);
+    const kept = questionKept(label, country);
     const value = kept && guest[kept];
     return value?.trim() ? [{ question_id: id, value: value.trim() }] : [];
   });

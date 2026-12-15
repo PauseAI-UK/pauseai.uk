@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postalCode, postalCodeFromSpreadsheet, postalCodeWords } from "./postal-codes";
+import { asksForPostalCode, postalCode, postalCodeFromSpreadsheet, postalCodeWords } from "./postal-codes";
 
 describe("postalCode", () => {
   it("keeps a UK postcode as typed, in capitals", () => {
@@ -52,5 +52,15 @@ describe("postalCodeWords", () => {
   it("writes each country's as it does", () => {
     expect(postalCodeWords("sw1a1aa", "GB")).toBe("SW1A 1AA");
     expect(postalCodeWords("94103", "US")).toBe("94103");
+  });
+});
+
+describe("asksForPostalCode", () => {
+  it("knows a question asking for one by the country's words for it, in any case", () => {
+    expect(asksForPostalCode("What's your POSTCODE?", "GB")).toBe(true);
+    expect(asksForPostalCode("ZIP code", "GB")).toBe(false);
+    expect(asksForPostalCode("Your zip", "US")).toBe(true);
+    expect(asksForPostalCode("Postal code", "US")).toBe(true);
+    expect(asksForPostalCode("Postcode", "US")).toBe(false);
   });
 });

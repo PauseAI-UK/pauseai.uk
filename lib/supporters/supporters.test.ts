@@ -6,6 +6,7 @@ import {
   eventsOf,
   registrationStatus,
   signedUpForMarch,
+  supporterBadgesOf,
   supporterShows,
   supporterTitle,
   type SupporterActivity,
@@ -61,4 +62,15 @@ it("shows of an organisation's other parts only those it has", () => {
   expect(supporterShows(treaty)).toEqual({ events: true, letters: false, mps: false, broadcasts: false });
   const some: Organisation = { ...treaty, parts: ["supporters", "outreach/events"] };
   expect(supporterShows(some)).toEqual({ events: true, letters: true, mps: false, broadcasts: true });
+});
+
+it("gives an organisation's supporters the activities whose job it runs, whose part it has, or one of whose forms it has", () => {
+  expect(supporterBadgesOf(TREATY_ORGANISATION, [])).toEqual(["lumaContact", "registered"]);
+  expect(supporterBadgesOf(TREATY_ORGANISATION, ["march-2027-02", "bulk-upload"])).toEqual([
+    "lumaContact",
+    "registered",
+    "march",
+  ]);
+  const more: Organisation = { ...TREATY_ORGANISATION, jobs: ["import-civicrm"], parts: ["supporters"] };
+  expect(supporterBadgesOf(more, ["paper-signup", "whatsapp-join"])).toEqual(["member", "letter", "paper", "whatsapp"]);
 });

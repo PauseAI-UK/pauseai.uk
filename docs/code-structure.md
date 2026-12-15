@@ -374,7 +374,11 @@ named `site/…`, as in a comment that turns one off for a line
 - **A staff list is defined once**, in its feature's
   `lib/<feature>/list-search.ts`, with `defineStaffList`
   (`lib/staff-lists.ts`), which its URL's reading, its sort, its headings
-  and what a saved filter keeps all come from. A list with saved filters
+  and what a saved filter keeps all come from. Each parameter that chooses
+  what it shows says once what it can be: words typed, a list, the
+  organisation's own list, or those its feature loads. Its filter bar, its
+  parser and the check of a kept filter
+  (`lib/<feature>/filter-problems.server.ts`) read that. A list with saved filters
   is one of `SAVED` (`app/(staff)/staff/saved-lists.ts`).
   `tests/checks/staff-lists.test.ts` fails on a list whose path isn't in a
   part of the staff site.
@@ -743,10 +747,12 @@ under "SQL" below, is how its data is kept apart.
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
   do: "AI Treaty Now (https://aitreaty.now)" (`introduction()` on
   `OutsideBinding`).
-- **Its places are looked up only where its country's are**
-  (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
-  code's place, and a town given with its state, are found in the list the
-  postal codes job loads (`lib/supporters/places.server.ts`).
+- **Its places are found by its country's place source**
+  (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in
+  `lib/supporters/places.server.ts`): a UK postcode and town are looked up
+  at postcodes.io, and a US ZIP code's place, and a town given with its
+  state, are found in the list the postal codes job loads. No other code
+  names a source (`tests/checks/place-sources.test.ts`).
 - **Its events are its own calendar's.** Who owns one when nobody has
   chosen, and what its calendar's tags mean, are in its entry (`events`).
   One thing is still PauseAI UK's: `supporter_place` names its tag Big
@@ -808,7 +814,8 @@ gets a contract first").
   `Record` keyed by the union. Each country's postal codes are one
   (`PostalCodes` in `lib/postal-codes.ts`), where a country's class has to
   say what can be one of its codes and how one is shown, its `kept()` and
-  `shown()`.
+  `shown()`. Where a country's places are found is another
+  (`SourceOfPlaces` in `lib/supporters/places.server.ts`).
 - **Where each member is data, the contract is a table** of entries of one
   type, `satisfies Record<Kind, Entry>`, or with the union taken from the
   table's keys. A table is the form too where client components or config

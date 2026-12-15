@@ -16,7 +16,7 @@ const EVENTS = defineStaffList({
   name: "events",
   path: "/staff/outreach/events",
   params: { when: "one", q: "one", owner: "many", tag: "many", removed: "one", sort: "one", dir: "one", saved: "one" },
-  choosing: ["q", "owner", "tag", "removed"],
+  choosing: { q: "typed", owner: "loaded", tag: "loaded", removed: ["yes"] },
   kept: ["when"],
 });
 const POLITICIANS = defineStaffList({
@@ -34,7 +34,7 @@ const POLITICIANS = defineStaffList({
     tab: "one",
     saved: "one",
   },
-  choosing: ["q", "house", "status", "party"],
+  choosing: { q: "typed", house: ["commons", "lords"], status: ["any"], party: "loaded" },
   sorts: { columns: { name: "asc" }, fallback: "name" },
 });
 

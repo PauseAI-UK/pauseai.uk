@@ -22,14 +22,40 @@ import {
 // compares an organisation's id or name.
 
 /**
+ * Where a country's places are found: what a supporter's postal code or town
+ * is placed by, and what the supporters list's Near filter is looked up in.
+ * Each is a class on the server too, by the same name
+ * (lib/supporters/places.server.ts), which finds a place and looks up what a
+ * run has waiting. Here are what the staff pages need to know of each:
+ * whether a town is found only with its region beside it, "Lexington,
+ * Kentucky", so a file of sign-ups can have a column for the region; and
+ * what the Near filter takes, a postal code alone or a town too.
+ *
+ * - `postcodes-io`: postcodes.io, the UK's, asked for each postcode and town
+ *   as it comes, which knows a town by its name alone.
+ * - `postal-code-list`: the organisation's list of its country's postal
+ *   codes, loaded whole by the postal codes job, in which a town is found
+ *   with its region.
+ */
+const PLACE_SOURCES = {
+  "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town" },
+  "postal-code-list": { townsNeedRegion: true, nearTakes: "code" },
+} as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes }>;
+
+/** Where a country's places are found (PLACE_SOURCES). */
+export type PlaceSource = keyof typeof PLACE_SOURCES;
+
+/** What the supporters list's Near filter takes: a postal code alone, or a town too. */
+export type NearTakes = "code" | "code or town";
+
+/**
  * What differs by country (plans/organisations.md, "What differs by
  * country"): how its dates, times and numbers are written, whether it has
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with
- * each one's name by its code (lib/content/regions.ts), and whether its supporters' postal codes and towns
- * are looked up for where they are, which only the UK's are, at
- * postcodes.io (lib/supporters/places.server.ts).
+ * each one's name by its code (lib/content/regions.ts), and where its
+ * supporters' places are found (PLACE_SOURCES).
  */
 const COUNTRIES = {
   GB: {
@@ -38,7 +64,7 @@ const COUNTRIES = {
     cookieConsent: true,
     postalCode: { one: "postcode", many: "postcodes" },
     region: { label: "Nation", names: UK_NATIONS },
-    placesLookedUp: true,
+    places: "postcodes-io",
   },
   US: {
     locale: "en-US",
@@ -46,7 +72,7 @@ const COUNTRIES = {
     cookieConsent: false,
     postalCode: { one: "ZIP code", many: "ZIP codes" },
     region: { label: "State", names: US_STATES },
-    placesLookedUp: false,
+    places: "postal-code-list",
   },
 } as const satisfies Record<
   string,
@@ -56,7 +82,7 @@ const COUNTRIES = {
     cookieConsent: boolean;
     postalCode: { one: string; many: string };
     region: { label: string; names: Readonly<Record<string, string>> };
-    placesLookedUp: boolean;
+    places: PlaceSource;
   }
 >;
 
@@ -296,24 +322,23 @@ export function regionsOf(organisation: Organisation): { label: string; names: R
   return COUNTRIES[organisation.country].region;
 }
 
-/** Every region's code, of every country, for reading one from an address. */
-export const REGION_CODES: readonly string[] = Object.values(COUNTRIES).flatMap((country) =>
-  Object.keys(country.region.names),
-);
+/** Where an organisation's supporters' places are found (PLACE_SOURCES). */
+export function placeSourceOf(organisation: Organisation): PlaceSource {
+  return COUNTRIES[organisation.country].places;
+}
 
-/** Whether an organisation's supporters' postal codes and towns are looked up for where they are. */
-export function looksUpPlaces(organisation: Organisation): boolean {
-  return COUNTRIES[organisation.country].placesLookedUp;
+/** What an organisation's supporters list's Near filter takes: a postal code alone, or a town too. */
+export function nearTakes(organisation: Organisation): NearTakes {
+  return PLACE_SOURCES[placeSourceOf(organisation)].nearTakes;
 }
 
 /**
- * Whether a town in `country` is found with its region beside it, "Lexington,
- * Kentucky", as one is in a country whose postal codes are loaded whole
- * (lib/supporters/places.server.ts). A file of such a country's people can
- * have a column for the region.
+ * Whether a town in `country` is found only with its region beside it,
+ * "Lexington, Kentucky", so a file of its people can have a column for the
+ * region.
  */
 export function townsHaveRegions(country: Country): boolean {
-  return !COUNTRIES[country].placesLookedUp;
+  return PLACE_SOURCES[COUNTRIES[country].places].townsNeedRegion;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

@@ -1,3 +1,4 @@
+import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import type { TextPlace } from "@/lib/broadcasts/text-parts";
 import type { BroadcastAnswer, BroadcastReaction } from "@/lib/broadcasts/answers.server";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
@@ -244,6 +245,7 @@ export const exampleTemplates: WhatsAppTemplate[] = [
 ];
 
 export const exampleSupporterChoices: SupporterChoices = {
+  badges: SUPPORTER_BADGES,
   events: [{ id: "evt-3", name: "PauseAI London March", startAt: new Date("2026-11-07T11:00:00Z"), timeZone: null }],
   campaigns: [
     {

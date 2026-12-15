@@ -1,7 +1,9 @@
 // A postal code, whatever its country calls it: a UK postcode, a US ZIP
 // code. Each country's is a class of its own, which has to say what can be
-// one of its codes, how it's kept and how it's shown; what a spreadsheet
-// loses is put back before that same check.
+// one of its codes, how it's kept and how it's shown, what a spreadsheet
+// loses of one, put back before that same check, and how a question asking
+// for one is worded. Every code the site keeps, from a form, a file, Luma
+// or CiviCRM, is read by its organisation's country's class.
 import type { Country } from "./organisations";
 import { displayPostcode } from "./postcodes";
 
@@ -12,10 +14,11 @@ abstract class PostalCodes {
   /** A kept code as the country writes its own. */
   abstract shown(code: string): string;
 
-  /** A spreadsheet's cell as typed, with what a spreadsheet loses put back, ready for kept(). None, unless a country's says. */
-  protected repaired(cell: string): string {
-    return cell;
-  }
+  /** A spreadsheet's cell as typed, with what a spreadsheet loses put back, ready for kept(). */
+  protected abstract repaired(cell: string): string;
+
+  /** What a question asking for one says, such as a Luma event's registration question. */
+  abstract readonly question: RegExp;
 
   /** A code from a spreadsheet's cell, trimmed, as kept() keeps one, once what a spreadsheet loses is put back. */
   fromSpreadsheet(cell: string): string | null {
@@ -37,6 +40,13 @@ class UkPostcodes extends PostalCodes {
   shown(code: string): string {
     return displayPostcode(code);
   }
+
+  /** A spreadsheet reads a postcode as text, as it has letters, so it loses nothing. */
+  protected repaired(cell: string): string {
+    return cell;
+  }
+
+  readonly question = /postcode/i;
 }
 
 /** The lowest ZIP code there is, 00501, in Holtsville, New York. */
@@ -51,6 +61,8 @@ class ZipCodes extends PostalCodes {
   shown(code: string): string {
     return code;
   }
+
+  readonly question = /\bzip|postal code/i;
 
   /**
    * A spreadsheet reads a ZIP code as a number, dropping its leading zeros:
@@ -82,4 +94,9 @@ export function postalCodeFromSpreadsheet(cell: string, country: Country): strin
 /** A postal code as `country` writes its own: "SW1A 1AA", "94103". */
 export function postalCodeWords(code: string, country: Country): string {
   return RULES[country].shown(code);
+}
+
+/** Whether a question, by its label, asks for one of `country`'s postal codes: "What's your postcode?", "ZIP code". */
+export function asksForPostalCode(label: string, country: Country): boolean {
+  return RULES[country].question.test(label);
 }

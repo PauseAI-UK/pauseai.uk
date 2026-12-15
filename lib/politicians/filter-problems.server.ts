@@ -1,19 +1,18 @@
 import "server-only";
 import { ASK_STATUSES, INVITED, NEVER_ASKED, REPLIED } from "@/lib/asks/asks";
 import { pairedValue, valuesOf, type Params } from "@/lib/list-params";
-import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
 import type { Picked } from "@/lib/stored-filters";
-import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
-import { EMAIL_STATES, HOUSES, NATIONS, PERSON_STATUSES } from "./filters";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { LoadedOf } from "@/lib/staff-lists";
 import { POLITICIANS_LIST } from "./list-search";
 
 // What's wrong with a filter of the politicians list that was kept, a
 // mailing's or a saved one (lib/server/stored-filters.server.ts).
 
-/** What each of the politicians list's parameters can be. */
-async function politicianValues(params: Params): Promise<Known<(typeof POLITICIANS_LIST.choosing)[number]>> {
+/** What each of the politicians list's parameters its feature loads can be. */
+async function loadedValues(params: Params): Promise<Known<LoadedOf<typeof POLITICIANS_LIST.values>>> {
   const [parties, asks] = await Promise.all([
     query<{ party: string }>("SELECT DISTINCT party FROM politicians WHERE party <> ''"),
     query<{ slug: string; kind: keyof typeof ASK_STATUSES }>("SELECT slug, kind FROM asks"),
@@ -28,17 +27,10 @@ async function politicianValues(params: Params): Promise<Known<(typeof POLITICIA
   const chosen = valuesOf(params.ask).flatMap((slug) => asks.filter((one) => one.slug === slug));
   const first = asks.find((one) => one.slug === valuesOf(params.ask)[0]);
   return {
-    q: "any",
-    house: HOUSES,
-    status: [...PERSON_STATUSES, "any"],
     party: parties.map((row) => row.party),
-    flag: POLITICIAN_FLAGS,
-    nation: NATIONS,
-    email: EMAIL_STATES,
     ask: asks.map((one) => one.slug),
     answer: [...ways(first?.kind), ...chosen.flatMap((ask) => ways(ask.kind).map((way) => pairedValue(ask.slug, way)))],
     mailed: asks.map((one) => one.slug),
-    agreed: DASHBOARD_WINDOWS.map(String),
   };
 }
 
@@ -56,5 +48,5 @@ async function pickedProblems(ids: number[]): Promise<string[]> {
  */
 export async function politiciansFilterProblems(filter: { params: Params; picked?: Picked }): Promise<string[]> {
   if (filter.picked) return pickedProblems(filter.picked.ids);
-  return unknownValues(POLITICIANS_LIST, filter.params, await politicianValues(filter.params));
+  return unknownValues(POLITICIANS_LIST, filter.params, await currentOrganisation(), await loadedValues(filter.params));
 }

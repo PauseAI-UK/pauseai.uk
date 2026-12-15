@@ -1,16 +1,15 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
-import { looksUpPlaces, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
+import { nearTakes, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { SupporterChoices, SupportersPage } from "./records.server";
-import { WINDOW_OPTIONS } from "@/lib/time-windows";
 import { SUPPORTERS_LIST } from "./supporters-list";
 import { staffDate } from "@/lib/staff-time";
-import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES, supporterShows } from "./supporters";
+import { ANY_MP, supporterShows } from "./supporters";
 import { supportersCopy } from "./copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
-import { listFilters, choicesOf } from "@/lib/staff-list-filters";
+import { listFilters, choicesOf, listedChoices } from "@/lib/staff-list-filters";
 
 /**
  * The Consent filter's choices, in its order: by email, then text, then
@@ -30,7 +29,7 @@ function nearWords(text: string, found: SupportersPage["near"]): string {
 }
 
 /**
- * What the supporters list's bar offers: the events, campaigns and MPs there are; the
+ * What the supporters list's bar offers: the badges its supporters can have, the events, campaigns and MPs there are; the
  * Near filter as typed, and what it found, once looked up; and each
  * channel's icon, for the Subscriptions filter's headings.
  */
@@ -61,10 +60,12 @@ export type SupporterBarChoices = SupporterChoices & {
  */
 export const SUPPORTER_FILTERS = listFilters(
   SUPPORTERS_LIST,
-  ({ events, campaigns, mps, near, found, channelIcon, listHelp, organisation }: SupporterBarChoices) => {
+  ({ badges, events, campaigns, mps, near, found, channelIcon, listHelp, organisation }: SupporterBarChoices) => {
     const copy = supportersCopy.supporters.filters;
     const { columns } = supportersCopy.supporters;
     const shows = supporterShows(organisation);
+    const windows = (name: "first" | "registered" | "unsubscribed") =>
+      listedChoices(SUPPORTERS_LIST, name, organisation, (days) => staffVocabulary.filters.lastDays(Number(days)));
     return {
       contact: {
         label: columns.subscriptions,
@@ -81,7 +82,7 @@ export const SUPPORTER_FILTERS = listFilters(
       },
       activity: {
         label: columns.badges,
-        options: SUPPORTER_BADGES.map((badge) => ({ value: badge, label: supportersCopy.supporters.badges[badge] })),
+        options: badges.map((badge) => ({ value: badge, label: supportersCopy.supporters.badges[badge] })),
       },
       ...(shows.events && {
         event: {
@@ -105,16 +106,16 @@ export const SUPPORTER_FILTERS = listFilters(
         },
         wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },
       }),
-      first: { label: copy.first, options: WINDOW_OPTIONS },
-      ...(shows.events && { registered: { label: copy.registered, options: WINDOW_OPTIONS, linkedOnly: true } }),
-      unsubscribed: { label: copy.unsubscribed, options: WINDOW_OPTIONS, linkedOnly: true },
+      first: { label: copy.first, options: windows("first") },
+      ...(shows.events && { registered: { label: copy.registered, options: windows("registered"), linkedOnly: true } }),
+      unsubscribed: { label: copy.unsubscribed, options: windows("unsubscribed"), linkedOnly: true },
       near: {
         label: copy.near,
         options: near ? [{ value: near, label: nearWords(near, found) }] : [],
         place: {
           within: "within",
-          placeholder: copy.nearPlaceholder(postalCodeNameOf(organisation).one, looksUpPlaces(organisation)),
-          distances: NEAR_MILES.map((n) => ({ value: String(n), label: copy.miles(n) })),
+          placeholder: copy.nearPlaceholder(postalCodeNameOf(organisation).one, nearTakes(organisation)),
+          distances: listedChoices(SUPPORTERS_LIST, "within", organisation, (n) => copy.miles(Number(n))),
         },
       },
       ...(shows.mps && {
@@ -132,7 +133,7 @@ export const SUPPORTER_FILTERS = listFilters(
       nation: {
         label: regionsOf(organisation).label,
         oneEach: true,
-        options: choicesOf(regionsOf(organisation).names),
+        options: listedChoices(SUPPORTERS_LIST, "nation", organisation, (code) => regionsOf(organisation).names[code]),
       },
     };
   },

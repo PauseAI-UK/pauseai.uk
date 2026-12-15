@@ -19,7 +19,7 @@ import type {
   SupporterSummary,
 } from "./supporters";
 import { MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
-import { SUPPORTERS_PAGE_SIZE } from "./supporters";
+import { SUPPORTERS_PAGE_SIZE, supporterBadgesOf } from "./supporters";
 import { channelOf, type Channel, type ContactPermission } from "./contact-permissions";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
@@ -29,9 +29,8 @@ import { SUPPORTER_SOURCES } from "./sources.server";
 import { contains, everyWord, phoneSearch } from "@/lib/server/search.server";
 import { proxyTag } from "@/lib/letters/letters-inbox.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
-import { placeFor, type FoundPlace } from "@/lib/server/outside-services/postcodes.server";
-import { placeInPostalCodeList } from "./postal-codes.server";
-import { looksUpPlaces } from "@/lib/organisations";
+import type { FoundPlace } from "@/lib/server/outside-services/postcodes.server";
+import { findPlace } from "./places.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { REPLIES } from "@/lib/letters/reply-count.server";
 
@@ -227,7 +226,7 @@ export type SupportersPage = {
   supporters: SupporterRow[];
   total: number;
   pages: number;
-  /** Where the Near filter's words are, if it's on: a place, none found, or "failed" if postcodes.io couldn't say. */
+  /** Where the Near filter's words are, if it's on: a place, none found, or "failed" if the place source couldn't say. */
   near?: FoundPlace | null | "failed";
 };
 
@@ -381,13 +380,12 @@ export async function supportersFoundBy(filters: SupporterFilter[]): Promise<Con
 /**
  * What a supporter in supporters_listed (as `s`) must be to match `filter`,
  * and the place its Near filter's words found: null for none, "failed", or
- * undefined with no Near filter. The words are looked up at postcodes.io,
- * where the organisation's places are, or as a postal code in its list
- * otherwise; a place that isn't found finds no one.
+ * undefined with no Near filter. The words are found by the organisation's
+ * place source (findPlace()); a place that isn't found finds no one.
  */
 async function supporterConditions(
   filter: SupporterFilter,
-): Promise<{ where: Sql[]; near: Awaited<ReturnType<typeof placeFor>> | undefined }> {
+): Promise<{ where: Sql[]; near: FoundPlace | null | "failed" | undefined }> {
   const where: Sql[] = [];
   if (filter.search) {
     // A word is also found in the tag of their proxy, the address their letters go from: jane.smith.
@@ -441,11 +439,7 @@ async function supporterConditions(
   }
   // What the Near filter's words are: a place, null for none, "failed"; or undefined with no Near filter.
   const organisation = await currentOrganisation();
-  const near = filter.near
-    ? looksUpPlaces(organisation)
-      ? await placeFor(filter.near.text)
-      : await placeInPostalCodeList(filter.near.text, organisation.country)
-    : undefined;
+  const near = filter.near ? await findPlace(filter.near.text, organisation) : undefined;
   if (near === null || near === "failed") where.push(sql`false`);
   else if (near) where.push(sql`${milesFrom(near.latitude, near.longitude)} <= ${filter.near!.miles}`);
   return { where, near };
@@ -454,8 +448,8 @@ async function supporterConditions(
 /**
  * One page of the list, filtered and sorted; with a `limit` of null, every
  * one, for a download. Read from supporters_listed: as of the list's last
- * refresh, with anyone added since. The Near filter's words are looked up
- * at postcodes.io; a place it can't find finds no one. The page and how
+ * refresh, with anyone added since. The Near filter's words are found by
+ * the organisation's place source; a place it can't find finds no one. The page and how
  * many there are in all are two queries, at once: counting alongside the
  * page would read every row to sort them.
  */
@@ -555,11 +549,26 @@ export type MpChoice = { id: number; name: string; constituency: string };
  */
 export type CampaignChoice = { slug: string; title: string; lastLetterAt: Date | null; onSite: boolean };
 
-/** What the Event, Campaign and MP filters offer. */
-export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoice[]; mps: MpChoice[] };
+/** What the Activities, Event, Campaign and MP filters offer. */
+export type SupporterChoices = {
+  badges: SupporterBadge[];
+  events: EventChoice[];
+  campaigns: CampaignChoice[];
+  mps: MpChoice[];
+};
+
+/** The badges the organisation's supporters can have, by its forms (supporterBadgesOf()). */
+export async function supporterBadges(): Promise<SupporterBadge[]> {
+  const forms = await query<{ form: string }>("SELECT form FROM forms");
+  return supporterBadgesOf(
+    await currentOrganisation(),
+    forms.map((row) => row.form),
+  );
+}
 
 /**
- * The Event filter's choices, newest first: our Luma events that we
+ * The Activities filter's choices, the badges the organisation's supporters
+ * can have; the Event filter's, newest first: our Luma events that we
  * manage, whose guests we know; the Campaign filter's, every campaign
  * there are letters for, those in the code, pauseai.info's old ones and
  * those staff made: first those with no letters yet, the newest made first,
@@ -567,7 +576,8 @@ export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoic
  * the latest letter first; and the MP filter's, by name.
  */
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
-  const [events, campaigns, mps] = await Promise.all([
+  const [badges, events, campaigns, mps] = await Promise.all([
+    supporterBadges(),
     query<EventChoice>(
       `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
@@ -581,7 +591,7 @@ export const supporterChoices = cache(async function supporterChoices(): Promise
     ),
     query<MpChoice>(`SELECT * FROM (${MP_CHOICES}) p ORDER BY p.name COLLATE english, p.constituency`),
   ]);
-  return { events, campaigns, mps };
+  return { badges, events, campaigns, mps };
 });
 
 /**

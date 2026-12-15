@@ -5,7 +5,7 @@
 import { among, anyAndNone, firstOf, notOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import { defineStaffList, type SearchOf } from "@/lib/staff-lists";
 import { parseSort } from "@/lib/staff-sort";
-import { listWindow } from "@/lib/time-windows";
+import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
 import { EVENT_GROUPINGS, EVENT_MARKS, EVENT_SORTS, type EventFilter, type EventMark } from "./list-terms";
 
 /** The events list. Its sorts are each tab's (EVENT_SORTS in ./list-terms.ts). */
@@ -31,7 +31,7 @@ export const EVENTS_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: ["q", "owner", "tag", "mark", "held"],
+  choosing: { q: "typed", owner: "loaded", tag: "loaded", mark: EVENT_MARKS, held: DASHBOARD_WINDOWS.map(String) },
   kept: ["when", "group"],
 });
 

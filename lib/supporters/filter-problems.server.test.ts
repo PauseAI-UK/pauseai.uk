@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { supportersFilterProblems } from "./filter-problems.server";
 
 describeWithDatabase("supportersFilterProblems", () => {
@@ -46,6 +48,25 @@ describeWithDatabase("supportersFilterProblems", () => {
       `mp=${mp + 1}`,
       "within=3",
     ]);
+  });
+
+  it("checks a filter's regions against the organisation's country's", async () => {
+    expect(await supportersFilterProblems({ params: { nation: ["scotland", "!wales"] } })).toEqual([]);
+    expect(await supportersFilterProblems({ params: { nation: "CA" } })).toEqual(["nation=CA"]);
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      expect(await supportersFilterProblems({ params: { nation: ["CA", "!NY"] } })).toEqual([]);
+      expect(await supportersFilterProblems({ params: { nation: "scotland" } })).toEqual(["nation=scotland"]);
+    });
+  });
+
+  it("checks a filter's activities against those the organisation's supporters can have", async () => {
+    expect(await supportersFilterProblems({ params: { activity: ["member", "paper", "march"] } })).toEqual([]);
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      expect(await supportersFilterProblems({ params: { activity: ["march", "!lumaContact"] } })).toEqual([]);
+      expect(
+        await supportersFilterProblems({ params: { activity: ["member", "!letter", "paper", "whatsapp"] } }),
+      ).toEqual(["activity=member", "activity=!letter", "activity=paper", "activity=whatsapp"]);
+    });
   });
 
   it("knows the windows its date filters offer, and names any other", async () => {

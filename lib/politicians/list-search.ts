@@ -14,8 +14,8 @@ import {
 } from "@/lib/list-params";
 import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
-import { listWindow } from "@/lib/time-windows";
-import { EMAIL_STATES, isHouse, isPersonStatus, NATIONS } from "./filters";
+import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
+import { EMAIL_STATES, HOUSES, isHouse, isPersonStatus, NATIONS, PERSON_STATUSES } from "./filters";
 import type { AskStanding, PoliticianFilter } from "./records.server";
 
 export const POLITICIANS_LIST = defineStaffList({
@@ -52,7 +52,19 @@ export const POLITICIANS_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: ["q", "house", "status", "party", "flag", "nation", "email", "ask", "answer", "mailed", "agreed"],
+  choosing: {
+    q: "typed",
+    house: HOUSES,
+    status: [...PERSON_STATUSES, "any"],
+    party: "loaded",
+    flag: POLITICIAN_FLAGS,
+    nation: NATIONS,
+    email: EMAIL_STATES,
+    ask: "loaded",
+    answer: "loaded",
+    mailed: "loaded",
+    agreed: DASHBOARD_WINDOWS.map(String),
+  },
   sorts: {
     // The Asks column sorts by when their newest answer was recorded, newest first: the dashboard
     // counts signatures by the same time. First and last activity sort by the times

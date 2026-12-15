@@ -114,7 +114,7 @@ describe("EventRecord", () => {
     // Who they are, then how they stand, with the dates that date it.
     expect(headings()).toEqual([
       words.columns.name,
-      words.columns.postcode,
+      words.columns.postcode("postcode"),
       words.columns.addressFirstLine,
       words.columns.phone,
       words.columns.cameFrom,
@@ -186,7 +186,10 @@ describe("EventRecord", () => {
       words.questions.columns.question,
       words.questions.columns.kept,
     ]);
-    expect(cells("What's your postcode?")).toEqual(["What's your postcode?", words.questions.kept.postcode]);
+    expect(cells("What's your postcode?")).toEqual([
+      "What's your postcode?",
+      words.questions.kept.postcode("postcode"),
+    ]);
     expect(cells("First line of your address")).toEqual([
       "First line of your address",
       words.questions.kept.addressFirstLine,
@@ -195,6 +198,25 @@ describe("EventRecord", () => {
     expect(cells("Have you met your MP before?")).toEqual(["Have you met your MP before?", ""]);
     const titles = [...document.querySelectorAll("#event-questions, #event-guests")].map((title) => title.id);
     expect(titles).toEqual(["event-guests", "event-questions"]);
+  });
+
+  it("calls a postal code what the organisation's country calls one, in its column and beside its question", async () => {
+    await render(
+      <EventRecord
+        organisation={TREATY_ORGANISATION}
+        event={protest}
+        questions={[{ label: "What's your ZIP code?", kept: "postcode" }]}
+        guests={[{ ...exampleGuests[0], postcode: "94103" }]}
+        counts={exampleCounts(exampleGuests)}
+        now={exampleEventsNow}
+        edit={null}
+        broadcast={null}
+      />,
+    );
+    expect(headings()[1]).toBe("ZIP code");
+    expect(cells(exampleGuests[0].name)[1]).toBe("94103");
+    await page.getByRole("heading", { name: words.questions.title }).click();
+    expect(cells("What's your ZIP code?")).toEqual(["What's your ZIP code?", "Their ZIP code"]);
   });
 
   it("says when no one has registered, and tags an event taken off Luma", async () => {

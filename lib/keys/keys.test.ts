@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobOfOutside, servicesByOutside, servicesOf, variableOf } from "./keys";
+import { jobOfOutside, lumaWebhookAddress, servicesByOutside, servicesOf, variableOf } from "./keys";
 import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 
 describe("the keys an organisation keeps", () => {
@@ -13,5 +13,10 @@ describe("the keys an organisation keeps", () => {
     expect(variableOf("luma")).toBe("LUMA_API_KEY");
     expect(variableOf("luma-webhook")).toBe("LUMA_WEBHOOK_SECRET");
     expect(jobOfOutside("luma")).toBe("import-luma");
+  });
+
+  it("send Luma's webhook to the organisation's own address", () => {
+    expect(lumaWebhookAddress(PAUSEAI_UK_ORGANISATION)).toBe("https://pauseai.uk/api/luma/webhook");
+    expect(lumaWebhookAddress(TREATY_ORGANISATION)).toBe("https://aitreaty.now/api/luma/webhook");
   });
 });

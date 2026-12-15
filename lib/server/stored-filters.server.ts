@@ -1,13 +1,16 @@
 import "server-only";
 import { notValue, valuesOf, type Params } from "@/lib/list-params";
 import { storedFilter, type FilterList, type FilterListOf, type Picked, type StoredFilter } from "@/lib/stored-filters";
+import type { Organisation } from "@/lib/organisations";
+import type { LoadedOf, ParamValues, StaffList } from "@/lib/staff-lists";
 
 // A mailing's stored filter (StoredFilter, lib/stored-filters.ts), or a saved
 // filter's choices, read back strictly: a value the site no longer knows,
 // such as a deleted event or a renamed party, is a problem to fix, as the
 // list's parser would drop it and the filter would quietly find more people.
-// What each list's values can be is its feature's to say
-// (lib/<feature>/filter-problems.server.ts).
+// What each list's values can be is said where the list is defined
+// (lib/staff-lists.ts), and those its feature loads from the database by its
+// feature (lib/<feature>/filter-problems.server.ts).
 
 /** Whether `params` are a list's parameters that choose who, each text or a list of text. */
 function isWhoParams(list: FilterListOf, params: unknown): params is Params {
@@ -52,25 +55,28 @@ export function checkStoredFilter<Name extends FilterList>(
   return read && { ...filter, picked: read };
 }
 
-/** What the site knows the values of each of a list's parameters that choose, `Chosen`, can be: a list, or any, for words typed. */
-export type Known<Chosen extends string> = Record<Chosen, readonly string[] | "any">;
+/** What the site knows the values of each of a list's parameters that its feature loads, `Loaded`, can be. */
+export type Known<Loaded extends string> = Record<Loaded, readonly string[]>;
 
 /**
- * The values of `params` that aren't among those `known`, each as
+ * The values of `params` that `organisation` doesn't have, each as
  * "<parameter>=<value>": none, for a filter that can be run as it was
  * chosen. Only `list`'s parameters that choose what it finds are looked at,
- * and `known` has every one of them, as the types hold it to.
+ * each by the values it declares (lib/staff-lists.ts), and those its feature
+ * loads by `loaded`, which has every one of them, as the types hold it to.
  */
-export function unknownValues<Chosen extends string>(
-  list: { choosing: readonly Chosen[] },
+export function unknownValues<V extends Readonly<Record<string, ParamValues>>>(
+  list: Pick<StaffList, "choosing" | "valuesAt"> & { values: V },
   params: Params,
-  known: Known<Chosen>,
+  organisation: Organisation,
+  loaded: Known<LoadedOf<V>>,
 ): string[] {
-  const choosing: readonly string[] = list.choosing;
-  const chosen = Object.keys(params).filter((name): name is Chosen => choosing.includes(name));
-  return chosen.flatMap((name) =>
-    valuesOf(params[name])
-      .filter((one) => known[name] !== "any" && !known[name].includes(notValue(one).value))
-      .map((one) => `${name}=${one}`),
-  );
+  const chosen = Object.keys(params).filter((name) => list.choosing.includes(name));
+  return chosen.flatMap((name) => {
+    const listed = list.valuesAt(name, organisation);
+    const known = listed === "loaded" ? (loaded as Record<string, readonly string[]>)[name] : listed;
+    return valuesOf(params[name])
+      .filter((one) => known !== "typed" && !known.includes(notValue(one).value))
+      .map((one) => `${name}=${one}`);
+  });
 }

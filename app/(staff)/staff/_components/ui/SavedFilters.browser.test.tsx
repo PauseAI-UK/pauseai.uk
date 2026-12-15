@@ -1,3 +1,4 @@
+import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -296,7 +297,7 @@ describe("each list's saved filters", () => {
       <SupporterFilters
         organisation={PAUSEAI_UK_ORGANISATION}
         search={search}
-        choices={{ events: [], campaigns: [], mps: [] }}
+        choices={{ badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] }}
         saved={{ state: state({ q: "jo" }), actions: actions() }}
       />,
     );

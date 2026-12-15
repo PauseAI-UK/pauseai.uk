@@ -8,9 +8,11 @@ import {
   hasStaffPages,
   hostsOf,
   localeOf,
+  nearTakes,
+  placeSourceOf,
   postalCodeNameOf,
+  townsHaveRegions,
   ORGANISATIONS,
-  REGION_CODES,
   regionsOf,
   permissionsAt,
   organisationById,
@@ -88,12 +90,20 @@ describe("the organisations", () => {
     expect(asksCookieConsent(TREATY_ORGANISATION)).toBe(false);
   });
 
-  it("call the regions their places are in their country's way, each named by its code, and know every country's codes", () => {
+  it("call the regions their places are in their country's way, each named by its code", () => {
     expect(regionsOf(PAUSEAI_UK_ORGANISATION).label).toBe("Nation");
     expect(regionsOf(PAUSEAI_UK_ORGANISATION).names["northern-ireland"]).toBe("Northern Ireland");
     expect(regionsOf(TREATY_ORGANISATION).label).toBe("State");
     expect(regionsOf(TREATY_ORGANISATION).names.CA).toBe("California");
-    expect(REGION_CODES).toEqual(expect.arrayContaining(["england", "wales", "CA", "NY", "DC"]));
+  });
+
+  it("find their places by their country's place source, which says what the Near filter takes and whether a town needs its region", () => {
+    expect(placeSourceOf(PAUSEAI_UK_ORGANISATION)).toBe("postcodes-io");
+    expect(nearTakes(PAUSEAI_UK_ORGANISATION)).toBe("code or town");
+    expect(townsHaveRegions("GB")).toBe(false);
+    expect(placeSourceOf(TREATY_ORGANISATION)).toBe("postal-code-list");
+    expect(nearTakes(TREATY_ORGANISATION)).toBe("code");
+    expect(townsHaveRegions("US")).toBe(true);
   });
 
   it("are at the build's own address, but on the live site another organisation's is its own", () => {
