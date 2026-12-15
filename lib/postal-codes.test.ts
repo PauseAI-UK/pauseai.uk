@@ -33,7 +33,7 @@ describe("postalCodeFromSpreadsheet", () => {
     expect(postalCodeFromSpreadsheet(typed, "US")).toBe(kept);
   });
 
-  it.each(["21", "941033", "2139a", "SW1A 1AA", ""])("takes %j for no ZIP code", (typed) => {
+  it.each(["21", "123", "500", "941033", "2139a", "SW1A 1AA", ""])("takes %j for no ZIP code", (typed) => {
     expect(postalCodeFromSpreadsheet(typed, "US")).toBeNull();
   });
 

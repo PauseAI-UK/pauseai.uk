@@ -3,6 +3,9 @@
 import type { Country } from "./organisations";
 import { displayPostcode } from "./postcodes";
 
+/** The lowest ZIP code there is, 00501, in Holtsville, New York. */
+const LOWEST_ZIP = 501;
+
 /** A ZIP code's five digits, without the four more a ZIP+4 has. */
 const zipCode = (typed: string) => /^(\d{5})(?:[- ]?\d{4})?$/.exec(typed)?.[1] ?? null;
 
@@ -20,10 +23,12 @@ const RULES: Record<
   US: {
     kept: zipCode,
     // A spreadsheet reads a ZIP code as a number, dropping its leading zeros: "02139" becomes "2139". Every ZIP code
-    // has five digits, so three or four, alone or before a ZIP+4's four, can only be one that lost them.
+    // has five digits, so four, alone or before a ZIP+4's four, can only be one that lost a zero. Three can only be one
+    // that lost two, but none is lower than 00501, so a lower three is a mistake, not a ZIP code.
     fromSpreadsheet: (typed) => {
       const short = /^(\d{3,4})(?:-\d{4})?$/.exec(typed)?.[1];
-      return short ? short.padStart(5, "0") : zipCode(typed);
+      if (!short) return zipCode(typed);
+      return short.length === 4 || Number(short) >= LOWEST_ZIP ? short.padStart(5, "0") : null;
     },
     shown: (code) => code,
   },
