@@ -52,59 +52,17 @@ This backs every part above, and is done last or a feature at a time, as it edit
 - Some lists of values exist only in SQL, named in `UNLISTED` in `netlify/database/check-constraints.test.ts`.
 - Each kind gets its check that fails on comparing it outside its module.
 
-## Loose ends in the contracts that exist
+## Loose ends that matter
 
-Each of these is in a set that has its contract, and is left because it needs a migration, new words or a decision.
+Each of these is in a set that has its contract, and was left because it needs a migration, new words or a decision. Smaller ones, of tidiness alone, are in the pull requests that found them.
 
-- **Erasure.**
-  - A supporter's History doesn't show that they stopped texts or calls unless they gave no email, as the `supporter_activity` view joins opt-outs on the address a record was linked by.
-  - `preference_links.address` holds an email or a number with no CHECK on a number's form.
-  - A reply on a broadcast's copy that a merge of two supporters took from them is found only if it came from an address or number of theirs, as the merge doesn't keep whose the copy was.
-  - An erased person comes back if a later bulk or paper upload has them, as erased emails aren't kept as erased numbers are (`whatsapp_erased`).
-  - Someone with no supporter can't be erased from the staff pages: a person in the waiting room who was never let in, a sender of unmatched mail, an address with only preference links or opt-outs.
-- **A send's outcome.**
-  - An uncertain letter, copy or relay has no button to mark it sent or to send it again, and nothing clears "Unsure if your answer sent" once staff have checked.
-  - Postmark's other account-level refusals (an invalid server, a stream that isn't there, an IP not authorised) are still taken as the email's own fault.
-  - A 2xx from Postmark with no MessageID is taken as refused, though it may have gone.
-- **Webhooks.**
-  - An inbound email Postmark sends again is forwarded again to everyone.
-  - A WhatsApp copy's "failed" status sent twice adds a second event, and a status for a text sent from the waiting room matches nothing and is dropped.
-  - Luma's last retry comes seven minutes after the first send, and a timestamp over five minutes old is refused.
-  - Postmark's and WhatsApp's webhooks take the organisation from the address they came to, so a second organisation's bounces wouldn't be found.
-- **The parliaments.**
-  - A devolved member who dies or retires stays "left office", as their lists don't say why.
-  - Someone in two bodies has their website's domain change owner with each body's nightly import (`lib/politicians/imports.server.ts`).
-  - The ControlAI imports' name matching keeps its own lists of houses and letters (`lib/server/outside-services/controlai-letter.ts`, `controlai-statement.ts`), and two queries are on the allowed list of `tests/checks/politician-houses.test.ts`.
-  - A blocked address is headed "Letters to this MP" for anyone, and the public signatories list gives only an MP a role.
-- **Public forms, marches and conferences.**
-  - The sign-up upload's server code and components compare a kind of upload in about twenty places, though `SIGNUP_KIND` holds the kinds.
-  - `MARCH_FORMS` in `lib/supporters/forms.ts` finds the march forms by their `march-` prefix, not from `MARCHES`.
-  - PauseCon's words write the march's date and times by hand, in its page and its sign-up email.
-  - Email your MP, the waiting room and the contact preferences page aren't `SignupForm`s, as they register no one on Luma, so each calls the spam check itself.
-  - A second PauseCon send after a failed save registers them on Luma again, and a later PauseCon sign-up can sign someone up for the march again while their first waits for the import.
-- **Campaigns, asks and the dashboard.**
-  - `campaigns.kind` keeps a default of `'staff'` for the deploy that ran beside its migration, which a later migration drops.
-  - The dashboard's bar of politicians who agreed leaves out answers to asks no campaign makes, and its legend counts answers where its number counts politicians.
-  - Nothing fails on comparing an ask kind by name, as "letter" and "event" are too common as words for a check to find.
-- **Opt-out lists and consent reasons.**
-  - A wish to stop every text is kept three ways. WhatsApp's own stop and Stop everything write one stop of every text, which beats any later yes. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses.
-  - A supporter's History shows a stop by a number only when they're linked by that number, so a number's Stop everything or WhatsApp stop is often missing from it, as `supporter_activity` joins opt-outs on the linked address and has no way.
-  - Nothing fails on comparing an opt-out list outside its module, and the CHECKs that tie a list to its way aren't compared with `TOPIC_WAYS`.
-- **Places for each country.**
-  - A UK postcode is kept with its space, where the list of codes and the views strip them.
-  - The US Near filter takes a ZIP code only, though a town with its state is in the same list.
-  - The politicians and the organisations each have a `Country` type and a `COUNTRIES` constant.
-  - A dated sign-up upload writes its date with PauseAI UK's helper, in en-GB and London time.
-  - `KeyName` in `KeyCard.tsx` compares `service === "luma-webhook"` outside its module.
-- **Outside-service bindings.**
-  - WhatsApp's keys are read in `lib/broadcasts/channels.server.ts` and handed to each call, which belongs with the senders.
-  - A failure with no status is "unauthorised" from Gmail and Postmark and "refused" from WhatsApp and CiviCRM.
-- **The scheduled jobs.**
-  - Only the Luma import ever says "Incomplete", though the press survey, the sending and the Gmail reading can leave work over.
-  - A job that runs monthly has to fail three months running before its health check goes bad.
-  - AI Treaty Now's notifications are swept nightly, by its tidying, and its Tidying page names an audit log and mailing drafts it doesn't have.
-  - A job's button at an address that doesn't serve the jobs' routes is fixed in the code and untried on the live site.
-  - `ABOUT` in `app/(staff)/staff/_components/jobs/ImportJob.tsx` leaves two jobs out by name, where one table of functions of the organisation would hold all of them.
+- **An erased person comes back** if a later bulk or paper upload has them, as erased emails aren't kept as erased numbers are (`whatsapp_erased`).
+- **Someone with no supporter can't be erased** from the staff pages: a person in the waiting room who was never let in, a sender of unmatched mail, an address with only preference links or opt-outs.
+- **A wish to stop every text is kept three ways.** WhatsApp's own stop and Stop everything write one stop of every text, which beats any later yes. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses.
+- **A supporter's History misses stops by a number** unless they're linked by that number, as `supporter_activity` joins opt-outs on the linked address and has no way, so staff can't see that someone stopped texts or calls.
+- **A second organisation's bounces wouldn't be found**, as Postmark's and WhatsApp's webhooks take the organisation from the address they came to. Phase 6 needs this, as one line in each spec's `verify`.
+- **An uncertain letter has no way out.** A letter, copy or relay whose send was cut off has no button to mark it sent or send it again, and nothing clears "Unsure if your answer sent" once staff have checked.
+- **A monthly job can fail for months unseen**, as its health check goes bad only after three failures running.
 
 ## Hits
 
