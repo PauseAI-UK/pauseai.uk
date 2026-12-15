@@ -17,6 +17,7 @@ import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs
 import { LETTERS_INBOX_DIR, LOCAL_URL, LUMA_DIR, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
 import { giveLuma } from "@/lib/server/fixtures/flow-luma";
 import { FIXTURE_HOST_HEADER, FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
+import { organisationOfHost } from "@/lib/organisations";
 import { isStaffPath, organisationFor, pathInApp } from "@/lib/site-hosts";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
@@ -113,7 +114,7 @@ function openedPath(url: string, base: string): string | undefined {
  */
 function inApp(path: string, host: string): string {
   if (isStaffPath(path) || existsSync(join("public", path))) return path;
-  return pathInApp(organisationFor(host, path), path);
+  return pathInApp(organisationFor(host, path), path, organisationOfHost(host) !== undefined);
 }
 
 /** How many errors the server has kept, and how many times it has seen them. */

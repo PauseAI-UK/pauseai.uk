@@ -323,6 +323,8 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await signupCounts(conference.id)).toEqual({ signedUp: 4, beds: 0 });
     const listed = await listSignups(conference.id);
     expect(listed).toMatchObject({ total: 4, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
+    // Jane's bed is the one approved, and it's needed on each night she chose.
+    expect(listed).toMatchObject({ approved: 1, beds: { "2027-02-26": 1, "2027-02-27": 1 } });
     const [ali, janes, janesOther, lee] = listed.signups;
     expect(lee).toEqual({
       key: "uusr-lee",
@@ -448,6 +450,13 @@ describeWithDatabase("signing up for a conference", () => {
     // Nobody waits for a place till the import brings their registrations from Luma.
     expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 1 });
     expect(await placesWaiting(conference.id)).toBe(0);
+    expect(await listSignups(conference.id)).toMatchObject({ approved: 0, beds: {} });
+    // Her bed approved, she counts as approved before she sends her nights, though no night needs it yet.
+    await query(
+      "UPDATE conference_signups SET bed = 'approved', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now() WHERE bed = 'waiting'",
+    );
+    expect(await listSignups(conference.id)).toMatchObject({ approved: 1, beds: {} });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
 
     // The import copies them. Jane's place is approved since; Bea's still waits.
     const at = "2027-01-04T19:00:00Z";
@@ -463,10 +472,7 @@ describeWithDatabase("signing up for a conference", () => {
     // Bea going under another address of hers is its own registration, so the place her sign-up waits for still
     // does, for staff to decide.
     expect(await placesWaiting(conference.id)).toBe(1);
-    // A bed decided no longer waits. Bea's other address has signed up too, on Luma.
-    await query(
-      "UPDATE conference_signups SET bed = 'declined', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now() WHERE bed = 'waiting'",
-    );
+    // Bea's other address has signed up too, on Luma.
     expect(await signupCounts(conference.id)).toEqual({ signedUp: 4, beds: 0 });
   });
 

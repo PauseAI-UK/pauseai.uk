@@ -88,6 +88,24 @@ async function cursorAt(line: string, end: "start" | "end") {
     .toBe(end === "start" ? 0 : line.length);
 }
 
+/**
+ * Puts the cursor `steps` to the right of the letter's start, in a
+ * paragraph whose lines are broken, where a line can't be clicked on its
+ * own: at `offset` in the text `line`. As cursorAt(), it presses the keys
+ * until the cursor is there, as the editor can take the click after them.
+ */
+async function cursorAfter(steps: number, line: string, offset: number) {
+  await editor().click();
+  await expect.element(editor()).toHaveFocus();
+  await expect
+    .poll(async () => {
+      await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(steps)}`);
+      const selection = document.getSelection();
+      return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
+    })
+    .toBe(offset);
+}
+
 /** Puts the cursor at the end of the letter. */
 async function toEnd() {
   await editor().click();
@@ -525,6 +543,60 @@ describe("MailingEditor", () => {
     await page.getByRole("button", { name: copy.quote }).click();
     await expect.element(page.getByRole("button", { name: copy.quote })).toHaveAttribute("aria-pressed", "true");
     expect(last(onChange).content![0]).toMatchObject({ type: "blockquote", content: [{ type: "paragraph" }] });
+  });
+
+  it("quotes only the lines the selection is on, of a paragraph whose lines Shift+Enter broke", async () => {
+    const breakLine: JSONContent = { type: "hardBreak" };
+    const lines = paragraph(text("One"), breakLine, text("Two"), breakLine, text("Three"), breakLine, text("Four"));
+    const onChange = await renderEditor([lines]);
+    // At the end of "Two", against the break after it.
+    await cursorAfter(7, "Two", 3);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      paragraph(text("Three"), breakLine, text("Four")),
+    ]);
+    // Unquoted, the line stays a paragraph of its own.
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      paragraph(text("Two")),
+      paragraph(text("Three"), breakLine, text("Four")),
+    ]);
+    // A selection over two lines quotes both, their break kept; the first line and the last stay where they are.
+    // From the end back over "Four", its break and "ee", into "Three".
+    await userEvent.keyboard(`{Control>}{End}{/Control}{Shift>}${"{ArrowLeft}".repeat(7)}{/Shift}`);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      paragraph(text("Two")),
+      { type: "blockquote", content: [paragraph(text("Three"), breakLine, text("Four"))] },
+    ]);
+  });
+
+  it("quotes the line a cursor starts, and a list whole, whatever line of it the cursor is on", async () => {
+    const breakLine: JSONContent = { type: "hardBreak" };
+    const list: JSONContent = {
+      type: "bulletList",
+      content: [{ type: "listItem", content: [paragraph(text("Three"), breakLine, text("Four"))] }],
+    };
+    const onChange = await renderEditor([paragraph(text("One"), breakLine, text("Two")), list]);
+    // At the start of "Two", against the break before it.
+    await cursorAfter(4, "Two", 0);
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      list,
+    ]);
+    await userEvent.keyboard("{Control>}{End}{/Control}");
+    await page.getByRole("button", { name: copy.quote }).click();
+    expect(last(onChange).content).toEqual([
+      paragraph(text("One")),
+      { type: "blockquote", content: [paragraph(text("Two"))] },
+      { type: "blockquote", content: [list] },
+    ]);
   });
 
   it("quotes in a part for only some, but not across one, as a quote can't hold one", async () => {

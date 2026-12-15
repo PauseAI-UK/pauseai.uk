@@ -151,9 +151,12 @@ describe("proxy, by the organisation a request is for", () => {
     }
   });
 
-  it("serves an organisation's own folder as it is, and another's as an address it hasn't got", () => {
-    expect(rewrittenTo(visitAt("aitreaty.now", `${TREATY_IMAGES}/hero/hero-march.jpg`))).toBeNull();
-    expect(rewrittenTo(visitAt("pauseai.uk", "/pauseai-uk/opengraph-image"))).toBeNull();
+  it("serves any organisation's folder at its address as an address it hasn't got, its own too, so a page has one address", () => {
+    expect(rewrittenTo(visitAt("aitreaty.now", "/ai-treaty-now"))).toBe("/ai-treaty-now/ai-treaty-now");
+    expect(rewrittenTo(visitAt("aitreaty.now", "/ai-treaty-now/register"))).toBe(
+      "/ai-treaty-now/ai-treaty-now/register",
+    );
+    expect(rewrittenTo(visitAt("pauseai.uk", "/pauseai-uk/donate"))).toBe("/pauseai-uk/pauseai-uk/donate");
     expect(rewrittenTo(visitAt("aitreaty.now", "/pauseai-uk/donate"))).toBe("/ai-treaty-now/pauseai-uk/donate");
     expect(rewrittenTo(visitAt("pauseai.uk", "/ai-treaty-now"))).toBe("/pauseai-uk/ai-treaty-now");
     expect(rewrittenTo(visitAt("pauseai.uk", `${TREATY_FILES}-not`))).toBe(`/pauseai-uk${TREATY_FILES}-not`);
