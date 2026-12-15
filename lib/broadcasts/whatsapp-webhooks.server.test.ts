@@ -176,11 +176,14 @@ describeWithDatabase("WhatsApp's webhook", () => {
     const id = await sentCopy();
     expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed"))).toBe(1);
     expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131000 }] }))).toBe(1);
+    // One WhatsApp can't take for now, which a send would put back, has gone as far as it will: it's failed too.
+    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 130429 }] }))).toBe(1);
     expect(await copyOf(id)).toMatchObject({
       status: "failed",
       events: [
         { kind: "failed", details: { code: null, title: null } },
         { kind: "failed", details: { code: 131000, title: null } },
+        { kind: "failed", details: { code: 130429, title: null } },
       ],
     });
   });

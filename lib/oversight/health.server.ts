@@ -1,4 +1,5 @@
 import "server-only";
+import { onChannel } from "@/lib/providers";
 import { jobsOf, type ImportJob } from "@/lib/import-runs";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
@@ -95,7 +96,7 @@ async function whatsappSending(now: Date): Promise<Found> {
   const [{ handed, delivered }] = await query<{ handed: number; delivered: number }>(
     `SELECT count(*)::int AS handed, (count(*) FILTER (WHERE c.status = 'delivered'))::int AS delivered
      FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
-     WHERE m.channel = 'text' AND c.sent_at > $1 AND c.sent_at <= $2`,
+     WHERE ${onChannel("m", "text")} AND c.sent_at > $1 AND c.sent_at <= $2`,
     [hoursBefore(now, TEXTS_FROM_HOURS), hoursBefore(now, TEXTS_TO_HOURS)],
   );
   return textsFound(handed, delivered);

@@ -41,6 +41,10 @@ const STAYS: Record<string, string[]> = {
     "politician-names",
     // What each kind of campaign is, which supporters' and the dashboard's queries ask, and may not use campaigns.
     "campaign-kinds",
+    // Who sends a mailing or a broadcast, and what each provider is, with their words: broadcasts', mailings' and
+    // the blocked addresses' code reads it, and mailings and email may not use broadcasts.
+    "providers",
+    "providers-copy",
     // A staff member's name in words, which every feature that shows who did something uses.
     "staff-member",
     // The staff page to go back to after a form, which the asks', mailings', saved filters' and Gmail's forms take.

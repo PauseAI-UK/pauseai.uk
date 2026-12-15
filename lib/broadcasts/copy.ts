@@ -8,15 +8,24 @@ import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
+import type { Purpose } from "@/lib/email/purposes";
 import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
 import type { AfterWhat } from "./rolling";
 import type { BroadcastChannel } from "./broadcasts";
+import { PROVIDERS, type Channel, type Provider } from "@/lib/providers";
 
 /** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
 const dayWords = (days: number): string => (days === 1 ? "a day" : count(days, "day", "days"));
 
 /** What one supporter's copy of a broadcast is, by how it went: the first word of its page's title, and its step of the trail above it. */
-const copyKind = (channel: "email" | "text") => (channel === "email" ? "Email" : "Text");
+const copyKind = (channel: Channel) => ({ email: "Email", text: "Text" })[channel];
+
+/** What a supporter is, sent a broadcast by each channel. */
+const SENT_BY = { email: "emailed", text: "texted" } as const satisfies Record<Channel, string>;
+
+/** How many emails or texts. */
+const counted = (n: number, channel: Channel): string =>
+  ({ email: count(n, "email", "emails"), text: count(n, "text", "texts") })[channel];
 
 export const broadcastsCopy = {
   // The pages for broadcasts, emails and texts to supporters: from the supporters list, the writer, the list of them
@@ -96,16 +105,16 @@ export const broadcastsCopy = {
     // The preview's title over new words, as it's where they go to WhatsApp for approval.
     previewNew: "Preview and approval",
     // For a rolling one, `n` is those it goes to as it starts, and others get it later; Send says when.
-    willGet: (n: number, channel: "email" | "text", rolling = false) =>
+    willGet: (n: number, channel: Channel, rolling = false) =>
       rolling
-        ? `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"} immediately, and others later.`
-        : `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
+        ? `${count(n, "supporter", "supporters")} will be ${SENT_BY[channel]} immediately, and others later.`
+        : `${count(n, "supporter", "supporters")} will be ${SENT_BY[channel]}.`,
     // The same for an event message, which goes to everyone going to its `events`, one or several: how many, and how
     // many of them are on none of our lists by its channel, whom no other broadcast reaches.
-    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number, rolling = false) => {
+    willGetGoing: (n: number, offLists: number, channel: Channel, events: number, rolling = false) => {
       const about = events === 1 ? "event" : "events";
-      const sent = channel === "email" ? "emailed" : "texted";
-      const ours = channel === "email" ? "email" : "text";
+      const sent = SENT_BY[channel];
+      const ours = channel;
       const going = rolling
         ? `${count(n, "person", "people")} going to the ${about} will be ${sent} immediately, and others later.`
         : `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
@@ -220,9 +229,7 @@ export const broadcastsCopy = {
     testTo: "Send a test copy to",
     sendTest: "Send test",
     testVia: {
-      email: (address: string) => `Sends from ${address} via Postmark.`,
-      emailGmail: (gmail: string) => `Sends from ${gmail}'s Gmail, so copies also show in Sent.`,
-      text: (number: string) => `Sends from ${number} via WhatsApp.`,
+      // A text's while it can't go yet. How each provider's test copy goes is its own (providersCopy's testVia).
       textNew: "A test copy can only be sent after WhatsApp has approved the template.",
       textOff: "You can't send test texts, as WhatsApp isn't configured yet.",
     },
@@ -232,15 +239,15 @@ export const broadcastsCopy = {
     // The choice of what sends an email, from the one address it's from: each as "address, by what"
     // (mailingPages.fromOption), any that can't be chosen yet greyed out.
     fromAccount: "Account",
-    sendBy: {
-      // Under the choice, by Gmail: how many more its account can send today, and how long this one would take.
+    provider: {
+      // Under the choice, by one with a daily limit, Gmail: how many more its account can send today, and how long
+      // this one would take. One that can't send now says why (providersCopy's unready).
       room: (address: string, remaining: number, days: number) =>
         days === 1
           ? `${address} can send ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more emails today, enough for this broadcast.`
           : `${address} can send ${remaining.toLocaleString(STAFF_WORDS_LOCALE)} more emails today, so this broadcast will take ${days} days.`,
-      notConnected: (address: string) => `${address}'s Gmail isn't connected. Log in as ${address} to connect it.`,
-      // Under the choice, by Postmark, which has no daily limit.
-      postmark: "Postmark has no daily limit, so this will go in one go.",
+      // Under the choice, by one with no daily limit, Postmark.
+      noLimit: (name: string) => `${name} has no daily limit, so this will go in one go.`,
     },
     fromName: "Name",
     noNumber: "No WhatsApp number is configured yet",
@@ -260,8 +267,7 @@ export const broadcastsCopy = {
       // After it, smaller and grey: the rate it's worked out at, and since when, as it may have changed.
       textRate: (pence: number, from: string) => `${pence}p each, rate as at ${from}`,
     },
-    schedule: (n: number, channel: "email" | "text") =>
-      `Schedule ${channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts")}`,
+    schedule: (n: number, channel: Channel) => `Schedule ${counted(n, channel)}`,
     // At the foot of a text on new words: sending them to WhatsApp, and while it reviews them.
     submitTemplate: "Send for approval",
     // In a red alert under it, when the template didn't go: WhatsApp refused it, with its reason if it gave one, …
@@ -448,8 +454,7 @@ export const broadcastsCopy = {
     // goes at its time once approved, or, past its time, as soon as it is.
     approvalStrip: (by: string, at: string, due: boolean) =>
       `Waiting for WhatsApp to approve the template, sent by ${by} ${at}. ${due ? "It goes as soon as it's approved." : "It goes at its scheduled time once it's approved."}`,
-    scheduledLine: (n: number, channel: "email" | "text", from: string) =>
-      `${channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts")} from ${from}`,
+    scheduledLine: (n: number, channel: Channel, from: string) => `${counted(n, channel)} from ${from}`,
     textTitle: "The text",
     emailTitle: "The email",
     // In the list of broadcasts, where each stands, where a broadcast has more to say than a mailing
@@ -573,10 +578,8 @@ export const broadcastsCopy = {
     gaveUpFailing: `Stopped, as the last ${FAILURES_TO_STOP} emails or texts it tried all failed. Each one's page says why.`,
     // On one sending that has paused after its sends failed, or what sends it couldn't for now, till when it tries again.
     resting: (until: string) => `Paused, as sending failed. It will try again at ${until}.`,
-    // On one sending by Gmail that can send no more today, under the bar that says how far it's got.
-    moreTomorrow: "Gmail has reached today's limit. The rest will be sent tomorrow.",
-    // The same, for a text, our number having texted as many people as WhatsApp lets it in a day.
-    moreTomorrowText: "Our WhatsApp number has reached today's limit. The rest will be sent tomorrow.",
+    // On one sending that its provider can send no more of today, or can't send now, under the bar that says how far
+    // it's got: its provider's words (providersCopy's atDailyLimit and unready).
     // On one sending whose only texts left are those WhatsApp held: how many, when the first is next tried, and
     // the day it stops if they still haven't gone.
     // With no day it gives up, for a rolling one with no last day, which never does, no "give up on".
@@ -598,6 +601,8 @@ export const broadcastsCopy = {
       forCiviCrm: "for CiviCRM",
       till: (when: string) => `till ${when}`,
       tillTomorrow: "till tomorrow",
+      // For what sends it, which can't send now, as a Gmail no longer connected: by its name.
+      forProvider: (name: string) => `for ${name}`,
       forDelayed: "for delivery",
       bar: (n: number, of: number) => `Waiting: ${n} of ${of} done`,
     },
@@ -638,7 +643,7 @@ export const broadcastsCopy = {
       to: (n: number) => `To ${count(n, "supporter", "supporters")}`,
     },
     // Under To, the list everyone it's to is on, as the Consent filter names it, then the channel.
-    onList: (list: string, channel: "email" | "text") => `${list}, by ${channel === "email" ? "email" : "text"}`,
+    onList: (list: string, channel: Channel) => `${list}, by ${channel}`,
     // An event's page's button, counting everyone an event message to it would reach.
     emailGoing: (n: number) => `Email the ${n} going`,
     // In To, when Consent is the only filter.
@@ -709,12 +714,13 @@ export const broadcastsCopy = {
                 `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
               ],
     },
-    // A broadcast whose Gmail, Postmark or WhatsApp has said at every try since `since` that it can't send for now,
-    // as at a limit or down, as a notification till it sends or stops: it goes on by itself, or stops at `stops`.
+    // A broadcast whose provider, Gmail, Postmark or WhatsApp, by its name, has said at every try since `since` that
+    // it can't send for now, as at a limit or down, as a notification till it sends or stops: it goes on by itself,
+    // or stops at `stops`.
     broadcastHeldBack: {
       title: (title: string) => `Held back: ${title}`,
-      detail: (title: string, channel: "email" | "text", since: string, said: string) =>
-        `“${title}” hasn't sent anything since ${since}: ${channel === "text" ? "WhatsApp" : "what sends it"} keeps saying it can't send for now. It last said: ${said}`,
+      detail: (title: string, provider: string, since: string, said: string) =>
+        `“${title}” hasn't sent anything since ${since}: ${provider} keeps saying it can't send for now. It last said: ${said}`,
       extra: (stops: string) => [
         `It will carry on by itself once it can. If it hasn't all gone by ${stops}, it will be stopped, and you'll get another email.`,
       ],
@@ -724,10 +730,11 @@ export const broadcastsCopy = {
     // replies to check.
     repliesWaiting: {
       title: (title: string) => `Check "${title}" replies`,
-      detail: (channel: "email" | "text") =>
-        channel === "text"
-          ? "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours."
-          : "Answer them promptly, and record anyone asking to stop as an opt-out.",
+      detail: (channel: Channel) =>
+        ({
+          email: "Answer them promptly, and record anyone asking to stop as an opt-out.",
+          text: "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours.",
+        })[channel],
       action: "See replies",
     },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.
@@ -744,11 +751,8 @@ export const broadcastsCopy = {
                 : `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
       // How to send it to those it didn't reach: the button on its page (mailingsCopy.mailingPages.resume).
       resume: `To send it to them, press “${mailingsCopy.mailingPages.resume}” on its page.`,
-      // Why, for an email that reached its finish before it had all gone, in place of CiviCRM's sentence.
-      whyGmailLimit: "It stopped trying before everyone got it, as Gmail rate limits what we can send.",
-      // The same, for a text, held back by our WhatsApp number's daily limit, or by WhatsApp.
-      whyWhatsAppLimit:
-        "It stopped trying before everyone got it. Our WhatsApp number can only send so many a day, and WhatsApp holds back texts to people who've had a lot of marketing.",
+      // Why, for one that reached its finish before it had all gone, in place of CiviCRM's sentence: its provider's
+      // words (providersCopy's stopped).
       // Why, for a text whose template WhatsApp paused or disabled, for its quality.
       whyTemplate:
         "WhatsApp paused or disabled its template, as people blocked, reported or didn't read texts on it. Change the template before it goes again.",
@@ -761,11 +765,11 @@ export const broadcastsCopy = {
       detail: (
         title: string,
         reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing",
-        channel: "email" | "text",
+        provider: Provider,
       ) => {
         const words = broadcastsCopy.notifications.broadcastGaveUp;
         const why = {
-          limit: channel === "text" ? words.whyWhatsAppLimit : words.whyGmailLimit,
+          limit: PROVIDERS[provider].words.stopped,
           template: words.whyTemplate,
           late: words.whyLate,
           approval: words.whyApproval,
@@ -875,6 +879,9 @@ export const broadcastProblems = defineProblems("broadcasts", {
   copyNotSentYet: (p: { copy: number }) => emailCopy.sends.notSentYet(`Broadcast copy ${p.copy}`),
   copySentUnrecorded: (p: { copy: number }) => emailCopy.sends.sentUnrecorded(`Broadcast copy ${p.copy}`),
   copyMayHaveGone: (p: { copy: number }) => emailCopy.sends.mayHaveGone(`Broadcast copy ${p.copy}`),
+  // A text, a copy or an answer, whose send to WhatsApp broke off with no answer, so it may have gone.
+  textNotSent: (p: { purpose: Purpose }) =>
+    `A text of type '${p.purpose}' went to WhatsApp, but no answer came back, so we don't know if it was sent. It won't be sent again.`,
   answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
   answerSentUnrecorded: (p: { reply: number }) =>
     emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),

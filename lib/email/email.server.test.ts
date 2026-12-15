@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { COPY_PROVIDERS } from "@/lib/broadcasts/providers.server";
 import { addAdmin } from "@/tests/notifications";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -23,6 +24,7 @@ import {
   isPoliticianAddress,
   emailBlocks,
   liftBlock,
+  type LiftsOwn,
   recordProblem,
   sendWith,
   sentBy,
@@ -34,6 +36,9 @@ import { staffAccount } from "@/lib/problems";
 const POSTMARK = "https://api.postmarkapp.com/email";
 const UNSUPPRESS = "https://api.postmarkapp.com/message-streams/:stream/suppressions/delete";
 const EMAIL = { From: "a@notify.pauseai.uk", To: '"Jo" <Jo@Example.org>', Subject: "S", TextBody: "T" };
+/** Each provider's own lift of a block, as staff's unblocking hands it in. */
+const LIFTS: LiftsOwn = (provider) => COPY_PROVIDERS[provider].unsuppress;
+
 const BOUNCE: DeliveryProblem = {
   address: "Jo@Example.org",
   messageId: "msg-1",
@@ -446,6 +451,13 @@ describeWithDatabase("recordProblem", () => {
     ]);
   });
 
+  it("says a bounce read from a staff member's Gmail was Gmail's, not Postmark's", async () => {
+    expect(await recordProblem({ ...BOUNCE, gmailMessageId: "g-1", gmailAccount: "jo@pauseai.uk" })).toBe(true);
+    expect(await audit()).toEqual([
+      { actor: "gmail", action: "block address", details: { address: "jo@example.org", kind: "hard" } },
+    ]);
+  });
+
   it("lets a complaint take over a bounce's block, as it can't be reset, but not the other way round", async () => {
     await recordProblem(BOUNCE);
     expect(await recordProblem({ ...BOUNCE, kind: "complaint", canReset: true })).toBe(true);
@@ -528,7 +540,7 @@ describeWithDatabase("liftBlock", () => {
       }),
     );
     await recordProblem(BOUNCE);
-    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(true);
+    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(true);
     expect(asked).toEqual({ Suppressions: [{ EmailAddress: "jo@example.org" }] });
     expect(await isBlocked("jo@example.org")).toBe(false);
     expect((await audit()).at(-1)).toEqual({
@@ -540,19 +552,33 @@ describeWithDatabase("liftBlock", () => {
     expect(await query("SELECT count(*)::int AS n FROM email_problems")).toEqual([{ n: 1 }]);
   });
 
+  it("unblocks a bounce read from a Gmail without asking Postmark, which never suppressed it", async () => {
+    let asked = false;
+    server.use(
+      http.post(UNSUPPRESS, () => {
+        asked = true;
+        return HttpResponse.json({ Suppressions: [] });
+      }),
+    );
+    await recordProblem({ ...BOUNCE, gmailMessageId: "g-1", gmailAccount: "jo@pauseai.uk" });
+    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(true);
+    expect(asked).toBe(false);
+    expect(await isBlocked("jo@example.org")).toBe(false);
+  });
+
   it("refuses a complaint, one Postmark can't reset, and an address that isn't blocked", async () => {
     await recordProblem({ ...BOUNCE, kind: "complaint" });
     await recordProblem({ ...BOUNCE, address: "b@example.org", canReset: false });
-    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);
-    expect(await liftBlock("b@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);
-    expect(await liftBlock("c@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);
+    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(false);
+    expect(await liftBlock("b@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(false);
+    expect(await liftBlock("c@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(false);
     expect(await isBlocked("jo@example.org")).toBe(true);
   });
 
   it("leaves it blocked if Postmark can't be reached", async () => {
     server.use(http.post(UNSUPPRESS, () => new HttpResponse(null, { status: 500 })));
     await recordProblem(BOUNCE);
-    await expect(liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).rejects.toThrow("500");
+    await expect(liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).rejects.toThrow("500");
     expect(await isBlocked("jo@example.org")).toBe(true);
   });
 
@@ -565,7 +591,7 @@ describeWithDatabase("liftBlock", () => {
       }),
     );
     await recordProblem(BOUNCE);
-    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", " ")).toBe(false);
+    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", " ", LIFTS)).toBe(false);
     expect(asked).toBe(false);
     expect(await isBlocked("jo@example.org")).toBe(true);
     await expect(
@@ -584,7 +610,7 @@ describeWithDatabase("liftBlock", () => {
         return HttpResponse.json({ Suppressions: [] });
       }),
     );
-    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);
+    expect(await liftBlock("jo@example.org", "samuel.whitlock@pauseai.uk", "Fixed", LIFTS)).toBe(false);
     expect((await audit()).map((a) => a.action)).toEqual(["block address"]);
   });
 });

@@ -23,7 +23,6 @@ import {
   choiceTerms,
   finishAt,
   finishFits,
-  isAvailableSendBy,
   sameTemplate,
   sameWords,
   termsValues,
@@ -41,7 +40,6 @@ import { isDay } from "@/lib/calendar-days";
 import { sendsAt } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { gmailAccount, GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-accounts.server";
 import type { ChannelResult } from "@/lib/letters/channels.server";
 import {
   attachmentsOf,
@@ -54,8 +52,8 @@ import {
   type MailingChanges,
   type SaveResult,
 } from "@/lib/mailings/drafts.server";
-import { channelSends, textBackend, textSenderNumber } from "./channels.server";
-import { broadcastEmailChannel } from "./email-channels.server";
+import { byProvider, COPY_PROVIDERS, providerSends, textBackend, textSenderNumber } from "./providers.server";
+import { byChannel, FIRST_PROVIDER, isProviderOn, type Provider } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -63,11 +61,10 @@ import {
   createTemplate,
   uploadExample,
   deleteTemplate,
-  sendTemplate,
   WhatsAppRequestError,
 } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
-import { metaName, templateParams, textResult, textsLeftToday } from "./whatsapp-texts.server";
+import { metaName, templateParams } from "./whatsapp-texts.server";
 import {
   buttonsFrom,
   headerFrom,
@@ -128,7 +125,7 @@ export async function copyBroadcast(id: number, by: string): Promise<number | un
   await transaction(async (db) => {
     const template = from.template && (await copyOfTemplate(from.template.id, by, db));
     await query(
-      `UPDATE mailings m SET subject = s.subject, title = s.title, body = s.body, template_id = $3, send_by = s.send_by,
+      `UPDATE mailings m SET subject = s.subject, title = s.title, body = s.body, template_id = $3, provider = s.provider,
          after_days = s.after_days, after_what = s.after_what
        FROM mailings s WHERE m.id = $1 AND s.id = $2`,
       [copy, id, template],
@@ -236,6 +233,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
        template_id = CASE WHEN $5 THEN NULL ELSE template_id END,
        sent_from = CASE WHEN $5 THEN $6 ELSE sent_from END,
        from_name = CASE WHEN $5 THEN $7 ELSE from_name END,
+       provider = CASE WHEN $5 THEN $10 ELSE provider END,
        version = version + 1, updated_at = now()
      WHERE id = $1 RETURNING version::int AS version`,
     [
@@ -248,6 +246,8 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
       sender.fromName,
       topicColumns(terms)[1],
       toGoing(terms),
+      // Moved to the other channel, by what a new one on it goes by.
+      FIRST_PROVIDER[terms.channel],
     ],
   );
   if (moving) {
@@ -278,8 +278,8 @@ export type BroadcastChanges = MailingChanges & {
 /**
  * A save's changes as the writer sends them, if each is what it should be
  * for the channel. Neither says the address or the name it's from, which
- * are fixed (senderOf). An email may say what sends it, of what can now
- * (isAvailableSendBy). A WhatsApp broadcast has no subject, may choose a
+ * are fixed (senderOf). An email may say what sends it, of its channel's
+ * providers (isProviderOn). A WhatsApp broadcast has no subject, may choose a
  * template, and may have a title, its template's name, as it has no subject
  * to be one; and its header kind, place, picture, buttons and conditional
  * variant (text-parts.ts). Either may say when it finishes, in whole minutes
@@ -298,7 +298,7 @@ export function broadcastChangesFrom(
   const {
     templateId,
     title,
-    sendBy,
+    provider,
     finishMinutes,
     afterDays,
     afterWhat,
@@ -328,12 +328,13 @@ export function broadcastChangesFrom(
     ...(rolling && { ...rolling, ...(rolling.afterDays !== null && { finishMinutes: null }) }),
   };
   const textOnly = [templateId, title, header, place, pictureId, buttons, textVersion];
-  if (channel === "email") {
+  // An email's writer chooses what sends it; a text's has no choice.
+  if (byChannel(channel, { email: true, text: false })) {
     if (textOnly.some((one) => one !== undefined)) return undefined;
-    if (sendBy === undefined) return changes;
-    return isAvailableSendBy(sendBy) ? { ...changes, sendBy } : undefined;
+    if (provider === undefined) return changes;
+    return isProviderOn(channel, provider) ? { ...changes, provider } : undefined;
   }
-  if (sendBy !== undefined || "subject" in changes) return undefined;
+  if (provider !== undefined || "subject" in changes) return undefined;
   if (title !== undefined && typeof title !== "string") return undefined;
   if (templateId !== undefined && typeof templateId !== "number") return undefined;
   const parts = {
@@ -459,7 +460,10 @@ export async function saveBroadcastDraft(
   changes: BroadcastChanges,
 ): Promise<SaveResult> {
   const { templateId, title, body, header, buttons, place, pictureId, textVersion, ...mailing } = changes;
-  if (broadcast.channel === "email") return saveDraft(broadcast.id, version, { ...mailing, ...(body && { body }) });
+  // An email's words are its own; a text's are its template's.
+  if (byChannel(broadcast.channel, { email: true, text: false })) {
+    return saveDraft(broadcast.id, version, { ...mailing, ...(body && { body }) });
+  }
   const written = [templateId, title, body, header, buttons, textVersion].some((one) => one !== undefined);
   const shows = place !== undefined || pictureId !== undefined || textVersion !== undefined;
   if (!written && !shows) return saveDraft(broadcast.id, version, mailing);
@@ -600,28 +604,28 @@ export type BroadcastScheduleResult =
   /** A text's new words, which scheduling sends for approval, that didn't go: why (submitTemplate). */
   | { scheduled: false; submit: Exclude<TemplateSubmitResult, "submitted"> };
 
-/**
- * How what sends a broadcast stands, for the page to say and for scheduling
- * to check: whether it goes by Gmail, and then whether the Gmail it's from
- * is connected; and how many more it can send today, and each day after,
- * null for no limit: emails by Gmail's limit, texts by our WhatsApp
- * number's, counted by this site, the only thing that sends from it, as
- * Meta doesn't say how many it has used.
- */
+/** How a broadcast's provider stands (COPY_PROVIDERS), for the page to say and for scheduling to check. */
+export type ProviderStands = {
+  /** The provider it's of, so a page can tell whether it's for the choice it shows. */
+  provider: Provider;
+  /** Whether it can send from the broadcast's address or number now: a Gmail only while it's connected. */
+  ready: boolean;
+  /** How many more it can send today, and each day after; null for no limit. */
+  remaining: number | null;
+  daily: number | null;
+};
+
+/** How what sends a broadcast stands, for the page to say and for scheduling to check (ProviderStands). */
 export async function broadcastSender(
-  broadcast: Pick<WrittenBroadcast, "channel" | "sendBy" | "sentFrom">,
-): Promise<{ byGmail: boolean; connected: boolean; remaining: number | null; daily: number | null }> {
-  if (broadcast.channel !== "email") {
-    const daily = (await textBackend())?.number.dailyLimit ?? null;
-    return { byGmail: false, connected: false, remaining: await textsLeftToday(daily), daily };
-  }
-  const byGmail = broadcast.sendBy === "gmail";
-  const { channel } = broadcastEmailChannel(broadcast.sendBy);
-  const [connected, remaining] = await Promise.all([
-    byGmail ? gmailAccount(broadcast.sentFrom!) : undefined,
-    channel.remainingToday(broadcast.sentFrom!),
+  broadcast: Pick<WrittenBroadcast, "provider" | "sentFrom">,
+): Promise<ProviderStands> {
+  const does = COPY_PROVIDERS[broadcast.provider];
+  const [ready, remaining, daily] = await Promise.all([
+    does.ready(broadcast.sentFrom!),
+    does.remainingToday(broadcast.sentFrom!),
+    does.dailyLimit(),
   ]);
-  return { byGmail, connected: Boolean(connected), remaining, daily: remaining === null ? null : GMAIL_DAILY_LIMIT };
+  return { provider: broadcast.provider, ready, remaining, daily };
 }
 
 /** A broadcast's days after, what they count from and its end, as stored; none for one that goes once. */
@@ -668,7 +672,7 @@ async function scheduleProblems(
     ...sender,
     approved: broadcast.variant?.status === "approved",
     numbered: Boolean(number),
-    sends: channelSends(broadcast.channel, broadcast.sendBy),
+    sends: providerSends(broadcast.provider),
     textVersion: version && {
       ...version,
       approved: version.variant.status === "approved",
@@ -698,7 +702,7 @@ export async function scheduleBroadcast(id: number, version: number, by: string)
     // A WhatsApp broadcast with a variant WhatsApp has neither approved nor is reviewing: its words go for approval
     // first. With no problems, it has words (no-template), so a default variant to hold them.
     if (
-      broadcast.channel === "text" &&
+      byChannel(broadcast.channel, { email: false, text: true }) &&
       [broadcast.variant!, ...(broadcast.textVersion ? [broadcast.textVersion.variant] : [])].some(
         (one) => !["approved", "pending"].includes(one.status),
       )
@@ -972,7 +976,7 @@ export async function submitTemplate(id: number, by: string): Promise<TemplateSu
     if (!locked) return "gone" as const;
     if (locked.state !== "draft") return "not-draft" as const;
     const broadcast = (await getWrittenBroadcast(id))!;
-    if (broadcast.channel !== "text") return "not-text" as const;
+    if (byChannel(broadcast.channel, { email: true, text: false })) return "not-text" as const;
     const version = broadcast.textVersion;
     const first = broadcast.variant;
     const second = version && version.variant.id !== first?.id ? version.variant : null;
@@ -1241,31 +1245,36 @@ export async function sendBroadcastTest(
   // An event message's foot names its events: with none chosen yet, there's no copy to test.
   const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
   if (events?.length === 0) return undefined;
-  if (broadcast.channel === "email") {
-    const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
-    const message = broadcastEmail(
-      { ...broadcast, ...sender },
-      { address: to, values: filled },
-      testLinks(),
-      await attachmentsOf(broadcast.id),
-      // An event message's test names all its events, as someone going to each would see.
-      events,
-    );
-    return broadcastEmailChannel(broadcast.sendBy).channel.send(message, "mailing-test");
-  }
-  // The version they'd get, as sending chooses it (textSender).
-  const version = broadcast.textVersion;
-  const theirs = version && recipient.meets.includes(version.condition) ? version : broadcast;
-  if (theirs.variant?.status !== "approved") return undefined;
-  const backend = await textBackend();
-  if (!backend) return undefined;
-  const template = theirs.variant;
-  return textResult(
-    await sendTemplate(backend.keys, backend.number.id, to, {
-      name: template.metaName ?? template.name!,
-      params: templateParams(template.body, filled),
-      ...(theirs.header === "location" && theirs.place && { place: theirs.place }),
-      ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(theirs.pictureId) }),
-    }),
-  );
+  return byProvider(broadcast.provider, {
+    email: async (provider) => {
+      const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
+      const message = broadcastEmail(
+        { ...broadcast, ...sender },
+        { address: to, values: filled },
+        testLinks(),
+        await attachmentsOf(broadcast.id),
+        // An event message's test names all its events, as someone going to each would see.
+        events,
+      );
+      return provider.send(message, "mailing-test");
+    },
+    text: async (provider) => {
+      // The version they'd get, as sending chooses it (textSender).
+      const version = broadcast.textVersion;
+      const theirs = version && recipient.meets.includes(version.condition) ? version : broadcast;
+      if (theirs.variant?.status !== "approved") return undefined;
+      if (!(await provider.ready(broadcast.sentFrom!))) return undefined;
+      const template = theirs.variant;
+      return provider.send(
+        to,
+        {
+          name: template.metaName ?? template.name!,
+          params: templateParams(template.body, filled),
+          ...(theirs.header === "location" && theirs.place && { place: theirs.place }),
+          ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(theirs.pictureId) }),
+        },
+        "mailing-test",
+      );
+    },
+  });
 }

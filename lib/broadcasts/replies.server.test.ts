@@ -221,6 +221,7 @@ describeWithDatabase("replies to texts", () => {
   /** A text to Jane's number under events, and her reply to it by WhatsApp `ago` ago; the reply's ID. */
   async function textReply(ago: string): Promise<number> {
     const { id: mailing } = await addRow("mailings", {
+      provider: "whatsapp",
       title: "News",
       subject: "",
       channel: "text",

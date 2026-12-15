@@ -132,6 +132,7 @@ describeWithDatabase("the change log", () => {
       sent_at: sql("now()"),
     });
     const { id: mailing } = await addRow("mailings", {
+      provider: "gmail",
       title: "Frontier AI letter",
       audience: "politicians",
       filter: {},

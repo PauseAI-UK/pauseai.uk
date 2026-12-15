@@ -102,7 +102,8 @@ const DEFAULTS = {
   luma_guests: { approval_status: "approved", registered_at: "2026-12-01T10:00:00Z" },
   luma_people: { email: "jane.smith@example.com" },
   mailing_attachments: { filename: "a.pdf", content_type: "application/pdf", content: Buffer.from("PDF") },
-  mailings: { title: "A mailing", audience: "supporters", channel: "email", state: "draft" },
+  // By Gmail, as a mailing to politicians always is; a test of another provider names it.
+  mailings: { title: "A mailing", audience: "supporters", channel: "email", provider: "gmail", state: "draft" },
   not_emailed: { email: "jo@pauseai.uk", part: "admin/errors" },
   notable_people: { kind: "politician", name: "Polly Placeholder" },
   notes: { body: "A note", written_by: "jo@pauseai.uk", created_at: "2026-12-01T10:00:00Z" },

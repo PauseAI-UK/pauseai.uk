@@ -12,7 +12,8 @@ import {
 import type { MailingDoc } from "./doc";
 import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
-import type { ChannelMessage, MailingChannel } from "@/lib/letters/channels.server";
+import type { ChannelMessage, SendMessage } from "@/lib/letters/channels.server";
+import type { GmailSends } from "./channels.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { createDraft, saveDraft } from "./drafts.server";
 import { scheduleMailing } from "./draft-sends.server";
@@ -35,20 +36,17 @@ const LETTER: MailingDoc = {
   ],
 };
 
-/** A channel that records what it sends, and answers with `answer` for each. */
-function recording(answer: (message: ChannelMessage) => Awaited<ReturnType<MailingChannel["send"]>>, remaining = 100) {
+/** A Gmail that records what it sends, and answers with `answer` for each. */
+function recording(answer: (message: ChannelMessage) => Awaited<ReturnType<SendMessage>>, remaining = 100) {
   const sent: ChannelMessage[] = [];
-  const channel: MailingChannel = {
-    sendsMailings: true,
+  const gmail: GmailSends = {
     send: async (message) => {
       sent.push(message);
       return answer(message);
     },
     remainingToday: async () => remaining - sent.length,
-    cost: () => 0,
-    report: () => undefined,
   };
-  return { sent, channel };
+  return { sent, gmail };
 }
 
 const SENT = () => ({ sent: true as const, id: "g", messageId: "m@pauseai.uk", threadId: "t" });
@@ -157,8 +155,8 @@ describeWithDatabase("sending mailings", () => {
     });
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { sent, channel } = recording(SENT);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toEqual({
+    const { sent, gmail } = recording(SENT);
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toEqual({
       sent: 2,
       skipped: 0,
       failed: 0,
@@ -200,8 +198,8 @@ describeWithDatabase("sending mailings", () => {
     await scheduleMailing(id, (saved as { version: number }).version, JO);
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { sent, channel } = recording(SENT);
-    await sendDueLetters({ until: Infinity, gap: 0, channel });
+    const { sent, gmail } = recording(SENT);
+    await sendDueLetters({ until: Infinity, gap: 0, gmail });
     expect(sent.map((m) => m.from)).toEqual([{ name: "Jo Gmail", address: JO }]);
   });
 
@@ -217,14 +215,14 @@ describeWithDatabase("sending mailings", () => {
     await recordProblem({ address: "bob@example.org", messageId: null, kind: "hard", reason: "No", canReset: true });
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { channel } = recording((m) =>
+    const { gmail } = recording((m) =>
       m.to.address === "cat@example.org"
         ? { sent: false, why: "refused", detail: "Message rejected: the recipient address is invalid" }
         : m.to.address === "dan@example.org"
           ? { sent: false, why: "blocked" }
           : SENT(),
     );
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toMatchObject({
       sent: 0,
       skipped: 4,
       failed: 1,
@@ -241,13 +239,13 @@ describeWithDatabase("sending mailings", () => {
     ]);
   });
 
-  it("marks a letter not sent, with nothing said, were its channel to refuse it as WhatsApp does a text", async () => {
+  it("marks a letter not sent, with nothing said, were its Gmail to refuse it as WhatsApp does a text", async () => {
     await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
     await scheduled();
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { channel } = recording(() => ({ sent: false, why: "unreachable" }));
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({ sent: 0, failed: 1, left: 0 });
+    const { gmail } = recording(() => ({ sent: false, why: "unreachable" }));
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toMatchObject({ sent: 0, failed: 1, left: 0 });
     expect((await letters()).map((letter) => letter.status)).toEqual(["not_sent"]);
     expect(await query("SELECT status, details FROM letter_events")).toEqual([{ status: "failed", details: {} }]);
   });
@@ -259,10 +257,10 @@ describeWithDatabase("sending mailings", () => {
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { channel } = recording(() => {
+    const { gmail } = recording(() => {
       throw new Error("couldn't make it");
     });
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({ sent: 0, failed: 0, left: 2 });
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toMatchObject({ sent: 0, failed: 0, left: 2 });
     expect((await letters()).map((letter) => letter.status)).toEqual(["scheduled", "scheduled"]);
     const [{ first }] = await query<{ first: number }>("SELECT min(id)::int AS first FROM letters_from_pauseai");
     expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.letterNotSentYet({ letter: first }).what);
@@ -276,8 +274,8 @@ describeWithDatabase("sending mailings", () => {
     await startDueMailings();
     vi.spyOn(console, "error").mockImplementation(() => {});
     await refuseWrites("letters", "NEW.status = 'sent'");
-    const { sent, channel } = recording(SENT);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({ sent: 2, failed: 0, left: 0 });
+    const { sent, gmail } = recording(SENT);
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toMatchObject({ sent: 2, failed: 0, left: 0 });
     expect(sent).toHaveLength(2);
     // Left sending, for uncertainLetters to mark uncertain for a person, never sent again.
     expect((await letters()).map((letter) => letter.status)).toEqual(["sending", "sending"]);
@@ -289,8 +287,8 @@ describeWithDatabase("sending mailings", () => {
     await scheduled();
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
-    const { channel } = recording(() => ({ sent: false, why: "later", fixNeeded: false, detail: "Busy" }));
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel })).toMatchObject({
+    const { gmail } = recording(() => ({ sent: false, why: "later", fixNeeded: false, detail: "Busy" }));
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail })).toMatchObject({
       sent: 0,
       failed: 0,
       left: 2,
@@ -306,7 +304,7 @@ describeWithDatabase("sending mailings", () => {
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
     const limited = recording(SENT, 1);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel: limited.channel })).toEqual({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: limited.gmail })).toEqual({
       sent: 1,
       skipped: 0,
       failed: 0,
@@ -315,7 +313,7 @@ describeWithDatabase("sending mailings", () => {
     });
     await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
     const unconnected = recording(SENT);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel: unconnected.channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: unconnected.gmail })).toMatchObject({
       sent: 0,
       left: 1,
       waiting: [JO],
@@ -330,34 +328,34 @@ describeWithDatabase("sending mailings", () => {
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
     const limited = recording(SENT, 0);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel: limited.channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: limited.gmail })).toMatchObject({
       sent: 0,
       left: 2,
       waiting: [JO],
     });
     const late = recording(SENT);
-    expect(await sendDueLetters({ until: Date.now(), gap: 1000, channel: late.channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Date.now(), gap: 1000, gmail: late.gmail })).toMatchObject({
       sent: 0,
       left: 2,
     });
   });
 
-  it("goes at the channel's pace, a gap between each", async () => {
+  it("goes at Gmail's pace, a gap between each", async () => {
     await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
     await addTestPolitician({ airtableId: null, name: "Dora", email: "dora@example.org" });
     await scheduled();
     vi.useRealTimers();
     await query("UPDATE mailings SET state = 'sending' WHERE body IS NOT NULL");
     const times: number[] = [];
-    const { channel } = recording(() => {
+    const { gmail } = recording(() => {
       times.push(Date.now());
       return SENT();
     });
-    await sendDueLetters({ until: Infinity, gap: 50, channel });
+    await sendDueLetters({ until: Infinity, gap: 50, gmail });
     expect(times[1] - times[0]).toBeGreaterThanOrEqual(45);
   });
 
-  it("sends by Gmail when no channel is given", async () => {
+  it("sends by the mailing's own Gmail when no other is given", async () => {
     await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
     await scheduled();
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
@@ -413,7 +411,7 @@ describeWithDatabase("sending mailings", () => {
     // The next run sends the rest, and waits for the one left sending, as a run may be sending it now.
     const next = recording(SENT);
     expect(await uncertainLetters(reportUncertain)).toBe(0);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel: next.channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: next.gmail })).toMatchObject({
       sent: 1,
       left: 0,
     });
@@ -438,7 +436,7 @@ describeWithDatabase("sending mailings", () => {
     ]);
     // Marked once, so the next run says nothing of it.
     expect(await inRun(async (run) => [await uncertainLetters(reportUncertain), run.problems])).toEqual([0, []]);
-    expect(await sendDueLetters({ until: Infinity, gap: 0, channel: next.channel })).toMatchObject({
+    expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: next.gmail })).toMatchObject({
       sent: 0,
       left: 0,
     });

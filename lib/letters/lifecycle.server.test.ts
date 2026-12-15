@@ -3,7 +3,7 @@ import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from 
 import { query, transaction } from "@/lib/server/db.server";
 import { defineProblems } from "@/lib/problems";
 import { inRun } from "@/lib/server/run-store.server";
-import type { ChannelResult, DidNotGo, MailingChannel } from "./channels.server";
+import type { ChannelResult, DidNotGo, SendMessage } from "./channels.server";
 import { letterEvent, sendLetterVia, transition, transitionReading } from "./lifecycle.server";
 import { sql } from "@/lib/server/sql.server";
 
@@ -106,15 +106,13 @@ describeWithDatabase("a letter's transitions", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const id = await addTestLetter({ politicianId: await addTestMp(), status: "sending", sentAt: null });
     const sent: string[] = [];
-    const channel = {
-      send: async (message: { subject: string }) => {
-        sent.push(message.subject);
-        return { sent: true as const, id: "m1" };
-      },
-    } as unknown as MailingChannel;
+    const send: SendMessage = async (message) => {
+      sent.push(message.subject);
+      return { sent: true as const, id: "m1" };
+    };
     const putBack = vi.fn(async () => "put back" as const);
     const outcome = await inRun(async (run) => ({
-      result: await sendLetterVia(channel, {
+      result: await sendLetterVia(send, {
         id,
         problems: SEND_PROBLEMS,
         putBack,
@@ -146,7 +144,7 @@ describeWithDatabase("a letter's transitions", () => {
     const unsent = vi.fn(async ({ why }: DidNotGo) => `unsent, ${why}`);
     const sending = (result: ChannelResult) =>
       inRun(async (run) => ({
-        result: await sendLetterVia({ send: async () => result } as unknown as MailingChannel, {
+        result: await sendLetterVia(async () => result, {
           id,
           problems: SEND_PROBLEMS,
           putBack,

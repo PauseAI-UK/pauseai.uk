@@ -53,7 +53,7 @@ export const COPY_STATES = [
 /** A copy's state, or, for one of a broadcast not yet sending, which has no copies, scheduled (scheduledRecipients). */
 export type CopyState = (typeof COPY_STATES)[number] | "scheduled";
 
-// Held by WhatsApp, as the person has had enough marketing messages lately (holdCopy, in sending.server.ts): put
+// Held by WhatsApp, as the person has had enough marketing messages lately (applyRefusal, in providers.server.ts): put
 // back to go no sooner than a time still to come.
 export const HELD = "c.status = 'scheduled' AND c.not_before > now()";
 // Its broadcast has stopped trying (a rolling one's end, or its finish, in minutes, as sendingStopsAt counts; for a
@@ -96,7 +96,7 @@ export const COPY_WHY = `CASE ${COPY_STATE}
     WHEN c.status = 'sent' OR (c.status = 'cancelled' AND c.not_before IS NOT NULL AND ${STOPPED_BY} IN ('limit', 'late'))
       THEN ${DELAYED_BY}
     ELSE coalesce(${STOPPED_BY}, CASE WHEN ${UNFINISHED} THEN 'unfinished'
-      ELSE (SELECT CASE WHEN g.channel = 'text' THEN 'whatsapp' ELSE g.send_by END FROM mailings g WHERE g.id = c.mailing_id) END) END
+      ELSE (SELECT g.provider FROM mailings g WHERE g.id = c.mailing_id) END) END
   WHEN 'unreached' THEN CASE WHEN ${BOUNCED} THEN 'bounced' ELSE 'not-on-whatsapp' END
   WHEN 'not-sent' THEN CASE WHEN c.status = 'cancelled' THEN 'cancelled'
     WHEN c.skip_reason = 'unsubscribed' AND ${STOPPED_VIA} = 'whatsapp-refused' THEN 'whatsapp'

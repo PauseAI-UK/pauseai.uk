@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { logChange } from "@/lib/server/audit.server";
 import { broadcastProblems } from "./copy";
 import { now } from "@/lib/now";
-import { textBackend } from "./channels.server";
+import { textBackend } from "./providers.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
 import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.server";

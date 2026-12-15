@@ -17,6 +17,16 @@ const SAM = "sam@pauseai.uk";
 /** A draft mailing to politicians, made by `by`: its ID. */
 async function mailing(by = JO): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
+    `INSERT INTO mailings (title, audience, channel, provider, filter, body, created_by, state)
+     VALUES ('', 'politicians', 'email', 'gmail', '{}', '{}', $1, 'draft') RETURNING id::int AS id`,
+    [by],
+  );
+  return id;
+}
+
+/** The same, as a database from before mailings had a provider makes it. */
+async function mailingBeforeProviders(by: string): Promise<number> {
+  const [{ id }] = await query<{ id: number }>(
     `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
      VALUES ('', 'politicians', 'email', '{}', '{}', $1, 'draft') RETURNING id::int AS id`,
     [by],
@@ -124,9 +134,9 @@ describeWithDatabase("migration 0171_watchers", MAKES_DATABASES, () => {
   it("starts everyone today's emails copy watching: the maker, the template's submitter, the last scheduler; a campaign's maker and last publisher", async () => {
     for (const email of [JO, SAM, "lee@pauseai.uk"])
       await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [email]);
-    const written = await mailing(JO);
+    const written = await mailingBeforeProviders(JO);
     // Made by someone who's no longer staff, so only its scheduler watches it.
-    const left = await mailing("gone@pauseai.uk");
+    const left = await mailingBeforeProviders("gone@pauseai.uk");
     const [{ variant }] = await query<{ variant: number }>(
       `INSERT INTO whatsapp_template_variants (body, status, created_by) VALUES ('{}', 'draft', $1)
        RETURNING id::int AS variant`,

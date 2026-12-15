@@ -781,7 +781,7 @@ describe("MailingWriter", () => {
         .map((option) => option.element().textContent),
     ).toEqual(
       ["al@pauseai.uk", "samuel.whitlock@pauseai.uk"].map((address) =>
-        mailingsCopy.mailingPages.fromOption(address, mailingsCopy.mailingPages.sendBy.names.gmail),
+        mailingsCopy.mailingPages.fromOption(address, "Gmail"),
       ),
     );
     await expect.element(field(copy.fromLegend)).toHaveValue("al@pauseai.uk");
@@ -849,7 +849,7 @@ describe("MailingWriter", () => {
         .map((option) => option.element().textContent),
     ).toEqual(
       [DEFAULT_SENDER, "al@pauseai.uk", "samuel.whitlock@pauseai.uk"].map((address) =>
-        mailingsCopy.mailingPages.fromOption(address, mailingsCopy.mailingPages.sendBy.names.gmail),
+        mailingsCopy.mailingPages.fromOption(address, "Gmail"),
       ),
     );
   });

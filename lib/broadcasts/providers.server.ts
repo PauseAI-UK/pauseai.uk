@@ -1,0 +1,317 @@
+import "server-only";
+import { channelOf, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import type { Purpose } from "@/lib/email/purposes";
+import { GMAIL_DAILY_LIMIT, gmailAccount } from "@/lib/email/gmail-accounts.server";
+import { unsuppressAtPostmark } from "@/lib/email/email.server";
+import type { ChannelResult, DidNotGo, SendMessage } from "@/lib/letters/channels.server";
+import { gmailLeftToday, sendByGmail, sendByPostmarkBroadcast } from "@/lib/mailings/channels.server";
+import { now } from "@/lib/now";
+import { config } from "@/lib/server/config.server";
+import { query } from "@/lib/server/db.server";
+import { FIXTURE_KEYS } from "@/lib/server/fixtures/whatsapp";
+import { GMAIL_SEND_GAP_MS } from "@/lib/server/outside-services/gmail.server";
+import {
+  businessNumber,
+  sendTemplate,
+  type BusinessNumber,
+  type TemplateSend,
+  type WhatsAppKeys,
+} from "@/lib/server/outside-services/whatsapp.server";
+import { problem } from "@/lib/server/problems.server";
+import { broadcastProblems } from "./copy";
+import { markUnreachable } from "./unreachable.server";
+import { recordWhatsAppStop } from "./whatsapp-stops.server";
+import { textSent } from "./whatsapp-texts.server";
+
+// What each provider does (PROVIDERS, lib/providers.ts, says what each is):
+// whether it can send, how many and how fast, sending a broadcast's copy,
+// lifting its own block on an address, and what a refusal of a copy does,
+// which the sending and the provider's webhook share. Each provider has its
+// entry in COPY_PROVIDERS, and one left out, or one missing a part, is a
+// type error. WhatsApp's keys are here too, as everything that texts reads
+// them: set on the live site alone, and a fixture build's fake's.
+
+/**
+ * WhatsApp's keys, where they're set. A fixture build without them uses the
+ * fake's, as it needs no keys for any other service: its every call goes to
+ * the fakes (outside-fetch.server.ts), so they can't reach Meta.
+ */
+export function whatsAppKeys(): WhatsAppKeys | undefined {
+  const token = config.whatsappToken;
+  const accountId = config.whatsappAccountId;
+  if (token && accountId) return { token, accountId };
+  return config.fixtures ? FIXTURE_KEYS : undefined;
+}
+
+/** What sends texts: WhatsApp's keys, and our number there. */
+export type TextBackend = { keys: WhatsAppKeys; number: BusinessNumber };
+
+/** How long our number and its daily limit are kept once Meta has said them: the number never changes, and the limit seldom. */
+export const NUMBER_KEPT_MS = 10 * 60_000;
+
+/**
+ * Our number as Meta last said it, for each set of keys, and when it was
+ * asked: kept in this server's memory, so the many things that need it
+ * (a broadcast's page, its changes, the sending) ask Meta once in
+ * NUMBER_KEPT_MS, not each time, and those that ask at once share the one
+ * question. One Meta didn't answer isn't kept, so the next asks again.
+ */
+const numbers = new Map<string, { at: number; number: Promise<BusinessNumber> }>();
+
+/** Forgets the number Meta said, so the next to need it asks: for a test, which sets Meta's answers its own way. */
+export function forgetNumbers(): void {
+  numbers.clear();
+}
+
+/** Where the number for these keys is kept. */
+const numberKey = (keys: WhatsAppKeys) => `${keys.accountId} ${keys.token}`;
+
+/** Our number, as kept, or asked of Meta now. */
+function numberFor(keys: WhatsAppKeys): Promise<BusinessNumber> {
+  const kept = numbers.get(numberKey(keys));
+  if (kept && Date.now() - kept.at < NUMBER_KEPT_MS) return kept.number;
+  const number = businessNumber(keys);
+  numbers.set(numberKey(keys), { at: Date.now(), number });
+  return number;
+}
+
+/**
+ * What sends texts, if anything does here; undefined too while WhatsApp
+ * doesn't answer, which is reported, and isn't kept, so the next asks again.
+ */
+export async function textBackend(): Promise<TextBackend | undefined> {
+  const keys = whatsAppKeys();
+  if (!keys) return undefined;
+  try {
+    return { keys, number: await numberFor(keys) };
+  } catch (error) {
+    numbers.delete(numberKey(keys));
+    problem(broadcastProblems.whatsAppUnanswered(), error);
+    return undefined;
+  }
+}
+
+/** Our WhatsApp number, as texts appear from it, if it can be had. */
+export async function textSenderNumber(): Promise<string | null> {
+  return (await textBackend())?.number.number ?? null;
+}
+
+/**
+ * How many more people texts can reach today: our number's daily limit,
+ * less those texted in the last day, as Meta doesn't say how many it has
+ * used and nothing else sends from it; null for no limit.
+ */
+async function textsLeftToday(dailyLimit: number | null): Promise<number | null> {
+  if (dailyLimit === null) return null;
+  const [{ n }] = await query<{ n: number }>(
+    `SELECT count(DISTINCT c.address)::int AS n FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
+     WHERE m.provider = 'whatsapp' AND c.sent_at > now() - interval '1 day'`,
+  );
+  return Math.max(0, dailyLimit - n);
+}
+
+/** Why a copy didn't go, kept with it (broadcast_messages.skip_reason). */
+export type SkipReason = "blocked" | "unsubscribed" | "no-permission" | "suppressed" | "not-on-whatsapp" | "not-going";
+
+/** A copy not sent, as expected, and why. */
+export async function skip(id: number, reason: SkipReason): Promise<void> {
+  await query(
+    "UPDATE broadcast_messages SET status = 'skipped', skip_reason = $2, sending_since = NULL WHERE id = $1",
+    [id, reason],
+  );
+}
+
+/**
+ * A copy failed, with an event saying so and why: what its provider said,
+ * or that its send never finished; at `at`, when its provider said so, or
+ * now.
+ */
+export async function fail(id: number, why: Record<string, unknown>, at?: Date): Promise<void> {
+  await query(
+    `WITH copy AS (UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1 RETURNING id)
+     INSERT INTO broadcast_message_events (message_id, kind, details, at) SELECT id, 'failed', $2, coalesce($3, now()) FROM copy`,
+    [id, JSON.stringify(why), at ?? null],
+  );
+}
+
+/** How long WhatsApp asks a copy to wait when the person has had enough marketing messages lately. */
+const HELD_HOURS = 24;
+
+/**
+ * Puts back a copy WhatsApp held, as the person has had enough marketing
+ * messages lately, to go no sooner than a day from now, while its
+ * broadcast still has time to send.
+ */
+async function holdCopy(copyId: number): Promise<void> {
+  await query(
+    `UPDATE broadcast_messages SET status = 'scheduled', sending_since = NULL, handed_at = NULL,
+       provider_message_id = NULL, sent_at = NULL, not_before = now() + make_interval(hours => $2)
+     WHERE id = $1`,
+    [copyId, HELD_HOURS],
+  );
+}
+
+/**
+ * A copy its provider refused: its ID and address or number, and whether its
+ * broadcast is still sending, so it can go again later; when the refusal
+ * came, and the provider's ID for it, which a stop it makes is kept by; and
+ * what the provider said of it, as its history keeps it, where a report
+ * says (WhatsApp's code and words, by its webhook), or none, for a send's
+ * own refusal, whose words are in its `detail`.
+ */
+export type RefusedCopy = {
+  id: number;
+  address: string;
+  sending: boolean;
+  at: Date;
+  ref: string;
+  said: Record<string, unknown> | null;
+};
+
+/**
+ * What a provider's refusal of a copy does, whether its send said it or a
+ * report came later by its webhook, so both do the same: an address
+ * blocked, or a number not on WhatsApp, skips it; the person having stopped
+ * marketing messages is their stop, and skips it; one held for a day goes
+ * then, while its broadcast is sending; anything else fails it. What the
+ * provider said of one it couldn't deliver, or failed, is in its history.
+ */
+async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> {
+  switch (unsent.why) {
+    case "blocked":
+      return skip(copy.id, "blocked");
+    case "unreachable":
+      await markUnreachable(copy.address, copy.id);
+      await skip(copy.id, "not-on-whatsapp");
+      if (copy.said) await saidOf(copy.id, copy.said, copy.at);
+      return;
+    case "stopped":
+      await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
+      return skip(copy.id, "unsubscribed");
+    case "held":
+      // Its broadcast has stopped trying: there's no later for it.
+      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
+    // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
+    case "later":
+    case "refused":
+      return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
+  }
+}
+
+/** Keeps in a copy's history what its provider said of it at `at`, as it said it. */
+async function saidOf(id: number, said: Record<string, unknown>, at: Date): Promise<void> {
+  await query("INSERT INTO broadcast_message_events (message_id, kind, details, at) VALUES ($1, 'failed', $2, $3)", [
+    id,
+    JSON.stringify(said),
+    at,
+  ]);
+}
+
+/** What every provider does. */
+type ProviderBase = {
+  /** Whether broadcasts by it can be sent on this site at all: by WhatsApp only where its keys are set. */
+  sendsHere(): boolean;
+  /** Whether it can send from `from` now: a Gmail only while it's connected, WhatsApp while it answers. */
+  ready(from: string): Promise<boolean>;
+  /** How many it sends from one account in a day; null for no limit of ours. */
+  dailyLimit(): Promise<number | null>;
+  /** How many more it can send from `from` today; null for no limit. */
+  remainingToday(from: string): Promise<number | null>;
+  /** The ms it keeps between two sends. */
+  gapMs: number;
+  /** Lifts its own block on an address, as staff unblock it; null where it keeps none of its own. */
+  unsuppress: ((address: string) => Promise<void>) | null;
+  /** What its refusal of a copy does, at the send or by its webhook (applyRefusal). */
+  applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void>;
+};
+
+/** A provider of email: it sends a message made for the person. */
+export type EmailProvider = ProviderBase & { send: SendMessage };
+
+/** A provider of texts: it sends a template, filled in for the person, to their number. */
+export type TextProvider = ProviderBase & {
+  send(to: string, template: TemplateSend, purpose: Purpose): Promise<ChannelResult>;
+};
+
+/** What a provider on each channel does. */
+type ProviderOn = { email: EmailProvider; text: TextProvider };
+
+/**
+ * What each provider does, by its channel's kind: Postmark's broadcast
+ * stream, at its pace and with no limit of ours; a staff member's Gmail, up
+ * to its daily limit and while it's connected; WhatsApp's Cloud API, from our
+ * number, up to Meta's daily limit for it.
+ */
+export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]["channel"]] } = {
+  postmark: {
+    sendsHere: () => true,
+    ready: async () => true,
+    dailyLimit: async () => null,
+    remainingToday: async () => null,
+    // Postmark asks for no more than 20,000 an hour on a broadcast stream's first day
+    // (https://postmarkapp.com/support/article/can-i-send-bulk-emails). 180ms apart is 333 a minute, 20,000 an hour
+    // sending without a break; as the sending runs about 12 minutes in each 15 (RUN_MS in
+    // netlify/functions/run-job-background), about 16,000 an hour in all.
+    gapMs: 180,
+    unsuppress: unsuppressAtPostmark,
+    applyRefusal,
+    send: sendByPostmarkBroadcast,
+  },
+  gmail: {
+    sendsHere: () => true,
+    ready: async (from) => Boolean(await gmailAccount(from)),
+    dailyLimit: async () => GMAIL_DAILY_LIMIT,
+    remainingToday: gmailLeftToday,
+    gapMs: GMAIL_SEND_GAP_MS,
+    // A Gmail keeps no list of its own: its bounces are read from the mailbox, and blocked here alone.
+    unsuppress: null,
+    applyRefusal,
+    send: sendByGmail,
+  },
+  whatsapp: {
+    sendsHere: () => Boolean(whatsAppKeys()),
+    ready: async () => Boolean(await textBackend()),
+    dailyLimit: async () => (await textBackend())?.number.dailyLimit ?? null,
+    remainingToday: async () => textsLeftToday((await textBackend())?.number.dailyLimit ?? null),
+    gapMs: 0,
+    // A number not on WhatsApp is kept here (whatsapp_unreachable), and WhatsApp has no list to lift it from.
+    unsuppress: null,
+    applyRefusal,
+    send: async (to, template, purpose) => {
+      const backend = await textBackend();
+      // Nothing was asked of WhatsApp, which didn't answer for our number just now (reported): it may next time.
+      if (!backend) return { sent: false, why: "later", fixNeeded: false, detail: "WhatsApp didn't answer" };
+      return textSent(purpose, () => sendTemplate(backend.keys, backend.number.id, to, template));
+    },
+  },
+};
+
+/**
+ * What `provider` does, as the kind its channel has, handed to the one of
+ * `each` for that channel: how code that sends an email or a text by
+ * whatever provider a broadcast has gets the provider's own send.
+ */
+export function byProvider<R>(provider: Provider, each: { [C in Channel]: (does: ProviderOn[C]) => R }): R {
+  const does = COPY_PROVIDERS[provider];
+  switch (channelOf(provider)) {
+    case "email":
+      return each.email(does as EmailProvider);
+    case "text":
+      return each.text(does as TextProvider);
+  }
+}
+
+/** Whether a broadcast by `provider` can be sent on this site at all. */
+export function providerSends(provider: Provider): boolean {
+  return COPY_PROVIDERS[provider].sendsHere();
+}
+
+/** When a refusal came, for a copy refused at its send. */
+export const refusedNow = (id: number, address: string): RefusedCopy => ({
+  id,
+  address,
+  sending: true,
+  at: now(),
+  ref: `copy-${id}`,
+  said: null,
+});

@@ -51,7 +51,7 @@ class WhatsApp extends OutsideBinding {
   readonly service = "whatsapp";
   readonly hosts = ["graph.facebook.com"];
   readonly fake = whatsAppFake;
-  /** WhatsApp's keys, which lib/broadcasts/channels.server.ts reads with the number they send from. */
+  /** WhatsApp's keys, which lib/broadcasts/providers.server.ts reads with the number they send from. */
   readonly keyFrom = { handedIn: "the keys come with the number they send from (TextBackend)" };
 
   /** A call WhatsApp refused, with its code and its words for people, which say what to change. */
@@ -174,6 +174,9 @@ async function send(keys: WhatsAppKeys, from: string, to: string, message: objec
 /** A place a template's map shows: its name and address under the map, and its point. */
 export type TemplatePlace = { name: string; address: string; latitude: number; longitude: number };
 
+/** A template as a send fills it in: its name, its parameters, and the place or picture at its top, if any. */
+export type TemplateSend = { name: string; params: TemplateParam[]; place?: TemplatePlace; picture?: string };
+
 /**
  * Sends template `name`, in British English, its parameters filled in, from
  * our number `from` (its ID); with `place`, the place its map shows, which a
@@ -187,7 +190,7 @@ export function sendTemplate(
   keys: WhatsAppKeys,
   from: string,
   to: string,
-  template: { name: string; params: TemplateParam[]; place?: TemplatePlace; picture?: string },
+  template: TemplateSend,
 ): Promise<WhatsAppSend> {
   const { place, picture } = template;
   return send(keys, from, to, {

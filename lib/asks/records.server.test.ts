@@ -289,6 +289,7 @@ describeWithDatabase("staff's asks", () => {
     await addAsk(RECEPTION, JO);
     await addAsk({ ...RECEPTION, title: "Mailed" }, JO);
     await addRow("mailings", {
+      provider: "gmail",
       title: "M",
       ask: "mailed-dec-2026",
       audience: "politicians",

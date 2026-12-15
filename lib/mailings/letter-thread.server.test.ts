@@ -33,6 +33,7 @@ describeWithDatabase("a mailing's letter thread", () => {
     const { id: mailing } = imported
       ? (await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE body IS NULL ORDER BY id LIMIT 1"))[0]
       : await addRow("mailings", {
+          provider: "gmail",
           title: "AI",
           subject: "AI safety",
           audience: "politicians",

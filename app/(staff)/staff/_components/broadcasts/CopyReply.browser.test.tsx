@@ -671,7 +671,12 @@ describe("replies to broadcasts", () => {
     });
     // Read counts what it has, as every count does: none for an email, which is never said to be read.
     expect(counts.find((count) => count.key === "read")!.n).toBe(0);
-    const text = broadcastCounts({ ...exampleBroadcastSummary, channel: "text", states: { ...states, read: 4 } });
+    const text = broadcastCounts({
+      ...exampleBroadcastSummary,
+      channel: "text",
+      provider: "whatsapp",
+      states: { ...states, read: 4 },
+    });
     expect(text.find((count) => count.key === "read")!.n).toBe(4);
     expect(counts.map((count) => count.key)).toEqual(text.map((count) => count.key));
     await render(

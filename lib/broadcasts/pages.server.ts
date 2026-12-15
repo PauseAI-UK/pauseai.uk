@@ -9,13 +9,11 @@ import { storedFilter, type StoredFilter } from "@/lib/stored-filters";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import {
   BROADCAST_SENDER,
-  DEFAULT_SEND_BY,
   eventsOf,
   RECIPIENT_SORTS,
   restsUntil,
   sendingPause,
   type BroadcastChannel,
-  type BroadcastSendBy,
   type BroadcastTerms,
   type RecipientSort,
   type SendingPause,
@@ -33,7 +31,8 @@ import type { LinkCard } from "./link-card";
 import { afterChoices, type AfterWhat } from "./rolling";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
-import { channelSends, textSenderNumber } from "./channels.server";
+import { providerSends, textSenderNumber } from "./providers.server";
+import { byChannel, FIRST_PROVIDER, type Provider } from "@/lib/providers";
 import { atOnce, broadcastSender } from "./drafts.server";
 import {
   approvedTemplates,
@@ -67,8 +66,8 @@ import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 /** A broadcast in the list: a mailing's summary, with what only a broadcast has. */
 export type BroadcastSummary = MailingBase & {
   channel: BroadcastChannel;
-  /** What sends an email; Gmail says nothing of what arrives, so its copies stay sent. */
-  sendBy: BroadcastSendBy;
+  /** What sends it (PROVIDERS, lib/providers.ts). */
+  provider: Provider;
   /** When it stops trying, in minutes after its time; none for the most (sendingStopsAt). */
   finishMinutes: number | null;
   /** A rolling one's days after, what they count from, and its end (lib/broadcasts/rolling.ts); none for one that goes once. */
@@ -107,7 +106,7 @@ type SummaryRow = Omit<BroadcastSummary, "pause"> & {
 const SELECT_BROADCASTS = `
   SELECT m.id::int AS id, m.title, m.ask, NULL AS "askTitle", false AS imported, m.state, m.created_by AS "createdBy",
     coalesce(nullif(m.from_name, ''), m.sent_from) AS "fromName", m.sent_from AS "sentFrom", m.due_at AS "dueAt",
-    m.updated_at AS "updatedAt", m.channel, m.send_by AS "sendBy", m.finish_minutes AS "finishMinutes",
+    m.updated_at AS "updatedAt", m.channel, m.provider, m.finish_minutes AS "finishMinutes",
     m.after_days AS "afterDays", m.after_what AS "afterWhat", m.ends_at AS "endsAt",
     (SELECT t.condition FROM whatsapp_templates t WHERE t.id = m.template_id) AS "variantFor",
     EXISTS (SELECT 1 FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id IN (t.default_variant_id, t.conditional_variant_id) WHERE t.id = m.template_id AND v.status = 'pending') AS waiting,
@@ -133,7 +132,8 @@ const SELECT_BROADCASTS = `
 /**
  * A broadcast's summary with its pause (sendingPause), from its row: it
  * rests for REST_MINUTES after a failed try, and only one sending, with
- * nothing else pausing it, asks what sends it whether it can send more today.
+ * nothing else pausing it, asks what sends it whether it can send now, and
+ * whether it can send more today.
  * One sent with emails still delayed is said to be sending, paused for them,
  * in the list and on its page, though its state stays sent: it can't stick,
  * as its delayed copies become errors once its days run out.
@@ -151,11 +151,11 @@ async function withPause(row: SummaryRow): Promise<BroadcastSummary> {
     held: summary.states.held,
     heldTill,
   };
-  const pause = sendingPause({ ...facts, atLimit: false });
+  const pause = sendingPause({ ...facts, atLimit: false, ready: true });
   if (pause?.kind === "delayed") return { ...summary, state: "sending", pause };
   if (pause || summary.state !== "sending") return { ...summary, pause };
-  const atLimit = (await broadcastSender(summary)).remaining === 0;
-  return { ...summary, pause: sendingPause({ ...facts, atLimit }) };
+  const stands = await broadcastSender(summary);
+  return { ...summary, pause: sendingPause({ ...facts, atLimit: stands.remaining === 0, ready: stands.ready }) };
 }
 
 /** Who a condition is for, in the words of the part that has it; the condition as stored where none has; none for none. */
@@ -282,10 +282,10 @@ export type BroadcastWriterData = {
   countedFrom: Partial<Record<AfterWhat, number[]>>;
   fields: MailingChoice[];
   conditions: MailingChoice[];
-  /** How what sends an email stands, for the draft as stored (broadcastSender). */
+  /** How what sends it stands, for the draft as stored (broadcastSender). */
   sender: Awaited<ReturnType<typeof broadcastSender>>;
   me: string;
-  /** Whether this broadcast can be sent yet, by its channel. */
+  /** Whether this broadcast can be sent on this site, by its provider. */
   sends: boolean;
   /** Whether a text can be sent yet, for the writer when Texts is picked. */
   textsSend: boolean;
@@ -371,8 +371,8 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
     conditions: audience.conditions,
     sender,
     me,
-    sends: channelSends(draft.channel, draft.sendBy),
-    textsSend: channelSends("text"),
+    sends: providerSends(draft.provider),
+    textsSend: providerSends(FIRST_PROVIDER.text),
     templates,
     textNumber,
     realMaps: realMaps(),
@@ -387,7 +387,7 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
 export async function newBroadcastPageData(
   me: string,
 ): Promise<{ draft: WrittenBroadcast; data: BroadcastWriterData }> {
-  const start = { channel: "email", sendBy: DEFAULT_SEND_BY, sentFrom: BROADCAST_SENDER.email } as const;
+  const start = { channel: "email", provider: FIRST_PROVIDER.email, sentFrom: BROADCAST_SENDER.email } as const;
   const [choices, sender, templates, parts, textNumber, campaigns] = await Promise.all([
     supporterChoices(),
     broadcastSender(start),
@@ -416,7 +416,7 @@ export async function newBroadcastPageData(
       topics: ["newsletter"],
       template: null,
       variant: null,
-      sendBy: start.sendBy,
+      provider: start.provider,
       finishMinutes: null,
       afterDays: null,
       afterWhat: null,
@@ -441,8 +441,8 @@ export async function newBroadcastPageData(
       ...broadcastChoices([], parts, campaigns, await currentOrganisation()),
       sender,
       me,
-      sends: channelSends("email"),
-      textsSend: channelSends("text"),
+      sends: providerSends(start.provider),
+      textsSend: providerSends(FIRST_PROVIDER.text),
       templates,
       textNumber,
       realMaps: realMaps(),
@@ -493,7 +493,8 @@ export async function broadcastPageData(
   // find, a page at a time, each yet to be sent.
   const [found, cards] = await Promise.all([
     written.state === "scheduled" ? scheduledRecipients(written, page) : undefined,
-    cardsFor(written.channel === "text" ? written : null),
+    // A text's link cards; an email has none.
+    cardsFor(byChannel(written.channel, { email: null, text: written })),
   ]);
   const listed = found?.total ?? total;
   return {
@@ -574,8 +575,8 @@ export type MessageCopy = {
   body: MailingDoc;
   fromName: string;
   sentFrom: string;
-  /** What sends an email (lib/broadcasts/broadcasts.ts); a text goes by WhatsApp. */
-  sendBy: BroadcastSendBy;
+  /** What sent it (PROVIDERS, lib/providers.ts). */
+  provider: Provider;
   /** What's kept of them: none once they're erased. */
   supporterId: number | null;
   name: string | null;
@@ -622,7 +623,7 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
     Omit<MessageCopy, "events" | "replies" | "answers" | "reactions" | "written" | "realMaps" | "cards" | "fieldWords">
   >(
     `SELECT c.id::int AS id, m.id::int AS "messageId", m.title, m.channel, m.subject, m.body,
-       m.from_name AS "fromName", m.sent_from AS "sentFrom", m.send_by AS "sendBy", c.supporter_id::int AS "supporterId",
+       m.from_name AS "fromName", m.sent_from AS "sentFrom", m.provider, c.supporter_id::int AS "supporterId",
        c.merge_values ->> 'name' AS name, c.merge_values ->> 'place' AS place, c.address,
        CASE WHEN c.merge_values ? 'values' THEN c.merge_values END AS merge, c.status, c.skip_reason AS "skipReason", c.sent_at AS "sentAt",
        c.provider_message_id AS "providerId",
@@ -642,7 +643,11 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
     repliesTo(copyId),
     answersTo(copyId),
     reactionsTo(copyId),
-    row.channel === "text" ? getWrittenBroadcast(broadcastId).then((one) => one ?? null) : null,
+    // A text's broadcast as written, for its top and buttons; an email's own words are enough.
+    byChannel(row.channel, {
+      email: async () => null,
+      text: async () => (await getWrittenBroadcast(broadcastId)) ?? null,
+    })(),
     siteCampaigns(),
   ]);
   const words = fieldWords(campaigns);

@@ -1,4 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PROVIDERS } from "@/lib/providers";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -283,11 +284,13 @@ describe("a broadcast's page", () => {
     summary: {
       ...exampleBroadcastSummary,
       channel: "text" as const,
+      provider: "whatsapp" as const,
       states: { ...exampleBroadcastSummary.states, read: 240 },
     },
     written: {
       ...exampleBroadcastSent.written,
       channel: "text" as const,
+      provider: "whatsapp" as const,
       sentFrom: "+447700900000",
       body: exampleTextWords,
     },
@@ -684,12 +687,12 @@ describe("a broadcast's page", () => {
     await expect.element(page.getByText(mailingsCopy.mailingPages.sendingBar(sent, to))).toBeVisible();
     // The bar's tone is its class.
     const going = bar().className;
-    const pause: SendingPause = { kind: "limit", channel: "email" };
+    const pause: SendingPause = { kind: "limit", provider: "gmail" };
     const paused = { ...sending, summary: { ...sending.summary, pause } };
     await view.rerender(
       <BroadcastView organisation={PAUSEAI_UK_ORGANISATION} data={paused} who={who} contact={null} {...actions} />,
     );
-    await expect.element(page.getByText(copy.moreTomorrow)).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.gmail.words.atDailyLimit)).toBeVisible();
     await expect.element(page.getByText(copy.paused.bar(sent, to))).toBeVisible();
     expect(document.body.textContent).not.toContain(mailingsCopy.mailingPages.sendingBar(sent, to));
     expect(bar().className).not.toBe(going);
@@ -816,7 +819,12 @@ describe("BroadcastCounts", () => {
   const counts = (more: Partial<typeof states> = {}) =>
     countsOpening(
       "/staff/supporters/broadcasts/5",
-      broadcastCounts({ ...exampleBroadcastSummary, channel: "text", states: { ...states, ...more } }),
+      broadcastCounts({
+        ...exampleBroadcastSummary,
+        channel: "text",
+        provider: "whatsapp",
+        states: { ...states, ...more },
+      }),
     );
 
   it("gives each group a box, its total then its counts, leaving out any of none", async () => {
@@ -906,8 +914,12 @@ describe("BroadcastWaiting", () => {
         { kind: "held", held: 20, until, stopsAt },
         copy.heldLeft(20, "11 Nov 2026, 07:48", staffDate(stopsAt, PAUSEAI_UK_ORGANISATION)),
       ],
-      [{ kind: "limit", channel: "email" }, copy.moreTomorrow],
-      [{ kind: "limit", channel: "text" }, copy.moreTomorrowText],
+      [{ kind: "limit", provider: "gmail" }, PROVIDERS.gmail.words.atDailyLimit],
+      [{ kind: "limit", provider: "whatsapp" }, PROVIDERS.whatsapp.words.atDailyLimit],
+      [
+        { kind: "unready", provider: "gmail", from: "hello@pauseai.uk" },
+        PROVIDERS.gmail.words.unready("hello@pauseai.uk"),
+      ],
       [{ kind: "delayed", delayed: 45, stopsAt }, copy.delayedLeft(45, staffDate(stopsAt, PAUSEAI_UK_ORGANISATION))],
       [{ kind: "delayed", delayed: 1, stopsAt }, copy.delayedLeft(1, staffDate(stopsAt, PAUSEAI_UK_ORGANISATION))],
     ];
@@ -1019,10 +1031,13 @@ describe("pauseInBrief", () => {
       word,
       till: copy.paused.till("Thu 19 Nov, 10:18"),
     });
-    expect(pauseInBrief({ kind: "limit", channel: "text" }, PAUSEAI_UK_ORGANISATION)).toEqual({
+    expect(pauseInBrief({ kind: "limit", provider: "whatsapp" }, PAUSEAI_UK_ORGANISATION)).toEqual({
       word,
       till: copy.paused.tillTomorrow,
     });
+    expect(
+      pauseInBrief({ kind: "unready", provider: "gmail", from: "hello@pauseai.uk" }, PAUSEAI_UK_ORGANISATION),
+    ).toEqual({ word, till: copy.paused.forProvider("Gmail") });
     expect(pauseInBrief({ kind: "delayed", delayed: 2, stopsAt: until }, PAUSEAI_UK_ORGANISATION)).toEqual({
       word,
       till: copy.paused.forDelayed,

@@ -1,4 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
+import { PROVIDERS } from "@/lib/providers";
 import StaffLink from "../ui/StaffLink";
 import Watching, { type Watch } from "../email/Watching";
 import type { ReactNode } from "react";
@@ -369,10 +370,7 @@ export default function MailingView({
         aside={state !== "scheduled" && <CountGroups groups={groups} />}
       >
         {/* One written here went by its account's Gmail, said under who it's from; an imported one's way isn't known. */}
-        <BandFact
-          label={copy.from}
-          detail={written && fromDetail(written.fromName, mailingsCopy.mailingPages.sendBy.names.gmail)}
-        >
+        <BandFact label={copy.from} detail={written && fromDetail(written.fromName, PROVIDERS.gmail.words.name)}>
           {written
             ? written.sentFrom
             : (mailing.sentFrom ??

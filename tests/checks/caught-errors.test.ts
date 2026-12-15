@@ -93,7 +93,7 @@ const OWN_CATCHES = [
   // Answers the page 500 when our database can't give the signatories: no outside service is asked.
   "app/api/signatories/route.ts",
   // Forgets the number it kept as well as reporting, so the next to need it asks WhatsApp again.
-  "lib/broadcasts/channels.server.ts",
+  "lib/broadcasts/providers.server.ts",
   // Sending words for approval reads WhatsApp's reason from the error, and covers keeping the template's ID here.
   "lib/broadcasts/drafts.server.ts",
   // Whatever is thrown, a copy that didn't go is put back, and one that may have gone is failed, never sent twice.

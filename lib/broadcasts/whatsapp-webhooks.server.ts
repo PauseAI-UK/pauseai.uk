@@ -6,8 +6,7 @@ import type { LetterDoc } from "@/lib/letters/format";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { siteUrl } from "@/lib/site-url.server";
 import { stopAnswer } from "./whatsapp-template";
-import { textBackend } from "./channels.server";
-import { holdCopy } from "./sending.server";
+import { COPY_PROVIDERS, textBackend } from "./providers.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { newNumberLink } from "@/lib/supporters/email-settings.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
@@ -17,8 +16,7 @@ import { sendText, signedByMeta } from "@/lib/server/outside-services/whatsapp.s
 import { problem } from "@/lib/server/problems.server";
 import type { WebhookEvent } from "@/lib/server/webhook-route.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
-import { WHATSAPP_ERRORS } from "./whatsapp-texts.server";
-import { markUnreachable } from "./unreachable.server";
+import { textRefusal } from "./whatsapp-texts.server";
 import { applyTemplateQuality, applyTemplateStatus } from "./whatsapp-templates.server";
 import { messageWords, type WhatsAppMessage } from "./whatsapp-messages";
 import { broadcastProblems } from "./copy";
@@ -135,11 +133,9 @@ async function applyAnswerStatus(answerId: number, status: Status): Promise<bool
 
 /**
  * What became of a text: delivered or read, which a copy's history keeps;
- * or failed, as the number isn't on WhatsApp, which then skips it; as the
- * person stopped marketing messages, a stop; as they'd had enough lately,
- * held a day, while its broadcast is still sending; or anything else, a
- * failure. A text that's no copy may be our reply to a reply, whose history
- * keeps the same.
+ * or failed, which is WhatsApp's refusal of it, as its send would have said
+ * it (applyRefusal, providers.server.ts). A text that's no copy may be our
+ * reply to a reply, whose history keeps the same.
  */
 async function applyStatus(status: Status): Promise<boolean> {
   const copy = await copyByMessage(status.id);
@@ -156,25 +152,16 @@ async function applyStatus(status: Status): Promise<boolean> {
   }
   if (status.status !== "failed") return false;
   const [error] = status.errors ?? [];
-  const number = numberOf(status.recipient_id);
-  if (error?.code === WHATSAPP_ERRORS.unreachable) {
-    await markUnreachable(number, copy.id);
-    await query("UPDATE broadcast_messages SET status = 'skipped', skip_reason = 'not-on-whatsapp' WHERE id = $1", [
-      copy.id,
-    ]);
-  } else if (error?.code === WHATSAPP_ERRORS.stopped) {
-    await recordWhatsAppStop(number, "refused", status.id, at, copy.id);
-    await query("UPDATE broadcast_messages SET status = 'skipped', skip_reason = 'unsubscribed' WHERE id = $1", [
-      copy.id,
-    ]);
-    return true;
-  } else if (error?.code === WHATSAPP_ERRORS.held && copy.sending) {
-    await holdCopy(copy.id);
-    return true;
-  } else {
-    await query("UPDATE broadcast_messages SET status = 'failed' WHERE id = $1", [copy.id]);
-  }
-  await addEvent({ copy: copy.id }, "failed", at, { code: error?.code ?? null, title: error?.title ?? null });
+  const said = { code: error?.code ?? null, title: error?.title ?? null };
+  const refused = {
+    id: copy.id,
+    address: numberOf(status.recipient_id),
+    sending: copy.sending,
+    at,
+    ref: status.id,
+    said,
+  };
+  await COPY_PROVIDERS.whatsapp.applyRefusal(refused, textRefusal(said.code, said.title ?? ""));
   return true;
 }
 

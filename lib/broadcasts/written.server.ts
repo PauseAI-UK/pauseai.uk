@@ -9,7 +9,8 @@ import { getWrittenMailing, openWrittenMailing, type WrittenMailing } from "@/li
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
-import type { BroadcastChannel, BroadcastSendBy } from "./broadcasts";
+import type { BroadcastChannel } from "./broadcasts";
+import type { Provider } from "@/lib/providers";
 import type { TextButton, TextHeader, TextPlace, TextVersion } from "./text-parts";
 import type { AfterWhat } from "./rolling";
 
@@ -96,8 +97,8 @@ export type WrittenBroadcast = WrittenMailing & {
   pictureId: string | null;
   /** Its conditional variant, for those who meet the condition, the same; none for a template with one variant. */
   textVersion: (TextVersion & { variant: WhatsAppVariant }) | null;
-  /** What sends it, for an email (lib/broadcasts/broadcasts.ts, BROADCAST_SEND_BY). */
-  sendBy: BroadcastSendBy;
+  /** What sends it (PROVIDERS, lib/providers.ts). */
+  provider: Provider;
   /** When it stops if it hasn't all gone, in minutes after its time; none for the most (sendingStopsAt). */
   finishMinutes: number | null;
   /** A rolling one's days after, what they count from, and its end (lib/broadcasts/rolling.ts); none for one that goes once. */
@@ -231,7 +232,7 @@ export async function getWrittenBroadcast(id: number, opening = false): Promise<
       | "title"
       | "channel"
       | "topics"
-      | "sendBy"
+      | "provider"
       | "finishMinutes"
       | "afterDays"
       | "afterWhat"
@@ -244,7 +245,7 @@ export async function getWrittenBroadcast(id: number, opening = false): Promise<
       templateId: number | null;
     }
   >(
-    `SELECT title, channel, ${TOPICS_OF} AS topics, template_id::int AS "templateId", send_by AS "sendBy",
+    `SELECT title, channel, ${TOPICS_OF} AS topics, template_id::int AS "templateId", provider,
        finish_minutes AS "finishMinutes", after_days AS "afterDays", after_what AS "afterWhat", ends_at AS "endsAt",
        waiting_since AS "waitingSince",
        wait_reason AS "waitReason", coalesce(wait_failure->>'said', wait_said) AS "waitSaid", gave_up AS "gaveUp"

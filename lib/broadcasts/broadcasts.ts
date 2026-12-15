@@ -13,6 +13,7 @@ import {
   type MailingRecipientValues,
 } from "@/lib/mailings/doc";
 import { SENDING_DAYS, WAIT_DAYS } from "./days";
+import { byChannel, type Channel, type Provider } from "@/lib/providers";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import type { Country } from "@/lib/organisations";
@@ -65,8 +66,8 @@ export const REACTION_DAYS = 30;
 export const RECIPIENT_SORTS = { who: "asc", changed: "desc" } as const satisfies SortColumns<string>;
 export type RecipientSort = keyof typeof RECIPIENT_SORTS;
 
-/** How a broadcast goes. Staff choose text, never the backend that sends it. */
-export type BroadcastChannel = "email" | "text";
+/** How a broadcast goes, an email or a text (CHANNELS, lib/providers.ts); its provider is what sends it. */
+export type BroadcastChannel = Channel;
 
 /**
  * What a broadcast is, fixed when it's made: its channel, and the topics
@@ -147,7 +148,8 @@ export function broadcastTerms(contact: ParamValue | undefined): BroadcastTerms 
  * for an event message, which is under no consent.
  */
 export function termsValues(terms: BroadcastTerms): string[] {
-  const way = terms.channel === "email" ? "email" : "text";
+  // A broadcast's channel is the way its consent was given.
+  const way = terms.channel;
   const list = listOf(terms.topics);
   return list ? [listValue(list, way)] : terms.topics.map((topic) => `${way}:${topic}:yes`);
 }
@@ -257,15 +259,17 @@ export function waitEndsAt(waitingSince: Date, broadcast: BroadcastTimes): Date 
  * WhatsApp held, how many, when the first is next tried, and when it stops
  * if they haven't gone; or what sends it can send no more today. Or, all
  * sent, some of its emails are delayed (a soft bounce, or Postmark's
- * silence), how many, and when those still delayed become errors. The list
- * of broadcasts and a broadcast's own page both say it from this.
+ * silence), how many, and when those still delayed become errors. Or its
+ * provider can't send now, as a Gmail no longer connected. The list of
+ * broadcasts and a broadcast's own page both say it from this.
  */
 export type SendingPause =
   | { kind: "waiting"; reason: "civicrm" | "pull" | "approval"; said: string | null; endsAt: Date }
   | { kind: "resting"; until: Date }
   /** Texts WhatsApp held, and when it gives up on them; never, for a rolling broadcast with no last day. */
   | { kind: "held"; held: number; until: Date; stopsAt: Date | null }
-  | { kind: "limit"; channel: BroadcastChannel }
+  | { kind: "limit"; provider: Provider }
+  | { kind: "unready"; provider: Provider; from: string }
   | { kind: "delayed"; delayed: number; stopsAt: Date };
 
 /**
@@ -275,11 +279,12 @@ export type SendingPause =
  * copies can go now, `held` how many are delayed (WhatsApp's, the first
  * tried again at `heldTill`, while it's sending; once it's sent, every copy
  * has gone, so they're emails delayed after); `atLimit`, whether what sends
- * it can send no more today.
+ * it can send no more today; `ready`, whether its provider can send now.
  */
 export function sendingPause(broadcast: {
   state: string;
-  channel: BroadcastChannel;
+  provider: Provider;
+  sentFrom: string | null;
   dueAt: Date | null;
   finishMinutes: number | null;
   endsAt: Date | null;
@@ -292,6 +297,7 @@ export function sendingPause(broadcast: {
   held: number;
   heldTill: Date | null;
   atLimit: boolean;
+  ready: boolean;
 }): SendingPause | null {
   if (!broadcast.dueAt) return null;
   const timed = {
@@ -329,29 +335,8 @@ export function sendingPause(broadcast: {
       stopsAt: sendingStopsAt(timed),
     };
   }
-  return broadcast.atLimit ? { kind: "limit", channel: broadcast.channel } : null;
-}
-
-/**
- * What can send an email to supporters, and whether it can yet: Postmark's
- * broadcast stream, or the connected Gmail of the address it's from
- * (BROADCAST_SENDER). The stream manages no unsubscribes of its own: each
- * copy carries ours (sending.server.ts).
- */
-export const BROADCAST_SEND_BY = { postmark: { available: true }, gmail: { available: true } } as const;
-
-export type BroadcastSendBy = keyof typeof BROADCAST_SEND_BY;
-
-/** What a new email to supporters is sent by, until its writer chooses another. */
-export const DEFAULT_SEND_BY: BroadcastSendBy = "postmark";
-
-/** Whether `value` is a way of sending an email to supporters that can be chosen now. */
-export function isAvailableSendBy(value: unknown): value is BroadcastSendBy {
-  return (
-    typeof value === "string" &&
-    Object.hasOwn(BROADCAST_SEND_BY, value) &&
-    BROADCAST_SEND_BY[value as BroadcastSendBy].available
-  );
+  if (!broadcast.ready) return { kind: "unready", provider: broadcast.provider, from: broadcast.sentFrom ?? "" };
+  return broadcast.atLimit ? { kind: "limit", provider: broadcast.provider } : null;
 }
 
 /**
@@ -620,7 +605,7 @@ export type FakeRecipient = MailingRecipientValues & { name: string; address: st
 export function fakeRecipient(meets: string[], channel: BroadcastChannel, fields: string[]): FakeRecipient {
   return {
     name: FAKE.name,
-    address: channel === "email" ? FAKE.email : FAKE.phone,
+    address: byChannel(channel, { email: FAKE.email, text: FAKE.phone }),
     values: {
       ...Object.fromEntries(
         BROADCAST_FIELDS.map((field) => [
@@ -755,9 +740,8 @@ export type SchedulingBroadcast = {
   onlyWithMp: boolean;
   /** The values of its filter the site no longer knows. */
   unknown: string[];
-  /** Whether it goes by Gmail, and whether the Gmail it's from is connected. */
-  byGmail: boolean;
-  connected: boolean;
+  /** Whether its provider can send from where it's from now (ready, COPY_PROVIDERS): a Gmail only while it's connected. */
+  ready: boolean;
   /** How many more what sends it can send today, and each day after; null for no limit. */
   remaining: number | null;
   daily: number | null;
@@ -915,7 +899,7 @@ export function problemPlaces(problems: BroadcastScheduleProblem[], approving: b
 export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): BroadcastScheduleProblem[] {
   const { rolling } = broadcast;
   const blank = isBlankMailing(broadcast.body);
-  const email = broadcast.channel === "email";
+  const email = byChannel(broadcast.channel, { email: true, text: false });
   // A text's versions: its own, and its second one, if it has one, each checked alike.
   const versions = email ? [] : [broadcast, ...(broadcast.textVersion ? [broadcast.textVersion] : [])];
   // A version's words not yet approved, which go to WhatsApp as a new template, and where their fields fall.
@@ -962,7 +946,8 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
       problem,
       versions.some((one) => buttonProblems(one.buttons).includes(problem)),
     ]),
-    ["not-connected", broadcast.byGmail && !broadcast.connected],
+    // A text's provider not ready is its number not set up, said as that (no-number).
+    ["not-connected", email && !broadcast.ready],
     // At a day's limit of emails or texts, it must all go before it would stop: each day it has, part days whole.
     [
       "too-slow",

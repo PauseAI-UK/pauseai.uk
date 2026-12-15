@@ -56,6 +56,7 @@ async function block(address = ADDRESS, gmail?: { account: string; id: string })
 /** A mailing to politicians made by `by`, with a letter of `status` to politician `mp`: the mailing's ID. */
 async function mailingTo(mp: number, status: string, by = SAM): Promise<number> {
   const { id } = await addRow("mailings", {
+    provider: "gmail",
     title: "Debate",
     audience: "politicians",
     filter: {},
@@ -362,6 +363,7 @@ describeWithDatabase("notifications", () => {
     );
     const template = await addTemplate("event_invite");
     const { id: text } = await addRow("mailings", {
+      provider: "whatsapp",
       title: "Invite",
       channel: "text",
       filter: {},

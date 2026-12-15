@@ -1,12 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { emailProblems } from "@/lib/email/copy";
+import { broadcastProblems } from "./copy";
 import type { MailingDoc } from "@/lib/mailings/doc";
-import { addFollower, EVENT_WORDS } from "@/tests/broadcast-fixtures";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { sql } from "@/tests/build";
-import { createBroadcastDraft } from "./new-draft.server";
+import { EVENT_WORDS } from "@/tests/broadcast-fixtures";
 import { filledTemplate, paramName, templateText } from "./whatsapp-template";
-import { metaName, templateParams, textResult, textSent, textsLeftToday } from "./whatsapp-texts.server";
+import { metaName, templateParams, textResult, textSent } from "./whatsapp-texts.server";
 
 /** Words with both fields, each twice. */
 const BOTH: MailingDoc = {
@@ -82,26 +79,16 @@ it("says a text whose send threw may have gone, as WhatsApp may have taken it, a
     why: "may-have-gone",
   });
   expect(error.mock.calls).toEqual([
-    [emailProblems.sendFailed({ purpose: "broadcast-answer" }).what, "socket hang up"],
+    [broadcastProblems.textNotSent({ purpose: "broadcast-answer" }).what, "socket hang up"],
   ]);
   error.mockRestore();
 });
 
-describeWithDatabase("the daily limit", () => {
-  useTestDatabase();
-
-  it("counts the people texted in the last day against the limit, or none for no limit", async () => {
-    expect(await textsLeftToday(null)).toBeNull();
-    const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: "+447700900001" });
-    const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    await addRow("broadcast_messages", {
-      mailing_id: text,
-      supporter_id: supporter,
-      address: "+447700900001",
-      sent_at: sql("now() - interval '1 hour'"),
-    });
-    expect(await textsLeftToday(250)).toBe(249);
-    expect(await textsLeftToday(1)).toBe(0);
-    expect(await textsLeftToday(0)).toBe(0);
-  });
+it("reports a text whose send threw as WhatsApp's failure, not an email's", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  await textSent("broadcast", () => Promise.reject(new Error("socket hang up")));
+  const [[said]] = error.mock.calls as [string][];
+  expect(said).toMatch(/WhatsApp/);
+  expect(said).not.toMatch(/email/i);
+  error.mockRestore();
 });

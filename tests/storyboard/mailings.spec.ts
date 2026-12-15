@@ -90,6 +90,7 @@ function addMailing(database: string, title: string, state: string, statuses: st
   };
   const id = String(
     addRowTo(database, "mailings", {
+      provider: "gmail",
       title,
       subject: title,
       audience: "politicians",
@@ -888,6 +889,7 @@ async function pollyReplied(
   connectGmail(database, mailbox);
   const mailing = String(
     addRowTo(database, "mailings", {
+      provider: "gmail",
       title: "Edinburgh follow-up",
       subject: "Edinburgh follow-up",
       audience: "politicians",

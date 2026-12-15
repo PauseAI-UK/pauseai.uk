@@ -1,0 +1,151 @@
+import { providersCopy, type ProviderWords } from "./providers-copy";
+
+// Who sends a mailing or a broadcast: its provider, which its row says
+// (mailings.provider), and what each provider is. Postmark and a Gmail send
+// email, WhatsApp texts. What each does, its sending and its blocks, is
+// COPY_PROVIDERS (lib/broadcasts/providers.server.ts), by the same names. No
+// code anywhere else compares a provider or a channel by its name, but asks
+// its entry here (tests/checks/providers.test.ts).
+
+/** What a mailing is sent as, which says how it reads and who has said yes to it: an email or a text. */
+export const CHANNELS = ["email", "text"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/**
+ * What each channel is: whether its messages read as a chat, a text's
+ * bubbles and their replies under them, with no subject or files, its
+ * words a template's; or as mail, an email's.
+ */
+const CHANNEL_FACTS = {
+  email: { chat: false },
+  text: { chat: true },
+} as const satisfies Record<Channel, { chat: boolean }>;
+
+/** Whether a mailing on `channel` reads as a chat (CHANNEL_FACTS). */
+export function isChat(channel: Channel): boolean {
+  return CHANNEL_FACTS[channel].chat;
+}
+
+/** What a provider is. */
+type ProviderFacts = {
+  channel: Channel;
+  /** Whether it says when a copy arrived, and when it was read. */
+  receipts: { delivered: boolean; read: boolean };
+  /**
+   * Whether a soft bounce of a copy can end: it tries again, and says
+   * whether it arrived, so the copy is delayed till it does or its
+   * broadcast stops. Where it can't, a delay notice is only history.
+   */
+  softBounceResolves: boolean;
+  /** Whether a copy it took and has said nothing of since (SILENT_MINUTES) is delayed, as it would have said. */
+  delayedWhenSilent: boolean;
+  /** Where its blocks on an address or number are kept, which stop each later copy to it. */
+  blocks: "email_blocks" | "whatsapp_unreachable";
+  /**
+   * What replies to its copies arrive by: an email's, the mailbox they're
+   * sent to, read through its Gmail; a text's, WhatsApp's webhook.
+   */
+  repliesVia: "gmail" | "whatsapp";
+  /** How its bounces, or a text's failures, arrive: by its webhook, or read from the mailbox it sent from. */
+  bouncesBy: "webhook" | "mailbox";
+  /** Its words, its name among them. */
+  words: ProviderWords;
+};
+
+/**
+ * Each provider: Postmark's broadcast stream, which says what arrived; a
+ * staff member's own Gmail, which says nothing of it, and whose bounces are
+ * read from its mailbox; and WhatsApp's Cloud API, from our number.
+ */
+export const PROVIDERS = {
+  postmark: {
+    channel: "email",
+    receipts: { delivered: true, read: false },
+    softBounceResolves: true,
+    delayedWhenSilent: true,
+    blocks: "email_blocks",
+    repliesVia: "gmail",
+    bouncesBy: "webhook",
+    words: providersCopy.postmark,
+  },
+  gmail: {
+    channel: "email",
+    receipts: { delivered: false, read: false },
+    softBounceResolves: false,
+    delayedWhenSilent: false,
+    blocks: "email_blocks",
+    repliesVia: "gmail",
+    bouncesBy: "mailbox",
+    words: providersCopy.gmail,
+  },
+  whatsapp: {
+    channel: "text",
+    receipts: { delivered: true, read: true },
+    softBounceResolves: false,
+    delayedWhenSilent: false,
+    blocks: "whatsapp_unreachable",
+    repliesVia: "whatsapp",
+    bouncesBy: "webhook",
+    words: providersCopy.whatsapp,
+  },
+} as const satisfies Record<string, ProviderFacts>;
+
+export type Provider = keyof typeof PROVIDERS;
+
+/** The providers on a channel, as a type: `ProviderOf<"email">` is Postmark or Gmail. */
+export type ProviderOf<C extends Channel> = {
+  [P in Provider]: (typeof PROVIDERS)[P]["channel"] extends C ? P : never;
+}[Provider];
+
+/** Every provider, in PROVIDERS' order. */
+export const PROVIDER_NAMES = Object.keys(PROVIDERS) as Provider[];
+
+/** The providers of a channel's mailings, in PROVIDERS' order: those a broadcast's writer offers for an email. */
+export function providersOn(channel: Channel): Provider[] {
+  return PROVIDER_NAMES.filter((provider) => channelOf(provider) === channel);
+}
+
+/** The channel a provider sends on. */
+export function channelOf(provider: Provider): Channel {
+  return PROVIDERS[provider].channel;
+}
+
+/**
+ * Whose a bounce or complaint of an email is, by how it came: read from a
+ * mailbox, a Gmail's own; or reported by a webhook, Postmark's.
+ */
+export function bounceProvider(readFromMailbox: boolean): ProviderOf<"email"> {
+  const by = readFromMailbox ? "mailbox" : "webhook";
+  return providersOn("email").find((provider) => PROVIDERS[provider].bouncesBy === by) as ProviderOf<"email">;
+}
+
+/** What a new broadcast on each channel is sent by, until its writer chooses another. */
+export const FIRST_PROVIDER = { email: "postmark", text: "whatsapp" } as const satisfies Record<Channel, Provider>;
+
+/** Whether `value` is a provider of `channel`'s, as a broadcast's writer may choose. */
+export function isProviderOn(channel: Channel, value: unknown): value is Provider {
+  return typeof value === "string" && (providersOn(channel) as string[]).includes(value);
+}
+
+/** The providers for which `fact` holds, as a query asks for them: `m.provider = ANY($1)`, or written in with sqlList. */
+export function providersWhere(fact: (facts: ProviderFacts) => boolean): Provider[] {
+  return PROVIDER_NAMES.filter((provider) => fact(PROVIDERS[provider]));
+}
+
+/** Providers as an SQL list, for a statement written once: `m.provider IN (${sqlList(...)})`. */
+export function sqlList(providers: Provider[]): string {
+  return providers.map((provider) => `'${provider}'`).join(", ");
+}
+
+/**
+ * The SQL that says, for a mailing `m`, whether it's on `channel`: written
+ * here, so no query names a channel.
+ */
+export function onChannel(mailing: string, channel: Channel): string {
+  return `${mailing}.channel = '${channel}'`;
+}
+
+/** One of `each`, by `channel`: what differs by channel, each written beside the other, so a new one is a type error. */
+export function byChannel<T>(channel: Channel, each: Record<Channel, T>): T {
+  return each[channel];
+}

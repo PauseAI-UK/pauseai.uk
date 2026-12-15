@@ -606,9 +606,16 @@ named `site/…`, as in a comment that turns one off for a line
   structure gets a plan first").
 - **A letter's status** changes only through `transition()`
   (`lib/letters/lifecycle.server.ts`), one statement, so two runs can't
-  both take a letter. Every letter is sent by `sendLetterVia()` with a
-  channel (`lib/letters/channels.server.ts`), and a new way to send is a
-  channel.
+  both take a letter. Every letter is sent by `sendLetterVia()` with its
+  send (`SendMessage` in `lib/letters/channels.server.ts`).
+- **Who sends a mailing or a broadcast is its provider** (Postmark, Gmail
+  or WhatsApp), which its row says (`mailings.provider`). What each is, its
+  channel, its receipts and its words, is `PROVIDERS` (`lib/providers.ts`),
+  and what each does, its limit, its pace, its send, lifting its block and
+  what its refusal of a copy does, is `COPY_PROVIDERS`
+  (`lib/broadcasts/providers.server.ts`). No other code compares a provider
+  or a mailing's channel by name (`tests/checks/providers.test.ts`): it asks
+  the entry, or picks by channel with `byChannel()` or `byProvider()`.
 - **Settings** come from `config` (`lib/server/config.server.ts`). Nothing
   else reads `process.env` (`PROCESS_ENV_RULE` in `oxlint.config.mts`),
   but the few files the config allows it.
@@ -843,7 +850,9 @@ gets a contract first").
   server-only. The kinds of notification are `NOTIFICATION_KINDS`
   (`lib/email/notification-kinds.ts`), which the sidebar reads, and
   `OPEN_KINDS` (`lib/jobs/sending.server.ts`), which has what opens each,
-  by the same names, so a kind left out of it is a type error.
+  by the same names, so a kind left out of it is a type error. So are the
+  providers: `PROVIDERS` (`lib/providers.ts`) and `COPY_PROVIDERS`
+  (`lib/broadcasts/providers.server.ts`).
 - **Nothing is optional.** A contract has no `?` field, no `Partial`, no
   `as Record<string, …>` cast, no `default:` branch, and no method on the
   base class that quietly does nothing. A member with nothing to give
@@ -867,8 +876,8 @@ gets a contract first").
 - **A new contract gets a check in the same change**, in `tests/checks/`,
   that fails on comparing its kind outside its module, where that's
   practical, as `tests/checks/organisations.test.ts` does for an
-  organisation, and `tests/checks/campaign-kinds.test.ts` for a kind of
-  campaign.
+  organisation, `tests/checks/campaign-kinds.test.ts` for a kind of
+  campaign, and `tests/checks/providers.test.ts` for a provider.
 
 ## Comments
 

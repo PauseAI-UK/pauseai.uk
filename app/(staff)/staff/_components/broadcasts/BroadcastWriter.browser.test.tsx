@@ -1,4 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PROVIDERS } from "@/lib/providers";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -609,12 +610,16 @@ describe("BroadcastWriter, by email", () => {
 
   it("goes from hello@ by Postmark, saying it has no limit", async () => {
     await renderWriter({
-      draft: { ...exampleBroadcastEmail, sendBy: "postmark" },
-      data: { ...exampleBroadcastData, sender: { byGmail: false, connected: false, remaining: null, daily: null } },
+      draft: { ...exampleBroadcastEmail, provider: "postmark" },
+      data: {
+        ...exampleBroadcastData,
+        sender: { provider: "postmark" as const, ready: true, remaining: null, daily: null },
+      },
     });
     await expect.element(page.getByLabelText(copy.fromAccount, { exact: false })).toHaveValue("postmark");
-    await expect.element(page.getByText(copy.sendBy.postmark)).toBeVisible();
-    expect(document.body.textContent).not.toContain(copy.sendBy.notConnected("hello@pauseai.uk"));
+    await expect.element(page.getByText(copy.provider.noLimit("Postmark"))).toBeVisible();
+    expect(document.body.textContent).not.toContain(PROVIDERS.gmail.words.unready("hello@pauseai.uk"));
+    await expect.element(page.getByText(PROVIDERS.postmark.words.testVia("hello@pauseai.uk"))).toBeVisible();
   });
 
   it("goes from hello@ by its Gmail, Postmark beside it, its name fixed, and says what it can send today", async () => {
@@ -623,19 +628,16 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(account).toHaveValue("gmail");
     const options = [...account.element().querySelectorAll("option")].map((o) => [o.textContent, o.disabled]);
     expect(options).toEqual([
-      [
-        mailingsCopy.mailingPages.fromOption("hello@pauseai.uk", mailingsCopy.mailingPages.sendBy.names.postmark),
-        false,
-      ],
-      [mailingsCopy.mailingPages.fromOption("hello@pauseai.uk", mailingsCopy.mailingPages.sendBy.names.gmail), false],
+      [mailingsCopy.mailingPages.fromOption("hello@pauseai.uk", "Postmark"), false],
+      [mailingsCopy.mailingPages.fromOption("hello@pauseai.uk", "Gmail"), false],
     ]);
-    expect(document.body.textContent).not.toContain(copy.sendBy.postmark);
+    expect(document.body.textContent).not.toContain(copy.provider.noLimit("Gmail"));
     // The name isn't a field.
     await expect.element(page.getByRole("textbox", { name: copy.fromName })).not.toBeInTheDocument();
     // Enough left today for all it goes to.
-    await expect.element(page.getByText(copy.sendBy.room("hello@pauseai.uk", 1788, 1))).toBeVisible();
+    await expect.element(page.getByText(copy.provider.room("hello@pauseai.uk", 1788, 1))).toBeVisible();
     // The test goes the same way.
-    await expect.element(page.getByText(copy.testVia.emailGmail("hello@pauseai.uk"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.gmail.words.testVia("hello@pauseai.uk"))).toBeVisible();
   });
 
   it("goes no further while what's typed won't save: no test, no other way to send it fetched, no going to the list", async () => {
@@ -660,19 +662,22 @@ describe("BroadcastWriter, by email", () => {
     const refreshes = navigation.refreshes;
     await page.getByLabelText(copy.fromAccount, { exact: false }).selectOptions("postmark");
     await vi.waitFor(() => expect(navigation.refreshes).toBeGreaterThan(refreshes), WAIT);
-    expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ sendBy: "postmark" });
+    expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ provider: "postmark" });
   });
 
   it("says nothing of a Gmail just chosen till the page has checked it, nor that it stops it", async () => {
     await renderWriter({
-      draft: { ...exampleBroadcastEmail, sendBy: "postmark" },
-      data: { ...exampleBroadcastData, sender: { byGmail: false, connected: false, remaining: null, daily: null } },
+      draft: { ...exampleBroadcastEmail, provider: "postmark" },
+      data: {
+        ...exampleBroadcastData,
+        sender: { provider: "postmark" as const, ready: true, remaining: null, daily: null },
+      },
     });
     await page.getByLabelText(copy.fromAccount, { exact: false }).selectOptions("gmail");
-    await expect.element(page.getByText(copy.sendBy.postmark)).not.toBeInTheDocument();
+    await expect.element(page.getByText(copy.provider.noLimit("Postmark"))).not.toBeInTheDocument();
     const said = document.body.textContent!;
-    expect(said).not.toContain(copy.sendBy.notConnected("hello@pauseai.uk"));
-    expect(said).not.toContain(copy.testVia.emailGmail("hello@pauseai.uk"));
+    expect(said).not.toContain(PROVIDERS.gmail.words.unready("hello@pauseai.uk"));
+    expect(said).not.toContain(PROVIDERS.gmail.words.testVia("hello@pauseai.uk"));
     expect(said).not.toContain(copy.problems["not-connected"]);
   });
 
@@ -681,12 +686,12 @@ describe("BroadcastWriter, by email", () => {
     const send = page.getByLabelText("6Send", { exact: false });
     await expect.element(send.getByText("hello@pauseai.uk", { exact: true })).toBeVisible();
     await expect.element(send.getByText("PauseAI UK", { exact: true })).toBeVisible();
-    await expect.element(send.getByText(mailingsCopy.mailingPages.sendBy.names.gmail, { exact: true })).toBeVisible();
+    await expect.element(send.getByText("Gmail", { exact: true })).toBeVisible();
   });
 
   it("says how many days it takes to more than hello@ can send today, and won't schedule over its sending days", async () => {
     await renderWriter({ data: { ...exampleBroadcastData, count: 3000 } });
-    await expect.element(page.getByText(copy.sendBy.room("hello@pauseai.uk", 1788, 2))).toBeVisible();
+    await expect.element(page.getByText(copy.provider.room("hello@pauseai.uk", 1788, 2))).toBeVisible();
     expect(document.body.textContent).not.toContain(copy.problems["too-slow"]);
     const most = 1788 + (SENDING_DAYS - 1) * GMAIL_DAILY_LIMIT;
     await renderWriter({ data: { ...exampleBroadcastData, count: most } });
@@ -695,13 +700,12 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(page.getByText(copy.problems["too-slow"])).toBeVisible();
   });
 
-  it("says hello@'s Gmail isn't connected, when its test goes by Postmark", async () => {
+  it("says hello@'s Gmail isn't connected, and won't schedule it", async () => {
     await renderWriter({
-      data: { ...exampleBroadcastData, sender: { byGmail: true, connected: false, remaining: 1800, daily: 1800 } },
+      data: { ...exampleBroadcastData, sender: { provider: "gmail", ready: false, remaining: 1800, daily: 1800 } },
     });
-    await expect.element(page.getByText(copy.sendBy.notConnected("hello@pauseai.uk"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.gmail.words.unready("hello@pauseai.uk"))).toBeVisible();
     await expect.element(page.getByText(copy.problems["not-connected"])).toBeVisible();
-    await expect.element(page.getByText(copy.testVia.email("hello@pauseai.uk"))).toBeVisible();
   });
 
   it("says how many more people our WhatsApp number can text today, and how long a text takes, held to its days", async () => {
@@ -1563,7 +1567,7 @@ describe("BroadcastWriter, by text", () => {
     const send = page.getByLabelText("6Send", { exact: false });
     await expect.element(send.getByText("07700 900000", { exact: true })).toBeVisible();
     await expect.element(send.getByText("PauseAI UK", { exact: true })).toBeVisible();
-    await expect.element(page.getByText(mailingsCopy.mailingPages.sendFacts.whatsApp, { exact: true })).toBeVisible();
+    await expect.element(page.getByText("WhatsApp", { exact: true })).toBeVisible();
     await expect.element(button(copy.sendTest)).toBeDisabled();
     await page.getByLabelText(copy.testTo).fill("+447700900002");
     await button(copy.sendTest).click();
@@ -1721,7 +1725,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     await expect.element(page.getByText(copy.testVia.textNew)).toBeVisible();
     await screen.rerender(writer("approved", [...exampleTemplates, twoWaysTemplate(version("approved"))]));
     // Every variant approved: the template is one to choose, chosen, with nothing left to send for approval.
-    await expect.element(page.getByText(copy.testVia.text("07700 900000"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.whatsapp.words.testVia("07700 900000"))).toBeVisible();
     await expect.element(words()).toHaveAccessibleName(`${copy.templateLabel}: March, two ways`);
     expect(editor().query()).toBeNull();
     expect(button(copy.submitTemplate).query()).toBeNull();
@@ -1783,7 +1787,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     await expect.element(words()).toHaveAccessibleName(`${copy.templateLabel}: ${flyering.name}`);
     await expect.element(tab(120)).toHaveAttribute("aria-selected", "true");
     // Both approved, as just chosen: its conditional variant can be tested, and nothing goes for approval.
-    await expect.element(page.getByText(copy.testVia.text("07700 900000"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.whatsapp.words.testVia("07700 900000"))).toBeVisible();
     expect(button(copy.submitTemplate).query()).toBeNull();
     expect(page.getByText(copy.schedulesForApproval(1)).query()).toBeNull();
     expect(editor().query()).toBeNull();
@@ -1974,7 +1978,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     expect(page.getByText(copy.textVersions.templates(1)).query()).toBeNull();
     expect(button(copy.submitTemplate).query()).toBeNull();
     await expect.element(button(copy.schedule(412, "text"))).toBeEnabled();
-    await expect.element(page.getByText(copy.testVia.text("07700 900000"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.whatsapp.words.testVia("07700 900000"))).toBeVisible();
     expect(page.getByText(copy.problems["same-words"]).query()).toBeNull();
     await editor().fill("Thanks for writing.");
     // Only the conditional variant's words go, as the default one's are approved.
@@ -2086,7 +2090,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     await expect.element(page.getByRole("tab", { name: "gone:yes · 0" })).toBeVisible();
     await expect.element(page.getByRole("tab", { name: "gone:yes · 412" })).toBeVisible();
     await expect.element(preview().getByText(examplePlace.address, { exact: true })).toBeVisible();
-    await expect.element(page.getByText(copy.testVia.text("07700 900000"))).toBeVisible();
+    await expect.element(page.getByText(PROVIDERS.whatsapp.words.testVia("07700 900000"))).toBeVisible();
   });
 
   it("says why WhatsApp rejected a version's words, as they change, till they're sent again", async () => {

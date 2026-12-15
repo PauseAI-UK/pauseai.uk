@@ -925,8 +925,8 @@ JOIN mailings m ON coalesce(m.airtable_field, m.title) = e.mailing;
 -- of it bounced and one replied to.
 CREATE TEMP TABLE seed_letter ON COMMIT DROP AS SELECT
   '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Dear "}, {"type": "field", "attrs": {"field": "salutation"}}, {"type": "text", "text": ","}]}, {"type": "onlyFor", "attrs": {"condition": "frontier-ai-letter:signed"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Thank you for signing the letter."}]}]}, {"type": "paragraph", "content": [{"type": "text", "text": "Will you come and meet us?"}]}]}'::jsonb AS body;
-INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state, ask, created_at, opened_at)
-SELECT m.title, m.title, 'politicians', 'email', m.filter::jsonb, b.body, 'jo@pauseai.uk', m.sent_from, m.from_name, now() + m.due, m.state,
+INSERT INTO mailings (title, subject, audience, channel, provider, filter, body, created_by, sent_from, from_name, due_at, state, ask, created_at, opened_at)
+SELECT m.title, m.title, 'politicians', 'email', 'gmail', m.filter::jsonb, b.body, 'jo@pauseai.uk', m.sent_from, m.from_name, now() + m.due, m.state,
   'edinburgh-conference-2026', least(now(), now() + m.due) - interval '2 days', now() - interval '1 hour'
 FROM seed_letter b, (VALUES
   ('Meet us in Westminster', '{"list": "politicians", "params": {"house": "commons"}}', NULL, NULL, NULL::interval, 'draft'),
@@ -997,8 +997,8 @@ FROM seed_written w JOIN notable_people n ON n.id = w.person WHERE w.state = 'se
 -- fail: one sent; three skipped, as he'd left office, he had no address,
 -- and his address was blocked; one Gmail refused; and one never sent, as
 -- the mailing was stopped first.
-INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
-SELECT 'Briefing on the bill', 'Briefing on the bill', 'politicians', 'email', '{"list": "politicians", "params": {}}', b.body,
+INSERT INTO mailings (title, subject, audience, channel, provider, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
+SELECT 'Briefing on the bill', 'Briefing on the bill', 'politicians', 'email', 'gmail', '{"list": "politicians", "params": {}}', b.body,
   'jo@pauseai.uk', 'jo@pauseai.uk', 'Jo Seed', now() - interval '4 days', 'cancelled', now() - interval '6 days'
 FROM seed_letter b;
 CREATE TEMP TABLE seed_stopped ON COMMIT DROP AS
@@ -1024,8 +1024,8 @@ FROM seed_stopped WHERE status <> 'cancelled';
 
 -- A broadcast to supporters, by email, to those following the calendar,
 -- sent last week. Its copies are with the other broadcasts', at the end.
-INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
-SELECT 'Events this month', 'Events this month', 'supporters', 'email', 'events',
+INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
+SELECT 'Events this month', 'Events this month', 'supporters', 'email', 'gmail', 'events',
   '{"list": "supporters", "params": {"contact": "email:events:yes"}}',
   '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hi "}, {"type": "field", "attrs": {"field": "firstName"}}, {"type": "text", "text": ","}]}, {"type": "paragraph", "content": [{"type": "text", "text": "Here''s what''s on this month: a talk in Leeds on the 12th, and flyering in London on the 20th. Come along to either."}]}, {"type": "paragraph", "content": [{"type": "text", "text": "PauseAI UK"}]}]}',
   'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '6 days 2 hours', 'sent', now() - interval '8 days 2 hours';

@@ -3,7 +3,7 @@ import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests
 import { query } from "@/lib/server/db.server";
 import { LETTERS_INBOX, recordGmail, testProxy } from "@/tests/gmail-sends";
 import { LETTERS_DAILY_LIMIT } from "./letters-inbox.server";
-import { lettersInboxEmail, wentOnce, type UnsentMessage } from "./channels.server";
+import { lettersInboxLeftToday, sendByLettersInbox, wentOnce, type UnsentMessage } from "./channels.server";
 
 const MESSAGE_TO_POLLY = {
   from: { name: "Jo Staff", address: "jo@pauseai.uk" },
@@ -28,15 +28,15 @@ it("says a message asked for once went only when it did, whatever became of one 
   expect(unsent.map((each) => wentOnce({ sent: false, ...each }))).toEqual(unsent.map(() => false));
 });
 
-describeWithDatabase("lettersInboxEmail", () => {
+describeWithDatabase("sendByLettersInbox", () => {
   useTestDatabase();
   afterEach(() => vi.unstubAllEnvs());
 
-  it("sends from a supporter's proxy by the letters inbox, up to its own limit, at no cost, reporting nothing", async () => {
+  it("sends from a supporter's proxy by the letters inbox, up to its own limit", async () => {
     await connectTestGmail(LETTERS_INBOX);
     const sent = recordGmail();
     const proxy = testProxy("jane.smith");
-    const result = await lettersInboxEmail.send(
+    const result = await sendByLettersInbox(
       { ...MESSAGE_TO_POLLY, from: { name: "Jane Smith", address: proxy } },
       "letter",
     );
@@ -49,9 +49,6 @@ describeWithDatabase("lettersInboxEmail", () => {
     expect(await query("SELECT purpose, letter_id, sender FROM email_sends")).toEqual([
       { purpose: "letter", letter_id: null, sender: LETTERS_INBOX },
     ]);
-    expect(lettersInboxEmail.sendsMailings).toBe(false);
-    expect(await lettersInboxEmail.remainingToday(LETTERS_INBOX)).toBe(LETTERS_DAILY_LIMIT - 1);
-    expect(lettersInboxEmail.cost(MESSAGE_TO_POLLY)).toBe(0);
-    expect(lettersInboxEmail.report({})).toBeUndefined();
+    expect(await lettersInboxLeftToday()).toBe(LETTERS_DAILY_LIMIT - 1);
   });
 });

@@ -42,8 +42,8 @@ FROM notable_people WHERE airtable_id = 'recPlaceholder';
 -- A mailing to politicians sending, a third of the way: one of its three
 -- letters sent, two to go. It goes from Jo's Gmail, which isn't connected
 -- here, so the hourly job leaves it as it is. After every mailing a route's example names, so none of those IDs moves.
-INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state, ask, created_at, opened_at)
-SELECT 'Edinburgh: last call', 'Edinburgh: last call', 'politicians', 'email', '{"list": "politicians", "params": {}}'::jsonb, b.body,
+INSERT INTO mailings (title, subject, audience, channel, provider, filter, body, created_by, sent_from, from_name, due_at, state, ask, created_at, opened_at)
+SELECT 'Edinburgh: last call', 'Edinburgh: last call', 'politicians', 'email', 'gmail', '{"list": "politicians", "params": {}}'::jsonb, b.body,
   'jo@pauseai.uk', 'jo@pauseai.uk', 'Jo Seed', now() - interval '2 hours', 'sending', 'edinburgh-conference-2026',
   now() - interval '1 day', now() - interval '3 hours'
 FROM mailings b WHERE b.title = 'Meet us in Westminster';
@@ -107,12 +107,12 @@ WHERE id = (SELECT min(id) FROM letters_from_supporters WHERE postmark_mailbox I
 -- The old letters' mailings, each kind of text: one of a
 -- template, with one letter that fits and one that doesn't; one each its own;
 -- and August's, from the send before and earlier letters, approximate, with no sent email.
-INSERT INTO mailings (title, subject, ask, airtable_sent_between, audience, channel, state, sent_from, old_letters_key, imported_text, imported_text_approximate) VALUES
-  ('DeepMind: join 25 of your colleagues', 'Request to co-sign letter on Google''s breach of AI safety pledges', 'deepmind-letter', '[2025-07-08,2025-07-23)', 'politicians', 'email', 'sent', 'joseph@pauseai.info', 'deepmind-25',
+INSERT INTO mailings (title, subject, ask, airtable_sent_between, audience, channel, provider, state, sent_from, old_letters_key, imported_text, imported_text_approximate) VALUES
+  ('DeepMind: join 25 of your colleagues', 'Request to co-sign letter on Google''s breach of AI safety pledges', 'deepmind-letter', '[2025-07-08,2025-07-23)', 'politicians', 'email', 'gmail', 'sent', 'joseph@pauseai.info', 'deepmind-25',
    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"field","attrs":{"field":"greeting"}}]},{"type":"paragraph","content":[{"type":"text","text":"Google broke its promise. Please join 25 of your colleagues."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"own"}}]},{"type":"paragraph","content":[{"type":"text","text":"Thank you for your consideration,"}]}]}', false),
-  ('DeepMind: August, from the personal Gmail', 'Request to co-sign letter on Google''s breach of AI safety pledges', 'deepmind-letter', '[2025-08-06,2025-08-23)', 'politicians', 'email', 'sent', NULL, 'deepmind-august',
+  ('DeepMind: August, from the personal Gmail', 'Request to co-sign letter on Google''s breach of AI safety pledges', 'deepmind-letter', '[2025-08-06,2025-08-23)', 'politicians', 'email', 'gmail', 'sent', NULL, 'deepmind-august',
    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"field","attrs":{"field":"greeting"}}]},{"type":"paragraph","content":[{"type":"text","text":"Please join "},{"type":"field","attrs":{"field":"colleagues"}},{"type":"text","text":" of your colleagues."}]}]}', true),
-  ('Stuart Russell panel: invitation to speak', 'Invitation to speak on panel with Professor Stuart Russell', NULL, '[2026-06-15,2026-08-04)', 'politicians', 'email', 'sent', 'joseph@pauseai.info', 'russell-speak', NULL, false);
+  ('Stuart Russell panel: invitation to speak', 'Invitation to speak on panel with Professor Stuart Russell', NULL, '[2026-06-15,2026-08-04)', 'politicians', 'email', 'gmail', 'sent', 'joseph@pauseai.info', 'russell-speak', NULL, false);
 UPDATE mailings SET from_name = 'Joseph' WHERE old_letters_key = 'deepmind-august';
 CREATE TEMP TABLE seed_old (politician text, key text, sent interval, merge_values jsonb, own_text text, reply text) ON COMMIT DROP;
 INSERT INTO seed_old VALUES
@@ -302,9 +302,10 @@ SELECT nextval(pg_get_serial_sequence('mailings', 'id')) AS id, m.* FROM (VALUES
   ('Write to your MP before the vote', 'email', 'sending', interval '-5 days', NULL, 'the vote is close. Could you write to your MP?'),
   ('Thanks for joining the summer push', 'email', 'sent', interval '-40 days', NULL, 'thanks for joining the summer push.')
 ) m (title, channel, state, due, template, words);
-INSERT INTO mailings (id, title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state, template_id, created_at, opened_at)
+INSERT INTO mailings (id, title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at, state, template_id, created_at, opened_at)
   OVERRIDING SYSTEM VALUE
-SELECT m.id, m.title, CASE WHEN m.channel = 'email' THEN m.title ELSE '' END, 'supporters', m.channel, 'events',
+SELECT m.id, m.title, CASE WHEN m.channel = 'email' THEN m.title ELSE '' END, 'supporters', m.channel,
+  CASE WHEN m.channel = 'email' THEN 'gmail' ELSE 'whatsapp' END, 'events',
   -- Two with filters besides Consent: near a place, and those who didn't write in a campaign.
   jsonb_build_object('list', 'supporters', 'params',
     jsonb_build_object('contact', m.channel || ':events:yes')
@@ -325,7 +326,7 @@ WHERE audience = 'supporters' AND title = 'Volunteer evening';
 -- Thank you for coming. stopped the same way, as WhatsApp held its last copy till the days ran out.
 UPDATE mailings SET gave_up = true, wait_reason = 'limit', waiting_since = due_at + interval '7 days'
 WHERE audience = 'supporters' AND title = 'Thank you for coming.';
-UPDATE mailings SET send_by = 'postmark' WHERE audience = 'supporters' AND title IN ('Banner drop on Sunday', 'Leafleting last week');
+UPDATE mailings SET provider = 'postmark' WHERE audience = 'supporters' AND title IN ('Banner drop on Sunday', 'Leafleting last week');
 -- The rolling ones' days after we first saw them and last days: the draft with none chosen yet.
 UPDATE mailings m SET after_days = r.days, after_what = 'first-seen', ends_at = r.ends, finish_minutes = NULL
 FROM (VALUES

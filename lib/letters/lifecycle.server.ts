@@ -2,7 +2,7 @@ import "server-only";
 import type { LetterEvent, LetterStatus } from "./status";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Purpose } from "@/lib/email/email.server";
-import type { ChannelMessage, ChannelResult, DidNotGo, MailingChannel } from "./channels.server";
+import type { ChannelMessage, ChannelResult, DidNotGo, SendMessage } from "./channels.server";
 import { sql, Sql } from "@/lib/server/sql.server";
 import { sendWithCare, type SendProblems, type SentWithCare } from "@/lib/email/send-with-care.server";
 
@@ -100,16 +100,16 @@ export type ReadLetter<Unsent> = {
 };
 
 /**
- * Sends a letter a run has taken, by `channel`: unless it's held, sends it,
+ * Sends a letter a run has taken, by `send`: unless it's held, sends it,
  * and marks it sent, logging the event, or else leaves it as `unsent` says.
- * Every kind of letter goes this way, each by its own channel, with care
+ * Every kind of letter goes this way, each by its own send, with care
  * (sendWithCare): one that never went is put back and reported. One that
  * went but couldn't be marked sent, or whose send broke off with no answer,
  * so it may have gone, is reported and left sending, for uncertainLetters
  * to mark uncertain, as sending it again could send it twice.
  */
 export async function sendLetterVia<Unsent>(
-  channel: MailingChannel,
+  send: SendMessage,
   letter: TakenLetter<Unsent>,
 ): Promise<SentWithCare<Unsent>> {
   type Went = { read: ReadLetter<Unsent>; result: Extract<ChannelResult, { sent: true }> };
@@ -119,8 +119,8 @@ export async function sendLetterVia<Unsent>(
       const read = await letter.read();
       const held = await read.held();
       if (held !== undefined) return { unsent: held };
-      // The channel never throws once it has sent (send in email.server.ts), so whatever's thrown here, nothing went.
-      const result = await channel.send(await read.message(), read.purpose);
+      // A send never throws once it has sent (sendWith in email.server.ts), so whatever's thrown here, nothing went.
+      const result = await send(await read.message(), read.purpose);
       if (result.sent) return { went: { read, result } };
       if (result.why === "may-have-gone") return { mayHaveGone: letter.mayHaveGone() };
       return { unsent: await read.unsent(result) };

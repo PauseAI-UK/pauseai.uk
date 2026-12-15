@@ -172,8 +172,8 @@ FROM generate_series(1, 60000, 20) n;
 
 -- Fortnightly emails to supporters, each to everyone.
 WITH made AS (
-  INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
-  SELECT 'Update ' || n, 'Update ' || n, 'supporters', 'email', 'newsletter', '{"list": "supporters", "params": {}}'::jsonb,
+  INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at, state, created_at)
+  SELECT 'Update ' || n, 'Update ' || n, 'supporters', 'email', 'gmail', 'newsletter', '{"list": "supporters", "params": {}}'::jsonb,
     '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hello"}]}]}'::jsonb,
     'jo@pauseai.uk', 'jo@pauseai.uk', 'Jo', now() - (n * 14) * interval '1 day', 'sent', now() - (n * 14 + 1) * interval '1 day'
   FROM generate_series(1, 26) n

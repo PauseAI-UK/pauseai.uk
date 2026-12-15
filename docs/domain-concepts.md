@@ -489,7 +489,7 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
 - **What sends it.** An email is always from `hello@pauseai.uk`
   (`BROADCAST_SENDER`), where its replies are read. It goes by Postmark's
   broadcast stream, apart from the site's transactional mail, unless its
-  writer chooses `hello@`'s own Gmail (`mailings.send_by`). Postmark's
+  writer chooses `hello@`'s own Gmail (`mailings.provider`). Postmark's
   stream manages no unsubscribes of its own: each copy's own link and
   headers, and the check before each send, are all there is. Gmail sends
   up to the account's daily limit (`GMAIL_DAILY_LIMIT`), which leaves room
@@ -526,8 +526,14 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   nothing more of it for hours. Such a copy, or one soft-bounced, is
   delayed ("How a copy went", above), and doesn't stop the broadcast: it's
   sent once every copy has gone to its channel, as stopping can't help
-  those Postmark already has. Gmail says nothing of what arrives. A spam
-  complaint is an opt-out of every bulk email.
+  those Postmark already has. Gmail says nothing of what arrives, so a
+  delay notice it sends back is only in the copy's history, never delayed
+  or an error, as the copy may have arrived since. A spam complaint is an
+  opt-out of every bulk email. A broadcast whose provider can't send now,
+  as a Gmail no longer connected, waits, and its page says why.
+
+  Which provider sends a broadcast, and what each does, is in
+  `lib/providers.ts` and `lib/broadcasts/providers.server.ts`.
 
   WhatsApp reports by its webhook, `/api/whatsapp`
   (`lib/broadcasts/whatsapp-webhooks.server.ts`), and each report is
@@ -537,7 +543,9 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   waiting room", below). WhatsApp's error for a number it couldn't deliver
   to doesn't say whether the number isn't on WhatsApp, the person hasn't
   accepted its latest terms, or their app is too old, so texts skip the
-  number only for a while (`lib/broadcasts/unreachable.server.ts`).
+  number only for a while (`lib/broadcasts/unreachable.server.ts`). A
+  refusal it reports by the webhook does what the same refusal does when
+  its send says it (`applyRefusal`).
 
 - **Replies and answers** (`lib/broadcasts/replies.server.ts`,
   `lib/broadcasts/answers.server.ts`). A person's reply waits for staff,

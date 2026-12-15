@@ -42,7 +42,7 @@ describeWithDatabase("listAllLetters", () => {
     await letter(mp, "old@example.com", "2026-08-01T10:00:00Z", null);
     await letter(test, "test@example.com", "2026-10-19T10:00:00Z", null);
     const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, airtable_field, audience, channel, state) VALUES ('The March mailing', 'March', 'politicians', 'email', 'sent')
+      `INSERT INTO mailings (title, airtable_field, audience, channel, provider, state) VALUES ('The March mailing', 'March', 'politicians', 'email', 'gmail', 'sent')
        ON CONFLICT (org_id, airtable_field) DO UPDATE SET title = EXCLUDED.title RETURNING id::int`,
     );
     const { id } = await addRow("letters", {

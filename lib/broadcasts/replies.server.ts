@@ -1,4 +1,5 @@
 import "server-only";
+import { byChannel, type Channel } from "@/lib/providers";
 import { gzipSync } from "node:zlib";
 import { unsubscribeTopics, type Topic, type Way } from "@/lib/supporters/contact-permissions";
 import { inReactionWindow, inWindow, settleEarlier } from "./answers.server";
@@ -184,8 +185,8 @@ export type ReplyDecision = "topics" | "bulk" | "nothing";
 export async function dealWithReply(replyId: number, decision: ReplyDecision, by: string): Promise<boolean> {
   const recorded: CalendarOptOut[] = [];
   const waiting = await transaction(async (db) => {
-    const [reply] = await query<{ copyId: number; address: string | null; topics: Topic[]; text: boolean }>(
-      `SELECT r.message_id::int AS "copyId", c.address, c.topics, m.channel = 'text' AS text FROM broadcast_replies r
+    const [reply] = await query<{ copyId: number; address: string | null; topics: Topic[]; channel: Channel }>(
+      `SELECT r.message_id::int AS "copyId", c.address, c.topics, m.channel FROM broadcast_replies r
        JOIN broadcast_messages c ON c.id = r.message_id JOIN mailings m ON m.id = c.mailing_id
        WHERE r.id = $1 AND (r.outcome IS NULL OR (r.outcome = 'answered' AND $2)) AND NOT r.automatic
        FOR UPDATE OF r`,
@@ -197,12 +198,16 @@ export async function dealWithReply(replyId: number, decision: ReplyDecision, by
     if (decision !== "nothing" && reply.address) {
       // By text, "bulk" is every text: one stop of them all, as WhatsApp's own stop is, which a later yes to a
       // topic doesn't lift and which covers a topic added after.
-      const every: OptOutList[] = reply.text ? ["all"] : ["bulk"];
+      const every = byChannel<OptOutList[]>(reply.channel, { email: ["bulk"], text: ["all"] });
       // An email's, what its unsubscribe link stops; a text's, what it went under, as a reply of "stop" does; an
       // event message's text went under nothing, so what an email's link would stop.
-      const its = reply.text && reply.topics.length ? reply.topics : unsubscribeTopics(reply.topics);
+      const its = byChannel(reply.channel, {
+        email: unsubscribeTopics(reply.topics),
+        text: reply.topics.length ? reply.topics : unsubscribeTopics(reply.topics),
+      });
       const lists = decision === "bulk" ? every : its;
-      const way: Way = reply.text ? "text" : "email";
+      // A copy's channel is the way it was sent by.
+      const way: Way = reply.channel;
       for (const list of lists) {
         await recordStaffOptOut({ address: reply.address, way, list }, by, { replyId, messageId: reply.copyId }, db);
       }

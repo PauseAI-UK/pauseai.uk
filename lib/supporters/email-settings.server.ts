@@ -1,4 +1,5 @@
 import "server-only";
+import { onChannel } from "@/lib/providers";
 import { createHash, randomUUID } from "node:crypto";
 import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import {
@@ -132,7 +133,7 @@ export async function newTopicLink(address: string, topic: Topic, old = false): 
   return transaction(async (db) => {
     const [found] = await query<{ id: number }>(
       `SELECT c.id::int AS id FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
-       WHERE c.address = $1 AND m.channel = 'email' AND $2 = ANY (c.topics) AND c.sent_at IS NOT NULL
+       WHERE c.address = $1 AND ${onChannel("m", "email")} AND $2 = ANY (c.topics) AND c.sent_at IS NOT NULL
          AND (NOT $3 OR c.sent_at < now() - make_interval(days => $4))
        ORDER BY c.sent_at DESC, c.id DESC LIMIT 1`,
       [to, topic, old, PAGE_DAYS],
@@ -162,9 +163,9 @@ async function devCopy(address: string, topic: Topic, old: boolean, db: Queryabl
   const [made] = await query<{ id: number }>(
     `WITH found AS (SELECT id FROM mailings WHERE audience = 'supporters' AND title = $1),
      made AS (
-       INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-         due_at, state)
-       SELECT $1, $1, 'supporters', 'email', $2, '{"list": "supporters", "params": {}}', '{"type": "doc", "content": []}',
+       INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from,
+         from_name, due_at, state)
+       SELECT $1, $1, 'supporters', 'email', 'postmark', $2, '{"list": "supporters", "params": {}}', '{"type": "doc", "content": []}',
          'dev@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now(), 'sent'
        WHERE NOT EXISTS (SELECT 1 FROM found) RETURNING id)
      INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, topics, sent_at)

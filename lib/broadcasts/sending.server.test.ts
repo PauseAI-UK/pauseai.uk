@@ -1,4 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PROVIDERS, type Provider } from "@/lib/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
@@ -27,7 +28,7 @@ import {
 } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
-import { forgetNumbers } from "./channels.server";
+import { forgetNumbers } from "./providers.server";
 import { recordGmail } from "@/tests/gmail-sends";
 import { ADMIN, notifications, toStaff, type Notification } from "@/tests/notifications";
 import { resumeBroadcast } from "./drafts.server";
@@ -41,7 +42,6 @@ import { recordOptOut } from "@/lib/supporters/opt-outs.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { inRun } from "@/lib/server/run-store.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
-import { emailProblems } from "@/lib/email/copy";
 
 const POSTMARK = "https://api.postmarkapp.com/email";
 const HELLO = "hello@pauseai.uk";
@@ -57,10 +57,10 @@ const gaveUpText = (
   title: string,
   reason: Parameters<typeof broadcastsCopy.notifications.broadcastGaveUp.detail>[1],
   notReached: number,
-  channel: "email" | "text",
+  provider: Provider,
 ) => {
   const words = broadcastsCopy.notifications.broadcastGaveUp;
-  return `${words.detail(title, reason, channel)}\n\n${words.notReached(notReached)}`;
+  return `${words.detail(title, reason, provider)}\n\n${words.notReached(notReached)}`;
 };
 
 type Sent = {
@@ -99,13 +99,13 @@ async function scheduledBySam(id: number): Promise<void> {
   await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 
-/** A broadcast by email under `contact`, due at DUE, made by jo and scheduled by Sam, to go by Gmail unless `sendBy` says; its ID. */
-async function broadcast(contact: string | string[] = "email:events:yes", sendBy = "gmail"): Promise<number> {
+/** A broadcast by email under `contact`, due at DUE, made by jo and scheduled by Sam, to go by Gmail unless `provider` says; its ID. */
+async function broadcast(contact: string | string[] = "email:events:yes", provider = "gmail"): Promise<number> {
   const id = (await createBroadcastDraft("jo@pauseai.uk", { contact }))!;
   await query(
-    `UPDATE mailings SET subject = 'See you there', body = $2, due_at = $3, state = 'scheduled', send_by = $4
+    `UPDATE mailings SET subject = 'See you there', body = $2, due_at = $3, state = 'scheduled', provider = $4
      WHERE id = $1`,
-    [id, JSON.stringify(EVENT_WORDS), DUE, sendBy],
+    [id, JSON.stringify(EVENT_WORDS), DUE, provider],
   );
   await scheduledBySam(id);
   return id;
@@ -219,7 +219,7 @@ describeWithDatabase("sending broadcasts", () => {
   async function eventMessage(events: string | string[] = "evt-1"): Promise<number> {
     const id = (await createBroadcastDraft("jo@pauseai.uk", { event: events }, "email"))!;
     await query(
-      `UPDATE mailings SET subject = 'The venue', body = $2, due_at = $3, state = 'scheduled', send_by = 'gmail' WHERE id = $1`,
+      `UPDATE mailings SET subject = 'The venue', body = $2, due_at = $3, state = 'scheduled', provider = 'gmail' WHERE id = $1`,
       [id, JSON.stringify(EVENT_WORDS), DUE],
     );
     return id;
@@ -406,7 +406,7 @@ describeWithDatabase("sending broadcasts", () => {
       vi.setSystemTime(new Date("2026-11-03T00:03:00Z"));
       await sendDueBroadcasts(LATER, 0);
       expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "limit", gaveUp: true });
-      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "email"));
+      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "gmail"));
     });
 
     it("counts those past their days as those it didn't reach, when it never started by its end", async () => {
@@ -419,7 +419,7 @@ describeWithDatabase("sending broadcasts", () => {
       await keepsAdding(id, 1, "event-signup", "2026-11-02T10:00:00Z");
       expect(await startDueBroadcasts()).toEqual([]);
       expect((await stateOf(id)).gaveUp).toBe(true);
-      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "email"));
+      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "gmail"));
     });
   });
 
@@ -605,7 +605,7 @@ describeWithDatabase("sending broadcasts", () => {
     // It says when it stops: three days from when it began to wait.
     expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-05T10:18:00Z"), PAUSEAI_UK_ORGANISATION));
     // It never started, so who it didn't reach is everyone it would go to.
-    expect(sent[1].TextBody).toContain(gaveUpText("See you there", "pull", 1, "email"));
+    expect(sent[1].TextBody).toContain(gaveUpText("See you there", "pull", 1, "gmail"));
     expect(await query("SELECT details FROM audit_log WHERE action = 'stop broadcast'")).toEqual([
       { details: { id, was: "scheduled" } },
     ]);
@@ -747,7 +747,7 @@ describeWithDatabase("sending broadcasts", () => {
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "civicrm", gaveUp: true });
     expect((await copies()).map((copy) => copy.status)).toEqual(["cancelled", "cancelled"]);
-    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "civicrm", 2, "email"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "civicrm", 2, "gmail"));
   });
 
   it("goes on waiting, not stopping, when CiviCRM first fails days into sending: its three days run from then", async () => {
@@ -912,7 +912,7 @@ describeWithDatabase("sending broadcasts", () => {
     ]);
     const words = broadcastsCopy.notifications.broadcastGaveUp;
     expect(sent.at(-1)!.Subject).toBe(words.title("See you there", "failing"));
-    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "failing", 6, "email"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "failing", 6, "gmail"));
   });
 
   it("marks one by Postmark sent once every copy has gone, though Postmark has said nothing of them yet", async () => {
@@ -1209,7 +1209,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect((await stateOf(id)).state).toBe("sent");
   });
 
-  it("sends none by Gmail while hello@'s isn't connected, and fails none", async () => {
+  it("sends none by Gmail while hello@'s isn't connected, and fails none, counting it as waiting", async () => {
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await pulled();
@@ -1218,7 +1218,7 @@ describeWithDatabase("sending broadcasts", () => {
     await query(
       "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
     );
-    expect(await sendDueBroadcasts(LATER, 0)).toEqual({ sent: 0, skipped: 0, failed: 0, waiting: 0, left: 1 });
+    expect(await sendDueBroadcasts(LATER, 0)).toEqual({ sent: 0, skipped: 0, failed: 0, waiting: 1, left: 1 });
     expect(gmail).toEqual([]);
   });
 
@@ -1240,7 +1240,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sendDueBroadcasts(LATER, 0)).toMatchObject({ sent: 0, left: 0 });
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "limit", gaveUp: true });
     expect((await copies()).map((copy) => copy.status).sort()).toEqual(["cancelled", "sent"]);
-    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "limit", 1, "email"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "limit", 1, "gmail"));
   });
 
   it("stops one at its own finish, sooner than seven days, and one never started by then", async () => {
@@ -1297,7 +1297,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "late", gaveUp: true });
     const words = broadcastsCopy.notifications.broadcastGaveUp;
     expect(sent.at(-1)!.Subject).toBe(words.title("See you there", "late"));
-    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "late", 1, "email"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "late", 1, "gmail"));
   });
 
   it("puts back the copies it took and has no time left to send", async () => {
@@ -1608,10 +1608,10 @@ describeWithDatabase("sending texts", () => {
     const earlier = await text();
     await query(
       `WITH earlier AS (
-         INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-           due_at, state, template_id)
-         SELECT title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, 'sent',
-           template_id
+         INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from,
+           from_name, due_at, state, template_id)
+         SELECT title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from, from_name, due_at,
+           'sent', template_id
          FROM mailings, generate_series(1, 250) WHERE id = $1 RETURNING id)
        INSERT INTO broadcast_messages (mailing_id, supporter_id, status, sent_at, address)
        SELECT id, $2, 'sent', now() - interval '1 hour', '+4477009' || lpad(id::text, 5, '0') FROM earlier`,
@@ -1637,8 +1637,8 @@ describeWithDatabase("sending texts", () => {
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 0, left: 0 });
     const words = broadcastsCopy.notifications.broadcastGaveUp;
     const told = sent.find((email) => email.Subject === words.title("March day", "limit"))!;
-    expect(told.TextBody).toContain(gaveUpText("March day", "limit", 1, "text"));
-    expect(told.TextBody).not.toContain(words.whyGmailLimit);
+    expect(told.TextBody).toContain(gaveUpText("March day", "limit", 1, "whatsapp"));
+    expect(told.TextBody).not.toContain(PROVIDERS.gmail.words.stopped);
   });
 
   it("waits past its time for WhatsApp to approve its template, telling staff once, then goes at once", async () => {
@@ -1760,7 +1760,7 @@ describeWithDatabase("sending texts", () => {
     const { run, problems } = await inRun(async (r) => ({ run: await sendDueBroadcasts(LATER), problems: r.problems }));
     expect(run).toMatchObject({ sent: 0, failed: 1, left: 0 });
     expect(await copies()).toMatchObject([{ address: "+447700900123", status: "failed" }]);
-    expect(problems.map((p) => p.what)).toEqual([emailProblems.sendFailed({ purpose: "broadcast" }).what]);
+    expect(problems.map((p) => p.what)).toEqual([broadcastProblems.textNotSent({ purpose: "broadcast" }).what]);
     // Kept as cut off, so Resume never sends it again.
     expect(await query("SELECT details FROM broadcast_message_events WHERE kind = 'failed'")).toEqual([
       { details: { unfinished: true } },

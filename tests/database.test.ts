@@ -20,6 +20,7 @@ describeWithDatabase("each test's database", () => {
     expect(seeded.presses).toBe(0);
     await addRow("job_presses", { job: "tidy-logs", started_by: "sam@pauseai.uk" });
     await addRow("mailings", {
+      provider: "gmail",
       title: "A test mailing",
       audience: "politicians",
       body: { type: "doc", content: [] },

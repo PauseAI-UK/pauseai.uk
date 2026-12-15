@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import { broadcastsCopy } from "./copy";
 
-it("names WhatsApp as what holds back a text, and what sends it for an email", () => {
+it("names what holds a broadcast back, and what it said", () => {
   const { detail } = broadcastsCopy.notifications.broadcastHeldBack;
-  expect(detail("Rain", "text", "10:18", "Rate limit hit")).toContain("WhatsApp");
-  expect(detail("Rain", "email", "10:18", "Quota")).not.toContain("WhatsApp");
+  expect(detail("Rain", "WhatsApp", "10:18", "Rate limit hit")).toContain("WhatsApp keeps saying");
+  expect(detail("Rain", "Postmark", "10:18", "Quota")).toContain("Postmark keeps saying");
 });
 
 it("ends WhatsApp's reason for refusing a template with one full stop, whether its own has one or not", () => {

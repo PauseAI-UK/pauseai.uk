@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { PROVIDERS } from "@/lib/providers";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -312,12 +313,12 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   await page.getByRole("button", { name: copy.broadcastButton(EMAILABLE) }).click();
   await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.newTitle.email);
-  await expect(page.getByText(copy.sendBy.postmark)).toBeVisible();
+  await expect(page.getByText(copy.provider.noLimit(PROVIDERS.postmark.words.name))).toBeVisible();
   await frame(page, "The new email");
   story("It could go by hello@'s Gmail instead, which says how many more emails it can send today.");
   const account = page.getByLabel(copy.fromAccount, { exact: false });
   await savedAfter(page, () => account.selectOption("gmail"));
-  await expect(page.getByText(copy.sendBy.room(HELLO, GMAIL_DAILY_LIMIT, 1), { exact: false })).toBeVisible();
+  await expect(page.getByText(copy.provider.room(HELLO, GMAIL_DAILY_LIMIT, 1), { exact: false })).toBeVisible();
   await frame(page, "By hello@'s Gmail");
   await savedAfter(page, () => account.selectOption("postmark"));
   story("They write a subject and a line, and the preview shows it as one supporter will get it.");
@@ -970,6 +971,7 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     created_by: "jo@pauseai.uk",
   });
   const mailing = addRowTo(database, "mailings", {
+    provider: "whatsapp",
     title,
     subject: "",
     channel: "text",
@@ -1450,6 +1452,7 @@ function addProtestText(database: string, startedBy?: string): string {
     }),
   });
   const mailing = addRowTo(database, "mailings", {
+    provider: "whatsapp",
     title,
     subject: "",
     channel: "text",
@@ -1807,10 +1810,10 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   story("The next text, on the same template, skips the number.");
   const [next] = runSql(
     flowDatabase,
-    `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at,
-       state, template_id)
-     SELECT 'Doors open at ten', subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-       now() - interval '1 hour', 'scheduled', template_id FROM mailings WHERE id = ${sent.id}
+    `INSERT INTO mailings (title, subject, audience, channel, provider, topic, filter, body, created_by, sent_from,
+       from_name, due_at, state, template_id)
+     SELECT 'Doors open at ten', subject, audience, channel, provider, topic, filter, body, created_by, sent_from,
+       from_name, now() - interval '1 hour', 'scheduled', template_id FROM mailings WHERE id = ${sent.id}
      RETURNING id`,
   );
   addRowTo(flowDatabase, "audit_log", {
@@ -2196,7 +2199,7 @@ test("A rolling event message", async ({ page, request, flowDatabase }) => {
       created_by: "jo@pauseai.uk",
       sent_from: "hello@pauseai.uk",
       from_name: "PauseAI UK",
-      send_by: "gmail",
+      provider: "gmail",
       state: "draft",
     }).id,
   );
@@ -2329,7 +2332,7 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.moreTomorrow)).toBeVisible();
+  await expect(page.getByText(PROVIDERS.gmail.words.atDailyLimit!)).toBeVisible();
   await frame(page, "Two sent, the rest tomorrow");
   story(
     "A week after its time it still hasn't all gone, so it stops, and whoever scheduled it is told how many it didn't reach.",
@@ -2348,6 +2351,45 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   await expect(page.getByText(copy.gaveUpLimit)).toHaveCount(0);
   await expect(page.getByRole("button", { name: mailingCopy.stopSending })).toBeVisible();
   await frame(page, "Sending again");
+});
+
+test("An email whose Gmail isn't connected", async ({ page, request, flowDatabase }) => {
+  story(
+    "An email is due to go by hello@'s Gmail, but nobody has connected that Gmail. Nothing is sent, and the email waits, its page saying why.",
+  );
+  await importLuma(request, BASE);
+  await importCivicrm(request, BASE);
+  const id = addDue(flowDatabase, "Picnic on Sunday", staffEmail());
+  await runSending(request);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
+  await expect(page.getByText(PROVIDERS.gmail.words.unready(HELLO))).toBeVisible();
+  await frame(page, "Waiting for hello@'s Gmail");
+  story("In the list of broadcasts, it's under Sending, waiting for Gmail.");
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Picnic on Sunday" }).getByText(copy.paused.forProvider("Gmail")),
+  ).toBeVisible();
+  await frame(page, "Waiting for Gmail, in the list");
+});
+
+test("An email by Postmark that runs out of time", async ({ page, request, flowDatabase }) => {
+  story(
+    "An email was due to go by Postmark a week ago, but never started. Its time to send has run out, so it stops, and whoever scheduled it is told why, in Postmark's words.",
+  );
+  await importLuma(request, BASE);
+  const id = addDue(flowDatabase, "Quiz night", staffEmail());
+  runSql(
+    flowDatabase,
+    `UPDATE mailings SET provider = 'postmark', due_at = now() - interval '${SENDING_DAYS} days' - interval '1 hour'
+     WHERE id = ${id}`,
+  );
+  await runSending(request);
+  const told = newestEmail(
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Quiz night", "limit"),
+  )!;
+  expect(told.TextBody).toContain(PROVIDERS.postmark.words.stopped);
+  await emailFrame(page, told, "The email saying it stopped");
 });
 
 test("A broadcast waiting for CiviCRM", async ({ page, request, flowDatabase }) => {
@@ -2379,7 +2421,7 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
   // more of, one to go.
   runSql(
     flowDatabase,
-    `UPDATE mailings SET send_by = 'postmark', state = 'sending', due_at = '2026-10-16T11:30:00Z',
+    `UPDATE mailings SET provider = 'postmark', state = 'sending', due_at = '2026-10-16T11:30:00Z',
        updated_at = '2026-10-16T11:30:00Z' WHERE id = ${id};
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
@@ -2435,7 +2477,7 @@ test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
   const id = addDue(flowDatabase, title, staffEmail());
   runSql(
     flowDatabase,
-    `UPDATE mailings SET send_by = 'postmark', state = 'sent', due_at = '2026-10-15T14:30:00Z',
+    `UPDATE mailings SET provider = 'postmark', state = 'sent', due_at = '2026-10-15T14:30:00Z',
        updated_at = '2026-10-15T14:30:00Z' WHERE id = ${id};
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),

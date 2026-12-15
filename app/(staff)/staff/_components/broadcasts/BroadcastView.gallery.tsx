@@ -56,7 +56,7 @@ export const broadcastViewGallery: Example[] = [
             <BroadcastWaiting
               organisation={DEFAULT_ORGANISATION}
               written={{ ...exampleBroadcastEmail, state: "sending" }}
-              pause={{ kind: "limit", channel: "email" }}
+              pause={{ kind: "limit", provider: "gmail" }}
             />
             <BroadcastWaiting
               organisation={DEFAULT_ORGANISATION}
@@ -73,7 +73,7 @@ export const broadcastViewGallery: Example[] = [
           <StaffPage as="div">
             <BroadcastWaiting
               organisation={DEFAULT_ORGANISATION}
-              written={{ ...exampleBroadcastEmail, channel: "text", state: "sending" }}
+              written={{ ...exampleBroadcastEmail, channel: "text", provider: "whatsapp", state: "sending" }}
               pause={{
                 kind: "held",
                 held: 20,
@@ -83,8 +83,8 @@ export const broadcastViewGallery: Example[] = [
             />
             <BroadcastWaiting
               organisation={DEFAULT_ORGANISATION}
-              written={{ ...exampleBroadcastEmail, channel: "text", state: "sending" }}
-              pause={{ kind: "limit", channel: "text" }}
+              written={{ ...exampleBroadcastEmail, channel: "text", provider: "whatsapp", state: "sending" }}
+              pause={{ kind: "limit", provider: "whatsapp" }}
             />
           </StaffPage>
         ),
@@ -98,6 +98,7 @@ export const broadcastViewGallery: Example[] = [
               written={{
                 ...exampleBroadcastEmail,
                 channel: "text",
+                provider: "whatsapp",
                 state: "cancelled",
                 gaveUp: true,
                 waitReason: "template",

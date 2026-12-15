@@ -1,5 +1,5 @@
 import "server-only";
-import { textBackend, textSenderNumber } from "./channels.server";
+import { textBackend, textSenderNumber } from "./providers.server";
 import type { KeptWords } from "./whatsapp-messages";
 import { refused, type FormResult } from "@/lib/form-result";
 import { now } from "@/lib/now";

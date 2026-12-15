@@ -1,4 +1,5 @@
 import "server-only";
+import type { Provider } from "@/lib/providers";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import {
   checkMailingDoc,
@@ -68,8 +69,8 @@ export type MailingChanges = Partial<
     title: string;
     /** The WhatsApp template a text goes on. */
     templateId: number | null;
-    /** What sends an email to supporters: a broadcast's BroadcastSendBy (lib/broadcasts/broadcasts.ts), checked before it's saved. */
-    sendBy: string;
+    /** What sends an email to supporters: a broadcast's provider (lib/providers.ts), checked before it's saved. */
+    provider: Provider;
     /** When a broadcast to supporters stops, in minutes after its time; null for the most (sendingStopsAt in lib/broadcasts/broadcasts.ts). */
     finishMinutes: number | null;
     /** A rolling broadcast's days after, what they count from, and its end; null for one that goes once (lib/broadcasts/rolling.ts). */
@@ -90,7 +91,7 @@ const COLUMNS: Record<keyof MailingChanges, string> = {
   dueAt: "due_at",
   title: "title",
   templateId: "template_id",
-  sendBy: "send_by",
+  provider: "provider",
   finishMinutes: "finish_minutes",
   afterDays: "after_days",
   afterWhat: "after_what",
@@ -153,8 +154,9 @@ export async function createDraft(
 ): Promise<{ id: number; version: number }> {
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-       VALUES ('', 'politicians', 'email', $1, $2, $3, 'draft') RETURNING id::int AS id`,
+      // By the sender's own Gmail, as a mailing to politicians always is.
+      `INSERT INTO mailings (title, audience, channel, provider, filter, body, created_by, state)
+       VALUES ('', 'politicians', 'email', 'gmail', $1, $2, $3, 'draft') RETURNING id::int AS id`,
       [JSON.stringify(filter), JSON.stringify(changes.body ?? { type: "doc", content: [] }), by],
       db,
     );

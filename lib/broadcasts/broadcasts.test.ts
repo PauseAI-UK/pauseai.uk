@@ -1,4 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import type { Provider } from "@/lib/providers";
 import { describe, expect, it, vi } from "vitest";
 import { daysInWords, SENDING_DAYS } from "./days";
 import { EMPTY_MAILING_DOC, letterFor, type MailingDoc, type MailingInline } from "@/lib/mailings/doc";
@@ -43,7 +44,6 @@ import {
   goingChoice,
   termsValues,
   toGoing,
-  isAvailableSendBy,
   sendingDays,
   sendingPause,
   sendingStopsAt,
@@ -535,7 +535,8 @@ describe("sendingPause", () => {
   const timed = { dueAt, finishMinutes: null, endsAt: null, afterDays: null };
   const going = {
     state: "sending",
-    channel: "text" as const,
+    provider: "whatsapp" as Provider,
+    sentFrom: "+447700900000" as string | null,
     dueAt,
     finishMinutes: null as number | null,
     endsAt: null,
@@ -548,6 +549,7 @@ describe("sendingPause", () => {
     held: 0,
     heldTill: null,
     atLimit: false,
+    ready: true,
   };
 
   it("is none for one going out, or one not scheduled or sending, whatever else is so", () => {
@@ -606,13 +608,30 @@ describe("sendingPause", () => {
       stopsAt: sendingStopsAt(timed),
     });
     // With any that can go now, the held ones don't pause it.
-    expect(sendingPause({ ...all, restingUntil: null, toGo: 1 })).toEqual({ kind: "limit", channel: "text" });
-    expect(sendingPause({ ...all, restingUntil: null, heldTill: null })).toEqual({ kind: "limit", channel: "text" });
+    expect(sendingPause({ ...all, restingUntil: null, toGo: 1 })).toEqual({ kind: "limit", provider: "whatsapp" });
+    expect(sendingPause({ ...all, restingUntil: null, heldTill: null })).toEqual({
+      kind: "limit",
+      provider: "whatsapp",
+    });
     expect(sendingPause({ ...all, restingUntil: null, toGo: 1, atLimit: false })).toBeNull();
   });
 
+  it("is its provider unready, as a Gmail no longer connected, before its limit, and says where it's from", () => {
+    const gmail = { ...going, provider: "gmail" as Provider, sentFrom: "hello@pauseai.uk", ready: false };
+    expect(sendingPause({ ...gmail, atLimit: true })).toEqual({
+      kind: "unready",
+      provider: "gmail",
+      from: "hello@pauseai.uk",
+    });
+    // One with no address, as a text with no number, is from nowhere.
+    expect(sendingPause({ ...gmail, sentFrom: null })).toMatchObject({ kind: "unready", from: "" });
+    // Resting after its sends failed says so first.
+    const until = new Date("2026-11-08T07:43:00Z");
+    expect(sendingPause({ ...gmail, restingUntil: until })).toEqual({ kind: "resting", until });
+  });
+
   it("is delayed for one sent with emails delayed, till its days run out, and only that", () => {
-    const sent = { ...going, state: "sent", channel: "email" as const, toGo: 0, held: 45, atLimit: true };
+    const sent = { ...going, state: "sent", provider: "postmark" as Provider, toGo: 0, held: 45, atLimit: true };
     expect(sendingPause(sent)).toEqual({ kind: "delayed", delayed: 45, stopsAt: sendingStopsAt(timed) });
     // None delayed, it's done.
     expect(sendingPause({ ...sent, held: 0 })).toBeNull();
@@ -675,15 +694,6 @@ describe("a broadcast's finish", () => {
   });
 });
 
-describe("isAvailableSendBy", () => {
-  it("is so of Postmark and Gmail, but nothing else", () => {
-    expect(isAvailableSendBy("gmail")).toBe(true);
-    expect(isAvailableSendBy("postmark")).toBe(true);
-    expect(isAvailableSendBy("pigeon")).toBe(false);
-    expect(isAvailableSendBy(null)).toBe(false);
-  });
-});
-
 describe("broadcastScheduleProblems", () => {
   const good: SchedulingBroadcast = {
     channel: "email",
@@ -699,8 +709,7 @@ describe("broadcastScheduleProblems", () => {
     onlyWithMp: false,
     writing: false,
     unknown: [],
-    byGmail: false,
-    connected: false,
+    ready: true,
     remaining: null,
     daily: null,
     approved: true,
@@ -1077,8 +1086,10 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("holds one by Gmail to its Gmail being connected, and to all going within SENDING_DAYS at its daily limit", () => {
-    const gmail = { ...good, byGmail: true, connected: true, remaining: 1000, daily: 1800 };
-    expect(broadcastScheduleProblems({ ...gmail, connected: false })).toEqual(["not-connected"]);
+    const gmail = { ...good, remaining: 1000, daily: 1800 };
+    expect(broadcastScheduleProblems({ ...gmail, ready: false })).toEqual(["not-connected"]);
+    // A text whose WhatsApp isn't set up says so by its number (no-number).
+    expect(broadcastScheduleProblems({ ...good, channel: "text", ready: false })).not.toContain("not-connected");
     expect(broadcastScheduleProblems(gmail)).toEqual([]);
     // What's left today, then a day's limit each day after.
     const most = 1000 + (SENDING_DAYS - 1) * 1800;

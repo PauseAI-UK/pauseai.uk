@@ -141,7 +141,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       unknown: [],
       templates: [],
       // By Postmark, with no limit.
-      sender: { byGmail: false, connected: false, remaining: null, daily: null },
+      sender: { provider: "postmark", ready: true, remaining: null, daily: null },
     });
     // No supporter's details: its preview is for someone made up.
     expect(data!.kind === "draft" && "recipients" in data!).toBe(false);
@@ -177,29 +177,29 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("says how what sends a draft email stands: hello@'s Gmail connected or not, and what it can send today", async () => {
     const id = (await createBroadcastDraft(JO, EMAIL_FILTER))!;
-    await query("UPDATE mailings SET send_by = 'gmail' WHERE id = $1", [id]);
+    await query("UPDATE mailings SET provider = 'gmail' WHERE id = $1", [id]);
     const sender = async () => {
       const data = await broadcastPageData(id, {}, JO);
       return data!.kind === "draft" && data!.sender;
     };
-    expect(await sender()).toEqual({ byGmail: true, connected: true, remaining: 1800, daily: 1800 });
+    expect(await sender()).toEqual({ provider: "gmail", ready: true, remaining: 1800, daily: 1800 });
     await sentByHello(1);
-    expect(await sender()).toEqual({ byGmail: true, connected: true, remaining: 1799, daily: 1800 });
+    expect(await sender()).toEqual({ provider: "gmail", ready: true, remaining: 1799, daily: 1800 });
     await query(
       "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
     );
-    expect(await sender()).toEqual({ byGmail: true, connected: false, remaining: 1799, daily: 1800 });
+    expect(await sender()).toEqual({ provider: "gmail", ready: false, remaining: 1799, daily: 1800 });
     // A text goes by our WhatsApp number, at its daily limit, less those texted in the last day.
     const text = (await createBroadcastDraft(JO, { contact: "text:events:yes" }))!;
     const textSender = async () => {
       const data = await broadcastPageData(text, {}, JO);
       return data!.kind === "draft" && data!.sender;
     };
-    expect(await textSender()).toEqual({ byGmail: false, connected: false, remaining: 250, daily: 250 });
-    // With no WhatsApp, no limit to say.
+    expect(await textSender()).toEqual({ provider: "whatsapp", ready: true, remaining: 250, daily: 250 });
+    // With no WhatsApp, it can't send, and has no limit to say.
     vi.stubEnv("WHATSAPP_TOKEN", "");
     vi.stubEnv("DATA_FIXTURES", "");
-    expect(await textSender()).toEqual({ byGmail: false, connected: false, remaining: null, daily: null });
+    expect(await textSender()).toEqual({ provider: "whatsapp", ready: false, remaining: null, daily: null });
   });
 
   /** A broadcast's pause, as its own page has it and as the list of broadcasts does. */
@@ -212,13 +212,24 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("says one sending is paused at its limit once hello@ can send no more today", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
-    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, sendBy: "gmail" });
+    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "gmail" });
     expect(await pauses(id)).toEqual({ page: null, list: null });
     await startSending(id);
     expect(await pauses(id)).toEqual({ page: null, list: null });
     await sentByHello(1800);
-    const limit = { kind: "limit", channel: "email" };
+    const limit = { kind: "limit", provider: "gmail" };
     expect(await pauses(id)).toEqual({ page: limit, list: limit });
+  });
+
+  it("says one sending is paused, and why, while the Gmail it goes from isn't connected", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane Smith");
+    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "gmail" });
+    await startSending(id);
+    await query(
+      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
+    );
+    const unready = { kind: "unready", provider: "gmail", from: "hello@pauseai.uk" };
+    expect(await pauses(id)).toEqual({ page: unready, list: unready });
   });
 
   it("says one past its time, or sending, that waits for CiviCRM is paused, why, and when the wait ends", async () => {
@@ -298,7 +309,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     expect(draft).toMatchObject({
       id: 0,
       channel: "email",
-      sendBy: "postmark",
+      provider: "postmark",
       state: "draft",
       filter: { params: {} },
     });
@@ -307,7 +318,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     // Each condition a part can be for, as a draft's, covering no one yet.
     expect(data.conditions.length).toBeGreaterThan(0);
     expect(data.conditions.every((condition) => condition.covers === 0)).toBe(true);
-    expect(data.sender).toEqual({ byGmail: false, connected: false, remaining: null, daily: null });
+    expect(data.sender).toEqual({ provider: "postmark", ready: true, remaining: null, daily: null });
   });
 
   it("names a broadcast in the trail above its page: a draft as a draft, one sent by its title", async () => {
@@ -481,7 +492,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("counts as delayed a copy Postmark soft-bounced or has said nothing of for ten minutes, an error once its days run out", async () => {
     for (const n of [1, 2, 3, 4, 5, 6]) await addFollower(`usr-${n}`, `p${n}@example.com`, `Person ${n}`);
-    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, sendBy: "postmark" });
+    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "postmark" });
     const copies = await sent(id, [
       ["delivered", null],
       ["sent", null],
@@ -544,14 +555,27 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
         ["opted-out", null],
       ],
     });
-    // By Gmail, nothing is ever said of what arrives, so nothing's delayed for silence.
-    await query("UPDATE mailings SET send_by = 'gmail', due_at = now() WHERE id = $1", [id]);
-    expect(await stands()).toMatchObject({ summary: { states: { sent: 2, held: 1 } } });
+    // By Gmail, nothing is ever said of what arrives, so nothing's delayed for silence, nor for a delay notice it
+    // sent back, which only goes in the copy's history: it may have arrived since, and Gmail would never say so.
+    await query("UPDATE mailings SET provider = 'gmail', due_at = now() WHERE id = $1", [id]);
+    expect(await stands()).toMatchObject({ summary: { states: { sent: 3, held: 0 } } });
+    await query("UPDATE mailings SET due_at = now() - interval '7 days' WHERE id = $1", [id]);
+    expect(await stands()).toMatchObject({
+      summary: { states: { sent: 3, error: 0 } },
+      rows: [
+        ["delivered", null],
+        ["sent", null],
+        ["sent", null],
+        ["sent", null],
+        ["delivered", null],
+        ["opted-out", null],
+      ],
+    });
   });
 
   it("lists under Sending those going out, then those waiting, however long ago; under Recent, those done with in the last day", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
-    const broadcast = (subject: string) => scheduled(EMAIL_FILTER, { subject, body: EVENT_WORDS, sendBy: "gmail" });
+    const broadcast = (subject: string) => scheduled(EMAIL_FILTER, { subject, body: EVENT_WORDS, provider: "gmail" });
     const coming = await broadcast("Coming");
     const waitingNow = await broadcast("Waiting for CiviCRM");
     await query(
@@ -588,7 +612,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("gives up on emails Postmark delayed when stopped, counting them as errors, though one delivered after is delivered", async () => {
     for (const n of [1, 2, 3]) await addFollower(`usr-${n}`, `p${n}@example.com`, `Person ${n}`);
-    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, sendBy: "postmark" });
+    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "postmark" });
     const copies = await sent(id, [
       ["delivered", null],
       ["sent", null],
@@ -612,7 +636,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("stops nothing sent with nothing delayed", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
-    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, sendBy: "postmark" });
+    const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "postmark" });
     await sent(id, [["delivered", null]]);
     expect(await stopBroadcast(id, JO)).toBe(false);
   });
@@ -807,7 +831,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
 
   it("puts each copy in one state, the first that applies, with why", async () => {
     for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) await addFollower(`usr-${n}`, `p${n}@example.com`, `P${n}`);
-    const id = await scheduled(EMAIL_FILTER, { subject: "Events", body: EVENT_WORDS, sendBy: "gmail" });
+    const id = await scheduled(EMAIL_FILTER, { subject: "Events", body: EVENT_WORDS, provider: "gmail" });
     const copies = await sent(id, [
       ["delivered", null],
       ["failed", null],

@@ -11,9 +11,9 @@ import {
   toGoing,
   waitStopsAt,
   type BroadcastChannel,
-  type BroadcastSendBy,
   type BroadcastTerms,
 } from "./broadcasts";
+import { byChannel, type Provider } from "@/lib/providers";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import {
   checkMailingDoc,
@@ -27,14 +27,20 @@ import type { StoredFilter } from "@/lib/stored-filters";
 import { logChange } from "@/lib/server/audit.server";
 import { ON_VARIANT, SEND_AGAIN } from "./drafts.server";
 import { TOPICS_OF } from "./written.server";
-import { textBackend } from "./channels.server";
-import { broadcastEmailChannel } from "./email-channels.server";
+import {
+  byProvider,
+  COPY_PROVIDERS,
+  fail,
+  refusedNow,
+  skip,
+  type EmailProvider,
+  type TextProvider,
+} from "./providers.server";
 import { blockedAddresses, pastTheirDays, supporterAudience, type SupporterRecipient } from "./recipients.server";
 import type { AfterWhat } from "./rolling";
 import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
-import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { paced, type ChannelMessage, type ChannelResult, type UnsentMessage } from "@/lib/letters/channels.server";
 import { attachmentsOf } from "@/lib/mailings/drafts.server";
 import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";
@@ -50,12 +56,10 @@ import {
   type Suppressions,
 } from "@/lib/server/outside-services/civicrm.server";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
-import { sendTemplate } from "@/lib/server/outside-services/whatsapp.server";
 import { type KeptError, keptError, problem } from "@/lib/server/problems.server";
 import type { Reported } from "@/lib/problems";
-import { recordWhatsAppStop } from "./whatsapp-stops.server";
-import { templateParams, textSent, textsLeftToday } from "./whatsapp-texts.server";
-import { markUnreachable, unreachable } from "./unreachable.server";
+import { templateParams } from "./whatsapp-texts.server";
+import { unreachable } from "./unreachable.server";
 import { broadcastProblems } from "./copy";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
@@ -69,12 +73,13 @@ import { pictureAddress } from "./text-pictures.server";
 // just before: anyone who has opted out since is skipped, and every address
 // or number is checked with CiviCRM's checkSuppression, which drops anyone
 // PauseAI mustn't bulk email, keeping that as an opt-out of ours, or text.
-// Each channel has a sender (CopySender), and one loop sends by either. An
-// email goes by the channel its broadcast says (broadcast-channels.server.ts), one
-// copy at a time at the channel's pace: hello@'s Gmail, which sends up to a
-// day's limit and carries on the next day, or Postmark's broadcast stream.
-// A text goes by the fake backend a fixture build has, and nothing on the
-// live site. Nothing goes unchecked: with no complete CiviCRM pull for a
+// Each broadcast goes by its provider (COPY_PROVIDERS in providers.server.ts),
+// for which a run makes a sender (CopySender), and one loop sends by any. An
+// email goes one copy at a time at its provider's pace: Postmark's broadcast
+// stream, or hello@'s Gmail, which sends up to a day's limit and carries on
+// the next day. A text goes by WhatsApp, where its keys are set. A provider
+// that can't send now, as a Gmail no longer connected, has its broadcast
+// wait, its page saying why. Nothing goes unchecked: with no complete CiviCRM pull for a
 // day, or CiviCRM not answering, a broadcast waits, and staff are told
 // once; it goes by itself when it can. A text scheduled before WhatsApp has
 // approved its template waits for that past its time, staff told once. One
@@ -85,7 +90,7 @@ import { pictureAddress } from "./text-pictures.server";
 // while (REST_MINUTES), so nothing that fails every copy can fail everyone;
 // a limit or an outage it rests through for as long as it lasts, telling
 // staff once it's been hours (heldBack). A broadcast is sent once every
-// copy has gone to its channel, whatever its channel says of them after:
+// copy has gone to its provider, whatever its provider says of them after:
 // one Postmark is still trying, or says nothing of, shows as delayed on its
 // page (COPY_STATE in pages.server.ts).
 
@@ -114,7 +119,7 @@ type Due = {
   id: number;
   state: "scheduled" | "sending";
   channel: BroadcastChannel;
-  sendBy: BroadcastSendBy;
+  provider: Provider;
   topics: Topic[];
   filter: StoredFilter;
   dueAt: Date;
@@ -130,7 +135,7 @@ type Due = {
   templateStatus: string | null;
 };
 
-const DUE_COLUMNS = `id::int AS id, state, channel, send_by AS "sendBy", ${TOPICS_OF} AS topics, filter, due_at AS "dueAt",
+const DUE_COLUMNS = `id::int AS id, state, channel, provider, ${TOPICS_OF} AS topics, filter, due_at AS "dueAt",
   finish_minutes AS "finishMinutes", after_days AS "afterDays", after_what AS "afterWhat", ends_at AS "endsAt",
   coalesce(nullif(subject, ''), title) AS title, waiting_since AS "waitingSince",
   wait_reason AS "waitReason",
@@ -357,7 +362,8 @@ async function answers(copies: Copy[]): Promise<Map<number, "yes" | "blocked" | 
        bool_or(d.reason = 'unsubscribed') AS unsubscribed
      FROM broadcast_messages c CROSS JOIN LATERAL unnest(c.topics) t (topic)
        JOIN mailings m ON m.id = c.mailing_id
-       CROSS JOIN LATERAL contact_permission(t.topic, CASE WHEN m.channel = 'email' THEN 'email' ELSE 'text' END, c.address) d
+       -- A mailing's channel is the way its consent is asked by: an email's or a text's.
+       CROSS JOIN LATERAL contact_permission(t.topic, m.channel, c.address) d
      WHERE c.id = ANY($1::bigint[]) GROUP BY c.id`,
     [copies.map((copy) => copy.id)],
   );
@@ -380,7 +386,11 @@ async function answers(copies: Copy[]): Promise<Map<number, "yes" | "blocked" | 
  */
 async function goingAnswers(broadcast: Due, copies: Copy[]): Promise<Map<number, "yes" | "blocked" | "not-going">> {
   const [blocked, going] = await Promise.all([
-    broadcast.channel === "email" ? blockedAddresses(copies.map((copy) => copy.address)) : new Set<string>(),
+    byChannel(broadcast.channel, {
+      email: () => blockedAddresses(copies.map((copy) => copy.address)),
+      // A number's blocks are asked of its own (checkCopies).
+      text: async () => new Set<string>(),
+    })(),
     query<{ id: number }>(
       `SELECT c.id::int AS id FROM broadcast_messages c
        WHERE c.id = ANY($1::bigint[]) AND EXISTS (
@@ -392,16 +402,6 @@ async function goingAnswers(broadcast: Due, copies: Copy[]): Promise<Map<number,
   const still = new Set(going.map((row) => row.id));
   return new Map(
     copies.map((copy) => [copy.id, blocked.has(copy.address) ? "blocked" : still.has(copy.id) ? "yes" : "not-going"]),
-  );
-}
-
-/** Why a copy didn't go. */
-type SkipReason = "blocked" | "unsubscribed" | "no-permission" | "suppressed" | "not-on-whatsapp" | "not-going";
-
-async function skip(id: number, reason: SkipReason): Promise<void> {
-  await query(
-    "UPDATE broadcast_messages SET status = 'skipped', skip_reason = $2, sending_since = NULL WHERE id = $1",
-    [id, reason],
   );
 }
 
@@ -529,7 +529,7 @@ const TAKE = 20;
 /**
  * Takes the next copies of a broadcast still to go, up to `limit`, as
  * `sending`, so no other run takes them, and none goes twice should this
- * run stop before its channel's answer is kept. Those never tried go first,
+ * run stop before its provider's answer is kept. Those never tried go first,
  * then those that failed before and are to go again (Resume): those most
  * likely to fail again, so they can't stop it before the rest have gone.
  */
@@ -552,7 +552,7 @@ async function nextCopies(id: number, limit: number): Promise<Copy[]> {
 /**
  * Puts copies taken and not sent back to go later: those still sending, not
  * one skipped or kept meanwhile. None went, so each is as one never handed
- * to its channel (hand).
+ * to its provider (hand).
  */
 async function putBack(copies: Copy[]): Promise<void> {
   await query(
@@ -563,8 +563,8 @@ async function putBack(copies: Copy[]): Promise<void> {
 }
 
 /**
- * Marks a copy as handed to its channel, just before it is. From then,
- * until the channel's answer is kept, it may have gone, which is what
+ * Marks a copy as handed to its provider, just before it is. From then,
+ * until the provider's answer is kept, it may have gone, which is what
  * failLeftSending goes by.
  */
 async function hand(copy: Copy): Promise<void> {
@@ -574,7 +574,7 @@ async function hand(copy: Copy): Promise<void> {
 /**
  * Sends a batch of copies a run has taken, by `send`, which marks each that
  * went (`went`) and says whether to go on with the broadcast. Anything it
- * throws, which is only before a copy reaches its channel (send in
+ * throws, which is only before a copy reaches its provider (send in
  * email.server.ts never throws after), puts back every copy of the batch that
  * didn't go, to go next run, and is reported: they never went, so they're
  * tried again, never failed.
@@ -598,11 +598,17 @@ async function withCare(taken: Copy[], send: (went: (id: number) => void) => Pro
  * copy left sending (failLeftSending), as it mustn't go twice; for one that
  * didn't go, it's thrown, for withCare to put it back.
  */
-async function keep(copy: Copy, result: KeptResult, run: BroadcastRun, went: (id: number) => void): Promise<void> {
+async function keep(
+  provider: Provider,
+  copy: Copy,
+  result: KeptResult,
+  run: BroadcastRun,
+  went: (id: number) => void,
+): Promise<void> {
   const unkept = unkeptProblem(copy.id, result);
   if (unkept) went(copy.id);
   try {
-    await keepSent(copy, result, run);
+    await keepSent(provider, copy, result, run);
   } catch (error) {
     if (!unkept) throw error;
     problem(unkept, error);
@@ -628,24 +634,12 @@ function unkeptProblem(copy: number, result: KeptResult): Reported | undefined {
   }
 }
 
-/**
- * A copy failed, with an event saying so and why: what its provider said,
- * or that its send never finished.
- */
-async function fail(id: number, why: { reason?: string } | { unfinished: true }): Promise<void> {
-  await query(
-    `WITH copy AS (UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1 RETURNING id)
-     INSERT INTO broadcast_message_events (message_id, kind, details) SELECT id, 'failed', $2 FROM copy`,
-    [id, JSON.stringify(why)],
-  );
-}
-
 /** How long a copy can be `sending` before the run that took it must have stopped: longer than any run. */
 const STOPPED_MINUTES = 30;
 
 /**
  * Deals with the copies a run took and stopped before finishing with. One
- * it had handed to its channel (hand) may have gone, so it's failed:
+ * it had handed to its provider (hand) may have gone, so it's failed:
  * sending it again could send twice. One it had only taken never went, so
  * it's put back to go, or cancelled if its broadcast has stopped since.
  */
@@ -666,37 +660,25 @@ async function failLeftSending(run: BroadcastRun): Promise<void> {
   run.failed += left.length;
 }
 
-/** How long WhatsApp asks a copy to wait when the person has had enough marketing messages lately. */
-const HELD_HOURS = 24;
-
 /**
- * Puts back a copy WhatsApp held, as the person has had enough marketing
- * messages lately, to go no sooner than a day from now, while its
- * broadcast still has time to send.
- */
-export async function holdCopy(copyId: number): Promise<void> {
-  await query(
-    `UPDATE broadcast_messages SET status = 'scheduled', sending_since = NULL, handed_at = NULL,
-       provider_message_id = NULL, sent_at = NULL, not_before = now() + make_interval(hours => $2)
-     WHERE id = $1`,
-    [copyId, HELD_HOURS],
-  );
-}
-
-/**
- * What a copy's send came to that's kept on the copy: any but its channel
+ * What a copy's send came to that's kept on the copy: any but its provider
  * saying it can't send for now, when the copy is put back as it was
  * (sendCopies).
  */
 type KeptResult = Exclude<ChannelResult, { why: "later" }>;
 
 /**
- * Keeps what became of a copy sent: its channel's ID for it, and the
- * Message-ID it went with, where the channel gave it another. A text
- * WhatsApp refused marks its number as not on WhatsApp, or records the
- * person's stop, or is held a day.
+ * Keeps what became of a copy sent: its provider's ID for it, and the
+ * Message-ID it went with, where the provider gave it another. One its
+ * provider refused is as its refusal says (applyRefusal, which its webhook
+ * shares), and counted as skipped or failed.
  */
-async function keepSent({ id: copyId, address }: Copy, result: KeptResult, run: BroadcastRun): Promise<void> {
+async function keepSent(
+  provider: Provider,
+  { id: copyId, address }: Copy,
+  result: KeptResult,
+  run: BroadcastRun,
+): Promise<void> {
   if (result.sent) {
     await query(
       `WITH copy AS (UPDATE broadcast_messages SET status = 'sent', provider_message_id = $2, sent_at = now(),
@@ -710,25 +692,16 @@ async function keepSent({ id: copyId, address }: Copy, result: KeptResult, run: 
   }
   switch (result.why) {
     case "blocked":
-      await skip(copyId, "blocked");
-      run.skipped++;
-      return;
     case "unreachable":
-      await markUnreachable(address, copyId);
-      await skip(copyId, "not-on-whatsapp");
-      run.skipped++;
-      return;
     case "stopped":
-      await recordWhatsAppStop(address, "refused", `copy-${copyId}`, now(), copyId);
-      await skip(copyId, "unsubscribed");
+      await COPY_PROVIDERS[provider].applyRefusal(refusedNow(copyId, address), result);
       run.skipped++;
       return;
     case "held":
-      await holdCopy(copyId);
+      await COPY_PROVIDERS[provider].applyRefusal(refusedNow(copyId, address), result);
       return;
-    // What its provider said, for its page.
     case "refused":
-      await fail(copyId, { reason: result.detail });
+      await COPY_PROVIDERS[provider].applyRefusal(refusedNow(copyId, address), result);
       run.failed++;
       return;
     // One whose send broke off may have gone: kept as never finished, so Resume never sends it again.
@@ -754,14 +727,14 @@ async function newToken(copy: Copy): Promise<string> {
 type Blocked = { copy: Copy; optOut?: OptOut; reason?: "not-on-whatsapp" };
 
 /**
- * How a broadcast's copies go, by its channel, for a run: its pace, whether
+ * How a broadcast's copies go, by its provider, for a run: its pace, whether
  * it can send now, how many more it can send today, CiviCRM's check of its
  * copies' addresses or numbers, and sending one.
  */
 type CopySender = {
   /** The ms between two sends. */
   gap: number;
-  /** Whether it can send now: by Gmail, only while the account it's from is connected. */
+  /** Whether it can send now (ready, COPY_PROVIDERS). */
   ready(): Promise<boolean>;
   /** How many more it can send today; null for no limit. */
   remainingToday(): Promise<number | null>;
@@ -799,7 +772,11 @@ async function checkCopies(
   if (going.length === 0) return [];
   // An event message is under no consent, so CiviCRM isn't asked who has stopped: only a text's number must be on WhatsApp.
   if (eventMessage) {
-    const off = broadcast.channel === "text" ? await unreachable(going.map((copy) => copy.address)) : new Set<string>();
+    const off = await byChannel(broadcast.channel, {
+      // An address's blocks are asked of when it's sent (sendWith in lib/email/email.server.ts).
+      email: async () => new Set<string>(),
+      text: () => unreachable(going.map((copy) => copy.address)),
+    })();
     for (const copy of going.filter((one) => off.has(one.address))) {
       await skip(copy.id, "not-on-whatsapp");
       run.skipped++;
@@ -882,28 +859,25 @@ async function liftsOnTheirWay(addresses: string[]): Promise<Set<string>> {
 }
 
 /**
- * An email's sender: by the channel its broadcast says, `gap` ms apart, each
- * copy with its unsubscribe link and the broadcast's files. By Gmail, none
- * while the account it's from isn't connected.
+ * An email's sender: by its provider, `gap` ms apart, each copy with its
+ * unsubscribe link and the broadcast's files.
  */
-async function emailSender(broadcast: Sending, gapOverride?: number): Promise<CopySender> {
-  const { channel, gapMs } = broadcastEmailChannel(broadcast.sendBy);
-  const gap = gapOverride ?? gapMs;
-  const pacedChannel = paced(channel, gap);
+async function emailSender(broadcast: Sending, provider: EmailProvider, gapOverride?: number): Promise<CopySender> {
+  const gap = gapOverride ?? provider.gapMs;
+  const send = paced(provider.send, gap);
   const attachments = await attachmentsOf(broadcast.id);
   const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
   return {
     gap,
-    ready: async () => broadcast.sendBy !== "gmail" || Boolean(await gmailAccount(broadcast.sentFrom)),
-    remainingToday: () => channel.remainingToday(broadcast.sentFrom),
+    ready: () => provider.ready(broadcast.sentFrom),
+    remainingToday: () => provider.remainingToday(broadcast.sentFrom),
     ask: (copies) =>
       suppressions(
         copies.map((copy) => copy.address),
         "email",
       ),
     blocked: blockedEmails,
-    send: async (copy) =>
-      pacedChannel.send(copyMessage(broadcast, copy, await newToken(copy), attachments, events), "broadcast"),
+    send: async (copy) => send(copyMessage(broadcast, copy, await newToken(copy), attachments, events), "broadcast"),
   };
 }
 
@@ -919,17 +893,14 @@ type SentVersion = {
 };
 
 /**
- * A text's sender: by WhatsApp, its template filled in for each person, with
- * its place or picture, if its top has one, up to our number's daily limit; for someone who
+ * A text's sender: by its provider, its template filled in for each person, with
+ * its place or picture, if its top has one, up to the provider's daily limit; for someone who
  * meets its second version's condition, that version's. A version with a
  * link to write to their MP gives the copy a link token for it, as an
- * email's unsubscribe link does. None where WhatsApp doesn't send, or
- * doesn't answer; `template` when a template of the text's isn't approved
+ * email's unsubscribe link does. `template` when a template of the text's isn't approved
  * now, as WhatsApp paused or disabled it, which stops the text.
  */
-async function textSender(broadcast: Sending): Promise<CopySender | "template" | undefined> {
-  const backend = await textBackend();
-  if (!backend) return undefined;
+async function textSender(broadcast: Sending, provider: TextProvider): Promise<CopySender | "template"> {
   const versions = await query<SentVersion>(
     `SELECT NULL AS condition, coalesce(d.meta_name, d.name) AS name, d.status, d.body, h.place, d.header,
        h.picture_id AS "pictureId", 1 AS place_in_order
@@ -952,9 +923,9 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
   const bodies = new Map(versions.map((version) => [version, checkMailingDoc(version.body)!]));
   const versionFor = (copy: Copy) => (other && copy.mergeValues.meets.includes(other.condition!) ? other : own);
   return {
-    gap: 0,
-    ready: async () => true,
-    remainingToday: () => textsLeftToday(backend.number.dailyLimit),
+    gap: provider.gapMs,
+    ready: () => provider.ready(broadcast.sentFrom),
+    remainingToday: () => provider.remainingToday(broadcast.sentFrom),
     ask: (copies) =>
       suppressions(
         copies.map((copy) => copy.address),
@@ -972,13 +943,15 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
         linked ? withWriteLinks(copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
       );
       // One whose send breaks off may have gone (textSent): failed, as an email is, never sent twice.
-      return textSent("broadcast", () =>
-        sendTemplate(backend.keys, backend.number.id, copy.address, {
+      return provider.send(
+        copy.address,
+        {
           name: version.name!,
           params,
           ...(version.header === "location" && version.place && { place: version.place }),
           ...(version.header === "image" && version.pictureId && { picture: pictureAddress(version.pictureId) }),
-        }),
+        },
+        "broadcast",
       );
     },
   };
@@ -1002,7 +975,12 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
 async function sendCopies(broadcast: Sending, sender: CopySender, run: BroadcastRun, until: number): Promise<void> {
   const { gap } = sender;
   while (Date.now() + gap < until) {
-    if (!(await sender.ready())) return;
+    // Its provider can't send now, as a Gmail not connected, or no longer, or WhatsApp not set up here: it waits, as
+    // its page says.
+    if (!(await sender.ready())) {
+      run.waiting++;
+      return;
+    }
     const remaining = (await sender.remainingToday()) ?? TAKE;
     // No more than there's time to send at the sender's pace, nor than it can send today.
     const room = gap ? Math.max(1, Math.floor((until - Date.now()) / gap)) : TAKE;
@@ -1031,7 +1009,7 @@ async function sendCopies(broadcast: Sending, sender: CopySender, run: Broadcast
           else await heldBack(broadcast, result.detail);
           return false;
         }
-        await keep(copy, result, run, went);
+        await keep(broadcast.provider, copy, result, run, went);
         if (result.sent) await notHeldBack(broadcast);
         const failed = !result.sent && failedTry(result);
         // One skipped or held, for the person's own sake, leaves the count as it was.
@@ -1052,7 +1030,7 @@ async function sendCopies(broadcast: Sending, sender: CopySender, run: Broadcast
 /**
  * Whether a copy that didn't go, and was kept so (keepSent), is a failed
  * try of its broadcast's, which counts towards resting and stopping it:
- * one its channel refused, or whose send broke off; not one skipped or
+ * one its provider refused, or whose send broke off; not one skipped or
  * held for the person's own sake.
  */
 function failedTry(result: Exclude<UnsentMessage, { why: "later" }>): boolean {
@@ -1092,13 +1070,13 @@ async function finishBroadcasts(): Promise<void> {
 /**
  * Sends the copies of every broadcast that's sending, oldest due first,
  * until there are none or it's `until` (a time in ms); `gap` is the ms
- * between two emails, in place of their channel's own. A broadcast that
+ * between two emails, in place of their provider's own. A broadcast that
  * hasn't all gone by when it stops (sendingStopsAt) is stopped, as its days
  * ran out ("limit"), or, if it's waiting for CiviCRM then, as CiviCRM was
  * down when they did ("late"). One with no sender, a text on the live site,
  * counts as waiting, and one resting after a failed try sends none. First,
  * copies an earlier run took and never finished are failed, or put back if
- * they never reached their channel (failLeftSending). A rolling broadcast
+ * they never reached their provider (failLeftSending). A rolling broadcast
  * adds those who have passed their days since (addCopies), but a list's
  * only with a CiviCRM pull in the last day, as starting one waits for; on a
  * run without, it adds them at a later run, and sends those it has, each
@@ -1124,12 +1102,14 @@ export async function sendDueBroadcasts(until: number, gap?: number): Promise<Br
       continue;
     }
     if (broadcast.afterDays !== null && (fresh || toGoing(broadcast))) await addCopies(broadcast);
-    // Resting after failed tries: nothing to ask of its channel till it's done.
+    // Resting after failed tries: nothing to ask of its provider till it's done.
     if (broadcast.resting) continue;
-    const sender = broadcast.channel === "email" ? await emailSender(broadcast, gap) : await textSender(broadcast);
+    const sender = await byProvider(broadcast.provider, {
+      email: (provider) => emailSender(broadcast, provider, gap),
+      text: (provider) => textSender(broadcast, provider),
+    });
     if (sender === "template") await giveUp(broadcast, "template");
-    else if (sender) await sendCopies(broadcast, sender, run, until);
-    else run.waiting++;
+    else await sendCopies(broadcast, sender, run, until);
   }
   await finishBroadcasts();
   const [{ left }] = await query<{ left: number }>(
