@@ -2,7 +2,7 @@ import type { Organisation } from "@/lib/organisations";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@/lib/supporters/signup-uploads.server";
-import { signupFields, signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
+import { SIGNUP_KIND, signupFields, signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
 import { signupFieldLabel } from "./SignupUploadHelp";
 import { staffDateOfDay, staffTime } from "@/lib/staff-time";
 import { Muted } from "@/components/ui/Text";
@@ -59,8 +59,8 @@ export function SignupUploadHead({
   organisation: Organisation;
 }) {
   const whatsapp = upload.kind === "whatsapp";
-  // The date and note's words: a bulk upload's list, or paper forms.
-  const about = upload.kind === "bulk" ? words.bulk : words;
+  // The note's words: a bulk upload's description, or where paper forms were collected.
+  const note = upload.kind === "bulk" ? words.bulk.note : words.note;
   return (
     <PageHead
       facts={[
@@ -70,13 +70,13 @@ export function SignupUploadHead({
           words={(who) => words.by(who, staffTime(upload.uploadedAt, organisation))}
           email={upload.uploadedBy}
         />,
-        !whatsapp && about.signedOn(staffDateOfDay(upload.signedOn, organisation)),
+        SIGNUP_KIND[upload.kind].dated && words.signedOn(staffDateOfDay(upload.signedOn, organisation)),
         upload.eventName && (
           <>
             {words.event} <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
           </>
         ),
-        upload.note && (whatsapp ? words.group(upload.note) : about.note(upload.note)),
+        upload.note && (whatsapp ? words.group(upload.note) : note(upload.note)),
       ]}
     >
       {words.title(upload.filename)}

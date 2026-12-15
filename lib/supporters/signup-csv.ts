@@ -25,6 +25,8 @@ type SignupKindRules = {
   onceEver: boolean;
   /** Whether someone with "No bulk emails" is emailed how to lift it: for someone who has just signed one of our forms. */
   bulkNotice: boolean;
+  /** Whether staff give the date its people signed up, which their entries are dated; else they're dated the day it's uploaded. */
+  dated: boolean;
 };
 
 /**
@@ -43,6 +45,7 @@ export const SIGNUP_KIND = {
     events: true,
     onceEver: false,
     bulkNotice: true,
+    dated: true,
   },
   whatsapp: {
     form: "whatsapp-community",
@@ -51,6 +54,7 @@ export const SIGNUP_KIND = {
     events: false,
     onceEver: false,
     bulkNotice: false,
+    dated: false,
   },
   bulk: {
     form: "bulk-upload",
@@ -59,6 +63,7 @@ export const SIGNUP_KIND = {
     events: false,
     onceEver: true,
     bulkNotice: false,
+    dated: false,
   },
 } as const satisfies Record<string, SignupKindRules>;
 

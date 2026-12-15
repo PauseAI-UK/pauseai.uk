@@ -773,6 +773,8 @@ describe("a bulk upload", () => {
       copy.help.title,
       `4${copy.steps.check}`,
     ]);
+    // No date to give, as its people are dated the day it's uploaded.
+    expect(page.getByText(copy.form.signedOn).elements()).toEqual([]);
     // The columns it takes, as the US names a postal code and a region, and no phone or event.
     expect(page.getByText(/column for an event/).elements()).toEqual([]);
     await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
@@ -856,7 +858,7 @@ describe("a bulk upload", () => {
     await expect.element(page.getByText("0770 bad", { exact: true })).toBeInTheDocument();
   });
 
-  it("heads its upload with the list's date and description, and shows each person with email updates alone", async () => {
+  it("heads its upload with its description and no date, and shows each person with email updates alone", async () => {
     const upload = { ...exampleSignupUploadPeople, kind: "bulk" as const, eventName: null, eventId: null };
     await render(
       <>
@@ -868,7 +870,6 @@ describe("a bulk upload", () => {
       [
         copy.result.summary(upload.imported, upload.heldBack),
         copy.result.by(upload.uploadedBy, staffTime(upload.uploadedAt, PAUSEAI_UK_ORGANISATION)),
-        copy.result.bulk.signedOn(staffDate(new Date(upload.signedOn), PAUSEAI_UK_ORGANISATION)),
         copy.result.bulk.note(upload.note!),
       ].join(" · "),
     );

@@ -120,7 +120,7 @@ function SignupSteps({
   const [note, setNote] = useState("");
   const [allNames, setAllNames] = useState(false);
   const whatsapp = kind === "whatsapp";
-  const forEvents = SIGNUP_KIND[kind].events;
+  const { events: forEvents, dated } = SIGNUP_KIND[kind];
   // The date and note's words: a bulk upload's list, or paper forms.
   const about = kind === "bulk" ? copy.form.bulk : copy.form;
 
@@ -174,8 +174,8 @@ function SignupSteps({
         filename: chosen!.name,
         eventId: eventColumn ? eventId : null,
         eventColumn: eventColumn || null,
-        // A WhatsApp group is uploaded as it is today.
-        signedOn: whatsapp ? today : signedOn,
+        // A kind whose people aren't dated by staff is dated today.
+        signedOn: dated ? signedOn : today,
         note,
       } satisfies SignupUploadInput);
   const input = useMemo(() => (sent === null ? null : (JSON.parse(sent) as SignupUploadInput)), [sent]);
@@ -198,9 +198,11 @@ function SignupSteps({
       ) : (
         <Card span={6} title={<Numbered n={2}>{about.formsTitle}</Numbered>} id="upload-forms">
           <div className={styles.fields}>
-            <Field label={<Required>{about.signedOn}</Required>}>
-              <DatePicker value={signedOn} onChange={setSignedOn} />
-            </Field>
+            {dated && (
+              <Field label={<Required>{copy.form.signedOn}</Required>}>
+                <DatePicker value={signedOn} onChange={setSignedOn} />
+              </Field>
+            )}
             <Field label={<Required>{about.note}</Required>}>
               <TextInput
                 value={note}

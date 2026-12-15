@@ -127,7 +127,6 @@ export const supportersCopy = {
       // A bulk upload's, in place of the forms' words above.
       bulk: {
         formsTitle: "About this list",
-        signedOn: "Date list exported",
         note: "Description",
         noteHint: "Sign-ups from Nightingale",
       },
@@ -210,7 +209,6 @@ export const supportersCopy = {
       group: (name: string) => `WhatsApp group: ${name}`,
       // A bulk upload's, in place of the forms' words above.
       bulk: {
-        signedOn: (day: string) => `List dated ${day}`,
         note: (note: string) => `Description: ${note}`,
       },
       columns: {
