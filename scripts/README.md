@@ -94,7 +94,7 @@ switches, and how it works.
 
 `investments.mjs`, run with `npm run investments`, lists the items in `investments/`, most hits first, and writes the same list to `investments/ranked.txt` (`investments/README.md`).
 
-`friction-sweep.mjs`, run with `npm run friction-sweep`, reads Claude Code's session logs for this repo on your machine, and counts by week what sessions did by hand that a tool should do, and the rebase conflicts in each file. `investments/README.md`, "Picking the next one", lists what it counts. The logs hold private data, so it writes only counts and the paths of files in the repo, to `tmp/friction-sweep.txt`.
+`friction-sweep.mjs`, run with `npm run friction-sweep`, reads Claude Code's session logs for this repo on your machine, and counts by week what sessions did by hand that a tool should do, and the rebase conflicts in each file. `MEASURES`, at its top, lists what it counts. The logs hold private data, so it writes only counts and the paths of files in the repo, to `tmp/friction-sweep.txt`.
 
 ## Tests and types
 
