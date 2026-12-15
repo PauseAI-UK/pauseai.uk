@@ -31,17 +31,11 @@ export function discoverStaticRoutes(dir: string, base = ""): string[] {
 }
 
 // Real pages that should stay out of the sitemap: unlisted volunteer tools,
-// each campaign's write, preview and sent pages, which only make sense after
-// finding the MP, the component gallery and the page that breaks, which
-// only fixture builds have.
+// the component gallery and the page that breaks, which only fixture builds
+// have. A campaign's write, preview and sent pages, which only make sense
+// after finding the MP, are at [slug], so never in it.
 export const HIDDEN_ROUTES = [
   "/broken",
-  "/campaigns/regulate-letter-pm/preview",
-  "/campaigns/regulate-letter-pm/sent",
-  "/campaigns/regulate-letter-pm/write",
-  "/campaigns/support-sobel-bill/preview",
-  "/campaigns/support-sobel-bill/sent",
-  "/campaigns/support-sobel-bill/write",
   "/gallery",
   "/tools",
   "/tools/collateral",

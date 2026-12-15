@@ -12,7 +12,10 @@ export const fieldChangesGallery: Example[] = [
         label: "What an edit changed, each field before and after",
         render: () => (
           <StaffPage as="div">
-            <FieldChanges changed={{ party: ["Labour", "Independent"], email: [null, "polly@example.org"] }} />
+            <FieldChanges
+              changed={{ party: ["Labour", "Independent"], email: [null, "polly@example.org"] }}
+              campaignTitles={{}}
+            />
           </StaffPage>
         ),
       },

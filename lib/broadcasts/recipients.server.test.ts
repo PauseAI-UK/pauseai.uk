@@ -13,7 +13,7 @@ import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTest
 import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { audienceSizes, siteCampaigns, supporterAudience } from "./recipients.server";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 
 const JO = "jo@pauseai.uk";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -194,10 +194,10 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(await siteCampaigns()).toEqual([
       { slug: "back-the-pause", title: "Back the pause", lastLetterAt: null, onSite: true },
       { slug: "stop-the-race", title: "Stop the race", lastLetterAt: null, onSite: true },
-      { slug: "support-sobel-bill", title: CAMPAIGN_NAMES[1].title, lastLetterAt: null, onSite: true },
+      { slug: "support-sobel-bill", title: exampleCampaigns[1].title, lastLetterAt: null, onSite: true },
       {
         slug: "regulate-letter-pm",
-        title: CAMPAIGN_NAMES[0].title,
+        title: exampleCampaigns[0].title,
         lastLetterAt: new Date("2026-11-03T10:00:00Z"),
         onSite: true,
       },

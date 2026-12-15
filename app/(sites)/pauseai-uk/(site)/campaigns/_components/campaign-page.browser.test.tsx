@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import CampaignContext from "./CampaignContext";
 import CampaignDocs, { DocCard } from "./CampaignDocs";
 import CampaignHero, { HeroBand } from "./CampaignHero";
 import { saveLookup } from "./draft.client";
 import EmailYourMpSection from "./EmailYourMpSection";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const MP = {
   name: "Polly Placeholder",
   salutation: "Ms Placeholder",

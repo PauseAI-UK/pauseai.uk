@@ -1,8 +1,15 @@
 import "server-only";
 import { AGREED_STATUSES } from "@/lib/asks/asks";
-import { campaignForAsk } from "@/lib/content/pauseai-uk/campaigns";
+import { kindsWith } from "@/lib/campaign-kinds";
 import { query } from "@/lib/server/db.server";
-import { BY_CAMPAIGN, type CampaignMetric, type PoliticiansTiles, type SectionMetric, type Span } from "./dashboard";
+import {
+  BY_CAMPAIGN,
+  type CampaignCount,
+  type CampaignMetric,
+  type PoliticiansTiles,
+  type SectionMetric,
+  type Span,
+} from "./dashboard";
 import { windowCounts, type MetricSource } from "./counts.server";
 
 // The politicians' tiles: supporters' letters sent and answered, and the
@@ -12,6 +19,10 @@ import { windowCounts, type MetricSource } from "./counts.server";
 /** Letters, statuses and their politician, so test MPs can be left out. */
 const LETTERS = "letters l JOIN politicians p ON p.id = l.notable_person_id";
 const STATUSES = "ask_statuses s JOIN politicians p ON p.id = s.notable_person_id";
+/** The kinds of campaign with a page on the site, as SQL. */
+const ON_SITE = kindsWith("sitePage")
+  .map((kind) => `'${kind}'`)
+  .join(", ");
 /** The answers that agree to an ask, as SQL. */
 const AGREED = AGREED_STATUSES.map((status) => `'${status}'`).join(", ");
 
@@ -29,27 +40,36 @@ const SOURCES: Record<SectionMetric<"politicians">, MetricSource> = {
   },
 };
 
-/** A breakdown by campaign: the rows, and the column to group by: a supporter's letter's campaign, an answer's ask. */
-const CAMPAIGN_SOURCES: Record<CampaignMetric, { from: string; at: string; column: string }> = {
+/**
+ * A breakdown by campaign: the rows, and the campaign each is counted
+ * under, as SQL: a supporter's letter's campaign; an answer's, the campaign
+ * that makes its ask, one with a page on the site first, so an answer
+ * to an ask no campaign makes is in no part.
+ */
+const CAMPAIGN_SOURCES: Record<CampaignMetric, { from: string; at: string; campaign: string }> = {
   lettersSent: {
     from: `${LETTERS} JOIN letters_from_supporters sl ON sl.id = l.id WHERE l.sent_at IS NOT NULL AND NOT p.is_test`,
     at: "l.sent_at",
-    column: "sl.campaign",
+    campaign: "sl.campaign",
   },
-  politiciansAgreed: { from: SOURCES.politiciansAgreed.from, at: SOURCES.politiciansAgreed.at, column: "s.ask" },
+  politiciansAgreed: {
+    from: SOURCES.politiciansAgreed.from,
+    at: SOURCES.politiciansAgreed.at,
+    campaign: `(SELECT c.slug FROM campaigns c WHERE c.ask = s.ask
+      ORDER BY c.kind IN (${ON_SITE}) DESC, c.created_at NULLS FIRST, c.slug LIMIT 1)`,
+  },
 };
 
-/** The window's count by campaign, as a map. */
-async function byCampaign(metric: CampaignMetric, { since, until }: Span): Promise<Record<string, number>> {
-  const { from, at, column } = CAMPAIGN_SOURCES[metric];
-  const rows = await query<{ campaign: string; count: number }>(
-    `SELECT ${column} AS campaign, count(*)::int AS count FROM ${from} AND ${at} >= $1 AND ${at} <= $2
-     GROUP BY ${column} ORDER BY ${column}`,
+/** The window's count by campaign, each with its title, the most first. */
+async function byCampaign(metric: CampaignMetric, { since, until }: Span): Promise<CampaignCount[]> {
+  const { from, at, campaign } = CAMPAIGN_SOURCES[metric];
+  return query<CampaignCount>(
+    `SELECT c.slug, c.title, sum(counted.count)::int AS count
+     FROM (SELECT ${campaign} AS campaign, count(*) AS count FROM ${from} AND ${at} >= $1 AND ${at} <= $2 GROUP BY 1) counted
+       JOIN campaigns c ON c.slug = counted.campaign
+     GROUP BY c.org_id, c.slug ORDER BY count DESC, c.title COLLATE english, c.slug`,
     [since, until],
   );
-  // An answer is counted under the campaign that made its ask.
-  const key = (value: string) => (metric === "politiciansAgreed" ? (campaignForAsk(value)?.slug ?? value) : value);
-  return Object.fromEntries(rows.map((row) => [key(row.campaign), row.count]));
 }
 
 /** The politician who agreed in the window, if only one did. */

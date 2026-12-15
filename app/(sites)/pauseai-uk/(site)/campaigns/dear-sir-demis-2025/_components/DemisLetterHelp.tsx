@@ -1,15 +1,14 @@
 import { ButtonLink } from "@/components/ui/Button";
 import Section, { Lede, SectionHeader } from "@/components/ui/Section";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import styles from "./DemisLetterHelp.module.css";
 
 /**
  * How the letter came about, and who to ask about it. The letter is closed,
- * so the button goes to the campaign running now: the first in priority order.
+ * so the button goes to the campaign running now, `currentCampaign`: the
+ * first in priority order (FIRST_CAMPAIGN_SLUG).
  */
-export default function DemisLetterHelp() {
-  const [currentCampaign] = campaigns;
+export default function DemisLetterHelp({ currentCampaign }: { currentCampaign: { slug: string; title: string } }) {
   return (
     <Section>
       <div className="container">

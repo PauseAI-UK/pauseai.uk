@@ -10,6 +10,7 @@ import CampaignName from "../CampaignName";
 import { importPath } from "@/lib/import-runs";
 import { signupUploadPath } from "@/lib/supporters/signup-csv";
 import type { Linked, LoggedChange, Named } from "@/lib/oversight/audit-log.server";
+import type { CampaignTitles } from "@/lib/server/audit.server";
 import { accountHref } from "@/lib/accounts/list-search";
 import { DotParts } from "../ui/Logged";
 import { supportersCopy } from "../supporters/copy";
@@ -42,7 +43,17 @@ function Who({ named, href, name, id }: { named?: Named | null; href: string; na
  * what it counted, a staff member (`staff`) as StaffMember names them, and
  * the rest as they are.
  */
-function Field({ name, value, staff }: { name: string; value: unknown; staff: boolean }) {
+function Field({
+  name,
+  value,
+  staff,
+  titles,
+}: {
+  name: string;
+  value: unknown;
+  staff: boolean;
+  titles: CampaignTitles;
+}) {
   if (typeof value === "number") {
     return (
       <>
@@ -54,9 +65,10 @@ function Field({ name, value, staff }: { name: string; value: unknown; staff: bo
   if (name === "kind") shown = emailCopy.emails.kinds[String(value)] ?? String(value);
   else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
   else if (name === "from" || name === "to" || name === "permissions") shown = ticksNamed(value);
-  else if (name === "changed") return <FieldChanges changed={value as Record<string, FieldChange>} />;
+  else if (name === "changed")
+    return <FieldChanges changed={value as Record<string, FieldChange>} campaignTitles={titles} />;
   else if (staff) shown = <StaffMember email={String(value)} />;
-  else shown = fieldValue(name, value);
+  else shown = fieldValue(name, value, titles);
   return (
     <>
       <strong>{fieldLabel(name)}</strong> {shown}
@@ -84,7 +96,9 @@ export default function AuditDetail({ change, organisation }: { change: LoggedCh
     <DotParts>
       {[
         ...parts,
-        ...rest.map(([key, value]) => <Field key={key} name={key} value={value} staff={staff.includes(key)} />),
+        ...rest.map(([key, value]) => (
+          <Field key={key} name={key} value={value} staff={staff.includes(key)} titles={change.campaignTitles} />
+        )),
       ]}
     </DotParts>
   );
@@ -136,7 +150,11 @@ const status: LeadOf<"set status"> = (details, change, organisation) => {
       <>
         {words.before}
         {/* By ask's slug, or, logged before asks, by campaign. */}
-        {"ask" in details ? details.ask : <CampaignName slug={details.campaign} />}
+        {"ask" in details ? (
+          details.ask
+        ) : (
+          <CampaignName slug={details.campaign} title={change.campaignTitles[details.campaign]} />
+        )}
         {words.after}
         {details.date && `, ${staffDateOfDay(details.date, organisation)}`}
       </>,

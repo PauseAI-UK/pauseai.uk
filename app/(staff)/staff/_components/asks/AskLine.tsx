@@ -1,6 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
-import { askHref } from "@/lib/asks/asks";
+import { ASK_KINDS, askHref } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
 import { staffDateOfDay } from "@/lib/staff-time";
 import AnswerWord from "./AnswerWord";
@@ -9,7 +9,7 @@ import { asksCopy } from "@/lib/asks/copy";
 
 /** What they were asked to do, as a politician's page says it. */
 function askedLine(ask: Pick<Ask, "kind">): string {
-  return asksCopy.asks.askedThem(ask.kind);
+  return asksCopy.asks.askedThem[ask.kind];
 }
 
 /** The ask's title, leading to its page. */
@@ -63,7 +63,7 @@ export function AskPreview({ ask, organisation }: { ask: AskShown; organisation:
           <AskLead organisation={organisation} ask={ask} linked={false} />
         </div>
         <div className={styles.answer}>
-          <AnswerWord status={ask.kind === "letter" ? "signed" : "going"} />
+          <AnswerWord status={ASK_KINDS[ask.kind].agreed} />
           {ask.date && <span className={styles.askMeta}>{staffDateOfDay(ask.date, organisation)}</span>}
         </div>
       </div>

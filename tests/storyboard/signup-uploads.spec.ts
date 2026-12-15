@@ -403,6 +403,9 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   };
   await choose("treaty-list.csv");
   await expect(page.getByRole("row", { name: /^phone/ }).getByText(copy.columns.ignored)).toBeVisible();
+  // The preview below is worked out after the columns show, so the frame waits for it.
+  await expect(page.getByRole("button", { name: copy.preview.importOnly(4) })).toBeVisible();
+  await previewWorkedOut(page);
   await frame(page, "Its columns: Phone ignored");
 
   story(

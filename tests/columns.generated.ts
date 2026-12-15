@@ -131,6 +131,7 @@ export type Insert = {
     created_by?: string | null;
     created_at?: string | Date | null;
     org_id?: number;
+    kind?: string;
   };
   civicrm_contacts: {
     contact_id: number;

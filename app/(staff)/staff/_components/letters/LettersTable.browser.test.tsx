@@ -2,14 +2,14 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffTime } from "@/lib/staff-time";
 import LettersTable from "./LettersTable";
 import { exampleLetter } from "./LettersTable.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { lettersCopy } from "./copy";
 
-const [pm] = campaigns;
+const [pm] = exampleCampaigns;
 
 describe("LettersTable", () => {
   const letter = exampleLetter;

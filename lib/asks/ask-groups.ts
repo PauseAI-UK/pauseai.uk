@@ -3,6 +3,7 @@ import type { AskWithCounts } from "./summaries.server";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import { staffDateOfDay, staffDayTime } from "@/lib/staff-time";
 import { asksCopy } from "./copy";
+import { ASK_KINDS } from "./asks";
 
 const month = (day: string, year: boolean, organisation: Organisation) =>
   new Date(day).toLocaleDateString(localeOf(organisation), {
@@ -17,7 +18,7 @@ const month = (day: string, year: boolean, organisation: Organisation) =>
  * with none on record the month typed for it.
  */
 export function askPeriod(ask: AskWithCounts, organisation: Organisation): string {
-  if (ask.kind === "event") return staffDateOfDay(ask.date, organisation);
+  if (ASK_KINDS[ask.kind].date === "day") return staffDateOfDay(ask.date, organisation);
   const { firstLetter: first, lastLetter: last } = ask;
   if (!first || !last) return month(ask.date, true, organisation);
   if (first.slice(0, 7) === last.slice(0, 7)) return month(first, true, organisation);
@@ -30,8 +31,8 @@ export function askedWhen(ask: AskWithCounts, organisation: Organisation): strin
   return `${asksCopy.asks.askedTo[ask.kind]} · ${askPeriod(ask, organisation)}`;
 }
 
-/** The day an ask last moved, for ordering: a letter's last letter, or else the day typed for it. */
-const lastDay = (ask: AskWithCounts) => (ask.kind === "letter" && ask.lastLetter) || ask.date;
+/** The day an ask last moved, for ordering: the last letter of one that runs from its start, or else the day typed for it. */
+const lastDay = (ask: AskWithCounts) => (ASK_KINDS[ask.kind].date === "start" && ask.lastLetter) || ask.date;
 
 /**
  * The asks list's groups, as their dates mean different things: Coming up, of
@@ -41,7 +42,7 @@ const lastDay = (ask: AskWithCounts) => (ask.kind === "letter" && ask.lastLetter
  */
 export function askGroups(asks: AskWithCounts[], now: Date, organisation: Organisation): DatedGroup<AskWithCounts>[] {
   const today = staffDayTime(now, organisation).day;
-  const isComing = (ask: AskWithCounts) => ask.kind === "event" && ask.date >= today;
+  const isComing = (ask: AskWithCounts) => ASK_KINDS[ask.kind].date === "day" && ask.date >= today;
   const coming = asks.filter(isComing).sort((a, b) => a.date.localeCompare(b.date));
   return [
     ...(coming.length > 0 ? [{ key: "coming", heading: asksCopy.asks.comingUp, items: coming }] : []),

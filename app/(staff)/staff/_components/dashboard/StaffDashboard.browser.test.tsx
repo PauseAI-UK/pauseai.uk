@@ -2,16 +2,16 @@ import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from 
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffDate } from "@/lib/staff-time";
 import { spanClass } from "../ui/Grid";
-import StaffDashboard from "./StaffDashboard";
-import { exampleDashboard, exampleQuietDashboard } from "./StaffDashboard.examples";
+import StaffDashboard, { barParts } from "./StaffDashboard";
+import { exampleDashboard, exampleManyCampaigns, exampleQuietDashboard } from "./StaffDashboard.examples";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
 import { dashboardCopy } from "./copy";
 
-const [pm, bill] = campaigns;
+const [pm, bill] = exampleCampaigns;
 
 describe("StaffDashboard", () => {
   const copy = dashboardCopy.home.dashboard;
@@ -31,19 +31,56 @@ describe("StaffDashboard", () => {
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows only the groups of the sections the organisation has a part of", async () => {
+  const headings = () =>
+    page
+      .getByRole("heading", { level: 2 })
+      .all()
+      .map((heading) => heading.element().textContent);
+  const group = (section: "supporters" | "politicians" | "outreach") =>
+    page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
+
+  it("shows only the tiles of the parts the organisation has, and no group with none", async () => {
     const few: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
     await render(<StaffDashboard organisation={few} dashboard={exampleDashboard} />);
-    const groups = page.getByRole("heading", { level: 2 }).all();
-    expect(groups.map((heading) => heading.element().textContent)).toEqual([shellCopy.nav.sections.supporters]);
+    expect(headings()).toEqual([shellCopy.nav.sections.supporters, shellCopy.nav.sections.outreach]);
+    // Registrations are listed among the supporters; events held, on Events, which it hasn't.
+    expect(group("outreach")).toHaveLength(1);
+  });
+
+  it("bars every campaign that counted, those staff made too, so the legend adds up to the number", async () => {
+    const made = { slug: "stop-the-race", title: "Stop the race", count: 3 };
+    await render(
+      <StaffDashboard
+        organisation={PAUSEAI_UK_ORGANISATION}
+        dashboard={{
+          ...exampleDashboard,
+          byCampaign: {
+            ...exampleDashboard.byCampaign,
+            lettersSent: [{ slug: pm.slug, title: pm.title, count: 9 }, made],
+          },
+        }}
+      />,
+    );
+    await expect
+      .element(group("politicians")[0])
+      .toHaveTextContent(`12${copy.metrics.lettersSent(12)} ${pm.title} · 9 ${made.title} · 3${copy.change.up(4, 7)}`);
+  });
+
+  it("puts the campaigns past the bar's colours together as one part", () => {
+    const parts = barParts(exampleManyCampaigns);
+    expect(parts.map(({ title, count }) => [title, count])).toEqual([
+      [pm.title, 9],
+      ["Stop the race", 4],
+      [copy.otherCampaigns(3), 6],
+    ]);
+    expect(parts.reduce((sum, part) => sum + part.count, 0)).toBe(19);
+    expect(barParts(exampleManyCampaigns.slice(0, 3))).toEqual(exampleManyCampaigns.slice(0, 3));
   });
 
   it("shows each number in its group with its change on the window before, each a link to the list it counts", async () => {
     const { rerender } = await render(
       <StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleDashboard} />,
     );
-    const group = (section: "supporters" | "politicians" | "outreach") =>
-      page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
     const mps = group("politicians");
     const events = group("outreach");
     const supporters = group("supporters");
@@ -134,7 +171,10 @@ describe("StaffDashboard", () => {
         dashboard={{
           ...exampleDashboard,
           counts: { ...exampleDashboard.counts, politiciansAgreed: { current: 1, previous: 3 } },
-          byCampaign: { ...exampleDashboard.byCampaign, politiciansAgreed: { [bill.slug]: 1 } },
+          byCampaign: {
+            ...exampleDashboard.byCampaign,
+            politiciansAgreed: [{ slug: bill.slug, title: bill.title, count: 1 }],
+          },
           agreedMp: 7,
         }}
       />,

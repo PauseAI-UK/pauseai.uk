@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Campaign } from "@/lib/content/pauseai-uk/email-your-mp";
-import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignBySlug, type CodeCampaign } from "@/lib/content/pauseai-uk/email-your-mp";
 import { readLookup } from "./draft.client";
 import { Notice } from "./FormParts";
 import styles from "./MovedOnNotice.module.css";
@@ -13,7 +12,7 @@ import styles from "./MovedOnNotice.module.css";
  * their MP again here, as that lookup didn't move on from anywhere.
  */
 export default function MovedOnNotice({ campaignSlug }: { campaignSlug: string }) {
-  const [movedFrom, setMovedFrom] = useState<Campaign>();
+  const [movedFrom, setMovedFrom] = useState<CodeCampaign>();
 
   // After the page loads, as the server can't see sessionStorage.
   useEffect(() => {

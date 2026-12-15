@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import { navigation } from "@/tests/browser/navigation";
 import { readLookup, saveDraft, saveLookup } from "./draft.client";
 import EmailYourMpTool from "./EmailYourMpTool";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const PLACE = { latitude: 51.501, longitude: -0.1416 };
 const MP = {
   name: "Polly Placeholder",

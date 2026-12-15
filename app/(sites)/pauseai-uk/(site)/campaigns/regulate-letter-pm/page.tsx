@@ -1,4 +1,6 @@
-import { codeCampaign } from "@/lib/campaigns/email-your-mp";
+import { connection } from "next/server";
+import { found } from "@/lib/found";
+import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { config } from "@/lib/server/config.server";
 import { pageMetadata } from "@/lib/metadata";
 import Signatories from "../_components/Signatories";
@@ -7,8 +9,6 @@ import CampaignDocs, { DocCard } from "../_components/CampaignDocs";
 import CampaignHero from "../_components/CampaignHero";
 import EmailYourMpSection from "../_components/EmailYourMpSection";
 
-const campaign = codeCampaign("regulate-letter-pm");
-
 // The letter to the PM, and the first campaign in priority order.
 export const metadata = pageMetadata({
   title: "Regulate AI developers now",
@@ -16,7 +16,11 @@ export const metadata = pageMetadata({
   path: "/campaigns/regulate-letter-pm",
 });
 
-export default function Page() {
+export default async function Page() {
+  // Made on each visit, as the form takes the campaign's ask from its row, and never at build time, which runs
+  // before a deploy's migrations.
+  await connection();
+  const campaign = found(await siteCampaign("regulate-letter-pm"));
   return (
     <main>
       <CampaignHero title="Regulate AI developers now" campaignSlug="regulate-letter-pm" />

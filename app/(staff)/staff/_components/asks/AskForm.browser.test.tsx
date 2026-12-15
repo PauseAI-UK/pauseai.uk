@@ -39,7 +39,7 @@ describe("AskForm", () => {
     await field(copy.byKind.event.url).fill("https://luma.com/winter");
     expect(page.getByText(copy.badLink).query()).toBeNull();
     await expect.element(page.getByText("winter-reception-dec-2026", { exact: true })).toBeVisible();
-    await expect.element(preview().getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
+    await expect.element(preview().getByText(asksCopy.asks.askedThem.event, { exact: true })).toBeVisible();
     await expect.element(preview().getByText("· 9 Dec 2026", { exact: true })).toBeVisible();
     await expect.element(preview().getByText("Winter reception")).toBeVisible();
     expect(preview().getByRole("link").query()).toBeNull();

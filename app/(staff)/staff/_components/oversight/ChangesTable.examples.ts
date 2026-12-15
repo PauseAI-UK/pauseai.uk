@@ -1,3 +1,4 @@
+import { exampleCampaignRows } from "@/lib/content/pauseai-uk/campaigns.examples";
 import type { LoggedChange } from "@/lib/oversight/audit-log.server";
 
 /** An entry, at a fixed time, the last few the day before the rest, about no one unless it says so. */
@@ -9,7 +10,23 @@ function change(
   about: Partial<LoggedChange> = {},
 ): LoggedChange {
   const at = new Date(`2026-10-${id > 20 ? 11 : 12}T09:${String(60 - id).padStart(2, "0")}:00Z`);
-  return { id, at, actor, action, details, politician: null, supporter: null, waiting: null, linked: null, ...about };
+  // The campaign it names by slug, while there is one, by its title.
+  const campaignTitles = Object.fromEntries(
+    exampleCampaignRows.filter((row) => row.slug === details.campaign).map((row) => [row.slug, row.title]),
+  );
+  return {
+    id,
+    at,
+    actor,
+    action,
+    details,
+    politician: null,
+    supporter: null,
+    waiting: null,
+    linked: null,
+    campaignTitles,
+    ...about,
+  };
 }
 
 const POLLY = { id: 7, name: "Polly Placeholder" };

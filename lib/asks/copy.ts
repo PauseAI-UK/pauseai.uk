@@ -3,10 +3,76 @@
 // into a politician's answer to it.
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { count, plural } from "@/lib/content/plural";
-import { isAnswer, type AskKind, type RecordedStatus } from "./asks";
+import { byAskKind, isAnswer, type AskKind, type RecordedStatus } from "./asks";
 
-const INVITED_WORDS = { letter: "Asked", event: "Invited" };
 const NO_REPLY = "(no reply)";
+
+/** What each kind of ask (ASK_KINDS, lib/asks/asks.ts) says where the words differ by kind. */
+type AskKindWords = {
+  /** Someone asked who hasn't answered (standingWord). */
+  invited: string;
+  /** Someone never asked: no letter put the ask to them, and nothing's recorded. */
+  neverAsked: string;
+  /** Everyone asked, answered or not: the politicians list's ask filter before one way is chosen. */
+  everyoneAsked: string;
+  /** The kind as the asks' form offers it. */
+  kind: string;
+  /** Over a mailing's or campaign's ask, and before it on their lists. */
+  askTo: string;
+  /** Over an ask's title on the list of asks, before its date. */
+  askedTo: string;
+  /** On an ask's own page, the words over its date. */
+  toDoWhen: string;
+  /** Over an ask's title on a politician's page, leading into it: what they were asked to do. */
+  askedThem: string;
+  /** On an ask's own page, the link to it. */
+  readIt: string;
+  /** The rest of the asks' form's fields: the title reads on from "sign" or "attend". */
+  form: { title: string; titleExample: string; date: string; url: string };
+};
+
+const KIND_WORDS = {
+  letter: {
+    invited: "Asked",
+    neverAsked: "Never asked",
+    everyoneAsked: "Everyone asked",
+    kind: "Sign something",
+    askTo: "Ask to sign",
+    askedTo: "Asked to sign",
+    // A letter's date is the months its letters went in.
+    toDoWhen: "Asked to sign",
+    askedThem: "Asked them to sign",
+    readIt: "Read it",
+    form: {
+      title: "What to sign",
+      titleExample: "Giant pause button funding request to the Chancellor",
+      date: "When it was started",
+      url: "Where to read it",
+    },
+  },
+  event: {
+    invited: "Invited",
+    neverAsked: "Never invited",
+    everyoneAsked: "Everyone invited",
+    kind: "Attend an event",
+    askTo: "Ask to attend",
+    askedTo: "Asked to attend",
+    // An event's date is its day.
+    toDoWhen: "Asked to attend on",
+    askedThem: "Asked them to attend",
+    readIt: "Find out more",
+    form: {
+      title: "Which event",
+      titleExample: "Tea, biscuits and existential risk conference",
+      date: "When the event is",
+      url: "Where to learn more about the event",
+    },
+  },
+} satisfies Record<AskKind, AskKindWords>;
+
+/** One of each kind's words, as a table by kind. */
+const eachKind = <K extends keyof AskKindWords>(key: K): Record<AskKind, AskKindWords[K]> =>
+  byAskKind((kind) => KIND_WORDS[kind][key]);
 
 /** How someone stands on an ask, in words, which asks', politicians' and mailings' pages and the audit log all say. */
 const answerWords = {
@@ -18,20 +84,14 @@ const answerWords = {
     other: "Other reply",
     declined: "Declined",
   } as Record<string, string>,
-  // Someone asked who hasn't answered, by the ask's kind (standingWord).
-  invited: INVITED_WORDS as Record<string, string>,
+  invited: eachKind("invited"),
   // The same, as a choice beside the answers, which has room to say they haven't answered: the politicians list's
   // filter, a politician's form and its asks card, and the columns of an ask's page. The card breaks the line before
   // the words after it.
-  noReplyYet: {
-    letter: `${INVITED_WORDS.letter} ${NO_REPLY}`,
-    event: `${INVITED_WORDS.event} ${NO_REPLY}`,
-  } as Record<string, string>,
+  noReplyYet: byAskKind((kind) => `${KIND_WORDS[kind].invited} ${NO_REPLY}`),
   noReplyYetAfter: NO_REPLY,
-  // Someone never asked: no letter put the ask to them, and nothing's recorded. By the ask's kind, as above.
-  neverAsked: { letter: "Never asked", event: "Never invited" } as Record<string, string>,
-  // Everyone asked, answered or not: the politicians list's ask filter before one way is chosen.
-  everyoneAsked: { letter: "Everyone asked", event: "Everyone invited" } as Record<string, string>,
+  neverAsked: eachKind("neverAsked"),
+  everyoneAsked: eachKind("everyoneAsked"),
 };
 
 /**
@@ -67,21 +127,8 @@ export const asksCopy = {
     fields: {
       kind: "We ask them to",
     },
-    // The rest of the form's fields, by the kind of ask: the title reads on from "sign" or "attend".
-    byKind: {
-      letter: {
-        title: "What to sign",
-        titleExample: "Giant pause button funding request to the Chancellor",
-        date: "When it was started",
-        url: "Where to read it",
-      },
-      event: {
-        title: "Which event",
-        titleExample: "Tea, biscuits and existential risk conference",
-        date: "When the event is",
-        url: "Where to learn more about the event",
-      },
-    } as Record<string, { title: string; titleExample: string; date: string; url: string }>,
+    // The rest of the form's fields, by the kind of ask.
+    byKind: eachKind("form"),
     // Under the link, in red, while what's in it isn't a whole one.
     badLink: "Give a full link beginning https://",
     kindFixed: askLimits.kindFixed,
@@ -103,13 +150,12 @@ export const asksCopy = {
     none: "No asks yet.",
     // Over the list's upcoming events; the rest go under their months and years.
     comingUp: "Coming up",
-    kinds: { letter: "Sign something", event: "Attend an event" } as Record<string, string>,
-    // Over a mailing's or campaign's ask, and before it on their lists.
-    askTo: { letter: "Ask to sign", event: "Ask to attend" } as Record<string, string>,
+    kinds: eachKind("kind"),
+    askTo: eachKind("askTo"),
     noAsk: "No ask",
     // An ask's own page.
     page: {
-      readIt: { letter: "Read it", event: "Find out more" } as Record<string, string>,
+      readIt: eachKind("readIt"),
       writtenTo: "written to",
       lettersWord: (n: number) => plural(n, "letter", "letters"),
       replied: "replies",
@@ -123,12 +169,9 @@ export const asksCopy = {
       noWay: "No mailing or campaign has put this.",
       letters: (n: number) => count(n, "letter", "letters"),
     },
-    // Over an ask's title on the list of asks, before its date.
-    askedTo: { event: "Asked to attend", letter: "Asked to sign" } as Record<string, string>,
-    // On an ask's own page, the words over its date. An event's is its day; a letter's the months its letters went in.
-    toDoWhen: { event: "Asked to attend on", letter: "Asked to sign" } as Record<string, string>,
-    // Over an ask's title on a politician's page, leading into it: what they were asked to do.
-    askedThem: (kind: string) => `Asked them to ${kind === "letter" ? "sign" : "attend"}`,
+    askedTo: eachKind("askedTo"),
+    toDoWhen: eachKind("toDoWhen"),
+    askedThem: eachKind("askedThem"),
     // Over the campaigns and mailings that asked it, on the list of asks.
     waysOf: { campaign: "Supporter campaigns", mailing: "PauseAI mailings" },
     noAnswers: "No answers yet",

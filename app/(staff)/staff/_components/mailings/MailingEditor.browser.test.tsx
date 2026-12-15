@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/react";
+import type { TiptapEditorHTMLElement } from "@tiptap/react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -86,6 +87,7 @@ async function cursorAt(line: string, end: "start" | "end") {
       return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
     })
     .toBe(end === "start" ? 0 : line.length);
+  await selectionTaken();
 }
 
 /**
@@ -104,6 +106,27 @@ async function cursorAfter(steps: number, line: string, offset: number) {
       return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
     })
     .toBe(offset);
+  await selectionTaken();
+}
+
+/**
+ * Waits until the editor has taken in the cursor or selection the page
+ * shows. A key that moves it moves the page's at once, and the editor reads
+ * that a moment later, so a button pressed sooner acts on where it was.
+ */
+async function selectionTaken() {
+  const { view } = (editor().element() as TiptapEditorHTMLElement).editor!;
+  await expect
+    .poll(() => {
+      const shown = document.getSelection();
+      if (!shown?.anchorNode || !shown.focusNode) return false;
+      const { anchor, head } = view.state.selection;
+      return (
+        view.posAtDOM(shown.anchorNode, shown.anchorOffset) === anchor &&
+        view.posAtDOM(shown.focusNode, shown.focusOffset) === head
+      );
+    })
+    .toBe(true);
 }
 
 /** Puts the cursor at the end of the letter. */
@@ -567,6 +590,7 @@ describe("MailingEditor", () => {
     // A selection over two lines quotes both, their break kept; the first line and the last stay where they are.
     // From the end back over "Four", its break and "ee", into "Three".
     await userEvent.keyboard(`{Control>}{End}{/Control}{Shift>}${"{ArrowLeft}".repeat(7)}{/Shift}`);
+    await selectionTaken();
     await page.getByRole("button", { name: copy.quote }).click();
     expect(last(onChange).content).toEqual([
       paragraph(text("One")),
@@ -591,6 +615,7 @@ describe("MailingEditor", () => {
       list,
     ]);
     await userEvent.keyboard("{Control>}{End}{/Control}");
+    await selectionTaken();
     await page.getByRole("button", { name: copy.quote }).click();
     expect(last(onChange).content).toEqual([
       paragraph(text("One")),

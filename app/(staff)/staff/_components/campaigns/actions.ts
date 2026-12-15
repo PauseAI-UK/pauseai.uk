@@ -21,7 +21,7 @@ import {
   createCampaign,
   deleteCampaign,
   editCampaign,
-  siteCampaign,
+  letterByStaff,
   type CampaignFields,
 } from "@/lib/campaigns/made-campaigns.server";
 import { countLetterReplies, markCampaignReplyDone } from "@/lib/campaigns/replies.server";
@@ -32,7 +32,7 @@ import { setAskStatus } from "../politicians/actions";
 
 /** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (ownNumber). */
 async function ownCampaign(slug: unknown): Promise<string> {
-  if (typeof slug !== "string" || !(await siteCampaign(slug)))
+  if (typeof slug !== "string" || !(await letterByStaff(slug)))
     throw new Error("A campaign letter's action came without its campaign");
   return slug;
 }

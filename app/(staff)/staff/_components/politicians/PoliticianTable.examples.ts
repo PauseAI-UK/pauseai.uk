@@ -131,6 +131,7 @@ export const examplePoliticianHistory: PoliticianChange[] = [
     at: new Date("2026-10-14T09:30:00Z"),
     actor: "jo@pauseai.uk",
     action: "unblock address",
+    campaignTitles: {},
     details: { address: "polly.placeholder.mp@parliament.uk", note: "Fixed in Airtable" },
   },
   {
@@ -138,6 +139,7 @@ export const examplePoliticianHistory: PoliticianChange[] = [
     at: new Date("2026-10-12T09:10:00Z"),
     actor: "postmark",
     action: "block address",
+    campaignTitles: {},
     details: { address: "polly.placeholder.mp@parliament.uk", kind: "hard" },
   },
   {
@@ -145,6 +147,7 @@ export const examplePoliticianHistory: PoliticianChange[] = [
     at: new Date("2026-10-02T10:00:00Z"),
     actor: "jo@pauseai.uk",
     action: "set status",
+    campaignTitles: {},
     details: {
       politicianId: 7,
       ask: "frontier-ai-letter",
@@ -158,6 +161,7 @@ export const examplePoliticianHistory: PoliticianChange[] = [
     at: new Date("2026-09-30T10:00:00Z"),
     actor: "samuel.whitlock@pauseai.uk",
     action: "edit politician",
+    campaignTitles: {},
     details: { id: 7, name: "Polly Placeholder", email: "polly.placeholder.mp@parliament.uk" },
   },
 ];

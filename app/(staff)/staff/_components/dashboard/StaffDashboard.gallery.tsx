@@ -3,7 +3,7 @@ import { OrganisationPages } from "@/components/layout/StaffShell";
 import { DEFAULT_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffDashboard from "./StaffDashboard";
-import { exampleDashboard, exampleQuietDashboard } from "./StaffDashboard.examples";
+import { exampleDashboard, exampleManyCampaigns, exampleQuietDashboard } from "./StaffDashboard.examples";
 import StaffPage from "../ui/StaffPage";
 
 export const staffDashboardGallery: Example[] = [
@@ -28,7 +28,22 @@ export const staffDashboardGallery: Example[] = [
         ),
       },
       {
-        label: "AI Treaty Now's: the one group it has a part of, in its accent",
+        label: "Letters in more campaigns than the bar has colours for, the last few as one part",
+        render: () => (
+          <StaffPage as="div">
+            <StaffDashboard
+              organisation={DEFAULT_ORGANISATION}
+              dashboard={{
+                ...exampleDashboard,
+                counts: { ...exampleDashboard.counts, lettersSent: { current: 19, previous: 8 } },
+                byCampaign: { ...exampleDashboard.byCampaign, lettersSent: exampleManyCampaigns },
+              }}
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "AI Treaty Now's: the tiles of the parts it has, in its accent",
         render: () => (
           <OrganisationPages organisation={TREATY_ORGANISATION}>
             <StaffPage as="div">

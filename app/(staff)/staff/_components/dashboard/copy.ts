@@ -23,6 +23,8 @@ export const dashboardCopy = {
         // Supporters who stopped any consent: an unsubscribe, from Luma, CiviCRM or anywhere else.
         unsubscribes: (n: number) => plural(n, "new opt-out", "new opt-outs"),
       } as Record<string, (n: number) => string>,
+      // In a bar by campaign's legend, the campaigns past the first few, as one part.
+      otherCampaigns: (n: number) => `${n} other campaigns`,
       // A count of nothing, instead of a 0.
       none: "No",
       // Under the number: against the window before.

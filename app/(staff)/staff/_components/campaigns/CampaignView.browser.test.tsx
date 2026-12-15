@@ -41,11 +41,11 @@ describe("CampaignView's public page", () => {
   it("leads to the campaign on the site, else where its letter is kept, else says there's none", async () => {
     const see = () => page.getByRole("link", { name: campaignsCopy.campaigns.seePublicPage });
     const code = campaigns[0];
-    const { rerender } = await render(view({ ...exampleCampaign, slug: code.slug }));
+    const { rerender } = await render(view({ ...exampleCampaign, slug: code.slug, kind: "code" }));
     await expect.element(see()).toHaveAttribute("href", `/campaigns/${code.slug}`);
     await expect.element(page.getByRole("link", { name: asksCopy.asks.edit, exact: true })).not.toBeInTheDocument();
     // One staff made has its page on the site too, and can be edited.
-    await rerender(view({ ...exampleCampaign, slug: "stop-the-race", createdBy: "jo@pauseai.uk" }));
+    await rerender(view({ ...exampleCampaign, slug: "stop-the-race", kind: "staff", createdBy: "jo@pauseai.uk" }));
     await expect.element(see()).toHaveAttribute("href", "/campaigns/stop-the-race");
     // Quiet words at the top right.
     await expect

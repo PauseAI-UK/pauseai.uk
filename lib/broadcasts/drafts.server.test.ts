@@ -46,7 +46,7 @@ import {
 import { changeBroadcastFilter, createBroadcastDraft, sameTerms } from "./new-draft.server";
 import { approvedTemplates, getTemplate, getWrittenBroadcast } from "./written.server";
 import { fakeRecipient, fieldsAsWords, fieldWords, registeredFor, TEXT_SENDER_NAME } from "./broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import type { TextVersion } from "./text-parts";
 import { keepPicture } from "./text-pictures.server";
 import { toText } from "@/lib/letters/format";
@@ -76,7 +76,7 @@ const SAM = "sam@pauseai.uk";
 const HELLO = "hello@pauseai.uk";
 const FUTURE = new Date("2099-01-01T09:18:00.000Z");
 /** EVENT_WORDS as an email about a template says them, its fields as words. */
-const SAID = toText(letterFor(EVENT_WORDS, fieldsAsWords(fieldWords(CAMPAIGN_NAMES))));
+const SAID = toText(letterFor(EVENT_WORDS, fieldsAsWords(fieldWords(exampleCampaigns))));
 /** A notification's email text, as emailOf makes it: its detail, its extra lines, then its button's words and link. */
 const emailText = (detail: string, extra: string[], action: string, path: string) =>
   footed([detail, "", ...extra, "", `${action}: https://pauseai.uk${path}`].join("\n"));
@@ -1147,7 +1147,7 @@ describeWithDatabase("broadcasts to supporters", () => {
           words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
           [
             words.templateRejected.unscheduled(1),
-            toText(letterFor(SATURDAY, fieldsAsWords(fieldWords(CAMPAIGN_NAMES)))),
+            toText(letterFor(SATURDAY, fieldsAsWords(fieldWords(exampleCampaigns)))),
             `https://pauseai.uk${link}`,
           ],
           words.updateTemplate,

@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "./campaigns.examples";
 import { navigation } from "@/tests/browser/navigation";
 import { readDraft, type Draft } from "./draft.client";
 import { exampleLetters, exampleMp } from "./draft.examples";
 import LetterForm from "./LetterForm";
 
-const [letterToPm, bill] = campaigns;
+const [letterToPm, bill] = exampleCampaigns;
 const MP = exampleMp;
 const toPm = exampleLetters[letterToPm.slug];
 const PROPS = {

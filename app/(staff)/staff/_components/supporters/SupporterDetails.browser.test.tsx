@@ -3,7 +3,7 @@ import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import SupporterDetails from "./SupporterDetails";
 import { exampleMemberDetails, exampleSupporter, exampleSupporterDetails } from "./SupportersTable.examples";
 import { supportersCopy } from "./copy";
@@ -164,10 +164,10 @@ describe("SupporterDetails", () => {
       .element(history.getByRole("link", { name: "Polly Placeholder" }).first())
       .toHaveAttribute("href", "/staff/politicians/people/1");
     await expect
-      .element(history.getByRole("link", { name: campaigns[0].title }).first())
-      .toHaveAttribute("href", `/staff/supporters/campaigns/${campaigns[0].slug}`);
+      .element(history.getByRole("link", { name: exampleCampaigns[0].title }).first())
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaigns[0].slug}`);
     expect(history.element().textContent).toContain(
-      `${copy.detail.kinds.letter} Polly Placeholder ${copy.detail.about} ${campaigns[0].title} · ${lettersCopy.letters.status.sent}`,
+      `${copy.detail.kinds.letter} Polly Placeholder ${copy.detail.about} ${exampleCampaigns[0].title} · ${lettersCopy.letters.status.sent}`,
     );
 
     await expect.element(history.getByText(supportersCopy.optOutLists.events.email, { exact: false })).toBeVisible();

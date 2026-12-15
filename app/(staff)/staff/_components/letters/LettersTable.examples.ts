@@ -1,8 +1,8 @@
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaignRows as exampleCampaigns } from "@/lib/content/pauseai-uk/campaigns.examples";
 import type { LetterSummary, PauseaiLetterDetails, SupporterLetterDetails } from "@/lib/letters/records.server";
 import type { LettersSearch } from "@/lib/letters/list-search";
 
-const [pm] = campaigns;
+const [pm] = exampleCampaigns;
 
 /** A letter to the test MP that bounced. */
 export const exampleLetter: LetterSummary = {

@@ -14,7 +14,13 @@ import { FLAG_CONDITIONS, type PoliticianFlag } from "@/lib/politician-flags";
 import { houseIsSql, housesWhere } from "@/lib/politician-houses";
 import { HONOUR_LETTERS, MEMBER_LETTERS, oneOf, STYLE_WORDS, TITLE_WORDS } from "@/lib/politician-names";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { auditActions, type AuditEntry, logChange } from "@/lib/server/audit.server";
+import {
+  auditActions,
+  CAMPAIGN_TITLES,
+  type AuditEntry,
+  type CampaignTitles,
+  logChange,
+} from "@/lib/server/audit.server";
 import { ADDRESS_ACTIONS } from "@/lib/politicians/address-actions";
 import { EMAIL_COUNTS } from "./email-counts.server";
 import { CLOSE_ENOUGH, closeness, contains, everyWord } from "@/lib/server/search.server";
@@ -689,8 +695,8 @@ export async function signatories(ask: string): Promise<Signatory[]> {
   );
 }
 
-/** A change to one politician from the audit log: who, when, what, and the details logged. */
-export type PoliticianChange = AuditEntry;
+/** A change to one politician from the audit log: who, when, what, the details logged, and the titles of the campaigns they name by slug. */
+export type PoliticianChange = AuditEntry & { campaignTitles: CampaignTitles };
 
 /**
  * Everything the audit log holds about one politician, newest first: their
@@ -701,11 +707,11 @@ export type PoliticianChange = AuditEntry;
  */
 export async function politicianHistory(id: number, email: string | null): Promise<PoliticianChange[]> {
   return query<PoliticianChange>(
-    `SELECT id::int AS id, at, actor, action, details FROM audit_log
-     WHERE (politician_id = $1
-          AND action IN (${auditActions("add politician", "edit politician", "remove politician", "set status", ...ADDRESS_ACTIONS)}))
-        OR ($2::text IS NOT NULL AND email_address = lower($2))
-     ORDER BY at DESC, id DESC`,
+    `SELECT a.id::int AS id, a.at, a.actor, a.action, a.details, ${CAMPAIGN_TITLES} AS "campaignTitles" FROM audit_log a
+     WHERE (a.politician_id = $1
+          AND a.action IN (${auditActions("add politician", "edit politician", "remove politician", "set status", ...ADDRESS_ACTIONS)}))
+        OR ($2::text IS NOT NULL AND a.email_address = lower($2))
+     ORDER BY a.at DESC, a.id DESC`,
     [id, email],
   );
 }

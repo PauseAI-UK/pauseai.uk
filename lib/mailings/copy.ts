@@ -81,7 +81,7 @@ export const mailingsCopy = {
         replied: "replied to our invitation to",
         never: "were never invited to",
       },
-    } as Record<AskKind, Record<string, string>>,
+    } satisfies Record<AskKind, Record<string, string>>,
     answered: (words: string, ask: string) => `${words} ${ask}`,
   },
   // The pages for writing a mailing, its own page once it's scheduled, and the list of them.

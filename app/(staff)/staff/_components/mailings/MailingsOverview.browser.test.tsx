@@ -152,7 +152,7 @@ describe("MailingsOverview", () => {
       id: 10,
       ask: "frontier-ai-letter",
       askTitle: "Frontier AI letter",
-      askKind: "letter",
+      askKind: "letter" as const,
     };
     await render(
       <MailingsOverview
@@ -175,7 +175,7 @@ describe("MailingsOverview", () => {
       id: 11,
       createdBy: "sam@pauseai.uk",
       ask: "frontier-ai-letter",
-      askKind: "letter",
+      askKind: "letter" as const,
     };
     await render(
       <MailingsOverview

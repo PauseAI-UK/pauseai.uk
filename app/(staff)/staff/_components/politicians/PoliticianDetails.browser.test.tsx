@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { refused } from "@/lib/form-result";
@@ -25,7 +25,7 @@ import { lettersCopy } from "../letters/copy";
 import { notesCopy } from "../notes/copy";
 import { emailCopy } from "@/lib/email/copy";
 
-const [pm] = campaigns;
+const [pm] = exampleCampaigns;
 
 // No emails either way, so the band counts none but in the tests that give some.
 const MP = { ...examplePolitician, emailsToThem: 0, emailsFromThem: 0 };
@@ -691,6 +691,7 @@ describe("PoliticianDetails", () => {
         at: new Date("2026-07-15T10:00:00Z"),
         actor: "import",
         action: "add politician",
+        campaignTitles: {},
         details: { id: MP.id, name: MP.name },
       },
     ];
@@ -777,6 +778,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-09-01T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "set status",
+            campaignTitles: {},
             details: { politicianId: 7, campaign: "gone", status: null, note: "" },
           },
           {
@@ -784,6 +786,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-15T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "set status",
+            campaignTitles: { [pm.slug]: pm.title },
             details: { politicianId: 7, campaign: pm.slug, status: "odd", note: "" },
           },
           {
@@ -791,6 +794,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-12T10:00:00Z"),
             actor: "airtable",
             action: "set status",
+            campaignTitles: {},
             details: { politicianId: 7, ask: "an-old-ask", status: "signed", note: "" },
           },
           {
@@ -798,14 +802,23 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-08-10T10:00:00Z"),
             actor: "postmark",
             action: "block address",
+            campaignTitles: {},
             details: { address: "polly@example.org", kind: "weird" },
           },
-          { id: 5, at: new Date("2026-08-01T10:00:00Z"), actor: "x", action: "strange", details: {} },
+          {
+            id: 5,
+            at: new Date("2026-08-01T10:00:00Z"),
+            actor: "x",
+            action: "strange",
+            campaignTitles: {},
+            details: {},
+          },
           {
             id: 10,
             at: new Date("2026-07-25T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "edit politician",
+            campaignTitles: {},
             details: {
               id: 7,
               name: "Polly Placeholder",
@@ -818,6 +831,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-22T10:00:00Z"),
             actor: "jo@pauseai.uk",
             action: "add politician address",
+            campaignTitles: {},
             details: { politicianId: 7, address: "polly.home@example.org", note: "She writes from it" },
           },
           {
@@ -825,6 +839,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-20T10:00:00Z"),
             actor: "sync",
             action: "edit politician",
+            campaignTitles: {},
             details: { id: 7, name: "Polly Placeholder", changed: { party: ["Labour", "Labour (Co-op)"] } },
           },
           {
@@ -832,6 +847,7 @@ describe("PoliticianDetails", () => {
             at: new Date("2026-07-15T10:00:00Z"),
             actor: "import",
             action: "add politician",
+            campaignTitles: {},
             details: { politicianId: 7, name: "Polly Placeholder" },
           },
         ]}
@@ -944,7 +960,7 @@ describe("PoliticianDetails", () => {
     await expect
       .element(letter.getByRole("link", { name: ask("frontier-ai-letter").title }))
       .toHaveAttribute("href", "/staff/politicians/asks/frontier-ai-letter");
-    await expect.element(letter.getByText(asksCopy.asks.askedThem("letter"))).toBeVisible();
+    await expect.element(letter.getByText(asksCopy.asks.askedThem.letter)).toBeVisible();
     await expect
       .element(letter.getByText(`By email · ${politiciansCopy.politician.answerSetBy("jo@pauseai.uk")}`))
       .toBeVisible();
@@ -954,7 +970,7 @@ describe("PoliticianDetails", () => {
     expect(answer(event).firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(event.getByText(politiciansCopy.politician.fromImport.airtable)).toBeVisible();
     // What they were asked, then its title with its date after it.
-    await expect.element(event.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
+    await expect.element(event.getByText(asksCopy.asks.askedThem.event, { exact: true })).toBeVisible();
     await expect.element(event.getByText("· 1 Nov 2026", { exact: true })).toBeVisible();
     await expect.element(event.getByRole("button", { name: politiciansCopy.politician.edit })).toBeVisible();
 
@@ -1005,7 +1021,7 @@ describe("PoliticianDetails", () => {
     expect(answer.firstElementChild!.textContent).toBe(asksCopy.statuses.other);
     expect(answer.firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(row.getByRole("link")).toHaveAttribute("href", `/staff/politicians/asks/${bare.slug}`);
-    await expect.element(row.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
+    await expect.element(row.getByText(asksCopy.asks.askedThem.event, { exact: true })).toBeVisible();
   });
 
   it("has no row for a letter they haven't answered, and records a decline from Add another answer", async () => {
@@ -1179,6 +1195,7 @@ describe("PoliticianDetails", () => {
       at: new Date(at),
       actor: "airtable",
       action: "set status",
+      campaignTitles: {},
       details: { politicianId: 7, ask: "frontier-ai-letter", status: "signed", date, note: "" },
     });
     await render(
@@ -1212,6 +1229,7 @@ describe("PoliticianDetails", () => {
       at: new Date(`2026-11-0${id}T10:00:00Z`),
       actor: "jo@pauseai.uk",
       action: "set status",
+      campaignTitles: {},
       details: { politicianId: 7, ask: slug, status: "invited", date: null, note: "" },
     });
     await render(

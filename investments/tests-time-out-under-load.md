@@ -9,7 +9,6 @@ A Vitest test has five seconds unless it says otherwise. A few take one or two o
 Seen so, each once, with the load between 40 and 90 on 14 cores (the broadcast sending tests have a file of their own, `investments/sending-tests-under-load.md`):
 
 - `lib/supporters/form-entries.server.test.ts`, the test of migration 0044, at its own 30s;
-- `app/(staff)/staff/_components/mailings/MailingEditor.browser.test.tsx`, "quotes the line a cursor starts", whose matcher gave up waiting;
 - `app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/_components/pausecon.browser.test.tsx`, "shows the bar after a jump straight past the opening", whose poll gave up after 5s waiting for the bar's IntersectionObserver to say the opening had scrolled past;
 - `lib/supporters/records.server.test.ts`, "gives the views each supporter's name, emails, contact details, activity and opt-outs in their history", at the default 5s, after which the file's next two tests failed on what it left behind.
 

@@ -2,9 +2,9 @@
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import CampaignName from "./CampaignName";
 import StaffPage from "./ui/StaffPage";
-import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 
-const [pm] = CAMPAIGN_NAMES;
+const [pm] = exampleCampaigns;
 
 export const campaignNameGallery: Example[] = [
   {
@@ -16,8 +16,8 @@ export const campaignNameGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <p>
-              <CampaignName slug={pm.slug} /> · <CampaignName slug="old-campaign" /> ·{" "}
-              <CampaignName slug={pm.slug} linked={false} />
+              <CampaignName slug={pm.slug} title={pm.title} /> · <CampaignName slug="old-campaign" /> ·{" "}
+              <CampaignName slug={pm.slug} title={pm.title} linked={false} />
             </p>
           </StaffPage>
         ),

@@ -1,6 +1,7 @@
 // A Postgres database for each test file that needs one, a copy of the
 // migrated template (tests/vitest.global-setup.node.ts). See docs/testing.md.
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
+import { MADE_BY_STAFF } from "@/lib/campaign-kinds";
 import { closeDb, query, queryAsOwner } from "@/lib/server/db.server";
 import { insertSql, type Added, type Row, type Table } from "./build";
 import { addToLuma, giveLuma, type FlowLuma } from "@/lib/server/fixtures/flow-luma";
@@ -88,8 +89,8 @@ export function useTestDatabase(): { url: string } {
     await queryAsOwner(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
     // The mailings written here; the imported ones come with the migrations.
     await queryAsOwner("DELETE FROM mailings WHERE body IS NOT NULL");
-    // The campaigns made here, with their letters: the migrations' were made by no one.
-    await queryAsOwner("DELETE FROM campaigns WHERE created_by IS NOT NULL");
+    // The campaigns made here, with their letters: the migrations' are pauseai.info's and the code's.
+    await queryAsOwner("DELETE FROM campaigns WHERE kind = $1", [MADE_BY_STAFF]);
     // The campaigns' letters written here: the migrations' are published by no one.
     await queryAsOwner("DELETE FROM campaign_letters WHERE published_at IS NULL OR published_by IS NOT NULL");
     // A mailing left, as one a test took its words from, lets go of its template, which goes next.

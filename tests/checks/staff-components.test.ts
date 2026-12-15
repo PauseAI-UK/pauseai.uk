@@ -39,6 +39,8 @@ const STAYS: Record<string, string[]> = {
     // addresses and a name's titles, and may not use politicians, whose they'd otherwise be.
     "politician-houses",
     "politician-names",
+    // What each kind of campaign is, which supporters' and the dashboard's queries ask, and may not use campaigns.
+    "campaign-kinds",
     // A staff member's name in words, which every feature that shows who did something uses.
     "staff-member",
     // The staff page to go back to after a form, which the asks', mailings', saved filters' and Gmail's forms take.

@@ -34,7 +34,7 @@ describe("AskView", () => {
     await render(<AskView organisation={PAUSEAI_UK_ORGANISATION} ask={exampleAskPage} />);
     // Said once, with its date: not "Asked them to sign" as well.
     expect(document.body.textContent).toContain(asksCopy.asks.toDoWhen.letter);
-    expect(document.body.textContent).not.toContain(asksCopy.asks.askedThem("letter"));
+    expect(document.body.textContent).not.toContain(asksCopy.asks.askedThem.letter);
     await expect.element(link(exampleAskPage.ways[0].title)).toHaveAttribute("href", exampleAskPage.ways[0].href);
     // Each kind under its own heading, with how many letters each sent.
     await says(asksCopy.asks.waysOf.campaign);

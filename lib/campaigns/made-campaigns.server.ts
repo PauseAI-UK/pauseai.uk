@@ -1,40 +1,54 @@
 import "server-only";
 import { watch } from "@/lib/email/watchers.server";
 import { cache } from "react";
-import type { Campaign } from "@/lib/content/pauseai-uk/email-your-mp";
+import { kindHas, kindsWith, MADE_BY_STAFF, type CampaignKind } from "@/lib/campaign-kinds";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
-import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaigns, type Campaign } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignOf, type CampaignRow } from "./email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
-// The campaigns staff make on the staff site, with no code (`created_by` in
-// campaigns): each its title over the form at /campaigns/<slug>, with no
-// words or attachments of its own, and its letter in campaign_letters,
-// written as any campaign's is. Never in the order the site moves people on
-// in, which is the code's. Each one made, changed or deleted is logged.
+// The campaigns with a page on the site, as their pages and the form take
+// them, and the campaigns staff make on the staff site (CAMPAIGN_KINDS,
+// lib/campaign-kinds.ts): each its title over the form at /campaigns/<slug>,
+// with no words or attachments of its own, and its letter in
+// campaign_letters, written as any campaign's is. Never in the order the
+// site moves people on in, which is the code's. Each one made, changed or
+// deleted is logged.
 
-/** A campaign staff made, as the site's pages and the form take it; undefined for any other. Once a request. */
-export const madeCampaign = cache(async function madeCampaign(slug: string): Promise<Campaign | undefined> {
-  const [row] = await query<{ slug: string; title: string; ask: string | null }>(
-    "SELECT slug, title, ask FROM campaigns WHERE slug = $1 AND created_by IS NOT NULL",
-    [slug],
-  );
-  return row && { slug: row.slug, title: row.title, ...(row.ask && { ask: row.ask }), attachments: [] };
-});
+/** A campaign's row, with its ask's kind, as campaignOf() takes it. */
+const CAMPAIGN_ROWS = `SELECT c.slug, c.title, c.ask, a.kind AS "askKind", c.kind
+  FROM campaigns c LEFT JOIN asks a ON a.slug = c.ask`;
+
+/** The campaigns in the order the site moves people on in, the code's order (lib/content/pauseai-uk/email-your-mp.ts). */
+async function moveOrder(): Promise<CampaignRow[]> {
+  const rows = await query<CampaignRow>(`${CAMPAIGN_ROWS} WHERE c.kind = ANY($1)`, [kindsWith("movesOn")]);
+  return campaigns.flatMap((code) => rows.filter((row) => row.slug === code.slug));
+}
 
 /**
- * A campaign with a page on the site, whose letter staff write: one in the
- * code, or one they made; undefined for pauseai.info's old ones, and any
- * other slug.
+ * A campaign with a page on the site, as its pages and the form take it,
+ * from its row and what the code says of it; undefined for one with no page,
+ * such as pauseai.info's old ones, and any other slug. Once a request.
  */
-export async function siteCampaign(slug: string): Promise<Campaign | undefined> {
-  return campaignBySlug(slug) ?? (await madeCampaign(slug));
-}
+export const siteCampaign = cache(async function siteCampaign(slug: string): Promise<Campaign | undefined> {
+  const [row] = await query<CampaignRow>(`${CAMPAIGN_ROWS} WHERE c.slug = $1 AND c.kind = ANY($2)`, [
+    slug,
+    kindsWith("sitePage"),
+  ]);
+  return row && campaignOf(row, await moveOrder());
+});
 
 /** The address of a campaign's page on the site (siteCampaign); undefined for a slug with none. */
 export async function siteCampaignPath(slug: string): Promise<string | undefined> {
   const campaign = await siteCampaign(slug);
   return campaign && campaignPath(campaign);
+}
+
+/** Whether staff write campaign `slug`'s letter: false for pauseai.info's old ones, and any other slug. */
+export async function letterByStaff(slug: string, db?: Queryable): Promise<boolean> {
+  const [row] = await query<{ kind: CampaignKind }>("SELECT kind FROM campaigns WHERE slug = $1", [slug], db);
+  return row !== undefined && kindHas(row.kind, "letterByStaff");
 }
 
 /** What staff give a campaign they make, and can change after: its title, and the ask it puts. */
@@ -55,10 +69,13 @@ export type EditableCampaign = CampaignFields & { slug: string; askFixed: boolea
 
 /** A campaign staff made, as its form edits it; undefined for any other. */
 export async function campaignToEdit(slug: string): Promise<EditableCampaign | undefined> {
-  const made = await madeCampaign(slug);
+  const [made] = await query<CampaignFields>("SELECT title, ask FROM campaigns WHERE slug = $1 AND kind = ANY($2)", [
+    slug,
+    kindsWith("editable"),
+  ]);
   if (!made) return undefined;
   const letters = await lettersFor(slug);
-  return { slug, title: made.title, ask: made.ask ?? null, askFixed: letters > 0, deletable: letters === 0 };
+  return { slug, ...made, askFixed: letters > 0, deletable: letters === 0 };
 }
 
 /**
@@ -73,9 +90,9 @@ export async function createCampaign(
 ): Promise<{ saved: true } | { saved: false; reason: "slug-taken" }> {
   return transaction(async (db) => {
     const [made] = await query(
-      `INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES ($1, $2, $3, $4, now())
+      `INSERT INTO campaigns (slug, title, ask, kind, created_by, created_at) VALUES ($1, $2, $3, $4, $5, now())
        ON CONFLICT (org_id, slug) DO NOTHING RETURNING slug`,
-      [slug, fields.title, fields.ask, by],
+      [slug, fields.title, fields.ask, MADE_BY_STAFF, by],
       db,
     );
     if (!made) return { saved: false, reason: "slug-taken" };
@@ -96,8 +113,8 @@ export async function editCampaign(
 ): Promise<{ saved: true } | { saved: false; reason: "gone" | "ask-fixed" }> {
   return transaction(async (db) => {
     const [row] = await query<{ ask: string | null }>(
-      "SELECT ask FROM campaigns WHERE slug = $1 AND created_by IS NOT NULL FOR UPDATE",
-      [slug],
+      "SELECT ask FROM campaigns WHERE slug = $1 AND kind = ANY($2) FOR UPDATE",
+      [slug, kindsWith("editable")],
       db,
     );
     if (!row) return { saved: false, reason: "gone" };
@@ -115,8 +132,8 @@ export async function deleteCampaign(
 ): Promise<{ saved: true } | { saved: false; reason: "gone" | "in-use" }> {
   return transaction(async (db) => {
     const [row] = await query<CampaignFields>(
-      "SELECT title, ask FROM campaigns WHERE slug = $1 AND created_by IS NOT NULL FOR UPDATE",
-      [slug],
+      "SELECT title, ask FROM campaigns WHERE slug = $1 AND kind = ANY($2) FOR UPDATE",
+      [slug, kindsWith("editable")],
       db,
     );
     if (!row) return { saved: false, reason: "gone" };

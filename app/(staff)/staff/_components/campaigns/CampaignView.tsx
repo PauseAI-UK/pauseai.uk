@@ -4,7 +4,8 @@ import Watching, { type Watch } from "../email/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
-import { campaignNamed, campaignPath } from "@/lib/content/pauseai-uk/campaigns";
+import { kindHas } from "@/lib/campaign-kinds";
+import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
 import type { LettersSearch } from "@/lib/letters/list-search";
@@ -121,11 +122,11 @@ export type CampaignPageProps = {
 };
 
 /**
- * Where the public reads a campaign: its page on the site, for one in the
- * code or made by staff, or where its letter is kept; nothing if neither.
+ * Where the public reads a campaign: its page on the site, for a kind with
+ * one, or where its letter is kept; nothing if neither.
  */
 function PublicPage({ campaign }: { campaign: CampaignSummary }) {
-  if (campaignNamed(campaign.slug) || campaign.createdBy)
+  if (kindHas(campaign.kind, "sitePage"))
     return <StaffLink href={campaignPath(campaign)}>{copy.seePublicPage}</StaffLink>;
   if (!campaign.url) return <Muted>–</Muted>;
   return <ExternalLink href={campaign.url}>{copy.seePublicPage}</ExternalLink>;
@@ -164,11 +165,11 @@ export default function CampaignView({
     <div className={styles.page}>
       <Band
         title={campaign.title}
-        // One staff made can be edited, as an ask can; the code's and pauseai.info's are fixed.
+        // One of a kind staff can edit is edited as an ask is; the rest are fixed.
         corner={
-          (watch || campaign.createdBy) && (
+          (watch || kindHas(campaign.kind, "editable")) && (
             <Watching watch={watch}>
-              {campaign.createdBy && (
+              {kindHas(campaign.kind, "editable") && (
                 <StaffLink className={cornerActionClass} href={`${path}/edit`}>
                   {asksCopy.asks.edit}
                 </StaffLink>

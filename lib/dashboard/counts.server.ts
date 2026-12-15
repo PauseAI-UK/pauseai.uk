@@ -9,7 +9,7 @@ import { SERIES_POINTS, type Count, type SeriesPoint, type Span } from "./dashbo
 /**
  * A metric's rows: a table with a condition, the column that dates them,
  * and what's counted in each window, one row each unless it says. Each
- * counts what its tile's list shows (METRIC_LINKS), a person or a
+ * counts what its tile's list shows (TILES' href), a person or a
  * politician once.
  */
 export type MetricSource = { from: string; at: string; count?: string };

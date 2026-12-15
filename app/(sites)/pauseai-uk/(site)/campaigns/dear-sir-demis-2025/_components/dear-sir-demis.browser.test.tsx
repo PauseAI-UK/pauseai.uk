@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "../../_components/campaigns.examples";
 import DemisLetterBackground from "./DemisLetterBackground";
 import DemisLetterHelp from "./DemisLetterHelp";
 import DemisLetterHero from "./DemisLetterHero";
@@ -70,10 +70,10 @@ describe("the letter to Sir Demis Hassabis", () => {
   });
 
   it("sends visitors to email their MP in the campaign running now, and says who to contact", async () => {
-    await render(<DemisLetterHelp />);
+    await render(<DemisLetterHelp currentCampaign={exampleCampaigns[0]} />);
     const button = page.getByRole("link", { name: /Email your MP/ });
-    await expect.element(button).toHaveAttribute("href", `/campaigns/${campaigns[0].slug}`);
-    await expect.element(button).toHaveTextContent(`Email your MP →${campaigns[0].title}`);
+    await expect.element(button).toHaveAttribute("href", `/campaigns/${exampleCampaigns[0].slug}`);
+    await expect.element(button).toHaveTextContent(`Email your MP →${exampleCampaigns[0].title}`);
     await expect
       .element(page.getByRole("link", { name: "Joseph Miller at joseph@pauseai.info" }))
       .toHaveAttribute("href", "mailto:joseph@pauseai.info");

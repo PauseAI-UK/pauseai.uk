@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
+import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { query } from "@/lib/server/db.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
@@ -10,7 +10,7 @@ import {
   createCampaign,
   deleteCampaign,
   editCampaign,
-  madeCampaign,
+  letterByStaff,
   siteCampaign,
   siteCampaignPath,
 } from "./made-campaigns.server";
@@ -40,12 +40,12 @@ describeWithDatabase("campaigns staff make", () => {
       [JO, "created"],
     ]);
     expect(slug).toBe("stop-the-race");
-    const [row] = await query<{ created_by: string; made: boolean }>(
-      "SELECT created_by, created_at IS NOT NULL AS made FROM campaigns WHERE slug = $1",
+    const [row] = await query<{ kind: string; created_by: string; made: boolean }>(
+      "SELECT kind, created_by, created_at IS NOT NULL AS made FROM campaigns WHERE slug = $1",
       [slug],
     );
-    expect(row).toEqual({ created_by: JO, made: true });
-    expect(await madeCampaign(slug)).toEqual({
+    expect(row).toEqual({ kind: "staff", created_by: JO, made: true });
+    expect(await siteCampaign(slug)).toEqual({
       slug,
       title: "Stop the race",
       ask: "frontier-ai-letter",
@@ -68,13 +68,43 @@ describeWithDatabase("campaigns staff make", () => {
     expect(await logged("add campaign")).toHaveLength(1);
   });
 
-  it("finds a campaign with a page on the site: in the code or made by staff, never pauseai.info's", async () => {
+  it("finds a campaign with a page on the site, from its row and the code: in the code or made by staff, never pauseai.info's", async () => {
     await made("Stop");
-    expect(await siteCampaign("regulate-letter-pm")).toBe(campaignBySlug("regulate-letter-pm"));
-    expect(await siteCampaign("stop")).toMatchObject({ slug: "stop", title: "Stop" });
+    // The code's, as their rows and the code's words make them, in the code's order.
+    expect(await siteCampaign("regulate-letter-pm")).toEqual(exampleCampaigns[0]);
+    expect(await siteCampaign("support-sobel-bill")).toEqual(exampleCampaigns[1]);
+    expect(await siteCampaign("stop")).toEqual({ slug: "stop", title: "Stop", attachments: [] });
     expect(await siteCampaign("pauseai-info-liability")).toBeUndefined();
-    expect(await madeCampaign("regulate-letter-pm")).toBeUndefined();
     expect(await siteCampaign("nope")).toBeUndefined();
+  });
+
+  it("says whose letter staff write: the code's and their own, never pauseai.info's", async () => {
+    await made("Stop");
+    expect(await letterByStaff("regulate-letter-pm")).toBe(true);
+    expect(await letterByStaff("stop")).toBe(true);
+    expect(await letterByStaff("pauseai-info-liability")).toBe(false);
+    expect(await letterByStaff("nope")).toBe(false);
+  });
+
+  it("holds each campaign's kind to who made it", async () => {
+    const kinds = await query<{ slug: string; kind: string }>(
+      "SELECT slug, kind FROM campaigns WHERE slug = ANY($1) ORDER BY slug",
+      [["pauseai-info-liability", "regulate-letter-pm", "support-sobel-bill"]],
+    );
+    expect(kinds).toEqual([
+      { slug: "pauseai-info-liability", kind: "pauseai-info" },
+      { slug: "regulate-letter-pm", kind: "code" },
+      { slug: "support-sobel-bill", kind: "code" },
+    ]);
+    await expect(
+      query("INSERT INTO campaigns (slug, title, kind) VALUES ('no-maker', 'No maker', 'staff')"),
+    ).rejects.toThrow(/campaigns_kind_made_check/);
+    await expect(
+      query(
+        "INSERT INTO campaigns (slug, title, kind, created_by, created_at) VALUES ('made', 'Made', 'code', $1, now())",
+        [JO],
+      ),
+    ).rejects.toThrow(/campaigns_kind_made_check/);
   });
 
   it("gives the address of a campaign's page, for one with a page on the site", async () => {
@@ -93,7 +123,7 @@ describeWithDatabase("campaigns staff make", () => {
       deletable: true,
     });
     expect(await editCampaign(slug, { title: "Stop the race", ask: null }, JO)).toEqual({ saved: true });
-    expect(await madeCampaign(slug)).toEqual({ slug, title: "Stop the race", attachments: [] });
+    expect(await siteCampaign(slug)).toEqual({ slug, title: "Stop the race", attachments: [] });
     expect(await logged("edit campaign")).toEqual([
       { actor: JO, details: { slug, title: "Stop the race", ask: null } },
     ]);
@@ -116,7 +146,7 @@ describeWithDatabase("campaigns staff make", () => {
     const slug = await made("Stop");
     await openDraft(slug, JO, "Dear");
     expect(await deleteCampaign(slug, JO)).toEqual({ saved: true });
-    expect(await madeCampaign(slug)).toBeUndefined();
+    expect(await siteCampaign(slug)).toBeUndefined();
     expect(await query("SELECT id FROM campaign_letters WHERE campaign = $1", [slug])).toEqual([]);
     expect(await logged("delete campaign")).toEqual([{ actor: JO, details: { slug, title: "Stop", ask: null } }]);
     expect(await deleteCampaign(slug, JO)).toEqual({ saved: false, reason: "gone" });

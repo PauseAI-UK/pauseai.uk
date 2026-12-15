@@ -160,8 +160,10 @@ it.
   politician's record, list and page all show answers to asks.
 - **The code's campaigns are content**
   (`lib/content/pauseai-uk/email-your-mp.ts`), below every feature, as
-  letters send a campaign's attachments and the dashboard counts answers
-  by campaign. The rest of the Email your MP form's logic is campaigns'.
+  letters send a campaign's attachments. What each kind of campaign is
+  (`CAMPAIGN_KINDS` in `lib/campaign-kinds.ts`) is below every feature
+  too, as supporters' and the dashboard's queries ask it. The rest of the
+  Email your MP form's logic is campaigns'.
 - **Campaigns are above mailings.** A campaign's letter is a mailing's
   letter, written in the mailings' editor, so campaigns use mailings,
   never the other way.
@@ -853,7 +855,8 @@ gets a contract first").
 - **A new contract gets a check in the same change**, in `tests/checks/`,
   that fails on comparing its kind outside its module, where that's
   practical, as `tests/checks/organisations.test.ts` does for an
-  organisation.
+  organisation, and `tests/checks/campaign-kinds.test.ts` for a kind of
+  campaign.
 
 ## Comments
 
