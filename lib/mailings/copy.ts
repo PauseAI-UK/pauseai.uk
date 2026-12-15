@@ -5,7 +5,10 @@
 // app/(staff)/staff/_components/mailings/copy.ts.
 import type { Channel } from "@/lib/providers";
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import type { AskKind } from "@/lib/asks/asks";
+import type { AskKind, AskStatus } from "@/lib/asks/asks";
+import type { MailingState } from "./drafts.server";
+import type { LeftOut } from "./recipients.server";
+import type { ScheduleProblem } from "./schedule";
 import { letterEditorCopy } from "@/lib/content/letter-editor";
 import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
@@ -66,7 +69,7 @@ export const mailingsCopy = {
       going: "are going to",
       other: "gave another answer to",
       declined: "declined",
-    } as Record<string, string>,
+    } satisfies Record<AskStatus, string>,
     // The same for the other levels of an ask, by its kind, as the politicians list's Ask filter sets them: everyone
     // asked, those yet to reply, those who gave any reply, and those never asked.
     levelWords: {
@@ -103,9 +106,10 @@ export const mailingsCopy = {
       // A draft changed elsewhere: by someone else, by you in another tab, or by being scheduled.
       conflict:
         "This draft changed somewhere else since you opened it, so your last change wasn't saved. Reload the page to see it as it is now.",
-    } as Record<string, string>,
+    },
     // In the window's corner, whether the draft is saved; or, for a broadcast whose Consent was just picked, that
-    // who it goes to is still being counted.
+    // who it goes to is still being counted. By SaveState's states (components/ui/SaveState.tsx), which lib/ can't
+    // import, so DraftTitle's lookup by one is what fails on a state left out.
     savePill: {
       calculating: "Calculating…",
       saving: "Saving…",
@@ -113,7 +117,7 @@ export const mailingsCopy = {
       failed: "Couldn't save. Make another change to try saving again.",
       conflict: "Not saved. It changed elsewhere.",
       outdated: "Not saved. Reload the page first.",
-    } as Record<string, string>,
+    },
     deleteDraft: "Delete draft",
     // At the top right of a mailing's page: a new draft that copies it.
     copyMailing: "Copy mailing",
@@ -143,7 +147,7 @@ export const mailingsCopy = {
     leftOutReasons: {
       "no-address": "no email address",
       blocked: "address blocked",
-    } as Record<string, string>,
+    } satisfies Record<LeftOut["reason"], string>,
     // Under Who, a warning that can be sent past: some it goes to have already answered its ask, each answer
     // with how many gave it, as "2 declined".
     // Of those ticked, or for a mailing from before ticks, those its filter found, as leftOut says.
@@ -236,7 +240,7 @@ export const mailingsCopy = {
       "no-time": "Choose what time it will be sent.",
       "time-passed": "You can't send it into the past!",
       "cannot-send": "Sending isn't built yet.",
-    } as Record<string, string>,
+    } satisfies Record<ScheduleProblem, string>,
     // The lists of mailings and of broadcasts, their headings, in order (mailingGroups): those scheduled; those
     // going out now, or waiting; the drafts; those sent or stopped since they started sending in the last day.
     scheduled: "Scheduled",
@@ -256,7 +260,7 @@ export const mailingsCopy = {
       sending: "Sending",
       sent: "Sent",
       cancelled: "Stopped",
-    } as Record<string, string>,
+    } satisfies Record<MailingState, string>,
     // How long till one scheduled sends (staffVocabulary.dueIn), large, over what goes (scheduledLine).
     sendsIn: (inWords: string) => `Sends ${inWords}`,
     // In a list, in place of how long till it goes, for one going out now.

@@ -18,6 +18,7 @@ import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import { BED_STATES } from "@/lib/conferences/conferences";
 import type { MailingState } from "@/lib/mailings/drafts.server";
+import { MAILING_AUDIENCES } from "@/lib/mailings/audiences";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import type { WhatsAppVariant } from "@/lib/broadcasts/written.server";
 import type { AddressSource } from "@/lib/politicians/aliases.server";
@@ -93,6 +94,7 @@ const LISTED: Record<string, readonly string[]> = {
   "luma_events.visibility": every<CalendarEvent["visibility"]>()(["public", "members-only", "private"]),
   "luma_guests.approval_status": GUEST_STATUSES,
   "luma_import_state.list": every<ImportList>()(["events", "contacts"]),
+  "mailings.audience": MAILING_AUDIENCES,
   "mailings.channel": CHANNELS,
   "mailings.state": every<MailingState>()(["draft", "scheduled", "sending", "sent", "cancelled"]),
   "mailings.topic": TOPICS,
@@ -184,9 +186,6 @@ const LISTED: Record<string, readonly string[]> = {
   "notifications.kind": Object.keys(NOTIFICATION_KINDS),
 };
 
-/** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */
-const UNLISTED = ["mailings.audience"];
-
 /** The values a CHECK lists for its column: `col = ANY (ARRAY[…])`, as Postgres writes `col IN (…)`, or `col <@ ARRAY[…]` for an array. */
 const LIST_CHECK = /^CHECK \(\((\w+) (?:= ANY \(|<@ )ARRAY\[([^\]]*)\]\)+$/;
 
@@ -206,9 +205,6 @@ describeWithDatabase("the CHECKs that list a column's values", () => {
         .map(([, value]) => value.replace(/''/g, "'"))
         .sort();
     }
-    const unlisted = Object.keys(inDatabase).filter((column) => UNLISTED.includes(column));
-    expect(unlisted.sort()).toEqual(UNLISTED);
-    for (const column of unlisted) delete inDatabase[column];
     const inTypeScript = Object.fromEntries(
       Object.entries(LISTED).map(([column, values]) => [column, [...values].sort()]),
     );

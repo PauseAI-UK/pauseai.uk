@@ -33,6 +33,7 @@ import { type Params } from "@/lib/list-params";
 import { sql } from "@/lib/server/sql.server";
 import { checkStoredFilter } from "@/lib/server/stored-filters.server";
 import { mailingsCopy } from "./copy";
+import type { MailingAudience } from "./audiences";
 import { watch } from "@/lib/email/watchers.server";
 
 // A mailing written on the site: a draft from the first change worth
@@ -402,7 +403,7 @@ export async function removeAttachment(id: number, version: number, attachmentId
 export async function attachmentFile(
   mailingId: number,
   attachmentId: number,
-  audience: "politicians" | "supporters" = "politicians",
+  audience: MailingAudience = "politicians",
 ): Promise<{ filename: string; contentType: string; content: Buffer } | undefined> {
   const [file] = await query<{ filename: string; contentType: string; content: Buffer }>(
     `SELECT a.filename, a.content_type AS "contentType", a.content FROM mailing_attachments a

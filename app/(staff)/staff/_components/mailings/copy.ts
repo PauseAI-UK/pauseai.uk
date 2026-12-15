@@ -24,12 +24,13 @@ export const mailingsCopy = {
     },
     // A mailing copied from Airtable, which kept only who got it.
     imported: "From Airtable",
-    // The chips in an imported mailing's text.
+    // The chips in an imported mailing's text. Partial, as the text is as Airtable kept it, so it may hold another
+    // field, which shows as its own name.
     importedFields: {
       greeting: "Greeting",
       own: "Their own paragraph",
       colleagues: "How many colleagues",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
     notRecorded: "Not recorded",
     notSent: "Not sent yet",
     // A mailing's own page.

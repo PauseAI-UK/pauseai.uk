@@ -7,7 +7,7 @@ import styles from "./MailingLetter.module.css";
 import PartBox from "./PartBox";
 
 /** A choice's label, or its ID when there's none, as for a field no longer offered. */
-const labelOf = (labels: Record<string, string>, id: string) => labels[id] ?? id;
+const labelOf = (labels: Partial<Record<string, string>>, id: string) => labels[id] ?? id;
 
 function marked(marks: Mark[] | undefined, content: ReactNode): ReactNode {
   let node = content;
@@ -23,7 +23,7 @@ function marked(marks: Mark[] | undefined, content: ReactNode): ReactNode {
   );
 }
 
-function Inline({ node, fields }: { node: MailingInline; fields: Record<string, string> }) {
+function Inline({ node, fields }: { node: MailingInline; fields: Partial<Record<string, string>> }) {
   if (node.type === "hardBreak") return <br />;
   if (node.type === "field") {
     return marked(node.marks, <span className={styles.field}>{labelOf(fields, node.attrs.field)}</span>);
@@ -31,7 +31,7 @@ function Inline({ node, fields }: { node: MailingInline; fields: Record<string, 
   return marked(node.marks, node.text);
 }
 
-function Block({ block, fields }: { block: MailingBlock; fields: Record<string, string> }) {
+function Block({ block, fields }: { block: MailingBlock; fields: Partial<Record<string, string>> }) {
   if (block.type === "paragraph") {
     return (
       <p>
@@ -74,7 +74,7 @@ export function MailingLetter({
   conditions = {},
 }: {
   doc: MailingDoc;
-  fields?: Record<string, string>;
+  fields?: Partial<Record<string, string>>;
   conditions?: Record<string, string>;
 }) {
   return (
@@ -96,7 +96,7 @@ function OnlyFor({
   conditions,
 }: {
   block: OnlyForNode;
-  fields: Record<string, string>;
+  fields: Partial<Record<string, string>>;
   conditions: Record<string, string>;
 }) {
   return (
