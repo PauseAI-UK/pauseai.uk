@@ -13,3 +13,4 @@ Have the reach work out what a change to an entry can touch: a change inside one
 ## Hits
 
 - 2026-12-14: phase 5 of the organisations plan added `supporters/import-sign-ups` to AI Treaty Now's parts, and the review planned all 956 flows rather than the few dozen that reach Import sign-ups
+- 2026-12-15: giving AI Treaty Now the Audit log and Errors planned all 962 flows, ~19 min for each review

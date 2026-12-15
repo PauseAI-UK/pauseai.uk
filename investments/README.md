@@ -10,7 +10,9 @@ This folder holds technical investment, the work that would make the site easier
 
 ## Logging a hit
 
-When one of these costs you time, add a line under "Hits" in its file, saying when, what happened and, if you know, how long it cost:
+Log a hit the moment one of these costs you time. Do it yourself: never ask the person you're working with whether to, and never tell them about it in place of logging it. A hit that isn't written down is lost when the session ends.
+
+Add a line under "Hits" in the item's file, saying when, what happened and, if you know, how long it cost:
 
 ```markdown
 - 2026-11-12: wrote a script in tmp/ to run the gate in parallel, ~10 min
@@ -29,6 +31,8 @@ Log a hit when you:
 - have to ask the person you're working with something the docs should have said
 - work around a tool, check or rule
 
+Commit the hit at once, on the branch where you found it, and push it if the branch has a PR. If that PR is ready to merge or has merged, the hit goes in a small PR of its own, opened without asking.
+
 The repo is public. A hit names no one and quotes no data, and says nothing about how you used production services or the database.
 
 ## Keeping a file true
@@ -43,7 +47,7 @@ Don't add a hit saying you fixed something, as that's in the commit. If nothing 
 
 ## Picking the next one
 
-`npm run investments` lists every item, most hits first, with its size and kind. It writes the same list to `investments/ranked.txt`, which isn't committed, and ends by naming that file. Each line starts with the item's file name, so an editor can open it (`gf` in Vim). The Git hooks write it again after each checkout or merge (`docs/development.md`). No list is kept by hand, as the files are the list.
+`npm run investments` lists every item, most hits first, with its size and kind. It writes the same list to `investments/ranked.txt`, which isn't committed, and the Git hooks write it again after each checkout or merge (`docs/development.md`). No list is kept by hand, as the files are the list.
 
 Hits are a guide, not the answer, as each kind collects them differently:
 
@@ -55,16 +59,7 @@ So weigh hits against size. Weigh an architecture item by the changes it would m
 
 Once a month, add the month's hits and choose what's next.
 
-`npm run friction-sweep` gives some of those hits. It reads Claude Code's session logs on the machine it runs on and counts, for each week, the sessions that did any of these by hand:
-
-- set `TEST_DATABASE_URL`
-- ran the gate's checks
-- set up a worktree
-- killed a server
-- read `storyboard.json` with a script
-- edited with `sed -i` or inline Python
-
-It also counts the sessions with the Bash-first experiment on, and the rebase conflicts in each file (`scripts/README.md`). It writes only counts and the paths of files in the repo, to `tmp/friction-sweep.txt`. Add each week's count as a hit to the item it bears on, such as "Week of 2026-11-09 (x6): sessions set TEST_DATABASE_URL by hand".
+`npm run friction-sweep` gives some of those hits. It counts, for each week, the sessions that did by hand what a tool should do, and the rebase conflicts in each file (`scripts/README.md`). Add each week's count as a hit to the item it bears on.
 
 About one PR in five should be one of these, each in its own PR. The PR that finishes an item deletes its file. An architecture item done in steps keeps its file until the last step, and its Fix says what's left.
 

@@ -4,9 +4,13 @@ Read `README.md` first. It links the docs in `docs/`, including where new code g
 
 ## Log friction in `investments/`
 
-`investments/` holds technical investment, the work that would make the code easier to change or the site safer to run, one file each. It isn't for features or for bugs in what the site does for people: tell the person you're working with about those instead. When one costs you time (a script in `tmp/` you'd want again, the same edit in many places, a flaky test, a long wait on a check, a bug the design made easy), add a dated line under its "Hits", or start a file for it (`investments/README.md`, "Logging a hit"). When your work fixes part of an item, or finds its cause, always rewrite its file to say only what's left, and delete the file if nothing is (`investments/README.md`, "Keeping a file true"). Nothing private goes in a hit, and nothing about how you used production services or the database.
+`investments/` holds technical investment, the work that would make the code easier to change or the site safer to run, one file each. It isn't for features or for bugs in what the site does for people: tell the person you're working with about those instead.
 
-Commit a hit on the branch where you found it, as soon as it's written, and push it if the branch has a PR, so it merges with that PR rather than being left behind in a working tree.
+**Log a hit yourself, the moment something costs you time. Never ask whether to, and never wait to be asked.** A script in `tmp/` you'd want again, the same edit in many places, a flaky test, a long wait on a check, a bug the design made easy: each gets a dated line under "Hits" in its item's file, or a file of its own (`investments/README.md`, "Logging a hit"). Nothing private goes in a hit, and nothing about how you used production services or the database.
+
+Commit the hit as soon as it's written, on the branch where you found it, and push it if the branch has a PR, so it merges with that PR. If that PR is ready to merge or has merged, open a small PR for the hit alone, again without asking, so it isn't left behind in a working tree.
+
+When your work fixes part of an item, or finds its cause, always rewrite its file to say only what's left, and delete the file if nothing is (`investments/README.md`, "Keeping a file true").
 
 ## Comments describe the code as it is
 
