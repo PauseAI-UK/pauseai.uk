@@ -16,7 +16,6 @@ import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import { BED_STATES } from "@/lib/conferences/conferences";
-import type { mailingChannel } from "@/lib/mailings/channels.server";
 import type { MailingState } from "@/lib/mailings/drafts.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import type { WhatsAppVariant } from "@/lib/broadcasts/written.server";
@@ -24,8 +23,8 @@ import type { AddressSource } from "@/lib/politicians/aliases.server";
 import type { OptOutSource } from "@/lib/supporters/opt-outs.server";
 import { OPT_OUT_LISTS } from "@/lib/supporters/opt-out-lists";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
-import type { BroadcastSendBy } from "@/lib/broadcasts/broadcasts";
 import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
+import { CHANNELS, PROVIDER_NAMES, providersOn } from "@/lib/providers";
 import type { StopReason } from "@/lib/broadcasts/sending.server";
 import {
   INTENTS,
@@ -89,7 +88,7 @@ const LISTED: Record<string, readonly string[]> = {
   "luma_events.visibility": every<CalendarEvent["visibility"]>()(["public", "members-only", "private"]),
   "luma_guests.approval_status": GUEST_STATUSES,
   "luma_import_state.list": every<ImportList>()(["events", "contacts"]),
-  "mailings.channel": every<Parameters<typeof mailingChannel>[0]>()(["email", "text"]),
+  "mailings.channel": CHANNELS,
   "mailings.state": every<MailingState>()(["draft", "scheduled", "sending", "sent", "cancelled"]),
   "mailings.topic": TOPICS,
   "watchers.why": every<WatchReason>()([
@@ -137,7 +136,9 @@ const LISTED: Record<string, readonly string[]> = {
   "broadcast_replies.outcome": every<NonNullable<BroadcastReply["outcome"]>>()(["opted-out", "nothing", "answered"]),
   "broadcast_answers.status": every<AnswerStatus>()(["sending", "sent"]),
   "mailings.wait_reason": every<StopReason>()(["civicrm", "pull", "limit", "template", "late", "failing", "approval"]),
-  "mailings.send_by": every<BroadcastSendBy>()(["gmail", "postmark"]),
+  "mailings.provider": PROVIDER_NAMES,
+  // What sent an email before mailings.provider, which a later migration drops.
+  "mailings.send_by": providersOn("email"),
   "mailings.after_what": AFTER_WHATS,
   "civicrm_updates.change": every<SubscriptionEvent["change"]>()([
     "unsubscribe",

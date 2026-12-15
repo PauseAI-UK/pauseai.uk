@@ -208,3 +208,4 @@
 0209_waiting_room_message_senders.sql
 0210_ai_treaty_now_errors.sql
 0211_campaign_kinds.sql
+0212_mailing_providers.sql

@@ -17,6 +17,7 @@ async function letterIn(title: string): Promise<{ mailing: number; letter: numbe
   const politician = await addTestPolitician({ name: `${title} MP`, airtableId: `rec${title}`, email: null });
   const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: politician, sent_at: sql("now()") });
   const { id: mailing } = await addRow("mailings", {
+    provider: "gmail",
     title,
     audience: "politicians",
     filter: {},

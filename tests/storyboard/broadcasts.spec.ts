@@ -970,6 +970,7 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     created_by: "jo@pauseai.uk",
   });
   const mailing = addRowTo(database, "mailings", {
+    provider: "whatsapp",
     title,
     subject: "",
     channel: "text",
@@ -1450,6 +1451,7 @@ function addProtestText(database: string, startedBy?: string): string {
     }),
   });
   const mailing = addRowTo(database, "mailings", {
+    provider: "whatsapp",
     title,
     subject: "",
     channel: "text",

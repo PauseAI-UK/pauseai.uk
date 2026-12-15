@@ -62,6 +62,7 @@ describeWithDatabase("politicianMessages", () => {
   it("names whoever replies to one of PauseAI's letters", async () => {
     const polly = await addTestPolitician();
     const { id: mailing } = await addRow("mailings", {
+      provider: "gmail",
       subject: "Our invitation",
       airtable_field: "April",
       audience: "politicians",
@@ -79,6 +80,7 @@ describeWithDatabase("politicianMessages", () => {
     const polly = await addTestPolitician();
     await addTestLetter({ politicianId: polly, subject: "Please support this" });
     const { id: mailing } = await addRow("mailings", {
+      provider: "gmail",
       subject: "Our invitation",
       airtable_field: "March",
       audience: "politicians",

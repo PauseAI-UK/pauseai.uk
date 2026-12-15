@@ -298,6 +298,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const id = await draftOf(EMAIL_FILTER);
     expect(await getWrittenMailing(id)).toBeUndefined();
     const { id: other } = await addRow("mailings", {
+      provider: "gmail",
       title: "",
       audience: "politicians",
       filter: { list: "politicians", params: {} },

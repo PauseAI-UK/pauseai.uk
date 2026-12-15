@@ -1,3 +1,4 @@
+import { FIRST_PROVIDER } from "@/lib/providers";
 import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import {
@@ -75,6 +76,7 @@ async function tried(outcome: "sent" | "failed" | "refused", minutes: number, im
 /** A broadcast to supporters on `channel`, with `copies` sent `hours` before NOW, `delivered` of them marked so: its ID. */
 async function broadcast(channel: "text" | "email", copies: number, hours: number, delivered = 0): Promise<number> {
   const { id } = await addRow("mailings", {
+    provider: FIRST_PROVIDER[channel],
     title: "",
     channel,
     topic: "newsletter",
@@ -94,6 +96,7 @@ async function broadcast(channel: "text" | "email", copies: number, hours: numbe
 async function mailing(letters: number, hours: number): Promise<{ id: number; letter: number }> {
   const polly = await addTestPolitician({ airtableId: null, name: `Polly ${hours}` });
   const { id } = await addRow("mailings", {
+    provider: "gmail",
     title: "",
     audience: "politicians",
     filter: {},

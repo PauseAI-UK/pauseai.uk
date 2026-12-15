@@ -99,6 +99,29 @@ LIMIT 1
 $$;
 
 --
+-- Name: mailings_provider_from_send_by(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.mailings_provider_from_send_by() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' AND NEW.provider IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.provider IS DISTINCT FROM OLD.provider THEN
+    RETURN NEW;
+  END IF;
+  NEW.provider := CASE
+    WHEN NEW.channel = 'text' THEN 'whatsapp'
+    WHEN NEW.audience = 'politicians' THEN 'gmail'
+    ELSE NEW.send_by
+  END;
+  RETURN NEW;
+END
+$$;
+
+--
 -- Name: merge_supporters_by_phone(bigint[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2673,6 +2696,7 @@ CREATE TABLE public.mailings (
     after_what text,
     ends_at timestamp with time zone,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    provider text NOT NULL,
     CONSTRAINT mailings_after_days_check CHECK ((after_days >= 0)),
     CONSTRAINT mailings_after_what_check CHECK ((after_what = ANY (ARRAY['event-signup'::text, 'first-seen'::text]))),
     CONSTRAINT mailings_also_topics CHECK (((cardinality(also_topics) = 0) OR ((topic IS NOT NULL) AND (NOT (topic = ANY (also_topics)))))),
@@ -2690,6 +2714,9 @@ CREATE TABLE public.mailings (
     CONSTRAINT mailings_imported_sent CHECK (((body IS NOT NULL) OR (state = 'sent'::text))),
     CONSTRAINT mailings_imported_text CHECK (((imported_text IS NULL) OR (body IS NULL))),
     CONSTRAINT mailings_politicians_by_email CHECK (((audience = 'supporters'::text) OR (channel = 'email'::text))),
+    CONSTRAINT mailings_politicians_by_gmail CHECK (((audience = 'supporters'::text) OR (provider = 'gmail'::text))),
+    CONSTRAINT mailings_provider_channel CHECK ((((channel = 'email'::text) AND (provider = ANY (ARRAY['postmark'::text, 'gmail'::text]))) OR ((channel = 'text'::text) AND (provider = 'whatsapp'::text)))),
+    CONSTRAINT mailings_provider_check CHECK ((provider = ANY (ARRAY['postmark'::text, 'gmail'::text, 'whatsapp'::text]))),
     CONSTRAINT mailings_rolling CHECK (((after_days IS NULL) = (after_what IS NULL))),
     CONSTRAINT mailings_rolling_no_finish CHECK (((after_days IS NULL) OR (finish_minutes IS NULL))),
     CONSTRAINT mailings_rolling_supporters CHECK (((after_days IS NULL) OR (audience = 'supporters'::text))),
@@ -5578,6 +5605,12 @@ CREATE INDEX whatsapp_templates_default_variant ON public.whatsapp_templates USI
 --
 
 CREATE TRIGGER campaign_letters_published_fixed BEFORE UPDATE ON public.campaign_letters FOR EACH ROW WHEN (((old.published_at IS NOT NULL) AND (((new.campaign IS DISTINCT FROM old.campaign) OR (new.subject IS DISTINCT FROM old.subject)) OR (new.body IS DISTINCT FROM old.body)))) EXECUTE FUNCTION public.campaign_letters_published_fixed();
+
+--
+-- Name: mailings mailings_provider_from_send_by; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mailings_provider_from_send_by BEFORE INSERT OR UPDATE OF channel, send_by ON public.mailings FOR EACH ROW EXECUTE FUNCTION public.mailings_provider_from_send_by();
 
 --
 -- Name: ask_kind_statuses ask_kind_statuses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

@@ -1,3 +1,4 @@
+import { FIRST_PROVIDER, type Channel } from "@/lib/providers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
@@ -28,9 +29,10 @@ const placeM1 = () =>
 async function copyTo(
   supporter: number | null,
   name: string | null,
-  { daysAgo = 1, address = "jane@example.com", channel = "email" } = {},
+  { daysAgo = 1, address = "jane@example.com", channel = "email" as Channel } = {},
 ): Promise<string> {
   const { id } = await addRow("mailings", {
+    provider: FIRST_PROVIDER[channel],
     title: "",
     topic: "newsletter",
     channel,
@@ -117,7 +119,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     expect(
       await writeLinkPath(await copyTo(jane, "Jane Smith", { address: "jane.work@example.com" }), "support-sobel-bill"),
     ).toBe("/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane.work%40example.com");
-    const byText = { address: "+447700900123", channel: "text" };
+    const byText = { address: "+447700900123", channel: "text" as const };
     expect(await writeLinkPath(await copyTo(jane, "Jane Smith", byText), "support-sobel-bill")).toBe(
       "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane%40example.com",
     );

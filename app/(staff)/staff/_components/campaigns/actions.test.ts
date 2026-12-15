@@ -293,6 +293,7 @@ describeWithDatabase("a campaign's replies to check", () => {
     await query("UPDATE staff_permissions SET permissions = '{politicians/people}' WHERE email = $1", [JO]);
     const { politician } = await replied();
     const { id: mailing } = await addRow("mailings", {
+      provider: "gmail",
       title: "Frontier",
       audience: "politicians",
       filter: {},

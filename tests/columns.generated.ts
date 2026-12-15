@@ -548,6 +548,7 @@ export type Insert = {
     after_what?: string | null;
     ends_at?: string | Date | null;
     org_id?: number;
+    provider: string;
   };
   named_places: {
     name: string;

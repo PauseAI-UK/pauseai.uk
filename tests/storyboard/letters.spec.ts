@@ -88,6 +88,7 @@ test("Correspondence", async ({ page, flowDatabase }) => {
      UPDATE letters SET replied_at = '2026-10-15T10:00:00Z'`,
   );
   const mailing = addRowTo(flowDatabase, "mailings", {
+    provider: "gmail",
     title: "A letter about the march",
     airtable_field: "march",
     audience: "politicians",

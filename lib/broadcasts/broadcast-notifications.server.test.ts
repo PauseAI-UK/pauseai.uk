@@ -1,3 +1,4 @@
+import { FIRST_PROVIDER } from "@/lib/providers";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
@@ -47,6 +48,7 @@ async function broadcast(
   { channel = "email", state = "scheduled" }: { channel?: "email" | "text"; state?: string } = {},
 ): Promise<number> {
   const { id } = await addRow("mailings", {
+    provider: FIRST_PROVIDER[channel],
     title: "March day",
     channel,
     topic: "newsletter",

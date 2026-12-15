@@ -171,6 +171,7 @@ describeWithDatabase("POST /api/cron/<job>", () => {
   it("tidies the logs and the empty drafts, and says how much went", async () => {
     await addRows("import_runs", { at: sql("now() - interval '8 days'") }, { at: sql("now()") });
     await addRow("mailings", {
+      provider: "gmail",
       title: "",
       audience: "politicians",
       filter: { list: "politicians", params: {} },
