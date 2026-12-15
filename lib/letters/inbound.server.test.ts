@@ -322,6 +322,27 @@ describeWithDatabase("forwardReply", () => {
     });
   });
 
+  it("doesn't have Postmark try again when a forward broke off with no answer, as it may have gone", async () => {
+    const mailbox = await sentLetter();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let asked = 0;
+    server.use(
+      http.post(POSTMARK, () => {
+        asked++;
+        return HttpResponse.error();
+      }),
+    );
+    // Not thrown, so Postmark doesn't send the reply again: neither forward is tried twice.
+    expect(await forwardReply(reply(mailbox))).toEqual([]);
+    expect(asked).toBe(2);
+    expect((await events())[0].details).toMatchObject({
+      handling: [
+        { outcome: "failed", to: "replies@pauseai.uk", reason: "refused" },
+        { outcome: "failed", to: "Jane@Example.com", reason: "refused" },
+      ],
+    });
+  });
+
   it("finds an older letter by its reply+<hex> address", async () => {
     await sentLetter("3f9a0c1b2d4e5f60718293a4");
     postmark();

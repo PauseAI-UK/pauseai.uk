@@ -408,18 +408,33 @@ export const lettersCopy = {
 // What went wrong without stopping the work (lib/problems.ts). Each can happen in a job or not: in a job, staff see
 // it on the job's page and in the email; not in one, it's kept as an error (lib/oversight/errors-seen.server.ts), on
 // the errors page and emailed to staff.
-export const letterProblems = defineProblems("letters", {
-  // Something went wrong sending a queued letter. It's back in the queue, and the writer is told it's on its way.
-  letterNotSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent, so it's gone back in the queue`,
-  // A letter, a supporter's copy of one, or a relay: it went, but recording that failed; or, for a copy or a relay,
-  // something went wrong before it went.
-  letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
-  copyNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`The supporter's copy of letter ${p.letter}`),
-  copySentUnrecorded: (p: { letter: number }) =>
-    emailCopy.sends.sentUnrecorded(`The supporter's copy of letter ${p.letter}`),
-  relayNotSentYet: (p: { relay: number }) => emailCopy.sends.notSentYet(`Relay ${p.relay}`),
-  relaySentUnrecorded: (p: { relay: number }) => emailCopy.sends.sentUnrecorded(`Relay ${p.relay}`),
-  // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
-  // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
-  unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
-});
+export const letterProblems = defineProblems(
+  "letters",
+  {
+    // Something went wrong sending a queued letter. It's back in the queue, and the writer is told it's on its way.
+    letterNotSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent, so it's gone back in the queue`,
+    // A letter, a supporter's copy of one, or a relay: it went, but recording that failed; its send broke off with no
+    // answer, so it may have gone; or, for a copy or a relay, something went wrong before it went.
+    letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
+    letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
+    copyNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`The supporter's copy of letter ${p.letter}`),
+    copySentUnrecorded: (p: { letter: number }) =>
+      emailCopy.sends.sentUnrecorded(`The supporter's copy of letter ${p.letter}`),
+    copyMayHaveGone: (p: { letter: number }) =>
+      emailCopy.sends.mayHaveGone(`The supporter's copy of letter ${p.letter}`),
+    relayNotSentYet: (p: { relay: number }) => emailCopy.sends.notSentYet(`Relay ${p.relay}`),
+    relaySentUnrecorded: (p: { relay: number }) => emailCopy.sends.sentUnrecorded(`Relay ${p.relay}`),
+    relayMayHaveGone: (p: { relay: number }) => emailCopy.sends.mayHaveGone(`Relay ${p.relay}`),
+    // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
+    // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
+    unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
+    // On the sending job's run: what it marks uncertain, as a run left it sending. Each may have gone from the
+    // letters inbox and is never sent again, so a person looks. The supporters' letters to their MPs together, by
+    // their IDs; a supporter's copy and a relay each by itself. Amber, as the job did its work.
+    lettersUncertain: (p: { letters: readonly number[] }) =>
+      emailCopy.sends.lettersUncertain(p.letters, "the letters inbox"),
+    copyUncertain: (p: { letter: number }) => emailCopy.sends.uncertain(`The supporter's copy of letter ${p.letter}`),
+    relayUncertain: (p: { relay: number }) => emailCopy.sends.uncertain(`Relay ${p.relay}`),
+  },
+  { amber: ["lettersUncertain", "copyUncertain", "relayUncertain"] },
+);

@@ -65,7 +65,15 @@ async function tellOwner(
     },
     "staff-alert",
   );
-  return result.sent ? [to, ...(cc ? [cc] : [])] : [];
+  if (result.sent) return [to, ...(cc ? [cc] : [])];
+  switch (result.why) {
+    // Nothing sends it again, so one that didn't go, or may not have, is nobody emailed.
+    case "blocked":
+    case "refused":
+    case "later":
+    case "may-have-gone":
+      return [];
+  }
 }
 
 /**

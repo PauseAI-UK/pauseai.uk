@@ -34,7 +34,8 @@ const exampleGmailAnswers: BroadcastAnswer[] = exampleBroadcastAnswers.map((answ
  * a text's replies that are more than words, after the one answered:
  * reactions, a photo, a place, a voice note. `reacted`, Jo's emoji on
  * their thanks, their latest, which settled it; `gmail`, an email's answer
- * written in hello@'s Gmail.
+ * written in hello@'s Gmail; `unsure`, the answer left as sending, as its
+ * send broke off, so nobody knows whether it went.
  */
 export function MessageCopyViewExample({
   email = false,
@@ -43,6 +44,7 @@ export function MessageCopyViewExample({
   kinds = false,
   reacted = false,
   gmail = false,
+  unsure = false,
 }: {
   email?: boolean;
   replies?: boolean;
@@ -50,7 +52,11 @@ export function MessageCopyViewExample({
   kinds?: boolean;
   reacted?: boolean;
   gmail?: boolean;
+  unsure?: boolean;
 }) {
+  /** Our answers, each never marked sent when `unsure`. */
+  const ours = (answers: BroadcastAnswer[]) =>
+    unsure ? answers.map((answer) => ({ ...answer, sentAt: null, events: [] })) : answers;
   const thanks = reacted
     ? [
         {
@@ -68,7 +74,7 @@ export function MessageCopyViewExample({
       : replies || reacted
         ? [exampleTextReplies[0], ...thanks, ...(pastDay ? [exampleTextReplyPastDay] : [])]
         : [],
-    answers: replies || kinds || reacted ? exampleTextAnswers : [],
+    answers: replies || kinds || reacted ? ours(exampleTextAnswers) : [],
     reactions: reacted ? exampleTextReactions : [],
   };
   const one = email
@@ -81,7 +87,7 @@ export function MessageCopyViewExample({
         readAt: null,
         topics: ["newsletter" as const],
         replies: replies ? exampleBroadcastReplies : [],
-        answers: replies ? (gmail ? exampleGmailAnswers : exampleBroadcastAnswers) : [],
+        answers: replies ? ours(gmail ? exampleGmailAnswers : exampleBroadcastAnswers) : [],
       }
     : text;
   return (

@@ -11,6 +11,14 @@ export const copyReplyGallery: Example[] = [
         label: "Replies in a copy's thread: one to deal with, an automatic one, and one answered",
         render: () => <MessageCopyViewExample email replies />,
       },
+      {
+        label: "An email's answer left as sending, to check in the mailbox's Sent mail",
+        render: () => <MessageCopyViewExample email replies unsure />,
+      },
+      {
+        label: "A text's answer left as sending, to check in WhatsApp",
+        render: () => <MessageCopyViewExample replies unsure />,
+      },
     ],
   },
 ];

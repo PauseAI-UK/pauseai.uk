@@ -52,5 +52,14 @@ export async function emailNotification(
     "staff-alert",
     null,
   );
-  return result.sent;
+  if (result.sent) return true;
+  switch (result.why) {
+    case "blocked":
+    case "refused":
+    case "later":
+    // One whose send broke off may have gone, and counts as not: what sends it again (sweepNotifications in
+    // notify.server.ts) may tell staff twice, where taking it as sent could tell them nothing.
+    case "may-have-gone":
+      return false;
+  }
 }

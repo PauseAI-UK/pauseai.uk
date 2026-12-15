@@ -13,7 +13,7 @@ import type { LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { toHtml } from "@/lib/letters/format";
 import AttachmentChips from "./AttachmentChips";
-import { markSent, readDraft, type Draft } from "./draft.client";
+import { markSent, readDraft, SENT_LATER, type Draft } from "./draft.client";
 import Turnstile from "@/components/ui/Turnstile";
 import { Column } from "./FormParts";
 import styles from "./LetterPreview.module.css";
@@ -106,7 +106,7 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
         markSent({
           campaign: campaign.slug,
           mpName: letter.mp.name,
-          ...(result.queued && { queued: result.queued === "blocked" ? "blocked" : "soon" }),
+          ...(result.queued && { queued: SENT_LATER[result.queued] }),
         });
         // Next's own navigation, not a page load, so GTM's request for the
         // conversion isn't cut off.

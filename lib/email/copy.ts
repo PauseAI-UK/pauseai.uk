@@ -5,6 +5,7 @@
 // problems sending and connected Gmail report. The staff pages' own are in
 // app/(staff)/staff/_components/email/copy.ts.
 import { plural } from "@/lib/content/plural";
+import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { defineProblems, type SafeText } from "@/lib/problems";
 import type { FoundBy } from "./block-filters";
 import type { Purpose } from "./email.server";
@@ -152,6 +153,19 @@ export const emailCopy = {
     notSentYet: (what: string) => `${what} couldn't be sent, it will be tried again`,
     // An email went, but recording that failed: a person must check, as sending it again would send it twice.
     sentUnrecorded: (what: string) => `${what} was sent, but couldn't be marked as sent. Check before sending it again`,
+    // Its send broke off with no answer, so the provider may have taken it: a person must check, as sending it again
+    // could send it twice.
+    mayHaveGone: (what: string) =>
+      `${what} may have been sent, as the send broke off before an answer came. Check before sending it again`,
+    // The sending job marked it uncertain, as a run left it sending: it's never sent again, so a person looks in the
+    // Sent mail it would be in. One thing from the letters inbox, by its name; or letters, by their IDs, from
+    // `mailbox`, as a sentence names it: "the letters inbox", or an account's address.
+    uncertain: (what: string) => `${what} may have been sent, and needs checking in the letters inbox's Sent folder`,
+    lettersUncertain: (letters: readonly number[], mailbox: string) => {
+      const which = new Intl.ListFormat(STAFF_WORDS_LOCALE).format(letters.map(String));
+      const [letter, needs] = [plural(letters.length, "Letter", "Letters"), plural(letters.length, "needs", "need")];
+      return `${letter} ${which} may have been sent, and ${needs} checking in ${mailbox}'s Sent folder`;
+    },
   },
 };
 

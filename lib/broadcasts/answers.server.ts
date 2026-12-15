@@ -1,5 +1,7 @@
 import "server-only";
-import { sendWithCare } from "@/lib/email/send-with-care.server";
+import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
+import type { UnsentMessage } from "@/lib/letters/channels.server";
+import { textSent } from "./whatsapp-texts.server";
 import { mailbox } from "@/lib/email/mailbox";
 import { answerSubject } from "@/lib/email-parsing/subjects";
 import { checkDoc, docFromText, isBlank, toHtml, toText, type LetterDoc } from "@/lib/letters/format";
@@ -111,8 +113,10 @@ export async function reactionsTo(copyId: number): Promise<BroadcastReaction[]> 
 /**
  * Sends staff member `by`'s answer, `body`, to reply `replyId`, once for
  * each `draftId`: a second press of Send finds it sent, or sending. One that
- * fails is forgotten, so it can be sent again. Sent, it settles the reply as
- * answered, unless it's an opt-out.
+ * fails is forgotten, so it can be sent again. One whose send broke off
+ * with no answer may have gone, so it's left sending and said to be sent,
+ * never sent again, and the reply still waits. Sent, it settles the reply
+ * as answered, unless it's an opt-out.
  */
 /** A reply to answer, as kept: for an email, the Gmail thread it's in; for a text, when it came. */
 type Answering = {
@@ -129,10 +133,11 @@ type Answering = {
   receivedAt: Date;
 };
 
-/** What became of an answer's send: its IDs, if it went. */
-type AnswerSend =
-  | { sent: true; gmailId: string | null; rfcMessageId?: string | null; providerId: string | null }
-  | { sent: false; reason: "blocked" | "failed" };
+/** An answer that went: what sent it calls it, Gmail or WhatsApp, and the Message-ID an email went with. */
+type AnswerWent = { gmailId: string | null; rfcMessageId?: string | null; providerId: string | null };
+
+/** What became of an answer's send: its IDs, if it went; or what a message that didn't go came to. */
+type AnswerSend = ({ sent: true } & AnswerWent) | ({ sent: false } & UnsentMessage);
 
 /**
  * Sends an answer to a reply to an email by Gmail, from the mailbox it came
@@ -163,17 +168,17 @@ async function emailAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend
     null,
     { backend: { name: "gmail", account: reply.account! }, threadId: reply.threadId! },
   );
-  return result.sent
-    ? { sent: true, gmailId: result.id, rfcMessageId: result.messageId, providerId: null }
-    : { sent: false, reason: result.reason };
+  return result.sent ? { sent: true, gmailId: result.id, rfcMessageId: result.messageId, providerId: null } : result;
 }
 
-/** Sends an answer to a reply to a text by WhatsApp, as words of our own. */
-async function textAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend> {
+/** Sends an answer to a reply to a text by WhatsApp, as words of our own; undefined where nothing sends texts. */
+async function textAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend | undefined> {
   const backend = await textBackend();
-  if (!backend) return { sent: false, reason: "failed" };
-  const result = await sendText(backend.keys, backend.number.id, reply.to, toText(doc));
-  return result.sent ? { sent: true, gmailId: null, providerId: result.id } : { sent: false, reason: "failed" };
+  if (!backend) return undefined;
+  const result = await textSent("broadcast-answer", () =>
+    sendText(backend.keys, backend.number.id, reply.to, toText(doc)),
+  );
+  return result.sent ? { sent: true, gmailId: null, providerId: result.id } : result;
 }
 
 /**
@@ -335,16 +340,34 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
   );
   if (!answer) return { sent: true };
   const gone = () => query("DELETE FROM broadcast_answers WHERE id = $1", [answer.id]);
-  const result = await sendWithCare<Extract<AnswerSend, { sent: true }>, Extract<AnswerResult, { sent: false }>>({
+  const result = await sendWithCare<AnswerWent, AnswerResult>({
     problems: {
       notSentYet: broadcastProblems.answerNotSentYet({ reply: replyId }),
       sentUnrecorded: broadcastProblems.answerSentUnrecorded({ reply: replyId }),
+      mayHaveGone: broadcastProblems.answerMayHaveGone({ reply: replyId }),
     },
-    send: async () => {
+    send: async (): Promise<CarefulSend<AnswerWent, AnswerResult>> => {
       const sent = await (reply.text ? textAnswer : emailAnswer)(reply, doc);
-      if (sent.sent) return { went: sent };
-      await gone();
-      return { unsent: { sent: false, reason: sent.reason } };
+      if (sent?.sent) return { went: sent };
+      switch (sent?.why) {
+        // Nothing went: gone, so it can be sent again.
+        case "blocked":
+          await gone();
+          return { unsent: { sent: false, reason: "blocked" } };
+        // Nothing sends texts here, or what sends it wouldn't take it, for whatever reason.
+        case undefined:
+        case "refused":
+        case "later":
+        case "unreachable":
+        case "stopped":
+        case "held":
+          await gone();
+          return { unsent: { sent: false, reason: "failed" } };
+        // It may have gone, so it's left sending, as its page says, as one that went and couldn't be marked sent
+        // is: the reply still waits, and a second press of Send sends nothing.
+        case "may-have-gone":
+          return { mayHaveGone: { sent: true } };
+      }
     },
     // It went: one that can't be marked sent is left sending, as its page says, never sent twice.
     record: ({ gmailId, rfcMessageId, providerId }) =>

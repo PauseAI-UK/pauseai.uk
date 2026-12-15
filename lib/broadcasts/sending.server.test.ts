@@ -819,6 +819,31 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sams()).toEqual(["scheduled"]);
   });
 
+  it("fails nobody when Postmark won't send from our account, or has no token of ours, as every copy would fail the same", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const name of ["jane", "sam", "pat"]) await addFollower(`usr-${name}`, `${name}@example.com`, name);
+    await pulled();
+    const id = await broadcast("email:events:yes", "postmark");
+    await startDueBroadcasts();
+    const statuses = async () => (await copies()).map((copy) => copy.status);
+    // Postmark's answers for an account it hasn't approved yet, each a 422 with its own code.
+    for (const [ErrorCode, Message] of [
+      [412, "While your account is pending approval, all recipient addresses must share the same domain as the From"],
+      [413, "This account is not approved to send email."],
+    ] as const) {
+      server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode, Message }, { status: 422 })));
+      expect(await inRun(() => sendDueBroadcasts(LATER))).toMatchObject({ sent: 0, failed: 0, left: 3 });
+      expect(await statuses()).toEqual(["scheduled", "scheduled", "scheduled"]);
+      await rested();
+    }
+    // Our token not set at all: nothing is asked of Postmark, and nobody is failed.
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
+    expect(await inRun(() => sendDueBroadcasts(LATER))).toMatchObject({ sent: 0, failed: 0, left: 3 });
+    expect(await statuses()).toEqual(["scheduled", "scheduled", "scheduled"]);
+    // Each try counts towards stopping it, as none would ever go till someone fixes the account.
+    expect(await query("SELECT failed_in_a_row AS n FROM mailings WHERE id = $1", [id])).toEqual([{ n: 3 }]);
+  });
+
   it("fails a copy Gmail refuses for itself and goes on with the rest, as one address's trouble is its own", async () => {
     let tries = 0;
     const gmail = recordGmail(() => (++tries === 1 ? new HttpResponse("Bad", { status: 400 }) : undefined));
@@ -1032,7 +1057,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("never puts back one that may have gone when keeping its failure fails, so it's never sent twice", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     recordGmail(() => HttpResponse.error());
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await pulled();
@@ -1041,9 +1066,15 @@ describeWithDatabase("sending broadcasts", () => {
     await refuseWrites("broadcast_messages", "NEW.status = 'failed'");
     await inRun(() => sendDueBroadcasts(LATER, 0));
     // Left sending, handed over, for a later run to fail as cut off.
-    expect(await query("SELECT status, handed_at IS NOT NULL AS handed FROM broadcast_messages")).toEqual([
-      { status: "sending", handed: true },
-    ]);
+    const [{ id, ...copy }] = await query<{ id: number; status: string; handed: boolean }>(
+      "SELECT id::int AS id, status, handed_at IS NOT NULL AS handed FROM broadcast_messages",
+    );
+    expect(copy).toEqual({ status: "sending", handed: true });
+    // Said as one that may have gone, not as one that went.
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.copyMayHaveGone({ copy: id }).what);
+    expect(error.mock.calls.map(([what]) => what)).not.toContain(
+      broadcastProblems.copySentUnrecorded({ copy: id }).what,
+    );
   });
 
   it("counts failures in a row only: one that goes between them starts the count again", async () => {

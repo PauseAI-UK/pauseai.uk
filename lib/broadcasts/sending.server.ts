@@ -35,7 +35,7 @@ import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { gmailAccount } from "@/lib/email/gmail-accounts.server";
-import { paced, type ChannelMessage, type ChannelResult } from "@/lib/letters/channels.server";
+import { paced, type ChannelMessage, type ChannelResult, type UnsentMessage } from "@/lib/letters/channels.server";
 import { attachmentsOf } from "@/lib/mailings/drafts.server";
 import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
@@ -52,13 +52,13 @@ import {
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import { sendTemplate } from "@/lib/server/outside-services/whatsapp.server";
 import { type KeptError, keptError, problem } from "@/lib/server/problems.server";
+import type { Reported } from "@/lib/problems";
 import { recordWhatsAppStop } from "./whatsapp-stops.server";
-import { templateParams, textResult, textsLeftToday } from "./whatsapp-texts.server";
+import { templateParams, textSent, textsLeftToday } from "./whatsapp-texts.server";
 import { markUnreachable, unreachable } from "./unreachable.server";
 import { broadcastProblems } from "./copy";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
-import { emailProblems } from "@/lib/email/copy";
 
 // Sending broadcasts to supporters, in the send-mailings run every 15 minutes, as
 // mailings to politicians go. A broadcast that's due starts: who it goes to
@@ -598,15 +598,33 @@ async function withCare(taken: Copy[], send: (went: (id: number) => void) => Pro
  * copy left sending (failLeftSending), as it mustn't go twice; for one that
  * didn't go, it's thrown, for withCare to put it back.
  */
-async function keep(copy: Copy, result: ChannelResult, run: BroadcastRun, went: (id: number) => void): Promise<void> {
-  const copyId = copy.id;
-  const mayHaveGone = result.sent || Boolean(result.mayHaveGone);
-  if (mayHaveGone) went(copyId);
+async function keep(copy: Copy, result: KeptResult, run: BroadcastRun, went: (id: number) => void): Promise<void> {
+  const unkept = unkeptProblem(copy.id, result);
+  if (unkept) went(copy.id);
   try {
     await keepSent(copy, result, run);
   } catch (error) {
-    if (!mayHaveGone) throw error;
-    problem(broadcastProblems.copySentUnrecorded({ copy: copyId }), error);
+    if (!unkept) throw error;
+    problem(unkept, error);
+  }
+}
+
+/**
+ * The problem of a copy that can't be kept as what its send came to, for
+ * one that mustn't go twice: it went, or its send broke off with no answer,
+ * so it may have. None for one that didn't go, which is put back.
+ */
+function unkeptProblem(copy: number, result: KeptResult): Reported | undefined {
+  if (result.sent) return broadcastProblems.copySentUnrecorded({ copy });
+  switch (result.why) {
+    case "may-have-gone":
+      return broadcastProblems.copyMayHaveGone({ copy });
+    case "blocked":
+    case "refused":
+    case "unreachable":
+    case "stopped":
+    case "held":
+      return undefined;
   }
 }
 
@@ -666,12 +684,19 @@ export async function holdCopy(copyId: number): Promise<void> {
 }
 
 /**
+ * What a copy's send came to that's kept on the copy: any but its channel
+ * saying it can't send for now, when the copy is put back as it was
+ * (sendCopies).
+ */
+type KeptResult = Exclude<ChannelResult, { why: "later" }>;
+
+/**
  * Keeps what became of a copy sent: its channel's ID for it, and the
  * Message-ID it went with, where the channel gave it another. A text
  * WhatsApp refused marks its number as not on WhatsApp, or records the
  * person's stop, or is held a day.
  */
-async function keepSent({ id: copyId, address }: Copy, result: ChannelResult, run: BroadcastRun): Promise<void> {
+async function keepSent({ id: copyId, address }: Copy, result: KeptResult, run: BroadcastRun): Promise<void> {
   if (result.sent) {
     await query(
       `WITH copy AS (UPDATE broadcast_messages SET status = 'sent', provider_message_id = $2, sent_at = now(),
@@ -681,23 +706,36 @@ async function keepSent({ id: copyId, address }: Copy, result: ChannelResult, ru
       [copyId, result.id, result.messageId ?? null],
     );
     run.sent++;
-  } else if (result.reason === "blocked") {
-    await skip(copyId, "blocked");
-    run.skipped++;
-  } else if (result.reason === "unreachable") {
-    await markUnreachable(address, copyId);
-    await skip(copyId, "not-on-whatsapp");
-    run.skipped++;
-  } else if (result.reason === "stopped") {
-    await recordWhatsAppStop(address, "refused", `copy-${copyId}`, now(), copyId);
-    await skip(copyId, "unsubscribed");
-    run.skipped++;
-  } else if (result.reason === "held") {
-    await holdCopy(copyId);
-  } else {
+    return;
+  }
+  switch (result.why) {
+    case "blocked":
+      await skip(copyId, "blocked");
+      run.skipped++;
+      return;
+    case "unreachable":
+      await markUnreachable(address, copyId);
+      await skip(copyId, "not-on-whatsapp");
+      run.skipped++;
+      return;
+    case "stopped":
+      await recordWhatsAppStop(address, "refused", `copy-${copyId}`, now(), copyId);
+      await skip(copyId, "unsubscribed");
+      run.skipped++;
+      return;
+    case "held":
+      await holdCopy(copyId);
+      return;
+    // What its provider said, for its page.
+    case "refused":
+      await fail(copyId, { reason: result.detail });
+      run.failed++;
+      return;
     // One whose send broke off may have gone: kept as never finished, so Resume never sends it again.
-    await fail(copyId, result.mayHaveGone ? { unfinished: true } : { reason: result.detail });
-    run.failed++;
+    case "may-have-gone":
+      await fail(copyId, { unfinished: true });
+      run.failed++;
+      return;
   }
 }
 
@@ -933,20 +971,15 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
         body,
         linked ? withWriteLinks(copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
       );
-      try {
-        return textResult(
-          await sendTemplate(backend.keys, backend.number.id, copy.address, {
-            name: version.name!,
-            params,
-            ...(version.header === "location" && version.place && { place: version.place }),
-            ...(version.header === "image" && version.pictureId && { picture: pictureAddress(version.pictureId) }),
-          }),
-        );
-      } catch (error) {
-        // The send broke off, and WhatsApp may have taken it by then: failed, as an email is, never sent twice.
-        problem(emailProblems.sendFailed({ purpose: "broadcast" }), error);
-        return { sent: false, reason: "failed", mayHaveGone: true };
-      }
+      // One whose send breaks off may have gone (textSent): failed, as an email is, never sent twice.
+      return textSent("broadcast", () =>
+        sendTemplate(backend.keys, backend.number.id, copy.address, {
+          name: version.name!,
+          params,
+          ...(version.header === "location" && version.place && { place: version.place }),
+          ...(version.header === "image" && version.pictureId && { picture: pictureAddress(version.pictureId) }),
+        }),
+      );
     },
   };
 }
@@ -958,7 +991,7 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
  * each handed over and sent, or put back. A copy that fails is failed alone,
  * as one address's or number's trouble is its own, and the rest go on. But
  * no more go, and the broadcast rests (REST_MINUTES), once the sender
- * answers that it can't send for now (`retry`), which fails none, or two
+ * answers that it can't send for now (`later`), which fails none, or two
  * copies have failed one after the other, here or in runs before, as
  * whatever failed them may fail them all. FAILURES_TO_STOP failed tries in
  * a row stop it, counting the sender's refusals that last till someone
@@ -988,31 +1021,57 @@ async function sendCopies(broadcast: Sending, sender: CopySender, run: Broadcast
         }
         await hand(copy);
         const result = await sender.send(copy);
-        const retry = !result.sent && result.retry;
-        // It can't send for now, as Gmail sometimes says: this copy and the rest wait, rather than fail.
-        if (retry) await putBack(checked.slice(i));
-        else await keep(copy, result, run, went);
-        if (result.sent) await notHeldBack(broadcast);
-        // A limit, or the provider busy or down, passes by itself: it rests, and goes on after, however long that takes.
-        if (!result.sent && result.retry && !result.fixNeeded) {
-          // Every such answer says what the provider said.
-          await heldBack(broadcast, result.detail!);
+        if (!result.sent && result.why === "later") {
+          // It can't send for now, as Gmail sometimes says: this copy and the rest wait, rather than fail.
+          await putBack(checked.slice(i));
+          // A limit, or the provider busy or down, passes by itself: it rests, and goes on after, however long that
+          // takes. A try refused till someone fixes the account counts towards stopping, as it would never end,
+          // though it fails nobody.
+          if (result.fixNeeded) await restOrStop(broadcast, await failedInARow(broadcast, true));
+          else await heldBack(broadcast, result.detail);
           return false;
         }
-        if (!result.sent && result.reason !== "failed") continue;
-        // A try refused till someone fixes the account counts too, as it would never end, though it fails nobody.
-        const inARow = await failedInARow(broadcast, !result.sent);
-        if (inARow < 2 && !retry) continue;
-        // Two in a row, or the sender can't send now: the rest wait, so nothing fails everyone.
+        await keep(copy, result, run, went);
+        if (result.sent) await notHeldBack(broadcast);
+        const failed = !result.sent && failedTry(result);
+        // One skipped or held, for the person's own sake, leaves the count as it was.
+        if (!result.sent && !failed) continue;
+        const inARow = await failedInARow(broadcast, failed);
+        if (inARow < 2) continue;
+        // Two in a row: the rest wait, so nothing fails everyone.
         await putBack(checked.slice(i + 1));
-        if (inARow >= FAILURES_TO_STOP) await giveUp(broadcast, "failing");
-        else await tryFailed(broadcast);
+        await restOrStop(broadcast, inARow);
         return false;
       }
       return true;
     });
     if (!going) return;
   }
+}
+
+/**
+ * Whether a copy that didn't go, and was kept so (keepSent), is a failed
+ * try of its broadcast's, which counts towards resting and stopping it:
+ * one its channel refused, or whose send broke off; not one skipped or
+ * held for the person's own sake.
+ */
+function failedTry(result: Exclude<UnsentMessage, { why: "later" }>): boolean {
+  switch (result.why) {
+    case "refused":
+    case "may-have-gone":
+      return true;
+    case "blocked":
+    case "unreachable":
+    case "stopped":
+    case "held":
+      return false;
+  }
+}
+
+/** Rests a broadcast `inARow` of whose tries have failed one after another, or stops it at FAILURES_TO_STOP. */
+async function restOrStop(broadcast: Sending, inARow: number): Promise<void> {
+  if (inARow >= FAILURES_TO_STOP) await giveUp(broadcast, "failing");
+  else await tryFailed(broadcast);
 }
 
 /**

@@ -29,6 +29,48 @@ async function resendToChangedAddresses(): Promise<void> {
   for (const { id } of changed) await resendAfterFix({ politicianId: id });
 }
 
+/** How long after a bounce came a run tells its sender of it, so what brought it has finished telling them itself. */
+const BOUNCE_TOLD_MINUTES = 15;
+
+/**
+ * Tells the sender of each letter, and each relay to the MP, that bounced
+ * and whose sender wasn't told as the bounce came, as the letters inbox
+ * couldn't send then or Gmail wouldn't take the notice
+ * (lib/letters/bounces.server.ts): once each, while it may still go again
+ * (RESEND_DAYS), as the notice says it will. Nothing more is kept to say a
+ * notice is owed. It's owed for the bounce (email_problems) of the email
+ * the letter went as, or the relay last went as, that the hook tells of (a
+ * letter's hard bounce from an address not its sender's, any bounce of a
+ * relay's but a soft one), while the letter's history has no such notice
+ * since. None while the sender's own address is blocked, when a later run
+ * tells them.
+ */
+async function tellOfBounces(): Promise<void> {
+  const within = (column: string) => `${column} > now() - interval '${RESEND_DAYS} days'`;
+  /** A bounce of email `e` that the hook tells of (`which`), a while ago, with no notice of it, about `about`, since. */
+  const untold = (which: string, about: string) =>
+    `EXISTS (SELECT 1 FROM email_problems p WHERE p.message_id = e.message_id AND ${which}
+       AND p.at < now() - interval '${BOUNCE_TOLD_MINUTES} minutes'
+       AND NOT EXISTS (SELECT 1 FROM letter_events n WHERE n.letter_id = l.id AND n.status = 'notice'
+         AND n.details->>'notice' = 'bounced' AND n.details->>'gmailMessageId' ${about} AND n.at >= p.at))`;
+  const owed = await query<{ id: number; about: string | null }>(
+    `SELECT x.id, x.about FROM (
+       SELECT l.id::int AS id, NULL AS about FROM letters l JOIN letters_from_supporters s USING (id)
+         JOIN form_entries f ON f.id = s.entry_id JOIN email_sends e ON e.letter_id = l.id AND e.purpose = 'letter'
+       WHERE s.proxy_id IS NOT NULL AND l.status = 'bounced' AND ${within("l.created_at")}
+         AND ${untold("p.kind = 'hard' AND p.address <> f.email_lower", "IS NULL")}
+       UNION
+       SELECT l.id::int, m.gmail_message_id FROM letter_relays r JOIN letters l ON l.id = r.letter_id
+         JOIN letter_replies m ON m.id = r.reply_id JOIN email_sends e ON e.rfc_message_id = r.rfc_message_id
+       WHERE r.status = 'bounced' AND NOT r.to_supporter AND ${within("r.created_at")}
+         AND ${untold("p.kind <> 'soft'", "= m.gmail_message_id")}) x
+       JOIN letters_from_supporters s ON s.id = x.id JOIN form_entries f ON f.id = s.entry_id
+     WHERE NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = f.email_lower)
+     ORDER BY x.id, x.about NULLS FIRST`,
+  );
+  for (const { id, about } of owed) await noticeToSender(id, "bounced", about ?? undefined);
+}
+
 /**
  * Tells the sender of each letter, and each relay to the MP, that bounced
  * and is past RESEND_DAYS, that it wasn't sent and won't be: once each. A
@@ -82,7 +124,8 @@ export type LetterQueueRun = { sent: number; left: number };
  * behind new letters; then letters, oldest first; then copies. A letter
  * whose MP's address is still blocked is passed over. Stops when the
  * letters inbox can't send; letters waiting too long turn the
- * "letters-queue" health check red. Then tells senders of what bounced too
+ * "letters-queue" health check red. Then tells senders of a bounce they
+ * couldn't be told of as it came (tellOfBounces), and of what bounced too
  * long ago to go again (tellOfNotResent);
  * tells MPs' offices of replies held a day for a supporter's bouncing
  * address; and, once a day, reports how often that happens (held-replies.server.ts).
@@ -104,6 +147,7 @@ export async function sendLetterQueue(until: number): Promise<LetterQueueRun> {
        + (SELECT count(*) FROM letters WHERE status = 'queued')
        + (SELECT count(*) FROM letters_from_supporters s JOIN letters l USING (id) WHERE s.copy_state = 'queued' AND l.status = 'sent') AS left`,
   );
+  await tellOfBounces();
   await tellOfNotResent();
   await tellOfficesOfHeldReplies();
   return { sent, left: Number(left) };

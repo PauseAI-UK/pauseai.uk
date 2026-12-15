@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { saveToOutbox } from "@/lib/server/fixtures/outbox";
 import { flowDatabase } from "../flow-database.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
-import { kindOfStatus, OutsideFailure } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, type SendFault } from "./outside-failure.server";
 import { postmarkFake } from "@/lib/server/fixtures/fakes/postmark";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { fieldText, readJsonIfAny } from "../json.server";
@@ -85,6 +85,30 @@ function inactiveIn(message: string): string[] {
 }
 
 /**
+ * Postmark's errors for an account it won't send from, whatever the email:
+ * one still pending approval, which may send only within its own domain
+ * (412), and one not approved to send (413). It answers each 422, as it
+ * does an email's own fault
+ * (https://postmarkapp.com/developer/api/overview#error-codes).
+ */
+const ACCOUNT_NOT_APPROVED = [412, 413];
+
+/**
+ * Whose fault a failure of Postmark's is, for an email it was asked to send
+ * (SendFault), from the statuses and codes its docs give
+ * (https://postmarkapp.com/developer/api/overview). Till someone fixes it:
+ * our token isn't set, so there's no status, or is refused (401), or the
+ * account isn't approved. Passing by itself: a rate limit (429) and
+ * Postmark's own errors (500, 503), and a 403, which its docs don't list.
+ * Any other answer is about the email.
+ */
+function sendFaultOf(status: number, code: number | undefined): SendFault {
+  if (status === 0 || status === 401) return "fix";
+  if (code !== undefined && ACCOUNT_NOT_APPROVED.includes(code)) return "fix";
+  return status === 403 || status === 429 || status >= 500 ? "later" : "message";
+}
+
+/**
  * Postmark failing: `code` is its ErrorCode and `said` its Message, where
  * it answered with them. With no status, nothing was asked, as the site's
  * token isn't set, which is unauthorised.
@@ -94,10 +118,13 @@ export class PostmarkError extends OutsideFailure {
   readonly inactive: boolean;
   /** The suppressed addresses its refusal names, which may be a Cc rather than the To; none if it names none. */
   readonly inactiveAddresses: string[];
+  /** Whose fault it is, when it's a failure to send an email. */
+  readonly sendFault: SendFault;
   constructor(message: string, code?: number, status = 0, said = "") {
     super("postmark", status ? kindOfStatus(status) : "unauthorised", { status, serviceCode: code, said, message });
     this.inactive = code === INACTIVE_RECIPIENT;
     this.inactiveAddresses = this.inactive ? inactiveIn(said) : [];
+    this.sendFault = sendFaultOf(status, code);
   }
 }
 

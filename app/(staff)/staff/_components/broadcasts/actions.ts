@@ -53,6 +53,7 @@ import {
   type NotTaken,
 } from "@/lib/broadcasts/drafts.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
+import { wentOnce } from "@/lib/letters/channels.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { endOfDay } from "@/lib/broadcasts/rolling";
 import { isDay } from "@/lib/calendar-days";
@@ -273,7 +274,7 @@ export async function sendBroadcastTestNow(
     fakeRecipient(meets, broadcast.channel, writtenFields(broadcast)),
     address,
   );
-  return result?.sent ? { ok: true, to: address } : refused("not-sent");
+  return result && wentOnce(result) ? { ok: true, to: address } : refused("not-sent");
 }
 
 /**

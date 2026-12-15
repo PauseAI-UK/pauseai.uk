@@ -1,0 +1,23 @@
+# Tests near their time limit fail when the machine is loaded
+
+Size: S. Kind: small fix.
+
+## Problem
+
+A Vitest test has five seconds unless it says otherwise. A few take one or two of those on a quiet machine, and pass their limit when several checkouts run checks at once, with the load at several times the cores. They pass in the next run, so the failure says nothing of the change, and hides the coverage of the files they cover: `npm run test:changed` then lists lines of a file as not run that the timed-out test runs.
+
+Seen so, each once, with the load between 40 and 90 on 14 cores (the broadcast sending tests have a file of their own, `investments/sending-tests-under-load.md`):
+
+- `tests/checks/site-code-rules.test.ts`, "let a listed file keep its folder's allowance as it gains the list's", which runs Oxlint, at the default 5s;
+- `lib/supporters/form-entries.server.test.ts`, the test of migration 0044, at its own 30s;
+- `app/(staff)/staff/_components/mailings/MailingEditor.browser.test.tsx`, "quotes the line a cursor starts", whose matcher gave up waiting;
+- `lib/supporters/records.server.test.ts`, "gives the views each supporter's name, emails, contact details, activity and opt-outs in their history", at the default 5s, after which the file's next two tests failed on what it left behind.
+
+## Fix
+
+Find which tests take over a second alone (`vitest --reporter=verbose` prints each one's time), and for each either make it quicker or give it a limit that fits what it does, as `tests/checks/caught-errors.test.ts` does for the test that parses every file. A limit for the whole run that scales with the machine's load would hide a test that has become slow.
+
+## Hits
+
+- 2026-12-15: three tests timed out across two runs of `npm run test:changed` while other checkouts ran their gates, ~10 min
+- 2026-12-15: `lib/supporters/records.server.test.ts` timed out in a later `npm run test:changed` at a load of about 40, failing the run; passed alone, ~5 min

@@ -207,6 +207,26 @@ describeWithDatabase("answers to replies", () => {
     expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerSentUnrecorded({ reply }).what);
   });
 
+  it("are kept, as sending, when their send broke off with no answer, so a second press sends nothing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await connectTestGmail(HELLO);
+    const { reply } = await replied();
+    let asked = 0;
+    server.use(
+      http.post(SEND, () => {
+        asked++;
+        return HttpResponse.error();
+      }),
+    );
+    await answerReply(reply, DRAFT, textOf("Hi"), JO);
+    expect(await query("SELECT status FROM broadcast_answers")).toEqual([{ status: "sending" }]);
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerMayHaveGone({ reply }).what);
+    await answerReply(reply, DRAFT, textOf("Hi"), JO);
+    expect(asked).toBe(1);
+    // The reply still waits, for whoever checks the mailbox's Sent mail.
+    expect(await query("SELECT outcome FROM broadcast_replies")).toEqual([{ outcome: null }]);
+  });
+
   it("aren't sent without words, to a reply that's gone or automatic, or kept when they don't go", async () => {
     await connectTestGmail(HELLO);
     const { reply } = await replied();
@@ -428,6 +448,26 @@ describeWithDatabase("answers to replies to texts", () => {
     });
     // Each that didn't go is forgotten, to send again.
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);
+  });
+
+  it("are kept, as sending, when the send to WhatsApp broke off with no answer, so a second press sends nothing", async () => {
+    keys();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const reply = await textReplied();
+    // WhatsApp had the request when the connection broke, so it may have sent the words.
+    let asked = 0;
+    server.use(
+      http.post(/graph\.facebook\.com\/.*\/messages$/, () => {
+        asked++;
+        return HttpResponse.error();
+      }),
+    );
+    await answerReply(reply, DRAFT, words("Saturday at 11."), JO);
+    expect(await query("SELECT status FROM broadcast_answers")).toEqual([{ status: "sending" }]);
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerMayHaveGone({ reply }).what);
+    await answerReply(reply, DRAFT, words("Saturday at 11."), JO);
+    expect(asked).toBe(1);
+    error.mockRestore();
   });
 
   it("put an emoji on their message, settling it, one in place of another, and take ours away", async () => {

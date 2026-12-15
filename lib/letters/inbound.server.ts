@@ -300,16 +300,26 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
       "forwarded-reply",
       letter.id,
     );
-    if (result.sent) sentTo.push(to);
-    handling.push(
-      result.sent
-        ? { outcome: "forwarded", to, reason, at: now().toISOString() }
-        : { outcome: "failed", to, reason: result.reason === "blocked" ? "blocked" : "refused" },
-    );
-    // Thrown, so Postmark tries again. A blocked address is skipped: it would never work.
-    if (!result.sent && result.reason === "failed") {
-      await noteHandling(eventId, handling);
-      throw new Error(`Couldn't forward a reply to letter ${letter.id}`);
+    if (result.sent) {
+      sentTo.push(to);
+      handling.push({ outcome: "forwarded", to, reason, at: now().toISOString() });
+      continue;
+    }
+    switch (result.why) {
+      // Skipped: it would never work.
+      case "blocked":
+        handling.push({ outcome: "failed", to, reason: "blocked" });
+        break;
+      // It may have gone, so nothing has Postmark send the reply again: kept as failed, and the next goes on.
+      case "may-have-gone":
+        handling.push({ outcome: "failed", to, reason: "refused" });
+        break;
+      // Nothing went: thrown, so Postmark tries again.
+      case "refused":
+      case "later":
+        handling.push({ outcome: "failed", to, reason: "refused" });
+        await noteHandling(eventId, handling);
+        throw new Error(`Couldn't forward a reply to letter ${letter.id}`);
     }
   }
   await noteHandling(eventId, handling);

@@ -3,7 +3,7 @@ import { mailbox } from "@/lib/email/mailbox";
 import { answerSubject } from "@/lib/email-parsing/subjects";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { send } from "@/lib/email/sending.server";
-import { sendWithCare } from "@/lib/email/send-with-care.server";
+import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
 import { checkDoc, isBlank, toHtml, toText } from "@/lib/letters/format";
 import { keepReply, markNeedsNothing } from "@/lib/letters/replies.server";
 import { logChange } from "@/lib/server/audit.server";
@@ -104,6 +104,8 @@ const KEPT_HEADERS = ["From", "To", "Cc", "Reply-To", "Subject", "Message-ID"];
  * Sends staff member `by`'s answer, `body`, to reply `replyId` to a
  * mailing's letter, once for each `draftId`: a second press of Send finds it
  * sent, or sending. One that fails is forgotten, so it can be sent again.
+ * One whose send broke off with no answer may have gone, so it's kept and
+ * said to be sent, never sent again, and the reply still waits.
  * Sent, it's kept on the letter as ours, which deals with the reply and
  * those before it, and the replies waiting are counted again. A reply staff member `by` can't answer from its mailbox
  * (canAnswerFrom), or not read from Gmail, is gone, as the page offers no
@@ -140,12 +142,13 @@ export async function answerLetterReply(
     .filter((id): id is string => Boolean(id))
     .map((id) => `<${id}>`);
   const gone = () => query("DELETE FROM letter_answers WHERE id = $1", [answer.id]);
-  const result = await sendWithCare<{ id: string }, Extract<AnswerResult, { sent: false }>>({
+  const result = await sendWithCare<{ id: string }, AnswerResult>({
     problems: {
       notSentYet: mailingProblems.answerNotSentYet({ reply: replyId }),
       sentUnrecorded: mailingProblems.answerSentUnrecorded({ reply: replyId }),
+      mayHaveGone: mailingProblems.answerMayHaveGone({ reply: replyId }),
     },
-    send: async () => {
+    send: async (): Promise<CarefulSend<{ id: string }, AnswerResult>> => {
       const sent = await send(
         {
           From: mailbox(reply.fromName, reply.account),
@@ -165,8 +168,20 @@ export async function answerLetterReply(
         { backend: { name: "gmail", account: reply.account }, threadId: reply.threadId },
       );
       if (sent.sent) return { went: sent };
-      await gone();
-      return { unsent: { sent: false, reason: sent.reason } };
+      switch (sent.why) {
+        // Nothing went: gone, so it can be sent again.
+        case "blocked":
+          await gone();
+          return { unsent: { sent: false, reason: "blocked" } };
+        case "refused":
+        case "later":
+          await gone();
+          return { unsent: { sent: false, reason: "failed" } };
+        // It may have gone, so it's kept, as one that went and couldn't be put on the letter is: the reply still
+        // waits, staff are told to check before sending again, and a second press of Send sends nothing.
+        case "may-have-gone":
+          return { mayHaveGone: { sent: true } };
+      }
     },
     // It went: if it can't be put on the letter, the reply still waits, and staff are told to check before sending again.
     record: async (sent) => {

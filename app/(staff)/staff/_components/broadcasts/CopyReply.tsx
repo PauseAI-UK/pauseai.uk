@@ -85,6 +85,8 @@ function Answer({
     answer.fromGmail && answer.sentBy !== SITE_ACTOR
       ? copy.replies.sentInGmail(answer.sentBy)
       : sentByWords(answer.sentBy);
+  // Where to look for one left as sending, by how the broadcast goes.
+  const stillSending = copy.replies.stillSending[one.channel](one.sentFrom);
   if (one.channel === "text") {
     const bubble = (
       <ChatWall>
@@ -96,7 +98,7 @@ function Answer({
           badge={answer.providerId ? theirReaction(one, answer.providerId) : undefined}
         >
           <TextWords words={answer.body} />
-          {!answer.sentAt && <p className={answerStyles.dealt}>{copy.replies.stillSending(one.sentFrom)}</p>}
+          {!answer.sentAt && <p className={answerStyles.dealt}>{stillSending}</p>}
         </ChatBubble>
       </ChatWall>
     );
@@ -110,7 +112,7 @@ function Answer({
       bubble
     );
   }
-  const by = <p className={answerStyles.dealt}>{answer.sentAt ? sentBy : copy.replies.stillSending(one.sentFrom)}</p>;
+  const by = <p className={answerStyles.dealt}>{answer.sentAt ? sentBy : stillSending}</p>;
   return (
     <ThreadEmail
       organisation={organisation}

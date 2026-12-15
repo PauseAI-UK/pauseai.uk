@@ -8,6 +8,13 @@ import { readSent, type Sent } from "./draft.client";
 import { Column } from "./FormParts";
 import styles from "./LetterSent.module.css";
 
+/** What the page says, of the MP named, about a letter that didn't go at once, by what became of it (SENT_LATER). */
+const NOT_YET: Record<NonNullable<Sent["queued"]>, (mpName: string) => string> = {
+  soon: copy.sent.queued,
+  blocked: copy.sent.waiting,
+  unconfirmed: copy.sent.unconfirmed,
+};
+
 /** Thanks for the letter just sent, under the page's heading. Room for more to do, later. */
 export default function LetterSent({ campaign }: { campaign: Campaign }) {
   const campaignSlug = campaign.slug;
@@ -33,11 +40,7 @@ export default function LetterSent({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <p className={styles.success} role="status">
-        {sent.queued === "blocked"
-          ? copy.sent.waiting(sent.mpName)
-          : sent.queued
-            ? copy.sent.queued(sent.mpName)
-            : copy.sent.body(sent.mpName)}
+        {sent.queued ? NOT_YET[sent.queued](sent.mpName) : copy.sent.body(sent.mpName)}
       </p>
       <p className={styles.sentMore}>{copy.sent.more}</p>
     </>

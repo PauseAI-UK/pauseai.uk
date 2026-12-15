@@ -27,7 +27,8 @@ async function markLetter(letterId: number, problem: DeliveryProblem): Promise<b
 
 /**
  * A letter's bounce or complaint: the letter says so, and for a hard bounce
- * of one from the letters inbox, its sender is told. Staff hear of the MP's
+ * of one from the letters inbox, its sender is told, by a later run if not
+ * now (tellOfBounces in queue.server.ts). Staff hear of the MP's
  * address once it's blocked (delivery-problems.server.ts). One from the
  * sender, who's on Cc, says nothing of the letter.
  */

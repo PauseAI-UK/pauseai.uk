@@ -582,6 +582,34 @@ describeWithDatabase("the contact preferences page", () => {
     expect(await query("SELECT DISTINCT purpose FROM email_sends")).toEqual([{ purpose: "bulk-notice" }]);
   });
 
+  it("says a notice didn't go, whatever became of it, and sends no other for thirty days, as each try is logged", async () => {
+    await notifications();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await noBulkInCivicrm();
+    /** A new sign-up of Jane's, a month after the last try, with Postmark answering `answer`: whether its notice went. */
+    const tried = async (answer: () => Response) => {
+      await query("UPDATE email_sends SET at = at - interval '31 days'");
+      await jane();
+      const [{ id }] = await query<{ id: number }>("SELECT max(id)::int AS id FROM form_entries");
+      server.use(http.post("https://api.postmarkapp.com/email", answer));
+      return sendBulkNotice(id, "the march");
+    };
+    // Postmark refusing the email, being down, and breaking off with no answer, when it may have gone.
+    expect(await tried(() => HttpResponse.json({ ErrorCode: 300, Message: "Invalid" }, { status: 422 }))).toBe(false);
+    expect(await tried(() => new HttpResponse("Down", { status: 503 }))).toBe(false);
+    expect(await tried(() => HttpResponse.error())).toBe(false);
+    // No other follows the one that may have gone, so it's never sent twice.
+    await jane();
+    const [{ id }] = await query<{ id: number }>("SELECT max(id)::int AS id FROM form_entries");
+    expect(await sendBulkNotice(id, "the march")).toBe(false);
+    // Postmark had suppressed her address, which it hadn't told us.
+    expect(await tried(() => HttpResponse.json({ ErrorCode: 406, Message: "Inactive" }, { status: 422 }))).toBe(false);
+    expect(await query("SELECT outcome FROM email_sends ORDER BY id")).toEqual(
+      ["failed", "failed", "failed", "refused"].map((outcome) => ({ outcome })),
+    );
+    vi.restoreAllMocks();
+  });
+
   it("reports a notice that fails, rather than failing the sign-up it follows", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     await inRun(async (run) => {

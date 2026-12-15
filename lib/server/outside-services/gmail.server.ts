@@ -7,7 +7,7 @@ import { decodedText, messageIds } from "@/lib/email-parsing/mime.server";
 import { googleFake } from "@/lib/server/fixtures/fakes/google";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { orFallback } from "./fallback.server";
-import { type FailureKind, kindOfStatus, OutsideFailure, outsideJson } from "./outside-failure.server";
+import { type FailureKind, kindOfStatus, OutsideFailure, outsideJson, type SendFault } from "./outside-failure.server";
 import { fieldText, parseJsonIfAny, readJsonIfAny } from "../json.server";
 import { gmailProblems } from "@/lib/server/outside-services/gmail-copy";
 
@@ -57,6 +57,22 @@ const GMAIL_SCOPES = [
 const LETTERS_INBOX_SCOPES = ["https://www.googleapis.com/auth/gmail.modify"];
 
 /**
+ * Whose fault a failure of Google's is, for an email Gmail was asked to
+ * send (SendFault), from the statuses its docs give
+ * (https://developers.google.com/workspace/gmail/api/guides/handle-errors).
+ * Till someone fixes it: the account isn't connected or our keys aren't
+ * set, so there's no status, its token is revoked, or its credentials are
+ * refused (401). Passing by itself: a sending limit (429), Google's own
+ * errors (500 and up), and a 403, which is a quota or rate of the API,
+ * or the account's domain not allowing the app, which the status alone
+ * doesn't tell from those. Any other answer is about the email.
+ */
+function sendFaultOf(status: number, revoked: boolean): SendFault {
+  if (revoked || status === 0 || status === 401) return "fix";
+  return status === 403 || status === 429 || status >= 500 ? "later" : "message";
+}
+
+/**
  * Google or Gmail failing. With no status, nothing was asked, as the
  * account isn't connected or the site's own keys aren't set, which is
  * unauthorised, as a revoked token is.
@@ -64,10 +80,13 @@ const LETTERS_INBOX_SCOPES = ["https://www.googleapis.com/auth/gmail.modify"];
 export class GmailError extends OutsideFailure {
   /** Google no longer accepts the refresh token: it was revoked, or the account's access removed. */
   readonly revoked: boolean;
+  /** Whose fault it is, when it's a failure to send an email. */
+  readonly sendFault: SendFault;
   constructor(message: string, status: number, revoked = false, details: { kind?: FailureKind; said?: string } = {}) {
     const kind = details.kind ?? (revoked || status === 0 ? "unauthorised" : kindOfStatus(status));
     super("gmail", kind, { status, message, said: details.said });
     this.revoked = revoked;
+    this.sendFault = sendFaultOf(status, revoked);
   }
 }
 

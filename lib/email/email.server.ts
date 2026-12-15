@@ -61,50 +61,40 @@ export type SendOptions = {
 };
 
 /**
- * A send, or why not. `retry` marks a failure Gmail or Postmark answered
- * that's the account's or the provider's own, not this email's: it was busy
- * or down, refused our credentials or a quota (ACCOUNT_REFUSALS), or Gmail
- * no longer lets us use the account. Nothing went, so a later try can't
- * send it twice, and the account's next email would fail the same way.
- * `fixNeeded` marks one of those that lasts till someone fixes the account:
- * its credentials refused, or Gmail's access revoked. The rest pass by
- * themselves, as a sending limit does.
- * `mayHaveGone` marks one whose send broke off with no answer, which the
- * provider may have taken first: it must never be sent again.
+ * What an email that didn't go came to, which is what says whether it may
+ * be tried again:
+ *
+ * - `blocked`: its address is on the blocked list or has "Do not email", so
+ *   nothing was asked of the provider, or the provider had suppressed it. It
+ *   never goes while that lasts.
+ * - `refused`: the provider answered that it won't take this email, for the
+ *   email's own sake. The same email would be refused again.
+ * - `later`: nothing went, for a reason that isn't the email's, so a later
+ *   try may go, and the account's next email would fail the same way now.
+ *   The provider answered that the account can't send, or something went
+ *   wrong before the email was handed over. `fixNeeded` says whether that
+ *   lasts till someone fixes the account, as its credentials refused or
+ *   Gmail's access revoked do, or passes by itself, as a sending limit or
+ *   an outage does.
+ * - `may-have-gone`: the send broke off with no answer once the email was
+ *   handed over, so the provider may have taken it. It must never be sent
+ *   again: a person checks.
+ *
+ * `detail` is what the provider said, or what went wrong before it was
+ * asked. Whatever reads one handles each of them, in a switch with no
+ * default, so that a new one is a type error at every place that has to
+ * say what it does about it.
  */
+export type UnsentEmail =
+  | { why: "blocked" }
+  | { why: "refused"; detail: string }
+  | { why: "later"; fixNeeded: boolean; detail: string }
+  | { why: "may-have-gone" };
+
+/** A send, with the provider's ID for it and what it went with; or what became of one that didn't go (UnsentEmail). */
 export type SendResult =
   | { sent: true; id: string; messageId: string | null; threadId: string | null; backend: Backend }
-  | {
-      sent: false;
-      reason: "blocked" | "failed";
-      retry?: true;
-      fixNeeded?: true;
-      mayHaveGone?: true;
-      detail?: string;
-    };
-
-/**
- * The statuses Gmail and Postmark refuse an account's sending with for now,
- * whatever the email: a quota of the API or a request rate (403), and its
- * sending limits (429), which Gmail keeps to for up to a day.
- * https://developers.google.com/workspace/gmail/api/guides/handle-errors
- * https://postmarkapp.com/developer/api/overview
- */
-const REFUSED_FOR_NOW = [403, 429];
-
-/**
- * Whether a provider's refusal is the account's or its own, not this
- * email's, so a later try may go (SendResult): "fix" for one that lasts
- * till someone fixes the account, its credentials refused (401) or Gmail's
- * access revoked; "later" for one that passes by itself, a limit or the
- * provider busy or down.
- */
-function accountsFault(error: unknown): "fix" | "later" | undefined {
-  const status = error instanceof GmailError || error instanceof PostmarkError ? error.status : undefined;
-  if (status === undefined) return undefined;
-  if ((error instanceof GmailError && error.revoked) || status === 401) return "fix";
-  return REFUSED_FOR_NOW.includes(status) || status >= 500 ? "later" : undefined;
-}
+  | ({ sent: false } & UnsentEmail);
 
 /**
  * What sent an email, as the event about it in a letter's history records
@@ -234,7 +224,7 @@ export async function sendWith(
     );
   if ((await isBlocked(address)) || (!transactional && (await doesNotEmail(address)))) {
     await log("refused");
-    return { sent: false, reason: "blocked" };
+    return { sent: false, why: "blocked" };
   }
   let id: string;
   let threadId: string | null = null;
@@ -279,10 +269,10 @@ export async function sendWith(
       }
       if (inactive.includes(address)) {
         await log("refused");
-        return { sent: false, reason: "blocked" };
+        return { sent: false, why: "blocked" };
       }
       await log("failed");
-      return { sent: false, reason: "failed", detail: reason };
+      return { sent: false, why: "refused", detail: reason };
     }
     problem(
       backend.name === "gmail"
@@ -293,16 +283,20 @@ export async function sendWith(
     await log("failed");
     // What the provider said, for whoever looks at the copy that failed.
     const detail = describeError(error);
-    // The account's or provider's fault, or something before the email was handed over, as getting a token: try later.
-    const providers = error instanceof GmailError || error instanceof PostmarkError;
-    const fault = accountsFault(error);
-    if (fault === "fix") return { sent: false, reason: "failed", retry: true, fixNeeded: true, detail };
-    if (fault || (!handed && !providers)) return { sent: false, reason: "failed", retry: true, detail };
-    // No answer from the provider at all: it may have taken the email before the connection broke.
-    const answered = providers;
-    return answered
-      ? { sent: false, reason: "failed", detail }
-      : { sent: false, reason: "failed", mayHaveGone: true, detail };
+    // The provider answered, or was never asked for want of a key or a connection: its binding says whose fault that is.
+    if (error instanceof GmailError || error instanceof PostmarkError) {
+      switch (error.sendFault) {
+        case "fix":
+          return { sent: false, why: "later", fixNeeded: true, detail };
+        case "later":
+          return { sent: false, why: "later", fixNeeded: false, detail };
+        case "message":
+          return { sent: false, why: "refused", detail };
+      }
+    }
+    // No answer at all. Before the email was handed over, as getting a token, nothing went; after, the provider
+    // may have taken it before the connection broke.
+    return handed ? { sent: false, why: "may-have-gone" } : { sent: false, why: "later", fixNeeded: false, detail };
   }
   // It went: a failure to log it is reported, never thrown, so no caller takes it for one that didn't.
   await log("sent", id, threadId).catch((error: unknown) => problem(emailProblems.sentUnrecorded({ purpose }), error));

@@ -6,7 +6,7 @@
 import { campaignBySlug, campaigns, type Campaign, type MpStatuses } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
-import type { QueueReason } from "@/lib/letters/sending.server";
+import type { NotSent } from "@/lib/letters/sending.server";
 import type { Inline, LetterDoc } from "@/lib/letters/format";
 import { isBlankMailing, letterFor, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { politicianValues, type FieldPolitician, type PoliticianFields } from "@/lib/politicians/letter-fields";
@@ -16,7 +16,8 @@ export type { MpStatuses };
 
 /**
  * What /api/email-your-mp/letters answers: the letter kept, and sent, or
- * `queued` and why; or why it's refused, and nothing kept.
+ * what became of it instead (`queued`: why it waits, or that its send broke
+ * off, so staff check it); or why it's refused, and nothing kept.
  */
 export type LetterSubmitted = FormResult<
   | SpamReason
@@ -28,7 +29,7 @@ export type LetterSubmitted = FormResult<
   | "test-mp-only"
   | "already-sent"
   | "failed",
-  { queued?: QueueReason }
+  { queued?: NotSent["reason"] }
 >;
 
 /** A campaign in the code, by its slug, as its own pages name it: thrown for none, a mistake in the page. */

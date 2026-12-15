@@ -13,3 +13,4 @@ Find which queries each send makes and how many it could share (the followers' s
 ## Hits
 
 - 2026-12-15: timed out in `npm run gate -- --only test` at a load of 43 on 14 cores; took about a second alone, ~10 min
+- 2026-12-15: the same file's "checks each copy just before it goes" timed out in `npm run test:changed` at a load of about 60, which left `lib/broadcasts/sending.server.ts` listed as not covered; passed alone, ~5 min

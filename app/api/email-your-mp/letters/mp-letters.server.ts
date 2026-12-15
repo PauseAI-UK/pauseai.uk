@@ -82,7 +82,9 @@ function isOurAddress(email: string): boolean {
  * sender email gets one letter per campaign, except to the test MPs, so
  * they can be tried again and again. Once kept it's never deleted for
  * failing to send: what stops it waits in the queue, with its reason
- * (lib/letters/sending.server.ts), and the result says so.
+ * (lib/letters/sending.server.ts), and the result says so. One whose send
+ * broke off with no answer doesn't wait: it may have gone, so staff check
+ * it, and the result says that.
  */
 export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
   const spam = await checkNotSpam(form);
