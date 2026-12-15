@@ -16,11 +16,12 @@ import type { ChannelMessage, MailingChannel } from "@/lib/letters/channels.serv
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { createDraft, saveDraft } from "./drafts.server";
 import { scheduleMailing } from "./draft-sends.server";
-import { sendDueLetters, startDueMailings } from "./sending.server";
+import { reportUncertain, sendDueLetters, startDueMailings } from "./sending.server";
 import { mailingProblems } from "./copy";
 import { inRun } from "@/lib/server/run-store.server";
 
 const JO = "jo@pauseai.uk";
+const SAM = "sam@pauseai.uk";
 const LETTER: MailingDoc = {
   type: "doc",
   content: [
@@ -58,6 +59,43 @@ describeWithDatabase("sending mailings", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it("reports the letters marked uncertain once for each mailbox their mailings go from, and none for none", async () => {
+    await addTestPolitician({ airtableId: null, name: "Dora", email: "dora@example.org" });
+    await addTestPolitician({ airtableId: null, name: "Polly", email: "polly@example.org" });
+    // Two mailings from Jo's mailbox, and one from Sam's, each with its letters left sending by a run that stopped.
+    await scheduled("2026-11-01T10:00:00Z", "One");
+    await scheduled("2026-11-01T10:00:00Z", "Two");
+    const sams = await scheduled("2026-11-01T10:00:00Z", "Three");
+    await connectTestGmail(SAM);
+    await query("UPDATE mailings SET sent_from = $2 WHERE id = $1", [sams, SAM]);
+    await query("UPDATE letters SET status = 'sending', taken_at = now() - interval '16 minutes'");
+    const ids = async (mailbox: string) =>
+      (
+        await query<{ id: number }>(
+          `SELECT p.id::int AS id FROM letters_from_pauseai p JOIN mailings m ON m.id = p.mailing_id
+           WHERE m.sent_from = $1 ORDER BY p.id`,
+          [mailbox],
+        )
+      ).map((row) => row.id);
+    const [count, problems] = await inRun(async (run) => [await uncertainLetters(reportUncertain), run.problems]);
+    expect(count).toBe(6);
+    expect(problems).toEqual([
+      expect.objectContaining({
+        code: "mailings.lettersUncertain",
+        values: { letters: await ids(JO), account: JO },
+        tone: "amber",
+      }),
+      expect.objectContaining({
+        code: "mailings.lettersUncertain",
+        values: { letters: await ids(SAM), account: SAM },
+        tone: "amber",
+      }),
+    ]);
+    expect(await ids(JO)).toHaveLength(4);
+    // Handed none, as by a run that marked none, it reports nothing.
+    expect(await inRun(async (run) => (await reportUncertain([]), run.problems))).toEqual([]);
   });
 
   /** A mailing from Jo's Gmail to everyone in office, scheduled for `due`. Returns its ID. */
@@ -353,7 +391,7 @@ describeWithDatabase("sending mailings", () => {
     expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.letterMayHaveGone({ letter: dora }).what);
     // Left a while, it's uncertain, for a person to check, and the mailing is done: it never goes again.
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes' WHERE status = 'sending'");
-    expect(await uncertainLetters()).toBe(1);
+    expect(await uncertainLetters(reportUncertain)).toBe(1);
     expect(await sendDueLetters({ until: Infinity, gap: 0 })).toMatchObject({ sent: 0, left: 0 });
     expect(asked).toBe(2);
     expect(await state(id)).toBe("sent");
@@ -374,7 +412,7 @@ describeWithDatabase("sending mailings", () => {
     );
     // The next run sends the rest, and waits for the one left sending, as a run may be sending it now.
     const next = recording(SENT);
-    expect(await uncertainLetters()).toBe(0);
+    expect(await uncertainLetters(reportUncertain)).toBe(0);
     expect(await sendDueLetters({ until: Infinity, gap: 0, channel: next.channel })).toMatchObject({
       sent: 1,
       left: 0,
@@ -383,8 +421,23 @@ describeWithDatabase("sending mailings", () => {
     expect(await state(id)).toBe("sending");
     // A while later, it's uncertain, and the mailing is done; it isn't sent again.
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes' WHERE status = 'sending'");
-    // No problem says so: the one for a letter from the letters inbox names its Sent folder, which this didn't go by.
-    expect(await inRun(async (run) => [await uncertainLetters(), run.problems])).toEqual([1, []]);
+    // The run says so, amber, naming the letter and the mailbox its mailing goes from, whose Sent mail has it if it went.
+    const [{ dora }] = await query<{ dora: number }>(
+      "SELECT l.id::int AS dora FROM letters l JOIN notable_people n ON n.id = l.notable_person_id WHERE n.name = 'Dora'",
+    );
+    expect(await inRun(async (run) => [await uncertainLetters(reportUncertain), run.problems])).toEqual([
+      1,
+      [
+        {
+          code: "mailings.lettersUncertain",
+          values: { letters: [dora], account: JO },
+          what: `Letter ${dora} may have been sent, and needs checking in ${JO}'s Sent folder`,
+          tone: "amber",
+        },
+      ],
+    ]);
+    // Marked once, so the next run says nothing of it.
+    expect(await inRun(async (run) => [await uncertainLetters(reportUncertain), run.problems])).toEqual([0, []]);
     expect(await sendDueLetters({ until: Infinity, gap: 0, channel: next.channel })).toMatchObject({
       sent: 0,
       left: 0,

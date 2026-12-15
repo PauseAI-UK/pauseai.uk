@@ -5,7 +5,7 @@ import { asRun } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun, jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { sendLetterQueue } from "@/lib/letters/queue.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
-import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
+import { reportUncertain, sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
 import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
@@ -87,7 +87,7 @@ export const OPEN_KINDS: { [Name in NotificationKindName]: OpenKind<unknown, Nam
 export async function runSending(startedBy: string, request?: Request): Promise<SendingResult> {
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
-    await uncertainLetters();
+    await uncertainLetters(reportUncertain);
     const queue = await sendLetterQueue(until);
     const started = await startDueMailings();
     const result: SendingResult = { started, ...(await sendDueLetters({ until })), queue };

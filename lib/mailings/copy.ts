@@ -8,7 +8,7 @@ import type { AskKind } from "@/lib/asks/asks";
 import { letterEditorCopy } from "@/lib/content/letter-editor";
 import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
-import { defineProblems } from "@/lib/problems";
+import { defineProblems, type SafeText } from "@/lib/problems";
 
 export const mailingsCopy = {
   // A mailing's editor: the letter, with merge fields and parts only some recipients get.
@@ -358,14 +358,23 @@ export const mailingsCopy = {
 
 // What went wrong without stopping the work (lib/problems.ts): on the job's page and in its email when a run sends
 // a mailing's letters, and kept as an error (lib/oversight/errors-seen.server.ts) when staff answer a reply.
-export const mailingProblems = defineProblems("mailings", {
-  // A mailing's letter, or our answer to a politician's reply to one: something went wrong before it went, so it's
-  // tried again; it went, but recording that failed; or its send broke off with no answer, so it may have gone.
-  letterNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`Letter ${p.letter}`),
-  letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
-  letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
-  answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
-  answerSentUnrecorded: (p: { reply: number }) =>
-    emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),
-  answerMayHaveGone: (p: { reply: number }) => emailCopy.sends.mayHaveGone(mailingsCopy.answers.answerTo(p.reply)),
-});
+export const mailingProblems = defineProblems(
+  "mailings",
+  {
+    // On the sending job's run: the letters of mailings it marks uncertain, as a run left them sending, by their IDs,
+    // for each mailbox their mailings go from. Each may have gone from it and is never sent again, so a person looks.
+    // Amber, as the job did its work.
+    lettersUncertain: (p: { letters: readonly number[]; account: SafeText }) =>
+      emailCopy.sends.lettersUncertain(p.letters, p.account),
+    // A mailing's letter, or our answer to a politician's reply to one: something went wrong before it went, so it's
+    // tried again; it went, but recording that failed; or its send broke off with no answer, so it may have gone.
+    letterNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`Letter ${p.letter}`),
+    letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
+    letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
+    answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
+    answerSentUnrecorded: (p: { reply: number }) =>
+      emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),
+    answerMayHaveGone: (p: { reply: number }) => emailCopy.sends.mayHaveGone(mailingsCopy.answers.answerTo(p.reply)),
+  },
+  { amber: ["lettersUncertain"] },
+);

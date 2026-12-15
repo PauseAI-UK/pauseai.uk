@@ -32,6 +32,19 @@ it("names the letter, copy, relay or message a problem is about, each with a cod
   expect(new Set(said.map(({ code }) => code)).size).toBe(said.length);
 });
 
+it("names a copy or a relay marked uncertain, each by itself, as something for staff to tidy", () => {
+  expect(letterProblems.copyUncertain({ letter: 12 })).toMatchObject({
+    what: "The supporter's copy of letter 12 may have been sent, and needs checking in the letters inbox's Sent folder",
+    tone: "amber",
+    values: { letter: 12 },
+  });
+  expect(letterProblems.relayUncertain({ relay: 3 })).toMatchObject({
+    what: "Relay 3 may have been sent, and needs checking in the letters inbox's Sent folder",
+    tone: "amber",
+    values: { relay: 3 },
+  });
+});
+
 it("names the letters marked uncertain, one, two or more, as something for staff to tidy", () => {
   const said = (...letters: number[]) => letterProblems.lettersUncertain({ letters });
   expect(said(12).what).toBe("Letter 12 may have been sent, and needs checking in the letters inbox's Sent folder");

@@ -5,7 +5,7 @@
 // sending letters. The staff pages' own are in
 // app/(staff)/staff/_components/letters/copy.ts.
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import { count, plural } from "@/lib/content/plural";
+import { count } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 
@@ -428,13 +428,13 @@ export const letterProblems = defineProblems(
     // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
     // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
     unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
-    // On the sending job's run: the supporters' letters it marks uncertain, as a run left them sending. Each may have
-    // reached its MP from the letters inbox and is never sent again, so a person looks. Amber, as the job did its work.
-    lettersUncertain: (p: { letters: readonly number[] }) => {
-      const n = p.letters.length;
-      const which = new Intl.ListFormat(STAFF_WORDS_LOCALE).format(p.letters.map(String));
-      return `${plural(n, "Letter", "Letters")} ${which} may have been sent, and ${plural(n, "needs", "need")} checking in the letters inbox's Sent folder`;
-    },
+    // On the sending job's run: what it marks uncertain, as a run left it sending. Each may have gone from the
+    // letters inbox and is never sent again, so a person looks. The supporters' letters to their MPs together, by
+    // their IDs; a supporter's copy and a relay each by itself. Amber, as the job did its work.
+    lettersUncertain: (p: { letters: readonly number[] }) =>
+      emailCopy.sends.lettersUncertain(p.letters, "the letters inbox"),
+    copyUncertain: (p: { letter: number }) => emailCopy.sends.uncertain(`The supporter's copy of letter ${p.letter}`),
+    relayUncertain: (p: { relay: number }) => emailCopy.sends.uncertain(`Relay ${p.relay}`),
   },
-  { amber: ["lettersUncertain"] },
+  { amber: ["lettersUncertain", "copyUncertain", "relayUncertain"] },
 );

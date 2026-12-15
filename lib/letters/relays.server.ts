@@ -21,6 +21,7 @@ import { isLettersInboxAddress } from "./letters-inbox.server";
 import { relayMime } from "@/lib/server/mime.server";
 import { letterReply } from "@/lib/server/outside-services/blobs.server";
 import { letterProblems } from "./copy";
+import { problem } from "@/lib/server/problems.server";
 import { mpName, proxyLine } from "./proxies.server";
 import { mailbox } from "@/lib/email/mailbox";
 import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
@@ -196,7 +197,9 @@ export async function relay(letterId: number, replyId: number, toSupporter: bool
 /**
  * Marks as uncertain each relay a run left sending, as it may have gone,
  * or not: a person checks, as sending it again could send it twice.
- * Only those left a while, so a run going now isn't caught.
+ * Only those left a while, so a run going now isn't caught. Each is
+ * reported as a problem of the run, so staff are told to check the letters
+ * inbox's Sent mail.
  */
 export async function uncertainRelays(): Promise<number> {
   const left = await query<{ id: number; to: string | null }>(
@@ -207,7 +210,10 @@ export async function uncertainRelays(): Promise<number> {
      RETURNING r.id::int AS id, CASE WHEN r.to_supporter THEN f.email ELSE n.email END AS to`,
   );
   // Who it may have gone to, as every email's change says.
-  for (const { id, to } of left) await relayEvent(id, "relay_uncertain", { to });
+  for (const { id, to } of left) {
+    await relayEvent(id, "relay_uncertain", { to });
+    problem(letterProblems.relayUncertain({ relay: id }));
+  }
   return left.length;
 }
 

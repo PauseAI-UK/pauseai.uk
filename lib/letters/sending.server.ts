@@ -294,12 +294,14 @@ async function sendTakenCopy(
  * and each supporter's copy, that a run took to send and left sending, as
  * it may have gone, or not: a person checks, as sending it again could
  * send it twice. Only those left a while, so a run going now isn't caught.
- * A mailing waits for none of them to finish. The letters from the letters
- * inbox it marks are reported, by their IDs, as a problem of the run, so
- * staff are told to check its Sent mail; a mailing's letter and a copy
- * have no problem that says so.
+ * A mailing waits for none of them to finish. What it marks is reported as
+ * problems of the run, so staff are told to check the Sent mail it would be
+ * in: the letters from the letters inbox together, by their IDs, and each
+ * copy by its letter's. A mailing's letters go from their mailing's own
+ * mailbox, which mailings know, so those it marks are handed to
+ * `ofMailings` to report (reportUncertain in lib/mailings/sending.server.ts).
  */
-export async function uncertainLetters(): Promise<number> {
+export async function uncertainLetters(ofMailings: (letters: number[]) => Promise<void>): Promise<number> {
   const left = await query<{ id: number; to: string | null; fromInbox: boolean }>(
     `SELECT l.id::int AS id, n.email AS to,
        EXISTS (SELECT 1 FROM letters_from_supporters s WHERE s.id = l.id) AS "fromInbox"
@@ -307,21 +309,24 @@ export async function uncertainLetters(): Promise<number> {
      WHERE l.status = 'sending' AND l.taken_at < now() - interval '15 minutes' ORDER BY l.id`,
   );
   // Who it may have gone to, as every email's change says; one a run finished meanwhile is left as it is.
-  const letters = [];
-  const fromInbox = [];
+  const fromInbox: number[] = [];
+  const mailings: number[] = [];
   for (const { id, to, ...letter } of left) {
     const marked = await transition(id, ["sending"], "uncertain", { event: "uncertain", details: { to } });
-    letters.push(...marked);
-    if (letter.fromInbox) fromInbox.push(...marked);
+    (letter.fromInbox ? fromInbox : mailings).push(...marked);
   }
   if (fromInbox.length) problem(letterProblems.lettersUncertain({ letters: fromInbox }));
+  if (mailings.length) await ofMailings(mailings);
   const copies = await query<{ id: number; to: string }>(
     `UPDATE letters_from_supporters s SET copy_state = 'uncertain' FROM form_entries f
      WHERE f.id = s.entry_id AND s.copy_state = 'sending' AND s.copy_taken_at < now() - interval '15 minutes'
      RETURNING s.id::int AS id, f.email AS to`,
   );
-  for (const { id, to } of copies) await letterEvent(id, "copy_uncertain", { to });
-  return letters.length + copies.length;
+  for (const { id, to } of copies) {
+    await letterEvent(id, "copy_uncertain", { to });
+    problem(letterProblems.copyUncertain({ letter: id }));
+  }
+  return fromInbox.length + mailings.length + copies.length;
 }
 
 /**

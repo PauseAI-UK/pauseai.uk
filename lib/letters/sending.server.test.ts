@@ -38,6 +38,9 @@ async function blockedAfterTheCheck(address: string): Promise<void> {
   vi.mocked(isBlocked).mockResolvedValueOnce(false);
 }
 
+/** What mailings do about their own letters marked uncertain, which none of these is. */
+const ofMailings = vi.fn(async (letters: number[]) => void letters);
+
 const JANE = "jane@example.com";
 /** Jane as every email to her is addressed: her name and her own address. */
 const JANE_LINE = `"Jane Smith" <${JANE}>`;
@@ -173,7 +176,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     const later = recordGmail();
     expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes'");
-    expect(await uncertainLetters()).toBe(1);
+    expect(await uncertainLetters(ofMailings)).toBe(1);
     expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
     expect(later).toEqual([]);
     expect(await statusOf()).toBe("uncertain");
@@ -565,9 +568,9 @@ describeWithDatabase("the letters inbox's queue", () => {
     const id = await queued();
     // A run took the letter, then stopped: one just taken is left, as a run may be sending it now.
     await query("UPDATE letters SET status = 'sending', taken_at = now()");
-    expect(await uncertainLetters()).toBe(0);
+    expect(await uncertainLetters(ofMailings)).toBe(0);
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes'");
-    expect(await uncertainLetters()).toBe(1);
+    expect(await uncertainLetters(ofMailings)).toBe(1);
     expect(await statusOf()).toBe("uncertain");
     expect((await events()).at(-1)).toMatchObject({ status: "uncertain", details: { to: MP } });
     const sent = recordGmail();
@@ -577,19 +580,19 @@ describeWithDatabase("the letters inbox's queue", () => {
     // Sent, then a run took its copy and stopped.
     await query("UPDATE letters SET status = 'sent'");
     await query("UPDATE letters_from_supporters SET copy_state = 'sending', copy_taken_at = now()");
-    expect(await uncertainLetters()).toBe(0);
+    expect(await uncertainLetters(ofMailings)).toBe(0);
     await query("UPDATE letters_from_supporters SET copy_taken_at = now() - interval '16 minutes'");
-    expect(await uncertainLetters()).toBe(1);
+    expect(await uncertainLetters(ofMailings)).toBe(1);
     expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "uncertain" }]);
     expect((await events()).at(-1)).toMatchObject({ status: "copy_uncertain", details: { to: JANE } });
     await sendCopy(id);
     expect(sent).toEqual([]);
   });
 
-  it("reports the letters it marks uncertain, for staff to check, and nothing when it marks none, or only a copy", async () => {
+  it("reports the letters and copies it marks uncertain, for staff to check, and nothing when it marks none", async () => {
     const id = await queued();
     /** What a run that marks what was left sending as uncertain reports. */
-    const reported = () => inRun(async (run) => (await uncertainLetters(), run.problems));
+    const reported = () => inRun(async (run) => (await uncertainLetters(ofMailings), run.problems));
     // Nothing left sending.
     expect(await reported()).toEqual([]);
     await query("UPDATE letters SET status = 'sending', taken_at = now() - interval '16 minutes'");
@@ -604,13 +607,40 @@ describeWithDatabase("the letters inbox's queue", () => {
     ]);
     // Marked once, so the next run says nothing of it.
     expect(await reported()).toEqual([]);
-    // A copy going uncertain isn't a letter to the MP, and is said by no problem.
+    // A copy going uncertain is said by a problem of its own, naming its letter.
     await query("UPDATE letters SET status = 'sent'");
     await query(
       "UPDATE letters_from_supporters SET copy_state = 'sending', copy_taken_at = now() - interval '16 minutes'",
     );
-    expect(await reported()).toEqual([]);
+    expect(await reported()).toEqual([
+      {
+        code: "letters.copyUncertain",
+        values: { letter: id },
+        what: `The supporter's copy of letter ${id} may have been sent, and needs checking in the letters inbox's Sent folder`,
+        tone: "amber",
+      },
+    ]);
     expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "uncertain" }]);
+    expect(await reported()).toEqual([]);
+    // None of these is a mailing's, so mailings are handed none.
+    expect(ofMailings).not.toHaveBeenCalled();
+  });
+
+  it("reports each relay it marks uncertain, for staff to check, and nothing when it marks none", async () => {
+    await replied();
+    const reported = () => inRun(async (run) => (await uncertainRelays(), run.problems));
+    expect(await reported()).toEqual([]);
+    await query("UPDATE letter_relays SET status = 'sending', sent_at = NULL, created_at = now() - interval '1 hour'");
+    const [{ relayId }] = await query<{ relayId: number }>('SELECT id::int AS "relayId" FROM letter_relays');
+    expect(await reported()).toEqual([
+      {
+        code: "letters.relayUncertain",
+        values: { relay: relayId },
+        what: `Relay ${relayId} may have been sent, and needs checking in the letters inbox's Sent folder`,
+        tone: "amber",
+      },
+    ]);
+    expect(await reported()).toEqual([]);
   });
 
   it("sends again what bounced to an MP once their address changes, and tells the supporter it's gone", async () => {

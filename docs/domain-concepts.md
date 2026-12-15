@@ -308,10 +308,12 @@ found is from one of a letter's two parties is relayed.
   for hours turns the "letters-queue" health check red. A letter, copy or
   relay whose send broke off with no answer doesn't wait: Gmail may have
   taken it, so it's left `sending` and a later run marks it uncertain, for
-  a person to check. The run that marks a letter so reports it as an amber
-  problem, naming it, so staff are told to look in the letters inbox's
-  Sent mail, and the page its writer sees says we have the letter and
-  someone will check that it reaches their MP.
+  a person to check. The run that marks a letter, a copy, a relay or a
+  mailing's letter so reports it as an amber problem, naming it, so staff
+  are told to look in the Sent mail it would be in: the letters inbox's,
+  or for a mailing's letter, its mailing's mailbox's. The page a letter's
+  writer sees says we have the letter and someone will check that it
+  reaches their MP.
 
 - **Reading and relaying** (`lib/letters/letters-inbox-reading.server.ts`,
   `lib/letters/relays.server.ts`): the `read-gmail` job reads the letters

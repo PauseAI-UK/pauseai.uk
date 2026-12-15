@@ -14,6 +14,8 @@ import { paced, type MailingChannel } from "@/lib/letters/channels.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import { sql } from "@/lib/server/sql.server";
 import { mailingProblems } from "./copy";
+import { staffAccount } from "@/lib/problems";
+import { problem } from "@/lib/server/problems.server";
 
 // Sending the mailings that are due: the send-mailings job starts each
 // scheduled one whose time has come, then sends its letters one at a
@@ -23,6 +25,24 @@ import { mailingProblems } from "./copy";
 // been blocked since, is skipped, and the letter says why. Only mailings to
 // politicians: a message to supporters goes by its own channel, and this
 // job would otherwise find it has no letters and call it sent.
+
+/**
+ * Reports `letters`, letters of mailings that a run has just marked
+ * uncertain (uncertainLetters in lib/letters/sending.server.ts, which is
+ * handed this), as a problem of the run for each mailbox their mailings go
+ * from, naming them, so staff are told to look in its Sent mail.
+ */
+export async function reportUncertain(letters: number[]): Promise<void> {
+  const byMailbox = await query<{ account: string; letters: number[] }>(
+    `SELECT m.sent_from AS account, array_agg(p.id::int ORDER BY p.id) AS letters
+     FROM letters_from_pauseai p JOIN mailings m ON m.id = p.mailing_id
+     WHERE p.id = ANY($1::bigint[]) GROUP BY m.sent_from ORDER BY m.sent_from`,
+    [letters],
+  );
+  for (const mailbox of byMailbox) {
+    problem(mailingProblems.lettersUncertain({ letters: mailbox.letters, account: staffAccount(mailbox.account) }));
+  }
+}
 
 /** Who the audit log says started a mailing. */
 const JOB = "send-mailings";
