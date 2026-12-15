@@ -180,7 +180,7 @@ describe("signupRows", () => {
         country,
       ).map((p) => p.postcode);
     expect(codes("US")).toEqual(["02139", "02139", null]);
-    expect(codes("GB")).toEqual(["02139-4307", "2139", "SE15"]);
+    expect(codes("GB")).toEqual([null, null, "SE15"]);
   });
 
   it("takes a row with no name", () => {

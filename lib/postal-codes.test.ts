@@ -5,6 +5,11 @@ describe("postalCode", () => {
   it("keeps a UK postcode as typed, in capitals", () => {
     expect(postalCode(" sw1a 1aa ", "GB")).toBe("SW1A 1AA");
     expect(postalCode("m1", "GB")).toBe("M1");
+    expect(postalCode("se154qq", "GB")).toBe("SE154QQ");
+  });
+
+  it.each(["94103", "London", "SE15 4", "SE15 4QQQ", ""])("takes %j for no UK postcode", (typed) => {
+    expect(postalCode(typed, "GB")).toBeNull();
   });
 
   it.each([
@@ -37,8 +42,9 @@ describe("postalCodeFromSpreadsheet", () => {
     expect(postalCodeFromSpreadsheet(typed, "US")).toBeNull();
   });
 
-  it("keeps a UK postcode as postalCode() does", () => {
+  it("keeps a UK postcode as postalCode() does, and takes a ZIP code for none", () => {
     expect(postalCodeFromSpreadsheet(" se15 4qq ", "GB")).toBe("SE15 4QQ");
+    expect(postalCodeFromSpreadsheet("94103", "GB")).toBeNull();
   });
 });
 
