@@ -31,7 +31,7 @@ AI Treaty Now is due to send broadcasts by email, through a Postmark server and 
 
 - **REFACTOR003**, or its first step: one stored sender, each sender's facts in a table, and which senders an organisation has. The sender is where an organisation's Postmark server, its From address and its postal address belong, and the writer has to hide texts from an organisation with no text provider.
 
-The first and third loose ends, at the end, bear on it too.
+The first loose end, at the end, bears on it too: a bulk upload is how AI Treaty Now gets most of its list.
 
 ### REFACTOR003. Senders: Postmark, Gmail, WhatsApp, and then SMS
 
@@ -56,7 +56,6 @@ This backs every part above, and is done last or a feature at a time, as it edit
 
 - **A bulk upload brings back an erased email.** An upload holds back a number that was erased (`whatsapp_erased`), and an email with a stop of all bulk email, but nothing holds back an email that was erased without one, so it's added and emailed again. A paper form someone fills in again brings them back on purpose.
 - **A wish to stop every text is kept three ways.** WhatsApp's own stop and Stop everything write one stop of every text. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses, so they can be texted again.
-- **A second organisation's bounces wouldn't be found**, as Postmark's and WhatsApp's webhooks take the organisation from the address they came to. Phase 6 needs this, as one line in each spec's `verify`.
 
 ## Hits
 
