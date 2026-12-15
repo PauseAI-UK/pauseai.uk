@@ -65,13 +65,13 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 /**
  * A key's name, with an "i" beside it that opens how to get it: where to go
  * on Luma, linked to the calendars it lists; then what to do there, with the
- * address a webhook sends to, to copy.
+ * organisation's address a webhook sends to, to copy.
  */
-function KeyName({ service }: { service: KeyService }) {
+function KeyName({ service, organisation }: { service: KeyService; organisation: Organisation }) {
   const { help } = keysCopy;
   const id = `keys-help-${service}`;
   const open = help.find;
-  const address = lumaWebhookAddress();
+  const address = lumaWebhookAddress(organisation);
   return (
     <>
       <span className={styles.keyName}>
@@ -147,7 +147,7 @@ export default function KeyCard({
             second={<Source view={view} organisation={organisation} />}
             end={<PasteKey service={view.service} replacing={view.source.from !== "none"} paste={paste} />}
           >
-            <KeyName service={view.service} />
+            <KeyName service={view.service} organisation={organisation} />
           </Row>
         ))}
       </Rows>
