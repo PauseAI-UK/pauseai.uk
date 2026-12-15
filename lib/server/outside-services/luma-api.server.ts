@@ -1,18 +1,15 @@
 import "server-only";
-import { readJsonIfAny } from "@/lib/server/json.server";
-import { notSet, type OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
+import { parseJsonIfAny } from "@/lib/server/json.server";
+import { type OutsideFailure, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
-import { problem } from "../problems.server";
-import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
+import { type Ask, OutsideBinding } from "./outside-binding.server";
 
-const LUMA: Outside = { service: "luma", fake: lumaFake };
-
-// One page of a list from Luma's official API (the organisation's key,
-// scoped to its calendar), for the import, which pages through events, guests and
-// contacts. Luma allows 200 requests a minute, shared with the site's own
-// fetches, answers 429 beyond that, and says in every response how many are
-// left. Pages are capped at 50.
+// Luma's binding: its official API, with the organisation's key, scoped to
+// its calendar, and the data an event's page on luma.com loads, which needs
+// none. Here, one page of a list from the official API, for the import,
+// which pages through events, guests and contacts. Luma allows 200 requests
+// a minute, shared with the site's own fetches, answers 429 beyond that, and
+// says in every response how many are left. Pages are capped at 50.
 
 /** The most entries a page can hold. */
 export const LUMA_PAGE_SIZE = 50;
@@ -32,54 +29,48 @@ export type LumaPage<T> = {
  */
 export const LUMA_NOT_A_CONTACT = "not-a-contact";
 
-/**
- * The failure for Luma's answer to `path` that isn't ok, with the message
- * its answer gave, if it gave one: rate-limited for a 429, to wait as its
- * Retry-After says or a minute.
- */
-async function lumaRefusal(res: Response, path: string): Promise<OutsideFailure> {
-  if (res.status === 429) {
-    const retryAfter = retryAfterOf(res) || 60;
-    return refusal("luma", res, { retryAfter, message: `Luma's rate limit reached: retry after ${retryAfter}s` });
+/** The message in Luma's JSON, if it gives one. */
+function messageOf(body: { message?: unknown } | null): string | undefined {
+  return typeof body?.message === "string" ? body.message : undefined;
+}
+
+/** Where Luma's official API is. */
+const API = "https://public-api.luma.com";
+
+class Luma extends OutsideBinding {
+  readonly service = "luma";
+  readonly hosts = ["public-api.luma.com", "api.lu.ma"];
+  readonly fake = lumaFake;
+  readonly keyFrom = { organisation: "luma" } as const;
+
+  /**
+   * The failure for Luma's answer that isn't ok, with what it said: the
+   * message of its JSON, or the start of an answer that isn't JSON. Rate-limited for a 429,
+   * to wait as its Retry-After says or a minute.
+   */
+  override async refusal(res: Response, _url: string, { asked }: Ask): Promise<OutsideFailure> {
+    if (res.status === 429) {
+      const retryAfter = retryAfterOf(res) || 60;
+      return refusal("luma", res, { retryAfter, message: `Luma's rate limit reached: retry after ${retryAfter}s` });
+    }
+    const text = await res.text();
+    const body = parseJsonIfAny(text) as { message?: unknown } | null | undefined;
+    const said = body === undefined ? text.slice(0, 300) || undefined : messageOf(body);
+    const notAContact = res.status === 404 && /couldn.t find that contact/i.test(said ?? "");
+    return refusal("luma", res, { asked, said, ...(notAContact && { serviceCode: LUMA_NOT_A_CONTACT }) });
   }
-  const body = (await readJsonIfAny(res)) as { message?: unknown } | null | undefined;
-  const said = typeof body?.message === "string" ? body.message : undefined;
-  const notAContact = res.status === 404 && /couldn.t find that contact/i.test(said ?? "");
-  return refusal("luma", res, { asked: path, said, ...(notAContact && { serviceCode: LUMA_NOT_A_CONTACT }) });
-}
 
-/**
- * The organisation's key to Luma, if it has one. The key store is loaded
- * when it's first asked, not imported: the public pages' events import this
- * binding, and the gallery's browser tests bundle them, where there's no
- * database to load.
- */
-export async function lumaKeyIfAny(): Promise<string | undefined> {
-  const { organisationKey } = await import("@/lib/server/organisation-keys.server");
-  return organisationKey("luma");
-}
-
-/**
- * The organisation's key to Luma, for what a public page shows of Luma. A
- * key that can't be had (a pasted one that can't be decrypted, or a
- * database the build can't reach) is reported and taken as none, so the
- * page leaves Luma out rather than failing, and its build with it.
- */
-export async function lumaKeyForPage(): Promise<string | undefined> {
-  try {
-    return await lumaKeyIfAny();
-  } catch (error) {
-    problem(lumaProblems.lumaKeyUnread(), error);
-    return undefined;
+  /** What the official API answers at `path`, with the organisation's key, asked as `ask` says. */
+  async api(path: string, ask: Ask = {}): Promise<Response> {
+    return this.ask(`${API}${path}`, {
+      ...ask,
+      headers: { "x-luma-api-key": await this.key(), accept: "application/json", ...ask.headers },
+    });
   }
 }
 
-/** The organisation's key to Luma, or throws without one. */
-async function lumaKey(): Promise<string> {
-  const key = await lumaKeyIfAny();
-  if (!key) throw notSet("luma", "Luma's key");
-  return key;
-}
+/** Luma, as every Luma binding file asks it. */
+export const luma = new Luma();
 
 /**
  * Fetches `path` with `params`: its JSON, and the requests left in this
@@ -93,12 +84,11 @@ export async function lumaGet<T>(
   params: URLSearchParams,
   revalidate?: number,
 ): Promise<{ data: T; remaining?: number }> {
-  const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}?${params}`, {
-    headers: { "x-luma-api-key": await lumaKey(), accept: "application/json" },
+  const res = await luma.api(`${path}?${params}`, {
+    asked: path,
     ...(revalidate === undefined ? { cache: "no-store" } : { next: { revalidate } }),
   });
-  if (!res.ok) throw await lumaRefusal(res, path);
-  return { data: (await outsideJson("luma", res)) as T, remaining: remainingOf(res) };
+  return { data: (await luma.json(res)) as T, remaining: remainingOf(res) };
 }
 
 /** The requests left in this minute, by Luma's x-ratelimit-remaining header, which it sends on a 404 too. */
@@ -116,13 +106,9 @@ export async function lumaGetIfFound<T>(
   path: string,
   params: URLSearchParams,
 ): Promise<{ data: T | null; remaining?: number }> {
-  const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}?${params}`, {
-    headers: { "x-luma-api-key": await lumaKey(), accept: "application/json" },
-    cache: "no-store",
-  });
+  const res = await luma.api(`${path}?${params}`, { asked: path, cache: "no-store", answers: [404] });
   if (res.status === 404) return { data: null, remaining: remainingOf(res) };
-  if (!res.ok) throw await lumaRefusal(res, path);
-  return { data: (await outsideJson("luma", res)) as T, remaining: remainingOf(res) };
+  return { data: (await luma.json(res)) as T, remaining: remainingOf(res) };
 }
 
 /** Fetches one page of `path` with `params`, as lumaGet does, as raw entries. */
@@ -144,12 +130,12 @@ export async function lumaList<T>(path: string, params: URLSearchParams, revalid
  * missing key, a 429 or any other answer that isn't ok.
  */
 export async function lumaPost<T>(path: string, body: unknown): Promise<T> {
-  const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}`, {
+  const res = await luma.api(path, {
+    asked: path,
     method: "POST",
-    headers: { "x-luma-api-key": await lumaKey(), "content-type": "application/json", accept: "application/json" },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
   });
-  if (!res.ok) throw await lumaRefusal(res, path);
-  return (await outsideJson("luma", res)) as T;
+  return (await luma.json(res)) as T;
 }

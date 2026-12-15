@@ -1,10 +1,17 @@
 import "server-only";
 import { anthropicFake } from "@/lib/server/fixtures/fakes/anthropic";
 import { config } from "@/lib/server/config.server";
-import { notSet, OutsideFailure, outsideJson, refusal } from "./outside-failure.server";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideFailure, outsideJson } from "./outside-failure.server";
+import { OutsideBinding } from "./outside-binding.server";
 
-const ANTHROPIC: Outside = { service: "anthropic", fake: anthropicFake };
+class Anthropic extends OutsideBinding {
+  readonly service = "anthropic";
+  readonly hosts = ["api.anthropic.com"];
+  readonly fake = anthropicFake;
+  readonly keyFrom = { setting: "ANTHROPIC_API_KEY", read: () => config.anthropicApiKey };
+}
+
+const anthropic = new Anthropic();
 
 // Anthropic's Messages API, for Claude's judgement of the press survey's
 // finds (lib/press/review.ts): one request, answered as JSON to a schema
@@ -43,11 +50,13 @@ export async function askClaude({
   schema: object;
   model?: string;
 }): Promise<unknown> {
-  const key = config.anthropicApiKey;
-  if (!key) throw notSet("anthropic", "ANTHROPIC_API_KEY");
-  const res = await outsideFetch(ANTHROPIC, "https://api.anthropic.com/v1/messages", {
+  const res = await anthropic.ask("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": API_VERSION, "Content-Type": "application/json" },
+    headers: {
+      "x-api-key": await anthropic.key(),
+      "anthropic-version": API_VERSION,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({
       model,
       max_tokens: MAX_TOKENS,
@@ -58,8 +67,7 @@ export async function askClaude({
     cache: "no-store",
     retries: 2,
   });
-  if (!res.ok) throw refusal("anthropic", res);
-  const message = (await outsideJson("anthropic", res)) as {
+  const message = (await anthropic.json(res)) as {
     stop_reason?: string;
     content?: { type: string; text?: string }[];
   };

@@ -5,17 +5,15 @@ import { flowDatabase } from "../flow-database.server";
 import { toMime, type MimeEmail } from "../mime.server";
 import { decodedText, messageIds } from "@/lib/email-parsing/mime.server";
 import { googleFake } from "@/lib/server/fixtures/fakes/google";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { type Ask, OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
-import { type FailureKind, kindOfStatus, OutsideFailure, outsideJson, type SendFault } from "./outside-failure.server";
+import { type FailureKind, kindOfStatus, OutsideFailure, retryAfterOf, type SendFault } from "./outside-failure.server";
 import { fieldText, parseJsonIfAny, readJsonIfAny } from "../json.server";
 import { gmailProblems } from "@/lib/server/outside-services/gmail-copy";
 
-const GMAIL: Outside = { service: "gmail", fake: googleFake };
-
 // The only file that talks to Google: logging staff in with their Google
 // account, the OAuth consent that connects a staff member's Gmail, and the
-// Gmail API, over HTTP through outsideFetch,
+// Gmail API, over HTTP as its binding,
 // not Google's SDK, which makes its own requests. The consent screen is the
 // Google Cloud project's, Internal, so only pauseai.uk accounts can grant
 // it. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are its OAuth client's.
@@ -82,20 +80,69 @@ export class GmailError extends OutsideFailure {
   readonly revoked: boolean;
   /** Whose fault it is, when it's a failure to send an email. */
   readonly sendFault: SendFault;
-  constructor(message: string, status: number, revoked = false, details: { kind?: FailureKind; said?: string } = {}) {
+  constructor(
+    message: string,
+    status: number,
+    revoked = false,
+    details: { kind?: FailureKind; said?: string; retryAfter?: number } = {},
+  ) {
     const kind = details.kind ?? (revoked || status === 0 ? "unauthorised" : kindOfStatus(status));
-    super("gmail", kind, { status, message, said: details.said });
+    super("gmail", kind, { status, message, said: details.said, retryAfter: details.retryAfter });
     this.revoked = revoked;
     this.sendFault = sendFaultOf(status, revoked);
   }
 }
 
-function client(): { id: string; secret: string } {
-  const fixtures = config.fixtures;
-  const id = config.googleClientId ?? (fixtures ? "fixture" : "");
-  const secret = config.googleClientSecret ?? (fixtures ? "fixture" : "");
-  if (!id || !secret) throw new GmailError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET aren't set", 0);
-  return { id, secret };
+class Google extends OutsideBinding {
+  readonly service = "gmail";
+  readonly hosts = ["oauth2.googleapis.com", "gmail.googleapis.com", "openidconnect.googleapis.com"];
+  readonly fake = googleFake;
+  /** The OAuth client's secret, which a fixture build, whose Google is the fake, doesn't need. */
+  readonly keyFrom = {
+    setting: "GOOGLE_CLIENT_SECRET",
+    read: () => config.googleClientSecret ?? (config.fixtures ? "fixture" : undefined),
+  };
+
+  /**
+   * Google refusing what was asked at `url`: a token it no longer accepts,
+   * a token it won't revoke, or the Gmail API's refusal, with Google's own
+   * words, which say which limit it was.
+   */
+  override async refusal(res: Response, url: string, { asked }: Ask): Promise<GmailError> {
+    const body = (await readJsonIfAny(res)) as { error?: unknown } | undefined;
+    const retryAfter = retryAfterOf(res);
+    if (url === TOKEN_URL) {
+      return new GmailError(
+        `Google refused the token request: ${res.status} ${fieldText(body?.error)}`.trim(),
+        res.status,
+        body?.error === "invalid_grant",
+        { retryAfter },
+      );
+    }
+    if (url.startsWith(REVOKE_URL))
+      return new GmailError(`Google refused to revoke the token: ${res.status}`, res.status);
+    const said = (body?.error as { message?: string } | undefined)?.message;
+    // Past its limit a minute Gmail answers 429, or 403 with words naming the quota or the rate.
+    const limited = res.status === 429 || (res.status === 403 && /quota|rate/i.test(said ?? ""));
+    return new GmailError(`Gmail answered ${res.status} for ${asked}${said ? `: ${said}` : ""}`, res.status, false, {
+      said,
+      retryAfter,
+      ...(limited && { kind: "rate-limited" as const }),
+    });
+  }
+
+  override notSet(): GmailError {
+    return new GmailError("GOOGLE_CLIENT_SECRET isn't set", 0);
+  }
+}
+
+const google = new Google();
+
+/** The OAuth client's ID, which a fixture build, whose Google is the fake, doesn't need. */
+function clientId(): string {
+  const id = config.googleClientId ?? (config.fixtures ? "fixture" : "");
+  if (!id) throw new GmailError("GOOGLE_CLIENT_ID isn't set", 0);
+  return id;
 }
 
 /**
@@ -109,7 +156,7 @@ export function gmailConsentUrl(account: string, redirectUri: string, state: str
     return `${redirectUri}?${new URLSearchParams({ code: `fixture:${account}`, state })}`;
   }
   return `${CONSENT_URL}?${new URLSearchParams({
-    client_id: client().id,
+    client_id: clientId(),
     redirect_uri: redirectUri,
     response_type: "code",
     scope: [...GMAIL_SCOPES, ...(lettersInbox ? LETTERS_INBOX_SCOPES : [])].join(" "),
@@ -141,7 +188,7 @@ export function googleLoginUrl(
     return `${redirectUri}?${new URLSearchParams({ code: `fixture:${fixtureAccount}`, state })}`;
   }
   return `${CONSENT_URL}?${new URLSearchParams({
-    client_id: client().id,
+    client_id: clientId(),
     redirect_uri: redirectUri,
     response_type: "code",
     scope: LOGIN_SCOPES.join(" "),
@@ -173,21 +220,13 @@ export async function googleLoginAccount(
 }
 
 async function tokenRequest(params: Record<string, string>): Promise<Record<string, unknown>> {
-  const { id, secret } = client();
-  const res = await outsideFetch(GMAIL, TOKEN_URL, {
+  const id = clientId();
+  const res = await google.ask(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ ...params, client_id: id, client_secret: secret }).toString(),
+    body: new URLSearchParams({ ...params, client_id: id, client_secret: await google.key() }).toString(),
   });
-  const data = ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new GmailError(
-      `Google refused the token request: ${res.status} ${fieldText(data.error)}`.trim(),
-      res.status,
-      data.error === "invalid_grant",
-    );
-  }
-  return data;
+  return ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
 }
 
 /** Trades the code consent came back with for a refresh token. */
@@ -205,33 +244,17 @@ export async function gmailAccessToken(refreshToken: string): Promise<{ token: s
 
 /** Tells Google the site no longer wants the token. A token Google had already dropped is no matter. */
 export async function revokeGmail(refreshToken: string): Promise<void> {
-  const res = await outsideFetch(GMAIL, `${REVOKE_URL}?${new URLSearchParams({ token: refreshToken })}`, {
-    method: "POST",
-  });
-  if (!res.ok && res.status !== 400)
-    throw new GmailError(`Google refused to revoke the token: ${res.status}`, res.status);
+  await google.ask(`${REVOKE_URL}?${new URLSearchParams({ token: refreshToken })}`, { method: "POST", answers: [400] });
 }
 
 async function api<T>(accessToken: string, path: string, init: RequestInit = {}): Promise<T> {
-  const res = await outsideFetch(GMAIL, `${API}${path}`, {
+  const res = await google.ask(`${API}${path}`, {
     ...init,
+    asked: path.split("?")[0],
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json", ...init.headers },
     cache: "no-store",
   });
-  if (!res.ok) {
-    // Google's own words say which limit it was, and often when to retry.
-    const body = (await readJsonIfAny(res)) as { error?: { message?: string } } | undefined;
-    const said = body?.error?.message;
-    // Past its limit a minute Gmail answers 429, or 403 with words naming the quota or the rate.
-    const limited = res.status === 429 || (res.status === 403 && /quota|rate/i.test(said ?? ""));
-    throw new GmailError(
-      `Gmail answered ${res.status} for ${path.split("?")[0]}${said ? `: ${said}` : ""}`,
-      res.status,
-      false,
-      { said, ...(limited && { kind: "rate-limited" as const }) },
-    );
-  }
-  return (await outsideJson("gmail", res)) as T;
+  return (await google.json(res)) as T;
 }
 
 /** The account's address, and its mailbox's history ID now. */
@@ -252,11 +275,14 @@ export async function gmailSendName(accessToken: string): Promise<string> {
   );
   const own = sendAs.find((address) => address.isPrimary)?.displayName;
   if (own) return own;
-  const res = await outsideFetch(GMAIL, USERINFO, {
+  // A token given before the site asked to see the account's name is refused it.
+  const unseen = [401, 403];
+  const res = await google.ask(USERINFO, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
     cache: "no-store",
+    answers: unseen,
   });
-  return res.ok ? (((await outsideJson("gmail", res)) as { name?: string }).name ?? "") : "";
+  return unseen.includes(res.status) ? "" : (((await google.json(res)) as { name?: string }).name ?? "");
 }
 
 /**

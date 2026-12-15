@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { OutsideFailure } from "./outside-failure.server";
 import { mapTile } from "./map-tiles.server";
 
@@ -16,7 +18,21 @@ describe("mapTile", () => {
       }),
     );
     expect([...(await mapTile(16, 32744, 21792))]).toEqual([137, 80, 78, 71]);
-    expect(asked!.headers.get("user-agent")).toBe("PauseAI UK staff site (https://pauseai.uk)");
+    expect(asked!.headers.get("user-agent")).toBe("PauseAI UK (https://pauseai.uk)");
+    expect(asked!.headers.get("referer")).toBe("https://pauseai.uk/");
+  });
+
+  it("asks by the name of the organisation in hand", async () => {
+    let asked: Request | undefined;
+    server.use(
+      http.get("https://tile.openstreetmap.org/*", ({ request }) => {
+        asked = request;
+        return undefined;
+      }),
+    );
+    await inOrganisation(TREATY_ORGANISATION, () => mapTile(1, 0, 0));
+    expect(asked!.headers.get("user-agent")).toBe("AI Treaty Now (https://aitreaty.now)");
+    expect(asked!.headers.get("referer")).toBe("https://aitreaty.now/");
   });
 
   it("gives the fake's plain square in a fixture build's tests", async () => {

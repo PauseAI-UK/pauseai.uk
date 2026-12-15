@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { inRun } from "@/lib/server/run-store.server";
+import { lumaProblems } from "./luma-copy";
 import { getEventGoing, getPublicEvent } from "./luma-public.server";
 
 const EVENT = "https://api.lu.ma/event/get";
@@ -44,9 +46,16 @@ describe("getEventGoing", () => {
     expect(await getEventGoing("evt-x")).toBeNull();
   });
 
-  it("returns null when Luma errs", async () => {
-    server.use(http.get(EVENT, () => new HttpResponse(null, { status: 404 })));
-    expect(await getEventGoing("evt-x")).toBeNull();
+  it("returns null when Luma errs, and reports it", async () => {
+    for (const status of [404, 500]) {
+      server.use(http.get(EVENT, () => new HttpResponse(null, { status })));
+      expect(
+        await inRun(async (run) => ({
+          going: await getEventGoing("evt-x"),
+          reported: run.problems.map((problem) => problem.code),
+        })),
+      ).toEqual({ going: null, reported: [lumaProblems.lumaGuestsDown().code] });
+    }
   });
 
   it("returns null when the request throws", async () => {

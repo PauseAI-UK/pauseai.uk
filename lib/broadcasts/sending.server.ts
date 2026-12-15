@@ -407,7 +407,7 @@ async function skip(id: number, reason: SkipReason): Promise<void> {
 
 /** What CiviCRM says of some addresses, or some numbers, SUPPRESSION_BATCH a call; throws if it doesn't answer. */
 async function suppressions(values: string[], of: "email" | "phone"): Promise<Suppressions> {
-  const key = civicrmKey();
+  const key = await civicrmKey();
   const found: Suppressions = { emails: new Map(), phones: new Map() };
   for (let i = 0; i < values.length; i += SUPPRESSION_BATCH) {
     const batch = values.slice(i, i + SUPPRESSION_BATCH);

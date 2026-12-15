@@ -4,17 +4,15 @@ import { randomUUID } from "node:crypto";
 import { saveToOutbox } from "@/lib/server/fixtures/outbox";
 import { flowDatabase } from "../flow-database.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
-import { kindOfStatus, OutsideFailure, type SendFault } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf, type SendFault } from "./outside-failure.server";
 import { postmarkFake } from "@/lib/server/fixtures/fakes/postmark";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 import { fieldText, readJsonIfAny } from "../json.server";
 import { note } from "../problems.server";
 
-const POSTMARK: Outside = { service: "postmark", fake: postmarkFake };
-
-// The only file that talks to Postmark, over its HTTP API through
-// outsideFetch. Not the postmark npm package: it makes its own requests,
-// which would skip the fixtures in a Playwright build (docs/testing.md).
+// The only file that talks to Postmark, over its HTTP API, as its binding.
+// Not the postmark npm package: it makes its own requests, which would skip
+// the fixtures in a Playwright build (docs/testing.md).
 
 const SEND_URL = "https://api.postmarkapp.com/email";
 /**
@@ -28,16 +26,15 @@ const STREAMS = { transactional: "outbound", broadcast: "broadcast" } as const;
 export type PostmarkStream = keyof typeof STREAMS;
 const unsuppressUrl = (stream: string) => `https://api.postmarkapp.com/message-streams/${stream}/suppressions/delete`;
 /**
- * Whether Postmark's answer says there's no such stream: 404 for an entity
- * that isn't there, or 422 with its error 1226, "The message stream for the
+ * Whether Postmark's answer of 404 or 422 says there's no such stream: 404
+ * for an entity that isn't there, or 422 with its error 1226, "The message stream for the
  * provided ID was not found" (https://postmarkapp.com/developer/api/overview).
  * Its docs don't say which a stream's suppressions give, so either is
  * taken; a 422 for anything else isn't.
  */
 async function noSuchStream(res: Response): Promise<boolean> {
   if (res.status === 404) return true;
-  if (res.status !== 422) return false;
-  const body = ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
+  const body = ((await readJsonIfAny(res.clone())) ?? {}) as Record<string, unknown>;
   return body.ErrorCode === 1226;
 }
 /** Postmark's error for an address on the stream's suppression list. */
@@ -120,13 +117,48 @@ export class PostmarkError extends OutsideFailure {
   readonly inactiveAddresses: string[];
   /** Whose fault it is, when it's a failure to send an email. */
   readonly sendFault: SendFault;
-  constructor(message: string, code?: number, status = 0, said = "") {
-    super("postmark", status ? kindOfStatus(status) : "unauthorised", { status, serviceCode: code, said, message });
+  constructor(message: string, code?: number, status = 0, said = "", retryAfter?: number) {
+    super("postmark", status ? kindOfStatus(status) : "unauthorised", {
+      status,
+      serviceCode: code,
+      said,
+      message,
+      retryAfter,
+    });
     this.inactive = code === INACTIVE_RECIPIENT;
     this.inactiveAddresses = this.inactive ? inactiveIn(said) : [];
     this.sendFault = sendFaultOf(status, code);
   }
 }
+
+/** Postmark refusing what was asked at `url`, by its status and what its answer, `result`, says. */
+function postmarkRefused(url: string, res: Response, result: Record<string, unknown>): PostmarkError {
+  const what = url === SEND_URL ? "the email" : "to unsuppress the address";
+  return new PostmarkError(
+    `Postmark refused ${what}: ${res.status} ${fieldText(result.ErrorCode)} ${fieldText(result.Message)}`.trim(),
+    result.ErrorCode as number | undefined,
+    res.status,
+    fieldText(result.Message),
+    retryAfterOf(res),
+  );
+}
+
+class Postmark extends OutsideBinding {
+  readonly service = "postmark";
+  readonly hosts = ["api.postmarkapp.com"];
+  readonly fake = postmarkFake;
+  readonly keyFrom = { setting: "POSTMARK_SERVER_TOKEN", read: () => config.postmarkServerToken };
+
+  override async refusal(res: Response, url: string): Promise<PostmarkError> {
+    return postmarkRefused(url, res, ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>);
+  }
+
+  override notSet(): PostmarkError {
+    return new PostmarkError("POSTMARK_SERVER_TOKEN is not set");
+  }
+}
+
+const postmark = new Postmark();
 
 /** Letters to representatives are sent from here, and replies come back to it. */
 export function lettersDomain(): string {
@@ -153,7 +185,7 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
   const dev = config.nodeEnv === "development";
   const outbox = config.outboxDir ?? (dev ? "tmp/outbox" : "");
   const fixtures = config.fixtures;
-  const token = config.postmarkServerToken ?? "";
+  const token = (await postmark.keyIfAny()) ?? "";
   const unsent = fixtures
     ? "DATA_FIXTURES=1"
     : !token
@@ -173,8 +205,8 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
     log(`${what}: not sent, as ${unsent}. ${saved()}`);
     return randomUUID();
   }
-  if (!token && !fixtures) throw new PostmarkError("POSTMARK_SERVER_TOKEN is not set");
-  const res = await outsideFetch(POSTMARK, SEND_URL, {
+  if (!token && !fixtures) throw postmark.notSet();
+  const res = await postmark.ask(SEND_URL, {
     method: "POST",
     // The fixture Postmark (DATA_FIXTURES=1) doesn't check the token.
     headers: {
@@ -185,14 +217,7 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
     body: JSON.stringify(body),
   });
   const result = ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
-  if (!res.ok || result.ErrorCode !== 0 || typeof result.MessageID !== "string") {
-    throw new PostmarkError(
-      `Postmark refused the email: ${res.status} ${fieldText(result.ErrorCode)} ${fieldText(result.Message)}`.trim(),
-      result.ErrorCode as number | undefined,
-      res.status,
-      fieldText(result.Message),
-    );
-  }
+  if (result.ErrorCode !== 0 || typeof result.MessageID !== "string") throw postmarkRefused(SEND_URL, res, result);
   log(
     unsent
       ? `${what}: not sent, as ${unsent}. ${fixtures ? saved() : ""}`.trim()
@@ -213,14 +238,17 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
  */
 export async function unsuppress(address: string): Promise<void> {
   const fixtures = config.fixtures;
-  const token = config.postmarkServerToken ?? "";
+  const token = (await postmark.keyIfAny()) ?? "";
   if (!fixtures && config.nodeEnv === "development" && (!token || token === TEST_TOKEN)) {
     log(`${address}: not taken off Postmark's suppression list, as there's no real POSTMARK_SERVER_TOKEN.`);
     return;
   }
-  if (!token && !fixtures) throw new PostmarkError("POSTMARK_SERVER_TOKEN is not set");
+  if (!token && !fixtures) throw postmark.notSet();
   for (const stream of Object.values(STREAMS)) {
-    const res = await outsideFetch(POSTMARK, unsuppressUrl(stream), {
+    const url = unsuppressUrl(stream);
+    const res = await postmark.ask(url, {
+      // A broadcast stream the server doesn't have is read below (noSuchStream).
+      answers: stream === STREAMS.broadcast ? [404, 422] : [],
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -229,9 +257,7 @@ export async function unsuppress(address: string): Promise<void> {
       },
       body: JSON.stringify({ Suppressions: [{ EmailAddress: address }] }),
     });
-    if (!res.ok && !(stream === STREAMS.broadcast && (await noSuchStream(res)))) {
-      throw new PostmarkError(`Postmark refused to unsuppress the address: ${res.status}`, undefined, res.status);
-    }
+    if (!res.ok && !(await noSuchStream(res))) throw await postmark.refusal(res, url);
   }
 }
 

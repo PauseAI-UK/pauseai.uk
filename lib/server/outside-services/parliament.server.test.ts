@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { memberUrl, parliamentMembersUrl } from "@/lib/politicians/parliament";
+import { OutsideFailure } from "./outside-failure.server";
 import { parliamentJson } from "./parliament.server";
 
 const LISTS = "https://data.parliament.uk/membersdataplatform/services/mnis/members/query/:query/Addresses/";
@@ -36,4 +37,11 @@ it("gives up after five busy answers, waiting longer each time without Retry-Aft
   expect(calls).toBe(5);
   server.use(http.get(LISTS, () => new HttpResponse(null, { status: 500 })));
   await expect(parliamentJson(parliamentMembersUrl("Commons"))).rejects.toThrow("Parliament answered 500");
+});
+
+it("fails as Parliament's for a page of HTML in place of its JSON, even with a 200", async () => {
+  server.use(http.get(memberUrl(9), () => HttpResponse.html("<html><body>Down for maintenance</body></html>")));
+  const failed = await parliamentJson(memberUrl(9)).catch((error: unknown) => error);
+  expect(failed).toBeInstanceOf(OutsideFailure);
+  expect(failed).toMatchObject({ service: "parliament", kind: "refused", status: 200 });
 });

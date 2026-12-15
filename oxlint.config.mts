@@ -137,7 +137,7 @@ const OUTSIDE = "lib/server/outside-services";
 const OUTSIDE_FETCH_IMPORT = {
   group: ["**/outside-fetch.server"],
   importNames: ["outsideFetch"],
-  message: `Outside services are called only from their bindings in ${OUTSIDE}/. Use one, or add one there.`,
+  message: `Outside services are called only from their bindings in ${OUTSIDE}/, each an OutsideBinding (outside-binding.server.ts there), which asks through outsideFetch. Use one, or add one there.`,
 };
 // An error's words go into the database by three ways: with a problem
 // (problem()), as an error on the Errors page (errors-seen.server.ts), and
@@ -219,6 +219,24 @@ const OUTSIDE_THROW_RULE = {
   message: `An outside service's binding throws an OutsideFailure (${OUTSIDE}/outside-failure.server.ts): refusal() for an answer that isn't ok, notSet() for a key of ours that's missing, or new OutsideFailure() with its kind.`,
 };
 
+// A binding never takes an answer that isn't ok for an empty one: its ask()
+// throws for it, so orFallback() reports the service failing, and a status
+// that's an answer, such as a 404 for something that isn't there, is named in
+// `answers`.
+const NOT_OK_RULES = [
+  {
+    selector:
+      "IfStatement[test.operator='!'][test.argument.property.name='ok'] > ReturnStatement, IfStatement[test.operator='!'][test.argument.property.name='ok'] > BlockStatement > ReturnStatement",
+    message:
+      "A binding doesn't return for an answer that isn't ok: ask() throws for it, so the service failing is reported, and a status the caller takes as an answer is named in `answers` (OutsideBinding, outside-binding.server.ts).",
+  },
+  {
+    selector: "ConditionalExpression[test.property.name='ok']",
+    message:
+      "A binding doesn't give a value for an answer that isn't ok: ask() throws for it, so the service failing is reported, and a status the caller takes as an answer is named in `answers` (OutsideBinding, outside-binding.server.ts).",
+  },
+];
+
 // Nothing calls fetch() itself. The server calls an outside service through
 // its binding, so a fixture build can answer instead. The browser asks the
 // site's own routes through lib/ask-server.ts, which throws on an answer
@@ -228,53 +246,96 @@ const FETCH_RULE = {
   message: `In the browser, ask the site's own routes with getJson() or postJson() (lib/ask-server.ts), which check the answer's status. On the server, call outside services from a binding in ${OUTSIDE}/, through outsideFetch, so fixture builds can answer instead.`,
 };
 
-// Each service's API is named only in its own binding. `host` is a regular
-// expression over strings in the code, where "." also stands for "/".
-// Parliament's Members API and ControlAI's letter are linked from pages
-// too, so their hosts can appear anywhere; they're fetched only from their
-// bindings like every other service.
-type Service = { name: string; files: string[]; host: string; why?: string };
-const SERVICES: Service[] = [
-  // Luma's API, not its event pages, which are ordinary links.
+// Each service's API is named only in its own binding. `service` is its
+// binding's (OUTSIDE_SERVICES), and `host` a regular expression over strings
+// in the code, where "." also stands for "/", which names every host the
+// binding asks (tests/checks/outside-bindings.test.ts). A binding whose
+// hosts are named elsewhere too, as Parliament's are by the pages that link
+// to it, has none here, and is fetched only from its binding like every
+// other service.
+type Service = { service: string; name: string; files: string[]; host: string; why?: string };
+export const SERVICES: Service[] = [
+  // Luma's API, and the data an event's page loads, not its event pages, which are ordinary links.
   {
+    service: "luma",
     name: "Luma's API",
-    files: ["luma-api.server.ts", "luma-calendar.server.ts", "luma-guests.server.ts"],
-    host: "(?:api2|public-api)\\.luma\\.com",
+    files: ["luma-api.server.ts", "luma-calendar.server.ts", "luma-guests.server.ts", "luma-public.server.ts"],
+    host: "api2\\.luma\\.com|public-api\\.luma\\.com|api\\.lu\\.ma",
     why: "and its key stays on the server",
   },
   {
+    service: "postmark",
     name: "Postmark",
     files: ["postmark.server.ts"],
     host: "api\\.postmarkapp\\.com",
     why: "and email is sent with send() from lib/email/sending.server.ts",
   },
   {
+    service: "gmail",
     name: "Google's OAuth and Gmail",
     files: ["gmail.server.ts"],
-    host: "(?:oauth2|gmail|openidconnect)\\.googleapis\\.com|accounts\\.google\\.com.o.oauth2",
+    host: "oauth2\\.googleapis\\.com|gmail\\.googleapis\\.com|openidconnect\\.googleapis\\.com|accounts\\.google\\.com.o.oauth2",
     why: "and email is sent with send() from lib/email/sending.server.ts",
   },
-  { name: "postcodes.io", files: ["postcodes.server.ts"], host: "api\\.postcodes\\.io" },
-  { name: "Photon", files: ["photon.server.ts"], host: "photon\\.komoot\\.io" },
+  { service: "postcodes", name: "postcodes.io", files: ["postcodes.server.ts"], host: "api\\.postcodes\\.io" },
+  { service: "photon", name: "Photon", files: ["photon.server.ts"], host: "photon\\.komoot\\.io" },
   // GeoNames' files of postal codes, not links to geonames.org in pages.
-  { name: "GeoNames' postal codes", files: ["geonames.server.ts"], host: "download\\.geonames\\.org" },
   {
+    service: "geonames",
+    name: "GeoNames' postal codes",
+    files: ["geonames.server.ts"],
+    host: "download\\.geonames\\.org",
+  },
+  {
+    service: "anthropic",
     name: "Anthropic's API",
     files: ["anthropic.server.ts"],
     host: "api\\.anthropic\\.com",
     why: "and its key stays on the server",
   },
   // Google News's search and its article links, not links to news.google.com in pages.
-  { name: "Google News", files: ["google-news.server.ts"], host: "news\\.google\\.com.(?:rss|articles|_)" },
+  {
+    service: "google-news",
+    name: "Google News",
+    files: ["google-news.server.ts"],
+    host: "news\\.google\\.com.(?:rss|articles|_)",
+  },
   // Stripe's API, not the donate links, which are payment pages on donate.stripe.com.
   {
+    service: "stripe",
     name: "Stripe's API",
     files: ["stripe.server.ts"],
     host: "api\\.stripe\\.com",
     why: "and its key stays on the server",
   },
   // Turnstile's server-side check, not the widget's script, which the browser loads.
-  { name: "Turnstile", files: ["turnstile.server.ts"], host: "challenges\\.cloudflare\\.com.turnstile.v0.siteverify" },
+  {
+    service: "turnstile",
+    name: "Turnstile",
+    files: ["turnstile.server.ts"],
+    host: "challenges\\.cloudflare\\.com.turnstile.v0.siteverify",
+  },
+  {
+    service: "map-tiles",
+    name: "OpenStreetMap's tiles",
+    files: ["map-tiles.server.ts"],
+    host: "tile\\.openstreetmap\\.org",
+  },
+  {
+    service: "whatsapp",
+    name: "WhatsApp's Cloud API",
+    files: ["whatsapp.server.ts"],
+    host: "graph\\.facebook\\.com",
+    why: "and its token stays on the server",
+  },
+  // CiviCRM's API, not its contacts' pages, which staff are linked to.
+  {
+    service: "civicrm",
+    name: "CiviCRM's API",
+    files: ["civicrm.server.ts"],
+    host: "crm\\.pauseai\\.info.civicrm.ajax",
+    why: "and its key stays on the server",
+  },
 ].map((service) => ({ ...service, files: service.files.map((file) => `${OUTSIDE}/${file}`) }));
 
 const hostRule = ({ name, files, host, why }: Service) => ({
@@ -363,7 +424,7 @@ function siteCodeRules({
       ...(fetch ? [] : [FETCH_RULE]),
       ...(console ? [] : [CONSOLE_RULE]),
       ...(asyncHandlers ? [] : SAVE_RULES),
-      ...(binding ? [OUTSIDE_THROW_RULE] : []),
+      ...(binding ? [OUTSIDE_THROW_RULE, ...NOT_OK_RULES] : []),
       ACTION_RULE,
       ...EXTERNAL_LINK_RULES,
       ...(staff ? [...STAFF_BUTTON_LINK_RULES, ...STAFF_FORM_RULES] : []),
@@ -913,7 +974,9 @@ const SITE_CODE = [
   { files: ["lib/server/fixtures/*.ts", "lib/server/fixtures/fakes/*.ts"], fakes: true, env: true },
   { files: ["lib/server/config.server.ts"], env: true, siteUrl: true },
   // Every binding, each service's with its own API below.
-  { files: [`${OUTSIDE}/*.ts`], outsideFetch: true, binding: true },
+  { files: [`${OUTSIDE}/*.ts`], binding: true },
+  // The one way a binding asks, and outsideFetch's own tests.
+  { files: [`${OUTSIDE}/outside-binding.server.ts`, `${OUTSIDE}/*.test.ts`], outsideFetch: true },
   ...SERVICES.map((service) => ({ files: service.files, service })),
   { files: [`${OUTSIDE}/outside-fetch.server.ts`], fetch: true },
   // The pool outsideFetch gives fetch for an answer with large headers.

@@ -2,12 +2,8 @@ import "server-only";
 import { isAllowedEventImage } from "@/lib/event-image-hosts";
 import type { EventGoing } from "@/lib/going";
 import { orFallback } from "./fallback.server";
-import { outsideJson } from "./outside-failure.server";
-import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { luma } from "./luma-api.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
-
-const LUMA: Outside = { service: "luma", fake: lumaFake };
 
 // An event as its page on luma.com shows anyone, from the data that page
 // loads: when it starts and ends, how many are going, and the few guests
@@ -59,21 +55,16 @@ function going(data: ApiEvent): EventGoing | null {
 
 /**
  * An event as its page on luma.com shows it, cached for five minutes, so
- * however many visitors ask, Luma is asked about that often. Null when
- * Luma errs.
+ * however many visitors ask, Luma is asked about that often. Null,
+ * reported, when Luma errs.
  */
 export async function getPublicEvent(eventId: string): Promise<PublicEvent | null> {
   return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
-    const res = await outsideFetch(
-      LUMA,
-      `https://api.lu.ma/event/get?${new URLSearchParams({ event_api_id: eventId })}`,
-      {
-        headers: { accept: "application/json" },
-        next: { revalidate: EVENT_REVALIDATE },
-      },
-    );
-    if (!res.ok) return null;
-    const data = ((await outsideJson("luma", res)) ?? {}) as ApiEvent;
+    const res = await luma.ask(`https://api.lu.ma/event/get?${new URLSearchParams({ event_api_id: eventId })}`, {
+      headers: { accept: "application/json" },
+      next: { revalidate: EVENT_REVALIDATE },
+    });
+    const data = ((await luma.json(res)) ?? {}) as ApiEvent;
     return { startAt: timestamp(data.event?.start_at), endAt: timestamp(data.event?.end_at), going: going(data) };
   });
 }

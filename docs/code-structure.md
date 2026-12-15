@@ -532,6 +532,13 @@ named `site/…`, as in a comment that turns one off for a line
     inactive, its binding reads the message and sets a field. Whose fault
     a failure to send an email is, the account's or the email's own, is
     such a field too (`sendFault` on `GmailError` and `PostmarkError`).
+  - **A binding never takes a refusal for an empty answer.** Its `ask()`
+    (`OutsideBinding`, below) throws for an answer that isn't ok, unless
+    the caller names the statuses it takes as answers, as a 404 for
+    something that isn't there, so a refusal is reported as the service
+    failing. Its `json()` fails as the service's for a body that isn't
+    JSON, as a page of HTML served with a 200 is. Oxlint refuses `if
+(!res.ok) return` in a binding (`NOT_OK_RULES` in `oxlint.config.mts`).
   - **Code that carries on without a service** uses `orFallback()`
     (`lib/server/outside-services/fallback.server.ts`), which reports the
     failure as a problem and gives a fallback. It catches only an
@@ -548,14 +555,20 @@ named `site/…`, as in a comment that turns one off for a line
 
 - **Outside services** (Luma, Postmark, Gmail, WhatsApp, CiviCRM, Stripe
   and the rest) are each called from one binding in
-  `lib/server/outside-services/`, through `outsideFetch`, so tests and
-  fixture builds can answer instead (`docs/testing.md`, "Mocking"). The
-  binding hands `outsideFetch` its service's fake
-  (`lib/server/fixtures/fakes/`), so a change to one fake reaches only the
-  flows that call that service. Oxlint fails on `fetch()` in server code,
-  on a network module, HTTP client or SDK, and on a service's API host
-  outside its binding (`SERVICES` in `oxlint.config.mts`, where a new
-  binding's host goes).
+  `lib/server/outside-services/`, an `OutsideBinding`
+  (`outside-binding.server.ts` there), so tests and fixture builds can
+  answer instead (`docs/testing.md`, "Mocking"). Each binding says which
+  service it is, the hosts it asks, its fake (`lib/server/fixtures/fakes/`),
+  which answers in its place, so a change to one fake reaches only the
+  flows that call that service, and where its key is: the organisation's,
+  a setting of the environment's, handed in by the caller, or none. It
+  reads its key with `key()`, which throws `notSet()` for one that isn't
+  set, and asks with `ask()`, through `outsideFetch`, which nothing else
+  imports. Oxlint fails on `fetch()` in server code, on a network module,
+  HTTP client or SDK, and on a service's API host outside its binding
+  (`SERVICES` in `oxlint.config.mts`, where a new binding's host goes).
+  `tests/checks/outside-bindings.test.ts` compares the bindings with
+  `OUTSIDE_SERVICES`, the fakes and `SERVICES`.
 - **Email** goes out only through `sendWith()`
   (`lib/email/email.server.ts`), which skips blocked addresses and records
   each send (`docs/domain-concepts.md`, "Email"). The site's code calls it
@@ -720,11 +733,16 @@ under "SQL" below, is how its data is kept apart.
 - **Its keys to outside services are its own**, pasted into its Keys page
   (`admin/keys`) and kept encrypted. Code asks for one with
   `organisationKey(service)` (`lib/server/organisation-keys.server.ts`),
-  never from `config`. Luma's key and webhook secret are kept this way. A
+  never from `config`; a binding reads it with `key()` (`OutsideBinding`,
+  "Server code" above). Luma's key and webhook secret are kept this way. A
   public page that reads Luma, such as the events list or a march's count,
   names its organisation rather than reading it from the request, so it
-  can still be built ahead of time, and leaves Luma out if the key can't
-  be read (`lumaKeyForPage()`), rather than failing the build.
+  can still be built ahead of time, and leaves Luma out, reporting it, if
+  the key isn't set or can't be read, rather than failing the build.
+- **Its name is what the site calls itself to a service** that asks each
+  client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
+  do: "AI Treaty Now (https://aitreaty.now)" (`introduction()` on
+  `OutsideBinding`).
 - **Its places are looked up only where its country's are**
   (`looksUpPlaces()`): a UK postcode and town at postcodes.io. A US ZIP
   code's place, and a town given with its state, are found in the list the

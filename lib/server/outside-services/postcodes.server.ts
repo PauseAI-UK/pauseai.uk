@@ -2,12 +2,29 @@ import "server-only";
 import type { FormResult } from "@/lib/form-result";
 import type { Place } from "@/lib/site-events";
 import { postcodesFake } from "@/lib/server/fixtures/fakes/postcodes";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { type Ask, OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
-import { outsideJson, refusal } from "./outside-failure.server";
 import { postcodesProblems } from "@/lib/server/outside-services/postcodes-copy";
 
-const POSTCODES: Outside = { service: "postcodes", fake: postcodesFake };
+class Postcodes extends OutsideBinding {
+  readonly service = "postcodes";
+  readonly hosts = ["api.postcodes.io"];
+  readonly fake = postcodesFake;
+  readonly keyFrom = null;
+
+  /**
+   * postcodes.io's status and JSON at `path`, its JSON null for a 404, which
+   * `ask` may take as an answer. A refusal's words never say the path, which
+   * can be someone's postcode.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as json() gives it, for the caller to read.
+  async answer(path: string, ask: Ask = {}): Promise<{ status: number; data: any }> {
+    const res = await this.ask(`https://api.postcodes.io/${path}`, ask);
+    return { status: res.status, data: res.status === 404 ? null : await this.json(res) };
+  }
+}
+
+const postcodes = new Postcodes();
 
 // postcodes.io: the UK's open postcode API, no key needed. It gives the
 // constituency's name and its official code; politicians' code takes the
@@ -33,10 +50,8 @@ function constituencyOf(result: Record<string, unknown> | undefined): PostcodeCo
 
 export async function constituencyForPostcode(postcode: string): Promise<ConstituencyResult> {
   return orFallback(postcodesProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
-    const res = await outsideFetch(POSTCODES, `https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`);
-    if (res.status === 404) return { ok: false, reason: "not-found" };
-    if (!res.ok) return { ok: false, reason: "failed" };
-    const data = await outsideJson("postcodes", res);
+    const { status, data } = await postcodes.answer(`postcodes/${encodeURIComponent(postcode)}`, { answers: [404] });
+    if (status === 404) return { ok: false, reason: "not-found" };
     const constituency = constituencyOf(data?.result);
     if (!constituency) return { ok: false, reason: "no-constituency" };
     const { latitude, longitude } = data.result;
@@ -67,10 +82,9 @@ export async function placeForPostcode(postcode: string): Promise<PostcodePlaceR
 }
 
 async function placeAt(path: string, code: string): Promise<PostcodePlaceResult> {
-  const res = await outsideFetch(POSTCODES, `https://api.postcodes.io/${path}`);
-  if (res.status === 404) return { ok: false, reason: "not-found" };
-  if (!res.ok) return { ok: false, reason: "failed" };
-  const result = (await outsideJson("postcodes", res))?.result;
+  const { status, data } = await postcodes.answer(path, { answers: [404] });
+  if (status === 404) return { ok: false, reason: "not-found" };
+  const result = data?.result;
   const { latitude, longitude } = result ?? {};
   if (typeof latitude !== "number" || typeof longitude !== "number") return { ok: false, reason: "not-found" };
   const district = [result.admin_district].flat()[0];
@@ -110,15 +124,13 @@ export const POSTCODES_AT_ONCE = 100;
  * place, or null for one postcodes.io doesn't know. Throws if the request
  * fails, so nothing is recorded as unknown that wasn't.
  */
-export async function placesForPostcodes(postcodes: string[]): Promise<Map<string, FoundPlace | null>> {
-  const res = await outsideFetch(POSTCODES, "https://api.postcodes.io/postcodes", {
+export async function placesForPostcodes(codes: string[]): Promise<Map<string, FoundPlace | null>> {
+  const { data } = await postcodes.answer("postcodes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ postcodes }),
+    body: JSON.stringify({ postcodes: codes }),
   });
-  if (!res.ok) throw refusal("postcodes", res);
-  const results: { query: string; result: Record<string, unknown> | null }[] = (await outsideJson("postcodes", res))
-    ?.result;
+  const results: { query: string; result: Record<string, unknown> | null }[] = data?.result;
   return new Map(
     results.map(({ query, result }) => [
       query,
@@ -141,10 +153,9 @@ export async function placesForPostcodes(postcodes: string[]): Promise<Map<strin
  * know. It spans constituencies, so it has none. Throws if the request fails.
  */
 export async function placeForOutcode(outcode: string): Promise<FoundPlace | null> {
-  const res = await outsideFetch(POSTCODES, `https://api.postcodes.io/outcodes/${encodeURIComponent(outcode)}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw refusal("postcodes", res);
-  const result = (await outsideJson("postcodes", res))?.result;
+  const { status, data } = await postcodes.answer(`outcodes/${encodeURIComponent(outcode)}`, { answers: [404] });
+  if (status === 404) return null;
+  const result = data?.result;
   if (typeof result?.latitude !== "number" || typeof result?.longitude !== "number") return null;
   return {
     latitude: result.latitude,
@@ -162,9 +173,8 @@ export async function placeForOutcode(outcode: string): Promise<FoundPlace | nul
  * fails.
  */
 export async function placeNamed(name: string): Promise<FoundPlace | null> {
-  const res = await outsideFetch(POSTCODES, `https://api.postcodes.io/places?q=${encodeURIComponent(name)}&limit=10`);
-  if (!res.ok) throw refusal("postcodes", res);
-  const places: Record<string, unknown>[] = (await outsideJson("postcodes", res))?.result ?? [];
+  const { data } = await postcodes.answer(`places?q=${encodeURIComponent(name)}&limit=10`);
+  const places: Record<string, unknown>[] = data?.result ?? [];
   const best = places.find((p) => p.local_type === "City" || p.local_type === "Town") ?? places[0];
   if (!best || typeof best.latitude !== "number" || typeof best.longitude !== "number") return null;
   return {

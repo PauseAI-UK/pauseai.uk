@@ -25,7 +25,8 @@ import { turnstileFake } from "./fakes/turnstile";
 import { whatsAppFake } from "./fakes/whatsapp";
 import { wikidataFake } from "./fakes/wikidata";
 
-const FAKES: Fake[] = [
+/** Every service's fake, which tests/checks/outside-bindings.test.ts compares with the bindings'. */
+export const FAKES: Fake[] = [
   lumaFake,
   civicrmFake,
   postcodesFake,

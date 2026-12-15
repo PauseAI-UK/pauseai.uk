@@ -2,15 +2,24 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { getStore } from "@netlify/blobs";
 import { blobsFake } from "@/lib/server/fixtures/fakes/blobs";
-import { outsideFetch, type Outside } from "./outside-fetch.server";
+import { OutsideBinding } from "./outside-binding.server";
 
-const BLOBS: Outside = { service: "blobs", fake: blobsFake };
+class Blobs extends OutsideBinding {
+  readonly service = "blobs";
+  /** Netlify's, which its client chooses. */
+  readonly hosts = null;
+  readonly fake = blobsFake;
+  /** Netlify gives a deployed function its credentials in the environment, which its client reads. */
+  readonly keyFrom = null;
+}
+
+const blobs = new Blobs();
 
 // The only file that uses Netlify Blobs: the replies to our letters, each
-// message kept whole, gzipped. Netlify gives a deployed function its
-// credentials in the environment. The client takes its fetch, so its
-// requests go through outsideFetch, and a fixture build's are answered by
-// lib/server/fixtures/fakes/blobs.ts.
+// message kept whole, gzipped. The client takes its fetch, so its requests
+// are the binding's, and a fixture build's are answered by
+// lib/server/fixtures/fakes/blobs.ts. A 404 is the client's to read, as a
+// message that isn't there.
 
 /** The store of the messages in our letters' threads. */
 const LETTER_REPLIES = "letter-replies";
@@ -23,7 +32,7 @@ function store() {
   return getStore({
     name: LETTER_REPLIES,
     // The client always asks with the URL as a string.
-    fetch: (url, init) => outsideFetch(BLOBS, String(url), init),
+    fetch: (url, init) => blobs.ask(String(url), { ...init, answers: [404] }),
     ...(fixtures && { siteID: "fixture", token: "fixture", edgeURL: FIXTURE_BLOBS_URL }),
   });
 }

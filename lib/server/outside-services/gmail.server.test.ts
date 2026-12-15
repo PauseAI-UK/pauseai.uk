@@ -81,13 +81,21 @@ describe("consent", () => {
   });
 
   it("needs the client's ID and secret, but for fixtures", async () => {
-    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
-    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow(GmailError);
-    vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
-    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow("aren't set");
+    expect(() => gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toThrow(
+      new GmailError("GOOGLE_CLIENT_ID isn't set", 0),
+    );
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    expect(await gmailAccessToken("refresh").catch((error: unknown) => error)).toMatchObject({
+      message: "GOOGLE_CLIENT_SECRET isn't set",
+      kind: "unauthorised",
+      sendFault: "fix",
+    });
+    vi.stubEnv("GOOGLE_CLIENT_ID", "");
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
     vi.stubEnv("DATA_FIXTURES", "1");
+    expect(gmailConsentUrl("jo@pauseai.uk", "https://pauseai.uk/cb", "st")).toContain("code=fixture");
     expect(await gmailAccessToken("fixture-refresh:jo@pauseai.uk")).toMatchObject({
       token: "fixture-access:jo@pauseai.uk",
     });
@@ -194,6 +202,8 @@ describe("tokens", () => {
 
   it("refuses an answer with no refresh token", async () => {
     server.use(http.post(TOKEN, () => HttpResponse.json({ access_token: "a" })));
+    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
+    server.use(http.post(TOKEN, () => new HttpResponse("not json")));
     await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
   });
 

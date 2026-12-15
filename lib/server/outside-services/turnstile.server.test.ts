@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { inRun } from "@/lib/server/run-store.server";
 import { checkNotSpam } from "./turnstile.server";
+import { turnstileProblems } from "./turnstile-copy";
 
 const VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -60,6 +62,19 @@ describe("checkNotSpam", () => {
   it("fails when Turnstile can't be reached", async () => {
     server.use(http.post(VERIFY, () => HttpResponse.error()));
     expect(await check("t")).toEqual({ drop: false, reason: "spam-unreachable" });
+  });
+
+  it("fails as unreachable, and reports it, when Turnstile answers with an error, whatever its body says", async () => {
+    server.use(http.post(VERIFY, () => HttpResponse.json({ success: false, "error-codes": [] }, { status: 500 })));
+    expect(
+      await inRun(async (run) => ({
+        check: await check("t"),
+        reported: run.problems.map((problem) => problem.code),
+      })),
+    ).toEqual({
+      check: { drop: false, reason: "spam-unreachable" },
+      reported: [turnstileProblems.turnstileDown().code],
+    });
   });
 
   it("is skipped when neither key is set", async () => {

@@ -87,9 +87,6 @@ const OWN_CATCHES = [
   "app/(staff)/staff/api/google/callback/route.ts",
   // Answers the visitor that their letter wasn't kept when our database fails: no outside service is asked.
   "app/api/email-your-mp/letters/mp-letters.server.ts",
-  // A public page leaves Luma out when the organisation's key can't be read, as when the build can't reach the
-  // database, rather than failing the page and its build; the failure is reported.
-  "lib/server/outside-services/luma-api.server.ts",
   // Answers the page 500 when our database can't give the signatories: no outside service is asked.
   "app/api/signatories/route.ts",
   // Forgets the number it kept as well as reporting, so the next to need it asks WhatsApp again.
@@ -166,6 +163,9 @@ const OWN_CATCHES = [
   "lib/server/outside-services/luma-calendar.server.ts",
   // Luma's binding: adding a guest never throws, so a visitor signing up is told it failed whatever went wrong.
   "lib/server/outside-services/luma-guests.server.ts",
+  // A binding's key that can't be read, as when the build can't reach the database, is thrown on as the service's
+  // OutsideFailure, so a public page leaves the service out, reporting it, rather than failing its build.
+  "lib/server/outside-services/outside-binding.server.ts",
   // Turns a body that isn't JSON into an OutsideFailure.
   "lib/server/outside-services/outside-failure.server.ts",
   // Turns a service that can't be reached, or doesn't answer in time, into an OutsideFailure.
