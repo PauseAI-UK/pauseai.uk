@@ -8,7 +8,7 @@ import { isOfficialName } from "./constituencies";
 import { changedFields, type FieldChange } from "@/lib/field-changes";
 import { plainName } from "./domains";
 import { isSharedInbox } from "@/lib/letters/one-off";
-import type { Country, House, PersonStatus } from "./filters";
+import type { House, Nation, PersonStatus } from "./filters";
 
 /** The bodies whose lists the imports read. Parliament's has two houses, with one ID for a member of either. */
 export const BODIES = ["parliament", "scottish-parliament", "senedd", "ni-assembly"] as const;
@@ -30,7 +30,7 @@ export type OfficialMember = {
   name: string;
   constituency: string | null;
   party: string;
-  country: Country | null;
+  country: Nation | null;
   /** Each email their body lists for them, lowercased, the one to write to first. */
   emails: string[];
   /** Each web address their body lists for them. */
@@ -68,7 +68,7 @@ export type OurPolitician = {
   salutationByStaff: boolean;
   constituency: string | null;
   party: string;
-  country: Country | null;
+  country: Nation | null;
   email: string | null;
   status: PersonStatus;
   /** The addresses their body has listed for them (politician_addresses, from 'parliament'). */

@@ -1,4 +1,5 @@
 import constituencies from "./constituencies.json";
+import type { Nation } from "./filters";
 
 // The 650 Westminster constituencies from 4 July 2024, by their official
 // code, with their official names: the ONS's "Westminster Parliamentary
@@ -33,12 +34,17 @@ export function isOfficialName(name: string): boolean {
 const OFFICIAL = new Set(Object.values(NAMES));
 
 /** Each nation by the start of its constituencies' codes. */
-const NATIONS = { E14: "england", W07: "wales", S14: "scotland", N05: "northern-ireland" } as const;
+const NATION_BY_CODE: Readonly<Record<string, Nation>> = {
+  E14: "england",
+  W07: "wales",
+  S14: "scotland",
+  N05: "northern-ireland",
+};
 
 const CODES = new Map(Object.entries(NAMES).map(([code, name]) => [name, code]));
 
 /** The nation a constituency with this official name is in, if it's one. */
-export function constituencyCountry(name: string): (typeof NATIONS)[keyof typeof NATIONS] | undefined {
+export function constituencyCountry(name: string): Nation | undefined {
   const code = CODES.get(name);
-  return code ? NATIONS[code.slice(0, 3) as keyof typeof NATIONS] : undefined;
+  return code ? NATION_BY_CODE[code.slice(0, 3)] : undefined;
 }

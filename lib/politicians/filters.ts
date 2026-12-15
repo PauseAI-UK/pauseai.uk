@@ -2,8 +2,8 @@
 // server's query (lib/politicians/records.server.ts) and the filter bar.
 
 /** The nations a politician can be in. */
-export const COUNTRIES = ["england", "scotland", "wales", "northern-ireland"] as const;
-export type Country = (typeof COUNTRIES)[number];
+export const NATIONS = ["england", "scotland", "wales", "northern-ireland"] as const;
+export type Nation = (typeof NATIONS)[number];
 
 /** Whether we can write to them: an address we can use, none, or one that's blocked. */
 export const EMAIL_STATES = ["yes", "none", "blocked"] as const;

@@ -6,7 +6,7 @@ import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import type { ImportRunStatus } from "@/lib/import-run-types";
 import { RECORDED_LETTER_EVENTS } from "@/lib/letters/status";
-import { COUNTRIES } from "@/lib/politicians/filters";
+import { NATIONS } from "@/lib/politicians/filters";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import type { Backend, ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
@@ -147,7 +147,7 @@ const LISTED: Record<string, readonly string[]> = {
   "civicrm_updates.list": every<NonNullable<SubscriptionEvent["list"]>>()(["newsletter", "volunteer_updates"]),
   "civicrm_updates.status": every<SubscriptionResult["status"]>()(["accepted", "refused", "invalid"]),
   "politician_addresses.source": every<AddressSource>()(["parliament", "office", "staff", "rejected"]),
-  "politicians.country": COUNTRIES,
+  "politicians.country": NATIONS,
   "politicians.house": HOUSES,
   "press_coverage.medium": MEDIA,
   "press_coverage.state": COVERAGE_STATES,

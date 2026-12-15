@@ -6,7 +6,7 @@ import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
 import type { Picked } from "@/lib/stored-filters";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
-import { COUNTRIES, EMAIL_STATES, HOUSES, PERSON_STATUSES } from "./filters";
+import { EMAIL_STATES, HOUSES, NATIONS, PERSON_STATUSES } from "./filters";
 import { POLITICIANS_LIST } from "./list-search";
 
 // What's wrong with a filter of the politicians list that was kept, a
@@ -33,7 +33,7 @@ async function politicianValues(params: Params): Promise<Known<(typeof POLITICIA
     status: [...PERSON_STATUSES, "any"],
     party: parties.map((row) => row.party),
     flag: POLITICIAN_FLAGS,
-    nation: COUNTRIES,
+    nation: NATIONS,
     email: EMAIL_STATES,
     ask: asks.map((one) => one.slug),
     answer: [...ways(first?.kind), ...chosen.flatMap((ask) => ways(ask.kind).map((way) => pairedValue(ask.slug, way)))],

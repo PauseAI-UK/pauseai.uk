@@ -9,7 +9,7 @@ import type { Mp } from "@/lib/politicians/mp-lookup";
 import type { MpStatuses } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { SortSpec } from "@/lib/staff-sort";
 import type { PoliticianSort } from "./list-search";
-import type { Country, EmailState, House, PersonStatus } from "./filters";
+import type { EmailState, House, Nation, PersonStatus } from "./filters";
 import { FLAG_CONDITIONS, type PoliticianFlag } from "@/lib/politician-flags";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { auditActions, type AuditEntry, logChange } from "@/lib/server/audit.server";
@@ -28,7 +28,7 @@ import { sql, type Sql } from "@/lib/server/sql.server";
 // (politician-import.ts); staff set what no list has
 // (politician-edits.ts), and statuses, in the staff interface.
 
-export type { Country, EmailState, House, PersonStatus } from "./filters";
+export type { EmailState, House, Nation, PersonStatus } from "./filters";
 
 export type StatusRecord = {
   status: RecordedStatus;
@@ -54,7 +54,7 @@ export type Politician = {
   salutationToCheck: boolean;
   constituency: string | null;
   party: string;
-  country: Country | null;
+  country: Nation | null;
   email: string | null;
   status: PersonStatus;
   importantTarget: boolean;
@@ -187,7 +187,7 @@ export type PoliticianWho = {
   /** Those with any of these: the marks staff set, or a test politician. */
   flags?: PoliticianFlag[];
   /** Those in any of these nations. */
-  country?: Country[];
+  country?: Nation[];
   /** Those with any of these: an address, none, or one that's blocked. */
   email?: EmailState[];
   /** Those a mailing about any of these asks, by slug, went to or is going to. */

@@ -15,7 +15,7 @@ import {
 import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import { listWindow } from "@/lib/time-windows";
-import { COUNTRIES, EMAIL_STATES, isHouse, isPersonStatus } from "./filters";
+import { EMAIL_STATES, isHouse, isPersonStatus, NATIONS } from "./filters";
 import type { AskStanding, PoliticianFilter } from "./records.server";
 
 export const POLITICIANS_LIST = defineStaffList({
@@ -28,7 +28,7 @@ export const POLITICIANS_LIST = defineStaffList({
     status: "one",
     party: "many",
     flag: "many",
-    /** Nations, as COUNTRIES. */
+    /** Nations, as NATIONS. */
     nation: "many",
     email: "many",
     /** Asks, by slug: those asked each. */
@@ -106,7 +106,7 @@ export function politiciansSearch(params: Partial<Record<string, ParamValue>>): 
   const answers = pairedValues(asks, search.answer);
   const [parties, notParties] = anyAndNone(search.party, (values) => values);
   const [flags, notFlags] = anyAndNone(search.flag, (values) => among(values, POLITICIAN_FLAGS));
-  const [countries, notCountries] = anyAndNone(search.nation, (values) => among(values, COUNTRIES));
+  const [countries, notCountries] = anyAndNone(search.nation, (values) => among(values, NATIONS));
   const [emails, notEmails] = anyAndNone(search.email, (values) => among(values, EMAIL_STATES));
   const [mailedAbout, notMailedAbout] = anyAndNone(search.mailed, (values) => values);
   const filter: PoliticianFilter = {
