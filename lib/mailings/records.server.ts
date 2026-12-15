@@ -9,7 +9,7 @@ import {
   type CountedLetterState,
   type SkipReason,
 } from "@/lib/letters/copy-states";
-import type { AskStatus } from "@/lib/asks/asks";
+import type { AskKind, AskStatus } from "@/lib/asks/asks";
 import { answerSql } from "@/lib/asks/invited";
 import { mailingGroups, type MailingGroup } from "./groups";
 import { now } from "@/lib/now";
@@ -33,7 +33,7 @@ export type MailingBase = {
   /** The ask it makes, if any: its slug and title. */
   ask: string | null;
   askTitle: string | null;
-  askKind: string | null;
+  askKind: AskKind | null;
   /** Its text from before the site could send, if the import rebuilt one, and whether it's only approximately that. */
   importedText: unknown;
   importedSubject: string;

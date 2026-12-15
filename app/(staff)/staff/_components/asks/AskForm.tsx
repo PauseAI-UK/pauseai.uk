@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Segmented, TextInput } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
 import { Field, FieldError, Hint } from "@/components/ui/Field";
-import { ASK_STATUSES, askSlug, type AskKind } from "@/lib/asks/asks";
+import { ASK_KIND_LIST, askSlug, type AskKind } from "@/lib/asks/asks";
 import type { Ask, AskRefusal } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import { AskPreview } from "./AskLine";
@@ -59,7 +59,7 @@ export default function AskForm({
   remove: FormAction;
 }) {
   const organisation = useOrganisation();
-  const [kind, setKind] = useState(ask?.kind ?? "letter");
+  const [kind, setKind] = useState<AskKind>(ask?.kind ?? ASK_KIND_LIST[0]);
   const [title, setTitle] = useState(ask?.title ?? "");
   const [date, setDate] = useState(ask?.date ?? "");
   const [url, setUrl] = useState(ask?.url ?? "");
@@ -88,10 +88,10 @@ export default function AskForm({
               <Field label={copy.fields.kind}>
                 <Segmented
                   label={copy.fields.kind}
-                  options={Object.keys(ASK_STATUSES).map((one) => ({
-                    value: one as AskKind,
+                  options={ASK_KIND_LIST.map((one) => ({
+                    value: one,
                     label: copy.kinds[one],
-                    icon: <AskKindIcon kind={one as AskKind} />,
+                    icon: <AskKindIcon kind={one} />,
                   }))}
                   value={kind}
                   onChange={setKind}

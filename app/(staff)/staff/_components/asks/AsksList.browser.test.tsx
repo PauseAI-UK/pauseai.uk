@@ -38,7 +38,7 @@ describe("AsksList", () => {
     // columns are, and how it stands.
     const first = text(exampleAsks[0].title);
     expect(first).toContain(`${copy.askedTo.event} · 1 Nov 2026`);
-    expect(first).not.toContain(copy.askedThem("event"));
+    expect(first).not.toContain(copy.askedThem.event);
     expect(first).toContain(`20 ${copy.page.replied}`);
     expect(first).toContain(`40 ${copy.page.lettersWord(40)}`);
     expect(first).toContain(

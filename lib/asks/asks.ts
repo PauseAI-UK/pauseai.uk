@@ -5,23 +5,65 @@
 // as the table ask_kind_statuses does, so a new status needs a migration.
 // Someone asked who hasn't answered is invited (INVITED).
 
-/**
- * Each kind's answers, in the order they're shown: a yes, "other", a no.
- * What an "other" answer was is its note, such as "Tentatively said yes".
- */
-export const ASK_STATUSES = {
-  letter: ["signed", "other", "declined"],
-  event: ["going", "other", "declined"],
-} as const;
-
-export type AskKind = keyof typeof ASK_STATUSES;
-export type AskStatus = (typeof ASK_STATUSES)[AskKind][number];
-
-/** Each kind's answers in the order staff pick from them, on a politician's page: the yes, the no, then "other". */
-export const ANSWER_CHOICES: Record<AskKind, readonly AskStatus[]> = {
-  letter: ["signed", "declined", "other"],
-  event: ["going", "declined", "other"],
+/** What a kind of ask is: the answers it allows, which of them agrees, and what its date is. */
+type AskKindFacts = {
+  /**
+   * Its answers, in the order they're shown: a yes, "other", a no. What an
+   * "other" answer was is its note, such as "Tentatively said yes".
+   */
+  statuses: readonly [string, "other", "declined"];
+  /** Its answers in the order staff pick from them, on a politician's page: the yes, the no, then "other". */
+  choices: readonly string[];
+  /** The answer that agrees to what was asked, its yes (AGREED_STATUSES). */
+  agreed: string;
+  /**
+   * What the ask's date is: the day of an event, a day to work towards that's
+   * coming up until it's gone; or the day a letter was started, which runs
+   * over the months its letters went in.
+   */
+  date: "day" | "start";
 };
+
+/**
+ * Each kind of ask, and what it is. Every list of the kinds, their answers
+ * and their yeses is made from this; a kind's words are the asks' copy's
+ * (lib/asks/copy.ts).
+ */
+export const ASK_KINDS = {
+  letter: {
+    statuses: ["signed", "other", "declined"],
+    choices: ["signed", "declined", "other"],
+    agreed: "signed",
+    date: "start",
+  },
+  event: {
+    statuses: ["going", "other", "declined"],
+    choices: ["going", "declined", "other"],
+    agreed: "going",
+    date: "day",
+  },
+} as const satisfies Record<string, AskKindFacts>;
+
+export type AskKind = keyof typeof ASK_KINDS;
+
+/** Every kind, in the order the asks' form offers them. */
+export const ASK_KIND_LIST = Object.keys(ASK_KINDS) as AskKind[];
+
+/**
+ * A table with an entry for every kind of ask, each made from the kind:
+ * where a kind's facts are needed as a list or a table of their own.
+ */
+export function byAskKind<T>(entry: (kind: AskKind) => T): Record<AskKind, T> {
+  return { letter: entry("letter"), event: entry("event") };
+}
+
+export type AskStatus = (typeof ASK_KINDS)[AskKind]["statuses"][number];
+
+/** Each kind's answers, in the order they're shown (ASK_KINDS). */
+export const ASK_STATUSES: Record<AskKind, readonly AskStatus[]> = byAskKind((kind) => ASK_KINDS[kind].statuses);
+
+/** Each kind's answers in the order staff pick from them (ASK_KINDS). */
+export const ANSWER_CHOICES: Record<AskKind, readonly AskStatus[]> = byAskKind((kind) => ASK_KINDS[kind].choices);
 
 /**
  * Asked, with no answer yet: a status either kind of ask allows, which staff
@@ -76,7 +118,7 @@ export type AskStatuses = Partial<Record<string, AskStatus>>;
  * are going to the event. Nothing less counts, not an "other" such as a
  * tentative yes, wherever the site counts asks agreed.
  */
-export const AGREED_STATUSES: readonly AskStatus[] = ["signed", "going"];
+export const AGREED_STATUSES: readonly AskStatus[] = ASK_KIND_LIST.map((kind) => ASK_KINDS[kind].agreed);
 
 /** How many asks someone agreed to, by their answers (AGREED_STATUSES). */
 export function asksAgreed(statuses: Record<string, { status: RecordedStatus }>): number {

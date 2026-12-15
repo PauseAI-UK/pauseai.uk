@@ -1,4 +1,5 @@
 import "server-only";
+import type { AskKind } from "@/lib/asks/asks";
 import {
   CAMPAIGN_ANSWERED,
   CAMPAIGN_LETTER_STATE,
@@ -22,7 +23,7 @@ export type CampaignSummary = {
   title: string;
   ask: string | null;
   askTitle: string | null;
-  askKind: string | null;
+  askKind: AskKind | null;
   url: string | null;
   /** The staff member who made it on the staff site; null for one in the code, or from pauseai.info. */
   createdBy: string | null;
