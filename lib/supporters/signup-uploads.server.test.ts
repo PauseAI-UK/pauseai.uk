@@ -502,6 +502,26 @@ describeWithDatabase("a bulk upload", () => {
     ).toEqual({ ok: false, reason: "bad-choice" });
   });
 
+  it("lets any unsubscribe from Updates by email win, however much older than the list, where a paper form's yes beats an older one", async () => {
+    for (const address of ["jo@example.com", "kim@example.com"]) {
+      await addRow("opt_outs", {
+        address,
+        way: "email",
+        list: "newsletter",
+        source: "preferences",
+        source_ref: address,
+        unsubscribed_at: "2026-01-01T00:00:00Z",
+      });
+    }
+    await imported(bulk("Email\njo@example.com"));
+    await imported(input("Email\nkim@example.com"));
+    const send = async (address: string) =>
+      (await query<{ send: string }>("SELECT send FROM contact_permission('newsletter', 'email', $1)", [address]))[0]
+        .send;
+    expect(await send("jo@example.com")).toBe("no");
+    expect(await send("kim@example.com")).toBe("yes");
+  });
+
   it("emails nobody with “No bulk emails”, and still marks one with “Do not email”", async () => {
     const sent = await notifications();
     await civicrmHolds();

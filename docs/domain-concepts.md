@@ -1353,9 +1353,11 @@ name no form:
   texts about events, whatever the entry said to Updates. April 2027's
   march asks for it "for text updates about events", and so does PauseCon
   London 2027's form, which requires it;
-- `stop_always_wins`: whether an opt-out of Updates texts beats its yes,
-  however old the opt-out. The WhatsApp community's uploads aren't dated
-  when their members joined.
+- `stop_always_wins`: whether an opt-out of Updates beats its yes, by
+  email or by text, however old the opt-out. The WhatsApp community's
+  uploads and bulk uploads aren't dated when their people said yes, so
+  their yes never beats an opt-out. A paper form's does, if it's newer, as
+  signing a form is saying yes again.
 
 A form whose questions change, so that a yes means something else, becomes
 a new form, as each march's sign-up is its own, and its old entries keep
@@ -1468,6 +1470,7 @@ kind `bulk`. Its differences from paper forms are:
   so a longer copy of a list adds only its new people;
 - its `forms` row is a yes to email alone, and its file's phone column is
   ignored, as a number we hold is one we can text;
+- its yes never beats an unsubscribe (`stop_always_wins`);
 - nobody with "No bulk emails" is emailed how to lift it, as that email is
   for someone who has just signed a form.
 
