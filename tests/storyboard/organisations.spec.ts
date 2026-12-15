@@ -1,5 +1,5 @@
 import { regionsOf, TREATY_ORGANISATION } from "@/lib/organisations";
-import { eventsCopy } from "@/lib/events/copy";
+import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { eventHref } from "@/lib/staff-sections";
 import { importPath } from "@/lib/import-runs";
 import { importRunsCopy } from "@/lib/import-runs-copy";
@@ -8,11 +8,12 @@ import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { addLumaKeyAt, addPostalCodesAt, addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
-import { lumaEvent } from "../luma-calendar";
+import { lumaEvent, lumaGuest } from "../luma-calendar";
 import { LUMA_DIR } from "../checkout.mjs";
 import { addFilter } from "./list-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
+import { openBubble, openGroup } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowsTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
@@ -190,6 +191,20 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
   await expect(page.getByRole("link", { name: "Luis Treaty" })).toHaveCount(0);
   await frame(page, "Its supporters in California");
 
+  story(
+    "Its Activities filter offers only what its supporters can have: Luma's, and its march's sign-up. None of PauseAI UK's members, letters to MPs, paper forms or WhatsApp group.",
+  );
+  const filters = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
+  const activities = filters
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.columns.badges}$`) }) });
+  await openGroup(activities.locator("summary"));
+  const { badges } = supportersWords.supporters;
+  await expect(activities.getByRole("link")).toHaveText([badges.lumaContact, badges.registered, badges.march]);
+  await frame(page, "Its Activities filter's choices");
+  await page.keyboard.press("Escape");
+  await expect(filters).toHaveCount(0);
+
   story("Dana's page says where she is, from her ZIP code, and shows it on a map of the US.");
   await page.getByRole("link", { name: "Dana Treaty" }).click();
   await expect(page.getByText(`San Francisco, ${states.names.CA}`)).toBeVisible();
@@ -220,6 +235,16 @@ test("AI Treaty Now's events", async ({ page, request, flowDatabase }) => {
           { city: "New York" },
           {
             timezone: "America/New_York",
+            guests: [
+              {
+                ...lumaGuest(
+                  "evt-treaty-teach-in",
+                  { name: "Dana Treaty", email: "dana.treaty@example.com" },
+                  "2030-01-10T18:00:00Z",
+                ),
+                registration_answers: [{ label: "What's your ZIP code?", answer: "94103-1234" }],
+              },
+            ],
           },
         ),
       ],
@@ -249,5 +274,11 @@ test("AI Treaty Now's events", async ({ page, request, flowDatabase }) => {
   await page.getByRole("link", { name: "Treaty teach-in" }).click();
   await expect(page).toHaveURL(`${BASE}${eventHref("evt-treaty-teach-in")}`);
   await expect(page.getByText("Jan 24, 2030, 9:00 PM EST")).toBeVisible();
+  story(
+    "Dana answered its question \"What's your ZIP code?\" on Luma with a ZIP+4. Its guests' column is headed ZIP code, as the US calls one, and has her five digits.",
+  );
+  const guests = page.getByRole("region", { name: eventsCopy.event.guests });
+  await expect(guests.locator("thead th").nth(1)).toHaveText(eventsCopy.event.columns.postcode("ZIP code"));
+  await expect(guests.getByRole("row").filter({ hasText: "Dana Treaty" })).toContainText("94103");
   await frame(page, "The teach-in, in New York's time");
 });

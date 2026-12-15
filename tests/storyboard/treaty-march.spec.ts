@@ -166,6 +166,13 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
 
+  story("The webhook's secret says how to get it, with AI Treaty Now's own address for Luma to send the webhook to.");
+  const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }));
+  await expect(help.getByText("https://aitreaty.now/api/luma/webhook")).toBeVisible();
+  await frame(page, "Where Luma sends its webhook");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+
   story(
     "Before anyone sets it, Jane signs up on the march's page. She's told she's registered, as the site keeps her sign-up.",
   );
