@@ -81,6 +81,7 @@ export function MessageCopyViewExample({
     ? {
         ...exampleMessageCopy,
         channel: "email" as const,
+        provider: "gmail" as const,
         subject: "Thank you for marching",
         sentFrom: "hello@pauseai.uk",
         address: "jane@example.com",

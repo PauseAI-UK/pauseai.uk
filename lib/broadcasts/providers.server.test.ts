@@ -189,11 +189,17 @@ describeWithDatabase("a refusal of a copy", () => {
     return id;
   }
 
-  /** What became of a copy refused so, while its broadcast is sending or not. */
-  async function refused(unsent: DidNotGo, sending = true) {
+  /**
+   * What became of a copy refused so, while its broadcast is sending or not,
+   * with what WhatsApp said of it, where a report says.
+   */
+  async function refused(unsent: DidNotGo, sending = true, said: Record<string, unknown> | null = null) {
     const id = await copy();
     const at = new Date("2026-11-02T10:00:00Z");
-    await COPY_PROVIDERS.whatsapp.applyRefusal({ id, address: "+447700900123", sending, at, ref: "wamid.1" }, unsent);
+    await COPY_PROVIDERS.whatsapp.applyRefusal(
+      { id, address: "+447700900123", sending, at, ref: "wamid.1", said },
+      unsent,
+    );
     const [row] = await query<{ status: string; skip: string | null; held: boolean }>(
       "SELECT status, skip_reason AS skip, not_before IS NOT NULL AS held FROM broadcast_messages WHERE id = $1",
       [id],
@@ -207,7 +213,17 @@ describeWithDatabase("a refusal of a copy", () => {
 
   it("skips one blocked, not on WhatsApp, or stopped, keeping why", async () => {
     expect(await refused({ why: "blocked" })).toEqual({ status: "skipped", skip: "blocked", held: false, events: [] });
-    expect(await refused({ why: "unreachable" })).toMatchObject({ status: "skipped", skip: "not-on-whatsapp" });
+    expect(await refused({ why: "unreachable" })).toMatchObject({
+      status: "skipped",
+      skip: "not-on-whatsapp",
+      events: [],
+    });
+    // What WhatsApp said, where it says, is in its history.
+    const undeliverable = { code: 131026, title: "Message undeliverable" };
+    expect(await refused({ why: "unreachable" }, true, undeliverable)).toMatchObject({
+      status: "skipped",
+      events: [["failed", undeliverable]],
+    });
     expect(await query("SELECT count(*)::int AS n FROM whatsapp_unreachable")).toEqual([{ n: 1 }]);
     expect(await refused({ why: "stopped" })).toMatchObject({ status: "skipped", skip: "unsubscribed" });
     expect(await query("SELECT source_ref AS ref FROM opt_outs WHERE address = '+447700900123'")).toEqual([
@@ -227,6 +243,10 @@ describeWithDatabase("a refusal of a copy", () => {
 
   it("fails one refused, or reported as unable to go after it was taken, with what the provider said", async () => {
     expect((await refused({ why: "refused", detail: "No" })).events).toEqual([["failed", { reason: "No" }]]);
-    expect((await refused({ why: "later", fixNeeded: false, detail: "" })).events).toEqual([["failed", {}]]);
+    const said = { code: 130429, title: null };
+    expect((await refused({ why: "later", fixNeeded: false, detail: "" }, true, said)).events).toEqual([
+      ["failed", said],
+    ]);
+    expect((await refused({ why: "held" }, false, said)).events).toEqual([["failed", said]]);
   });
 });

@@ -152,8 +152,16 @@ async function applyStatus(status: Status): Promise<boolean> {
   }
   if (status.status !== "failed") return false;
   const [error] = status.errors ?? [];
-  const refused = { id: copy.id, address: numberOf(status.recipient_id), sending: copy.sending, at, ref: status.id };
-  await COPY_PROVIDERS.whatsapp.applyRefusal(refused, textRefusal(error?.code ?? null, error?.title ?? ""));
+  const said = { code: error?.code ?? null, title: error?.title ?? null };
+  const refused = {
+    id: copy.id,
+    address: numberOf(status.recipient_id),
+    sending: copy.sending,
+    at,
+    ref: status.id,
+    said,
+  };
+  await COPY_PROVIDERS.whatsapp.applyRefusal(refused, textRefusal(said.code, said.title ?? ""));
   return true;
 }
 

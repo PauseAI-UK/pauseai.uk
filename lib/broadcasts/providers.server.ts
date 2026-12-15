@@ -125,7 +125,7 @@ export async function skip(id: number, reason: SkipReason): Promise<void> {
  * A copy failed, with an event saying so and why: what its provider said,
  * or that its send never finished.
  */
-export async function fail(id: number, why: { reason?: string } | { unfinished: true }): Promise<void> {
+export async function fail(id: number, why: Record<string, unknown>): Promise<void> {
   await query(
     `WITH copy AS (UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1 RETURNING id)
      INSERT INTO broadcast_message_events (message_id, kind, details) SELECT id, 'failed', $2 FROM copy`,
@@ -153,17 +153,27 @@ async function holdCopy(copyId: number): Promise<void> {
 /**
  * A copy its provider refused: its ID and address or number, and whether its
  * broadcast is still sending, so it can go again later; when the refusal
- * came, and the provider's ID for it, which a stop it makes is kept by.
+ * came, and the provider's ID for it, which a stop it makes is kept by; and
+ * what the provider said of it, as its history keeps it, where a report
+ * says (WhatsApp's code and words, by its webhook), or none, for a send's
+ * own refusal, whose words are in its `detail`.
  */
-export type RefusedCopy = { id: number; address: string; sending: boolean; at: Date; ref: string };
+export type RefusedCopy = {
+  id: number;
+  address: string;
+  sending: boolean;
+  at: Date;
+  ref: string;
+  said: Record<string, unknown> | null;
+};
 
 /**
  * What a provider's refusal of a copy does, whether its send said it or a
  * report came later by its webhook, so both do the same: an address
  * blocked, or a number not on WhatsApp, skips it; the person having stopped
  * marketing messages is their stop, and skips it; one held for a day goes
- * then, while its broadcast is sending; anything else fails it, with what
- * the provider said.
+ * then, while its broadcast is sending; anything else fails it. What the
+ * provider said of one it couldn't deliver, or failed, is in its history.
  */
 async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> {
   switch (unsent.why) {
@@ -171,18 +181,28 @@ async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> 
       return skip(copy.id, "blocked");
     case "unreachable":
       await markUnreachable(copy.address, copy.id);
-      return skip(copy.id, "not-on-whatsapp");
+      await skip(copy.id, "not-on-whatsapp");
+      if (copy.said) await saidOf(copy.id, copy.said);
+      return;
     case "stopped":
       await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
       return skip(copy.id, "unsubscribed");
     case "held":
       // Its broadcast has stopped trying: there's no later for it.
-      return copy.sending ? holdCopy(copy.id) : fail(copy.id, {});
+      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {});
     // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
     case "later":
     case "refused":
-      return fail(copy.id, unsent.detail ? { reason: unsent.detail } : {});
+      return fail(copy.id, copy.said ?? { reason: unsent.detail });
   }
+}
+
+/** Keeps in a copy's history what its provider said of it, as it said it. */
+async function saidOf(id: number, said: Record<string, unknown>): Promise<void> {
+  await query("INSERT INTO broadcast_message_events (message_id, kind, details) VALUES ($1, 'failed', $2)", [
+    id,
+    JSON.stringify(said),
+  ]);
 }
 
 /** What every provider does. */
@@ -291,4 +311,5 @@ export const refusedNow = (id: number, address: string): RefusedCopy => ({
   sending: true,
   at: now(),
   ref: `copy-${id}`,
+  said: null,
 });

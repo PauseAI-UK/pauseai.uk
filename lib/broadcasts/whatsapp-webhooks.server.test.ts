@@ -134,11 +134,16 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await recordWhatsAppWebhook(status("wamid.nobody", "read"))).toBe(0);
   });
 
-  it("skips from then on a number that isn't on WhatsApp, as a send WhatsApp refused for it does", async () => {
+  it("skips from then on a number that isn't on WhatsApp", async () => {
     const id = await sentCopy();
     const failed = status("wamid.out-1", "failed", { errors: [{ code: 131026, title: "Message undeliverable" }] });
     expect(await recordWhatsAppWebhook(failed)).toBe(1);
-    expect(await copyOf(id)).toEqual({ status: "skipped", skip: "not-on-whatsapp", held: false, events: [] });
+    expect(await copyOf(id)).toEqual({
+      status: "skipped",
+      skip: "not-on-whatsapp",
+      held: false,
+      events: [{ kind: "failed", details: { code: 131026, title: "Message undeliverable" } }],
+    });
     expect(await query("SELECT number, message_id::int AS copy FROM whatsapp_unreachable")).toEqual([
       { number: "+447700900123", copy: id },
     ]);
@@ -161,22 +166,24 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await copyOf(id)).toEqual({ status: "scheduled", skip: null, held: true, events: [] });
     const done = await sentCopy("wamid.out-2", "sent");
     expect(await recordWhatsAppWebhook(status("wamid.out-2", "failed", { errors: [{ code: 131049 }] }))).toBe(1);
-    expect(await copyOf(done)).toMatchObject({ status: "failed", events: [{ kind: "failed", details: {} }] });
+    expect(await copyOf(done)).toMatchObject({
+      status: "failed",
+      events: [{ kind: "failed", details: { code: 131049, title: null } }],
+    });
   });
 
-  it("fails one that failed for any other reason, or none given, with what WhatsApp said, as a refused send is", async () => {
+  it("fails one that failed for any other reason, or none given, each failure in its history", async () => {
     const id = await sentCopy();
     expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed"))).toBe(1);
-    const failed = status("wamid.out-1", "failed", { errors: [{ code: 131000, title: "Something went wrong" }] });
-    expect(await recordWhatsAppWebhook(failed)).toBe(1);
-    // One WhatsApp can't take for now, which a send would put back, has gone as far as it will.
+    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131000 }] }))).toBe(1);
+    // One WhatsApp can't take for now, which a send would put back, has gone as far as it will: it's failed too.
     expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 130429 }] }))).toBe(1);
     expect(await copyOf(id)).toMatchObject({
       status: "failed",
       events: [
-        { kind: "failed", details: {} },
-        { kind: "failed", details: { reason: "Something went wrong" } },
-        { kind: "failed", details: {} },
+        { kind: "failed", details: { code: null, title: null } },
+        { kind: "failed", details: { code: 131000, title: null } },
+        { kind: "failed", details: { code: 130429, title: null } },
       ],
     });
   });
