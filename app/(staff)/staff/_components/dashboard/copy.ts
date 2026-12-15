@@ -24,7 +24,7 @@ export const dashboardCopy = {
         unsubscribes: (n: number) => plural(n, "new opt-out", "new opt-outs"),
       } as Record<string, (n: number) => string>,
       // In a bar by campaign's legend, the campaigns past the first few, as one part.
-      otherCampaigns: (n: number) => `⁂ WORDS050 ${n} other campaigns`,
+      otherCampaigns: (n: number) => `${n} other campaigns`,
       // A count of nothing, instead of a 0.
       none: "No",
       // Under the number: against the window before.
