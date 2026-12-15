@@ -274,7 +274,8 @@ test("From the audit log to an answer", async ({ page: browser, request, flowDat
   await browser.goto(`${BASE}/staff/admin/audit-log`);
   await hydrated(browser);
   const answer = browser.getByRole("row").filter({ hasText: "answer in waiting room" });
-  await expect(answer.getByText("Tom", { exact: true })).toBeVisible();
+  // Tom isn't a supporter, so his name is words, then Thread → to his row.
+  await expect(answer.getByRole("cell").filter({ hasText: /^Tom · / })).toBeVisible();
   await frame(browser, "The answer in the audit log");
   story("Thread opens the waiting room on his tab, his row open, at the answer.");
   await answer.getByRole("link", { name: broadcastsCopy.broadcastPages.threadLink }).click();

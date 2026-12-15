@@ -25,6 +25,8 @@ describe("onlyTheButtons", () => {
     expect(onlyTheButtons(`${joinMessage(button, "scotland")}, I'm a Quaker in Edinburgh`, button)).toBe(false);
     expect(onlyTheButtons("I'm a teacher worried about AI and I'd like to join (parents)", button)).toBe(false);
     expect(onlyTheButtons("hi", button)).toBe(false);
+    // A photo or voice note, with no words.
+    expect(onlyTheButtons("", button)).toBe(false);
   });
 });
 

@@ -114,7 +114,7 @@ const entry = async () => {
 const setLink = () => setCommunityLink(LINK, "jo@pauseai.uk");
 
 /** Jane asks and replies, so is held, or let in where the link is set and her reply passes. */
-async function asksAndReplies(reply: string) {
+async function asksAndReplies(reply: string | null) {
   await receiveWaitingRoomMessage(from(JOIN));
   await receiveWaitingRoomMessage(from(reply));
 }
@@ -224,6 +224,12 @@ describeWithDatabase("the waiting room", () => {
     await setLink();
     await asksAndReplies(`${REASON}, I'd like to join (parents)`);
     expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
+  });
+
+  it("checks a reply with no words, a photo or voice note, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(null);
+    expect(await jane()).toMatchObject({ state: "held" });
   });
 
   it("takes another page's button pressed, in any case and spacing, as no reply", async () => {

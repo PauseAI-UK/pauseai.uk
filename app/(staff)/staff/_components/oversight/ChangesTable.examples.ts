@@ -233,4 +233,24 @@ export const exampleChanges: LoggedChange[] = [
       linked: { id: 6, in: 22, name: "+447700900123", who: null },
     },
   ),
+  // Gone since, or never from a reply: no link.
+  change(48, "jo@pauseai.uk", "deal with reply", { replyId: 97, outcome: "nothing" }),
+  change(49, "jo@pauseai.uk", "nothing to do on letter reply", { replyId: 6, letterId: 31 }),
+  change(50, "postmark", "record opt-out", { address: "sam@example.org", list: "bulk", way: "complaint", how: "Spam" }),
+  change(
+    51,
+    "jo@pauseai.uk",
+    "edit ask",
+    { slug: "frontier-ai-letter", title: "Frontier AI letter", kind: "letter", date: "2026-01-01", url: null },
+    { linked: { id: "frontier-ai-letter", name: "Frontier AI letter" } },
+  ),
+  change(
+    52,
+    "jo@pauseai.uk",
+    "add conference",
+    { slug: "pausecon", name: "PauseCon", nights: [], events: [] },
+    {
+      linked: { id: 2, name: "PauseCon" },
+    },
+  ),
 ];

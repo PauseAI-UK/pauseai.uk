@@ -87,14 +87,18 @@ export function endsAsTheButtons(words: string): boolean {
 /** Words as compared with the button's: in lower case, curly apostrophes straight, each run of spaces one. */
 const plain = (words: string) => words.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ");
 
+/** Whether words have a letter or a number in them, not only spaces and punctuation. */
+const SAYS_SOMETHING = /[\p{L}\p{N}]/u;
+
 /**
- * Whether a message is only the button's, pressed again: once the words it
- * types (`button`) and any code in brackets are taken out, nothing of their
- * own is left, only spaces and punctuation.
+ * Whether a message is only the button's, pressed again: it says something,
+ * and once the words the button types (`button`) and any code in brackets
+ * are taken out, nothing of their own is left, only spaces and punctuation.
+ * A message with no words, as a photo or voice note has, is no button's.
  */
 export function onlyTheButtons(words: string, button: string): boolean {
   const rest = plain(words).replace(plain(button), "").replace(new RegExp(CODE_IN_BRACKETS.source, "gi"), "");
-  return !/[\p{L}\p{N}]/u.test(rest);
+  return SAYS_SOMETHING.test(words) && !SAYS_SOMETHING.test(rest);
 }
 
 /** A link that opens a WhatsApp chat with `number` (as +447…, or with spaces), `text` typed in its message box. */

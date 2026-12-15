@@ -238,11 +238,16 @@ describe("ChangesTable", () => {
       "Leeds meetup",
       "jo@pauseai.uk · 2 sessions",
       `07700 900123 · ${thread} · Emoji 👍`,
+      copy.gone("97") + " · Outcome nothing",
+      copy.gone("31"),
+      "sam@example.org · List bulk · Way complaint · How Spam",
+      "Frontier AI letter · Kind letter · Date 2026-01-01",
+      "PauseCon · Nights [] · Events []",
     ]);
     // Every link in an entry, in order.
     const hrefs = (i: number) =>
       [...rows[i].element().children[4].querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].map(hrefs)).toEqual([
+    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51].map(hrefs)).toEqual([
       // Priya's a supporter; an answer's Thread → goes to the message it sent.
       ["/staff/supporters/people/9", "/staff/supporters/waiting-room?person=11#message-36"],
       ["/staff/supporters/waiting-room?person=12"],
@@ -259,6 +264,11 @@ describe("ChangesTable", () => {
       ["/staff/outreach/events/evt-1"],
       ["/staff/admin/accounts/jo%40pauseai.uk"],
       ["/staff/supporters/broadcasts/6/22"],
+      [],
+      [],
+      [],
+      ["/staff/politicians/asks/frontier-ai-letter"],
+      ["/staff/outreach/conferences/2"],
     ]);
     const href = (i: number) => hrefs(i)[0];
     expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([
