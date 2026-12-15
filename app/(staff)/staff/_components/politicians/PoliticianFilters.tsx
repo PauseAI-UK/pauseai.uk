@@ -8,6 +8,7 @@ import { firstOf, valuesOf, type Params } from "@/lib/list-params";
 import type { SavedFiltersState } from "@/lib/server/saved-filters.server";
 import FilterBar from "../ui/FilterBar";
 import { savedFiltersProps, type SavedFilterActions } from "../ui/SavedFilters";
+import { houseWords } from "@/lib/politicians/copy";
 import { politiciansCopy } from "./copy";
 
 const copy = politiciansCopy.politicians;
@@ -16,7 +17,7 @@ const copy = politiciansCopy.politicians;
 function wordsOf(values: Params, parties: string[], asks: Ask[]): string[] {
   const read = politicianParams(values);
   return [
-    politiciansCopy.houses[firstOf(values.house) as keyof typeof politiciansCopy.houses] ?? "",
+    houseWords(firstOf(values.house)) ?? "",
     ...filterWords(POLITICIAN_FILTERS({ ask: valuesOf(read.ask), parties, asks }), read, "q"),
   ];
 }

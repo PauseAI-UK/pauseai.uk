@@ -1,5 +1,7 @@
 import { addressesIn } from "@/lib/email-parsing/addresses";
 import { quotedHeaders } from "@/lib/email-parsing/quoted";
+import { ADDRESS_FORMS, houseDefinition, SHARED_INBOXES, type House } from "@/lib/politician-houses";
+import { HONOUR_LETTERS, MEMBER_LETTERS, oneOf, RANK_WORDS, STYLE_WORDS, TITLE_WORDS } from "@/lib/politician-names";
 
 // One-off emails: threads with a politician that aren't a letter of a
 // campaign or mailing. What counts as one, and who a thread's people are
@@ -13,25 +15,17 @@ export function keepsPoliticianThreads(account: string): boolean {
   return KEPT_MAILBOXES.includes(account.toLowerCase());
 }
 
-/** Parliaments' own domains: an address on one, or a subdomain of one, counts whoever it is. */
-export const PARLIAMENT_DOMAINS = [
-  "parliament.uk",
-  "parliament.scot",
-  "senedd.wales",
-  "senedd.cymru",
-  "niassembly.gov.uk",
-] as const;
+/**
+ * Parliaments' own domains, each house's (lib/politician-houses.ts): an
+ * address on one, or a subdomain of one, counts whoever it is.
+ */
+export const PARLIAMENT_DOMAINS: readonly string[] = [...new Set(ADDRESS_FORMS.flatMap((form) => form.domains))];
 
 /**
- * Inboxes a body shares among its members, which forward a message to the
- * member it names: the House of Lords', which most Lords list as their only
- * address. No one's own, so never a politician's email or one of their
- * addresses, which a check constraint on each table also refuses (migration
- * 0124).
+ * Whether an address is an inbox a house's members share
+ * (SHARED_INBOXES in lib/politician-houses.ts): the House of Lords', which
+ * most Lords list as their only address.
  */
-const SHARED_INBOXES: readonly string[] = ["contactholmember@parliament.uk"];
-
-/** Whether an address is a shared inbox (SHARED_INBOXES). */
 export function isSharedInbox(address: string): boolean {
   return SHARED_INBOXES.includes(address.trim().toLowerCase());
 }
@@ -55,25 +49,31 @@ export type PoliticianBook = {
 
 const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1);
 
+/** Whether `domain` is one of `domains`, or a subdomain of one. */
+const within = (domain: string, domains: readonly string[]) =>
+  domains.some((d) => domain === d || domain.endsWith(`.${d}`));
+
 /** Whether an address is on a parliament's domain or a subdomain of one. */
 export function onParliamentDomain(address: string): boolean {
-  const domain = domainOf(address);
-  return PARLIAMENT_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+  return within(domainOf(address), PARLIAMENT_DOMAINS);
 }
 
 /** A politician as the book needs them to make their address forms. */
-export type FormPerson = { id: number; name: string; house: string; constituency: string | null; inOffice: boolean };
+export type FormPerson = { id: number; name: string; house: House; constituency: string | null; inOffice: boolean };
 
-/** A word's letters alone, lowercased, without accents: "Allin-Khan" is allinkhan. */
-const letters = (word: string) =>
+/** A word's letters alone, lowercased, without accents: "Allin-Khan" is allinkhan, "Ynys Môn" ynysmon. */
+export const lettersOf = (word: string) =>
   word
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z]/g, "");
 
-const NAME_TITLES =
-  /^(?:the|rt\.?|right|hon\.?|honourable|mr|mrs|ms|miss|mx|dr|sir|dame|prof(?:essor)?|lord|lady|baroness|viscount|viscountess|earl|countess|marquess|duke|bishop|archbishop)\.?\s+/i;
+/** A word before a name that isn't part of it: how they're styled, a title, or a peer's rank, with or without a dot. */
+const NAME_TITLES = new RegExp(`^(?:${oneOf([...STYLE_WORDS, ...TITLE_WORDS, ...RANK_WORDS])})\\.?\\s+`, "i");
+
+/** The letters after a name: a member's, whichever house's, and honours. */
+const NAME_LETTERS = new RegExp(`(\\s+(${oneOf([...MEMBER_LETTERS, ...HONOUR_LETTERS])}))+$`);
 
 /**
  * A name's first name and the ways its surname is written in an address:
@@ -82,9 +82,9 @@ const NAME_TITLES =
  */
 export function nameParts(name: string): { first: string; surnames: string[] } | undefined {
   let plain = name.trim().replace(/\s+of\s+.*$/i, "");
-  plain = plain.replace(/(\s+(MP|MSP|MS|MLA|KC|QC|[KGDCO]?BE|CBE|OBE|MBE|PC|FRS))+$/, "");
+  plain = plain.replace(NAME_LETTERS, "");
   while (NAME_TITLES.test(plain)) plain = plain.replace(NAME_TITLES, "");
-  const words = plain.split(/\s+/).map(letters).filter(Boolean);
+  const words = plain.split(/\s+/).map(lettersOf).filter(Boolean);
   if (words.length < 2) return undefined;
   return { first: words[0], surnames: [...new Set([words.slice(1).join(""), words.at(-1)!])] };
 }
@@ -94,7 +94,8 @@ export function nameParts(name: string): { first: string; surnames: string[] } |
  * key, each held by only one of them, as a key two share says nothing:
  *   name: first name and surname ("meghillier"), as in meg.hillier.mp@,
  *         meghilliermp@, officeofmeghilliermp@ or meg.hillier.msp@;
- *   seat: an MP's constituency ("romford"), as in romford.mp@, the office's.
+ *   seat: the seat of a member in office, where a seat has one member, as
+ *         an MP's has ("romford"), as in romford.mp@, the office's.
  */
 export function addressForms(people: FormPerson[]): Map<string, number> {
   const holders = new Map<string, Set<number>>();
@@ -102,31 +103,40 @@ export function addressForms(people: FormPerson[]): Map<string, number> {
   for (const person of people) {
     const parts = nameParts(person.name);
     for (const surname of parts?.surnames ?? []) hold(`name:${parts!.first}${surname}`, person.id);
-    if (person.house === "commons" && person.inOffice && person.constituency) {
-      hold(`seat:${letters(person.constituency)}`, person.id);
+    if (houseDefinition(person.house).seat === "one-member" && person.inOffice && person.constituency) {
+      hold(`seat:${lettersOf(person.constituency)}`, person.id);
     }
   }
   return new Map([...holders].filter(([, ids]) => ids.size === 1).map(([key, ids]) => [key, [...ids][0]]));
 }
 
-/** The words that mark an address as a politician's or their office's, after their name. */
-const MARKS = ["mp", "msp", "ms", "mla", "casework", "office", "private", "constituency"];
+/** The words that mark an address as a politician's or their office's, after their name: each house's mark, and their office's. */
+const MARKS = [...ADDRESS_FORMS.map((form) => form.mark), "casework", "office", "private", "constituency"];
+
+/** A name run together with its mark (meghilliermp@), of the marks a name needs. */
+const RUN_TOGETHER = new RegExp(
+  `^(.+?)(${oneOf(ADDRESS_FORMS.filter((form) => form.markNeeded).map((form) => form.mark))})$`,
+);
+
+/** The domains where a member's name needs no mark. */
+const UNMARKED_DOMAINS = ADDRESS_FORMS.filter((form) => !form.markNeeded).flatMap((form) => form.domains);
 
 /**
- * Whose a parliament address is by its form (addressForms). At parliament.uk
- * and parliament.scot a name or seat counts only with a mark (meg.hillier.mp@,
+ * Whose a parliament address is by its form (addressForms). Where a house's
+ * address form needs a mark (lib/politician-houses.ts), as at parliament.uk
+ * and parliament.scot, a name or seat counts only with one (meg.hillier.mp@,
  * meghilliermp@, officeofmeghillier@, carla.denyer.casework@, romford.mp@), as
  * staff have first.last@ too; a name followed by its own seat
- * (mel.stride.centraldevon@) is marked by it. At the Senedd and the Assembly,
- * members have first.last@ alone.
+ * (mel.stride.centraldevon@) is marked by it. Where it needs none, as at the
+ * Senedd and the Assembly, members have first.last@ alone.
  */
 export function formOwner(forms: Map<string, number>, address: string): number | undefined {
   if (!onParliamentDomain(address)) return undefined;
-  let marked = /(^|\.)(senedd\.(wales|cymru)|niassembly\.gov\.uk)$/.test(domainOf(address));
+  let marked = within(domainOf(address), UNMARKED_DOMAINS);
   let words = address
     .slice(0, address.lastIndexOf("@"))
     .split(/[._-]+/)
-    .map(letters)
+    .map(lettersOf)
     .filter(Boolean);
   if (words[0]?.startsWith("officeof") && words[0].length > 8) {
     words = [words[0].slice(8), ...words.slice(1)];
@@ -137,7 +147,7 @@ export function formOwner(forms: Map<string, number>, address: string): number |
     marked = true;
   }
   let joined = words.join("");
-  const run = words.length === 1 ? /^(.+?)(msp|mp)$/.exec(joined)?.[1] : undefined;
+  const run = words.length === 1 ? RUN_TOGETHER.exec(joined)?.[1] : undefined;
   if (run) {
     joined = run;
     marked = true;
@@ -163,8 +173,8 @@ export function politiciansOf(book: PoliticianBook, address: string): number[] {
 export function politiciansNamed(book: PoliticianBook, names: string[]): number[] {
   const ids = names.flatMap((name) => {
     const [surname, given] = name.split(",").map((part) => part.trim());
-    const first = letters(given?.split(/\s+/)[0] ?? "");
-    const owner = first ? book.forms.get(`name:${first}${letters(surname)}`) : undefined;
+    const first = lettersOf(given?.split(/\s+/)[0] ?? "");
+    const owner = first ? book.forms.get(`name:${first}${lettersOf(surname)}`) : undefined;
     return owner === undefined ? [] : [owner];
   });
   return [...new Set(ids)];
@@ -240,17 +250,19 @@ export function isRecognisedMail(from: string, labels: readonly string[]): boole
   );
 }
 
+const LORD_FOR = new RegExp(
+  `^(?:\\s*(?:re|fwd?)\\s*:)*\\s*for\\s+((?:the\\s+)?(?:${oneOf(RANK_WORDS)})\\b[^:]*):`,
+  "i",
+);
+
 /**
  * The Lord a message to the House of Lords' shared inbox is for, as the
  * House asks it be named at the start of the subject: "For Baroness Verma:
- * Request to co-sign…", after any "Re:" or "Fwd:". Null for a subject that
- * names none.
+ * Request to co-sign…", after any "Re:" or "Fwd:", by any rank a peer's
+ * name starts with. Null for a subject that names none.
  */
 export function lordFor(subject: string): string | null {
-  const match =
-    /^(?:\s*(?:re|fwd?)\s*:)*\s*for\s+((?:the\s+)?(?:lord|baroness|lady|viscount|viscountess|earl|countess|duke|bishop)\b[^:]*):/i.exec(
-      subject,
-    );
+  const match = LORD_FOR.exec(subject);
   // The spaces before the colon are trimmed after the match: a lazy name then `\s*` would backtrack over them.
   return match ? match[1].trimEnd() : null;
 }

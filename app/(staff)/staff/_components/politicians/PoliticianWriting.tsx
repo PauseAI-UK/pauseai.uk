@@ -9,6 +9,7 @@ import { bubbleTrigger } from "@/components/ui/bubble-trigger";
 // A row of fields along their bottoms, as a FilterForm lays them out.
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
+import { houseDefinition, type House } from "@/lib/politician-houses";
 import { surnameOf } from "@/lib/politicians/salutation";
 import type { EmailSource, PoliticianAliases } from "@/lib/politicians/aliases.server";
 import type { EditRefusal } from "@/lib/politicians/edits.server";
@@ -32,8 +33,11 @@ type Politician = {
   salutation: string;
   salutationToCheck: boolean;
   email: string | null;
-  house?: string;
+  house?: House;
 };
+
+/** Whether a house's members share an inbox, as the Lords do, so most have no address of their own listed. */
+const sharesInbox = (house?: House) => house !== undefined && houseDefinition(house).sharedInbox !== null;
 
 /** Closes the bubble a form is in. */
 const closeBubble = (inside: HTMLElement | null) => inside?.closest<HTMLElement>("[popover]")?.hidePopover();
@@ -174,7 +178,7 @@ export function SalutationBubble({ politician, action }: { politician: Politicia
  * Where their email came from, in words: why, then who set it and when, as an
  * ask's answer says; their body's list, by their `house`; or Airtable.
  */
-function sourceLine(source: NonNullable<EmailSource>, organisation: Organisation, house?: string): string {
+function sourceLine(source: NonNullable<EmailSource>, organisation: Organisation, house?: House): string {
   if (source.by === "staff") {
     const setBy = politiciansCopy.politician.setBy(staffMemberText(source.staff), staffDate(source.at, organisation));
     return source.note ? `${source.note} · ${setBy}` : setBy;
@@ -316,7 +320,7 @@ export function AddressesBubble({
                 )}
               </div>
             )}
-            {!politician.email && politician.house === "lords" && <p className={styles.hint}>{copy.emailHint}</p>}
+            {!politician.email && sharesInbox(politician.house) && <p className={styles.hint}>{copy.emailHint}</p>}
           </div>
         )}
         {politician.email && (

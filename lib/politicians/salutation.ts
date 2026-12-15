@@ -5,16 +5,41 @@
 // check (lib/politicians/import-changes.ts). Gender is only ever read to choose Mr
 // or Ms here, never kept.
 
+import { oneOf, OWN_RANKS, PEER_RANKS, personalTitle } from "@/lib/politician-names";
+
 /** A gender as a source gives it: male, female, another, or not known. */
 export type Gender = "male" | "female" | "other" | undefined;
 
-const TITLES = ["Mr", "Mrs", "Ms", "Miss", "Mx", "Dr", "Sir", "Dame", "Professor", "Prof"] as const;
+/**
+ * Where a body's list has the title a member is addressed by, which is how
+ * one is read from it (READ_TITLE). A body says which of its own list
+ * (`salutations` in ./body-definition.ts).
+ */
+export type TitlePlace = "in-name" | "own-field";
 
-/** The title at the start of `words`, if it's one a salutation uses, and the words after it. */
+/** Whatever `listed` says, as a title: trimmed, with no dot after it. Null if it says nothing. */
+function keptTitle(listed: string): string | null {
+  return listed.trim().replace(/\.$/, "").trim() || null;
+}
+
+/**
+ * How a title is read from what a body's list has where one goes, by where
+ * that is: as a salutation writes it, if it's one a salutation uses
+ * (personalTitle in lib/politician-names.ts). Null for none there.
+ */
+export const READ_TITLE: Record<TitlePlace, (listed: string) => string | null> = {
+  // At the start of their given names, where only a title a salutation uses can be told from a name.
+  "in-name": (listed) => personalTitle(listed) ?? null,
+  // In a field of its own, so whatever it says is their title: any other ("Rev", "Lord") is kept as it's listed,
+  // as their gender would address a peer or a minister of religion wrongly.
+  "own-field": (listed) => personalTitle(listed) ?? keptTitle(listed),
+};
+
+/** The title at the start of `words`, as one in a name is read, and the words after it. */
 function titled(words: string): { title?: string; rest: string } {
   const [first, ...rest] = words.trim().split(/\s+/);
-  const title = TITLES.find((t) => t.toLowerCase() === first.replace(/\.$/, "").toLowerCase());
-  return title ? { title: title === "Prof" ? "Professor" : title, rest: rest.join(" ") } : { rest: words.trim() };
+  const title = READ_TITLE["in-name"](first);
+  return title ? { title, rest: rest.join(" ") } : { rest: words.trim() };
 }
 
 /**
@@ -48,9 +73,29 @@ export function mpTitled(listAs: string): boolean {
   return listName(listAs).title !== undefined;
 }
 
-/** The ranks a peer is written to as Lord, and as Lady. */
-const LORDS = /^(?:The\s+)?(?:Lord|Viscount|Earl|Marquess|Baron)\s+(?:of\s+)?/i;
-const LADIES = /^(?:The\s+)?(?:Baroness|Lady|Viscountess|Countess|Marchioness)\s+(?:of\s+)?/i;
+/** A peer's rank at the start of their name, of `ranks`, with "The" before it and "of" after it, if they're there. */
+const ranked = (ranks: readonly string[]) => new RegExp(`^(?:The\\s+)?(?:${oneOf(ranks)})\\s+(?:of\\s+)?`, "i");
+
+/** The ranks a peer is written to as Lord, and as Lady (PEER_RANKS in lib/politician-names.ts). */
+const LORDS = ranked(PEER_RANKS.Lord);
+const LADIES = ranked(PEER_RANKS.Lady);
+
+type OwnRank = (typeof OWN_RANKS)[number];
+
+/**
+ * How a peer of each rank that has a way of its own is written to, given
+ * their name without "The", and whether "Lord" can come before the rank
+ * ("The Lord Bishop of Chelmsford").
+ */
+const OWN_WAYS: Record<OwnRank, { afterLord: boolean; as: (name: string) => string }> = {
+  Archbishop: { afterLord: true, as: () => "Archbishop" },
+  Bishop: { afterLord: true, as: () => "Lord Bishop" },
+  Duke: { afterLord: false, as: (name) => name },
+};
+
+/** Whether a name starts with `rank`, after "The" and, where the rank has it, "Lord", if they're there. */
+const holds = (name: string, rank: OwnRank) =>
+  new RegExp(`^(?:The\\s+)?${OWN_WAYS[rank].afterLord ? "(?:Lord\\s+)?" : ""}${rank}\\b`, "i").test(name);
 
 /**
  * A peer's, from the name Parliament displays: their rank as Lord or Lady
@@ -61,9 +106,8 @@ const LADIES = /^(?:The\s+)?(?:Baroness|Lady|Viscountess|Countess|Marchioness)\s
  */
 export function peerSalutation(displayAs: string): string | null {
   const name = displayAs.trim();
-  if (/^(?:The\s+)?(?:Lord\s+)?Archbishop\b/i.test(name)) return "Archbishop";
-  if (/^(?:The\s+)?(?:Lord\s+)?Bishop\b/i.test(name)) return "Lord Bishop";
-  if (/^(?:The\s+)?Duke\b/i.test(name)) return name.replace(/^The\s+/i, "");
+  const own = OWN_RANKS.find((rank) => holds(name, rank));
+  if (own) return OWN_WAYS[own].as(name.replace(/^The\s+/i, ""));
   const rank = LADIES.test(name) ? "Lady" : LORDS.test(name) ? "Lord" : undefined;
   if (!rank) return null;
   return `${rank} ${name.replace(rank === "Lady" ? LADIES : LORDS, "").replace(/\s+of\s+.*$/i, "")}`;

@@ -68,12 +68,11 @@ describe("Wikidata's honours", () => {
 
 describe("TheyWorkForYou's people", () => {
   it("gives each MSP's TheyWorkForYou ID by the Scottish Parliament's, and skips everyone else", () => {
-    expect(
-      theyWorkForYouIds({
-        persons: [...THEYWORKFORYOU_PEOPLE_DATA.persons, { id: "uk.org.publicwhip/person/1" }],
-      }),
-    ).toEqual(new Map([[91001, "99001"]]));
-    expect(() => theyWorkForYouIds({})).toThrow("no people");
-    expect(() => theyWorkForYouIds(null)).toThrow("no people");
+    const people = { persons: [...THEYWORKFORYOU_PEOPLE_DATA.persons, { id: "uk.org.publicwhip/person/1" }] };
+    expect(theyWorkForYouIds(people, "scotparl_id")).toEqual(new Map([[91001, "99001"]]));
+    // No one has an ID under a scheme it doesn't keep.
+    expect(theyWorkForYouIds(people, "another_id")).toEqual(new Map());
+    expect(() => theyWorkForYouIds({}, "scotparl_id")).toThrow("no people");
+    expect(() => theyWorkForYouIds(null, "scotparl_id")).toThrow("no people");
   });
 });

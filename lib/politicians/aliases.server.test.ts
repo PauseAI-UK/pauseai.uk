@@ -11,7 +11,7 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
-import { addressForms } from "@/lib/letters/one-off";
+import { addressForms, type FormPerson } from "@/lib/letters/one-off";
 import { query, transaction } from "@/lib/server/db.server";
 import {
   addPoliticianAddress,
@@ -38,7 +38,7 @@ vi.mock("@/lib/server/db.server", async (original) => {
 });
 
 it("gives the address forms a politician's name and seat make, in their house's style, if theirs alone", () => {
-  const people = [
+  const people: FormPerson[] = [
     { id: 1, name: "Dame Meg Hillier", house: "commons", constituency: "Hackney South", inOffice: true },
     { id: 2, name: "Kate Forbes", house: "scottish-parliament", constituency: null, inOffice: true },
     { id: 3, name: "Luke Fletcher", house: "senedd", constituency: null, inOffice: true },
@@ -58,6 +58,19 @@ it("gives the address forms a politician's name and seat make, in their house's 
   expect(formExamples(book, people[5])).toEqual([]);
 });
 
+it("gives an MP whose seat has an accent its address, as the book spells it", () => {
+  const people: FormPerson[] = [
+    { id: 1, name: "Llinos Medi", house: "commons", constituency: "Ynys Môn", inOffice: true },
+    { id: 2, name: "Steve Witherden", house: "commons", constituency: "Montgomeryshire and Glyndŵr", inOffice: true },
+  ];
+  const book = { addresses: new Map(), domains: new Map(), forms: addressForms(people) };
+  expect(formExamples(book, people[0])).toEqual(["llinos.medi.mp@parliament.uk", "ynysmon.mp@parliament.uk"]);
+  expect(formExamples(book, people[1])).toEqual([
+    "steve.witherden.mp@parliament.uk",
+    "montgomeryshireandglyndwr.mp@parliament.uk",
+  ]);
+});
+
 describeWithDatabase("a politician's aliases", () => {
   useTestDatabase();
   beforeEach(() => stubLettersInboxEnv());
@@ -65,7 +78,12 @@ describeWithDatabase("a politician's aliases", () => {
 
   const politician = async () => {
     const id = await addTestPolitician();
-    return { id, name: "Polly Placeholder", house: "commons", constituency: "Cities of London and Westminster" };
+    return {
+      id,
+      name: "Polly Placeholder",
+      house: "commons" as const,
+      constituency: "Cities of London and Westminster",
+    };
   };
 
   it("lists each address and domain by where it came from, leaving out their email where it's repeated", async () => {

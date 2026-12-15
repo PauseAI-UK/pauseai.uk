@@ -4,8 +4,8 @@
 // Parliament: Dora Dummy, Polly Placeholder and Mo Example, MPs, and Lord
 // Seedling, who lists only the Lords' shared inbox, so has no email. The
 // Scottish Parliament: Morag Example. The Senedd: Gwen Example. The NI
-// Assembly: Aoife Example. Wikidata knows Morag's and Gwen's genders, and
-// ControlAI's statement links to five of them.
+// Assembly: Aoife Example. Wikidata knows Morag's, Gwen's and Aoife's
+// genders, and ControlAI's statement links to five of them.
 
 const address = (email: string | null, extra: object = {}) => ({
   "@Type_Id": "1",
@@ -172,11 +172,15 @@ export const THEYWORKFORYOU_PEOPLE_DATA = {
   persons: [{ id: "uk.org.publicwhip/person/99001", identifiers: [{ scheme: "scotparl_id", identifier: "91001" }] }],
 };
 
-/** Wikidata's answer to who has each ID asked for: Morag by her TheyWorkForYou ID, Gwen by her Senedd ID. */
+/**
+ * Wikidata's answer to who has each ID asked for: Morag by her
+ * TheyWorkForYou ID, Gwen by her Senedd ID, and Aoife by her Assembly ID.
+ */
 export function wikidataAnswer(query: string) {
   const people = [
     { id: "99001", gender: "Q6581072", surname: "Example" },
     { id: "92001", gender: "Q6581072", surname: "Example" },
+    { id: "93001", gender: "Q6581072", surname: "Example" },
   ].filter((p) => query.includes(`"${p.id}"`));
   return {
     results: {

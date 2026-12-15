@@ -1,12 +1,12 @@
 import "server-only";
-import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
-import constituencies from "./constituencies.json";
 import { NEWER_RUN, type PoliticianImportJob } from "@/lib/import-runs";
 import type { PoliticianImportResult } from "@/lib/import-run-types";
+import { houseDefinition, housesOf, type Body } from "@/lib/politician-houses";
+import { BODY_DEFINITIONS, BODY_JOBS, bodyOfJob } from "./bodies";
+import { afterApplying, beforeApplying, BODY_IMPORTS, membersNow } from "./body-imports.server";
 import { ownDomains } from "./domains";
 import {
   added,
-  BODY_HOUSES,
   compareMembers,
   holdsImport,
   importChangeCount,
@@ -16,7 +16,6 @@ import {
   missingHonours,
   sharedAddresses,
   updated,
-  type Body,
   type Ending,
   type Honour,
   type ImportChanges,
@@ -25,27 +24,14 @@ import {
 } from "./import-changes";
 import { isSharedInbox } from "@/lib/letters/one-off";
 import { personalSalutation, surnameOf } from "./salutation";
-import { TEST_MPS } from "./test-mps";
-import type { WikidataPerson } from "./wikidata";
 import { auditActions, logChange } from "@/lib/server/audit.server";
-import { config } from "@/lib/server/config.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { ended, notify } from "@/lib/email/notify.server";
 import { importHeld } from "./import-notifications.server";
 import { relinkOneOffs } from "@/lib/letters/one-off-relink.server";
-import {
-  memberHonours,
-  mspPeople,
-  niAssemblyMembersNow,
-  parliamentEndings,
-  parliamentMembersNow,
-  scottishParliamentMembersNow,
-  seneddMembersNow,
-  seneddPeople,
-} from "./official-lists.server";
-import { addPolitician } from "./records.server";
+import { memberHonours, memberPeople } from "./official-lists.server";
 import { problem } from "@/lib/server/problems.server";
 import { politicianProblems } from "./copy";
 import { publicText } from "@/lib/problems";
@@ -60,37 +46,14 @@ import { orFallback } from "@/lib/server/outside-services/fallback.server";
 // keeps each address their body lists and each domain of their own, which
 // say whose a one-off thread is, then relinks the threads. One that would
 // change too much, or anyone's name, is held for a person to apply or
-// discard. Every run goes in the import log, under its job.
-
-/** Each body's job in the import log. */
-const BODY_JOBS: Record<Body, PoliticianImportJob> = {
-  parliament: "import-parliament",
-  "scottish-parliament": "import-scottish-parliament",
-  senedd: "import-senedd",
-  "ni-assembly": "import-ni-assembly",
-};
-
-const BODY_OF = Object.fromEntries(Object.entries(BODY_JOBS).map(([body, job]) => [job, body])) as Record<
-  PoliticianImportJob,
-  Body
->;
+// discard. Every run goes in the import log, under its job. What differs
+// by body is the body's own to say: its list, its job and where a
+// salutation comes from (./body-definition.ts), and its own steps before
+// and after its list is applied (./body-imports.server.ts), which a run
+// applied as it runs and one staff apply later both run.
 
 /** How long relinking reads quotes not yet stored, leaving the run time to finish inside a Netlify function's 30 seconds. */
 const READ_QUOTES_MS = 8_000;
-
-/** Each body's sitting members, as its list gives them. */
-const FETCH: Record<Body, () => Promise<OfficialMember[]>> = {
-  parliament: parliamentMembersNow,
-  "scottish-parliament": () => scottishParliamentMembersNow(new Date()),
-  senedd: seneddMembersNow,
-  "ni-assembly": niAssemblyMembersNow,
-};
-
-/** Genders and surnames from Wikidata, for the bodies that give neither titles nor genders. */
-const PEOPLE: Partial<Record<Body, (ids: number[]) => Promise<Map<number, WikidataPerson>>>> = {
-  "scottish-parliament": mspPeople,
-  senedd: seneddPeople,
-};
 
 /**
  * A body's politicians as an import compares them, test politicians aside.
@@ -110,7 +73,7 @@ async function bodyPoliticians(body: Body, db?: Queryable): Promise<OurPoliticia
        LEFT JOIN politician_addresses a ON a.notable_person_id = n.id AND a.source = 'parliament'
      WHERE NOT p.is_test AND p.house = ANY($1::text[])
      GROUP BY n.id, p.id ORDER BY n.id`,
-    [BODY_HOUSES[body]],
+    [housesOf(body)],
     db,
   );
 }
@@ -122,22 +85,25 @@ function withoutShared(members: OfficialMember[]): OfficialMember[] {
 }
 
 /**
- * The members, each with a salutation by rule where their body gives no
- * title: from their gender in Wikidata, looked up only for those who need
- * one, new members and those whose salutation is waiting to be checked. If
- * Wikidata can't be asked, they go without, and are asked about next time.
+ * The members, each with a salutation by rule where their body's list gave
+ * them none, as it records no title for them: from their gender in
+ * Wikidata, for a body whose genders come from there (`salutations` in
+ * ./body-definition.ts), looked up only for those who need one, new
+ * members and those whose salutation is waiting to be checked. If Wikidata
+ * can't be asked, they go without, and are asked about next time.
  */
 async function withSalutations(
   body: Body,
   members: OfficialMember[],
   ours: OurPolitician[],
 ): Promise<OfficialMember[]> {
-  const lookUp = PEOPLE[body];
-  if (!lookUp) return members;
+  if (BODY_DEFINITIONS[body].salutations.genders !== "wikidata") return members;
   const pairs = matchMembers(ours, members);
-  const need = members.filter((m) => !pairs.has(m) || pairs.get(m)!.salutationToCheck).map((m) => m.officialId);
+  const need = members
+    .filter((m) => m.salutation === null && (!pairs.has(m) || pairs.get(m)!.salutationToCheck))
+    .map((m) => m.officialId);
   if (need.length === 0) return members;
-  const people = await orFallback(politicianProblems.genderLookupFailed(), undefined, () => lookUp(need));
+  const people = await orFallback(politicianProblems.genderLookupFailed(), undefined, () => memberPeople(body, need));
   if (!people) return members;
   return members.map((m) => {
     const person = people.get(m.officialId);
@@ -161,42 +127,9 @@ async function honoursOf(body: Body, members: OfficialMember[]): Promise<Map<num
   return orFallback(politicianProblems.honourLookupFailed(), new Map<number, Honour>(), () =>
     memberHonours(
       body,
-      members.filter((m) => m.house !== "lords").map((m) => m.officialId),
+      members.filter((m) => !houseDefinition(m.house).peers).map((m) => m.officialId),
     ),
   );
-}
-
-/**
- * The test MPs, whose letters go to TEST_MP_EMAIL: kept in step with that
- * setting by Parliament's import, except the one who has no email and the
- * one with an address of their own. Their statuses are set only when
- * they're added, so staff can change them.
- */
-async function ensureTestMps(db: Queryable): Promise<void> {
-  const email = config.testMpEmail ?? null;
-  for (const mp of TEST_MPS) {
-    const address = mp.noEmail ? null : (mp.email ?? email);
-    const [existing] = await query<{ id: number }>(
-      `UPDATE notable_people SET email = $2, updated_at = now()
-       WHERE id = (SELECT id FROM politicians WHERE test_postcode = $1) RETURNING id::int AS id`,
-      [mp.postcode, address],
-      db,
-    );
-    if (existing) continue;
-    const id = await addPolitician(
-      { house: "commons", name: mp.name, salutation: mp.salutation, constituency: mp.constituency, email: address },
-      db,
-      mp.postcode,
-    );
-    for (const [ask, status] of Object.entries(mp.statuses)) {
-      await query(
-        `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-         SELECT $1, slug, kind, $3, 'sync' FROM asks WHERE slug = $2`,
-        [id, ask, status],
-        db,
-      );
-    }
-  }
 }
 
 /** Writes a politician's imported fields over their two rows. */
@@ -240,7 +173,7 @@ async function saveListed(body: Body, people: { id: number; member: OfficialMemb
   await query(
     `DELETE FROM politician_domains WHERE NOT (domain = ANY($1::text[]))
        AND notable_person_id IN (SELECT id FROM politicians WHERE house = ANY($2::text[]))`,
-    [[...domains.keys()], BODY_HOUSES[body]],
+    [[...domains.keys()], housesOf(body)],
     db,
   );
   await query(
@@ -257,12 +190,12 @@ async function saveListed(body: Body, people: { id: number; member: OfficialMemb
  * row's id, so their page can tell it; then keeps their addresses.
  */
 async function applyMembers(
-  job: PoliticianImportJob,
+  body: Body,
   members: OfficialMember[],
   endings: ReadonlyMap<number, Ending>,
   db: Queryable,
 ): Promise<ImportChanges> {
-  const body = BODY_OF[job];
+  const { job } = BODY_DEFINITIONS[body];
   const { pairs, ...changes } = compareMembers(await bodyPoliticians(body, db), members, endings);
   const changed = new Map(changes.changed.map((c) => [c.id, c]));
   const people: { id: number; member: OfficialMember }[] = [];
@@ -326,25 +259,6 @@ async function savePhotos(people: { id: number; member: OfficialMember }[], db: 
   );
 }
 
-/**
- * The constituencies with no MP in office, and a problem for any with two:
- * every constituency has one, but for a vacancy before a by-election, or a
- * postcode would find the wrong MP or none.
- */
-async function checkSeats(): Promise<string[]> {
-  const rows = await query<{ constituency: string; mps: number }>(
-    `SELECT p.constituency, count(*)::int AS mps FROM politicians p JOIN notable_people n USING (id)
-     WHERE p.house = 'commons' AND n.status = 'in_office' AND NOT p.is_test AND p.constituency IS NOT NULL
-     GROUP BY p.constituency`,
-  );
-  const held = new Map(rows.map((row) => [row.constituency, row.mps]));
-  const doubled = rows.filter((row) => row.mps > 1).map((row) => row.constituency);
-  if (doubled.length > 0) problem(politicianProblems.twoMps({ constituencies: doubled.map(publicText) }));
-  return Object.values(constituencies)
-    .filter((name) => !held.has(name))
-    .sort((a, b) => a.localeCompare(b, STAFF_WORDS_LOCALE));
-}
-
 export type PoliticianImportOutcome = { status: "applied" | "held" | "unchanged"; result: PoliticianImportResult };
 
 /**
@@ -353,20 +267,20 @@ export type PoliticianImportOutcome = { status: "applied" | "held" | "unchanged"
  * newly held. `startedBy` is NIGHTLY or the staff member's email.
  */
 export async function importPoliticians(body: Body, startedBy: string): Promise<PoliticianImportOutcome> {
-  const job = BODY_JOBS[body];
+  const { job } = BODY_DEFINITIONS[body];
   let newlyHeld = false;
   const done = await asRun(job, startedBy, alertStaffOfRun, async () => {
-    const fetched = withoutShared(await FETCH[body]());
+    const fetched = withoutShared(await membersNow(body, new Date()));
     const before = await bodyPoliticians(body);
     const leaving = compareMembers(before, fetched).left;
     const ids = before.flatMap((p) =>
       leaving.some((l) => l.id === p.id) && p.officialId !== null ? [p.officialId] : [],
     );
-    const endings = body === "parliament" && ids.length > 0 ? await parliamentEndings(ids) : new Map<number, Ending>();
+    const endings = await BODY_IMPORTS[body].endings(ids);
     const members = await withSalutations(body, fetched, before);
     const honours = await honoursOf(body, members);
     const outcome = await transaction(async (db): Promise<PoliticianImportOutcome> => {
-      if (body === "parliament") await ensureTestMps(db);
+      await beforeApplying(body, db);
       const ours = await bodyPoliticians(body, db);
       const { pairs, ...changes } = compareMembers(ours, members, endings);
       for (const kept of keptSalutations(pairs)) {
@@ -399,7 +313,7 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
       // The very first import of a body fills it from nothing, so there's nothing to check it against.
       const held = ours.length > 0 && holdsImport(changes);
       const count = importChangeCount(changes);
-      if (!held) await applyMembers(job, members, endings, db);
+      if (!held) await applyMembers(body, members, endings, db);
       // Only the newest list can be applied, so an earlier one still held is discarded: held, this one replaces it.
       const replaced = await query(
         `UPDATE import_runs SET status = 'discarded', decided_by = $2, decided_at = now()
@@ -416,7 +330,7 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
       };
     });
     if (outcome.status !== "held") {
-      if (body === "parliament") outcome.result.vacant = await checkSeats();
+      Object.assign(outcome.result, await afterApplying(body));
       outcome.result.relinked = await relinkOneOffs(Date.now() + READ_QUOTES_MS);
     }
     return outcome;
@@ -435,31 +349,45 @@ export async function importBodyCounts(body: Body, startedBy: string) {
 
 /** Whether a job is a body's import. */
 export function isPoliticianImport(job: string): job is PoliticianImportJob {
-  return Object.hasOwn(BODY_OF, job);
+  return bodyOfJob(job) !== undefined;
 }
 
-/** Applies or discards a held import, which ends its notification. False if there's no held import with that ID. */
+/**
+ * Applies or discards a held import, which ends its notification. Applying
+ * it runs the body's own steps around it, as a run that's applied at once
+ * does, and keeps what the step after found on the run. False if there's no
+ * held import with that ID.
+ */
 export async function decideHeldImport(id: number, decision: "apply" | "discard", staff: string): Promise<boolean> {
-  const decided = await transaction(async (db) => {
+  const job = await transaction(async (db) => {
     const [held] = await query<{ job: PoliticianImportJob; members: OfficialMember[]; endings: [number, Ending][] }>(
       `SELECT job, result->'members' AS members, result->'endings' AS endings FROM import_runs
        WHERE id = $1 AND job = ANY($2::text[]) AND status = 'held' FOR UPDATE`,
-      [id, Object.values(BODY_JOBS)],
+      [id, BODY_JOBS],
       db,
     );
-    if (!held) return false;
-    if (decision === "apply") await applyMembers(held.job, held.members, new Map(held.endings), db);
+    if (!held) return undefined;
+    if (decision === "apply") {
+      const body = bodyOfJob(held.job)!;
+      await beforeApplying(body, db);
+      await applyMembers(body, held.members, new Map(held.endings), db);
+    }
     await query(
       "UPDATE import_runs SET status = $2, decided_by = $3, decided_at = now() WHERE id = $1",
       [id, decision === "apply" ? "applied" : "discarded", staff],
       db,
     );
     await logChange(staff, `${decision} held politician import`, { id, job: held.job }, db);
-    return true;
+    return held.job;
   });
-  if (!decided) return false;
-  const [{ job }] = await query<{ job: PoliticianImportJob }>("SELECT job FROM import_runs WHERE id = $1", [id]);
+  if (!job) return false;
   await ended("import-held", { job });
-  if (decision === "apply") await relinkOneOffs(Date.now() + READ_QUOTES_MS);
+  if (decision === "apply") {
+    await query("UPDATE import_runs SET result = result || $2::jsonb WHERE id = $1", [
+      id,
+      await afterApplying(bodyOfJob(job)!),
+    ]);
+    await relinkOneOffs(Date.now() + READ_QUOTES_MS);
+  }
   return true;
 }

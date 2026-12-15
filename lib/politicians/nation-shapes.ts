@@ -1,9 +1,9 @@
-import type { Country } from "./records.server";
+import type { Nation } from "./records.server";
 
 // Each nation's outline, as an SVG path in a 24-unit square, simplified from
 // Natural Earth's 1:50m map subunits (public domain, naturalearthdata.com):
 // the mainland and the larger islands.
-export const NATION_SHAPES: Record<Country, string> = {
+export const NATION_SHAPES: Record<Nation, string> = {
   england:
     "M10.4 16.9L9.3 13.8L9.8 13.4L9.5 12.2L10.3 11.9L9.4 10.2L10.3 10.5L9.6 9.7L10.1 7.4L9.4 7.4L8.4 5.7L11.5 2.4L11.2 1.7L11.8 1.0L12.7 1.9L13.6 5.2L16.1 7.4L16.5 9.4L14.8 8.9L15.6 9.0L16.9 10.4L16.5 11.8L16.9 12.4L17.5 11.8L19.0 12.0L20.0 12.9L19.7 15.1L18.9 16.2L17.9 16.5L18.2 17.1L17.2 17.5L19.3 17.9L18.4 19.6L16.7 20.2L13.2 19.7L13.0 20.2L11.8 20.3L11.8 20.8L9.7 20.4L8.8 20.7L8.2 22.2L7.1 21.6L5.1 22.9L4.0 22.9L7.1 18.6L9.4 18.5L10.4 16.9Z",
   scotland:

@@ -1,6 +1,6 @@
 import "server-only";
 import { notValue, valuesOf, type Params } from "@/lib/list-params";
-import { COUNTRIES } from "@/lib/politicians/filters";
+import { NATIONS as COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";

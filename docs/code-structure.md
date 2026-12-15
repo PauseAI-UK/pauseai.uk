@@ -735,6 +735,14 @@ under "SQL" below, is how its data is kept apart.
   unpicking one case of it at the call site, so the next campaign doesn't
   widen the call site too. What differs between the members of a category
   is in the category's contract ("Kinds of a thing", below).
+- **The parliaments are a category** ("Kinds of a thing", below), of
+  houses and of bodies. Each house's entry is in
+  `lib/politician-houses.ts`, each body's definition in
+  `lib/politicians/bodies.ts`, and its import's own steps in
+  `lib/politicians/body-imports.server.ts`.
+  `tests/checks/politician-houses.test.ts` fails on a house or a body
+  compared with its name, and `netlify/database/politician-houses.test.ts`
+  compares what the schema says of the houses with their entries.
 - **Personal data changes the privacy record.** A change that adds, copies
   or uses data about a person, or adds a processor, updates
   `docs/data-protection.md` and the privacy policy in the same change, and

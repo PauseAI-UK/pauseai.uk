@@ -1,4 +1,4 @@
-import type { Country } from "@/lib/politicians/records.server";
+import type { Nation } from "@/lib/politicians/records.server";
 import { NATION_SHAPES } from "@/lib/politicians/nation-shapes";
 import { partyColour } from "@/lib/politicians/party-colours";
 import styles from "./PoliticianIcons.module.css";
@@ -27,7 +27,7 @@ export function StatusDot({ inOffice }: { inOffice: boolean }) {
 }
 
 /** The nation's outline, in the text colour. */
-export function NationShape({ country }: { country: Country }) {
+export function NationShape({ country }: { country: Nation }) {
   return (
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" className={styles.icon}>
       <path d={NATION_SHAPES[country]} fill="currentColor" />

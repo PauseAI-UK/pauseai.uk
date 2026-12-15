@@ -3,7 +3,7 @@ import { ANSWER_CHOICES, INVITED, NEVER_ASKED, REPLIED } from "@/lib/asks/asks";
 import { standingWord, asksCopy } from "@/lib/asks/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { pairedValue, pairedValues, valuesOf, type Params } from "@/lib/list-params";
-import { COUNTRIES, EMAIL_STATES } from "./filters";
+import { EMAIL_STATES, NATIONS } from "./filters";
 import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import type { Ask } from "@/lib/asks/records.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
@@ -45,7 +45,7 @@ export const POLITICIAN_FILTERS = listFilters(POLITICIANS_LIST, ({ ask: slugs, p
     nation: {
       label: politiciansCopy.politician.country,
       oneEach: true,
-      options: COUNTRIES.map((country) => ({ value: country, label: politiciansCopy.countries[country] })),
+      options: NATIONS.map((nation) => ({ value: nation, label: politiciansCopy.countries[nation] })),
     },
     party: {
       label: politiciansCopy.fields.party,

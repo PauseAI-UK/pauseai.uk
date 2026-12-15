@@ -1,13 +1,32 @@
 import { expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { NI_MEMBERS_URL } from "@/lib/politicians/ni-assembly";
-import { SENEDD_MEMBERS_URL } from "@/lib/politicians/senedd";
-import { devolvedBodyJson, devolvedBodyXml } from "./devolved-bodies.server";
+import { BODY_DEFINITIONS } from "@/lib/politicians/bodies";
+import { devolvedBodyAnswer } from "./devolved-bodies.server";
 
-it("gives what a body answers, as JSON or as XML's text", async () => {
-  expect(await devolvedBodyJson("ni-assembly", NI_MEMBERS_URL)).toHaveProperty("AllMembersList");
-  expect(await devolvedBodyXml("senedd", SENEDD_MEMBERS_URL)).toContain("Gwen Example");
+const [{ url: NI_MEMBERS_URL }] = BODY_DEFINITIONS["ni-assembly"].lists;
+const [{ url: SENEDD_MEMBERS_URL }] = BODY_DEFINITIONS.senedd.lists;
+
+it("gives what a body answers, JSON as it parses or XML as its text", async () => {
+  expect(await devolvedBodyAnswer("ni-assembly", NI_MEMBERS_URL, "json")).toHaveProperty("AllMembersList");
+  expect(await devolvedBodyAnswer("senedd", SENEDD_MEMBERS_URL, "xml")).toContain("Gwen Example");
+});
+
+it("asks for each in the type it's written in", async () => {
+  const accepted: (string | null)[] = [];
+  server.use(
+    http.get(NI_MEMBERS_URL, ({ request }) => {
+      accepted.push(request.headers.get("accept"));
+      return undefined;
+    }),
+    http.get(SENEDD_MEMBERS_URL, ({ request }) => {
+      accepted.push(request.headers.get("accept"));
+      return undefined;
+    }),
+  );
+  await devolvedBodyAnswer("ni-assembly", NI_MEMBERS_URL, "json");
+  await devolvedBodyAnswer("senedd", SENEDD_MEMBERS_URL, "xml");
+  expect(accepted).toEqual(["application/json", "text/xml"]);
 });
 
 it("asks the Senedd with a User-Agent of our own, as it refuses curl's", async () => {
@@ -18,13 +37,13 @@ it("asks the Senedd with a User-Agent of our own, as it refuses curl's", async (
       return undefined;
     }),
   );
-  await devolvedBodyXml("senedd", SENEDD_MEMBERS_URL);
+  await devolvedBodyAnswer("senedd", SENEDD_MEMBERS_URL, "xml");
   expect(agent).toBe("PauseAI UK (https://pauseai.uk)");
 });
 
 it("fails when a body refuses", async () => {
   server.use(http.get(SENEDD_MEMBERS_URL, () => new HttpResponse("Forbidden", { status: 403 })));
-  await expect(devolvedBodyXml("senedd", SENEDD_MEMBERS_URL)).rejects.toThrow(
+  await expect(devolvedBodyAnswer("senedd", SENEDD_MEMBERS_URL, "xml")).rejects.toThrow(
     "The Senedd answered 403 for https://business.senedd.wales",
   );
 });

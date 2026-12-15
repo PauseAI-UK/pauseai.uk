@@ -8,19 +8,13 @@ import { isOfficialName } from "./constituencies";
 import { changedFields, type FieldChange } from "@/lib/field-changes";
 import { plainName } from "./domains";
 import { isSharedInbox } from "@/lib/letters/one-off";
-import type { Country, House, PersonStatus } from "./filters";
+import { byBody, houseDefinition, housesOf, type Body, type House } from "@/lib/politician-houses";
+import type { Nation, PersonStatus } from "./filters";
 
-/** The bodies whose lists the imports read. Parliament's has two houses, with one ID for a member of either. */
-export const BODIES = ["parliament", "scottish-parliament", "senedd", "ni-assembly"] as const;
-export type Body = (typeof BODIES)[number];
+export type { Body } from "@/lib/politician-houses";
 
-/** Each body's houses. */
-export const BODY_HOUSES: Record<Body, House[]> = {
-  parliament: ["commons", "lords"],
-  "scottish-parliament": ["scottish-parliament"],
-  senedd: ["senedd"],
-  "ni-assembly": ["ni-assembly"],
-};
+/** Each body's houses (lib/politician-houses.ts), by body. */
+export const BODY_HOUSES: Record<Body, House[]> = byBody(housesOf);
 
 /** A member as their body lists them. */
 export type OfficialMember = {
@@ -30,8 +24,8 @@ export type OfficialMember = {
   name: string;
   constituency: string | null;
   party: string;
-  country: Country | null;
-  /** Each email their body lists for them, lowercased, the one to write to first. */
+  country: Nation | null;
+  /** Each email their body lists for them (listedEmails), the one to write to first. */
   emails: string[];
   /** Each web address their body lists for them. */
   websites: string[];
@@ -46,14 +40,30 @@ export type OfficialMember = {
 };
 
 /**
+ * The email addresses among what a body lists as one, each trimmed and
+ * lowercased, once, in the order given: every body's list is read through
+ * this. What isn't one address is dropped, as a list can say "n/a", give
+ * two in one, or leave half of one out, and politician_addresses refuses a
+ * row that isn't an address, which would fail the whole import.
+ */
+export function listedEmails(listed: readonly (string | null | undefined)[]): string[] {
+  const emails = listed.map((email) => email?.trim().toLowerCase() ?? "");
+  return [...new Set(emails.filter((email) => /^[^\s@]+@[^\s@]+$/.test(email)))];
+}
+
+/**
  * A photo's address as a body lists it, made secure, as a page served over
  * https can only show a picture that is: http becomes https, which each
- * body's site serves too. Undefined for none, or one that isn't a web
- * address.
+ * body's site serves too. Undefined for none, one that isn't a web address,
+ * or one on a host that isn't one of `hosts`, the body's own photo hosts:
+ * a page can show a picture only from a host the site allows, which are
+ * those (lib/politicians/photo-hosts.ts).
  */
-export function photoAddress(listed: string | null | undefined): string | undefined {
-  const address = listed?.trim().replace(/^http:\/\//i, "https://");
-  return address && /^https:\/\/\S+$/i.test(address) ? address : undefined;
+export function photoAddress(listed: string | null | undefined, hosts: readonly string[]): string | undefined {
+  const address = listed?.trim().replace(/^http:\/\//i, "https://") ?? "";
+  // The host ends at the path, the port or the end, so text before an @, which is a login, is never taken for it.
+  const host = /^https:\/\/([^\s/?#:@]+)(?:[/?#:]\S*)?$/i.exec(address)?.[1].toLowerCase();
+  return host !== undefined && hosts.includes(host) ? address : undefined;
 }
 
 /** One of our politicians in a body, as an import compares them. */
@@ -68,7 +78,7 @@ export type OurPolitician = {
   salutationByStaff: boolean;
   constituency: string | null;
   party: string;
-  country: Country | null;
+  country: Nation | null;
   email: string | null;
   status: PersonStatus;
   /** The addresses their body has listed for them (politician_addresses, from 'parliament'). */
@@ -135,8 +145,9 @@ export function nextEmail(ours: Pick<OurPolitician, "email" | "listed">, listed:
 
 /**
  * Pairs our politicians with the list's members: by ID, then, for one
- * without an ID yet, by name in the same body; an MP also by their seat.
- * A name two of either side share pairs no one.
+ * without an ID yet, by name in the same house; and where a seat has one
+ * member, as an MP's has, by their seat. A name two of either side share in
+ * a house pairs no one.
  */
 export function matchMembers(ours: OurPolitician[], members: OfficialMember[]): Map<OfficialMember, OurPolitician> {
   const pairs = new Map<OfficialMember, OurPolitician>();
@@ -174,7 +185,7 @@ export function matchMembers(ours: OurPolitician[], members: OfficialMember[]): 
     }
   }
   const seat = (p: { house: House; constituency: string | null }) =>
-    p.house === "commons" && p.constituency ? p.constituency : null;
+    houseDefinition(p.house).seat === "one-member" && p.constituency ? p.constituency : null;
   const bySeat = unique(
     unlinked.filter((p) => p.status === "in_office" && !taken.has(p.id)),
     seat,
@@ -264,7 +275,7 @@ export function compareMembers(
   const matched = new Set([...pairs.values()].map((p) => p.id));
   const changes: ImportChanges = { added: [], changed: [], left: [], renamed: [], unofficial: [], salutations: [] };
   for (const member of members) {
-    if (member.house === "commons" && member.constituency && !isOfficialName(member.constituency)) {
+    if (houseDefinition(member.house).byPostcode && member.constituency && !isOfficialName(member.constituency)) {
       changes.unofficial.push({ name: member.name, constituency: member.constituency });
     }
     const ourOne = pairs.get(member);

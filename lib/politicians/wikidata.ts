@@ -1,14 +1,15 @@
 // Members' genders, and surnames where it has them, from Wikidata
 // (https://query.wikidata.org/, no key needed), for the salutations of
-// MSPs and Senedd members, whose bodies give neither a title nor a gender
+// members whose body's list gives them neither a title nor a gender
 // (lib/politicians/salutation.ts); and which members of every body are Sir
 // or Dame, which no body's list says, for the imports to check their
-// salutations by. A member is found by an ID, never by name: the ID their
-// body gives them, as Wikidata keeps it (WIKIDATA_IDS); an MSP by their
-// TheyWorkForYou ID (P2171), which TheyWorkForYou's people data links to
-// the ID the Scottish Parliament gives them. Gender is read to choose Mr
-// or Ms, and never kept. ./official-lists.server.ts asks for them, through
-// the binding (lib/server/outside-services/wikidata.server.ts).
+// salutations by. A member is found by an ID, never by name, as their
+// body's definition says (`wikidata` in ./body-definition.ts): the ID
+// their body gives them, as Wikidata keeps it; or their TheyWorkForYou
+// ID, which TheyWorkForYou's people data links to the ID their body gives
+// them, as an MSP's is. Gender is read to choose Mr or Ms, and never kept.
+// ./official-lists.server.ts asks for them, through the binding
+// (lib/server/outside-services/wikidata.server.ts).
 
 import type { Honour } from "./import-changes";
 import type { Gender } from "./salutation";
@@ -17,14 +18,6 @@ export const WIKIDATA_QUERY = "https://query.wikidata.org/sparql";
 
 /** TheyWorkForYou's people, each with the IDs other sources give them (mySociety's parlparse). */
 export const THEYWORKFORYOU_PEOPLE = "https://raw.githubusercontent.com/mysociety/parlparse/master/members/people.json";
-
-/** Wikidata's properties for the IDs a member is found by: the ID each body gives them, or for an MSP, TheyWorkForYou's. */
-export const WIKIDATA_IDS = {
-  parliament: "P10428",
-  senedd: "P4651",
-  "ni-assembly": "P5870",
-  theyWorkForYou: "P2171",
-} as const;
 
 /** A member's gender and surname, as Wikidata has them. */
 export type WikidataPerson = { gender: Gender; surname?: string };
@@ -97,14 +90,18 @@ export function honoursIn(data: unknown): Map<string, Honour> {
 
 type TheyWorkForYouPerson = { id: string; identifiers?: { scheme: string; identifier: string }[] };
 
-/** Each MSP's TheyWorkForYou ID (the number at the end of theirs), by the ID the Scottish Parliament gives them. */
-export function theyWorkForYouIds(data: unknown): Map<number, string> {
+/**
+ * Each member's TheyWorkForYou ID (the number at the end of theirs), by the
+ * ID their body gives them, which TheyWorkForYou keeps under `scheme`:
+ * "scotparl_id" for the Scottish Parliament's.
+ */
+export function theyWorkForYouIds(data: unknown, scheme: string): Map<number, string> {
   const persons = (data as { persons?: TheyWorkForYouPerson[] } | null)?.persons;
   if (!Array.isArray(persons)) throw new Error("TheyWorkForYou's people data has no people");
   return new Map(
     persons.flatMap((p) => {
-      const scottish = p.identifiers?.find((i) => i.scheme === "scotparl_id")?.identifier;
-      return scottish ? [[Number(scottish), p.id.split("/").pop()!] as const] : [];
+      const theirs = p.identifiers?.find((i) => i.scheme === scheme)?.identifier;
+      return theirs ? [[Number(theirs), p.id.split("/").pop()!] as const] : [];
     }),
   );
 }

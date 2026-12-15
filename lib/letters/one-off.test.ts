@@ -61,6 +61,17 @@ describe("a politician's address forms", () => {
     expect(nameParts("Lord Jones of Penybont")).toBeUndefined();
   });
 
+  it("leaves out the letters after a member's name, whichever house's: AS, the Welsh for MS, too", () => {
+    const rhun = { first: "rhun", surnames: ["apiorwerth", "iorwerth"] };
+    expect(nameParts("Rhun ap Iorwerth AS")).toEqual(rhun);
+    expect(nameParts("Rhun ap Iorwerth MS")).toEqual(rhun);
+    expect(nameParts("Kate Forbes MSP")).toEqual({ first: "kate", surnames: ["forbes"] });
+    expect(nameParts("Jo Bloggs MLA")).toEqual({ first: "jo", surnames: ["bloggs"] });
+    // A peer of any rank has a name of one word once the rank is gone.
+    expect(nameParts("The Marchioness of Example")).toBeUndefined();
+    expect(nameParts("Baron Example")).toBeUndefined();
+  });
+
   it("makes each name's and MP's seat's key, leaving out one two share and a seat out of office", () => {
     const forms = addressForms(people);
     expect(forms.get("name:meghillier")).toBe(5);
@@ -228,6 +239,13 @@ describe("threads through the House of Lords' shared inbox", () => {
     expect(lordFor("FW: for the Lord Bishop of Example : a letter")).toBe("the Lord Bishop of Example");
     expect(lordFor("For your information: a briefing")).toBeNull();
     expect(lordFor("Request to co-sign, for Baroness Verma")).toBeNull();
+  });
+
+  it("finds a Lord of any rank a peer's name starts with", () => {
+    expect(lordFor("For the Archbishop of York: Request to co-sign")).toBe("the Archbishop of York");
+    expect(lordFor("For The Marquess of Example: Request to co-sign")).toBe("The Marquess of Example");
+    expect(lordFor("For the Marchioness of Example: A letter")).toBe("the Marchioness of Example");
+    expect(lordFor("Fwd: For Baron Example: A letter")).toBe("Baron Example");
   });
 
   it("reads a long subject with no colon in time linear in its length", () => {

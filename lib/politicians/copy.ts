@@ -3,7 +3,8 @@
 // the imports of each body's members, and the problems finding an MP and
 // searching for an address report. The staff pages' own are in
 // app/(staff)/staff/_components/politicians/copy.ts.
-import type { Body, Honour } from "./import-changes";
+import { houseDefinition, isHouse, type Body, type House } from "@/lib/politician-houses";
+import type { Honour } from "./import-changes";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 import { count, plural } from "@/lib/content/plural";
@@ -223,11 +224,12 @@ export const politiciansCopy = {
       sources: {
         email: "Main address, we send email here",
         past: "Previous main address",
-        // By the body whose list has it, from their house: Parliament's for MPs and Lords.
-        parliament: (house?: string) =>
-          house && house !== "parliament" && Object.hasOwn(bodyNames, house)
-            ? `Listed on ${bodyNames[house as Body]}'s website`
-            : "Listed on Parliament's website",
+        // By the body whose list has it, which is their house's: Parliament's for MPs and Lords. Parliament's too
+        // for someone whose house isn't given, or has no body.
+        parliament: (house?: House) => {
+          const body = house ? houseDefinition(house).body : null;
+          return body ? `Listed on ${bodyNames[body]}'s website` : "Listed on Parliament's website";
+        },
         office: "Inferred as being a member of their staff as in emails with them",
         domain: "Their own domain, taken from a list on Parliament website",
         form: "Variant format Parliament often uses",
@@ -261,7 +263,7 @@ export const politiciansCopy = {
       senedd: "MS",
       "ni-assembly": "MLA",
       other: "Politician",
-    } as Record<string, string>,
+    } satisfies Record<House, string>,
     role: (role: string, constituency: string | null, inOffice: boolean) =>
       `${inOffice ? "" : "Formerly "}${role}${constituency ? ` for ${constituency}` : ""}`,
     notFound: "Politician not found.",
@@ -353,8 +355,8 @@ export const politiciansCopy = {
     apply: "Apply",
     discard: "Discard",
   },
-  // The houses a politician can be in, by their values (./filters.ts), which the list's tabs, a politician's page,
-  // a mailing's audience and an import's run say.
+  // The houses a politician can be in, by their values (lib/politician-houses.ts), which the list's tabs, a
+  // politician's page, a mailing's audience and an import's run say.
   houses: {
     commons: "House of Commons",
     lords: "House of Lords",
@@ -362,7 +364,7 @@ export const politiciansCopy = {
     senedd: "Welsh Parliament",
     "ni-assembly": "Northern Ireland Assembly",
     other: "Other",
-  } as Record<string, string>,
+  } satisfies Record<House, string>,
   // The nations, by their values (./filters.ts): the politicians' and the supporters' lists filter by them.
   countries: UK_NATIONS,
   // A politician's fields, as the list's columns, the form, a logged change and a letter's merge fields name them.
@@ -391,6 +393,11 @@ export const politiciansCopy = {
   },
 };
 
+/** A house in words, by its value as text, such as a URL's or a logged change's: undefined for text that's no house. */
+export function houseWords(value: string): string | undefined {
+  return isHouse(value) ? politiciansCopy.houses[value] : undefined;
+}
+
 // What went wrong without stopping the work (lib/problems.ts). All but mpLookupFailed are on a job's run, so on its
 // page and in the email. A politician's name, salutation and constituency are public.
 export const politicianProblems = defineProblems(
@@ -403,7 +410,8 @@ export const politicianProblems = defineProblems(
     // No job reaches this: it's kept as an error (lib/oversight/errors-seen.server.ts), on the errors page and emailed
     // to staff. A visitor looking up their MP is told it failed.
     mpLookupFailed: "The MP lookup failed",
-    // An import: Wikidata couldn't be asked, so new MSPs' or MSs' salutations are their names until the next run.
+    // An import: Wikidata couldn't be asked, so the salutations of new members whose list records no title for them,
+    // as an MSP's or an MS's doesn't, are their names until the next run.
     genderLookupFailed: "Couldn't ask Wikidata for new members' genders, so their salutations are their names for now",
     // Parliament's import: constituencies with two MPs in office, so a postcode there finds the wrong one.
     twoMps: (p: { constituencies: readonly SafeText[] }) =>

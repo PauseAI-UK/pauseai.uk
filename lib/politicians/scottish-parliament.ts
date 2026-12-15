@@ -1,15 +1,18 @@
 // The Scottish Parliament's members, from its open data
 // (https://data.parliament.scot/api/, no key needed): who sits now, from
 // separate lists of members, their emails, websites, parties and seats, each
-// keyed by the member's PersonID. ./official-lists.server.ts asks for them,
+// keyed by the member's PersonID. ./body-imports.server.ts asks for them,
 // through the binding (lib/server/outside-services/devolved-bodies.server.ts).
 
-import { photoAddress, type OfficialMember } from "./import-changes";
+import { nameSlug } from "@/lib/server/outside-services/controlai-statement";
+import { BodyDefinition, type BodyList } from "./body-definition";
+import { listedEmails, photoAddress, type OfficialMember } from "./import-changes";
+import { BODY_PHOTO_HOSTS } from "./photo-hosts";
 
-export const SCOTTISH_PARLIAMENT_API = "https://data.parliament.scot/api";
+const SCOTTISH_PARLIAMENT_API = "https://data.parliament.scot/api";
 
-/** The lists a import reads, by their path under the API. */
-export const SCOTTISH_PARLIAMENT_LISTS = [
+/** The lists an import reads, by their path under the API. */
+const SCOTTISH_PARLIAMENT_LISTS = [
   "members",
   "emailaddresses",
   "websites",
@@ -23,7 +26,7 @@ export const SCOTTISH_PARLIAMENT_LISTS = [
 export type ScottishParliamentLists = Record<(typeof SCOTTISH_PARLIAMENT_LISTS)[number], unknown>;
 
 /** A member's page on the Scottish Parliament's site, by the name in it ("emma-roddick"). */
-export const MSP_PAGES = "https://www.parliament.scot/msps/current-and-previous-msps/";
+const MSP_PAGES = "https://www.parliament.scot/msps/current-and-previous-msps/";
 
 type Member = {
   PersonID: number;
@@ -59,7 +62,7 @@ export function mspName(member: Pick<Member, "ParliamentaryName" | "PreferredNam
 }
 
 /** The sitting members, from each list (SCOTTISH_PARLIAMENT_LISTS), as of `now`. Salutations are made from their genders later. */
-export function scottishParliamentMembers(lists: ScottishParliamentLists, now: Date): OfficialMember[] {
+export function scottishParliamentMembers(lists: Readonly<Record<string, unknown>>, now: Date): OfficialMember[] {
   const emails = rows<Email>(lists.emailaddresses, "emailaddresses");
   const websites = rows<Website>(lists.websites, "websites");
   const parties = new Map(rows<Party>(lists.parties, "parties").map((p) => [p.ID, p]));
@@ -76,7 +79,7 @@ export function scottishParliamentMembers(lists: ScottishParliamentLists, now: D
       const party = parties.get(memberParties.find((p) => p.PersonID === m.PersonID)?.PartyID ?? -1);
       const seat = seats.find((s) => s.PersonID === m.PersonID);
       const theirEmails = emails
-        .filter((e) => e.PersonID === m.PersonID && e.Address?.trim())
+        .filter((e) => e.PersonID === m.PersonID)
         .sort((a, b) => Number(Boolean(b.IsDefault)) - Number(Boolean(a.IsDefault)));
       return {
         officialId: m.PersonID,
@@ -89,10 +92,39 @@ export function scottishParliamentMembers(lists: ScottishParliamentLists, now: D
             : regions.get(seat?.RegionID ?? -1)) ?? null,
         party: (party?.PreferredName ?? party?.ActualName ?? "").trim(),
         country: "scotland",
-        emails: [...new Set(theirEmails.map((e) => e.Address!.trim().toLowerCase()))],
+        emails: listedEmails(theirEmails.map((e) => e.Address)),
         websites: websites.flatMap((w) => (w.PersonID === m.PersonID && w.WebURL?.trim() ? [w.WebURL.trim()] : [])),
         salutation: null,
-        photo: photoAddress(m.PhotoURL),
+        photo: photoAddress(m.PhotoURL, BODY_PHOTO_HOSTS["scottish-parliament"]),
       } satisfies OfficialMember;
     });
+}
+
+/** The Scottish Parliament: its members, constituency and regional, in one house. */
+export class ScottishParliament extends BodyDefinition {
+  readonly body = "scottish-parliament";
+  readonly job = "import-scottish-parliament";
+  readonly lists: readonly BodyList[] = SCOTTISH_PARLIAMENT_LISTS.map((list) => ({
+    url: `${SCOTTISH_PARLIAMENT_API}/${list}`,
+    as: "json",
+  }));
+  /**
+   * By TheyWorkForYou's ID for a member (P2171), as Wikidata doesn't keep
+   * the ID the Scottish Parliament gives them.
+   */
+  readonly wikidata = { property: "P2171", theyWorkForYouScheme: "scotparl_id" };
+  /** Its lists give neither a title nor a gender. */
+  readonly salutations = { titles: null, genders: "wikidata" } as const;
+
+  members(answers: readonly unknown[], now: Date): OfficialMember[] {
+    return scottishParliamentMembers(
+      Object.fromEntries(SCOTTISH_PARLIAMENT_LISTS.map((list, i) => [list, answers[i]])),
+      now,
+    );
+  }
+
+  /** By their name, as the Scottish Parliament's addresses are. */
+  profile({ name }: { name: string }): string {
+    return `${MSP_PAGES}${nameSlug(name)}`;
+  }
 }

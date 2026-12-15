@@ -9,6 +9,7 @@ import { POLITICIANS_LIST, type PoliticianSort } from "@/lib/politicians/list-se
 import type { Ask } from "@/lib/asks/records.server";
 import type { Pasted, Politician } from "@/lib/politicians/records.server";
 import { anyAndNone, firstOf, valuesOf, type Params } from "@/lib/list-params";
+import { houseDefinition, isHouse } from "@/lib/politician-houses";
 import { staffDate } from "@/lib/staff-time";
 import { sortHref } from "@/lib/staff-sort";
 import SortHeading from "../ui/SortHeading";
@@ -60,8 +61,8 @@ const marks = (p: Politician) => {
  * last did anything with us. Which show is the filters' doing, not the
  * rows': a
  * column is left out only when the filters fix it for every row there
- * could be. That's a house (and for peers, the constituency they don't
- * have), one party found (one left out doesn't fix it), or one status,
+ * could be. That's a house (and for one with no seats, as peers', the
+ * constituency they don't have), one party found (one left out doesn't fix it), or one status,
  * those in office unless another or any is chosen. Their nation, after
  * the constituency, is added when the Nation filter leaves some out or
  * finds more than one, so the rows differ by it. A download has the same
@@ -76,8 +77,8 @@ export function politicianColumns(
   const [parties] = anyAndNone(valuesOf(search.party), (values) => values);
   const [nations, notNations] = anyAndNone(valuesOf(search.nation), (values) => values);
   const show = {
-    house: !Object.hasOwn(politiciansCopy.houses, house),
-    constituency: house !== "lords",
+    house: !isHouse(house),
+    constituency: !isHouse(house) || houseDefinition(house).seat !== null,
     nation: Boolean(notNations) || (nations?.length ?? 0) > 1,
     party: parties?.length !== 1,
     status: firstOf(search.status ?? "any") === "any",

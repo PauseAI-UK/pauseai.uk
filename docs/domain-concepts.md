@@ -44,7 +44,7 @@ What a letter said is kept where we need it to do the job:
 
 Everyone we campaign at is a notable person (`notable_people`). For now
 they're all politicians: MPs, peers, MSPs, members of the Senedd and the Northern
-Ireland Assembly, and others (`HOUSES` in `lib/politicians/filters.ts`).
+Ireland Assembly, and others (`HOUSES` in `lib/politician-houses.ts`).
 
 A notable person has what all kinds share, such as a name, a salutation,
 an email, notes and a status. A politician (`politicians`) adds a house, a
@@ -59,7 +59,11 @@ marked, never deleted, so their history stays.
 from what the politician's body lists (`lib/politicians/salutation.ts`),
 and staff can correct it, saying why. An import keeps a salutation staff
 set by hand, and reports where the body's own title for them differs, for
-staff to check. Gender is read only to choose Mr or Ms, never kept.
+staff to check. A member whose list records no title for them, as an
+MSP's and an MS's never does and an MLA's may not, has Mr or Ms by their
+gender, from Wikidata where their list has none. A title the Assembly
+records that the rule doesn't know, such as "Rev", is kept as listed.
+Gender is read only to choose Mr or Ms, never kept.
 
 Where they come from:
 
@@ -68,7 +72,10 @@ Where they come from:
   `lib/politicians/import-changes.ts` for what an import would change):
   Parliament's, both Houses, and the Scottish Parliament's, the Senedd's
   and the Northern Ireland Assembly's. Each politician keeps the ID their
-  body gives them (`politicians.official_id`), and is matched by it. An
+  body gives them (`politicians.official_id`), and is matched by it. What
+  each body is, from its list to its import's own steps, is its definition
+  (`lib/politicians/bodies.ts`, `lib/politicians/body-imports.server.ts`).
+  An
   import is held for staff to apply or discard if it would change many
   politicians at once, rename anyone, or give an MP a constituency that
   isn't spelt as the official list has it, as no postcode would find them.
@@ -76,7 +83,7 @@ Where they come from:
   has stopped, when it moves to the one the body lists. So an address
   staff found, such as a Lord's own, stays. The House of Lords' shared
   inbox, which most Lords list as their only address, is never anyone's
-  (`SHARED_INBOXES` in `lib/letters/one-off.ts`). Staff set an email by
+  (`SHARED_INBOXES` in `lib/politician-houses.ts`). Staff set an email by
   hand saying why, and the old address stays theirs, for linking emails
   ("One-off emails", below).
 - **Airtable's UK Parliamentarians**, which the policy team kept, isn't

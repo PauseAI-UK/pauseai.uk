@@ -7,14 +7,20 @@ import { importHeld } from "./import-notifications.server";
 import { notifications } from "@/tests/notifications";
 import { NEWER_RUN, NIGHTLY } from "@/lib/import-runs";
 import type { PoliticianImport } from "@/lib/import-run-types";
-import { PARLIAMENT_MEMBERS, SENEDD_MEMBERS } from "@/lib/server/fixtures/politician-lists";
+import {
+  NI_ASSEMBLY,
+  PARLIAMENT_MEMBERS,
+  SCOTTISH_PARLIAMENT,
+  SENEDD_MEMBERS,
+} from "@/lib/server/fixtures/politician-lists";
+import { registerProblemKeeper } from "@/lib/server/problems.server";
 import { query } from "@/lib/server/db.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";
 import { editPoliticianDetails } from "./edits.server";
 import { decideHeldImport, importPoliticians, isPoliticianImport } from "./imports.server";
 import { politicianProblems, politiciansCopy } from "./copy";
 import { importRunsCopy } from "@/lib/import-runs-copy";
-import { publicText } from "@/lib/problems";
+import { publicText, type ReportedProblem } from "@/lib/problems";
 
 const JO = "jo@pauseai.uk";
 
@@ -253,6 +259,181 @@ describeWithDatabase("importPoliticians", () => {
       ["discarded", NEWER_RUN],
       ["applied", null],
     ]);
+  });
+
+  it("applies a held import of Parliament's with its own steps: the test MPs in step, and the seats with no MP or two", async () => {
+    await importPoliticians("parliament", JO);
+    // The made-up MPs share one seat, so applying them leaves it with more than one MP.
+    commonsHas([DORA, POLLY, MO, ...many(21)]);
+    expect((await importPoliticians("parliament", NIGHTLY)).status).toBe("held");
+    const [held] = await runs("import-parliament");
+    expect(held.result.vacant).toBeUndefined();
+    // The setting changes while the run waits, so only a step run as it's applied can bring the test MPs in step.
+    vi.stubEnv("TEST_MP_EMAIL", "moved@parliament.example");
+    const kept: ReportedProblem[] = [];
+    registerProblemKeeper((reported) => kept.push(reported));
+    try {
+      expect(await decideHeldImport(held.id, "apply", JO)).toBe(true);
+    } finally {
+      registerProblemKeeper(undefined);
+    }
+    expect(
+      await query("SELECT 1 FROM notable_people n JOIN politicians p ON p.id = n.id WHERE p.is_test AND n.email = $1", [
+        "moved@parliament.example",
+      ]),
+    ).not.toEqual([]);
+    const [applied] = await runs("import-parliament");
+    expect(applied.status).toBe("applied");
+    // Every constituency but the fixture's three and the one the made-up MPs share.
+    expect(applied.result.vacant).toHaveLength(646);
+    expect(applied.result.vacant).not.toContain("Manchester Rusholme");
+    expect(kept).toEqual([
+      expect.objectContaining(politicianProblems.twoMps({ constituencies: [publicText("Manchester Rusholme")] })),
+    ]);
+  });
+
+  it("applies a held import of a body with no steps of its own, and discards one, running none", async () => {
+    await importPoliticians("senedd", JO);
+    const renamed = SENEDD_MEMBERS.replace("Gwen Example MS", "Gwyneth Example MS");
+    server.use(
+      http.get("https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard", () =>
+        HttpResponse.text(renamed),
+      ),
+    );
+    expect((await importPoliticians("senedd", NIGHTLY)).status).toBe("held");
+    const [held] = await runs("import-senedd");
+    expect(await decideHeldImport(held.id, "apply", JO)).toBe(true);
+    expect((await people()).map((p) => p.name)).toEqual(["Gwyneth Example"]);
+    expect((await runs("import-senedd"))[0].result.vacant).toBeUndefined();
+    // Parliament's, discarded: nothing of its steps is kept on the run.
+    await importPoliticians("parliament", JO);
+    commonsHas([DORA, POLLY, MO, ...many(21)]);
+    await importPoliticians("parliament", NIGHTLY);
+    const [waiting] = await runs("import-parliament");
+    expect(await decideHeldImport(waiting.id, "discard", JO)).toBe(true);
+    expect((await runs("import-parliament"))[0].result.vacant).toBeUndefined();
+  });
+
+  it("drops what a body lists as an email that isn't an address, so the import is applied", async () => {
+    server.use(
+      http.get("https://data.parliament.scot/api/emailaddresses", () =>
+        HttpResponse.json([{ PersonID: 91001, Address: "n/a", IsDefault: true }]),
+      ),
+    );
+    expect((await importPoliticians("scottish-parliament", NIGHTLY)).status).toBe("applied");
+    expect((await people()).find((p) => p.name === "Morag Example")!.email).toBeNull();
+    expect(await addresses()).toEqual([]);
+    expect(SCOTTISH_PARLIAMENT.emailaddresses).toHaveLength(1);
+  });
+
+  it("makes the salutation of an MLA whose list records no title from their gender in Wikidata", async () => {
+    const [aoife] = NI_ASSEMBLY.members.AllMembersList.Member;
+    server.use(
+      http.get("https://data.niassembly.gov.uk/members.asmx/GetAllCurrentMembers_JSON", () =>
+        HttpResponse.json({
+          AllMembersList: {
+            Member: [
+              { ...aoife, MemberPrefix: null },
+              { ...aoife, PersonId: "93002", MemberFirstName: "Dara", MemberPrefix: "Dr" },
+            ],
+          },
+        }),
+      ),
+    );
+    let asked = "";
+    server.use(
+      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
+        const query = new URLSearchParams(await request.text()).get("query") ?? "";
+        if (query.includes("wdt:P21")) asked = query;
+        return HttpResponse.json({
+          results: {
+            bindings: [{ id: { value: "93001" }, gender: { value: "http://www.wikidata.org/entity/Q6581072" } }],
+          },
+        });
+      }),
+    );
+    await importPoliticians("ni-assembly", JO);
+    expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
+      ["Aoife Example", "Ms Example", false],
+      // The title the Assembly records stands: Wikidata isn't asked about her.
+      ["Dara Example", "Dr Example", false],
+    ]);
+    expect(asked).toContain("wdt:P5870");
+    expect(asked).toContain('"93001"');
+    expect(asked).not.toContain('"93002"');
+  });
+
+  it("keeps an MLA's title that isn't one a salutation uses, and asks Wikidata only of one with no title", async () => {
+    const [aoife] = NI_ASSEMBLY.members.AllMembersList.Member;
+    const mla = (PersonId: string, MemberFirstName: string, MemberPrefix: string | null) => ({
+      ...aoife,
+      PersonId,
+      MemberFirstName,
+      MemberPrefix,
+    });
+    server.use(
+      http.get("https://data.niassembly.gov.uk/members.asmx/GetAllCurrentMembers_JSON", () =>
+        HttpResponse.json({
+          AllMembersList: {
+            Member: [
+              mla("93001", "Aoife", "Rev"),
+              mla("93002", "Brendan", "Lord"),
+              mla("93003", "Ciara", ""),
+              mla("93004", "Declan", "Mr."),
+            ],
+          },
+        }),
+      ),
+    );
+    const asked: string[] = [];
+    server.use(
+      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
+        const query = new URLSearchParams(await request.text()).get("query") ?? "";
+        if (query.includes("wdt:P21")) asked.push(query);
+        return HttpResponse.json({
+          results: {
+            bindings: ["93001", "93002", "93003", "93004"].map((id) => ({
+              id: { value: id },
+              gender: { value: "http://www.wikidata.org/entity/Q6581072" },
+            })),
+          },
+        });
+      }),
+    );
+    await importPoliticians("ni-assembly", JO);
+    expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
+      // A proper salutation, so not one waiting to be made from their name.
+      ["Aoife Example", "Rev Example", false],
+      ["Brendan Example", "Lord Example", false],
+      // No title at all: her gender chooses one.
+      ["Ciara Example", "Ms Example", false],
+      ["Declan Example", "Mr Example", false],
+    ]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('"93003"');
+    for (const titled of ["93001", "93002", "93004"]) expect(asked[0]).not.toContain(`"${titled}"`);
+    // The next run changes nothing, and asks Wikidata about no one: a kept title isn't made again from a gender.
+    expect((await importPoliticians("ni-assembly", JO)).status).toBe("unchanged");
+    expect(asked).toHaveLength(1);
+  });
+
+  it("gives a domain two bodies list to whichever body's import ran last", async () => {
+    // Someone who sits in two bodies has a row for each house, and both lists give their website.
+    const site = { ...(SCOTTISH_PARLIAMENT.websites[0] as object), WebURL: "https://www.polly.example" };
+    server.use(http.get("https://data.parliament.scot/api/websites", () => HttpResponse.json([site])));
+    const owner = async () =>
+      (
+        await query<{ house: string }>(
+          `SELECT p.house FROM politician_domains d JOIN politicians p ON p.id = d.notable_person_id
+           WHERE d.domain = 'polly.example'`,
+        )
+      ).map((row) => row.house);
+    await importPoliticians("parliament", JO);
+    expect(await owner()).toEqual(["commons"]);
+    await importPoliticians("scottish-parliament", JO);
+    expect(await owner()).toEqual(["scottish-parliament"]);
+    await importPoliticians("parliament", JO);
+    expect(await owner()).toEqual(["commons"]);
   });
 
   it("discards a held run when a newer one isn't held, as its list is out of date", async () => {

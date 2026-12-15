@@ -165,6 +165,27 @@ describeWithDatabase("relinking one-off threads", () => {
     expect(await linked()).toEqual([{ thread: hers, id: verma }]);
   });
 
+  it("links a thread through the shared inbox to an Archbishop or a Marquess its subject is for", async () => {
+    const lord = { house: "lords" as const, constituency: null, party: "Bishops", email: null };
+    const york = await addTestPolitician({ ...lord, name: "The Archbishop of York", airtableId: "recYork" });
+    const marquess = await addTestPolitician({ ...lord, name: "The Marquess of Example", airtableId: "recMarquess" });
+    const shared = "contactholmember@parliament.uk";
+    const his = await keep("a", "policy@pauseai.uk", "Hi", shared, "t-a", "For the Archbishop of York: A letter");
+    const theirs = await keep(
+      "b",
+      "policy@pauseai.uk",
+      "Hi",
+      shared,
+      "t-b",
+      "Re: For The Marquess of Example: A letter",
+    );
+    await relinkOneOffs(LATER());
+    expect(await linked()).toEqual([
+      { thread: his, id: york },
+      { thread: theirs, id: marquess },
+    ]);
+  });
+
   it("reads a kept blob's quotes", async () => {
     await saveLetterReply(
       "one-off/x.eml.gz",

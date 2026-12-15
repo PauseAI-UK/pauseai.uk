@@ -83,6 +83,26 @@ describe("parliamentMembers", () => {
     });
   });
 
+  it("keeps only what's an email address", () => {
+    const [member] = parliamentMembers({
+      Members: {
+        Member: {
+          "@Member_Id": "1",
+          DisplayAs: "Sam Example",
+          ListAs: "Example, Sam",
+          House: "Commons",
+          Addresses: {
+            Address: ["n/a", "x@", "@", "a@senedd.wales; b@senedd.wales", " Sam@Parliament.uk "].map((Email) => ({
+              "@Type_Id": "1",
+              Email,
+            })),
+          },
+        },
+      },
+    });
+    expect(member.emails).toEqual(["sam@parliament.uk"]);
+  });
+
   it("reads a member with no addresses, and refuses an answer with no members", () => {
     const [member, mp] = parliamentMembers({
       Members: {
