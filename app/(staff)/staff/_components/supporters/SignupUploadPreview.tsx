@@ -28,6 +28,7 @@ import Strip from "../ui/Strip";
 import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";
 import { useOrganisation } from "@/components/layout/Organisation";
+import { postalCodeNameOf } from "@/lib/organisations";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { supportersCopy } from "./copy";
 
@@ -68,7 +69,7 @@ function Happens({ row, kind, postcodeName }: { row: SignupPlanRow; kind: Signup
       {row.newEntry && kind === "paper" && row.phone && <Tag tone="green">{said.phone}</Tag>}
       {row.notice === "bulk" && <Tag tone="amber">{said.notice}</Tag>}
       {row.notice === "no-email" && <Tag tone="red">{said.noEmail}</Tag>}
-      {row.unreadPostcode && <Tag tone="amber">{said.unreadPostcode(postcodeName, row.unreadPostcode)}</Tag>}
+      {row.unreadPostcode && <Tag tone="amber">{said.unreadPostcode(postcodeName)}</Tag>}
     </span>
   );
 }
@@ -160,7 +161,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
               {towns && <td>{row.city}</td>}
               <td>
-                <Happens row={row} kind={plan.input.kind} postcodeName={signupFieldLabel("postcode", organisation)} />
+                <Happens row={row} kind={plan.input.kind} postcodeName={postalCodeNameOf(organisation).one} />
               </td>
             </tr>
           ))}

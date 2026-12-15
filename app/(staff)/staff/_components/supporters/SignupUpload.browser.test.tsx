@@ -822,8 +822,8 @@ describe("a bulk upload", () => {
         <SignupPlanView plan={{ ...bulkPlan, rows }} />
       </OrganisationProvider>,
     );
-    await expect.element(page.getByText(said.unreadPostcode("ZIP code", "12"))).toBeInTheDocument();
-    expect(page.getByText(/not read/).elements()).toHaveLength(1);
+    await expect.element(page.getByText(said.unreadPostcode("ZIP code"))).toBeInTheDocument();
+    expect(page.getByText(/^Invalid ZIP code$/).elements()).toHaveLength(1);
   });
 
   it("heads its upload with the list's date and description, and shows each person with email updates alone", async () => {

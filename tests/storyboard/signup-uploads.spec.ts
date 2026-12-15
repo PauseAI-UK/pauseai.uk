@@ -390,7 +390,9 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   await frame(page, "All column names and values, as the US names them");
   await page.getByRole("button", { name: copy.help.less }).click();
 
-  story("They choose the file and describe it. One ZIP code has lost its leading zero, so it's left out.");
+  story(
+    "They choose the file and describe it. Its Phone column is ignored, as a bulk upload is for email alone. Each column it uses is named as the US names it.",
+  );
   const choose = async (name: string) => {
     await page.getByLabel(copy.drop.label).setInputFiles({
       name,
@@ -400,8 +402,16 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
     await page.getByRole("textbox", { name: copy.form.bulk.note }).fill("Sign-ups from pauseai.info");
   };
   await choose("treaty-list.csv");
+  await expect(page.getByRole("row", { name: /^phone/ }).getByText(copy.columns.ignored)).toBeVisible();
+  await frame(page, "Its columns: Phone ignored");
+
+  story(
+    "Priya's ZIP code lost its leading zero in a spreadsheet, and gets it back: 02139. Tom's, 123, can't be one, so he goes in without it.",
+  );
   await expect(page.getByRole("button", { name: copy.preview.importOnly(4) })).toBeVisible();
   await previewWorkedOut(page);
+  await expect(page.getByRole("cell", { name: "02139" })).toBeVisible();
+  await expect(page.getByText(copy.preview.happens.unreadPostcode("ZIP code"))).toBeVisible();
   await atFoot(page);
   await frame(page, "Everyone on the list, to be emailed and not texted");
 

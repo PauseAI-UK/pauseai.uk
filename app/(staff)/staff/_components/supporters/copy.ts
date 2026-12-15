@@ -172,8 +172,8 @@ export const supportersCopy = {
         texts: "Updates by text",
         notice: "Emailed: “No bulk emails”",
         noEmail: "“Do not email”",
-        // A postal code its country can't have, which is left out, with what the cell said: "ZIP code not read: “2139”".
-        unreadPostcode: (name: string, given: string) => `⁂ ${name} not read: “${given}”`,
+        // A postal code its country can't have, which is left out, named as the country names one: "Invalid ZIP code".
+        unreadPostcode: (name: string) => `Invalid ${name}`,
       },
       problems: {
         "long-name": "Name too long",

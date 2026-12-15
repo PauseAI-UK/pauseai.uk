@@ -2,4 +2,4 @@ email,name,phone,postal_code,place,state
 dana.rivers@example.com,Dana Rivers,(415) 555-0123,94103,San Francisco,California
 luis.ortega@example.com,Luis Ortega,,10001,New York,New York
 priya.shah@example.com,Priya Shah,,2139,Cambridge,Massachusetts
-tom.baker@example.com,,,,Lexington,Kentucky
+tom.baker@example.com,,,123,Lexington,Kentucky
