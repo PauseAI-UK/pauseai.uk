@@ -1,38 +1,35 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
-import { query, transaction } from "@/lib/server/db.server";
+import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { deleteLetterReply } from "@/lib/server/outside-services/blobs.server";
 import { trashGmailMessage } from "@/lib/server/outside-services/gmail.server";
 import { deleteOneOffBlobs, eraseOneOffs, eraseRepliesToFormLetters } from "@/lib/letters/one-off-emails.server";
-import { eraseFromSavedFilters } from "@/lib/server/saved-filters.server";
+import { eraseFromSavedFilters, withoutDetails } from "@/lib/server/saved-filters.server";
+import type { StoredFilter } from "@/lib/stored-filters";
+import { now } from "@/lib/now";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { problem } from "@/lib/server/problems.server";
 import type { EraseLeftover } from "./leftovers";
 import { erasureProblems } from "./copy";
 import { purposesWhere } from "@/lib/email/purposes";
+import { sql, type Sql } from "@/lib/server/sql.server";
+import { personalTables } from "./personal-tables";
+import { theirs, type Theirs } from "./theirs.server";
 
-// Erasing a supporter, when they ask to be forgotten: for each source,
-// what that source holds about them goes. A form entry goes with its letter,
-// the letter's events and the copies of replies forwarded to the sender; a
-// letter from the letters inbox with its sender's proxy, its draft, every
-// message kept both ways and their blobs, and its mail there goes to
-// Trash; a Luma user goes with their registrations and contact, and their
-// Luma ID is kept in
-// luma_erased so the import never copies them back; their CiviCRM contacts go
-// the same way, their IDs kept in civicrm_erased; each number they gave is
-// kept hashed in whatsapp_erased, which a WhatsApp upload holds back; a message of a mailing
-// sent to them loses its address and merge values; a one-off email with their
-// address on it goes, with its blob, its IDs kept in one_off_erased so that
-// reading its thread again doesn't keep it again, as does a reply on a form letter
-// read from a staff mailbox; staff's notes on them go with their row; their
-// details come out of saved filters. What stays is what
-// exists to stop us mailing the address: email_problems, email_blocks and
-// opt_outs. The audit log entry carries the supporter's ID and the
-// request's reference, never a name or address. Luma's own copy is left
-// for a person to deal with, as is Global's CiviCRM of a member
-// (docs/data-protection.md).
+// Erasing a supporter, when they ask to be forgotten. What each table holds
+// of them, how their rows are found and what becomes of them is in
+// PERSONAL_TABLES (./personal-tables.ts), a table each; what is theirs is
+// theirs() (./theirs.server.ts), read once, before anything goes. The
+// statements for the tables found by an address alone are built from the
+// register (byAddress()). The rest are written here, in the order they
+// need: each has something of its own, such as an ID kept so that an import
+// doesn't copy them back, or a message's blob to delete after. What stays
+// is what exists to stop us contacting them. The audit log entry carries the
+// supporter's ID and the request's reference, never a name or address.
+// Luma's own copy is left for a person to deal with, as is Global's CiviCRM
+// of a member (docs/data-protection.md).
 
 export type ErasureResult = {
   lumaUsers: number;
@@ -49,144 +46,183 @@ export type ErasureResult = {
   notCleared: EraseLeftover[];
 };
 
+/**
+ * The statements for the tables whose rows of a supporter are found by an
+ * address alone, from the register: each deletes the rows whose column
+ * holds one of their email addresses or numbers, or blanks the columns the
+ * register names. Not those it keeps. None reads what another leaves, so
+ * they run in the register's order.
+ */
+function byAddress(person: Pick<Theirs, "emails" | "numbers">): Sql[] {
+  return personalTables().flatMap(([table, { found, onErasure }]) => {
+    if (found.by !== "address") return [];
+    const isTheirs = sql.or([
+      ...(found.email ? [sql`${sql.raw(found.email)} = ANY(${person.emails}::text[])`] : []),
+      ...(found.number ? [sql`${sql.raw(found.number)} = ANY(${person.numbers}::text[])`] : []),
+    ]);
+    if (onErasure.rows === "deleted") return [sql`DELETE FROM ${sql.raw(table)} WHERE ${isTheirs}`];
+    if (onErasure.rows !== "blanked") return [];
+    const blanks = onErasure.columns.map((column) => `${column} = NULL`).join(", ");
+    return [sql`UPDATE ${sql.raw(table)} SET ${sql.raw(blanks)} WHERE ${isTheirs}`];
+  });
+}
+
+/**
+ * Takes a supporter's details out of who each broadcast that will take no
+ * more copies was to: its search and its Near filter, as a saved filter
+ * loses them (withoutDetails()). Those are one that has all gone, one staff
+ * stopped, and one that stopped itself whose end has passed. A draft, one
+ * scheduled or sending, and one that stopped itself and can be set going
+ * again (resumeBroadcast() in lib/broadcasts/drafts.server.ts) keep theirs:
+ * without its search, a broadcast still to send would go to everyone its
+ * other filters find.
+ */
+async function eraseFromFinishedBroadcasts(person: Theirs, db: Queryable): Promise<void> {
+  const withoutTheirs = await withoutDetails(person);
+  const finished = await query<{ id: number; filter: StoredFilter }>(
+    sql`SELECT id::int AS id, filter FROM mailings
+        WHERE audience = 'supporters' AND jsonb_typeof(filter -> 'params') = 'object'
+          AND (state = 'sent' OR (state = 'cancelled' AND (NOT gave_up OR ends_at <= ${now()})))
+        FOR UPDATE`,
+    db,
+  );
+  for (const { id, filter } of finished) {
+    const params = withoutTheirs(filter.params);
+    if (params) await query(sql`UPDATE mailings SET filter = ${{ ...filter, params }} WHERE id = ${id}`, db);
+  }
+}
+
 /** Erases supporter `id`, as `by`, under the request's `reference`. Undefined if there's no such supporter. */
 export async function eraseSupporter(id: number, reference: string, by: string): Promise<ErasureResult | undefined> {
   return transaction(async (db) => {
     const [supporter] = await query("SELECT 1 FROM supporters WHERE id = $1 FOR UPDATE", [id], db);
     if (!supporter) return undefined;
-    await eraseFromSavedFilters(id, by, db);
-    // First, while their links say which addresses and numbers are theirs: their replies to broadcasts, with our
-    // answers to them, whose messages go after, a text's kept only here; their links and yeses on the contact
-    // preferences page; what CiviCRM has answered of what we sent it for them; and that a number of theirs isn't on
-    // WhatsApp. Not an opt-out, nor one still to go, which stay.
-    const theirs = "(SELECT lower(matched_value) FROM supporter_links WHERE supporter_id = $1)";
+    // First, while their records and links still say what is theirs.
+    const person = await theirs(db, id);
+    const emails = sql`${person.emails}::text[]`;
+    const numbers = sql`${person.numbers}::text[]`;
+    const entries = sql`${person.entries}::bigint[]`;
+    const lettersOfTheirs = sql`(SELECT id FROM letters_from_supporters WHERE entry_id = ANY(${entries}))`;
+    const copiesOfTheirs = sql`(SELECT id FROM broadcast_messages WHERE supporter_id = ${id})`;
+    await eraseFromSavedFilters(person, by, db);
+    await eraseFromFinishedBroadcasts(person, db);
     // Every number they gave, hashed, so that a WhatsApp group's next upload doesn't bring them back.
     await query(
-      `INSERT INTO whatsapp_erased (number_hash)
-       SELECT DISTINCT whatsapp_number_hash(phone) FROM supporter_contact
-       WHERE supporter_id = $1 AND phone IS NOT NULL
-       ON CONFLICT DO NOTHING`,
-      [id],
+      sql`INSERT INTO whatsapp_erased (number_hash)
+          SELECT DISTINCT whatsapp_number_hash(number) FROM unnest(${numbers}) number ON CONFLICT DO NOTHING`,
       db,
     );
+    // Their replies to broadcasts, and with them our answers, whose messages go after, a text's kept only here.
+    // Before their copies lose their supporter, which finds the replies to them. A reply to a copy that a merge
+    // of two supporters took from them (merge_supporters_by_phone()) is found by who it's from.
     const replies = await query<{ blobKey: string }>(
-      `WITH gone AS (
-         DELETE FROM broadcast_replies WHERE message_id IN (SELECT id FROM broadcast_messages WHERE supporter_id = $1)
-         RETURNING blob_key)
-       SELECT blob_key AS "blobKey" FROM gone WHERE blob_key IS NOT NULL`,
-      [id],
+      sql`WITH gone AS (
+            DELETE FROM broadcast_replies
+            WHERE message_id IN ${copiesOfTheirs} OR from_address = ANY(${emails}) OR from_address = ANY(${numbers})
+            RETURNING blob_key)
+          SELECT blob_key AS "blobKey" FROM gone WHERE blob_key IS NOT NULL`,
       db,
     );
-    await query(`DELETE FROM preference_links WHERE address IN ${theirs}`, [id], db);
-    await query(`DELETE FROM preference_choices WHERE address IN ${theirs}`, [id], db);
+    // What became of each copy they were sent keeps what happened and when, without anything in its details that
+    // is words: a provider's reason for a failure, or a bounce's, can quote their address. A number or a flag there
+    // stays, such as that a send never finished, which the copy's state is read from. Before their copies lose
+    // their supporter.
     await query(
-      `DELETE FROM civicrm_updates WHERE status IS NOT NULL AND (email IN ${theirs} OR phone IN ${theirs})`,
-      [id],
+      sql`UPDATE broadcast_message_events e
+          SET details = (SELECT coalesce(jsonb_object_agg(d.key, d.value), '{}') FROM jsonb_each(e.details) d
+                         WHERE jsonb_typeof(d.value) IN ('number', 'boolean'))
+          WHERE e.message_id IN ${copiesOfTheirs}`,
       db,
     );
-    await query(`DELETE FROM whatsapp_unreachable WHERE number IN ${theirs}`, [id], db);
-    // Their mail to policy@ that matched no politician keeps its Gmail ID, so that it's reported once, and no more.
-    await query(`UPDATE unmatched_mail SET sender = NULL, subject = NULL WHERE sender IN ${theirs}`, [id], db);
-    // Their place in the WhatsApp waiting room, and its chat.
-    await query(`DELETE FROM waiting_room WHERE number IN ${theirs}`, [id], db);
-    const lumaUsers = (
-      await query<{ userId: string }>(
-        `SELECT luma_user_id AS "userId" FROM supporter_links WHERE supporter_id = $1 AND luma_user_id IS NOT NULL`,
-        [id],
-        db,
-      )
-    ).map((row) => row.userId);
-    const entries = (
-      await query<{ id: number }>(
-        "SELECT form_entry_id::int AS id FROM supporter_links WHERE supporter_id = $1 AND form_entry_id IS NOT NULL",
-        [id],
-        db,
-      )
-    ).map((row) => row.id);
+    // What's kept under an address or number of theirs: their links and yeses on the contact preferences page,
+    // that a number isn't on WhatsApp, their place in the WhatsApp waiting room, and the sender and subject of
+    // their mail that matched no politician.
+    for (const statement of byAddress(person)) await query(statement, db);
+    // What CiviCRM has answered of what we sent it for them. Not an opt-out still to go, which stays.
+    await query(
+      sql`DELETE FROM civicrm_updates
+          WHERE status IS NOT NULL AND (email = ANY(${emails}) OR phone = ANY(${numbers}))`,
+      db,
+    );
     const proxyIds = (
       await query<{ id: number }>(
-        `SELECT DISTINCT proxy_id::int AS id FROM letters_from_supporters WHERE entry_id = ANY($1::bigint[]) AND proxy_id IS NOT NULL`,
-        [entries],
+        sql`SELECT DISTINCT proxy_id::int AS id FROM letters_from_supporters
+            WHERE entry_id = ANY(${entries}) AND proxy_id IS NOT NULL`,
         db,
       )
     ).map((row) => row.id);
     // The letters inbox's mail of their letters, every message both ways and what we sent, to trash after.
     const mail = await query<{ blobKey: string | null; gmailId: string }>(
-      `SELECT r.blob_key AS "blobKey", r.gmail_message_id AS "gmailId" FROM letter_replies r
-         JOIN letters_from_supporters s ON s.id = r.letter_id
-       WHERE s.entry_id = ANY($1::bigint[]) AND s.proxy_id IS NOT NULL
-       UNION ALL SELECT NULL, e.message_id FROM email_sends e JOIN letters_from_supporters s ON s.id = e.letter_id
-       WHERE s.entry_id = ANY($1::bigint[]) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.backend = 'gmail'`,
-      [entries],
+      sql`SELECT r.blob_key AS "blobKey", r.gmail_message_id AS "gmailId" FROM letter_replies r
+            JOIN letters_from_supporters s ON s.id = r.letter_id
+          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL
+          UNION ALL SELECT NULL, e.message_id FROM email_sends e JOIN letters_from_supporters s ON s.id = e.letter_id
+          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.backend = 'gmail'`,
       db,
     );
-    // A letter's row stays, as a record it went to that MP, without what could say who wrote it.
+    // A letter's row stays, as a record it went to that MP, without what could say who wrote it. While the
+    // letters are still here to find their sends by: deleting a letter takes it off each of its sends.
     await query(
-      `UPDATE email_sends SET from_address = NULL, subject = NULL
-       WHERE letter_id IN (SELECT id FROM letters_from_supporters WHERE entry_id = ANY($1::bigint[]))`,
-      [entries],
+      sql`UPDATE email_sends SET from_address = NULL, subject = NULL WHERE letter_id IN ${lettersOfTheirs}`,
       db,
     );
-    const oneOffs = await eraseOneOffs(id, db);
-    const formLetterReplies = await eraseRepliesToFormLetters(entries, db);
+    const oneOffs = await eraseOneOffs(person.emails, db);
+    const formLetterReplies = await eraseRepliesToFormLetters(person.entries, db);
     await query(
-      `DELETE FROM email_sends WHERE purpose IN ('letter-copy', 'relay', 'supporter-notice')
-       AND letter_id IN (SELECT id FROM letters_from_supporters WHERE entry_id = ANY($1::bigint[]))`,
-      [entries],
+      sql`DELETE FROM email_sends WHERE purpose IN ('letter-copy', 'relay', 'supporter-notice')
+          AND letter_id IN ${lettersOfTheirs}`,
       db,
     );
+    // Their letters, then the entries and the proxies the letters name.
     const letters = await query<{ id: number }>(
-      `DELETE FROM letters WHERE id IN (SELECT id FROM letters_from_supporters WHERE entry_id = ANY($1::bigint[])) RETURNING id::int AS id`,
-      [entries],
+      sql`DELETE FROM letters WHERE id IN ${lettersOfTheirs} RETURNING id::int AS id`,
       db,
     );
-    await query("DELETE FROM form_entries WHERE id = ANY($1::bigint[])", [entries], db);
+    await query(sql`DELETE FROM form_entries WHERE id = ANY(${entries})`, db);
     // Their proxies: mail to one now is not understood.
-    const proxies = await query("DELETE FROM proxies WHERE id = ANY($1::bigint[]) RETURNING id", [proxyIds], db);
+    const proxies = await query(sql`DELETE FROM proxies WHERE id = ANY(${proxyIds}::bigint[]) RETURNING id`, db);
+    // The replies forwarded to them, found as sends to their address with no letter. That finds theirs only now
+    // their letters are deleted, which takes the letter off each of its sends (email_sends.letter_id is ON DELETE
+    // SET NULL). A reply's copy to the shared inbox has no letter now either, and stays: its address isn't theirs.
     await query(
-      `DELETE FROM email_sends WHERE purpose = 'forwarded-reply' AND letter_id IS NULL
-       AND address IN (SELECT lower(matched_value) FROM supporter_links WHERE supporter_id = $1)`,
-      [id],
+      sql`DELETE FROM email_sends WHERE purpose = 'forwarded-reply' AND letter_id IS NULL AND address = ANY(${emails})`,
       db,
     );
     // What we emailed them ourselves, by address or as a broadcast's copy, isn't kept in the log of sends
     // (erasedByAddress, lib/email/purposes.ts).
     await query(
-      `DELETE FROM email_sends WHERE purpose = ANY($2::text[])
-       AND (address IN (SELECT lower(matched_value) FROM supporter_links WHERE supporter_id = $1)
-         OR broadcast_message_id IN (SELECT id FROM broadcast_messages WHERE supporter_id = $1))`,
-      [id, purposesWhere("erasedByAddress")],
+      sql`DELETE FROM email_sends WHERE purpose = ANY(${purposesWhere("erasedByAddress")}::text[])
+          AND (address = ANY(${emails}) OR broadcast_message_id IN ${copiesOfTheirs})`,
       db,
     );
     // Their CiviCRM contacts, linked or by any of their addresses, kept in civicrm_erased.
     const members = await query(
-      `WITH theirs AS (
-         DELETE FROM civicrm_contacts c
-         WHERE c.contact_id IN (SELECT civicrm_contact_id FROM supporter_links WHERE supporter_id = $1)
-           OR c.email IN (SELECT lower(matched_value) FROM supporter_links WHERE supporter_id = $1)
-         RETURNING contact_id),
-       kept AS (INSERT INTO civicrm_erased (contact_id) SELECT contact_id FROM theirs ON CONFLICT DO NOTHING)
-       SELECT contact_id FROM theirs`,
-      [id],
+      sql`WITH theirs AS (
+            DELETE FROM civicrm_contacts c
+            WHERE c.contact_id = ANY(${person.members}::bigint[]) OR c.email = ANY(${emails})
+            RETURNING contact_id),
+          kept AS (INSERT INTO civicrm_erased (contact_id) SELECT contact_id FROM theirs ON CONFLICT DO NOTHING)
+          SELECT contact_id FROM theirs`,
       db,
     );
-    await query("INSERT INTO luma_erased (user_id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", [lumaUsers], db);
-    await query("DELETE FROM luma_people WHERE user_id = ANY($1::text[])", [lumaUsers], db);
-    // A message they were sent keeps only that it was; one still to go won't, as they've no permission now.
+    const lumaUsers = sql`${person.lumaUsers}::text[]`;
+    await query(sql`INSERT INTO luma_erased (user_id) SELECT unnest(${lumaUsers}) ON CONFLICT DO NOTHING`, db);
+    await query(sql`DELETE FROM luma_people WHERE user_id = ANY(${lumaUsers})`, db);
+    // A message they were sent keeps only that it was; one still to go won't, as they've no permission now. After
+    // everything that finds their copies by their supporter.
     await query(
-      `UPDATE broadcast_messages SET supporter_id = NULL, address = NULL, merge_values = NULL,
-         status = CASE status WHEN 'scheduled' THEN 'skipped' ELSE status END,
-         skip_reason = CASE status WHEN 'scheduled' THEN 'no-permission' ELSE skip_reason END
-       WHERE supporter_id = $1`,
-      [id],
+      sql`UPDATE broadcast_messages SET supporter_id = NULL, address = NULL, merge_values = NULL,
+            status = CASE status WHEN 'scheduled' THEN 'skipped' ELSE status END,
+            skip_reason = CASE status WHEN 'scheduled' THEN 'no-permission' ELSE skip_reason END
+          WHERE supporter_id = ${id}`,
       db,
     );
     await query("DELETE FROM supporters WHERE id = $1", [id], db);
     // Off the list now, not at the next import.
     await refreshSupportersList(db);
     const result: Omit<ErasureResult, "notCleared"> = {
-      lumaUsers: lumaUsers.length,
-      formEntries: entries.length,
+      lumaUsers: person.lumaUsers.length,
+      formEntries: person.entries.length,
       letters: letters.length,
       members: members.length,
       proxies: proxies.length,

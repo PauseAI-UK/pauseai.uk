@@ -705,6 +705,16 @@ under "SQL" below, is how its data is kept apart.
   or uses data about a person, or adds a processor, updates
   `docs/data-protection.md` and the privacy policy in the same change, and
   a plan for one says what it does to both, and to erasure, first.
+- **A table that holds something of a supporter is in erasure's register**,
+  `PERSONAL_TABLES` (`lib/erasure/personal-tables.ts`): what it holds, how
+  erasing them finds their rows, and what becomes of them. Whose a row is
+  comes from `theirs()` (`lib/erasure/theirs.server.ts`) and nowhere else,
+  so a row under a number is found for someone linked by their email.
+  `tests/checks/personal-tables.test.ts` fails on a table that's neither in
+  the register nor on its list of tables that hold no one, and on a column
+  or a cascade the register names that the schema hasn't.
+  `lib/erasure/personal-tables.test.ts` erases someone with a row in every
+  table of the register, and fails where one isn't then as its entry says.
 - **Comments describe the code as it is** ("Comments", below), and nothing
   references `plans/`.
 

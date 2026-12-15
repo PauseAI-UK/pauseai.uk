@@ -26,6 +26,8 @@ import { importCivicrm } from "@/lib/jobs/civicrm-import.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { erasureProblems } from "./copy";
 import { addAdmin } from "@/tests/notifications";
+import { receiveWaitingRoomMessage, setCommunityLink } from "@/lib/broadcasts/waiting-room.server";
+import { resumeBroadcast } from "@/lib/broadcasts/drafts.server";
 
 beforeEach(() => {
   vi.stubEnv("LUMA_API_KEY", "k");
@@ -450,6 +452,261 @@ describeWithDatabase("eraseSupporter", () => {
       { list: "newsletter" },
       { list: "bulk" },
     ]);
+  });
+
+  it("deletes what's kept under the number of someone linked by their email: their place in the WhatsApp waiting room with its chat, their links and yeses for it, and that it isn't on WhatsApp", async () => {
+    vi.stubEnv("WHATSAPP_TOKEN", "token");
+    vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
+    vi.stubEnv("ANTHROPIC_API_KEY", "key");
+    let ours = 0;
+    server.use(
+      http.post(/graph\.facebook\.com\/.*\/messages$/, () =>
+        HttpResponse.json({ messages: [{ id: `wamid.ours-${++ours}` }] }),
+      ),
+    );
+    const number = "+447700900123";
+    await setCommunityLink("https://chat.whatsapp.com/TestInvite", "jo@pauseai.uk");
+    // She asks to join, and her reply gives an email, so the entry she's let in as is linked by it, not her number.
+    const message = { number, profileName: "Jane", at: new Date() };
+    await receiveWaitingRoomMessage({
+      ...message,
+      messageId: "wamid.in-1",
+      kept: { kind: null, body: "Hi PauseAI UK, I'd like to join (parents)" },
+    });
+    await receiveWaitingRoomMessage({
+      ...message,
+      messageId: "wamid.in-2",
+      kept: { kind: null, body: "I'm a parent worried about AI and my kids, LS6 1AA jane.smith@example.com" },
+    });
+    const [link] = await query<{ id: number; by: string; value: string }>(
+      "SELECT supporter_id::int AS id, matched_by AS by, matched_value AS value FROM supporter_links",
+    );
+    expect(link).toMatchObject({ by: "email", value: "jane.smith@example.com" });
+    expect(await query("SELECT state FROM waiting_room WHERE number = $1", [number])).toEqual([{ state: "let-in" }]);
+    await addRow("preference_links", { token_hash: "h", address: number, expires_at: sql("now()") });
+    await addRow("preference_choices", { address: number, way: "text", topic: "events", wording: "Yes" });
+    await addRow("whatsapp_unreachable", { number });
+    await eraseSupporter(link.id, "ICO-11", "jo@pauseai.uk");
+    expect({
+      waitingRoom: await query("SELECT number FROM waiting_room"),
+      chat: await query("SELECT count(*)::int AS messages FROM waiting_room_messages"),
+      links: await query("SELECT address FROM preference_links"),
+      yeses: await query("SELECT address FROM preference_choices"),
+      unreachable: await query("SELECT number FROM whatsapp_unreachable"),
+    }).toEqual({ waitingRoom: [], chat: [{ messages: 0 }], links: [], yeses: [], unreachable: [] });
+  });
+
+  it("deletes their replies to a broadcast, and our answers, on a copy that a merge with their other supporter took from them", async () => {
+    stubLettersInboxEnv();
+    // Two supporters, by two addresses, were each sent the broadcast, and she replied from the second.
+    await addRows(
+      "form_entries",
+      { form: "march-2026-11", name: "Jane Smith", email: "jane.smith@example.com", contact_consent: true },
+      { form: "march-2026-11", name: "Jane Smith", email: "jane@work.example", contact_consent: true },
+    );
+    await linkSupporters();
+    const [first, second] = await query<{ id: number }>("SELECT id::int AS id FROM supporters ORDER BY id");
+    const broadcast = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+    });
+    await addRow("broadcast_messages", {
+      mailing_id: broadcast.id,
+      supporter_id: first.id,
+      address: "jane.smith@example.com",
+    });
+    const copy = await addRow("broadcast_messages", {
+      mailing_id: broadcast.id,
+      supporter_id: second.id,
+      address: "jane@work.example",
+    });
+    await saveLetterReply("hello@pauseai.uk/g-merged.eml.gz", Buffer.from("x"));
+    const reply = await addRow("broadcast_replies", {
+      message_id: copy.id,
+      received_at: sql("now()"),
+      from_address: "jane@work.example",
+      subject: "Re: News",
+      account: "hello@pauseai.uk",
+      gmail_message_id: "g-merged",
+      gmail_thread_id: "t-merged",
+      blob_key: "hello@pauseai.uk/g-merged.eml.gz",
+    });
+    await addRow("broadcast_answers", {
+      reply_id: reply.id,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+    });
+    // She gives both addresses the same number, so the two are one: the newer's copy of the broadcast loses its
+    // supporter, as the older has one (merge_supporters_by_phone()).
+    await addRows(
+      "form_entries",
+      { form: "march-2027-04", name: "Jane", email: "jane.smith@example.com", phone: "+447700900123" },
+      { form: "march-2027-04", name: "Jane", email: "jane@work.example", phone: "+447700900123" },
+    );
+    await linkSupporters();
+    expect(await query("SELECT id::int AS id FROM supporters")).toEqual([first]);
+    expect(await query("SELECT supporter_id, address FROM broadcast_messages WHERE id = $1", [copy.id])).toEqual([
+      { supporter_id: null, address: null },
+    ]);
+    await eraseSupporter(first.id, "ICO-12", "jo@pauseai.uk");
+    expect({
+      replies: await query("SELECT from_address, subject FROM broadcast_replies"),
+      answers: await query("SELECT count(*)::int AS answers FROM broadcast_answers"),
+      message: (await letterReply("hello@pauseai.uk/g-merged.eml.gz")) !== undefined,
+    }).toEqual({ replies: [], answers: [{ answers: 0 }], message: false });
+  });
+
+  it("deletes what we emailed someone whose only records are form entries from the log of sends", async () => {
+    const mp = await addTestMp();
+    const letter = await addTestLetter({
+      politicianId: mp,
+      senderName: "Jane Smith",
+      senderEmail: "jane.smith@example.com",
+    });
+    await linkSupporters();
+    const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
+    await addRows(
+      "email_sends",
+      { purpose: "letter", letter_id: letter, address: "test-mp@parliament.example", message_id: "m-1" },
+      { purpose: "forwarded-reply", letter_id: letter, address: "jane.smith@example.com", message_id: "m-2" },
+      { purpose: "preferences-link", address: "jane.smith@example.com", message_id: "m-3" },
+      { purpose: "bulk-notice", address: "jane.smith@example.com", message_id: "m-4" },
+      { purpose: "preferences-link", address: "someone@example.com", message_id: "m-5" },
+    );
+    await eraseSupporter(id, "ICO-13", "jo@pauseai.uk");
+    // Her letter's send stays, as a record it went to that MP, and someone else's link.
+    expect(await query("SELECT purpose, address FROM email_sends ORDER BY id")).toEqual([
+      { purpose: "letter", address: "test-mp@parliament.example" },
+      { purpose: "preferences-link", address: "someone@example.com" },
+    ]);
+  });
+
+  /** Jane, from a march sign-up alone, with an email, a number and a postcode; her supporter ID. */
+  async function janeFromTheMarch(): Promise<number> {
+    await addRow("form_entries", {
+      form: "march-2026-11",
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      phone: "+447700900123",
+      postcode: "ZZ99 9ZZ",
+      contact_consent: true,
+    });
+    await linkSupporters();
+    const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
+    return id;
+  }
+
+  it("takes a provider's words out of what became of each copy they were sent, keeping what happened and when", async () => {
+    const id = await janeFromTheMarch();
+    const other = await addRow("supporters", {});
+    const broadcast = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+    });
+    const [hers, theirs] = await addRows(
+      "broadcast_messages",
+      { mailing_id: broadcast.id, supporter_id: id, address: "jane.smith@example.com" },
+      { mailing_id: broadcast.id, supporter_id: other.id, address: "someone@example.com" },
+    );
+    const quoting = { reason: "550 5.1.1 <someone@example.com>: Recipient address rejected" };
+    await addRows(
+      "broadcast_message_events",
+      { message_id: hers.id, kind: "sent", at: "2026-11-02T10:00:00Z" },
+      // A bounce read from Gmail quotes the address it couldn't reach.
+      {
+        message_id: hers.id,
+        kind: "bounced",
+        at: "2026-11-02T10:01:00Z",
+        details: { reason: "550 5.1.1 <jane.smith@example.com>: Recipient address rejected" },
+      },
+      // WhatsApp's failure, by its code and its words; and a send that never finished, which is only a flag.
+      {
+        message_id: hers.id,
+        kind: "failed",
+        at: "2026-11-02T10:02:00Z",
+        details: { code: 131026, title: "Message undeliverable to +447700900123" },
+      },
+      { message_id: hers.id, kind: "failed", at: "2026-11-02T10:03:00Z", details: { unfinished: true } },
+      { message_id: theirs.id, kind: "bounced", at: "2026-11-02T10:04:00Z", details: quoting },
+    );
+    await eraseSupporter(id, "ICO-14", "jo@pauseai.uk");
+    expect(
+      await query(
+        `SELECT kind, to_char(at AT TIME ZONE 'UTC', 'HH24:MI') AS at, details FROM broadcast_message_events ORDER BY at`,
+      ),
+    ).toEqual([
+      { kind: "sent", at: "10:00", details: {} },
+      { kind: "bounced", at: "10:01", details: {} },
+      { kind: "failed", at: "10:02", details: { code: 131026 } },
+      { kind: "failed", at: "10:03", details: { unfinished: true } },
+      // Someone else's is as it was.
+      { kind: "bounced", at: "10:04", details: quoting },
+    ]);
+  });
+
+  it("takes their details out of the search of each broadcast that will take no more copies, leaving one that can still send", async () => {
+    const id = await janeFromTheMarch();
+    const search = { q: "Jane.Smith@example.com", near: "zz99 9zz", within: "10", contact: "email:newsletter:yes" };
+    const filter = { list: "supporters", params: search };
+    const past = "2026-01-01T00:00:00Z";
+    const broadcast = {
+      title: "",
+      topic: "newsletter",
+      filter,
+      body: {},
+      created_by: "jo@pauseai.uk",
+      sent_from: "hello@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: past,
+    };
+    // One the site stopped, as it hadn't all gone in time, which staff can set going again.
+    const stoppedItself = { state: "cancelled", gave_up: true, wait_reason: "late", waiting_since: past };
+    const rolling = { after_days: 1, after_what: "first-seen" };
+    const [draft, scheduled, sending, sent, stoppedByStaff, resumable, rollingEnded, rollingOn, someoneElses] =
+      await addRows(
+        "mailings",
+        { ...broadcast, state: "draft" },
+        { ...broadcast, state: "scheduled" },
+        { ...broadcast, state: "sending" },
+        { ...broadcast, state: "sent" },
+        { ...broadcast, state: "cancelled" },
+        { ...broadcast, ...stoppedItself },
+        // A rolling one that stopped itself, whose end has passed, and one whose end is still to come.
+        { ...broadcast, ...stoppedItself, ...rolling, ends_at: past },
+        { ...broadcast, ...stoppedItself, ...rolling, ends_at: "2099-01-01T00:00:00Z" },
+        { ...broadcast, state: "sent", filter: { list: "supporters", params: { q: "Sam", contact: search.contact } } },
+      );
+    await eraseSupporter(id, "ICO-15", "jo@pauseai.uk");
+    const searched = async () =>
+      (
+        await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE filter = $1::jsonb ORDER BY id", [
+          JSON.stringify(filter),
+        ])
+      ).map((row) => row.id);
+    // Those that can still send keep their search, which taking out would send them to everyone else.
+    expect(await searched()).toEqual([draft.id, scheduled.id, sending.id, resumable.id, rollingOn.id]);
+    // The rest keep only what names no one, the list and their other filters.
+    expect(
+      await query("SELECT DISTINCT filter FROM mailings WHERE id = ANY($1::bigint[])", [
+        [sent.id, stoppedByStaff.id, rollingEnded.id],
+      ]),
+    ).toEqual([{ filter: { list: "supporters", params: { contact: search.contact } } }]);
+    expect(await query("SELECT filter FROM mailings WHERE id = $1", [someoneElses.id])).toEqual([
+      { filter: { list: "supporters", params: { q: "Sam", contact: search.contact } } },
+    ]);
+    // None of those it took the search out of can be set going again; those it left can.
+    for (const finished of [sent, stoppedByStaff, rollingEnded]) {
+      expect(await resumeBroadcast(finished.id, "jo@pauseai.uk")).toBe(false);
+    }
+    expect(await resumeBroadcast(resumable.id, "jo@pauseai.uk")).toBe(true);
+    expect(await resumeBroadcast(rollingOn.id, "jo@pauseai.uk")).toBe(true);
   });
 
   it("takes their details out of saved filters, while it can still find them", async () => {

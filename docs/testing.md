@@ -885,6 +885,11 @@ maintainer pushes the change.
   every review.
 - **Rows a job writes come from the job** (below), or
   `tests/checks/job-rows.test.ts` fails.
+- **A new table says whether it holds something of a supporter**: it gets
+  an entry in erasure's register, and a row in the register's test, or a
+  line among the tables that hold no one, or
+  `tests/checks/personal-tables.test.ts` fails
+  (`docs/code-structure.md`, "Naming and data").
 - A new page needs nothing extra: the route list picks it up. A new dynamic
   route (`[slug]`) needs an example in `tests/routes.ts`.
 - Run `npm run storyboard` on any PR, and look over every changed frame on

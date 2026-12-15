@@ -1010,9 +1010,16 @@ An erasure doesn't reach these from here, and has to go to each by hand
 - letters sent through pauseai.info's form, in Airtable ("Web form emails");
 - Global's own copy of a member, in CiviCRM.
 
+Every table that holds something of a supporter has an entry in erasure's
+register (`lib/erasure/personal-tables.ts`): what it holds, how their rows
+are found, and whether they're deleted, blanked or kept. What is theirs,
+their addresses, numbers and records, is worked out once, from their links
+and from what their records hold (`theirs()` in
+`lib/erasure/theirs.server.ts`), and every step of the erasure goes by it.
+
 A new source is a table of its own, a column and a widened `CHECK` on
 `supporter_links`, its three views and its arms of the union views, a
-badge, and its part of erasure.
+badge, and its part of erasure: its tables' entries in the register.
 
 ## Events and their owners
 

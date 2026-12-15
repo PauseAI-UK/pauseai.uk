@@ -19,6 +19,7 @@ import { changesFilterProblems } from "@/lib/oversight/filter-problems.server";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import type { SavedList } from "@/lib/saved-filters";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
+import { theirs } from "@/lib/erasure/theirs.server";
 
 const JO = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
@@ -50,7 +51,8 @@ async function addSupporter(name: string, email: string, phone: string, postcode
   return id;
 }
 
-const erase = (id: number) => transaction((db) => eraseFromSavedFilters(id, JO, db));
+/** Takes supporter `id`'s details out of the saved filters, as their erasure does. */
+const erase = (id: number) => transaction(async (db) => eraseFromSavedFilters(await theirs(db, id), JO, db));
 
 const stored = async (id: number) =>
   (
