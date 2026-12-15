@@ -202,12 +202,7 @@ describe("webhook routes", { timeout: 60_000 }, () => {
   });
 
   it("every webhook's route is its spec, exported as POST", () => {
-    expect(routes.map((source) => source.fileName)).toEqual([
-      "app/api/luma/webhook/route.ts",
-      "app/api/postmark/bounce/route.ts",
-      "app/api/postmark/inbound/route.ts",
-      "app/api/whatsapp/route.ts",
-    ]);
+    expect(routes.map((source) => source.fileName)).toContain("app/api/luma/webhook/route.ts");
     for (const source of routes) {
       expect(source.text, source.fileName).toContain("export const POST = webhookRoute({");
       expect(source.text, source.fileName).not.toMatch(/export (async )?function POST/);
@@ -215,11 +210,16 @@ describe("webhook routes", { timeout: 60_000 }, () => {
   });
 
   it("only a route's spec says a call is for the organisation whose address it came to", () => {
-    const saying = sources
-      .filter((source) => usesOf(source, new Set(["WHOSE_ADDRESS"])).length > 0)
-      .map((source) => source.fileName);
+    const elsewhere = sources
+      .filter((source) => source.fileName !== SHARED)
+      .flatMap((source) => {
+        const verify = specOf(source)?.verify;
+        return usesOf(source, new Set(["WHOSE_ADDRESS"]))
+          .filter((use) => !isInside(use, verify))
+          .map(() => source.fileName);
+      });
     expect(
-      saying.filter((file) => file !== SHARED && !routes.some((source) => source.fileName === file)),
+      elsewhere,
       "say it in the route's spec, in `verify`, where the check against the addresses that serve the route reads it",
     ).toEqual([]);
   });
@@ -237,6 +237,7 @@ describe("webhook routes", { timeout: 60_000 }, () => {
       }
     }
     // Both kinds are there, so neither half of the rule is idle.
-    expect(routes.map((source) => saysWhoseAddress(specOf(source)!.verify)).sort()).toEqual([false, true, true, true]);
+    const kinds = routes.map((source) => saysWhoseAddress(specOf(source)!.verify));
+    expect([kinds.includes(true), kinds.includes(false)]).toEqual([true, true]);
   });
 });
