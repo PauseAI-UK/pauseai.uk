@@ -18,9 +18,9 @@ export type ProviderWords = {
 export const providersCopy = {
   postmark: {
     name: "Postmark",
-    stopped: "⁂ It stopped trying before everyone got it, as Postmark kept saying it couldn't send them for now.",
+    stopped: "Postmark couldn't send to some people for three days, so we stopped trying.",
     atDailyLimit: null,
-    unready: () => "⁂ Postmark can't send just now. It will carry on by itself once it can.",
+    unready: () => "Postmark can't send just now. It will carry on by itself when it can.",
     testVia: (from: string) => `Sends from ${from} via Postmark.`,
   },
   gmail: {
@@ -36,7 +36,7 @@ export const providersCopy = {
     stopped:
       "It stopped trying before everyone got it. Our WhatsApp number can only send so many a day, and WhatsApp holds back texts to people who've had a lot of marketing.",
     atDailyLimit: "Our WhatsApp number has reached today's limit. The rest will be sent tomorrow.",
-    unready: () => "⁂ WhatsApp isn't set up to send texts here, so nothing is going.",
+    unready: () => "WhatsApp isn't set up here, so texts can't be sent.",
     testVia: (from: string) => `Sends from ${from} via WhatsApp.`,
   },
 } satisfies Record<string, ProviderWords>;

@@ -602,7 +602,7 @@ export const broadcastsCopy = {
       till: (when: string) => `till ${when}`,
       tillTomorrow: "till tomorrow",
       // For what sends it, which can't send now, as a Gmail no longer connected: by its name.
-      forProvider: (name: string) => `⁂ for ${name}`,
+      forProvider: (name: string) => `for ${name}`,
       forDelayed: "for delivery",
       bar: (n: number, of: number) => `Waiting: ${n} of ${of} done`,
     },
