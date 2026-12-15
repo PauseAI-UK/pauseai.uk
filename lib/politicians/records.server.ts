@@ -11,6 +11,8 @@ import type { SortSpec } from "@/lib/staff-sort";
 import type { PoliticianSort } from "./list-search";
 import type { EmailState, House, Nation, PersonStatus } from "./filters";
 import { FLAG_CONDITIONS, type PoliticianFlag } from "@/lib/politician-flags";
+import { houseIsSql, housesWhere } from "@/lib/politician-houses";
+import { HONOUR_LETTERS, MEMBER_LETTERS, oneOf, STYLE_WORDS, TITLE_WORDS } from "@/lib/politician-names";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { auditActions, type AuditEntry, logChange } from "@/lib/server/audit.server";
 import { ADDRESS_ACTIONS } from "@/lib/politicians/address-actions";
@@ -83,11 +85,17 @@ const POLITICIANS = "notable_people n JOIN politicians p ON p.id = n.id";
 const MP_COLUMNS = `n.id::int AS id, n.name, n.salutation, p.constituency, n.email, p.is_test AS "isTest",
   EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = n.email_lower) AS unreachable`;
 
+/** SQL for a politician's house, `p.house`, being one whose member a postcode finds: an MP's. */
+export const FOUND_BY_POSTCODE = houseIsSql(
+  "p.house",
+  housesWhere((house) => house.byPostcode),
+);
+
 /** The MP in office for a constituency. */
 export async function findMpInOffice(constituency: string): Promise<FoundMp | undefined> {
   const [mp] = await query<FoundMp>(
     `SELECT ${MP_COLUMNS} FROM ${POLITICIANS}
-     WHERE p.house = 'commons' AND n.status = 'in_office' AND NOT p.is_test AND p.constituency = $1 LIMIT 1`,
+     WHERE ${FOUND_BY_POSTCODE} AND n.status = 'in_office' AND NOT p.is_test AND p.constituency = $1 LIMIT 1`,
     [constituency],
   );
   return mp;
@@ -419,12 +427,15 @@ const PASTE_AMONG: PoliticianFilter = { status: "in_office", not: { flags: ["tes
 
 /**
  * Words in a line pasted that aren't the name: a bullet or number before
- * it, anything in brackets, titles, and the letters after a member's name.
+ * it, anything in brackets, how they're styled, titles, the letters after
+ * a member's name, whichever house's, and honours
+ * (lib/politician-names.ts). A peer's rank stays, as it's part of their
+ * name as we have it.
  */
 const NOT_NAME = [
   /^\s*(?:[-*•·–]|\d+[.)])\s*/,
   /\([^)]*\)/g,
-  /\b(?:the|rt|right|hon|honourable|dr|sir|dame|mr|mrs|ms|miss|mx|mp|msp|mla|kc|qc|mbe|obe|cbe)\b\.?/gi,
+  new RegExp(`\\b(?:${oneOf([...STYLE_WORDS, ...TITLE_WORDS, ...MEMBER_LETTERS, ...HONOUR_LETTERS])})\\b\\.?`, "gi"),
   /[,;:]+/g,
 ];
 

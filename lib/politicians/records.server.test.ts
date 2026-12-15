@@ -88,6 +88,9 @@ describe("pastedName", () => {
     expect(pastedName("- Exampleton West;")).toBe("Exampleton West");
     expect(pastedName("  Jane.Smith.MP@Parliament.uk ")).toBe("Jane.Smith.MP@Parliament.uk");
     expect(pastedName(" MP ")).toBe("");
+    // The letters after a member of the Senedd's name, in English and in Welsh.
+    expect(pastedName("Rhun ap Iorwerth AS")).toBe("Rhun ap Iorwerth");
+    expect(pastedName("Gwen Example MS")).toBe("Gwen Example");
   });
 });
 

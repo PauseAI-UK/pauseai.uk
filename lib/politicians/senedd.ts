@@ -5,6 +5,8 @@
 // through the binding (lib/server/outside-services/devolved-bodies.server.ts),
 // with a User-Agent of our own, as the Senedd refuses some others.
 
+import { HOUSE_DEFINITIONS } from "@/lib/politician-houses";
+import { withoutLetters } from "@/lib/politician-names";
 import { photoAddress, type OfficialMember } from "./import-changes";
 
 export const SENEDD_MEMBERS_URL = "https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard";
@@ -31,8 +33,8 @@ const elements = (xml: string, tag: string) =>
 /** The text of the first element named `tag` in `xml`, or "". */
 const field = (xml: string, tag: string) => text(elements(xml, tag)[0] ?? "");
 
-/** "Steve Bayliss MS" or "… AS", as the Senedd lists a member: their name without the letters after it. */
-export const seneddName = (listed: string) => listed.replace(/\s+(MS|AS)$/, "").trim();
+/** "Steve Bayliss MS" or "… AS", as the Senedd lists a member: their name without the letters after it, its house's. */
+export const seneddName = (listed: string) => withoutLetters(listed, HOUSE_DEFINITIONS.senedd.letters);
 
 /** The sitting members, from the web service's XML. Salutations are made from their genders later. */
 export function seneddMembers(xml: string): OfficialMember[] {

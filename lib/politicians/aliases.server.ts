@@ -1,5 +1,12 @@
 import "server-only";
-import { isSharedInbox, keepsPoliticianThreads, nameParts, type PoliticianBook } from "@/lib/letters/one-off";
+import {
+  isSharedInbox,
+  keepsPoliticianThreads,
+  lettersOf,
+  nameParts,
+  type PoliticianBook,
+} from "@/lib/letters/one-off";
+import { houseDefinition, type House } from "@/lib/politician-houses";
 import { auditActions, logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
 import { query, transaction } from "@/lib/server/db.server";
@@ -17,8 +24,9 @@ import { politicianProblems } from "./copy";
 // addresses staff add by hand, such as a personal Gmail.
 
 /**
- * Where an address in politician_addresses came from: Parliament's list, the
- * threads their office is in, or staff; or an office's that staff rejected.
+ * Where an address in politician_addresses came from: their body's list,
+ * kept as "parliament" whichever body's it is, the threads their office is
+ * in, or staff; or an office's that staff rejected.
  */
 export type AddressSource = "parliament" | "office" | "staff" | "rejected";
 
@@ -42,7 +50,7 @@ export type PoliticianAliases = {
   emailSource: EmailSource;
   /** Emails they had before, from the audit log's edits. */
   past: string[];
-  /** Those Parliament's Members API lists. */
+  /** Those their body's list has had for them. */
   parliament: string[];
   /** Their office's, from the threads it's in. */
   office: string[];
@@ -54,27 +62,28 @@ export type PoliticianAliases = {
   forms: string[];
 };
 
-/** A house's parliament addresses: the domain, and the mark after a name. */
-const HOUSE_FORMS: Record<string, { mark: string; domain: string }> = {
-  commons: { mark: ".mp", domain: "parliament.uk" },
-  "scottish-parliament": { mark: ".msp", domain: "parliament.scot" },
-  senedd: { mark: "", domain: "senedd.wales" },
-  "ni-assembly": { mark: "", domain: "mla.niassembly.gov.uk" },
-};
-
-/** The forms of parliament address the book gives a politician, as examples: those their name and seat make, if theirs alone. */
+/**
+ * The forms of parliament address the book gives a politician, as examples,
+ * written as their house's address form has them
+ * (lib/politician-houses.ts): those their name and seat make, if theirs
+ * alone; their name with their house's mark where a name needs one, and
+ * their seat, spelt as the book spells it, with the mark. None for a house
+ * with no address form.
+ */
 export function formExamples(
   book: PoliticianBook,
-  politician: { id: number; name: string; house: string; constituency: string | null },
+  politician: { id: number; name: string; house: House; constituency: string | null },
 ): string[] {
-  const house = HOUSE_FORMS[politician.house];
-  if (!house) return [];
+  const form = houseDefinition(politician.house).addressForm;
+  if (!form) return [];
+  const mark = form.markNeeded ? `.${form.mark}` : "";
   const parts = nameParts(politician.name);
   const names = (parts?.surnames ?? [])
     .filter((surname) => book.forms.get(`name:${parts!.first}${surname}`) === politician.id)
-    .map((surname) => `${parts!.first}.${surname}${house.mark}@${house.domain}`);
-  const seat = politician.constituency?.toLowerCase().replace(/[^a-z]/g, "");
-  const seats = seat && book.forms.get(`seat:${seat}`) === politician.id ? [`${seat}.mp@${house.domain}`] : [];
+    .map((surname) => `${parts!.first}.${surname}${mark}@${form.membersAt}`);
+  const seat = politician.constituency && lettersOf(politician.constituency);
+  const seats =
+    seat && book.forms.get(`seat:${seat}`) === politician.id ? [`${seat}.${form.mark}@${form.membersAt}`] : [];
   return [...names, ...seats];
 }
 
@@ -82,7 +91,7 @@ export function formExamples(
 export async function politicianAliases(politician: {
   id: number;
   name: string;
-  house: string;
+  house: House;
   constituency: string | null;
   email: string | null;
 }): Promise<PoliticianAliases> {
@@ -268,7 +277,7 @@ export async function addPoliticianAddress(
   const [who] = await query<{
     id: number;
     name: string;
-    house: string;
+    house: House;
     constituency: string | null;
     email: string | null;
   }>(

@@ -13,6 +13,7 @@ import {
   type PoliticianBook,
 } from "./one-off";
 import { parseMime, wholeTextOf } from "@/lib/email-parsing/mime.server";
+import { houseIsSql, housesWhere } from "@/lib/politician-houses";
 import type { Relinked } from "@/lib/import-run-types";
 import { query, transaction } from "@/lib/server/db.server";
 import { letterReply } from "@/lib/server/outside-services/blobs.server";
@@ -22,6 +23,9 @@ import { connectedAccounts, readPoliticianBook } from "./book.server";
 // messages' addresses, and the addresses and names they quote, against the
 // politician book as it is now. Run after the nightly MP check, and when staff
 // change a politician's addresses, as either can change whose a thread is.
+
+/** The houses whose members share an inbox, which forwards a message to the member its subject names. */
+const SHARED_INBOX_HOUSES = housesWhere((house) => house.sharedInbox !== null);
 
 /** How many blobs are read at once. */
 const AT_ONCE = 10;
@@ -156,7 +160,7 @@ export async function relinkOneOffs(until: number): Promise<Relinked> {
     query<{ thread: number; subject: string }>("SELECT id::int AS thread, subject FROM one_off_threads"),
     query<{ id: number; name: string }>(
       `SELECT n.id::int AS id, n.name FROM notable_people n JOIN politicians p ON p.id = n.id
-       WHERE p.house = 'lords' AND n.status = 'in_office'`,
+       WHERE ${houseIsSql("p.house", SHARED_INBOX_HOUSES)} AND n.status = 'in_office'`,
     ),
   ]);
   const notTheirs = new Set(rejected.map(({ address, id }) => `${address} ${id}`));

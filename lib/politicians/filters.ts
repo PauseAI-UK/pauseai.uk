@@ -9,13 +9,8 @@ export type Nation = (typeof NATIONS)[number];
 export const EMAIL_STATES = ["yes", "none", "blocked"] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
-/** The houses a politician can be in. */
-export const HOUSES = ["commons", "lords", "scottish-parliament", "senedd", "ni-assembly", "other"] as const;
-export type House = (typeof HOUSES)[number];
-
-export function isHouse(value: string): value is House {
-  return (HOUSES as readonly string[]).includes(value);
-}
+/** The houses a politician can be in, which the list's tabs choose among (lib/politician-houses.ts). */
+export { HOUSES, isHouse, type House } from "@/lib/politician-houses";
 
 /** Whether they're in office. One who leaves is marked, never deleted. */
 export const PERSON_STATUSES = ["in_office", "died", "retired", "left_office"] as const;

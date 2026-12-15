@@ -35,6 +35,10 @@ const STAYS: Record<string, string[]> = {
     "staff-vocabulary",
     "stored-filters",
     "time-windows",
+    // What each parliament's house is, and the words written around a politician's name: letters reads a house's
+    // addresses and a name's titles, and may not use politicians, whose they'd otherwise be.
+    "politician-houses",
+    "politician-names",
     // A staff member's name in words, which every feature that shows who did something uses.
     "staff-member",
     // The staff page to go back to after a form, which the asks', mailings', saved filters' and Gmail's forms take.

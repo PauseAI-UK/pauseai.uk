@@ -8,19 +8,13 @@ import { isOfficialName } from "./constituencies";
 import { changedFields, type FieldChange } from "@/lib/field-changes";
 import { plainName } from "./domains";
 import { isSharedInbox } from "@/lib/letters/one-off";
-import type { House, Nation, PersonStatus } from "./filters";
+import { byBody, houseDefinition, housesOf, type Body, type House } from "@/lib/politician-houses";
+import type { Nation, PersonStatus } from "./filters";
 
-/** The bodies whose lists the imports read. Parliament's has two houses, with one ID for a member of either. */
-export const BODIES = ["parliament", "scottish-parliament", "senedd", "ni-assembly"] as const;
-export type Body = (typeof BODIES)[number];
+export type { Body } from "@/lib/politician-houses";
 
-/** Each body's houses. */
-export const BODY_HOUSES: Record<Body, House[]> = {
-  parliament: ["commons", "lords"],
-  "scottish-parliament": ["scottish-parliament"],
-  senedd: ["senedd"],
-  "ni-assembly": ["ni-assembly"],
-};
+/** Each body's houses (lib/politician-houses.ts), by body. */
+export const BODY_HOUSES: Record<Body, House[]> = byBody(housesOf);
 
 /** A member as their body lists them. */
 export type OfficialMember = {
@@ -135,8 +129,9 @@ export function nextEmail(ours: Pick<OurPolitician, "email" | "listed">, listed:
 
 /**
  * Pairs our politicians with the list's members: by ID, then, for one
- * without an ID yet, by name in the same body; an MP also by their seat.
- * A name two of either side share pairs no one.
+ * without an ID yet, by name in the same house; and where a seat has one
+ * member, as an MP's has, by their seat. A name two of either side share in
+ * a house pairs no one.
  */
 export function matchMembers(ours: OurPolitician[], members: OfficialMember[]): Map<OfficialMember, OurPolitician> {
   const pairs = new Map<OfficialMember, OurPolitician>();
@@ -174,7 +169,7 @@ export function matchMembers(ours: OurPolitician[], members: OfficialMember[]): 
     }
   }
   const seat = (p: { house: House; constituency: string | null }) =>
-    p.house === "commons" && p.constituency ? p.constituency : null;
+    houseDefinition(p.house).seat === "one-member" && p.constituency ? p.constituency : null;
   const bySeat = unique(
     unlinked.filter((p) => p.status === "in_office" && !taken.has(p.id)),
     seat,
@@ -264,7 +259,7 @@ export function compareMembers(
   const matched = new Set([...pairs.values()].map((p) => p.id));
   const changes: ImportChanges = { added: [], changed: [], left: [], renamed: [], unofficial: [], salutations: [] };
   for (const member of members) {
-    if (member.house === "commons" && member.constituency && !isOfficialName(member.constituency)) {
+    if (houseDefinition(member.house).byPostcode && member.constituency && !isOfficialName(member.constituency)) {
       changes.unofficial.push({ name: member.name, constituency: member.constituency });
     }
     const ourOne = pairs.get(member);

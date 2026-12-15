@@ -7,6 +7,13 @@ describe("plainName", () => {
     expect(plainName("Mrs. Sureena Brackenridge")).toBe("sureena brackenridge");
     expect(plainName("Louise Sandher-Jones")).toBe("louise sandher-jones");
   });
+
+  it("ignores the letters after a member's name, whichever house's", () => {
+    expect(plainName("Morag Example MSP")).toBe("morag example");
+    expect(plainName("Gwen Example MS")).toBe("gwen example");
+    expect(plainName("Gwen Example AS")).toBe("gwen example");
+    expect(plainName("Aoife Example MLA")).toBe("aoife example");
+  });
 });
 
 describe("a politician's own domains", () => {

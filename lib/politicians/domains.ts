@@ -1,14 +1,26 @@
 import { onParliamentDomain } from "@/lib/letters/one-off";
+import { MEMBER_LETTERS, oneOf, PEER_RANKS, STYLE_WORDS, TITLE_WORDS } from "@/lib/politician-names";
 
 // Politicians' names as the imports match them, and the domains of their own
 // that their bodies list, which say whose a one-off thread is
 // (lib/politicians/imports.server.ts).
 
-const TITLES = /^(?:(?:the\s+)?rt\.?\s+hon\.?|mr|mrs|ms|miss|mx|dr|sir|dame|prof(?:essor)?|lord|lady)\.?\s+/i;
+/**
+ * A word before a name that isn't part of it, with or without a dot: how
+ * they're styled, a title, or Lord or Lady, which a courtesy title is too.
+ * A peer's other ranks stay, as they're part of how a peer is known.
+ */
+const TITLES = new RegExp(`^(?:${oneOf([...STYLE_WORDS, ...TITLE_WORDS, ...Object.keys(PEER_RANKS)])})\\.?\\s+`, "i");
 
-/** A name without titles, spacing or case: "Dr Ellie Chowns" and "Ellie Chowns" match. */
+/** The letters after a member's name, whichever house's, in any case. */
+const LETTERS = new RegExp(`\\s+(?:${oneOf(MEMBER_LETTERS)})$`, "i");
+
+/**
+ * A name without titles, the letters after a member's name, spacing or
+ * case: "Dr Ellie Chowns" and "Ellie Chowns MP" match.
+ */
 export function plainName(name: string): string {
-  let plain = name.trim().replace(/\s+MP$/i, "");
+  let plain = name.trim().replace(LETTERS, "");
   while (TITLES.test(plain)) plain = plain.replace(TITLES, "");
   return plain.replace(/\s+/g, " ").toLowerCase();
 }

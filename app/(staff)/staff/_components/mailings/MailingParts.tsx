@@ -5,6 +5,7 @@ import { firstOf, valuesOf, type Params } from "@/lib/list-params";
 import { staffDate } from "@/lib/staff-time";
 import type { FilterWordsData } from "@/lib/mailings/pages.server";
 import { filterPills, type FilterPill } from "@/lib/staff-list-filters";
+import { houseWords } from "@/lib/politicians/copy";
 import { POLITICIAN_FILTERS, politicianParams } from "@/lib/politicians/list-filters";
 import Pills from "../ui/Pills";
 import styles from "./MailingParts.module.css";
@@ -21,7 +22,7 @@ const MOST_NAMES = 10;
 /** A filter's pills, as the politicians list's tabs and chips say them: the house first, then the search, then the chips. */
 function politicianPills(data: FilterWordsData, params: Params): FilterPill[] {
   // The house is the list's tabs, not one of its filters, so it comes first, on its own.
-  const house = politiciansCopy.houses[firstOf(params.house)];
+  const house = houseWords(firstOf(params.house));
   // The search in quotes, so it reads as what was typed.
   const search = firstOf(params.q);
   return [
