@@ -146,7 +146,7 @@ export const supportersCopy = {
         file: "Choose a file",
         note: "Add where collected",
         group: "Add the group's name",
-        bulk: "⁂ Add a description",
+        bulk: "Add a description",
         event: "Choose the event, or set the column to None",
       },
       loading: "Working out what will happen…",
