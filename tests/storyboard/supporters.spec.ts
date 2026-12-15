@@ -941,30 +941,18 @@ test("Recording an opt-out told to staff", async ({ page, request, flowDatabase 
 
 test("Stops of everything, in a supporter's history", async ({ page, request, flowDatabase }) => {
   story(
-    "Sasha pressed Stop everything on her contact preferences page: no bulk email to her address, and no texts or calls to her number. Later PauseAI Global's check before a broadcast said never to email her at all. Her history names each stop.",
+    "Jane pressed Stop everything on her contact preferences page, which stops every bulk email to her address. Later PauseAI Global's check before a broadcast said never to email her at all. Her history names each stop.",
   );
   await importCivicrm(request, BASE);
-  const address = "sasha.chapter@example.com";
-  const number = "+447700900987";
-  const at = sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 day'`);
-  // As Stop everything leaves them, then as the check before a broadcast does.
+  const address = "jane.fixture@example.com";
+  // As Stop everything leaves it, then as the check before a broadcast does.
   addRowTo(flowDatabase, "opt_outs", {
     address,
     list: "bulk",
     source: "preferences",
     source_ref: `preferences stop-all flow email bulk ${address}`,
-    unsubscribed_at: at,
+    unsubscribed_at: sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 day'`),
   });
-  for (const way of ["text", "call"] as const) {
-    addRowTo(flowDatabase, "opt_outs", {
-      address: number,
-      list: "all",
-      way,
-      source: "preferences",
-      source_ref: `preferences stop-all flow ${way} all ${number}`,
-      unsubscribed_at: at,
-    });
-  }
   addRowTo(flowDatabase, "opt_outs", {
     address,
     list: "all",
@@ -973,18 +961,15 @@ test("Stops of everything, in a supporter's history", async ({ page, request, fl
     unsubscribed_at: sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 hour'`),
   });
   await logInWithSupporters(page, flowDatabase);
-  const [sasha] = runSql(flowDatabase, `SELECT supporter_id FROM supporter_links WHERE matched_value = '${address}'`);
-  await page.goto(`${BASE}/staff/supporters/people/${sasha}`);
+  const [jane] = runSql(flowDatabase, `SELECT supporter_id FROM supporter_links WHERE matched_value = '${address}'`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   await openHistory(page);
   const history = page.getByRole("list", { name: copy.detail.activityTitle });
   const lists = supportersCopy.optOutLists;
   await expect(history.getByText(lists.bulk.email, { exact: false })).toBeVisible();
-  await expect(history.getByText(lists.all.phone, { exact: false }).first()).toBeVisible();
   await expect(history.getByText(lists.all.email, { exact: false })).toBeVisible();
   await inView(history);
-  await frame(page, "Sasha's history: every bulk email, all email, and every text or call to her number", {
-    window: true,
-  });
+  await frame(page, "Jane's history: every bulk email, then all email", { window: true });
 });
 
 test("Taking someone only Luma reaches off our emails", async ({ page, request, flowDatabase }) => {

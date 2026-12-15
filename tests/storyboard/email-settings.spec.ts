@@ -92,6 +92,13 @@ const topicCard = (page: Page, topic: "newsletter" | "events" | "volunteering") 
 /** Whether the flow runs on the phone, where the page folds why and PauseAI Global's emails. */
 const onPhone = () => test.info().project.name === "phone";
 
+/** Shows a topic's why, `words`: behind its "?" on a phone, under its boxes on a wide screen. */
+async function showWhy(page: Page, topic: "newsletter" | "volunteering", words: string) {
+  const card = topicCard(page, topic);
+  if (onPhone()) await openBubble(card.getByRole("button", { name: copy.why.ask }));
+  await expect(onPhone() ? card.getByText(words).first() : card.getByText(words).last()).toBeVisible();
+}
+
 test("Asking for a link to your contact preferences", { tag: "@phone" }, async ({ page, request }) => {
   story(
     "Someone wants to change what PauseAI UK emails them. They open Contact preferences, give their address, and pass the spam check.",
@@ -237,7 +244,7 @@ test("“Do not SMS” and “Do not phone”", async ({ page, request, flowData
     "He opens the page for his number alone, as the answer to a stop links to it. Each topic says why: he asked never to be texted.",
   );
   await open(page, link(flowDatabase, TOM_NUMBER));
-  await expect(topicCard(page, "volunteering").getByText(copy.why.reasons["do-not-sms"]()).last()).toBeVisible();
+  await showWhy(page, "volunteering", copy.why.reasons["do-not-sms"]());
   await frame(page, "His number's page");
 });
 
@@ -246,7 +253,7 @@ test("Someone who has left PauseAI", async ({ page, request, flowDatabase }) => 
   await importCivicrm(request, BASE);
   runSql(flowDatabase, `UPDATE civicrm_contacts SET gone_at = now() WHERE email = '${OWEN}'`);
   await open(page, link(flowDatabase, OWEN));
-  await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.left()).last()).toBeVisible();
+  await showWhy(page, "newsletter", copy.why.reasons.left());
   await frame(page, "Owen's settings, after he left");
 });
 
@@ -256,7 +263,7 @@ test("A number given when joining, not to volunteer", async ({ page, request, fl
   );
   await importCivicrm(request, BASE);
   await open(page, link(flowDatabase, ROBIN_NUMBER));
-  await expect(topicCard(page, "volunteering").getByText(copy.why.reasons["not-volunteer"]()).last()).toBeVisible();
+  await showWhy(page, "volunteering", copy.why.reasons["not-volunteer"]());
   await frame(page, "Robin's number's page");
 });
 
