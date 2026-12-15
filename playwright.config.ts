@@ -1,6 +1,7 @@
 import os from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 import { LOCAL_URL } from "./tests/checkout.mjs";
+import { CHROME_ARGS } from "./tests/storyboard/chrome";
 
 // The storyboard (tests/storyboard/, docs/testing.md): one suite that drives
 // the site's flows end to end on fixture data. Two ways to run it:
@@ -74,22 +75,8 @@ export default defineConfig({
     // lacks. The flows' long waits are checks with times of their own, which
     // this leaves alone.
     ...(ON_MAIN ? { actionTimeout: 10_000 } : {}),
-    // Chrome takes shortcuts that make a frame depend on what it happened to
-    // draw before, so a frame differed from run to run (the attachment
-    // thumbnails on a phone). These turn them off, as Toucan does
-    // (git.sr.ht/~frabcus/toucan, platform/snapshots/kit.ts): text
-    // antialiased the same however the page was composited; a changed tile
-    // redrawn whole, not in part; no tile painted before its images decode;
-    // and no low-resolution tiles drawn first while scrolling.
-    launchOptions: {
-      args: [
-        "--disable-lcd-text",
-        "--disable-font-subpixel-positioning",
-        "--disable-partial-raster",
-        "--disable-checker-imaging",
-        "--disable-low-res-tiling",
-      ],
-    },
+    // Chrome without the shortcuts that make a frame differ from run to run (tests/storyboard/chrome.ts).
+    launchOptions: { args: CHROME_ARGS },
   },
   projects: [
     {
