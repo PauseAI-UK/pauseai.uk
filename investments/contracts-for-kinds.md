@@ -99,7 +99,7 @@ What it flushes out:
 - **Ask kinds.** `ASK_STATUSES` (`lib/asks/asks.ts`) is one good table, and about ten places go round it, such as `ask.kind === "letter" ? "signed" : "going"`.
 - **Dashboard tiles.** No tile declares its part.
 
-Confirmed: the dashboard's bar by campaign knows only the code's two, so letters in a campaign staff made count in the number and are in no segment. A tile shows if the organisation has any part of its section, whatever the person may open, so a new account sees tiles that link to pages that refuse them.
+Confirmed: the dashboard's bar by campaign knows only the code's two, so letters in a campaign staff made count in the number and are in no segment. The tiles are stats every staff member sees, whatever parts they can open, and stay that way.
 
 ### REFACTOR007. Word tables that are cast, and lists kept only in SQL
 
