@@ -219,6 +219,18 @@ describeWithDatabase("the waiting room", () => {
     expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
   });
 
+  it("checks a reply written before the code, as a reply", async () => {
+    await setLink();
+    await asksAndReplies(`${REASON}, I'd like to join (parents)`);
+    expect(await jane()).toMatchObject({ state: "let-in", linkSent: true });
+  });
+
+  it("takes another page's button pressed, in any case and spacing, as no reply", async () => {
+    await setLink();
+    await asksAndReplies("hi pauseai uk,  I’d like to join (footer)");
+    expect(await jane()).toMatchObject({ state: "asked" });
+  });
+
   it("tells someone held who writes again that we'll check, once", async () => {
     await asksAndReplies("hi");
     await receiveWaitingRoomMessage(from("hello?"));

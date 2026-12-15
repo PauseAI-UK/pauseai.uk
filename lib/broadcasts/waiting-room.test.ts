@@ -7,11 +7,26 @@ import {
   inviteLink,
   isWaitingState,
   joinMessage,
+  onlyTheButtons,
   SITE_CODE,
   waitingMessageAnchor,
   waitingPersonPath,
   waitingStateOf,
 } from "./waiting-room";
+
+describe("onlyTheButtons", () => {
+  const button = "Hi PauseAI UK, I'd like to join";
+  it("takes the button's message, any page's, in any case, spacing and apostrophe, as only the button's", () => {
+    expect(onlyTheButtons(joinMessage(button, "parents"), button)).toBe(true);
+    expect(onlyTheButtons("hi pauseai uk,  I’d like to join (footer)!", button)).toBe(true);
+  });
+
+  it("takes words of their own, before the button's or after, or in place of them, as more than the button's", () => {
+    expect(onlyTheButtons(`${joinMessage(button, "scotland")}, I'm a Quaker in Edinburgh`, button)).toBe(false);
+    expect(onlyTheButtons("I'm a teacher worried about AI and I'd like to join (parents)", button)).toBe(false);
+    expect(onlyTheButtons("hi", button)).toBe(false);
+  });
+});
 
 describe("waitingPersonPath", () => {
   it("opens the waiting room on someone's row, and at a message, by its bubble's anchor", () => {

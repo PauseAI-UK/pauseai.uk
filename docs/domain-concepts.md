@@ -1504,9 +1504,10 @@ Someone in it (`waiting_room`, one row per number) is in one of five states:
   can answer in words of our own for a day, with no template. A reply
   that's only a postcode or email gets one message asking why, unless
   we've said something since the welcome, and they stay asked; their next
-  reply goes to the check with it. A message ending as the button's does,
-  with its code in brackets, is the button pressed again, not a reply; one
-  that starts as the button's message and goes on after it is a reply.
+  reply goes to the check with it. A message that's only the button's, its
+  words and any page's code in brackets (`onlyTheButtons`), is the button
+  pressed again, not a reply; with words of their own, before or after, it
+  is one.
 - **held**: their reply went to the check, which held it, or couldn't be
   asked, or there was no community link to send. Staff decide on the
   waiting room page, under Supporters, which its notification counts

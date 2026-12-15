@@ -16,7 +16,8 @@ import { checkReply, type Checked } from "./waiting-room-check.server";
 import { countWaitingRoom, TAB, THEIRS_AT, TO_ANSWER, WAITS_ON_THEM } from "./waiting-room-count.server";
 import { theirReply } from "./waiting-room-reply.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
-import { asksToJoin, endsAsTheButtons, inviteLink, type WaitingState } from "./waiting-room";
+import { asksToJoin, endsAsTheButtons, inviteLink, onlyTheButtons, type WaitingState } from "./waiting-room";
+import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { SITE_ACTOR } from "./broadcasts";
 
 // The waiting room (docs/domain-concepts.md, "The waiting room"): a message
@@ -287,8 +288,8 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
   }
   switch (person.state) {
     case "asked":
-      // The button pressed again is no reply; a reply that starts as the button's message, with more after, is one.
-      if (!endsAsTheButtons(words)) await checkAndDecide(person);
+      // The button pressed again is no reply; its message with words of their own, before or after, is one.
+      if (!onlyTheButtons(words, waitingRoomJoinCopy.message)) await checkAndDecide(person);
       break;
     case "held":
       if ((await checkAndDecide(person)) !== "held") break;
