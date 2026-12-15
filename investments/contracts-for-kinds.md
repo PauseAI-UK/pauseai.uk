@@ -4,7 +4,7 @@ Size: L, in parts that each stand alone. Kind: architecture.
 
 ## Problem
 
-The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), the kinds of campaign (`CAMPAIGN_KINDS` in `lib/campaign-kinds.ts`), the kinds of ask (`ASK_KINDS` in `lib/asks/asks.ts`), the dashboard's tiles (`TILES` in `lib/dashboard/dashboard.ts`), the opt-out lists (`OPT_OUT_LISTS` in `lib/supporters/opt-out-lists.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
+The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), the public sign-up forms (`SignupForm` in `lib/events/signup-form.server.ts`), the marches (`MARCHES` in `lib/marches.ts`), each conference's code (`CONFERENCE_CODE` in `lib/conferences/conference-code.ts`), the kinds of campaign (`CAMPAIGN_KINDS` in `lib/campaign-kinds.ts`), the kinds of ask (`ASK_KINDS` in `lib/asks/asks.ts`), the dashboard's tiles (`TILES` in `lib/dashboard/dashboard.ts`), the opt-out lists (`OPT_OUT_LISTS` in `lib/supporters/opt-out-lists.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
 
 - **A two-way branch with a third member.** `channel === "text" ? whyWhatsAppLimit : whyGmailLimit` gives a broadcast sent by Postmark Gmail's sentence. Oxlint checks a `switch` for every case, and never sees a ternary.
 - **An optional field, a `Partial` or a `default`.** A word table cast to `Record<string, string>` draws a new status as "undefined". Each compiles because leaving a member out is allowed.
@@ -43,23 +43,6 @@ Who sends a broadcast is split over two columns, `channel` and `send_by`, and wo
 - **Reported.** A copy sent by Gmail that gets a delay notice ends as "Error: soft bounce" even if it arrived, as nothing marks a Gmail copy delivered.
 - Reported: a Gmail account disconnected part-way through a broadcast shows it sending with no reason, and a WhatsApp refusal is handled once at the send and once by the webhook, differently.
 
-### REFACTOR005. Public forms, marches and conferences
-
-The kinds of sign-up upload are a contract already (`SIGNUP_KIND` in `lib/supporters/signup-csv.ts`), though the upload's server code and components still compare a kind in about twenty places. Three sets are left.
-
-- **Public forms.** Seven forms share good pieces and no type holds the set, so each route decides its own order and what a failure does. The fix is a spec for each (its guard against spam, its check, its Luma events, how it's kept, what happens if keeping or Luma fails) and one function that owns the order.
-- **Marches.** Three loose constants, each with its Luma event, form name and facts in different folders, and a date written by hand in several places. The fix is one table, with a march's sign-up null once it's over and its record null until then.
-- **Conferences.** A conference is a row staff make, with code for one of them. The fix is a table of the code each has, keyed by its slug.
-
-What it flushes out:
-
-- **Confirmed.** AI Treaty Now's march form answers with an error to someone Luma has just registered and emailed, if keeping their entry fails. The UK march catches the same failure.
-- **Confirmed.** PauseCon's public form closes silently unless the conference has exactly five events, and each day is the event at that position by start time.
-- **Confirmed.** The "past march" page is November's whatever march it's handed, with its photo, title and film written in.
-- **Confirmed.** A second conference's form with no "where" words would email "You ticked the box on undefined".
-- Reported: the UK march tells someone it failed and the import then registers them, the spam check is wired three ways, and a conference whose slug is a site page's gets a "See public page" link to that page.
-- Reported: Email your MP has no length limit or control-character check on a name that goes into a From line. The other forms share one, copied in two files.
-
 ### REFACTOR007. Word tables that are cast, and lists kept only in SQL
 
 This backs every part above, and is done last or a feature at a time, as it edits every feature's words.
@@ -93,6 +76,12 @@ Each of these is in a set that has its contract, and is left because it needs a 
   - Someone in two bodies has their website's domain change owner with each body's nightly import (`lib/politicians/imports.server.ts`).
   - The ControlAI imports' name matching keeps its own lists of houses and letters (`lib/server/outside-services/controlai-letter.ts`, `controlai-statement.ts`), and two queries are on the allowed list of `tests/checks/politician-houses.test.ts`.
   - A blocked address is headed "Letters to this MP" for anyone, and the public signatories list gives only an MP a role.
+- **Public forms, marches and conferences.**
+  - The sign-up upload's server code and components compare a kind of upload in about twenty places, though `SIGNUP_KIND` holds the kinds.
+  - `MARCH_FORMS` in `lib/supporters/forms.ts` finds the march forms by their `march-` prefix, not from `MARCHES`.
+  - PauseCon's words write the march's date and times by hand, in its page and its sign-up email.
+  - Email your MP, the waiting room and the contact preferences page aren't `SignupForm`s, as they register no one on Luma, so each calls the spam check itself.
+  - A second PauseCon send after a failed save registers them on Luma again, and a later PauseCon sign-up can sign someone up for the march again while their first waits for the import.
 - **Campaigns, asks and the dashboard.**
   - `campaigns.kind` keeps a default of `'staff'` for the deploy that ran beside its migration, which a later migration drops.
   - The dashboard's bar of politicians who agreed leaves out answers to asks no campaign makes, and its legend counts answers where its number counts politicians.
