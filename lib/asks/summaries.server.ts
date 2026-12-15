@@ -4,6 +4,7 @@ import { answerSql, askingLetters, standings } from "./invited";
 import { ASK_COLUMNS, type Ask } from "./records.server";
 import { query } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { staffVocabulary } from "@/lib/staff-vocabulary";
 
 // What the asks list and an ask's own page show of each ask: its answers,
 // who it was put to and how. Apart from the asks themselves
@@ -124,7 +125,7 @@ export type AskAnswer = {
   politicianId: number;
   name: string;
   /** Whether they're in office, or how they left (notable_people.status, as the shared words name it). */
-  personStatus: string;
+  personStatus: keyof typeof staffVocabulary.personStatuses;
   constituency: string | null;
   party: string | null;
   /** INVITED for someone asked who hasn't answered. */

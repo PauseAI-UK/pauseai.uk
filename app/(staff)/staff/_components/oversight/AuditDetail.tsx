@@ -107,7 +107,10 @@ export default function AuditDetail({ change, organisation }: { change: LoggedCh
   );
 }
 
-/** The fields an action logs that name a staff member, by their address, beyond what its lead says. */
+/**
+ * The fields an action logs that name a staff member, by their address, beyond what its lead says. Partial, as
+ * most actions log none, and an action not here names no one.
+ */
 const STAFF_FIELDS: Partial<Record<AuditAction, string[]>> = {
   "connect gmail": ["email"],
   "disconnect gmail": ["email"],

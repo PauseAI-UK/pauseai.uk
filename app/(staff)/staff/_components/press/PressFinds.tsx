@@ -153,8 +153,15 @@ function Heading({ children, count }: { children: ReactNode; count: number }) {
   );
 }
 
-/** Which PauseAI the LLM says a find is about, where it says it's ours. */
-const ORG_NAMES: Partial<Record<FindOrg, string>> = { uk: "PauseAI UK", global: "PauseAI Global" };
+/** Which PauseAI the LLM says a find is about, where it says it's ours; null for one the tag doesn't name. */
+const ORG_NAMES: Record<FindOrg, string | null> = {
+  uk: "PauseAI UK",
+  global: "PauseAI Global",
+  us: null,
+  lookalike: null,
+  none: null,
+  unclear: null,
+};
 
 /** What the LLM said of a find, as a tag: green for ours, amber for can't tell, plain for not judged or not read. */
 function Verdict({ find }: { find: Find }) {
