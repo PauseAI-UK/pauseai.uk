@@ -379,7 +379,15 @@ function Toolbar({ editor, onLink }: { editor: Editor; onLink?: () => void }) {
     <div className={styles.toolbar} role="toolbar" aria-label={copy.formatting}>
       {formats(editor, active, onLink).map((mark) => (
         <Tip key={mark.title} words={mark.title}>
-          <button type="button" aria-label={mark.title} aria-pressed={mark.pressed} onClick={mark.run}>
+          <button
+            type="button"
+            aria-label={mark.title}
+            aria-pressed={mark.pressed}
+            // The letter keeps the focus. Were the button to take it, the letter would take it back a frame later
+            // and put its cursor back where it was, undoing a key pressed in between.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={mark.run}
+          >
             {mark.label}
           </button>
         </Tip>
