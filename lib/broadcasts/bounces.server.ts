@@ -27,4 +27,4 @@ const broadcastProblem: PurposeHook = async (_sent, problem) => {
 };
 
 /** What broadcasts' emails do about a bounce or complaint. */
-export const broadcastBounces: Partial<Record<Purpose, PurposeHook>> = { broadcast: broadcastProblem };
+export const broadcastBounces = { broadcast: broadcastProblem } satisfies Partial<Record<Purpose, PurposeHook>>;
