@@ -194,7 +194,10 @@ describe("replies to broadcasts", () => {
     ).toContain(
       `${lettersCopy.letters.detail.fields.by}sam@pauseai.uk${lettersCopy.letters.detail.fields.how}${copy.replies.how}`,
     );
-    await expect.element(page.getByText(copy.replies.stillSending("hello@pauseai.uk"))).toBeVisible();
+    // An email's, to check in the Sent mail of the mailbox it went from.
+    await expect
+      .element(page.getByText("Unsure if this sent. Check hello@pauseai.uk's Sent folder in Gmail."))
+      .toBeVisible();
   });
 
   it("dealt with at once are one line in the history", async () => {
@@ -461,7 +464,9 @@ describe("replies to broadcasts", () => {
         ),
       )
       .toBeVisible();
-    await expect.element(page.getByText(copy.replies.stillSending("+447700900000"))).toBeVisible();
+    // A text's, to check in WhatsApp, as nothing of it is in any Gmail.
+    await expect.element(page.getByText("Unsure if this sent. Check the chat with them in WhatsApp.")).toBeVisible();
+    await expect.element(page.getByText(/Sent folder in Gmail/)).not.toBeInTheDocument();
     // Ours ticked as far as WhatsApp said it got, read; the one that may not have gone, none.
     const ours = page.getByText("Yes, Parliament Square, by the statue.");
     expect(ours.elements()).toHaveLength(2);

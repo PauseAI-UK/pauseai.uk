@@ -10,6 +10,7 @@ import { mailingsCopy } from "@/lib/mailings/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
 import type { AfterWhat } from "./rolling";
+import type { BroadcastChannel } from "./broadcasts";
 
 /** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
 const dayWords = (days: number): string => (days === 1 ? "a day" : count(days, "day", "days"));
@@ -495,7 +496,12 @@ export const broadcastsCopy = {
       historyTheyReacted: (emoji: string) => `They reacted ${emoji}`,
       historyReactionRemoved: "Removed reaction",
       reactionNotSent: "That didn't send to WhatsApp. Try again.",
-      stillSending: (account: string) => `Unsure if this sent. Check ${account}'s Sent folder in Gmail.`,
+      // Under an answer of ours left as sending, by how the broadcast goes: where to look for whether it went, which
+      // for an email is the Sent mail of the mailbox it went from.
+      stillSending: {
+        email: (account: string) => `Unsure if this sent. Check ${account}'s Sent folder in Gmail.`,
+        text: () => "Unsure if this sent. Check the chat with them in WhatsApp.",
+      } satisfies Record<BroadcastChannel, (account: string) => string>,
       optedOut: (by: string, when: string) => `Recorded as an opt-out by ${by}, ${when}`,
       // The site's own: its answer to a STOP, the STOP recorded as an opt-out, and who in the history.
       sentAutomatically: "Sent automatically",
