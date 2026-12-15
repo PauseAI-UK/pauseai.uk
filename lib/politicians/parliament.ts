@@ -114,7 +114,7 @@ export class Parliament extends BodyDefinition {
   /** By the ID Parliament gives a member (P10428). */
   readonly wikidata = { property: "P10428", theyWorkForYouScheme: null };
   /** An MP's title is in Parliament's list name for them, with their gender beside it; a peer's is their displayed name. */
-  readonly salutations = { titles: "listed", genders: "listed" } as const;
+  readonly salutations = { titles: "in-name", genders: "listed" } as const;
 
   members(answers: readonly unknown[]): OfficialMember[] {
     return answers.flatMap(parliamentMembers);

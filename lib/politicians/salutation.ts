@@ -5,28 +5,51 @@
 // check (lib/politicians/import-changes.ts). Gender is only ever read to choose Mr
 // or Ms here, never kept.
 
-import { oneOf, OWN_RANKS, PEER_RANKS, personalTitle, type PersonalTitle } from "@/lib/politician-names";
+import { oneOf, OWN_RANKS, PEER_RANKS, personalTitle } from "@/lib/politician-names";
 
 /** A gender as a source gives it: male, female, another, or not known. */
 export type Gender = "male" | "female" | "other" | undefined;
 
 /**
- * The title at the start of `words`, if it's one a salutation uses
- * (personalTitle in lib/politician-names.ts), and the words after it.
+ * Where a body's list has the title a member is addressed by, which is how
+ * one is read from it (READ_TITLE). A body says which of its own list
+ * (`salutations` in ./body-definition.ts).
  */
-function titled(words: string): { title?: PersonalTitle; rest: string } {
-  const [first, ...rest] = words.trim().split(/\s+/);
-  const title = personalTitle(first);
-  return title ? { title, rest: rest.join(" ") } : { rest: words.trim() };
-}
+export type TitlePlace = "in-name" | "own-field";
 
 /**
- * A title as a body's list records it on its own, as the NI Assembly's
- * does, read as one in a name is: undefined for none, or for a word that
- * isn't a title a salutation uses.
+ * A title read from a body's list: `known` if it's one a salutation uses,
+ * written as a salutation writes it (personalTitle in
+ * lib/politician-names.ts); otherwise as the list gives it.
  */
-export function listedTitle(listed: string | null | undefined): PersonalTitle | undefined {
-  return personalTitle(listed ?? "");
+export type ListedTitle = { title: string; known: boolean };
+
+/** The title `listed` is, if it's one a salutation uses. */
+function knownTitle(listed: string): ListedTitle | null {
+  const title = personalTitle(listed);
+  return title ? { title, known: true } : null;
+}
+
+/** Whatever `listed` says, as a title: trimmed, with no dot after it. Null if it says nothing. */
+function keptTitle(listed: string): ListedTitle | null {
+  const title = listed.trim().replace(/\.$/, "").trim();
+  return title ? { title, known: false } : null;
+}
+
+/** How a title is read from what a body's list has where one goes, by where that is. Null for none there. */
+export const READ_TITLE: Record<TitlePlace, (listed: string) => ListedTitle | null> = {
+  // At the start of their given names, where only a title a salutation uses can be told from a name.
+  "in-name": knownTitle,
+  // In a field of its own, so whatever it says is their title: one a salutation uses as a salutation writes it,
+  // and any other ("Rev", "Lord") kept as it's listed, for staff to check, as their gender would address them wrongly.
+  "own-field": (listed) => knownTitle(listed) ?? keptTitle(listed),
+};
+
+/** The title at the start of `words`, as one in a name is read, and the words after it. */
+function titled(words: string): { title?: string; rest: string } {
+  const [first, ...rest] = words.trim().split(/\s+/);
+  const title = READ_TITLE["in-name"](first)?.title;
+  return title ? { title, rest: rest.join(" ") } : { rest: words.trim() };
 }
 
 /**
@@ -34,7 +57,7 @@ export function listedTitle(listed: string | null | undefined): PersonalTitle | 
  * no title, Mr or Ms by gender, Mx for another, and null if it isn't known.
  */
 export function personalSalutation(
-  { title, first, surname }: { title?: PersonalTitle; first: string; surname: string },
+  { title, first, surname }: { title?: string; first: string; surname: string },
   gender: Gender,
 ): string | null {
   if (title === "Sir" || title === "Dame") return `${title} ${first}`;
@@ -44,7 +67,7 @@ export function personalSalutation(
 }
 
 /** The parts of Parliament's list name for an MP ("Abbott, Ms Diane"): the surname, then any title and the first name. */
-function listName(listAs: string): { title?: PersonalTitle; first: string; surname: string } {
+function listName(listAs: string): { title?: string; first: string; surname: string } {
   const [surname, given = ""] = listAs.split(/,\s*/);
   const { title, rest } = titled(given);
   return { title, first: rest.split(/\s+/)[0], surname: surname.trim() };

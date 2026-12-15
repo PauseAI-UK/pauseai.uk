@@ -114,7 +114,7 @@ export class ScottishParliament extends BodyDefinition {
    */
   readonly wikidata = { property: "P2171", theyWorkForYouScheme: "scotparl_id" };
   /** Its lists give neither a title nor a gender. */
-  readonly salutations = { titles: "none", genders: "wikidata" } as const;
+  readonly salutations = { titles: null, genders: "wikidata" } as const;
 
   members(answers: readonly unknown[], now: Date): OfficialMember[] {
     return scottishParliamentMembers(

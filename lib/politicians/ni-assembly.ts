@@ -7,11 +7,14 @@
 import { BodyDefinition, type BodyList } from "./body-definition";
 import { listedEmails, photoAddress, type OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
-import { listedTitle, personalSalutation } from "./salutation";
+import { personalSalutation, READ_TITLE, type TitlePlace } from "./salutation";
 
 const NI_ASSEMBLY_API = "https://data.niassembly.gov.uk/members.asmx";
 const NI_MEMBERS_URL = `${NI_ASSEMBLY_API}/GetAllCurrentMembers_JSON`;
 const NI_CONTACTS_URL = `${NI_ASSEMBLY_API}/GetAllMemberContactDetails_JSON`;
+
+/** Where the Assembly's list has a member's title: its MemberPrefix. */
+const TITLES = "own-field" satisfies TitlePlace;
 
 /** A member's page on the Assembly's site, by their PersonId. */
 export const mlaProfile = (id: number) => `https://aims.niassembly.gov.uk/mlas/details.aspx?per=${id}`;
@@ -41,7 +44,7 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
   const contacts = membersOf<Contact>(contactsData, "contacts");
   return membersOf<Member>(membersData, "members").map((m) => {
     const surname = m.MemberLastName.trim();
-    const title = listedTitle(m.MemberPrefix);
+    const title = READ_TITLE[TITLES](m.MemberPrefix ?? "");
     return {
       officialId: Number(m.PersonId),
       house: "ni-assembly",
@@ -52,9 +55,11 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
       emails: listedEmails(contacts.filter((c) => c.PersonId === m.PersonId).map((c) => c.EmaiAddress)),
       websites: [],
       photo: photoAddress(m.MemberImgUrl, BODY_PHOTO_HOSTS["ni-assembly"]),
-      salutation: personalSalutation({ title, first: m.MemberFirstName.trim(), surname }, undefined),
-      // The Assembly records an MLA's title, as its Official Report uses it.
-      ...(title ? { titled: true as const } : {}),
+      salutation: personalSalutation({ title: title?.title, first: m.MemberFirstName.trim(), surname }, undefined),
+      // The Assembly records an MLA's title, as its Official Report uses it. One a salutation doesn't use is kept
+      // as it's listed, for staff to check, and isn't taken as how they asked to be addressed.
+      ...(title?.known ? { titled: true as const } : {}),
+      ...(title && !title.known ? { toCheck: true as const } : {}),
     };
   });
 }
@@ -69,8 +74,8 @@ export class NiAssembly extends BodyDefinition {
   ];
   /** By the ID the Assembly gives a member (P5870). */
   readonly wikidata = { property: "P5870", theyWorkForYouScheme: null };
-  /** Its list records a member's title, and no gender, for one it records none for. */
-  readonly salutations = { titles: "listed", genders: "wikidata" } as const;
+  /** Its list records a member's title, in a field of its own, and no gender, for one it records none for. */
+  readonly salutations = { titles: TITLES, genders: "wikidata" } as const;
 
   members([members, contacts]: readonly unknown[]): OfficialMember[] {
     return niAssemblyMembers(members, contacts);

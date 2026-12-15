@@ -363,6 +363,59 @@ describeWithDatabase("importPoliticians", () => {
     expect(asked).not.toContain('"93002"');
   });
 
+  it("keeps an MLA's title that isn't one a salutation uses, to check, and asks Wikidata only of one with no title", async () => {
+    const [aoife] = NI_ASSEMBLY.members.AllMembersList.Member;
+    const mla = (PersonId: string, MemberFirstName: string, MemberPrefix: string | null) => ({
+      ...aoife,
+      PersonId,
+      MemberFirstName,
+      MemberPrefix,
+    });
+    server.use(
+      http.get("https://data.niassembly.gov.uk/members.asmx/GetAllCurrentMembers_JSON", () =>
+        HttpResponse.json({
+          AllMembersList: {
+            Member: [
+              mla("93001", "Aoife", "Rev"),
+              mla("93002", "Brendan", "Lord"),
+              mla("93003", "Ciara", ""),
+              mla("93004", "Declan", "Mr."),
+            ],
+          },
+        }),
+      ),
+    );
+    const asked: string[] = [];
+    server.use(
+      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
+        const query = new URLSearchParams(await request.text()).get("query") ?? "";
+        if (query.includes("wdt:P21")) asked.push(query);
+        return HttpResponse.json({
+          results: {
+            bindings: ["93001", "93002", "93003", "93004"].map((id) => ({
+              id: { value: id },
+              gender: { value: "http://www.wikidata.org/entity/Q6581072" },
+            })),
+          },
+        });
+      }),
+    );
+    await importPoliticians("ni-assembly", JO);
+    expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
+      ["Aoife Example", "Rev Example", true],
+      ["Brendan Example", "Lord Example", true],
+      // No title at all: her gender chooses one.
+      ["Ciara Example", "Ms Example", false],
+      ["Declan Example", "Mr Example", false],
+    ]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('"93003"');
+    for (const titled of ["93001", "93002", "93004"]) expect(asked[0]).not.toContain(`"${titled}"`);
+    // The next run changes nothing, and asks Wikidata about no one: a kept title isn't made again from a gender.
+    expect((await importPoliticians("ni-assembly", JO)).status).toBe("unchanged");
+    expect(asked).toHaveLength(1);
+  });
+
   it("gives a domain two bodies list to whichever body's import ran last", async () => {
     // Someone who sits in two bodies has a row for each house, and both lists give their website.
     const site = { ...(SCOTTISH_PARLIAMENT.websites[0] as object), WebURL: "https://www.polly.example" };

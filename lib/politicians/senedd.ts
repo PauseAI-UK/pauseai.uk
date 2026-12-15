@@ -73,7 +73,7 @@ export class Senedd extends BodyDefinition {
   /** By the ID the Senedd gives a member (P4651). */
   readonly wikidata = { property: "P4651", theyWorkForYouScheme: null };
   /** Its list gives neither a title nor a gender. */
-  readonly salutations = { titles: "none", genders: "wikidata" } as const;
+  readonly salutations = { titles: null, genders: "wikidata" } as const;
 
   members([xml]: readonly unknown[]): OfficialMember[] {
     return seneddMembers(String(xml));

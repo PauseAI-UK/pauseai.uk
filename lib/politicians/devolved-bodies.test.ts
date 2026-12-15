@@ -219,5 +219,28 @@ describe("the NI Assembly's members", () => {
     expect(titled("sir")).toMatchObject({ salutation: "Sir Sam", titled: true });
     expect(titled("Prof")).toMatchObject({ salutation: "Professor Example", titled: true });
     expect(titled(" Dr ")).toMatchObject({ salutation: "Dr Example", titled: true });
+    expect(titled("Mr.")).not.toHaveProperty("toCheck");
+  });
+
+  it("keeps a title it records that isn't one a salutation uses, as it's listed, for staff to check", () => {
+    const titled = (MemberPrefix: string | null) =>
+      niAssemblyMembers(
+        {
+          AllMembersList: {
+            Member: [{ PersonId: "5", MemberFirstName: "Sam", MemberLastName: "Example", MemberPrefix }],
+          },
+        },
+        { AllMembersList: { Member: [] } },
+      )[0];
+    expect(titled("Rev")).toMatchObject({ salutation: "Rev Example", toCheck: true });
+    expect(titled(" Lord. ")).toMatchObject({ salutation: "Lord Example", toCheck: true });
+    expect(titled("Cllr")).toMatchObject({ salutation: "Cllr Example", toCheck: true });
+    // Not recorded as how they asked to be addressed, so it never replaces a salutation of ours.
+    expect(titled("Rev")).not.toHaveProperty("titled");
+    // With no title at all there's nothing to keep: their salutation is left to be made from their gender.
+    for (const none of [null, "", "  ", "."]) {
+      expect(titled(none)).toMatchObject({ salutation: null });
+      expect(titled(none)).not.toHaveProperty("toCheck");
+    }
   });
 });

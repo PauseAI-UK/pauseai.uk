@@ -244,6 +244,19 @@ describe("updated and added", () => {
       email: null,
     });
   });
+
+  it("marks to check a salutation made from a title the rule doesn't know, added or made again", () => {
+    const rev = member(10, "Sam Example", { salutation: "Rev Example", toCheck: true });
+    expect(added(rev)).toMatchObject({ salutation: "Rev Example", salutationToCheck: true });
+    // Ours was their name, waiting: it's made from the title their list has, and still waits to be checked.
+    const waiting = ours(1, "Sam Example", { salutation: "Sam Example", salutationToCheck: true });
+    expect(updated(waiting, rev)).toMatchObject({ salutation: "Rev Example", salutationToCheck: true });
+    // It isn't how they asked to be addressed, so it replaces no salutation we have.
+    expect(updated(ours(1, "Sam Example", { salutation: "Mr Example" }), rev)).toMatchObject({
+      salutation: "Mr Example",
+      salutationToCheck: false,
+    });
+  });
 });
 
 describe("salutations to check", () => {

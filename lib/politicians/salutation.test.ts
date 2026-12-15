@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { mpSalutation, mpTitled, peerSalutation, personalSalutation, surnameOf } from "./salutation";
+import { mpSalutation, mpTitled, peerSalutation, personalSalutation, READ_TITLE, surnameOf } from "./salutation";
+
+describe("a title as a body's list has it", () => {
+  it("is read as a salutation writes it, wherever the list has it, when it's one a salutation uses", () => {
+    for (const read of Object.values(READ_TITLE)) {
+      expect(read("Mr.")).toEqual({ title: "Mr", known: true });
+      expect(read("prof")).toEqual({ title: "Professor", known: true });
+      expect(read("")).toBeNull();
+    }
+  });
+
+  it("is only one a salutation uses where it starts a name, as any other word there is a name", () => {
+    expect(READ_TITLE["in-name"]("Diane")).toBeNull();
+    expect(READ_TITLE["in-name"]("Rev")).toBeNull();
+  });
+
+  it("is whatever a field of its own says, any other kept as it's listed, without a dot after it", () => {
+    expect(READ_TITLE["own-field"]("Rev")).toEqual({ title: "Rev", known: false });
+    expect(READ_TITLE["own-field"](" Lord. ")).toEqual({ title: "Lord", known: false });
+    expect(READ_TITLE["own-field"]("  ")).toBeNull();
+    expect(READ_TITLE["own-field"](".")).toBeNull();
+  });
+});
 
 describe("mpSalutation", () => {
   it("is the title Parliament gives and the surname", () => {

@@ -84,7 +84,7 @@ describe("each body's definition", () => {
       const { salutations } = BODY_DEFINITIONS[body];
       const members = BODY_DEFINITIONS[body].members(ANSWERS[body], NOW);
       const titled = members.filter((member) => member.titled);
-      if (salutations.titles === "none") {
+      if (salutations.titles === null) {
         expect(titled, body).toEqual([]);
         expect(members.map((member) => member.salutation)).toEqual(members.map(() => null));
         // With no title, a gender is all there is, and its list has none.

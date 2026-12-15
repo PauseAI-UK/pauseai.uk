@@ -2,6 +2,7 @@ import type { PoliticianImportJob } from "@/lib/import-runs";
 import { housesOf, type Body, type House } from "@/lib/politician-houses";
 import type { OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
+import type { TitlePlace } from "./salutation";
 
 // What a body is, beyond its name and its houses (lib/politician-houses.ts):
 // the bodies' contract (docs/code-structure.md, "Kinds of a thing"), a
@@ -42,11 +43,12 @@ export abstract class BodyDefinition {
   abstract readonly wikidata: { property: string; theyWorkForYouScheme: string | null };
 
   /**
-   * What a member's salutation is made from (./salutation.ts): whether its
-   * list records the title they're addressed by, and where the gender of
-   * one with no title comes from, its list or Wikidata.
+   * What a member's salutation is made from (./salutation.ts): where its
+   * list has the title they're addressed by, which is how one is read
+   * (READ_TITLE), or null if it records none; and where the gender of one
+   * with no title comes from, its list or Wikidata.
    */
-  abstract readonly salutations: { titles: "listed" | "none"; genders: "listed" | "wikidata" };
+  abstract readonly salutations: { titles: TitlePlace | null; genders: "listed" | "wikidata" };
 
   /** Its houses, which each say they're its own (HOUSE_DEFINITIONS). */
   get houses(): House[] {
