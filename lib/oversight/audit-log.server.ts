@@ -13,7 +13,7 @@ import { sql, type Sql } from "@/lib/server/sql.server";
 export type Named = { id: number; name: string | null };
 
 /** Someone in the waiting room an entry is about, while they're still here: their WhatsApp name, if any, and number. */
-export type WaitingNamed = Named & { number: string };
+export type WaitingNamed = Named & { number: string; supporter: number | null };
 
 /**
  * What else an entry is about, while it's still here, for a link to its
@@ -21,9 +21,11 @@ export type WaitingNamed = Named & { number: string };
  * broadcast, and the copy as `in`) or to a mailing's letter (the mailing,
  * and the letter as `in`); an ask or campaign (its slug); a conference (its
  * ID); an event (Luma's ID); or a staff account (its email). Named by what
- * its page is called: a reply by whom it's from.
+ * its page is called. A reply also has whom it's from (`who`), the supporter
+ * or politician, while they're here; else it's named by the copy's name or
+ * address.
  */
-export type Linked = { id: number | string; in?: number; name: string };
+export type Linked = { id: number | string; in?: number; name: string; who?: Named | null };
 
 /** An entry for the audit log's page, with the politician, supporter, person in the waiting room or else what it's about. */
 export type LoggedChange = AuditEntry & {
@@ -58,11 +60,13 @@ const LINKED = `CASE
     WHERE m.id = (a.details->>'id')::bigint)
   WHEN a.action IN (${auditActions("deal with reply", "answer reply", "react to reply", "record opt-out")})
     THEN (SELECT json_build_object('id', c.mailing_id, 'in', c.id,
-        'name', coalesce(nullif(c.merge_values->>'name', ''), c.address))
+        'name', coalesce(nullif(c.merge_values->>'name', ''), c.address),
+        'who', (SELECT json_build_object('id', s.id, 'name', s.name) FROM supporters_listed s WHERE s.id = c.supporter_id))
       FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
       WHERE r.id = (a.details->>'replyId')::bigint)
   WHEN a.action IN (${auditActions("nothing to do on letter reply", "answer letter reply")})
-    THEN (SELECT json_build_object('id', p.mailing_id, 'in', l.id, 'name', n.name)
+    THEN (SELECT json_build_object('id', p.mailing_id, 'in', l.id, 'name', n.name,
+        'who', json_build_object('id', n.id, 'name', n.name))
       FROM letters l JOIN letters_from_pauseai p USING (id) JOIN notable_people n ON n.id = l.notable_person_id
       WHERE l.id = (a.details->>'letterId')::bigint)
   WHEN a.action IN (${auditActions("add ask", "edit ask", "delete ask")})
@@ -145,8 +149,9 @@ export async function recentChanges(
         WHERE p.id = a.politician_id) AS politician,
        (SELECT json_build_object('id', s.id, 'name', s.name) FROM supporters_listed s
         WHERE s.id = ${sql.raw(SUPPORTER_ID)}) AS supporter,
-       (SELECT json_build_object('id', w.id, 'name', nullif(w.profile_name, ''), 'number', w.number) FROM waiting_room w
-        WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting,
+       (SELECT json_build_object('id', w.id, 'name', nullif(w.profile_name, ''), 'number', w.number,
+          'supporter', (SELECT k.supporter_id FROM supporter_links k WHERE k.form_entry_id = w.entry_id))
+        FROM waiting_room w WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting,
        ${sql.raw(LINKED)} AS linked
      FROM (SELECT a.* FROM audit_log a ${where} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * (limit ?? 0)}) a ORDER BY ${order}`,
   );

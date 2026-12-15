@@ -1,6 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { sql } from "../build";
@@ -269,14 +270,14 @@ test("From the audit log to an answer", async ({ page: browser, request, flowDat
   await tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(asked);
   await tom.getByRole("button", { name: mailingsCopy.answers.send }).click();
   await expect(tom.getByText(asked, { exact: true })).toBeVisible();
-  story("The audit log has the answer, by Tom's name.");
+  story("The audit log has the answer, by Tom's name, with a link to his thread.");
   await browser.goto(`${BASE}/staff/admin/audit-log`);
   await hydrated(browser);
   const answer = browser.getByRole("row").filter({ hasText: "answer in waiting room" });
-  await expect(answer.getByRole("link", { name: "Tom" })).toBeVisible();
+  await expect(answer.getByText("Tom", { exact: true })).toBeVisible();
   await frame(browser, "The answer in the audit log");
-  story("His name opens the waiting room on his tab, his row open, at the answer.");
-  await answer.getByRole("link", { name: "Tom" }).click();
+  story("Thread opens the waiting room on his tab, his row open, at the answer.");
+  await answer.getByRole("link", { name: broadcastsCopy.broadcastPages.threadLink }).click();
   await browser.waitForURL(/\/staff\/supporters\/waiting-room\?person=\d+#message-\d+$/);
   await hydrated(browser);
   await expect(browser.getByRole("listitem", { name: "Tom" }).getByText(asked, { exact: true })).toBeInViewport();

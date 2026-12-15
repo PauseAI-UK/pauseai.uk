@@ -60,10 +60,20 @@ describeWithDatabase("the change log", () => {
   });
 
   it("names someone in the waiting room an entry is about, while they're here, and finds them by name", async () => {
+    // Priya's a supporter, by the form entry she became.
+    const { id: becameSupporter } = await addRow("supporters", {});
+    const entry = await addRow("form_entries", {
+      form: "whatsapp-join",
+      name: "Priya",
+      email: "priya@example.com",
+      contact_consent: true,
+    });
+    await addRow("supporter_links", { supporter_id: becameSupporter, form_entry_id: entry.id });
     const { id: priya } = await addRow("waiting_room", {
       number: "+447700900789",
       profile_name: "Priya",
       asked_at: sql("now()"),
+      entry_id: entry.id,
     });
     const { id: unnamed } = await addRow("waiting_room", { number: "+447700900456", asked_at: sql("now()") });
     await addAuditEntry("jo@pauseai.uk", "answer in waiting room", { personId: priya, messageId: 36 });
@@ -71,8 +81,8 @@ describeWithDatabase("the change log", () => {
     await addAuditEntry("jo@pauseai.uk", "dismiss from waiting room", { personId: unnamed + 1 });
     expect((await recentChanges()).changes.map(({ action, waiting }) => [action, waiting])).toEqual([
       ["dismiss from waiting room", null],
-      ["let in from waiting room", { id: unnamed, name: null, number: "+447700900456" }],
-      ["answer in waiting room", { id: priya, name: "Priya", number: "+447700900789" }],
+      ["let in from waiting room", { id: unnamed, name: null, number: "+447700900456", supporter: null }],
+      ["answer in waiting room", { id: priya, name: "Priya", number: "+447700900789", supporter: becameSupporter }],
     ]);
     const found = async (search: string) => (await recentChanges({ search })).changes.map((c) => c.action);
     expect(await found("priya")).toEqual(["answer in waiting room"]);
@@ -166,11 +176,12 @@ describeWithDatabase("the change log", () => {
       { id: broadcast, name: "March reminder" },
       { id: mailing, name: "Frontier AI letter" },
       null,
-      { id: broadcast, in: copy, name: "Jane Smith" },
-      { id: broadcast, in: unnamed, name: "+447700900123" },
-      { id: broadcast, in: copy, name: "Jane Smith" },
+      // Whom each reply is from, the copy's supporter or the letter's politician, as well as where it is.
+      { id: broadcast, in: copy, name: "Jane Smith", who: { id: jane, name: null } },
+      { id: broadcast, in: unnamed, name: "+447700900123", who: { id: sam, name: null } },
+      { id: broadcast, in: copy, name: "Jane Smith", who: { id: jane, name: null } },
       null,
-      { id: mailing, in: letter, name: "Polly Placeholder" },
+      { id: mailing, in: letter, name: "Polly Placeholder", who: { id: polly, name: "Polly Placeholder" } },
       { id: "frontier-ai-letter", name: expect.any(String) },
       null,
       { id: "pm-letter", name: "Write to the PM" },

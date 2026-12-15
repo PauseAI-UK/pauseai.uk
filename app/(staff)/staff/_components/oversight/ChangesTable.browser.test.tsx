@@ -14,6 +14,7 @@ import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 const [pm] = campaigns;
 
@@ -188,6 +189,7 @@ describe("ChangesTable", () => {
     const signed = politiciansCopy.politician.statusSet(asksCopy.statuses.signed);
     const cleared = politiciansCopy.politician.statusCleared;
     const odd = politiciansCopy.politician.statusSet("odd");
+    const thread = broadcastsCopy.broadcastPages.threadLink;
     const count = (n: number, key: string) => `${n} ${copy.counts[key](n)}`;
     expect(details).toEqual([
       `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
@@ -219,38 +221,47 @@ describe("ChangesTable", () => {
       ...Array(4).fill(copy.savedFilter("events", "3")),
       "Polly Placeholder · polly@example.com",
       `${copy.gone("7")} · polly@example.com`,
-      // Someone in the waiting room by their WhatsApp name, else their number as staff pages write it.
-      "Priya",
-      "07700 900456",
+      // Someone in the waiting room, or who replied, by name, else their number as staff pages write it, then Thread →.
+      `Priya · ${thread}`,
+      `07700 900456 · ${thread}`,
       copy.gone("13"),
-      // A mailing, broadcast, reply, ask, campaign, conference, event or account by its name; one gone by its ID.
+      // A mailing, broadcast, ask, campaign, conference, event or account by its name; one gone by its ID.
       "Frontier AI letter · 12 recipients",
       copy.gone("5"),
       "March reminder · Was sending",
-      "Jane Smith",
-      "Polly Placeholder",
-      "jane.smith@example.com · Jane Smith · List email · Way reply · How STOP",
+      `Jane Smith · ${thread}`,
+      `Polly Placeholder · ${staffVocabulary.theLetter}`,
+      `jane.smith@example.com · ${thread} · List email · Way reply · How STOP`,
       "Write to the PM",
       "An old ask · Kind letter · Date 2026-01-01",
       "PauseCon · 3 signup · Decision approved",
       "Leeds meetup",
       "jo@pauseai.uk · 2 sessions",
+      `07700 900123 · ${thread} · Emoji 👍`,
     ]);
-    const href = (i: number) => rows[i].element().children[4].querySelector("a")?.getAttribute("href");
-    expect([35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].map(href)).toEqual([
-      "/staff/politicians/mailings/4",
-      undefined,
-      "/staff/supporters/broadcasts/6",
-      "/staff/supporters/broadcasts/6/21",
-      "/staff/politicians/mailings/4/letters/30",
-      "/staff/supporters/broadcasts/6/21",
-      "/staff/supporters/campaigns/pm-letter",
-      undefined,
-      "/staff/outreach/conferences/2",
-      "/staff/outreach/events/evt-1",
-      "/staff/admin/accounts/jo%40pauseai.uk",
+    // Every link in an entry, in order.
+    const hrefs = (i: number) =>
+      [...rows[i].element().children[4].querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect([32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].map(hrefs)).toEqual([
+      // Priya's a supporter; an answer's Thread → goes to the message it sent.
+      ["/staff/supporters/people/9", "/staff/supporters/waiting-room?person=11#message-36"],
+      ["/staff/supporters/waiting-room?person=12"],
+      [],
+      ["/staff/politicians/mailings/4"],
+      [],
+      ["/staff/supporters/broadcasts/6"],
+      ["/staff/supporters/people/3", "/staff/supporters/broadcasts/6/21"],
+      ["/staff/politicians/people/7", "/staff/politicians/mailings/4/letters/30"],
+      ["/staff/supporters/broadcasts/6/21"],
+      ["/staff/supporters/campaigns/pm-letter"],
+      [],
+      ["/staff/outreach/conferences/2"],
+      ["/staff/outreach/events/evt-1"],
+      ["/staff/admin/accounts/jo%40pauseai.uk"],
+      ["/staff/supporters/broadcasts/6/22"],
     ]);
-    expect([0, 1, 4, 7, 8, 14, 23, 24, 25, 32, 33, 34].map(href)).toEqual([
+    const href = (i: number) => hrefs(i)[0];
+    expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([
       "/staff/politicians/people/7",
       undefined,
       undefined,
@@ -259,10 +270,6 @@ describe("ChangesTable", () => {
       undefined,
       "/staff/politicians/people/7",
       "/staff/supporters/people/3",
-      undefined,
-      // An answer, at the message it sent.
-      "/staff/supporters/waiting-room?person=11#message-36",
-      "/staff/supporters/waiting-room?person=12",
       undefined,
     ]);
     // An Airtable ID is just text: Airtable is gone.

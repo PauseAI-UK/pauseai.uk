@@ -20,6 +20,8 @@ import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 import { phoneWords } from "@/lib/phone";
 import { waitingPersonPath } from "@/lib/broadcasts/waiting-room";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
 
@@ -30,7 +32,7 @@ const ticksNamed = (value: unknown): string => permissionNames(value as string[]
 const partNames = (list: string[]): string => permissionNames(list, copy.noCategories);
 
 /** Someone the entry is about: their name linked to their page while they're here; otherwise the name it gave, or their ID. */
-function Who({ named, href, name, id }: { named: Named | null; href: string; name: string; id: unknown }) {
+function Who({ named, href, name, id }: { named?: Named | null; href: string; name: string; id: unknown }) {
   const shown = named?.name || name || copy.gone(String(named?.id ?? id));
   return named ? <StaffLink href={`${href}/${named.id}`}>{shown}</StaffLink> : <>{shown}</>;
 }
@@ -238,20 +240,53 @@ const broadcast: LeadOf<
 /** The conversation with a copy of a broadcast, by whom the reply is from. */
 const conversation = (linked: Linked) => `/staff/supporters/broadcasts/${linked.id}/${linked.in}`;
 
-const broadcastReply: LeadOf<"deal with reply" | "answer reply" | "react to reply"> = (details, change) => ({
-  parts: [linkedPart(change, conversation, copy.gone(String(details.replyId)))],
+/** A link to a conversation or thread, in the words the pages that list them use (`words`). */
+const onward = (href: string, words: string) => (
+  <StaffLink key="onward" href={href}>
+    {words}
+  </StaffLink>
+);
+
+/**
+ * A reply to a broadcast, as a broadcast's page lists its copies: whom it's
+ * from, linked to their page while they're a supporter, then Thread → to the
+ * conversation.
+ */
+const broadcastReply: LeadOf<"deal with reply" | "answer reply" | "react to reply"> = (
+  details,
+  change,
+  organisation,
+) => ({
+  parts: change.linked
+    ? [
+        <Who
+          key="about"
+          named={change.linked.who}
+          href="/staff/supporters/people"
+          // A texted copy's address, written as staff pages write a number; an email's as it is.
+          name={phoneWords(change.linked.name, organisation.country)}
+          id=""
+        />,
+        onward(conversation(change.linked), broadcastsCopy.broadcastPages.threadLink),
+      ]
+    : [copy.gone(String(details.replyId))],
   fields: ["replyId", "answerId"],
 });
 
-/** A politician's reply to a mailing's letter, by the politician, linked to the letter's page. */
+/**
+ * A politician's reply to a mailing's letter, as a mailing's page lists its
+ * letters: the politician, linked to their page, then Letter → to the letter's.
+ */
 const letterReply: LeadOf<"nothing to do on letter reply" | "answer letter reply"> = (details, change) => ({
-  parts: [
-    linkedPart(
-      change,
-      (linked) => `/staff/politicians/mailings/${linked.id}/letters/${linked.in}`,
-      copy.gone(String(details.letterId)),
-    ),
-  ],
+  parts: change.linked
+    ? [
+        <Who key="about" named={change.linked.who} href="/staff/politicians/people" name={change.linked.name} id="" />,
+        onward(
+          `/staff/politicians/mailings/${change.linked.id}/letters/${change.linked.in}`,
+          staffVocabulary.theLetter,
+        ),
+      ]
+    : [copy.gone(String(details.letterId))],
   fields: ["replyId", "letterId", "answerId"],
 });
 
@@ -289,7 +324,10 @@ const address: LeadOf<"block address" | "unblock address"> = (details) => ({
 
 /** The address opted out, and, for one recorded from a reply, the conversation it was in. */
 const optOut: LeadOf<"record opt-out"> = (details, change) => ({
-  parts: [details.address, ...(change.linked ? [linkedPart(change, conversation, "")] : [])],
+  parts: [
+    details.address,
+    ...(change.linked ? [onward(conversation(change.linked), broadcastsCopy.broadcastPages.threadLink)] : []),
+  ],
   fields: ["address", "replyId"],
 });
 
@@ -303,26 +341,29 @@ const politicianAddress: LeadOf<"add politician address" | "remove politician ad
 });
 
 /**
- * About someone in the waiting room, by their WhatsApp name or else their
- * number, linked to their row while they're here, and for an answer, to the
+ * About someone in the waiting room, while they're here, as a reply is: by
+ * their WhatsApp name or else their number, linked to their page once
+ * they're a supporter, then Thread → to their row, and for an answer, to the
  * message it sent.
  */
 const waitingPerson: LeadOf<
   "answer in waiting room" | "let in from waiting room" | "dismiss from waiting room" | "nothing to do in waiting room"
 > = (details, change, organisation) => {
   const person = change.waiting;
-  const shown = person && (person.name || phoneWords(person.number, organisation.country));
+  if (!person) return { parts: [copy.gone(String(details.personId))], fields: ["personId", "messageId"] };
+  const shown = person.name || phoneWords(person.number, organisation.country);
   return {
     parts: [
-      person ? (
-        <StaffLink
-          key="about"
-          href={waitingPersonPath(person.id, "messageId" in details ? details.messageId : undefined)}
-        >
-          {shown}
-        </StaffLink>
-      ) : (
-        copy.gone(String(details.personId))
+      <Who
+        key="about"
+        named={person.supporter === null ? null : { id: person.supporter, name: shown }}
+        href="/staff/supporters/people"
+        name={shown}
+        id=""
+      />,
+      onward(
+        waitingPersonPath(person.id, "messageId" in details ? details.messageId : undefined),
+        broadcastsCopy.broadcastPages.threadLink,
       ),
     ],
     fields: ["personId", "messageId"],

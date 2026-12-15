@@ -133,14 +133,14 @@ export const exampleChanges: LoggedChange[] = [
     "jo@pauseai.uk",
     "answer in waiting room",
     { personId: 11, messageId: 36 },
-    { waiting: { id: 11, name: "Priya", number: "+447700900789" } },
+    { waiting: { id: 11, name: "Priya", number: "+447700900789", supporter: 9 } },
   ),
   change(
     34,
     "jo@pauseai.uk",
     "let in from waiting room",
     { personId: 12 },
-    { waiting: { id: 12, name: null, number: "+447700900456" } },
+    { waiting: { id: 12, name: null, number: "+447700900456", supporter: null } },
   ),
   change(35, "jo@pauseai.uk", "dismiss from waiting room", { personId: 13 }),
   change(
@@ -163,14 +163,14 @@ export const exampleChanges: LoggedChange[] = [
     "jo@pauseai.uk",
     "answer reply",
     { replyId: 99, answerId: 65 },
-    { linked: { id: 6, in: 21, name: "Jane Smith" } },
+    { linked: { id: 6, in: 21, name: "Jane Smith", who: { id: 3, name: "Jane Smith" } } },
   ),
   change(
     40,
     "jo@pauseai.uk",
     "answer letter reply",
     { replyId: 7, letterId: 30, answerId: 8 },
-    { linked: { id: 4, in: 30, name: "Polly Placeholder" } },
+    { linked: { id: 4, in: 30, name: "Polly Placeholder", who: { id: 7, name: "Polly Placeholder" } } },
   ),
   change(
     41,
@@ -221,6 +221,16 @@ export const exampleChanges: LoggedChange[] = [
     { email: "jo@pauseai.uk", sessions: 2 },
     {
       linked: { id: "jo@pauseai.uk", name: "jo@pauseai.uk" },
+    },
+  ),
+  // From a copy whose supporter is gone: by the copy's address, unlinked.
+  change(
+    47,
+    "jo@pauseai.uk",
+    "react to reply",
+    { replyId: 98, emoji: "👍" },
+    {
+      linked: { id: 6, in: 22, name: "+447700900123", who: null },
     },
   ),
 ];
