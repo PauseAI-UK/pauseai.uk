@@ -50,6 +50,9 @@ import { emailCopy } from "@/lib/email/copy";
 
 const copy = politiciansCopy.politician;
 
+/** A block's kind in words, by what its audit entry recorded as text: one not here is shown as recorded. */
+const BLOCK_KIND_WORDS: Partial<Record<string, string>> = emailCopy.emails.kinds;
+
 /** One line of the history: when, to the minute or, with `day`, only the day, and what, already in words. */
 type Entry = { key: string; at: Date; day?: boolean; what: ReactNode };
 
@@ -201,7 +204,7 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       );
     case "block address":
     case "unblock address": {
-      const kind = emailCopy.emails.kinds[text("kind")] ?? text("kind");
+      const kind = BLOCK_KIND_WORDS[text("kind")] ?? text("kind");
       // An unblock has a note, and a block the kind of problem.
       return (
         <>

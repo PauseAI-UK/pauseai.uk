@@ -11,6 +11,7 @@ import { NATIONS } from "@/lib/politicians/filters";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import type { Backend, ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
+import { SEND_OUTCOMES } from "@/lib/email/send-outcomes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
 import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
@@ -75,6 +76,7 @@ const LISTED: Record<string, readonly string[]> = {
   "civicrm_contacts.volunteer_updates": LIST_STATUSES,
   "email_sends.backend": every<Backend["name"]>()(["postmark", "gmail"]),
   "email_sends.purpose": Object.keys(PURPOSES),
+  "email_sends.outcome": SEND_OUTCOMES,
   "preference_choices.way": WAYS,
   "preference_choices.topic": every<Topic | "bulk">()(["newsletter", "events", "volunteering", "bulk"]),
   "errors_seen.kind": ERROR_KINDS,
@@ -183,7 +185,7 @@ const LISTED: Record<string, readonly string[]> = {
 };
 
 /** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */
-const UNLISTED = ["email_sends.outcome", "mailings.audience"];
+const UNLISTED = ["mailings.audience"];
 
 /** The values a CHECK lists for its column: `col = ANY (ARRAY[…])`, as Postgres writes `col IN (…)`, or `col <@ ARRAY[…]` for an array. */
 const LIST_CHECK = /^CHECK \(\((\w+) (?:= ANY \(|<@ )ARRAY\[([^\]]*)\]\)+$/;

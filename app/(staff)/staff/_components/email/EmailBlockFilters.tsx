@@ -1,5 +1,5 @@
 import type { Filter } from "@/lib/staff-list-filters";
-import { BACKENDS, FOUND_BY } from "@/lib/email/block-filters";
+import { BACKENDS, FOUND_BY, type BlockKind } from "@/lib/email/block-filters";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import type { BlocksSearch } from "@/lib/email/list-search";
 import FilterBar from "../ui/FilterBar";
@@ -13,9 +13,9 @@ import { emailCopy } from "./copy";
  */
 export function emailBlockFilters(numbers: boolean): Filter[] {
   const { columns, kinds, foundBy, channels, from } = emailCopy.emails;
-  const kindsShown = [
-    ...["hard", "complaint", "hold"].map((value) => ({ value, channel: "email" as const })),
-    ...(numbers ? [{ value: "not-on-whatsapp", channel: "text" as const }] : []),
+  const kindsShown: { value: BlockKind; channel: "email" | "text" }[] = [
+    ...(["hard", "complaint", "hold"] as const).map((value) => ({ value, channel: "email" as const })),
+    ...(numbers ? [{ value: "not-on-whatsapp" as const, channel: "text" as const }] : []),
   ];
   return [
     {

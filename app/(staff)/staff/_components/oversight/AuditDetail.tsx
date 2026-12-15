@@ -26,6 +26,9 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
 
+/** A block's kind in words, by what its entry recorded as text: one not here is shown as recorded. */
+const BLOCK_KIND_WORDS: Partial<Record<string, string>> = emailCopy.emails.kinds;
+
 /** What someone could open, by name, or that there was nothing. */
 const ticksNamed = (value: unknown): string => permissionNames(value as string[], copy.noPermissions);
 
@@ -62,7 +65,7 @@ function Field({
     );
   }
   let shown: ReactNode;
-  if (name === "kind") shown = emailCopy.emails.kinds[String(value)] ?? String(value);
+  if (name === "kind") shown = BLOCK_KIND_WORDS[String(value)] ?? String(value);
   else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
   else if (name === "from" || name === "to" || name === "permissions") shown = ticksNamed(value);
   else if (name === "changed")

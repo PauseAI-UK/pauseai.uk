@@ -2,6 +2,7 @@
 // the server uses too (lib/email/copy.ts).
 import { emailCopy as wordsTheServerUses } from "@/lib/email/copy";
 import type { NotificationKindName } from "@/lib/email/notification-kinds";
+import type { GmailConnectOutcome } from "@/lib/email/gmail-connect";
 
 export const emailCopy = {
   ...wordsTheServerUses,
@@ -118,7 +119,8 @@ export const emailCopy = {
     connected: (when: string) => `Connected ${when}.`,
     notConnected: "Your Gmail isn't connected.",
     sentToday: (sent: number, limit: string) => `${sent} of today's ${limit} emails sent.`,
-    // After coming back from Google, or disconnecting.
+    // After coming back from Google, or disconnecting. Another account than theirs has words of its own
+    // (otherAccount).
     outcomes: {
       connected: "Your Gmail is connected. All staff will be able to send mailings from it now.",
       // The same, for the letters inbox, which sends supporters' letters and nothing else.
@@ -127,7 +129,10 @@ export const emailCopy = {
       refused: "Gmail wasn't connected, as you didn't allow it.",
       failed: "Gmail couldn't be connected. Try again.",
       disconnected: "Your Gmail is disconnected.",
-    } as Record<string, string>,
+    } satisfies Record<
+      Exclude<GmailConnectOutcome, "other-account"> | "connectedLettersInbox" | "disconnected",
+      string
+    >,
     // Back from Google having chosen an account other than the one logged in here, `me`, on the staff pages of the
     // organisation `name`.
     otherAccount: (me: string, name: string) =>

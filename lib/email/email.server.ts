@@ -17,6 +17,7 @@ import { plainAsHtml } from "./plain-email-html";
 import { describeError, problem } from "@/lib/server/problems.server";
 import { emailProblems } from "./copy";
 import { type Purpose, purposesWhere } from "./purposes";
+import type { SendOutcome } from "./send-outcomes";
 import { staffAccount } from "@/lib/problems";
 
 // Every email the site sends goes through sendWith(), whatever it's for:
@@ -200,7 +201,7 @@ export async function sendWith(
   const address = bareAddress(email.To);
   const from = backend.name === "gmail" ? backend.account : (sender ?? null);
   let rfcId = backend.name === "gmail" ? (messageId ?? newMessageId()) : (messageId ?? null);
-  const log = (outcome: "sent" | "refused" | "failed", id: string | null = null, threadId: string | null = null) =>
+  const log = (outcome: SendOutcome, id: string | null = null, threadId: string | null = null) =>
     query(
       `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, subject, from_address,
          broadcast_message_id)
