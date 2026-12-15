@@ -11,7 +11,7 @@ import {
   treatyPress,
   treatyStaircasePhotos,
 } from "@/lib/content/ai-treaty-now/march";
-import { getTreatyMarchGuests, getTreatyMarchSignupCount } from "@/lib/events/march.server";
+import { marchGuests, marchSignupCount } from "@/lib/events/march.server";
 import { config } from "@/lib/server/config.server";
 import TreatyHero from "./_components/TreatyHero";
 import TreatyMarching from "./_components/TreatyMarching";
@@ -24,7 +24,7 @@ import styles from "./treaty.module.css";
 // we're marching's and On the day's headings turn white as their red
 // highlights draw in.
 export default async function TreatyPage() {
-  const [signups, guests] = await Promise.all([getTreatyMarchSignupCount(), getTreatyMarchGuests()]);
+  const [signups, guests] = await Promise.all([marchSignupCount("treaty-2027-02"), marchGuests("treaty-2027-02")]);
   return (
     <main id="main">
       <MarchSignups signups={signups} beside="signups">

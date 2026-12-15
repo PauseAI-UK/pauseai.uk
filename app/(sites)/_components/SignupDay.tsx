@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { March, MarchStop } from "@/lib/content/pauseai-uk/march";
+import type { March, MarchStop } from "@/lib/marches";
 import { m } from "./classes";
 import Marker from "./Marker";
 

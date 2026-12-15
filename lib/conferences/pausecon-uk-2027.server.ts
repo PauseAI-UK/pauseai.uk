@@ -9,7 +9,7 @@ import {
   type PauseConDay,
   type PauseConSignupResult,
 } from "./pausecon-uk-2027";
-import { onMarch, ukMarchSignup } from "@/lib/events/march-register.server";
+import { onMarch, pauseConMarchSignup } from "@/lib/events/march-register.server";
 import { takeSignup, type SignupForm } from "@/lib/events/signup-form.server";
 import { now } from "@/lib/now";
 import { conferenceForSignup, conferenceTaking, type ConferenceKept } from "./signups.server";
@@ -43,8 +43,9 @@ const taking = conferenceTaking<PauseConKept>(PAUSECON_FORM);
  * Turnstile: it signs someone up as every conference's form does
  * (conferenceTaking), then, if they said Yes to the march and aren't
  * signed up for it already, signs them up for it as its own form would
- * (ukMarchSignup). It answers each day with what became of it and its
- * page on Luma, and whether they're on the march now, for the form to say.
+ * (pauseConMarchSignup). It answers each day with what became of it and
+ * its page on Luma, and whether they're on the march now, for the form to
+ * say.
  */
 export const pauseConSignup: SignupForm<PauseConKept, PauseConSignupResult> = {
   ...taking,
@@ -73,5 +74,5 @@ export const pauseConSignup: SignupForm<PauseConKept, PauseConSignupResult> = {
 async function toMarch({ signup }: PauseConKept, request?: Request): Promise<boolean> {
   const { name, email, phone, postcode, consent, utmSource } = signup;
   const registration = { name, email, phone, city: null, postcode, consent, utmSource };
-  return (await takeSignup(ukMarchSignup, registration, request)).ok;
+  return (await takeSignup(pauseConMarchSignup, registration, request)).ok;
 }

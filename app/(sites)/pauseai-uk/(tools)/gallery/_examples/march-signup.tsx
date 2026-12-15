@@ -21,7 +21,7 @@ import SignupHero from "@/app/(sites)/_components/SignupHero";
 import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
-import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
+import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { treatyHeroPhotos, treatyLaw, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
 import HeroPhotos from "@/app/(sites)/ai-treaty-now/_components/HeroPhotos";
 import TreatyHeader from "@/app/(sites)/ai-treaty-now/_components/TreatyHeader";
@@ -136,7 +136,7 @@ export const marchSignup: Group = {
           render: () =>
             inFrame(
               <div style={{ maxWidth: 560, padding: 40, background: "var(--text)" }}>
-                <HeroFilm film={novemberMarchFilm} />
+                <HeroFilm film={novemberMarch.record.film} />
               </div>,
             ),
         },

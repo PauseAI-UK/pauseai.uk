@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import GoingFaces from "@/components/events/GoingFaces";
-import type { March } from "@/lib/content/pauseai-uk/march";
+import type { March } from "@/lib/marches";
 import type { FeaturedGuest } from "@/lib/going";
 import { m } from "./classes";
 import HeroFacts from "./HeroFacts";

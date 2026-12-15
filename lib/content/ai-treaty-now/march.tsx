@@ -1,31 +1,13 @@
 // The March for an AI Treaty in San Francisco, a site of its own
 // (app/(sites)/ai-treaty-now/), on the marches' pages' sections: its facts, and the words
 // it says in place of the UK march's.
+import { MARCHES } from "@/lib/marches";
 import { TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
-import type { MarchFormAsks } from "@/lib/march-registration";
-import type { FormName } from "@/lib/supporters/forms";
 import { marchFormCopy, type MarchFormCopy } from "../march-form";
-import type { March } from "../pauseai-uk/march";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
-/** Saturday 13 February 2027, 12pm to 3pm in San Francisco (PST), at the root of AI Treaty Now's site. Its route isn't settled, and its page links to no Luma event (lib/events/march.server.ts has the one its form registers people for). */
-export const treatyMarch: March = {
-  name: "March for an AI Treaty",
-  path: "/",
-  lumaUrl: "",
-  startAt: "2027-02-13T20:00:00Z",
-  endAt: "2027-02-13T23:00:00Z",
-  route: null,
-  dateLong: "Saturday, February 13, 2027",
-  dateShort: "Sat, Feb 13, 2027",
-  dateWritten: "February 13, 2027",
-  dateIso: "2027-02-13",
-  // No-break spaces, and a word joiner after the hyphen, which a line could
-  // otherwise break after, so the times stay on one line wherever words wrap.
-  time: "12:00\u00a0PM\u00a0-\u2060\u00a03:00\u00a0PM",
-  city: "San Francisco",
-  image: `${TREATY_IMAGES}/hero/hero-march.jpg`,
-};
+/** The March for an AI Treaty, at the root of AI Treaty Now's site. Its route isn't settled, and its page links to no Luma event. */
+export const treatyMarch = MARCHES["treaty-2027-02"];
 
 /** AI Treaty Now's site, whose page the march's is. */
 export const treatySite = { name: "AI Treaty Now", url: TREATY_ORIGIN };
@@ -62,17 +44,6 @@ export const treatyInvolved = (
     the word.
   </p>
 );
-
-/** The form its sign-ups are kept as (form_entries.form). */
-export const TREATY_MARCH_FORM = "march-2027-02" satisfies FormName;
-
-/**
- * What its form asks: a ZIP code, which it has to have and which has to be
- * a real one, no city, as a ZIP code says the town and state, and one tick
- * under the phone number, for texts alone, as the US asks none before an
- * email.
- */
-export const treatyFormAsks: MarchFormAsks = { city: false, postcode: "listed", consent: "texts" };
 
 /**
  * The form's words, with a ZIP code and no city, and nothing under the

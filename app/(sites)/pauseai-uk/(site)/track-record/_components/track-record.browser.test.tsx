@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { novemberMarch, novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
+import { novemberMarch } from "@/lib/content/pauseai-uk/march";
 import Timeline from "./Timeline";
 import { Gallery, ShotLink } from "./Gallery";
 import { Film, Photos, Shot } from "./Photos";
@@ -58,8 +58,8 @@ describe("TimelineEntry and Shot", () => {
     expect(march.querySelector("h3")!.textContent).toBe("March Against AI Extinction");
     expect(march.querySelector(`a[href="${novemberMarch.path}"]`)).not.toBeNull();
     const film = march.querySelector("video")!;
-    expect(film.getAttribute("src")).toBe(novemberMarchFilm.src);
-    expect(film.getAttribute("aria-label")).toBe(novemberMarchFilm.label);
+    expect(film.getAttribute("src")).toBe(novemberMarch.record.film.src);
+    expect(film.getAttribute("aria-label")).toBe(novemberMarch.record.film.label);
   });
 
   it("has a film load nothing until it's played, showing its still", async () => {

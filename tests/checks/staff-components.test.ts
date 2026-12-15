@@ -93,6 +93,7 @@ const STAYS: Record<string, string[]> = {
     "going",
     "map-connector",
     "march-registration",
+    "marches",
     "navigate",
     "popover-placement",
     "sentiment-map",

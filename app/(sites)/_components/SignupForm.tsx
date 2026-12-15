@@ -70,7 +70,7 @@ export default function SignupForm({
   motion: CardMotion;
   onLeft: () => void;
   copy: MarchFormCopy;
-  lumaUrl: string;
+  lumaUrl: string | null;
   privacyHref: string | null;
   asks: MarchFormAsks;
   turnstileSiteKey?: string;

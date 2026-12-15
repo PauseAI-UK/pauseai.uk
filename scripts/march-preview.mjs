@@ -2,7 +2,7 @@
 // Remakes the link preview for the next march's sign-up: a picture of
 // /march's hero (its photo, headline, date, time and place), which WhatsApp,
 // X, Bluesky and the rest show for a link to /march. The date and place are
-// in the picture, so run this whenever they change in lib/content/pauseai-uk/march.ts,
+// in the picture, so run this whenever they change in MARCHES (lib/marches.ts),
 // or the hero does.
 //
 //   npm run dev                      # in another terminal

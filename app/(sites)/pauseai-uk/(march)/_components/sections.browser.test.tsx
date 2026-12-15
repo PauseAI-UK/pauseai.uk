@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
+import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { m } from "../../../_components/classes";
 import MarchSignupFrame from "../../../_components/MarchSignupFrame";
 import MarchSignups from "../../../_components/MarchSignups";
@@ -40,6 +40,30 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     expect(going.querySelectorAll("li")).toHaveLength(3);
   });
 
+  it("draws the record of whichever past march it's handed: its photo, its title, what we said and its film", async () => {
+    const record = {
+      photo: "/pauseai-uk/images/march-signup/hero-march.jpg",
+      title: ["March for", "a Pause"] as [string, string],
+      lede: "Thank you.",
+      said: ["Thousands of people marched for a pause."],
+      turnout: "5,000",
+      film: {
+        src: "/pauseai-uk/videos/april.mp4",
+        poster: "/pauseai-uk/images/april.jpg",
+        label: "Film of the April march",
+      },
+    };
+    const { container } = await render(<PastHero march={{ ...novemberMarch, name: "March for a Pause", record }} />);
+    await expect.element(page.getByRole("heading", { level: 1, name: "March for a Pause" })).toBeVisible();
+    await expect.element(page.getByText("Thank you.")).toBeVisible();
+    await expect.element(page.getByText("Thousands of people marched for a pause.")).toBeVisible();
+    expect(page.getByText(/Over 1,000/).query()).toBeNull();
+    expect(container.querySelector("video")!.getAttribute("src")).toBe(record.film.src);
+    expect(container.querySelector(`.${m("hero-backdrop")} img`)!.getAttribute("src")).toContain(
+      encodeURIComponent(record.photo),
+    );
+  });
+
   it("says nothing of how many registered for a past march when Luma can't say, and shows no faces", async () => {
     const { container } = await render(<PastHero march={novemberMarch} />);
     expect(container.querySelector(`.${m("hero-going")}`)).toBeNull();
@@ -52,7 +76,7 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     const { container } = await render(
       <MarchSignupFrame>
         <div style={{ width: 600, padding: 60 }}>
-          <HeroFilm film={novemberMarchFilm} />
+          <HeroFilm film={novemberMarch.record.film} />
         </div>
       </MarchSignupFrame>,
     );
@@ -84,9 +108,9 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     const film = container.querySelector("video")!;
     expect(film.controls).toBe(true);
     expect(film.preload).toBe("none");
-    expect(film.getAttribute("poster")).toBe(novemberMarchFilm.poster);
-    expect(film.getAttribute("src")).toBe(novemberMarchFilm.src);
-    expect(film.getAttribute("aria-label")).toBe(novemberMarchFilm.label);
+    expect(film.getAttribute("poster")).toBe(novemberMarch.record.film.poster);
+    expect(film.getAttribute("src")).toBe(novemberMarch.record.film.src);
+    expect(film.getAttribute("aria-label")).toBe(novemberMarch.record.film.label);
     // The film is whole, in its own shape, to the right of the words.
     const frame = film.getBoundingClientRect();
     expect(frame.width / frame.height).toBeCloseTo(16 / 9, 1);

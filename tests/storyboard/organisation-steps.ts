@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import type { Organisation } from "@/lib/organisations";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_MARCH_FORM } from "@/lib/content/ai-treaty-now/march";
+import { treatyMarch } from "@/lib/content/ai-treaty-now/march";
 import { databaseUrl, runSql } from "@/scripts/fresh-database.mjs";
 
 /**
@@ -47,12 +47,12 @@ export function putOnAllAt(database: string, organisation: Organisation, email: 
   runSql(database, `INSERT INTO deals_with (email, part, org_id) VALUES ${rows.join(", ")} ON CONFLICT DO NOTHING`);
 }
 
-/** The march's event on AI Treaty Now's Luma calendar (TREATY_MARCH_EVENT_ID in lib/events/march.server.ts, which a flow can't import). */
-const MARCH_EVENT = "evt-bIbpR6iCtyjwORE";
+/** The march's event on AI Treaty Now's Luma calendar. */
+const MARCH_EVENT = treatyMarch.lumaEventId;
 
 /**
  * Gives `organisation` supporters of its own in a flow's database: each of
- * `people` a sign-up on its march's form (TREATY_MARCH_FORM), with the
+ * `people` a sign-up on its march's form (treatyMarch.form), with the
  * postal code given if any, sent to the march's event on Luma, linked to a
  * supporter by the site's own linking (scripts/link-supporters.mjs), as
  * the form would leave them.
@@ -70,7 +70,7 @@ export function addSupportersAt(
     database,
     `WITH entries AS (
        INSERT INTO form_entries (form, created_at, name, email, postcode, contact_consent, org_id)
-       SELECT '${TREATY_MARCH_FORM}', fixture.now(), e.name, e.email, e.postcode, false, ${organisation.id}
+       SELECT '${treatyMarch.form}', fixture.now(), e.name, e.email, e.postcode, false, ${organisation.id}
        FROM (VALUES ${rows.join(", ")}) AS e(name, email, postcode)
        RETURNING id
      )

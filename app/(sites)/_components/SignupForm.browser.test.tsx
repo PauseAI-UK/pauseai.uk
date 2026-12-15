@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
-import { treatyFormAsks, treatyFormCopy } from "@/lib/content/ai-treaty-now/march";
+import { treatyFormCopy, treatyMarch } from "@/lib/content/ai-treaty-now/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { march } from "@/lib/content/pauseai-uk/march";
@@ -23,7 +23,13 @@ const formProps = {
 };
 
 /** The form as the March for an AI Treaty has it: a ZIP code it must have, no city, and a tick for texts. */
-const treatyProps = { ...formProps, copy: treatyFormCopy, lumaUrl: "", privacyHref: null, asks: treatyFormAsks };
+const treatyProps = {
+  ...formProps,
+  copy: treatyFormCopy,
+  lumaUrl: "",
+  privacyHref: null,
+  asks: treatyMarch.signup.asks,
+};
 
 /** How many times the stand-in for Turnstile has handed over a token. */
 let checks = 0;

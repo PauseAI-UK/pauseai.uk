@@ -13,12 +13,12 @@ const EARLIER: Step[] = [
 /* The November 2026 march's. */
 const NOVEMBER: Step = {
   date: novemberMarch.dateWritten,
-  figure: "1,300",
+  figure: novemberMarch.record.turnout,
   note: "Our biggest march so far",
 };
 
 /* The next march's, the number we hope for. */
-const GOAL: Step = { date: march.dateWritten, figure: "5,000", note: "Our goal this time", goal: true };
+const GOAL: Step = { date: march.dateWritten, figure: march.signup.goal, note: "Our goal this time", goal: true };
 
 /**
  * Our protests are growing: the turnouts so far, then, on the sign-up, the
