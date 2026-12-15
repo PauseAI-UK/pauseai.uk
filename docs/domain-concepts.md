@@ -1566,7 +1566,9 @@ to decide on, as a body's import that would change too much is.
 `/staff/admin/scheduled-jobs` shows each job's newest run on a card, and
 each job's own page (`/staff/admin/scheduled-jobs/<slug>`) has its button
 and every run it keeps. How long runs are kept is in
-`lib/jobs/log-retention.server.ts`, and how a job's page gathers its many
+`lib/jobs/log-retention.server.ts`: never less than the health check's
+rule looks back, three scheduled times in a row, so a monthly job's are
+kept three months. How a job's page gathers its many
 runs is in `docs/style-guide.md`, "A job's log".
 
 One run of a job goes at a time, whoever starts it, its schedule or a staff
@@ -1578,17 +1580,35 @@ job with more to do than that, as the Luma import has, works for its budget
 (`JOBS`), keeps its place, and says in its result what's left for the next
 run.
 
-A new job needs:
+A new job needs these eight things. The compiler names each of the first,
+second, fifth and sixth that's missing, and a test each of the rest:
 
-- its name, page slug and schedule in `JOBS` (`lib/import-runs.ts`);
-- its name in the `import_runs` CHECK;
-- a result type, and how a run shows (`Run.tsx`);
-- a function that does it inside `asRun()`, which keeps the run, named in
-  `lib/jobs/jobs.server.ts`;
-- its title (`jobTitles`), icon and description (`ImportJob.tsx`);
-- if it runs on a schedule, a scheduled function in
-  `netlify/functions/<job>/` (`netlify/scheduled.ts`), whose schedule a test
-  checks against `JOBS`.
+- its declaration in `JOBS` (`lib/import-runs.ts`), every field of it: its
+  page's slug, schedule and cron, its budget, whether it's called again
+  while it has more to do, whether a run can leave work or be routine, the
+  keys it needs, whether it sweeps the notifications, and where its
+  description links. Its result's type goes under the same name in
+  `JobResults` (`lib/import-run-types.ts`);
+- a function that does it inside `asRun()`, which keeps the run and takes
+  only that job's result, named in `RUNS` (`lib/jobs/jobs.server.ts`,
+  `tests/checks/cron-runs.test.ts`);
+- its route, `app/api/cron/<job>/route.ts`, running the same function
+  (`app/api/cron/routes.test.ts`, `tests/checks/cron-runs.test.ts`);
+- its scheduled function in `netlify/functions/<job>/`, with the same cron
+  (`netlify/scheduled.test.ts`);
+- how a run of it shows, in `VIEWS` (`Run.tsx`);
+- its words: its title (`jobTitles` in `lib/import-runs-copy.ts`), and its
+  icon and description (`SOURCES` and `ABOUT` in `ImportJob.tsx`), with a
+  link for each place its declaration names;
+- its name in the `import_runs` CHECK, in a migration
+  (`netlify/database/check-constraints.test.ts`);
+- the organisations that run it, in each one's `jobs`
+  (`lib/organisations.ts`; `lib/import-runs.test.ts` fails on a job that
+  runs for none).
+
+No code asks which job it has by its name: what differs between jobs is a
+field of the declaration, or an entry of one of those tables
+(`tests/checks/job-names.test.ts`).
 
 ## Errors
 
@@ -1835,8 +1855,12 @@ Each kind is declared in `NOTIFICATION_KINDS`
 (`lib/email/notification-kinds.ts`), with a comment saying what it is and
 when it ends. The feature that opens it says when it's still true, and
 gives its words (`OpenKind`), one set that's the same on the strip and in
-the email. Every quarter hour, the sending job ends those that are no
-longer true and tries again the emails that failed (`sweepNotifications`).
+the email. One job sweeps them for each organisation: it ends those that
+are no longer true and tries again the emails that failed
+(`sweepNotifications`). It's the one of the organisation's jobs that can
+sweep and runs most often (`sweeperOf()` in `lib/import-runs.ts`): the
+sending, every quarter hour, for PauseAI UK, and the nightly tidying for
+AI Treaty Now, which doesn't run the sending.
 
 **Where it shows.** The sidebar counts what waits beside each part: orange
 for the staff member's own, grey for others'. Each notification is a strip

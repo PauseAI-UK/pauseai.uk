@@ -1,5 +1,5 @@
 import "server-only";
-import { servicesByOutside, type KeyService, type OutsideService } from "@/lib/keys/keys";
+import { servicesByOutside, type KeyService, type OutsideWithKeys } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
 import { keySource, type KeySource } from "@/lib/server/organisation-keys.server";
 import { lumaCalendar } from "@/lib/server/outside-services/luma-calendar.server";
@@ -14,15 +14,27 @@ import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/
 export type KeyCheck = { works: true; said: string; link: string } | { works: false; kind: FailureKind };
 
 /**
- * Asks `service` something harmless with the organisation in hand's key:
- * undefined for a service there's nothing to ask, as a webhook's secret,
- * which only signs what the service sends.
+ * What the site asks each service with its key, and what the service named
+ * and its page there: null for a key there's nothing to ask with, as a
+ * webhook's secret, which only signs what the service sends.
+ */
+const ASKS: { [Service in KeyService]: (() => Promise<{ said: string; link: string }>) | null } = {
+  luma: async () => {
+    const { name, url } = await lumaCalendar();
+    return { said: name, link: url };
+  },
+  "luma-webhook": null,
+};
+
+/**
+ * Asks `service` something harmless with the organisation in hand's key
+ * (ASKS): undefined for a key there's nothing to ask with.
  */
 export async function checkKey(service: KeyService): Promise<KeyCheck | undefined> {
-  if (service !== "luma") return undefined;
+  const ask = ASKS[service];
+  if (!ask) return undefined;
   try {
-    const { name, url } = await lumaCalendar();
-    return { works: true, said: name, link: url };
+    return { works: true, ...(await ask()) };
   } catch (error) {
     if (!(error instanceof OutsideFailure)) throw error;
     return { works: false, kind: error.kind };
@@ -37,7 +49,7 @@ export type KeyView = { service: KeyService; source: KeySource; check?: KeyCheck
  * jobs need, with each of its keys, where it comes from, and, for one there
  * is, what asking the service with it came to.
  */
-export async function keyCards(organisation: Organisation): Promise<{ outside: OutsideService; views: KeyView[] }[]> {
+export async function keyCards(organisation: Organisation): Promise<{ outside: OutsideWithKeys; views: KeyView[] }[]> {
   return Promise.all(
     servicesByOutside(organisation).map(async ([outside, services]) => ({
       outside,

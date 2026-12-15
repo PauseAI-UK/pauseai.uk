@@ -1,9 +1,11 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/tests/fixtures/msw";
-import { startLumaImport } from "./netlify-functions.server";
+import { startJobFunction, startLumaImport } from "./netlify-functions.server";
 import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { organisationOfHost, ORGANISATIONS, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
+import { organisationFor, pathInApp } from "@/lib/site-hosts";
 
 const BACKGROUND = "https://pauseai.uk/.netlify/functions/run-job-background";
 
@@ -29,7 +31,10 @@ describe("startLumaImport", () => {
 
   it("starts the background function on Netlify, with our secret, to import as the schedule would", async () => {
     expect(await start()).toEqual([
-      ["Bearer secret", { job: "import-luma", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "nightly" }],
+      [
+        "Bearer secret",
+        { job: "import-luma", org: PAUSEAI_UK_ORGANISATION.id, startedBy: "nightly", site: "https://pauseai.uk" },
+      ],
     ]);
   });
 
@@ -57,5 +62,51 @@ describe("startLumaImport", () => {
     vi.stubEnv("CRON_SECRET", "secret");
     await expect(startLumaImport()).resolves.toBeUndefined();
     expect(error).toHaveBeenCalled();
+  });
+});
+
+describe("where a job's function is started", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const CRON = "/api/cron/import-luma";
+
+  /** Whether the proxy answers a job's route at `address` with the route itself, not a page of an organisation's folder. */
+  function servesCron(address: string): boolean {
+    const { host } = new URL(address);
+    return pathInApp(organisationFor(host, CRON), CRON, organisationOfHost(host) !== undefined) === CRON;
+  }
+
+  it.each(["production", "deploy-preview"])(
+    "is an address that serves /api/cron on a %s deploy, as is the one it's told to call back, whichever organisation the run is for",
+    async (context) => {
+      vi.stubEnv("DEPLOY_CONTEXT", context);
+      const own = context === "production" ? "https://pauseai.uk" : "https://deploy-preview-7--pauseaiuk.netlify.app";
+      vi.stubEnv("SITE_ORIGIN", own);
+      vi.stubEnv("CRON_SECRET", "secret");
+      const started: { at: string; start: { org: number; site: string } }[] = [];
+      server.use(
+        http.post("*/.netlify/functions/run-job-background", async ({ request }) => {
+          started.push({ at: request.url, start: (await request.json()) as { org: number; site: string } });
+          return new HttpResponse(null, { status: 202 });
+        }),
+      );
+      for (const organisation of ORGANISATIONS) {
+        await inOrganisation(organisation, async () => {
+          await startJobFunction({ job: "tidy-logs", org: organisation.id, startedBy: "jo@pauseai.uk", marked: true });
+          await startLumaImport();
+        });
+      }
+      expect(started.map(({ start }) => start.org)).toEqual(ORGANISATIONS.flatMap(({ id }) => [id, id]));
+      expect(started.map(({ at }) => at).filter((at) => !servesCron(at))).toEqual([]);
+      // The deploy's own, so a preview's button runs the preview's job.
+      expect(started.map(({ start }) => start.site)).toEqual(started.map(() => own));
+    },
+  );
+
+  it("is nowhere on a build that doesn't know its own address, where starting it says what isn't set", async () => {
+    vi.stubEnv("SITE_ORIGIN", "");
+    await expect(startJobFunction({ job: "tidy-logs", org: 1, startedBy: "jo@pauseai.uk" })).rejects.toThrow(
+      "SITE_ORIGIN is not set",
+    );
   });
 });

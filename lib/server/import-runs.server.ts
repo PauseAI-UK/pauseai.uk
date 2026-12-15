@@ -1,7 +1,8 @@
 import "server-only";
-import type { ImportJob } from "@/lib/import-runs";
-import type { AnyImportRun, ImportRunStatus } from "@/lib/import-run-types";
+import { type ImportJob, type JOBS, sweeperOf } from "@/lib/import-runs";
+import type { AnyImportRun, ImportRunStatus, JobResults } from "@/lib/import-run-types";
 import { query } from "./db.server";
+import { currentOrganisation } from "./organisation.server";
 import { COLUMNS, RUN_LASTS } from "./import-run-lists.server";
 import { type Problem, problemKey, problemSaid } from "@/lib/problems";
 import { keptError } from "./problems.server";
@@ -53,24 +54,44 @@ export type Ran<Result extends object = object> = { status: Exclude<ImportRunSta
 export type RunAlert = (run: { job: ImportJob; wrong: "failed" | "problems" | null; isNew: boolean }) => Promise<void>;
 
 /**
- * Does a job's work as a run, and keeps it: how it ended and what it found,
- * as the work says, with what it reported along the way with problem(). A
- * failure is kept as a failed run, with those problems, and thrown on, for
- * the caller to log. Once it's kept, `alert` is told how it went, and
- * whether it failed or had problems that the run before didn't (below).
+ * The notifications' sweep, as a job that can sweep hands it in: each
+ * kind's ending of what's no longer true, and the sending again of what
+ * failed to go (lib/jobs/notification-sweep.server.ts), with the request
+ * of the job's call bound in. Handed in, as the import log is below the
+ * sending layer, and so that only a job that sweeps imports every kind.
  */
-export async function asRun<Done extends Ran>(
-  job: ImportJob,
+export type Sweep = () => Promise<void>;
+
+/** What asRun() takes after a job's work: its sweep, from a job whose declaration says it sweeps (JOBS), and nothing from any other. */
+type SweepOf<Job extends ImportJob> = (typeof JOBS)[Job]["sweeps"] extends true ? [sweep: Sweep] : [];
+
+/**
+ * Does a job's work as a run, and keeps it: how it ended and what it found,
+ * as the work says, which has to be that job's result (JobResults), with
+ * what it reported along the way with problem(). Where the job is the one
+ * that sweeps the notifications for the organisation in hand (sweeperOf()),
+ * the run sweeps them once its work is done, with the sweep the job handed
+ * in. A failure, of the work or the sweep, is kept as a failed run, with
+ * those problems, and thrown on, for the caller to log. Once it's kept,
+ * `alert` is told how it went, and whether it failed or had problems that
+ * the run before didn't (below).
+ */
+export async function asRun<Job extends ImportJob, Done extends Ran<JobResults[Job]>>(
+  job: Job,
   startedBy: string,
   alert: RunAlert,
   work: () => Promise<Done>,
+  ...sweeps: SweepOf<Job>
 ): Promise<Done> {
+  const given: readonly Sweep[] = sweeps;
+  const sweep = given.at(0);
   let recorded: number | undefined;
   try {
     return await inRun(async () => {
       let done: Done;
       try {
         done = await work();
+        if (sweep && sweeperOf(await currentOrganisation()) === job) await sweep();
       } catch (error) {
         recorded = await recordFailure(job, startedBy, error);
         throw error;

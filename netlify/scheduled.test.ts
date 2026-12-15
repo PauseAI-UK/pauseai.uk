@@ -94,7 +94,9 @@ describe("the scheduled functions", () => {
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
       // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, AI Treaty Now
       // that, Luma's import and the tidying.
-      expect(started, job).toEqual(organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY })));
+      expect(started, job).toEqual(
+        organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY, site: "https://pauseai.uk" })),
+      );
       expect(started, job).toHaveLength(["import-luma", "tidy-logs"].includes(job) ? 2 : 1);
     }
   });
@@ -156,10 +158,11 @@ describe("callSite", () => {
         return HttpResponse.json({ importRuns: 0 });
       }),
     );
-    expect(JSON.parse(await callSite("https://pauseai.uk", { job: "tidy-logs", org: UK, startedBy: NIGHTLY }))).toEqual(
-      { importRuns: 0 },
-    );
-    await callSite("https://pauseai.uk", { job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true });
+    const site = "https://pauseai.uk";
+    expect(JSON.parse(await callSite({ job: "tidy-logs", org: UK, startedBy: NIGHTLY, site }))).toEqual({
+      importRuns: 0,
+    });
+    await callSite({ job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true, site });
     expect(asked).toEqual([
       { org: UK, startedBy: NIGHTLY, marked: false },
       { org: 2, startedBy: "jo@pauseai.uk", marked: true },
@@ -168,9 +171,9 @@ describe("callSite", () => {
 
   it("fails loudly if the site does", async () => {
     server.use(http.post("https://pauseai.uk/api/cron/tidy-logs", () => new HttpResponse("nope", { status: 401 })));
-    await expect(callSite("https://pauseai.uk", { job: "tidy-logs", org: UK, startedBy: NIGHTLY })).rejects.toThrow(
-      "/api/cron/tidy-logs returned 401: nope",
-    );
+    await expect(
+      callSite({ job: "tidy-logs", org: UK, startedBy: NIGHTLY, site: "https://pauseai.uk" }),
+    ).rejects.toThrow("/api/cron/tidy-logs returned 401: nope");
   });
 });
 

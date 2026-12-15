@@ -5,7 +5,14 @@ import { requestCookies } from "@/tests/next-headers";
 import { closeDb, query } from "@/lib/server/db.server";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { forgetKeys, keySource, organisationKey, pasteKey } from "@/lib/server/organisation-keys.server";
+import {
+  environmentKey,
+  forgetKeys,
+  keySource,
+  organisationKey,
+  pasteKey,
+} from "@/lib/server/organisation-keys.server";
+import { KEY_SERVICES, variableOf } from "@/lib/keys/keys";
 import { copyDatabase, dropDatabase } from "@/scripts/fresh-database.mjs";
 
 // The keys from the table, as the site reads them, not the environment's alone, as every other test does.
@@ -50,6 +57,14 @@ describeWithDatabase("organisations' keys", () => {
     await pasteKey("luma", "newer-key", "jo@pauseai.uk");
     expect(await organisationKey("luma")).toBe("newer-key");
     expect(await keySource("luma")).toMatchObject({ from: "pasted", by: "jo@pauseai.uk" });
+  });
+
+  it("are each read from the environment by the variable its service names", async () => {
+    for (const service of KEY_SERVICES) vi.stubEnv(variableOf(service), `the ${service} key`);
+    for (const service of KEY_SERVICES) {
+      expect(environmentKey(service), service).toBe(`the ${service} key`);
+      expect(await organisationKey(service), service).toBe(`the ${service} key`);
+    }
   });
 
   it("are another organisation's own, never the environment's where it doesn't read that", async () => {

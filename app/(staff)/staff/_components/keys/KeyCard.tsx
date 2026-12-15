@@ -5,7 +5,7 @@ import {
   lumaWebhookAddress,
   variableOf,
   type KeyService,
-  type OutsideService,
+  type OutsideWithKeys,
 } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
 import { BubbleBox } from "@/components/ui/Bubble";
@@ -115,7 +115,7 @@ export default function KeyCard({
   organisation,
   paste,
 }: {
-  outside: OutsideService;
+  outside: OutsideWithKeys;
   views: KeyView[];
   organisation: Organisation;
   paste: PasteKeyAction;

@@ -1,6 +1,7 @@
-// The import log's types (./import-runs.ts): each run, and each job's
-// account of what it found. A file of their own, imported only as types, so
-// adding to a job's result reaches no flow by itself.
+// The import log's types (./import-runs.ts): each run, each job's account
+// of what it found, and which account is which job's (JobResults). A file of
+// their own, imported only as types, so adding to a job's result reaches no
+// flow by itself.
 import type { ControlAiMatchProblem } from "@/lib/server/outside-services/controlai-letter";
 import type { ImportJob, PoliticianImportJob } from "./import-runs";
 import type { Ending, ImportChanges, OfficialMember } from "@/lib/politicians/import-changes";
@@ -44,7 +45,6 @@ export type PoliticianImportResult = {
   vacant?: string[];
   relinked?: Relinked;
 };
-export type PoliticianImport = ImportRun<PoliticianImportJob, PoliticianImportResult>;
 
 export type ControlAiImportResult = {
   pdfUrl: string;
@@ -57,7 +57,6 @@ export type ControlAiImportResult = {
   removed: number;
   problems: ControlAiMatchProblem[];
 };
-export type ControlAiImport = ImportRun<"import-controlai", ControlAiImportResult>;
 
 /**
  * What an import of ControlAI's statement did: the politicians its page
@@ -72,7 +71,6 @@ export type ControlAiStatementResult = {
   removed: number;
   unmatched: string[];
 };
-export type ControlAiStatementImport = ImportRun<"import-controlai-statement", ControlAiStatementResult>;
 
 /**
  * What an import of the EDM's signers did: how many signed, those matched,
@@ -86,7 +84,6 @@ export type EdmResult = {
   removed: number;
   unmatched: string[];
 };
-export type EdmImport = ImportRun<"import-edm", EdmResult>;
 
 /**
  * What a call of the press survey did (lib/press/survey.server.ts): the
@@ -106,7 +103,6 @@ export type PressSurveyResult = {
   left: number;
   told: number;
 };
-export type PressSurvey = ImportRun<"import-press", PressSurveyResult>;
 
 /** Where supporters are, looked up after a Luma import: the postcodes and towns looked up, and whether postcodes.io failed partway. */
 export type PlacesLookup = { postcodes: number; towns: number; failed: boolean };
@@ -144,7 +140,6 @@ export type LumaImportResult = {
   /** Whether it worked out every supporter's facts and the supporters list again: after a change, or at least hourly. */
   refreshed?: boolean;
 };
-export type LumaImport = ImportRun<"import-luma", LumaImportResult>;
 
 /**
  * What a run of the CiviCRM import did: contacts returned, added and
@@ -167,7 +162,6 @@ export type CivicrmImportResult = {
   /** Our opt-outs, and lifts of "No bulk emails", sent to CiviCRM first; only when there were any. */
   updates?: CivicrmUpdatesResult;
 };
-export type CivicrmImport = ImportRun<"import-civicrm", CivicrmImportResult>;
 
 /** What sending our updates to CiviCRM came to: applied, refused, or left to try again. */
 export type CivicrmUpdatesResult = { sent: number; refused: number; unanswered: number };
@@ -228,7 +222,6 @@ export type AddressSearch = {
  * before one run went at a time, that another was reading, so it read nothing.
  */
 export type GmailReadResult = { accounts: GmailRead[]; searched?: AddressSearch; stoppedBy?: "running" };
-export type GmailReading = ImportRun<"read-gmail", GmailReadResult>;
 
 /** What an hour's sending did: the mailings it started, their letters, and the letters inbox's queue. */
 export type SendingResult = {
@@ -245,7 +238,6 @@ export type SendingResult = {
   /** Broadcasts to supporters started, their copies sent, skipped, failed and left, and broadcasts waiting for CiviCRM; runs kept before broadcasts were sent don't say. */
   broadcasts?: { started: number[]; sent: number; skipped: number; failed: number; waiting: number; left: number };
 };
-export type Sending = ImportRun<"send-mailings", SendingResult>;
 
 /**
  * What a night's tidying deleted: runs from this log, audit log entries,
@@ -253,21 +245,41 @@ export type Sending = ImportRun<"send-mailings", SendingResult>;
  * kept from before they were tidied doesn't count.
  */
 export type TidyingResult = { importRuns: number; auditEntries: number; drafts: number; errors?: number };
-export type Tidying = ImportRun<"tidy-logs", TidyingResult>;
 
 /** What an import of a country's postal codes did: how many its list has, and how many of them were new or had changed. */
 export type PostalCodesResult = { codes: number; added: number; changed: number };
-export type PostalCodesImport = ImportRun<"import-postal-codes", PostalCodesResult>;
 
-export type AnyImportRun =
-  | PoliticianImport
-  | ControlAiImport
-  | ControlAiStatementImport
-  | EdmImport
-  | PressSurvey
-  | LumaImport
-  | CivicrmImport
-  | GmailReading
-  | Sending
-  | Tidying
-  | PostalCodesImport;
+/**
+ * Each job's account of what a run of it found, by the job's name: the one
+ * list of which result is whose. JOBS (./import-runs.ts) has a declaration
+ * for each name here and no other, so a job without a result, or a result
+ * without a job, doesn't compile.
+ */
+export type JobResults = {
+  "import-luma": LumaImportResult;
+  "import-civicrm": CivicrmImportResult;
+  "read-gmail": GmailReadResult;
+  "send-mailings": SendingResult;
+  "import-parliament": PoliticianImportResult;
+  "import-scottish-parliament": PoliticianImportResult;
+  "import-senedd": PoliticianImportResult;
+  "import-ni-assembly": PoliticianImportResult;
+  "import-controlai": ControlAiImportResult;
+  "import-controlai-statement": ControlAiStatementResult;
+  "import-edm": EdmResult;
+  "import-press": PressSurveyResult;
+  "tidy-logs": TidyingResult;
+  "import-postal-codes": PostalCodesResult;
+};
+
+/** A run of one of `Job`: each job's with its own result. */
+export type RunOf<Job extends ImportJob> = { [One in Job]: ImportRun<One, JobResults[One]> }[Job];
+
+/** A run of any job. */
+export type AnyImportRun = RunOf<ImportJob>;
+
+/** A run of a body's import. */
+export type PoliticianImport = RunOf<PoliticianImportJob>;
+
+/** A run of the Gmail reading. */
+export type GmailReading = RunOf<"read-gmail">;

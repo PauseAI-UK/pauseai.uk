@@ -24,8 +24,9 @@ import type { WatchReason, Watched } from "./watchers";
 // once to the people it's for, by who chose All for its part and who
 // asked not to be emailed about it (lib/accounts/deals-with.server.ts). A
 // feature opens one with notify() and ends
-// it with ended(); the scheduled sending lets each kind end those no longer
-// true, then sends what failed to go (sweepNotifications).
+// it with ended(); the job that sweeps for the organisation (sweeperOf() in
+// lib/import-runs.ts) lets each kind end those no longer true, then sends
+// what failed to go (sweepNotifications).
 
 /**
  * What a notification can be about, each once: a blocked address, a mailing,

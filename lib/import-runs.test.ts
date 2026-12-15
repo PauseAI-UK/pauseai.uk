@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   asList,
+  carriesOn,
   IMPORT_JOBS,
   importPath,
   isImportJob,
@@ -8,12 +9,20 @@ import {
   jobBySlug,
   jobsOf,
   jobSchedule,
+  keysOf,
+  linksOf,
+  minutesAcross,
+  moreToRead,
+  moreToSend,
   nextRun,
   organisationsRunning,
   runStatus,
   runTone,
+  SCHEDULES,
+  sweeperOf,
 } from "./import-runs";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "./organisations";
+import { ORGANISATIONS, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "./organisations";
+import { STAFF_PARTS } from "./staff-sections";
 import {
   exampleFailedRun,
   exampleImportResult,
@@ -46,6 +55,101 @@ it("knows when a job next runs, by its cron", () => {
   expect(nextRun("import-postal-codes", now)).toEqual(new Date("2026-12-01T06:30:00Z"));
 });
 
+it("knows the longest a job goes between its scheduled runs, which no two of its times are further apart than", () => {
+  expect(minutesAcross("import-luma", 3)).toBe(15);
+  expect(minutesAcross("import-postal-codes", 3)).toBe(3 * 31 * 24 * 60);
+  for (const job of IMPORT_JOBS) {
+    // From the end of June, so a monthly job's times are across July and August, its longest months in a row.
+    let at = nextRun(job, new Date("2026-06-30T12:00:00Z"));
+    for (let times = 0; times < 4; times++) {
+      const next = nextRun(job, at);
+      expect((next.getTime() - at.getTime()) / 60_000, job).toBeLessThanOrEqual(minutesAcross(job, 1));
+      at = next;
+    }
+  }
+});
+
+it("knows the keys each job needs, and where its description's links lead", () => {
+  expect(keysOf("import-luma")).toEqual(["luma", "luma-webhook"]);
+  expect(keysOf("tidy-logs")).toEqual([]);
+  expect(linksOf("tidy-logs")).toEqual(["admin/audit-log", "politicians/mailings", "admin/errors"]);
+  // Every link leads to a part of the staff pages, to Your account, or out of the site.
+  const places: readonly string[] = [...STAFF_PARTS, "me", "outside"];
+  for (const job of IMPORT_JOBS) expect(places, job).toEqual(expect.arrayContaining([...linksOf(job)]));
+});
+
+describe("moreToRead", () => {
+  const CALL = { searched: 0, read: 0, known: 0, unreadable: 0, left: 0 };
+
+  it("is while finds are left and the last call searched, or read, found known or failed to read some", () => {
+    expect(moreToRead({ ...CALL, left: 2, read: 1 })).toBe(true);
+    // A call whose time went on searching, as the night's first can, has read none yet, and Google has answered it.
+    expect(moreToRead({ ...CALL, left: 26, searched: 3 })).toBe(true);
+    expect(moreToRead({ ...CALL, left: 2, known: 1 })).toBe(true);
+    expect(moreToRead({ ...CALL, left: 2, unreadable: 1 })).toBe(true);
+    expect(moreToRead({ ...CALL, left: 2 })).toBe(false);
+    expect(moreToRead({ ...CALL, read: 3 })).toBe(false);
+  });
+
+  it("isn't when another run was going, which answers without counts", () => {
+    expect(moreToRead({})).toBe(false);
+  });
+});
+
+describe("moreToSend", () => {
+  const RUN = { sent: 0, skipped: 0, failed: 0, left: 0 };
+
+  it("is while letters are left and the last call sent, skipped or failed some", () => {
+    expect(moreToSend({ ...RUN, left: 2, sent: 1 })).toBe(true);
+    expect(moreToSend({ ...RUN, left: 2, skipped: 1 })).toBe(true);
+    expect(moreToSend({ ...RUN, left: 2, failed: 1 })).toBe(true);
+    expect(moreToSend({ ...RUN, left: 2 })).toBe(false);
+    expect(moreToSend({ ...RUN, sent: 3 })).toBe(false);
+  });
+
+  it("is while broadcasts' copies are left too, and the last call got through some of anything", () => {
+    const broadcasts = { sent: 0, skipped: 0, failed: 0, left: 500 };
+    expect(moreToSend({ ...RUN, broadcasts: { ...broadcasts, sent: 500 } })).toBe(true);
+    expect(moreToSend({ ...RUN, broadcasts: { ...broadcasts, skipped: 1 } })).toBe(true);
+    expect(moreToSend({ ...RUN, broadcasts: { ...broadcasts, failed: 1 } })).toBe(true);
+    expect(moreToSend({ ...RUN, broadcasts })).toBe(false);
+    expect(moreToSend({ ...RUN, sent: 1, broadcasts })).toBe(true);
+  });
+
+  it("isn't when another run was going, which answers without counts", () => {
+    expect(moreToSend({})).toBe(false);
+  });
+});
+
+it("has the press survey and the sending called again while they say there's more, and every other job done in a call", () => {
+  expect(carriesOn("import-press", { read: 1, left: 1 })).toBe(true);
+  expect(carriesOn("send-mailings", { sent: 1, left: 1 })).toBe(true);
+  expect(carriesOn("send-mailings", { sent: 1, left: 0 })).toBe(false);
+  expect(carriesOn("import-luma", { eventsLeft: 4, stoppedBy: "time" })).toBe(false);
+});
+
+describe("the job that sweeps the notifications", () => {
+  it("is one of every organisation's that has any job, so none is left with an email that failed never sent again", () => {
+    for (const organisation of ORGANISATIONS.filter((each) => jobsOf(each).length > 0)) {
+      const sweeper = sweeperOf(organisation);
+      expect(sweeper, organisation.name).toBeDefined();
+      expect(jobsOf(organisation), organisation.name).toContain(sweeper);
+    }
+  });
+
+  it("is the one of its jobs that can sweep that runs most often: the sending, and the tidying where that doesn't run", () => {
+    expect(sweeperOf(PAUSEAI_UK_ORGANISATION)).toBe("send-mailings");
+    expect(sweeperOf(TREATY_ORGANISATION)).toBe("tidy-logs");
+    // At least nightly, for every organisation.
+    for (const organisation of ORGANISATIONS.filter((each) => jobsOf(each).length > 0)) {
+      const often = SCHEDULES.indexOf(jobSchedule(sweeperOf(organisation)!));
+      expect(often, organisation.name).toBeLessThanOrEqual(SCHEDULES.indexOf("nightly"));
+    }
+    expect(sweeperOf({ ...TREATY_ORGANISATION, jobs: ["import-luma"] })).toBeUndefined();
+    expect(sweeperOf({ ...TREATY_ORGANISATION, jobs: [] })).toBeUndefined();
+  });
+});
+
 it("lists a job's newest run, or none", () => {
   expect(asList("run")).toEqual(["run"]);
   expect(asList(undefined)).toEqual([]);
@@ -71,6 +175,10 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(jobAt("civicrm", some)).toBe("import-civicrm");
   expect(jobAt("luma", some)).toBeUndefined();
   expect(jobAt("history", some)).toBeUndefined();
+});
+
+it("has every job run for some organisation", () => {
+  for (const job of IMPORT_JOBS) expect(organisationsRunning(job), job).not.toEqual([]);
 });
 
 it("says a run that left work for a later one is incomplete, in place of done or unchanged, but not failed", () => {

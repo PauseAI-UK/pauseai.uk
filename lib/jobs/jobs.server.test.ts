@@ -50,7 +50,7 @@ it("runs each job with its own function, as who started it, with the request whe
     ["importControlAiStatement", "jo@pauseai.uk"],
     ["importEdm", "jo@pauseai.uk"],
     ["runPressSurvey", "jo@pauseai.uk", request],
-    ["runTidying", "jo@pauseai.uk"],
+    ["runTidying", "jo@pauseai.uk", request],
     ["importPostalCodes", "jo@pauseai.uk"],
   ]);
 });

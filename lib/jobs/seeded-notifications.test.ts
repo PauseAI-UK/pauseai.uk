@@ -4,7 +4,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
 import { sweepNotifications } from "@/lib/email/notify.server";
-import { OPEN_KINDS } from "./sending.server";
+import { OPEN_KINDS } from "./notification-sweep.server";
 
 // The seed data (tests/fixtures/staff-data.sql) opens a notification of every
 // kind, so the served site shows each kind's count in the sidebar and its

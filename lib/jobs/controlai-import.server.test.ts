@@ -6,7 +6,7 @@ import { addRows, addTestMp, addTestPolitician, describeWithDatabase, useTestDat
 import { sql } from "@/tests/build";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
-import { NIGHTLY } from "@/lib/import-runs";
+import { NIGHTLY, runStatus } from "@/lib/import-runs";
 import { importControlAiLetter } from "./controlai-import.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";
 
@@ -95,6 +95,23 @@ describeWithDatabase("importControlAiLetter", () => {
         CONTROLAI_LETTER_ASK,
       ]),
     ).toHaveLength(2);
+  });
+
+  it("reports the names it couldn't place as a problem of the run, which says so in amber", async () => {
+    // Of the fixture letter's six names, only Polly Placeholder is here.
+    await addTestPolitician();
+    await importControlAiLetter(NIGHTLY);
+    const [run] = await recentControlAiImports();
+    expect(runStatus(run)).toBe("problems");
+    expect(run.problems).toMatchObject([
+      {
+        code: "jobs.controlAiLetterUnmatched",
+        tone: "amber",
+        values: {
+          names: ["Dora Dummy MP", "Lord Example of Somewhere", "Baroness Nobody", "Sam Smyth MP", "Lord Sample"],
+        },
+      },
+    ]);
   });
 
   it("makes the table match the letter: statuses it set go when the name does, others stay", async () => {

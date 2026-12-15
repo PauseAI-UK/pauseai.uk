@@ -5,7 +5,6 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { EDM_ASK } from "@/lib/asks/asks";
 import { EDM_API } from "@/lib/asks/edm";
 import { NIGHTLY } from "@/lib/import-runs";
-import type { EdmImport } from "@/lib/import-run-types";
 import { importEdm } from "./edm-import.server";
 import { query } from "@/lib/server/db.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";
@@ -62,7 +61,7 @@ describeWithDatabase("importEdm", () => {
     expect(result).toMatchObject({ signers: 3, matched: 2, added: 1, removed: 1 });
     expect(result.unmatched).toEqual(["Member 99999 (99999)"]);
     expect((await signed()).map((s) => s.name)).toEqual(["Mo Example", "Ms Dora Dummy"]);
-    const [run] = (await listRuns("import-edm")) as EdmImport[];
+    const [run] = await listRuns("import-edm");
     expect(run.problems).toEqual([jobProblems.edmUnmatched({ signers: [publicText("Member 99999 (99999)")] })]);
   });
 

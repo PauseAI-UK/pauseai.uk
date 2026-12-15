@@ -12,16 +12,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Called on a deploy preview's own address, which is where it asks the site to run the job.
+// A deploy preview's own address, where its button's start has it ask the site to run the job.
 const PREVIEW = "https://deploy-preview-7--pauseaiuk.netlify.app";
 
-/** Starts it with `body`, sending `authorization`, or no such header when it's empty. */
+/** Starts it with `body`, to ask the preview's site, sending `authorization`, or no such header when it's empty. */
 const start = (body: object, authorization = "Bearer s3cret") =>
   runJobBackground(
     new Request(`${PREVIEW}/.netlify/functions/run-job-background`, {
       method: "POST",
       headers: authorization ? { authorization } : {},
-      body: JSON.stringify(body),
+      body: JSON.stringify({ site: PREVIEW, ...body }),
     }),
   );
 
@@ -73,6 +73,26 @@ describe("the background function that runs every job", () => {
     );
     await start({ job: "import-press", startedBy: "nightly" });
     expect(calls).toHaveLength(3);
+  });
+
+  it("asks the site at the address its start names, whatever address the function itself was called at", async () => {
+    const calls: unknown[] = [];
+    server.use(
+      http.post("https://pauseai.uk/api/cron/import-luma", async ({ request }) => {
+        calls.push(await request.json());
+        return HttpResponse.json({ events: 1 });
+      }),
+      // AI Treaty Now's address serves no job's route: the proxy answers /api/cron there from its folder, a 404.
+      http.post("https://aitreaty.now/api/cron/import-luma", () => new HttpResponse("Not found", { status: 404 })),
+    );
+    await runJobBackground(
+      new Request("https://aitreaty.now/.netlify/functions/run-job-background", {
+        method: "POST",
+        headers: { authorization: "Bearer s3cret" },
+        body: JSON.stringify({ job: "import-luma", org: 2, startedBy: "jo@pauseai.uk", site: "https://pauseai.uk" }),
+      }),
+    );
+    expect(calls).toEqual([{ org: 2, startedBy: "jo@pauseai.uk", marked: false }]);
   });
 
   it("does nothing for a call without the secret, or with none set", async () => {

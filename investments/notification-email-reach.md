@@ -18,3 +18,4 @@ Narrow what the imports' code reaches, not whether flows run it: a flow's rows c
 - 2026-12-03: one line in the Luma event lookup reached 267 of 427 flows, through `lib/email/notification-lookups.server.ts`; the tag notification's own file reaches 121
 - 2026-12-04: deciding beds reached 335 of 889 flows, through the conference notification's kind and words: `lib/conferences/copy.ts` and `lib/conferences/waiting.ts` reach 92 of 437 each, as every staff page's sidebar imports each kind's definition
 - 2026-12-07: measured with `npm run reach -- --doors`: the cron imports, not the sidebar, bring most flows in, ~20 min
+- 2026-12-15: an organisation whose only frequent job is the Luma import has its notifications swept nightly, by the tidying, as sweeping from the import would bring every kind's code into the 118 flows that run its route, ~30 min to measure and choose

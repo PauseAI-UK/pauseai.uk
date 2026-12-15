@@ -1,14 +1,14 @@
 // The Keys page's words (/staff/admin/keys): each outside service an
 // organisation keeps keys to, each key, where it comes from, and whether
 // the service takes it.
-import type { KeyService, OutsideService } from "@/lib/keys/keys";
+import type { KeyService, OutsideWithKeys } from "@/lib/keys/keys";
 import type { FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 
 export const keysCopy = {
   title: "Keys",
   intro: "Keys for the services the site connects to",
   /** Each outside service's name, as its card's title. */
-  outside: { luma: "Luma" } satisfies Record<OutsideService, string>,
+  outside: { luma: "Luma" } satisfies Record<OutsideWithKeys, string>,
   /**
    * How to get each key, in the bubble the "i" beside its name opens: where
    * to go on Luma, its link to the calendars Luma lists, then what to do there.
@@ -37,7 +37,7 @@ export const keysCopy = {
       job: "Luma import",
       after: ", and to add people who sign up on the site to events.",
     },
-  } satisfies Record<OutsideService, { before: string; job: string; after: string }>,
+  } satisfies Record<OutsideWithKeys, { before: string; job: string; after: string }>,
   /** How the service stands, in the strip at the top of its card, by what asking it with its main key came to. */
   stands: {
     // Before and after the calendar's name, a link to its page on Luma.

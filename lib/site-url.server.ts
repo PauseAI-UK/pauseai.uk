@@ -5,7 +5,7 @@ import "server-only";
 // address out of the rest of the code (SITE_URL_RULE in oxlint.config.mts).
 
 import { headers } from "next/headers";
-import { addressOn, DEFAULT_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { addressOn, apiAddressOn, DEFAULT_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { config } from "@/lib/server/config.server";
 import { knownOrganisation } from "@/lib/server/organisation.server";
 import { organisationFor, requestHost } from "@/lib/site-hosts";
@@ -46,6 +46,17 @@ export function siteUrlIfKnown(path: string, request: Request | undefined): URL 
   const build = config.siteOrigin;
   if (!build) return config.localBuild && request ? new URL(path, request.url) : undefined;
   return new URL(path, addressOn(linkOrganisation(request), build, config.production));
+}
+
+/**
+ * This deploy's address that serves the API's routes (servesApi()), the
+ * jobs' among them, whichever organisation the work in hand is for:
+ * pauseai.uk in production, and a deploy preview's own. Undefined where
+ * this build can't say, as siteUrlIfKnown() is.
+ */
+export function apiAddressIfKnown(): string | undefined {
+  const build = config.siteOrigin;
+  return build && apiAddressOn(build, config.production);
 }
 
 /**

@@ -11,6 +11,14 @@ import { asRun, runWentWrong, recordFailure, recordRun, startRunning, stopRunnin
 import { latestRun, latestRuns, listRuns, runningJobs, runningNow } from "./import-run-lists.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "./organisation.server";
+import {
+  exampleImportResult,
+  exampleLumaResult,
+  exampleSendingResult,
+  exampleTidyingResult,
+} from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 
 /** Problems as a feature declares them, each with a code of its own. */
 const said = defineProblems("imports", {
@@ -34,8 +42,11 @@ const failedBody = (error: string, link: string) =>
 const problemsBody = (lines: string[], link: string) =>
   footed([notes.importProblems.detail, "", ...lines, "", `${notes.see}: ${link}`].join("\n"));
 
-/** A run's work that ends as it says, with nothing to say of what it found. */
-const ended = (status: "ok" | "unchanged" = "ok") => ({ status, result: {} });
+/** A run's work that ends as it says, having found `result`. */
+const ended = <Result>(result: Result, status: "ok" | "unchanged" = "ok") => ({ status, result });
+
+/** A sweep that does nothing, for a run of a job that has to hand one in. */
+const noSweep = async () => {};
 
 /** A nightly Parliament run as one was kept before problems had codes. */
 const OLD_RUN = {
@@ -57,7 +68,7 @@ describeWithDatabase("the import log", () => {
       }).catch(() => {});
     await fail("Luma is down");
     await fail("Luma is still down");
-    await asRun("import-luma", "nightly", alertStaffOfRun, async () => ended("unchanged"));
+    await asRun("import-luma", "nightly", alertStaffOfRun, async () => ended(exampleLumaResult, "unchanged"));
     await fail("Luma is down again");
     const words = importRunsCopy.notifications.importFailed;
     const luma = importRunsCopy.jobTitles["import-luma"];
@@ -74,12 +85,12 @@ describeWithDatabase("the import log", () => {
       asRun("import-luma", "nightly", alertStaffOfRun, async () => {
         for (const what of whats) problem(what, new Error("503"));
         for (const what of after) problem(what);
-        return { status: "ok", result: { events: 1 } } as const;
+        return { status: "ok", result: { ...exampleLumaResult, events: 1 } } as const;
       });
     await asRun("import-luma", "nightly", alertStaffOfRun, async () => {
       // One with an alert of its own: kept, but not emailed about again.
       problem(said.disconnected(), undefined, { told: true });
-      return ended();
+      return ended(exampleLumaResult);
     });
     await run([said.eventUnloaded()], [said.postcodesDown()]);
     await run([said.eventUnloaded(), said.postcodesDown()]);
@@ -119,10 +130,16 @@ describeWithDatabase("the import log", () => {
       copyNotSent: (p: { letter: number }) => `The copy of letter ${p.letter} couldn't be sent`,
     });
     const run = (...reported: ReturnType<typeof letters.notSent>[]) =>
-      asRun("send-mailings", "nightly", alertStaffOfRun, async () => {
-        for (const one of reported) problem(one, new Error("Gmail answered 503"));
-        return ended();
-      });
+      asRun(
+        "send-mailings",
+        "nightly",
+        alertStaffOfRun,
+        async () => {
+          for (const one of reported) problem(one, new Error("Gmail answered 503"));
+          return ended(exampleSendingResult);
+        },
+        noSweep,
+      );
     await run(letters.notSent({ letter: 4127 }));
     await run(letters.notSent({ letter: 4128 }), letters.notSent({ letter: 4129 }));
     expect(sent).toHaveLength(1);
@@ -156,18 +173,18 @@ describeWithDatabase("the import log", () => {
     await addRow("import_runs", OLD_RUN);
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
-      return ended();
+      return ended(exampleImportResult);
     });
     expect(sent).toEqual([]);
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
       problem(said.down());
-      return ended();
+      return ended(exampleImportResult);
     });
     expect(sent).toHaveLength(1);
     // The email says an old run's problem with its error's words, as a new one's.
     await query("DELETE FROM import_runs WHERE problems->0->>'code' IS NOT NULL");
-    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => ended());
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => ended(exampleImportResult));
     await addRow("import_runs", OLD_RUN);
     expect((await latestRun("import-parliament"))?.problems).toEqual([{ what: "Parliament was slow", error: "503" }]);
   });
@@ -178,7 +195,7 @@ describeWithDatabase("the import log", () => {
     for (const count of [2, 3]) {
       await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
         problem(said.unmatched({ count }));
-        return ended();
+        return ended(exampleImportResult);
       });
     }
     expect(sent).toHaveLength(1);
@@ -190,7 +207,7 @@ describeWithDatabase("the import log", () => {
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.disconnected(), undefined, { told: true });
       problem(said.slow());
-      return ended();
+      return ended(exampleImportResult);
     });
     expect(sent.map((email) => email.TextBody)).toEqual([
       problemsBody(["- Parliament was slow"], "https://pauseai.uk/staff/admin/scheduled-jobs/parliament"),
@@ -207,7 +224,7 @@ describeWithDatabase("the import log", () => {
     const slow = () =>
       asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
         problem(said.slow());
-        return ended();
+        return ended(exampleImportResult);
       });
     await slow();
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
@@ -231,12 +248,12 @@ describeWithDatabase("the import log", () => {
     const sent = await notifications();
     const done = await asRun("import-parliament", "jo@pauseai.uk", alertStaffOfRun, async () => ({
       status: "unchanged" as const,
-      result: { problems: [] },
+      result: exampleImportResult,
       extra: 42,
     }));
     expect(done.extra).toBe(42);
     expect(await listRuns("import-parliament")).toMatchObject([
-      { status: "unchanged", startedBy: "jo@pauseai.uk", result: { problems: [] }, problems: [] },
+      { status: "unchanged", startedBy: "jo@pauseai.uk", result: exampleImportResult, problems: [] },
     ]);
     expect(sent).toEqual([]);
   });
@@ -310,11 +327,49 @@ describeWithDatabase("the import log", () => {
         "import-parliament",
         "nightly",
         alertStaffOfRun,
-        async () => ({ status: "ok", result: { n: BigInt(1) } }) as const,
+        async () => ({ status: "ok", result: { ...exampleImportResult, n: BigInt(1) } }) as const,
       ),
     ).rejects.toThrow("BigInt");
     expect(await listRuns("import-parliament")).toEqual([]);
     expect(sent).toEqual([]);
+  });
+
+  it("sweeps the notifications once a run's work is done, where the job is the one that sweeps for the organisation", async () => {
+    const swept: string[] = [];
+    const sweep = (name: string) => async () => void swept.push(name);
+    const tidy = () =>
+      asRun("tidy-logs", "nightly", alertStaffOfRun, async () => ended(exampleTidyingResult), sweep("tidying"));
+    // PauseAI UK's sending runs more often than its tidying, so the sending sweeps for it, and the tidying doesn't.
+    await asRun(
+      "send-mailings",
+      "nightly",
+      alertStaffOfRun,
+      async () => {
+        swept.push("sent");
+        return ended(exampleSendingResult);
+      },
+      sweep("sending"),
+    );
+    await tidy();
+    expect(swept).toEqual(["sent", "sending"]);
+    // AI Treaty Now doesn't run the sending, so its tidying sweeps.
+    await inOrganisation(TREATY_ORGANISATION, tidy);
+    expect(swept).toEqual(["sent", "sending", "tidying"]);
+  });
+
+  it("keeps a run whose sweep failed as failed, and throws it on", async () => {
+    await expect(
+      asRun(
+        "send-mailings",
+        "nightly",
+        alertStaffOfRun,
+        async () => ended(exampleSendingResult),
+        async () => {
+          throw new Error("Postmark answered 500");
+        },
+      ),
+    ).rejects.toThrow("Postmark answered 500");
+    expect(await listRuns("send-mailings")).toMatchObject([{ status: "failed", error: "Postmark answered 500" }]);
   });
 
   it("asRun keeps a failure and throws it on", async () => {

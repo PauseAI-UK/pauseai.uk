@@ -78,8 +78,11 @@ describe("jobs", () => {
   it("every job runs as a run of the import log", () => {
     const modules = serverImports(JOBS, parse(JOBS, readFileSync(join(ROOT, JOBS), "utf8")));
     expect(modules).toContain("lib/events/luma-import.server.ts");
+    // A job calls asRun() itself, or is defined by what calls it for it: an ask's import (defineAskImport).
+    const asRuns = (code: string) => code.includes("asRun(") || code.includes("defineAskImport(");
+    expect(readFileSync(join(ROOT, "lib/jobs/ask-import.server.ts"), "utf8")).toContain("asRun(");
     const outside = modules.filter(
-      (module) => !RUNNERS.includes(module) && !readFileSync(join(ROOT, module), "utf8").includes("asRun("),
+      (module) => !RUNNERS.includes(module) && !asRuns(readFileSync(join(ROOT, module), "utf8")),
     );
     expect(outside, "run the job inside asRun(), so it, its failures and its problems are kept").toEqual([]);
   });

@@ -1,47 +1,26 @@
-import { type ImportJob, NIGHTLY, type PoliticianImportJob } from "@/lib/import-runs";
+import { type ImportJob, NIGHTLY } from "@/lib/import-runs";
 import type {
-  AnyImportRun,
   ControlAiImportResult,
   ControlAiStatementResult,
   EdmResult,
   GmailRead,
   GmailReadResult,
+  JobResults,
   LumaImportResult,
   CivicrmImportResult,
   PoliticianImport,
   PoliticianImportResult,
+  RunOf,
   SendingResult,
   TidyingResult,
-  PostalCodesResult,
   PressSurveyResult,
 } from "@/lib/import-run-types";
 import type { Problem } from "@/lib/problems";
 
-type Results = Record<PoliticianImportJob, PoliticianImportResult> & {
-  "import-controlai": ControlAiImportResult;
-  "import-controlai-statement": ControlAiStatementResult;
-  "import-edm": EdmResult;
-  "import-press": PressSurveyResult;
-  "import-luma": LumaImportResult;
-  "import-civicrm": CivicrmImportResult;
-  "read-gmail": GmailReadResult;
-  "send-mailings": SendingResult;
-  "tidy-logs": TidyingResult;
-  "import-postal-codes": PostalCodesResult;
-};
-/** A job's runs: the run type whose jobs include it, as the bodies' imports share one. */
-type RunOf<Job extends ImportJob> = AnyImportRun extends infer Run
-  ? Run extends { job: infer Jobs }
-    ? Job extends Jobs
-      ? Run
-      : never
-    : never
-  : never;
-
 /** A run from the import log that went well, with `result`. */
 export function exampleRun<Job extends ImportJob>(
   job: Job,
-  result: Results[Job],
+  result: JobResults[Job],
   run: Partial<RunOf<Job>> = {},
 ): RunOf<Job> {
   return {
@@ -63,7 +42,7 @@ export const exampleFailedRun = <Job extends ImportJob>(
   job: Job,
   error: string,
   run: Partial<RunOf<Job>>,
-): RunOf<Job> => ({ ...exampleRun(job, {} as Results[Job]), status: "failed", error, ...run }) as RunOf<Job>;
+): RunOf<Job> => ({ ...exampleRun(job, {} as JobResults[Job]), status: "failed", error, ...run }) as RunOf<Job>;
 
 /** What a body's import did that changed nothing, and what relinking the one-off threads did after. */
 export const exampleImportResult: PoliticianImportResult = {
