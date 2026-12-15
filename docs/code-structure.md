@@ -860,7 +860,12 @@ gets a contract first").
   a health check that watches no part or job says `null` (`CHECK_WATCHES`
   in `lib/oversight/health.ts`). A `switch` over a kind names every member
   and has no `default:`, and Oxlint then fails on one it lacks
-  (`switch-exhaustiveness-check` in `oxlint.config.mts`).
+  (`switch-exhaustiveness-check` in `oxlint.config.mts`). A table of words
+  for each kind is `satisfies Record<Kind, …>`. One that's partial by
+  design, such as words for an outside service's codes with a fallback for
+  the rest, is `as Partial<Record<…>>`, with the reason beside it, so its
+  lookups say they may find nothing. `tests/checks/table-casts.test.ts`
+  fails on a table written out and cast to a `Record`.
 - **No code outside the kind's module compares a kind.** It asks the
   member, through the module, as code asks `localeOf()` of an
   organisation's country, and as no code asks which organisation it is
