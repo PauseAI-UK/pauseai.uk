@@ -4,7 +4,7 @@ Size: L, in parts that each stand alone. Kind: architecture.
 
 ## Problem
 
-The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), the opt-out lists (`OPT_OUT_LISTS` in `lib/supporters/opt-out-lists.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
+The site has many fixed sets of kinds: countries, senders of email and texts, parliaments, scheduled jobs, public forms, webhooks. Where a set has one contract that every member fills in, adding a member makes the compiler list what's missing (`docs/code-structure.md`, "Kinds of a thing"). The countries have one (`COUNTRIES` in `lib/organisations.ts`), and so do each country's postal codes (`lib/postal-codes.ts`), the scheduled jobs (`JOBS` in `lib/import-runs.ts`), the parliaments and their houses (`lib/politician-houses.ts`, `lib/politicians/bodies.ts`), a webhook's route (`lib/server/webhook-route.server.ts`), the kinds of campaign (`CAMPAIGN_KINDS` in `lib/campaign-kinds.ts`), the kinds of ask (`ASK_KINDS` in `lib/asks/asks.ts`), the dashboard's tiles (`TILES` in `lib/dashboard/dashboard.ts`), the opt-out lists (`OPT_OUT_LISTS` in `lib/supporters/opt-out-lists.ts`), where a country's places are found (`PLACE_SOURCES` in `lib/organisations.ts`), a binding to an outside service (`OutsideBinding` in `lib/server/outside-services/outside-binding.server.ts`), what became of a send (`UnsentEmail` in `lib/email/email.server.ts`) and the tables erasure reaches (`lib/erasure/personal-tables.ts`). Where it has none, the members are told apart by branches spread over many files, and the bugs gather there. An audit of main on 15 December 2026, by reading and with nothing run, found them in three shapes:
 
 - **A two-way branch with a third member.** `channel === "text" ? whyWhatsAppLimit : whyGmailLimit` gives a broadcast sent by Postmark Gmail's sentence. Oxlint checks a `switch` for every case, and never sees a ternary.
 - **An optional field, a `Partial` or a `default`.** A word table cast to `Record<string, string>` draws a new status as "undefined". Each compiles because leaving a member out is allowed.
@@ -60,14 +60,6 @@ What it flushes out:
 - Reported: the UK march tells someone it failed and the import then registers them, the spam check is wired three ways, and a conference whose slug is a site page's gets a "See public page" link to that page.
 - Reported: Email your MP has no length limit or control-character check on a name that goes into a From line. The other forms share one, copied in two files.
 
-### REFACTOR006. Campaign kinds, ask kinds and dashboard tiles
-
-- **Campaigns** come in three kinds and nothing holds the kind, which is worked out six ways. The code's two keep their title and ask in both a row and a constant, so this wants a plan before anything stored changes.
-- **Ask kinds.** `ASK_STATUSES` (`lib/asks/asks.ts`) is one good table, and about ten places go round it, such as `ask.kind === "letter" ? "signed" : "going"`.
-- **Dashboard tiles.** No tile declares its part.
-
-Confirmed: the dashboard's bar by campaign knows only the code's two, so letters in a campaign staff made count in the number and are in no segment. The tiles are stats every staff member sees, whatever parts they can open, and stay that way.
-
 ### REFACTOR007. Word tables that are cast, and lists kept only in SQL
 
 This backs every part above, and is done last or a feature at a time, as it edits every feature's words.
@@ -101,6 +93,10 @@ Each of these is in a set that has its contract, and is left because it needs a 
   - Someone in two bodies has their website's domain change owner with each body's nightly import (`lib/politicians/imports.server.ts`).
   - The ControlAI imports' name matching keeps its own lists of houses and letters (`lib/server/outside-services/controlai-letter.ts`, `controlai-statement.ts`), and two queries are on the allowed list of `tests/checks/politician-houses.test.ts`.
   - A blocked address is headed "Letters to this MP" for anyone, and the public signatories list gives only an MP a role.
+- **Campaigns, asks and the dashboard.**
+  - `campaigns.kind` keeps a default of `'staff'` for the deploy that ran beside its migration, which a later migration drops.
+  - The dashboard's bar of politicians who agreed leaves out answers to asks no campaign makes, and its legend counts answers where its number counts politicians.
+  - Nothing fails on comparing an ask kind by name, as "letter" and "event" are too common as words for a check to find.
 - **Opt-out lists and consent reasons.**
   - A wish to stop every text is kept three ways. WhatsApp's own stop and Stop everything write one stop of every text, which beats any later yes. Staff choosing "Every text" for a reply write a stop of each topic texts go by today, which a later form tick outranks and a new topic misses.
   - A supporter's History shows a stop by a number only when they're linked by that number, so a number's Stop everything or WhatsApp stop is often missing from it, as `supporter_activity` joins opt-outs on the linked address and has no way.
