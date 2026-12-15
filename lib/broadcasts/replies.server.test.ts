@@ -311,10 +311,23 @@ describeWithDatabase("replies to texts", () => {
     const every = await textReply("1 hour");
     expect(await dealWithReply(every, "bulk", JO)).toBe(true);
     expect(await query("SELECT list, way, source FROM opt_outs ORDER BY list")).toEqual([
+      { list: "all", way: "text", source: "reply" },
       { list: "events", way: "text", source: "reply" },
-      { list: "newsletter", way: "text", source: "reply" },
-      { list: "volunteering", way: "text", source: "reply" },
     ]);
+  });
+
+  it("records every text as one stop of them all, which a later yes to a topic doesn't lift, as WhatsApp's own stop", async () => {
+    const every = await textReply("1 hour");
+    expect(await dealWithReply(every, "bulk", JO)).toBe(true);
+    const [{ address }] = await query<{ address: string }>("SELECT address FROM opt_outs");
+    await query(
+      `INSERT INTO preference_choices (address, way, topic, wording, chosen_at)
+       VALUES ($1, 'text', 'events', 'Text me about events', now() + interval '1 minute')`,
+      [address],
+    );
+    expect(
+      (await query<{ send: string }>("SELECT send FROM contact_permission('events', 'text', $1)", [address]))[0],
+    ).toEqual({ send: "no" });
   });
 
   it("records a reply to an event message's text, which went under no topic, as a stop of Updates by text", async () => {
