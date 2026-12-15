@@ -758,6 +758,7 @@ describe("SupporterDetails, a march sign-up", () => {
             { ...entry, detail: null, luma: null, title: "a-new-form" },
             { ...entry, detail: null, luma: undefined, title: null },
             { ...entry, detail: "Flyering", luma: null, title: "paper-signup" },
+            { ...entry, detail: "Sign-ups from pauseai.info", luma: null, title: "bulk-upload" },
             {
               ...entry,
               detail: null,
@@ -783,6 +784,7 @@ describe("SupporterDetails, a march sign-up", () => {
       `${copy.detail.kinds["form-entry"]} a-new-form`,
       `${copy.detail.kinds["form-entry"]} `,
       `${copy.detail.kinds["form-entry"]} ${copy.sources["paper-signup"]} · Flyering`,
+      `${copy.detail.kinds["form-entry"]} ${copy.sources["bulk-upload"]} · Sign-ups from pauseai.info`,
       `${form} · ${copy.detail.luma.added} · ${copy.detail.luma.failed}`,
     ]);
   });

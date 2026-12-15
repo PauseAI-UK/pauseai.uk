@@ -2,7 +2,16 @@ import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@
 import type { SignupPlan } from "@/lib/supporters/signup-csv";
 import { phoneNumber } from "@/lib/phone";
 
-const person = { phone: null, postcode: null, city: null, going: false, problem: null, notice: null };
+const person = {
+  phone: null,
+  postcode: null,
+  warnings: [],
+  given: {},
+  city: null,
+  going: false,
+  problem: null,
+  notice: null,
+};
 
 /** A file with someone in every pile. */
 export const exampleSignupPlan: SignupPlan = {

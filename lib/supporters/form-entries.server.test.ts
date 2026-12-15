@@ -423,10 +423,6 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
          ('asks-nothing', 'X', NULL, '+447700900904', false)`,
     );
     expect(await query("SELECT 1 FROM consent_answers WHERE source = 'asks-nothing'")).toEqual([]);
-    // A yes that a stop always beats is by text alone.
-    await expect(
-      query("INSERT INTO forms (form, yes_email, yes_text, stop_always_wins) VALUES ('undated', true, true, true)"),
-    ).rejects.toThrow(/forms_check/);
   });
 });
 

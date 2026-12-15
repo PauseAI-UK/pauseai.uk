@@ -9,6 +9,8 @@ import {
   readSignupFile,
   signupEventColumns,
   signupRows,
+  SIGNUP_KIND,
+  SIGNUP_KINDS,
   whatsappRows,
   type SignupFileRead,
   type SignupPlan,
@@ -26,10 +28,10 @@ import { refreshSupportersList } from "./facts.server";
 import { lookUpPlaces } from "./places.server";
 import { linkSupporters } from "./records.server";
 
-// Uploading a CSV of paper sign-ups, or of a WhatsApp group's members: what
-// it would do, for the preview, and doing it. Each person becomes a form
-// entry, with the town their row gives, and with a yes for a paper upload's
-// event, a guest on Luma. Nothing is kept of the file but its name.
+// Uploading a CSV of paper sign-ups, of a WhatsApp group's members, or of a
+// bulk upload's list: what it would do, for the preview, and doing it. Each
+// person becomes a form entry, with the town their row gives, and with a yes
+// for a paper upload's event, a guest on Luma. Nothing is kept of the file but its name.
 // docs/domain-concepts.md, "Form entries".
 
 /** An event a file can sign people up for: one to come, on a calendar we manage. */
@@ -44,7 +46,19 @@ export async function signupEventChoices(): Promise<SignupEventChoice[]> {
   );
 }
 
-/** The time a paper entry is dated: midday on the date on the forms, which says the day and no more. */
+/** The kinds of upload the organisation offers, in SIGNUP_KINDS' order: those whose form it has a row of `forms` for. */
+export async function signupKinds(): Promise<SignupKind[]> {
+  const forms = new Set(
+    (
+      await query<{ form: string }>("SELECT form FROM forms WHERE form = ANY($1::text[])", [
+        SIGNUP_KINDS.map((kind) => SIGNUP_KIND[kind].form),
+      ])
+    ).map((row) => row.form),
+  );
+  return SIGNUP_KINDS.filter((kind) => forms.has(SIGNUP_KIND[kind].form));
+}
+
+/** The time a paper or bulk entry is dated: midday on the date on the forms or the list, which says the day and no more. */
 function entryTime(signedOn: string): string {
   return `${signedOn}T12:00:00Z`;
 }
@@ -52,8 +66,22 @@ function entryTime(signedOn: string): string {
 /** Why a file can't be previewed: it can't be read, or what the form chose doesn't fit it. */
 export type SignupUploadRefused = Extract<SignupFileRead, { ok: false }> | { ok: false; reason: "bad-choice" };
 
+/**
+ * The entries an upload would repeat, as an SQL condition on `form_entries`
+ * with its form as `$form` and date as `$at`: a paper upload's, of the same
+ * date collected; a bulk upload's, of any, so a longer copy of a list adds
+ * only its new people.
+ */
+function repeated(input: SignupUploadInput, form: string, at: string): { sql: string; values: unknown[] } {
+  return {
+    sql: `form = ${form} AND (${at}::timestamptz IS NULL OR created_at = ${at})`,
+    values: [SIGNUP_KIND[input.kind].form, SIGNUP_KIND[input.kind].onceEver ? null : entryTime(input.signedOn)],
+  };
+}
+
 /** What's held of the people in a file, by email and by mobile. */
 async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
+  const again = repeated(input, "$2", "$3");
   const emails = rows.map((row) => row.email);
   const phones = rows.flatMap((row) => (row.phone ? [row.phone] : []));
   const lower = async (sql: string, values: unknown[]) =>
@@ -62,9 +90,8 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
     lower("SELECT DISTINCT email FROM supporter_identity WHERE email = ANY($1::text[])", [emails]),
     lower("SELECT address AS email FROM email_blocks WHERE address = ANY($1::text[])", [emails]),
     lower(
-      `SELECT DISTINCT email_lower AS email FROM form_entries
-       WHERE form = 'paper-signup' AND email_lower = ANY($1::text[]) AND created_at = $2`,
-      [emails, entryTime(input.signedOn)],
+      `SELECT DISTINCT email_lower AS email FROM form_entries WHERE email_lower = ANY($1::text[]) AND ${again.sql}`,
+      [emails, ...again.values],
     ),
     lower(
       `SELECT p.email FROM luma_guests g JOIN luma_people p USING (user_id)
@@ -90,9 +117,10 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
       [emails, NOTICE_DAYS],
     ),
   ]);
+  // Only a kind whose rules say so emails someone with "No bulk emails": the email is for someone who has just signed one of our forms.
   const notices = new Map(
     holds
-      .filter((hold) => hold.reason !== "no-bulk-email" || !hold.noticed)
+      .filter((hold) => hold.reason !== "no-bulk-email" || (SIGNUP_KIND[input.kind].bulkNotice && !hold.noticed))
       .map((hold) => [hold.email, hold.reason === "no-bulk-email" ? ("bulk" as const) : ("no-email" as const)]),
   );
   return { known, blocked, entered, going, numbers, notices };
@@ -105,13 +133,15 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
  */
 export async function planSignupUpload(input: SignupUploadInput): Promise<SignupPlan | SignupUploadRefused> {
   const { country } = await currentOrganisation();
+  // A kind the organisation doesn't offer, sent by hand, is no kind at all.
+  if (!(await signupKinds()).includes(input.kind)) return { ok: false, reason: "bad-choice" };
   const file = readSignupFile(input.csv, input.kind, country);
   if (!file.ok) return file;
   const fits =
     /^\d{4}-\d{2}-\d{2}$/.test(input.signedOn) &&
     !Number.isNaN(Date.parse(input.signedOn)) &&
-    // A WhatsApp group signs nobody up for an event.
-    !(input.kind === "whatsapp" && input.eventId) &&
+    // Only paper forms sign anyone up for an event.
+    (SIGNUP_KIND[input.kind].events || !input.eventId) &&
     (input.eventId ? Boolean(input.eventColumn && signupEventColumns(file).includes(input.eventColumn)) : true);
   if (fits && input.kind === "whatsapp") return planWhatsappUpload(input, file, country);
   const events = input.eventId ? await signupEventChoices() : [];
@@ -287,16 +317,17 @@ export async function finishSignupUpload(
   const fresh = plan.rows.filter((row) => row.newEntry);
   const registering = plan.rows.filter((row) => row.pile === "register");
   const heldBack = plan.rows.filter((row) => row.pile === "held").length;
+  const form = SIGNUP_KIND[input.kind].form;
   const { uploadId, entries } = await transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO signup_uploads (filename, signed_on, note, event_id, imported, held_back, uploaded_by, uploaded_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::int AS id`,
-      [input.filename, input.signedOn, input.note.trim(), input.eventId, fresh.length, heldBack, by, now()],
+      `INSERT INTO signup_uploads (kind, filename, signed_on, note, event_id, imported, held_back, uploaded_by, uploaded_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::int AS id`,
+      [input.kind, input.filename, input.signedOn, input.note.trim(), input.eventId, fresh.length, heldBack, by, now()],
       db,
     );
     const added = await query<{ id: number; email: string }>(
       `INSERT INTO form_entries (form, created_at, name, email, phone, postcode, city, contact_consent)
-       SELECT 'paper-signup', $1, *, true FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
+       SELECT $7, $1, *, true FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
        RETURNING id::int AS id, email`,
       [
         entryTime(input.signedOn),
@@ -305,13 +336,15 @@ export async function finishSignupUpload(
         fresh.map((row) => row.phone),
         fresh.map((row) => row.postcode),
         fresh.map((row) => row.city),
+        form,
       ],
       db,
     );
+    const again = repeated(input, "$3", "$4");
     const earlier = await query<{ id: number; email: string }>(
       `SELECT id::int AS id, email FROM form_entries
-       WHERE form = 'paper-signup' AND created_at = $1 AND email = ANY($2::text[]) AND NOT id = ANY($3::bigint[])`,
-      [entryTime(input.signedOn), registering.map((row) => row.email), added.map((row) => row.id)],
+       WHERE email = ANY($1::text[]) AND NOT id = ANY($2::bigint[]) AND ${again.sql}`,
+      [registering.map((row) => row.email), added.map((row) => row.id), ...again.values],
       db,
     );
     const entries = [...added, ...earlier];

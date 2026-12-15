@@ -12,6 +12,7 @@ import Tag from "@/components/ui/Tag";
 import type { SignupEventChoice } from "@/lib/supporters/signup-uploads.server";
 import {
   MAX_SIGNUP_FILE_BYTES,
+  SIGNUP_KIND,
   readSignupFile,
   signupEventColumns,
   signupFileText,
@@ -21,7 +22,8 @@ import {
 } from "@/lib/supporters/signup-csv";
 import { staffDate } from "@/lib/staff-time";
 import SignupKindChoice from "./SignupKindChoice";
-import SignupUploadHelp, { SignupColumnNames } from "./SignupUploadHelp";
+import SignupUploadHelp, { SignupColumnNames, signupFieldLabel } from "./SignupUploadHelp";
+import type { Organisation } from "@/lib/organisations";
 import SignupUploadPreview, { type SignupUploadActions } from "./SignupUploadPreview";
 import Choices from "../ui/Choices";
 import ExternalLink from "../ui/ExternalLink";
@@ -36,41 +38,51 @@ const copy = supportersCopy.signupUpload;
 /** Files a spreadsheet saves that aren't text, which would otherwise read as nonsense. */
 const NOT_CSV = /\.(xlsx?|ods|numbers|pdf)$/i;
 
-/** Why a file can't be read, in words. */
-function refusedWords(read: Exclude<SignupFileRead, { ok: true }>): string {
+/** Why a file can't be read, in words, naming its columns as `organisation` does. */
+function refusedWords(read: Exclude<SignupFileRead, { ok: true }>, organisation: Organisation): string {
   if (read.reason === "empty") return copy.refused.empty;
   if (read.reason === "clash") {
-    return copy.refused.clash(copy.help.fields[read.field].label, read.headings.join(", "));
+    return copy.refused.clash(signupFieldLabel(read.field, organisation), read.headings.join(", "));
   }
-  return copy.refused.missing(
-    read.missing.map((field) => copy.help.fields[field].label).join(", "),
-    read.headings.join(", "),
-  );
+  return copy.refused.missing(signupFieldLabel(read.missing, organisation), read.headings.join(", "));
 }
 
 type Chosen = { name: string; text: string };
 
+/** What stops the import while each kind's note is blank: where the forms were collected, the group's name or the list's description. */
+const NOTE_MISSING: Record<SignupKind, string> = {
+  paper: copy.preview.blockers.note,
+  whatsapp: copy.preview.blockers.group,
+  bulk: copy.preview.blockers.bulk,
+};
+
 /**
  * Uploading sign-ups, in numbered steps always shown. For paper, five: what
- * they are, paper forms or a WhatsApp group; the date and note; the file,
- * beside what it should look like, and once read, what each of its columns
- * will do; an event; and what importing will do, worked out as soon as
- * there's enough to go on, with the button that does it. A WhatsApp group has
- * its name in place of the date and note, and no event.
+ * they are, of the `kinds` the organisation offers; the date and note; the
+ * file, beside what it should look like, and once read, what each of its
+ * columns will do; an event; and what importing will do, worked out as soon
+ * as there's enough to go on, with the button that does it. A bulk upload
+ * has the same in its own words, but no event. A WhatsApp group has its name
+ * in place of the date and note, and no event. With one kind, it's chosen
+ * already.
  * The file is read in the browser, and sent to the server only to preview
  * and import it.
  */
-export default function SignupUploadForm(props: {
+export default function SignupUploadForm({
+  kinds,
+  ...props
+}: {
+  kinds: readonly SignupKind[];
   events: SignupEventChoice[];
   today: string;
   actions: SignupUploadActions;
 }) {
-  const [kind, setKind] = useState<SignupKind | null>(null);
+  const [kind, setKind] = useState<SignupKind | null>(kinds.length === 1 ? kinds[0] : null);
   // Even, so the file's card and what it needs are as tall as each other; every other card has a row to itself.
   return (
     <Grid even>
       <Card span={6} title={<Numbered n={1}>{copy.kind.label}</Numbered>} id="upload-kind">
-        <SignupKindChoice value={kind} onChange={setKind} />
+        <SignupKindChoice kinds={kinds} value={kind} onChange={setKind} />
       </Card>
       {kind && <SignupSteps kind={kind} {...props} />}
     </Grid>
@@ -108,6 +120,9 @@ function SignupSteps({
   const [note, setNote] = useState("");
   const [allNames, setAllNames] = useState(false);
   const whatsapp = kind === "whatsapp";
+  const { events: forEvents, dated } = SIGNUP_KIND[kind];
+  // The date and note's words: a bulk upload's list, or paper forms.
+  const about = kind === "bulk" ? copy.form.bulk : copy.form;
 
   async function choose(file: File) {
     setChosen(null);
@@ -139,15 +154,15 @@ function SignupSteps({
   }
 
   const read = fileRead?.ok ? fileRead : null;
-  // A WhatsApp group signs nobody up for an event, so has no column for one.
-  const choices = read && !whatsapp ? signupEventColumns(read) : [];
+  // Only paper forms sign anyone up for an event, so only theirs have a column for one.
+  const choices = read && forEvents ? signupEventColumns(read) : [];
   const chosenEvent = events.find((event) => event.id === eventId);
   // A column chosen, and then an event, are the upload's event sign-up; either alone is none.
   const eventColumn = column && eventId ? column : "";
   // What stops the import, though not the preview: each a line under the button.
   const blockers = [
     ...(read ? [] : [copy.preview.blockers.file]),
-    ...(note.trim() ? [] : [whatsapp ? copy.preview.blockers.group : copy.preview.blockers.note]),
+    ...(note.trim() ? [] : [NOTE_MISSING[kind]]),
     ...(column && !eventId ? [copy.preview.blockers.event] : []),
   ];
   // What the preview is sent, as text, so it's the same object, and the preview isn't worked out again, until something in it changes.
@@ -159,8 +174,8 @@ function SignupSteps({
         filename: chosen!.name,
         eventId: eventColumn ? eventId : null,
         eventColumn: eventColumn || null,
-        // A WhatsApp group is uploaded as it is today.
-        signedOn: whatsapp ? today : signedOn,
+        // A kind whose people aren't dated by staff is dated today.
+        signedOn: dated ? signedOn : today,
         note,
       } satisfies SignupUploadInput);
   const input = useMemo(() => (sent === null ? null : (JSON.parse(sent) as SignupUploadInput)), [sent]);
@@ -181,16 +196,18 @@ function SignupSteps({
           </div>
         </Card>
       ) : (
-        <Card span={6} title={<Numbered n={2}>{copy.form.formsTitle}</Numbered>} id="upload-forms">
+        <Card span={6} title={<Numbered n={2}>{about.formsTitle}</Numbered>} id="upload-forms">
           <div className={styles.fields}>
-            <Field label={<Required>{copy.form.signedOn}</Required>}>
-              <DatePicker value={signedOn} onChange={setSignedOn} />
-            </Field>
-            <Field label={<Required>{copy.form.note}</Required>}>
+            {dated && (
+              <Field label={<Required>{copy.form.signedOn}</Required>}>
+                <DatePicker value={signedOn} onChange={setSignedOn} />
+              </Field>
+            )}
+            <Field label={<Required>{about.note}</Required>}>
               <TextInput
                 value={note}
                 required
-                placeholder={copy.form.noteHint}
+                placeholder={about.noteHint}
                 onChange={(event) => setNote(event.target.value)}
               />
             </Field>
@@ -222,7 +239,7 @@ function SignupSteps({
                       {c.heading === column ? (
                         <Tag tone="blue">{copy.columns.event}</Tag>
                       ) : c.field ? (
-                        <Tag tone="green">{copy.help.fields[c.field].label}</Tag>
+                        <Tag tone="green">{signupFieldLabel(c.field, organisation)}</Tag>
                       ) : (
                         <Tag tone="amber">{copy.columns.ignored}</Tag>
                       )}
@@ -257,12 +274,17 @@ function SignupSteps({
               />
             </label>
             {fileError && <Strip tone="red">{fileError}</Strip>}
-            {fileRead && !fileRead.ok && <Strip tone="red">{refusedWords(fileRead)}</Strip>}
+            {fileRead && !fileRead.ok && <Strip tone="red">{refusedWords(fileRead, organisation)}</Strip>}
           </>
         )}
       </Card>
       <Card span={3} look="aside" title={copy.help.title} id="upload-help">
-        <SignupUploadHelp kind={kind} open={allNames} onToggle={() => setAllNames(!allNames)} />
+        <SignupUploadHelp
+          kind={kind}
+          organisation={organisation}
+          open={allNames}
+          onToggle={() => setAllNames(!allNames)}
+        />
       </Card>
       {allNames && (
         <Card span={6} look="aside" title={copy.help.more} id="upload-names">
@@ -271,7 +293,7 @@ function SignupSteps({
       )}
 
       {/* A paper upload's event, which its yes column signs people up for. */}
-      {!whatsapp && (
+      {forEvents && (
         <Card span={6} title={<Numbered n={4}>{copy.form.eventTitle}</Numbered>} id="upload-event">
           <div className={styles.fields}>
             <Field label={copy.form.eventColumn}>
@@ -324,7 +346,7 @@ function SignupSteps({
         </Card>
       )}
 
-      <SignupUploadPreview step={whatsapp ? 4 : 5} input={input} blockers={blockers} {...actions} />
+      <SignupUploadPreview step={forEvents ? 5 : 4} input={input} blockers={blockers} {...actions} />
     </>
   );
 }

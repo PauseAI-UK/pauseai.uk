@@ -430,6 +430,8 @@ describe("replies to broadcasts", () => {
     await vi.waitFor(() => expect(answer).toHaveBeenCalledOnce());
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.replies.notSent.failed);
     await expect.element(editor).toHaveTextContent("Done.");
+    // The keys send nothing while the first is still sending, which can outlast its refusal's showing by a render.
+    await expect.element(draft.getByRole("button", { name: mailingsCopy.answers.send })).toBeEnabled();
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
     await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(2));
     // The same draft, so it can't go twice.

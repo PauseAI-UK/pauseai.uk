@@ -12,7 +12,7 @@ import { FilterForm, FormStack } from "@/components/ui/Form";
 import StatusMessage from "@/components/ui/StatusMessage";
 import Table from "@/components/ui/Table";
 import Tag, { type TagTone } from "@/components/ui/Tag";
-import { ErrorText, Muted } from "@/components/ui/Text";
+import { ErrorText, Muted, WarningText } from "@/components/ui/Text";
 import Densities from "../_components/Densities";
 import type { Group } from "../_components/types";
 import {
@@ -543,6 +543,24 @@ export const forms: Group = {
               {() => (
                 <p>
                   An example import: <ErrorText>it failed</ErrorText>.
+                </p>
+              )}
+            </Densities>
+          ),
+        },
+      ],
+    },
+    {
+      name: "WarningText",
+      file: "components/ui/Text.tsx",
+      variants: [
+        {
+          label: "Inside a sentence",
+          render: () => (
+            <Densities>
+              {() => (
+                <p>
+                  An example ZIP code, left out: <WarningText>2l39</WarningText>.
                 </p>
               )}
             </Densities>

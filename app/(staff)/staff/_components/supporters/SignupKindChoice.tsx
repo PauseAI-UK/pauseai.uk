@@ -1,4 +1,4 @@
-import { SIGNUP_KINDS, type SignupKind } from "@/lib/supporters/signup-csv";
+import type { SignupKind } from "@/lib/supporters/signup-csv";
 import ChoiceCards from "../ui/ChoiceCards";
 import SignupKindIcon from "./SignupKindIcon";
 import { supportersCopy } from "./copy";
@@ -6,21 +6,23 @@ import { supportersCopy } from "./copy";
 const copy = supportersCopy.signupUpload.kind;
 
 /**
- * What an upload is of, paper sign-ups or a WhatsApp group: a large button
- * each (ChoiceCards), its icon at the left, its name and what the file is.
- * `value` is null until one is picked.
+ * What an upload is of, of the `kinds` the organisation offers: a large
+ * button each (ChoiceCards), its icon at the left, its name and what the
+ * file is. `value` is null until one is picked.
  */
 export default function SignupKindChoice({
+  kinds,
   value,
   onChange,
 }: {
+  kinds: readonly SignupKind[];
   value: SignupKind | null;
   onChange: (kind: SignupKind) => void;
 }) {
   return (
     <ChoiceCards
       label={copy.label}
-      options={SIGNUP_KINDS.map((kind) => ({
+      options={kinds.map((kind) => ({
         value: kind,
         name: copy[kind],
         about: copy.about[kind],

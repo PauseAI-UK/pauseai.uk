@@ -40,24 +40,40 @@ const TOWNS_TO_LOOK_UP = `SELECT DISTINCT lower(trim(city)) AS name FROM (
  * Finds the towns not yet looked up in the organisation's list of postal
  * codes, and stores each: a town written with its region, by the region's
  * name or its code ("Lexington, Kentucky", "Austin, TX"), is at the middle
- * of that place's codes in that region. One written without a region, or
+ * of that place's codes in that region, its name compared as placeKey()
+ * writes it, or by a nickname (PLACE_NICKNAMES), and with the region said
+ * once even if it's said twice. One written without a region, or
  * that the list hasn't, is stored as not found. Nothing is stored while the
  * list is empty, as it is until its import first runs. Says how many it
  * stored.
  */
 async function findTownsInPostalCodes(organisation: Organisation, db?: Queryable): Promise<number> {
   const regions = Object.entries(regionsOf(organisation).names);
+  const written = `unnest($1::text[], $2::text[])`;
   const stored = await query(
     `WITH towns AS (${TOWNS_TO_LOOK_UP} AND EXISTS (SELECT 1 FROM postcode_places)),
+     -- Each town written with a region, split into the town and the region's code.
+     split AS (
+       SELECT t.name, r.code, btrim(substring(t.name FROM '^(.*),[^,]*$')) AS town
+       FROM towns t JOIN ${written} AS r (code, written) ON r.written = btrim(substring(t.name FROM ',([^,]*)$'))
+     ),
+     -- A town that already ends with the same region, as "lexington, ky" before "kentucky", without it.
+     bare AS (
+       SELECT s.name, s.code, CASE WHEN EXISTS (
+           SELECT 1 FROM ${written} AS r (code, written)
+           WHERE r.code = s.code AND r.written = btrim(substring(s.town FROM ',([^,]*)$'))
+         ) THEN btrim(substring(s.town FROM '^(.*),[^,]*$')) ELSE s.town END AS town
+       FROM split s
+     ),
+     keyed AS (
+       SELECT b.name, b.code, coalesce(n.place, ${placeKey("b.town")}) AS key
+       FROM bare b LEFT JOIN unnest($3::text[], $4::text[]) AS n (nickname, place) ON n.nickname = ${placeKey("b.town")}
+     ),
      found AS (
-       SELECT t.name, avg(p.latitude) AS latitude, avg(p.longitude) AS longitude, min(p.place) AS place, r.code AS region
-       FROM towns t
-         JOIN unnest($1::text[], $2::text[]) AS r (code, written)
-           ON r.written = btrim(substring(t.name FROM ',([^,]*)$'))
-         JOIN postcode_places p
-           ON lower(p.place) = btrim(substring(t.name FROM '^(.*),[^,]*$')) AND p.region = r.code
+       SELECT k.name, avg(p.latitude) AS latitude, avg(p.longitude) AS longitude, min(p.place) AS place, k.code AS region
+       FROM keyed k JOIN postcode_places p ON ${placeKey("p.place")} = k.key AND p.region = k.code
        WHERE p.latitude IS NOT NULL
-       GROUP BY t.name, r.code
+       GROUP BY k.name, k.code
      )
      INSERT INTO named_places (name, latitude, longitude, place, region)
      SELECT t.name, f.latitude, f.longitude, f.place, f.region FROM towns t LEFT JOIN found f USING (name)
@@ -65,11 +81,37 @@ async function findTownsInPostalCodes(organisation: Organisation, db?: Queryable
     [
       regions.flatMap(([code]) => [code, code]),
       regions.flatMap(([code, name]) => [code.toLowerCase(), name.toLowerCase()]),
+      Object.keys(PLACE_NICKNAMES),
+      Object.values(PLACE_NICKNAMES),
     ],
     db,
   );
   return stored.length;
 }
+
+/**
+ * A place's name as two ways of writing it are compared, in SQL: lower case,
+ * with St., Ft. and Mt. at its start as Saint, Fort and Mount, and only its
+ * letters and digits, so "St. Louis" is "Saint Louis", and "Lee's Summit" is
+ * "Lees Summit".
+ */
+function placeKey(name: string): string {
+  const spelt = [
+    ["st", "saint"],
+    ["ft", "fort"],
+    ["mt", "mount"],
+  ].reduce((sql, [short, long]) => `regexp_replace(${sql}, '^${short}\\.?\\s+', '${long} ')`, `lower(${name})`);
+  return `regexp_replace(${spelt}, '[^a-z0-9]', '', 'g')`;
+}
+
+/** What people call a place, by placeKey(), and the name it has in the list of postal codes, the same way. */
+const PLACE_NICKNAMES: Record<string, string> = {
+  nyc: "newyork",
+  newyorkcity: "newyork",
+  washingtondc: "washington",
+  la: "losangeles",
+  sf: "sanfrancisco",
+};
 
 /** Stores a town found, or that there's none, under its name. */
 async function storeTown(name: string, found: FoundPlace | null, db?: Queryable) {

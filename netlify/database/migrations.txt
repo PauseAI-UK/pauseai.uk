@@ -203,3 +203,5 @@
 0204_place_regions.sql
 0205_any_shared_number_and_upload_towns.sql
 0206_no_upload_town.sql
+0207_bulk_uploads.sql
+0208_bulk_upload_stops_win.sql

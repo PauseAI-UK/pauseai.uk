@@ -4,35 +4,75 @@
 // what a column means beyond the names here: any other column is ignored.
 import { townsHaveRegions, type Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
-import { postalCode } from "@/lib/postal-codes";
-
-/**
- * What a file is of: paper sign-up forms, each with an email; or a group of
- * our WhatsApp community, each with a number and, if their profile has one,
- * a name.
- */
-export const SIGNUP_KINDS = ["paper", "whatsapp"] as const;
-export type SignupKind = (typeof SIGNUP_KINDS)[number];
-
-/** The columns a file of each kind can't go in without. */
-export const REQUIRED: Record<SignupKind, readonly ("email" | "phone")[]> = {
-  paper: ["email"],
-  whatsapp: ["phone"],
-};
+import type { FormName } from "./forms";
+import { postalCodeFromSpreadsheet } from "@/lib/postal-codes";
 
 /** What a column of a file can go into. */
 export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "state"] as const;
 export type SignupField = (typeof SIGNUP_FIELDS)[number];
 
-/** What each kind of file takes: a WhatsApp member is known by their number alone, so their group's file has no email or postcode. */
-const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
-  paper: SIGNUP_FIELDS,
-  whatsapp: ["name", "phone", "town", "state"],
+/** How a kind of upload works: everything the code asks of a kind is here, so a new kind is an entry. */
+type SignupKindRules = {
+  /** The form its people are entries of. An organisation offers the kinds whose form it has a row of `forms` for. */
+  form: FormName;
+  /** The column a file can't go in without, which also finds its headings. */
+  required: "email" | "phone";
+  /** The columns it takes. */
+  fields: readonly SignupField[];
+  /** Whether a yes/no column can sign its people up for an event. */
+  events: boolean;
+  /** Whether someone with an entry of its form from any earlier upload, whatever its date, is already imported, rather than only from one of the same date. */
+  onceEver: boolean;
+  /** Whether someone with "No bulk emails" is emailed how to lift it: for someone who has just signed one of our forms. */
+  bulkNotice: boolean;
+  /** Whether staff give the date its people signed up, which their entries are dated; else they're dated the day it's uploaded. */
+  dated: boolean;
 };
+
+/**
+ * What a file is of, and how each kind works: paper sign-up forms, each with
+ * an email; a group of our WhatsApp community, each with a number and, if
+ * their profile has one, a name, known by their number alone, so with no
+ * email or postcode; or a bulk upload, a list of people from anywhere else,
+ * each with an email, read as paper forms are, but with no phone, as it's a
+ * yes to email alone and a number we hold is one we can text.
+ */
+export const SIGNUP_KIND = {
+  paper: {
+    form: "paper-signup",
+    required: "email",
+    fields: SIGNUP_FIELDS,
+    events: true,
+    onceEver: false,
+    bulkNotice: true,
+    dated: true,
+  },
+  whatsapp: {
+    form: "whatsapp-community",
+    required: "phone",
+    fields: ["name", "phone", "town", "state"],
+    events: false,
+    onceEver: false,
+    bulkNotice: false,
+    dated: false,
+  },
+  bulk: {
+    form: "bulk-upload",
+    required: "email",
+    fields: ["name", "email", "postcode", "town", "state"],
+    events: false,
+    onceEver: true,
+    bulkNotice: false,
+    dated: false,
+  },
+} as const satisfies Record<string, SignupKindRules>;
+
+export type SignupKind = keyof typeof SIGNUP_KIND;
+export const SIGNUP_KINDS = Object.keys(SIGNUP_KIND) as SignupKind[];
 
 /** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */
 export function signupFields(kind: SignupKind, country: Country): readonly SignupField[] {
-  return KIND_FIELDS[kind].filter((field) => field !== "state" || townsHaveRegions(country));
+  return SIGNUP_KIND[kind].fields.filter((field) => field !== "state" || townsHaveRegions(country));
 }
 
 /** The headings each field goes by, as signupHeading() writes them. */
@@ -196,7 +236,7 @@ export type SignupFileRead =
   | { ok: true; columns: SignupColumn[]; rows: SignupRecord[] }
   /** Nothing in it, or no heading for what a person can't go in without: an email, or a number. */
   | { ok: false; reason: "empty" }
-  | { ok: false; reason: "missing"; missing: ("email" | "phone")[]; headings: string[] }
+  | { ok: false; reason: "missing"; missing: "email" | "phone"; headings: string[] }
   /** Two columns that could each be the one thing, so reading either might be wrong. */
   | { ok: false; reason: "clash"; field: SignupField; headings: string[] };
 
@@ -213,7 +253,7 @@ export function readSignupFile(text: string, kind: SignupKind, country: Country)
     const field = FIELD_OF_HEADING.get(signupHeading(heading));
     return field && fields.includes(field) ? field : null;
   };
-  const key = kind === "paper" ? "email" : "phone";
+  const key = SIGNUP_KIND[kind].required;
   const found = records
     .slice(0, ROWS_TO_FIND_HEADINGS)
     .findIndex((record) => record.cells.some((cell) => fieldOf(cell) === key));
@@ -230,8 +270,9 @@ export function readSignupFile(text: string, kind: SignupKind, country: Country)
     const same = columns.filter((column) => column.field === field);
     if (same.length > 1) return { ok: false, reason: "clash", field, headings: same.map((column) => column.heading) };
   }
-  const missing = REQUIRED[kind].filter((field) => !columns.some((column) => column.field === field));
-  if (missing.length > 0) return { ok: false, reason: "missing", missing, headings: columns.map((c) => c.heading) };
+  if (!columns.some((column) => column.field === key)) {
+    return { ok: false, reason: "missing", missing: key, headings: columns.map((c) => c.heading) };
+  }
   return { ok: true, columns, rows };
 }
 
@@ -274,21 +315,36 @@ function cleanEmail(cell: string): string {
     .toLowerCase();
 }
 
+/**
+ * What's wrong with a row, of two sorts. A problem holds the whole row back:
+ * nothing of it goes in. A warning leaves out one value, and the row goes in
+ * without it. Each is the field whose cell is wrong, if one is, so the preview
+ * shows that cell as the file had it, as an error or a warning.
+ */
+export const SIGNUP_PROBLEM_FIELDS = {
+  "long-name": "name",
+  "no-email": "email",
+  "bad-email": "email",
+  "same-email": "email",
+  blocked: "email",
+  "bad-phone": "phone",
+  "no-phone": "phone",
+  "same-phone": "phone",
+  erased: "phone",
+  "unread-yes-no": null,
+} as const satisfies Record<string, SignupField | null>;
+
+export const SIGNUP_WARNING_FIELDS = {
+  "bad-postcode": "postcode",
+} as const satisfies Record<string, SignupField>;
+
 /** Why a row can't go in. `value` and `column` are the cell that says so, for a yes or no it can't read. */
 export type SignupRowProblem =
-  | {
-      kind:
-        | "long-name"
-        | "no-email"
-        | "bad-email"
-        | "bad-phone"
-        | "same-email"
-        | "blocked"
-        | "no-phone"
-        | "same-phone"
-        | "erased";
-    }
+  | { kind: Exclude<keyof typeof SIGNUP_PROBLEM_FIELDS, "unread-yes-no"> }
   | { kind: "unread-yes-no"; value: string; column: string };
+
+/** A value left out of a row that still goes in. */
+export type SignupRowWarning = { kind: keyof typeof SIGNUP_WARNING_FIELDS };
 
 /** A person as a row of the file gives them. */
 export type SignupRow = {
@@ -304,8 +360,24 @@ export type SignupRow = {
   city: string | null;
   /** A yes in the column linked to an event. */
   going: boolean;
+  /** What holds the row back, or null if it goes in. */
   problem: SignupRowProblem | null;
+  /** What's left out of a row that goes in. */
+  warnings: SignupRowWarning[];
+  /** Each cell the row has a field's column for, as the file has it, for showing one that's wrong. */
+  given: Partial<Record<SignupField, string>>;
 };
+
+/** The fields whose cells are wrong in a row: the one its problem names, as an error, and its warnings'. */
+export function signupWrongCells(row: Pick<SignupRow, "problem" | "warnings">): {
+  error: SignupField | null;
+  warnings: SignupField[];
+} {
+  return {
+    error: row.problem ? SIGNUP_PROBLEM_FIELDS[row.problem.kind] : null,
+    warnings: row.warnings.map((warning) => SIGNUP_WARNING_FIELDS[warning.kind]),
+  };
+}
 
 /**
  * A phone number in international format, read as one of `country`'s where
@@ -329,10 +401,10 @@ function cityOf(town: string, state: string): string | null {
   return optional([town, state].filter(Boolean).join(", "));
 }
 
-/** A row's postal code as `country` keeps one (postalCode()), or null. */
+/** A row's postal code as `country` keeps one, with any leading zeros a spreadsheet dropped put back (postalCodeFromSpreadsheet()), or null. */
 function postcodeOf(cell: string, country: Country): string | null {
   const given = optional(cell.replace(/\s+/g, " "));
-  return given && postalCode(given, country);
+  return given && postalCodeFromSpreadsheet(given, country);
 }
 
 /** The people in a file, with `eventColumn` the column that says who's going to the upload's event. */
@@ -356,6 +428,7 @@ export function signupRows(
   return cleaned.map(({ row, cell, email }) => {
     const name = cell("name").replace(/\s+/g, " ");
     const phone = cleanPhone(cell("phone"), country);
+    const postcode = postcodeOf(cell("postcode"), country);
     const answer = (from: SignupColumn | undefined) => (from ? (row.cells[from.index] ?? "") : "");
     const problem = ((): SignupRowProblem | null => {
       if (!email) return { kind: "no-email" };
@@ -373,12 +446,19 @@ export function signupRows(
       name,
       email,
       phone: phone ?? null,
-      postcode: postcodeOf(cell("postcode"), country),
+      postcode,
       city: cityOf(cell("town"), cell("state")),
       going: yesNoOf(answer(event)) === "yes",
       problem,
+      warnings: cell("postcode") && !postcode ? [{ kind: "bad-postcode" }] : [],
+      given: givenCells(file, row),
     };
   });
+}
+
+/** A row's cells, by the field each column goes into, as the file has them. */
+function givenCells(file: Extract<SignupFileRead, { ok: true }>, row: SignupRecord): SignupRow["given"] {
+  return Object.fromEntries(file.columns.flatMap((c) => (c.field ? [[c.field, row.cells[c.index] ?? ""]] : [])));
 }
 
 /**
@@ -410,6 +490,8 @@ export function whatsappRows(file: Extract<SignupFileRead, { ok: true }>, countr
       city: cityOf(cell(row, "town"), cell(row, "state")),
       going: false,
       problem,
+      warnings: [],
+      given: givenCells(file, row),
     };
   });
 }
@@ -421,9 +503,9 @@ export type SignupUploadInput = {
   filename: string;
   eventId: string | null;
   eventColumn: string | null;
-  /** The date on the forms, YYYY-MM-DD; for a WhatsApp group, the day it's uploaded. */
+  /** The date on the forms or the list, YYYY-MM-DD; for a WhatsApp group, the day it's uploaded. */
   signedOn: string;
-  /** Where the forms were collected, or the WhatsApp group's name. */
+  /** Where the forms were collected, the list's description, or the WhatsApp group's name. */
   note: string;
 };
 
@@ -440,12 +522,13 @@ export type SignupPlanRow = SignupRow & {
   pile: SignupPile;
   /** How they're already a supporter, or null if they'll be a new one. */
   known: "email" | "mobile" | null;
-  /** Whether they'll get a form entry, which an earlier upload of the same day's forms may have given them. */
+  /** Whether they'll get a form entry, which an earlier upload of the same day's forms, or any earlier bulk upload, may have given them. */
   newEntry: boolean;
   /**
    * For a new entry: emailed a way to lift "No bulk emails", which stops what
-   * they signed up for (`bulk`); or with "Do not email", never hearing from
-   * us (`no-email`); or neither.
+   * they signed up for (`bulk`), which a bulk upload sends nobody, as it's
+   * for someone who has just signed a form; or with "Do not email", never
+   * hearing from us (`no-email`); or neither.
    */
   notice: "bulk" | "no-email" | null;
 };

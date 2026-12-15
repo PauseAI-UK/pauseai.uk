@@ -14,6 +14,10 @@ export const signupUploadHelpGallery: Example[] = [
         label: "What the file needs, and the button that opens every name",
         render: () => <SignupUploadHelpExample />,
       },
+      {
+        label: "A bulk upload at AI Treaty Now, naming the columns it takes as the US does",
+        render: () => <SignupUploadHelpExample kind="bulk" treaty />,
+      },
     ],
   },
   {

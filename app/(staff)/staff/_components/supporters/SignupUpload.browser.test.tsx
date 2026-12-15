@@ -1,3 +1,4 @@
+import { OrganisationProvider } from "@/components/layout/Organisation";
 import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -40,6 +41,8 @@ const EVENTS = [
   { id: "evt-1", name: "The march", startAt: new Date("2099-11-21T12:00:00Z"), url: "https://luma.com/the-march" },
 ];
 const CSV = "Name,Email,March,Colour,Mailing list\nJo,jo@example.com,Y,red,Y\n";
+/** PauseAI UK's kinds of upload. */
+const KINDS: SignupKind[] = ["paper", "whatsapp", "bulk"];
 
 const fileInput = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
 
@@ -63,7 +66,9 @@ const kindButton = (kind: SignupKind) => page.getByRole("radio", { name: copy.ki
 async function showForm() {
   const preview = vi.fn(async (input: SignupUploadInput) => planned({ ...exampleSignupPlan, input }));
   const finish = vi.fn(async () => ({ ok: true as const, uploadId: 9 }));
-  const view = await render(<SignupUploadForm events={EVENTS} today="2026-10-31" actions={{ preview, finish }} />);
+  const view = await render(
+    <SignupUploadForm kinds={KINDS} events={EVENTS} today="2026-10-31" actions={{ preview, finish }} />,
+  );
   await kindButton("paper").click();
   return { view, preview, finish };
 }
@@ -79,10 +84,16 @@ const importButton = () => page.getByRole("button", { name: /^Import \d+ people/
 describe("SignupUploadForm", () => {
   it("asks what's being imported first, with nothing picked and no other step", async () => {
     await render(
-      <SignupUploadForm events={EVENTS} today="2026-10-31" actions={{ preview: vi.fn(), finish: vi.fn() }} />,
+      <SignupUploadForm
+        kinds={KINDS}
+        events={EVENTS}
+        today="2026-10-31"
+        actions={{ preview: vi.fn(), finish: vi.fn() }}
+      />,
     );
     await expect.element(kindButton("paper")).toHaveAttribute("aria-checked", "false");
     await expect.element(kindButton("whatsapp")).toHaveAttribute("aria-checked", "false");
+    await expect.element(kindButton("bulk")).toHaveAttribute("aria-checked", "false");
     expect(
       page
         .getByRole("heading", { level: 2 })
@@ -105,7 +116,7 @@ describe("SignupUploadForm", () => {
       `4${copy.form.eventTitle}`,
       `5${copy.steps.check}`,
     ]);
-    await expect.element(page.getByText(copy.help.short.paper[0])).toBeVisible();
+    await expect.element(page.getByText("Name, Phone, Postcode and Town columns (optional)")).toBeVisible();
     await expect.element(page.getByText(words.needsFile)).toBeVisible();
     await expect.element(page.getByRole("combobox", { name: copy.form.eventColumn })).toBeDisabled();
     await expect.element(page.getByRole("searchbox", { name: copy.form.findEvent })).toBeDisabled();
@@ -118,7 +129,7 @@ describe("SignupUploadForm", () => {
     await showForm();
     await page.getByRole("button", { name: copy.help.more }).click();
     await expect.element(page.getByRole("heading", { name: copy.help.more })).toBeVisible();
-    await expect.element(page.getByText(copy.help.fields.postcode.values)).toBeVisible();
+    await expect.element(page.getByText(copy.help.postcodeValues.GB)).toBeVisible();
     await page.getByRole("button", { name: copy.help.less }).click();
     expect(page.getByRole("heading", { name: copy.help.more }).elements()).toEqual([]);
   });
@@ -555,9 +566,9 @@ describe("the upload's examples in the gallery", () => {
     await render(<SignupUploadHelpExample />);
     const help = supportersCopy.signupUpload.help;
     await page.getByRole("button", { name: help.more }).click();
-    await expect.element(page.getByText(help.fields.postcode.values)).toBeVisible();
+    await expect.element(page.getByText(help.postcodeValues.GB)).toBeVisible();
     await page.getByRole("button", { name: help.less }).click();
-    expect(page.getByText(help.fields.postcode.values).elements()).toEqual([]);
+    expect(page.getByText(help.postcodeValues.GB).elements()).toEqual([]);
   });
 
   it("previews and imports an upload, going to what it did", async () => {
@@ -734,5 +745,143 @@ describe("a WhatsApp group's upload", () => {
     await expect
       .element(page.getByText(new RegExp(`^${copy.kind.paper} · ${exampleSignupUpload.filename}`)))
       .toBeVisible();
+  });
+});
+
+describe("a bulk upload", () => {
+  const said = copy.preview.happens;
+  const titles = () =>
+    page
+      .getByRole("heading", { level: 2 })
+      .all()
+      .map((heading) => heading.element().textContent);
+  const bulkPlan: SignupPlan = { ...exampleSignupPlan, input: { ...exampleSignupPlan.input, kind: "bulk" } };
+
+  it("with only bulk uploads to offer, has it chosen already, in its own words, at AI Treaty Now", async () => {
+    const preview = vi.fn(async (input: SignupUploadInput) => planned({ ...bulkPlan, input }));
+    await render(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <SignupUploadForm kinds={["bulk"]} events={EVENTS} today="2026-12-14" actions={{ preview, finish: vi.fn() }} />
+      </OrganisationProvider>,
+    );
+    await expect.element(kindButton("bulk")).toHaveAttribute("aria-checked", "true");
+    expect(page.getByRole("radio").elements()).toHaveLength(1);
+    expect(titles()).toEqual([
+      `1${copy.kind.label}`,
+      `2${copy.form.bulk.formsTitle}`,
+      `3${copy.steps.file}`,
+      copy.help.title,
+      `4${copy.steps.check}`,
+    ]);
+    // No date to give, as its people are dated the day it's uploaded.
+    expect(page.getByText(copy.form.signedOn).elements()).toEqual([]);
+    // The columns it takes, as the US names a postal code and a region, and no phone or event.
+    expect(page.getByText(/column for an event/).elements()).toEqual([]);
+    await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
+    await expect.element(page.getByText(words.blockers.bulk)).toBeVisible();
+    await choose(csvFile("Email,ZIP,State,State \nsam@example.com,02139,Massachusetts,MA\n"));
+    await expect.element(page.getByText(copy.refused.clash("State", "State, State"))).toBeVisible();
+    await choose(csvFile("Email,ZIP\nsam@example.com,02139\n"));
+    await expect.element(page.getByRole("cell", { name: "ZIP code" })).toBeVisible();
+    await page.getByRole("textbox", { name: copy.form.bulk.note }).fill("Sign-ups from pauseai.info");
+    await expect
+      .poll(() => preview.mock.calls.at(-1)?.[0])
+      .toMatchObject({ kind: "bulk", signedOn: "2026-12-14", note: "Sign-ups from pauseai.info" });
+  });
+
+  it("names the postal code as the country does in what the file needs", async () => {
+    await render(<SignupUploadHelpExample kind="bulk" treaty />);
+    await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
+    await page.getByRole("button", { name: copy.help.more }).click();
+    await expect.element(page.getByRole("row", { name: /^ZIP code/ })).toBeVisible();
+    await expect.element(page.getByText(copy.help.postcodeValues.US)).toBeVisible();
+    expect(page.getByRole("row", { name: new RegExp(`^${copy.help.event.label}`) }).elements()).toEqual([]);
+  });
+
+  it("previews each person with email updates, with no phone column and a ZIP code's named as such", async () => {
+    await render(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <SignupPlanView plan={bulkPlan} />
+      </OrganisationProvider>,
+    );
+    await expect.element(page.getByRole("table")).toBeInTheDocument();
+    const headings = [...document.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    expect(headings).toContain("ZIP code");
+    expect(headings).not.toContain(copy.help.fields.phone.label);
+    const lines = page
+      .getByRole("row")
+      .all()
+      .slice(1)
+      .map((row) => row.element().lastElementChild!.textContent);
+    expect(lines[4]).toContain(said.mailing);
+    expect(lines[4]).not.toContain(said.phone);
+  });
+
+  it("warns of a ZIP code it couldn't read, which the row goes in without, showing what it said, after those held back", async () => {
+    const ben = bulkPlan.rows.findIndex((row) => row.pile === "none");
+    const rows = bulkPlan.rows.map((row, i) =>
+      i === ben ? { ...row, warnings: [{ kind: "bad-postcode" as const }], given: { postcode: "12" } } : row,
+    );
+    await render(
+      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+        <SignupPlanView plan={{ ...bulkPlan, rows }} />
+      </OrganisationProvider>,
+    );
+    await expect.element(page.getByText(words.warnings["bad-postcode"]("ZIP code"))).toBeInTheDocument();
+    expect(page.getByText(/^Ignoring bad ZIP code$/).elements()).toHaveLength(1);
+    const lines = page
+      .getByRole("row")
+      .all()
+      .slice(1)
+      .map((row) => row.element().textContent!);
+    expect(lines.map((line) => line.includes(said.notImported))).toEqual([true, true, false, false, false, false]);
+    expect(lines[2]).toContain(rows[ben].name);
+    expect(lines[2]).toContain("12");
+  });
+
+  it("shows a held-back row's bad email and number as the file had them", async () => {
+    const plan: SignupPlan = {
+      ...exampleSignupPlan,
+      rows: [
+        { ...exampleSignupPlan.rows[0], pile: "held", problem: { kind: "bad-email" }, email: "jo@example" },
+        {
+          ...exampleSignupPlan.rows[1],
+          pile: "held",
+          problem: { kind: "bad-phone" },
+          phone: null,
+          given: { phone: "0770 bad" },
+        },
+      ],
+    };
+    await render(<SignupPlanView plan={plan} />);
+    await expect.element(page.getByText("jo@example", { exact: true })).toBeInTheDocument();
+    await expect.element(page.getByText("0770 bad", { exact: true })).toBeInTheDocument();
+  });
+
+  it("heads its upload with its description and no date, and shows each person with email updates alone", async () => {
+    const upload = { ...exampleSignupUploadPeople, kind: "bulk" as const, eventName: null, eventId: null };
+    await render(
+      <>
+        <SignupUploadHead organisation={PAUSEAI_UK_ORGANISATION} upload={upload} />
+        <SignupUploadResult organisation={PAUSEAI_UK_ORGANISATION} upload={upload} />
+      </>,
+    );
+    expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe(
+      [
+        copy.result.summary(upload.imported, upload.heldBack),
+        copy.result.by(upload.uploadedBy, staffTime(upload.uploadedAt, PAUSEAI_UK_ORGANISATION)),
+        copy.result.bulk.note(upload.note!),
+      ].join(" · "),
+    );
+    const lines = page
+      .getByRole("row")
+      .all()
+      .slice(1)
+      .map((row) => row.element().lastElementChild!.textContent);
+    expect(lines.some((line) => line.includes(said.phone))).toBe(false);
+    expect(lines.some((line) => line.includes(said.mailing))).toBe(true);
+    expect([...document.querySelectorAll("thead th")].map((cell) => cell.textContent)).not.toContain(
+      copy.result.columns.phone,
+    );
   });
 });

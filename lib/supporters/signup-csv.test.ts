@@ -7,6 +7,7 @@ import {
   signupHeading,
   signupPileCounts,
   signupRows,
+  signupWrongCells,
   whatsappRows,
   type SignupFileRead,
   type SignupPlan,
@@ -57,10 +58,10 @@ describe("readSignupFile", () => {
     expect(readSignupFile("Signed at,Comment\n1,2", "paper", "GB")).toEqual({
       ok: false,
       reason: "missing",
-      missing: ["email"],
+      missing: "email",
       headings: ["Signed at", "Comment"],
     });
-    expect(readSignupFile("Name,Comment\na,b", "paper", "GB")).toMatchObject({ reason: "missing", missing: ["email"] });
+    expect(readSignupFile("Name,Comment\na,b", "paper", "GB")).toMatchObject({ reason: "missing", missing: "email" });
   });
 
   it("needs no column of names", () => {
@@ -129,6 +130,8 @@ describe("signupRows", () => {
         email: "jane@example.com",
         phone: null,
         postcode: null,
+        warnings: [],
+        given: { name: "Jane   Smith", email: "jane@example.com" },
         city: null,
         going: false,
         problem: null,
@@ -147,6 +150,15 @@ describe("signupRows", () => {
       email: "jo@example.com",
       phone: "+447700900123",
       postcode: "SE15 1AA",
+      warnings: [],
+      // Each cell as the file had it, for showing one that's wrong.
+      given: {
+        name: "Jo Bloggs",
+        email: "JO Bloggs <JO@Example.com>",
+        phone: "7700900123",
+        postcode: "se15   1aa",
+        town: "Leeds",
+      },
       city: "Leeds",
       going: true,
       problem: null,
@@ -170,15 +182,15 @@ describe("signupRows", () => {
     expect(long).toMatchObject({ city: null, problem: null });
   });
 
-  it("keeps a postal code as the organisation's country does, and leaves out one that can't be its", () => {
+  it("keeps a postal code as the organisation's country does, a dropped zero put back, and leaves out one that can't be its", () => {
     const codes = (country: "GB" | "US") =>
       signupRows(
         read("Email,Zip\na@example.com,02139-4307\nb@example.com,2139\nc@example.com,se15"),
         null,
         country,
       ).map((p) => p.postcode);
-    expect(codes("US")).toEqual(["02139", null, null]);
-    expect(codes("GB")).toEqual(["02139-4307", "2139", "SE15"]);
+    expect(codes("US")).toEqual(["02139", "02139", null]);
+    expect(codes("GB")).toEqual([null, null, "SE15"]);
   });
 
   it("takes a row with no name", () => {
@@ -295,6 +307,47 @@ describe("signupPileCounts", () => {
   });
 });
 
+describe("a bulk upload's file", () => {
+  it("is read as paper forms are, an email needed, but with its phone column ignored", () => {
+    expect(readSignupFile("Name,Phone\nJo,07700900123", "bulk", "US")).toMatchObject({
+      reason: "missing",
+      missing: "email",
+    });
+    const file = readSignupFile(
+      "Our list\nemail,name,phone,postal_code,place,state\na@example.com,A,(415) 555-0123,02139,Boston,MA",
+      "bulk",
+      "US",
+    );
+    if (!file.ok) throw new Error(file.reason);
+    expect(file.columns.map((c) => c.field)).toEqual(["email", "name", null, "postcode", "town", "state"]);
+    expect(signupRows(file, null, "US").map((row) => [row.phone, row.postcode, row.city])).toEqual([
+      [null, "02139", "Boston, MA"],
+    ]);
+  });
+
+  it("puts back a ZIP code's leading zero a spreadsheet dropped, and warns of one it couldn't read, which it ignores", () => {
+    const file = readSignupFile("email,zip\na@example.com,2139\nb@example.com,12\nc@example.com,", "bulk", "US");
+    if (!file.ok) throw new Error(file.reason);
+    const read = signupRows(file, null, "US");
+    expect(read.map((row) => [row.postcode, row.warnings, row.problem])).toEqual([
+      ["02139", [], null],
+      [null, [{ kind: "bad-postcode" }], null],
+      [null, [], null],
+    ]);
+    expect(signupWrongCells(read[1])).toEqual({ error: null, warnings: ["postcode"] });
+    expect(read[1].given).toEqual({ email: "b@example.com", postcode: "12" });
+  });
+
+  it("names the cell a problem holds its row back for", () => {
+    const file = readSignupFile("email,phone\njo@example,\nkim@example.com,0770 bad", "paper", "GB");
+    if (!file.ok) throw new Error(file.reason);
+    expect(signupRows(file, null, "GB").map(signupWrongCells)).toEqual([
+      { error: "email", warnings: [] },
+      { error: "phone", warnings: [] },
+    ]);
+  });
+});
+
 describe("a WhatsApp group's file", () => {
   const group = (text: string) => {
     const file = readSignupFile(text, "whatsapp", "GB");
@@ -306,7 +359,7 @@ describe("a WhatsApp group's file", () => {
     expect(readSignupFile("Name,Email\nJo,jo@example.com", "whatsapp", "GB")).toEqual({
       ok: false,
       reason: "missing",
-      missing: ["phone"],
+      missing: "phone",
       headings: ["Name", "Email"],
     });
     const file = group("Oxford group\nName,Phone,Email,Postcode,Town\nJo,07700900123,jo@example.com,SE15,Oxford");

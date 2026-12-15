@@ -104,6 +104,43 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
     });
   });
 
+  it("finds a town written another way than the list writes it: its state twice, St. for Saint, punctuation, a nickname", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      const towns = {
+        "a@example.com": "Lexington, KY, Kentucky",
+        "b@example.com": "St. Louis, Missouri",
+        "c@example.com": "Winston Salem, North Carolina",
+        "d@example.com": "Lee's Summit, MO",
+        "e@example.com": "NYC, New York",
+        "f@example.com": "Washington DC, District of Columbia",
+        // A state twice that isn't the same one is no town.
+        "g@example.com": "Lexington, KY, Massachusetts",
+      };
+      for (const [email, city] of Object.entries(towns)) {
+        await addRow("form_entries", { form: "march-2027-02", email, name: email, city });
+      }
+      await linkSupporters();
+      const code = (postcode: string, place: string, region: string) =>
+        addRow("postcode_places", { postcode, place, region, latitude: 40, longitude: -80 });
+      await code("40502", "Lexington", "KY");
+      await code("02420", "Lexington", "MA");
+      await code("63101", "Saint Louis", "MO");
+      await code("27101", "Winston-Salem", "NC");
+      await code("64063", "Lees Summit", "MO");
+      await code("10001", "New York", "NY");
+      await code("20001", "Washington", "DC");
+      await lookUpPlaces();
+      expect((await places()).map((p) => [p.email, p.place, p.region])).toEqual([
+        ["a@example.com", "Lexington", "KY"],
+        ["b@example.com", "Saint Louis", "MO"],
+        ["c@example.com", "Winston-Salem", "NC"],
+        ["d@example.com", "Lees Summit", "MO"],
+        ["e@example.com", "New York", "NY"],
+        ["f@example.com", "Washington", "DC"],
+      ]);
+    });
+  });
+
   it("looks up nothing for an organisation whose country's places it doesn't, keeping its own list's", async () => {
     await inOrganisation(TREATY_ORGANISATION, async () => {
       await addRow("form_entries", {

@@ -1324,6 +1324,7 @@ and when. `form` says which form:
   "Conferences", below);
 - `paper-signup` ("Paper sign-ups", below);
 - `whatsapp-community` ("WhatsApp groups", below);
+- `bulk-upload` ("Bulk uploads", below);
 - `whatsapp-join` ("The waiting room", below);
 - `web-form`, pauseai.info's old letter form, and `web-form-before-box`,
   its letters from before it had a consent box, 23 September 2026.
@@ -1352,9 +1353,11 @@ name no form:
   texts about events, whatever the entry said to Updates. April 2027's
   march asks for it "for text updates about events", and so does PauseCon
   London 2027's form, which requires it;
-- `stop_always_wins`: whether an opt-out of Updates texts beats its yes,
-  however old the opt-out. The WhatsApp community's uploads aren't dated
-  when their members joined.
+- `stop_always_wins`: whether an opt-out of Updates beats its yes, by
+  email or by text, however old the opt-out. The WhatsApp community's
+  uploads and bulk uploads aren't dated when their people said yes, so
+  their yes never beats an opt-out. A paper form's does, if it's newer, as
+  signing a form is saying yes again.
 
 A form whose questions change, so that a yes means something else, becomes
 a new form, as each march's sign-up is its own, and its old entries keep
@@ -1452,6 +1455,28 @@ the newsletter by text, and to nothing else. It's older than any opt-out,
 whenever it was uploaded: a stop of newsletter texts in force always wins.
 The group's name is the entry's line in a supporter's history, linked to
 its upload.
+
+**Bulk uploads** (`bulk-upload`) come from a CSV of people from anywhere
+else who agreed to hear from the organisation, such as AI Treaty Now's
+list from pauseai.info. Staff upload it on the same page, choosing Bulk
+upload at its top. It's read and imported as a file of paper forms is,
+with an email on every row, and a date and a description in place of the
+date and place collected. An upload is a row of `signup_uploads` of the
+kind `bulk`. Its differences from paper forms are:
+
+- it signs nobody up for an event, so it has no column for one;
+
+- an email with a bulk upload's entry already, of any date, gets no other,
+  so a longer copy of a list adds only its new people;
+- its `forms` row is a yes to email alone, and its file's phone column is
+  ignored, as a number we hold is one we can text;
+- its yes never beats an unsubscribe (`stop_always_wins`);
+- nobody with "No bulk emails" is emailed how to lift it, as that email is
+  for someone who has just signed a form.
+
+Each organisation has its own `forms` row for it, and the page offers an
+organisation the kinds of upload whose form it has a row for: PauseAI UK
+all three, and AI Treaty Now the bulk upload alone.
 
 ### The waiting room
 
@@ -1721,8 +1746,11 @@ the job's first run, it takes any code of the right shape. A town such an
 organisation's supporters gave with its region, as "Lexington, Kentucky" or
 "Austin, TX", is found in the list, at the middle of that place's codes in
 that region, and kept in `named_places` as a UK town is
-(`lib/supporters/places.server.ts`). One given without its region, or that
-the list hasn't, places no one. A postcode's first half alone
+(`lib/supporters/places.server.ts`). Its name is compared with the list's
+ignoring case, spaces and punctuation, with St., Ft. and Mt. read as Saint,
+Fort and Mount, and a few nicknames ("NYC") read as the place's name; a
+region said twice ("Lexington, KY, Kentucky") counts once. One given
+without its region, or that the list hasn't, places no one. A postcode's first half alone
 ("SE15") says roughly where someone is but not their constituency, so it
 gives no MP.
 

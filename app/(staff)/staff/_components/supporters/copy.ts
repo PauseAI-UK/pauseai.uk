@@ -4,6 +4,7 @@
 // (lib/supporters/copy.ts).
 import { supportersCopy as wordsTheServerUses } from "@/lib/supporters/copy";
 import { count } from "@/lib/content/plural";
+import type { SignupRowWarning } from "@/lib/supporters/signup-csv";
 
 export const supportersCopy = {
   ...wordsTheServerUses,
@@ -26,11 +27,13 @@ export const supportersCopy = {
       label: "Where they signed up",
       paper: "Paper sign-ups",
       whatsapp: "WhatsApp community",
+      bulk: "Bulk upload",
       // Under each button's name, what that kind of file is.
       about: {
         paper: "Forms from canvasing, which you've already photographed, OCRd into a spreadsheet, and checked.",
         whatsapp:
           "Exports of people in WhatsApp groups, just name and phone number, already converted to a spreadsheet.",
+        bulk: "Email addresses from another sign-up list, with names and places if it has them. Only used for email.",
       },
     },
     steps: { file: "Choose a file", check: "What will happen" },
@@ -53,12 +56,14 @@ export const supportersCopy = {
     help: {
       title: "What the file needs",
       short: {
-        paper: [
+        // Paper forms' and a bulk upload's, with the columns each can take as the organisation names them: "Name, Phone,
+        // Postcode and Town"; and for paper forms, which can sign people up for an event, a column for it.
+        forms: (optional: string, event: boolean) => [
           "Fix any mistakes before you upload it",
           "One row per person, with column names in the first row",
           "Email column (required)",
-          "Name, Phone, Postcode and Town columns (optional)",
-          "A yes/no column for an event (optional)",
+          `${optional} columns (optional)`,
+          ...(event ? ["A yes/no column for an event (optional)"] : []),
           "Other columns are ignored",
         ],
         whatsapp: [
@@ -77,13 +82,13 @@ export const supportersCopy = {
         name: { label: "Name", values: "Full name" },
         email: { label: "Email", values: "Email address" },
         phone: { label: "Phone", values: "Any format" },
-        postcode: {
-          label: "Postcode",
-          values:
-            "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
-        },
         town: { label: "Town", values: "Town or city" },
       } as Record<string, { label: string; values: string }>,
+      // What a postal code's column holds, by the organisation's country. Its label is the country's name for one.
+      postcodeValues: {
+        GB: "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
+        US: "A five-digit ZIP code, or ZIP+4. Tolerant of missing leading zeros.",
+      },
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
       stateValues: "A US state, in full",
@@ -119,6 +124,12 @@ export const supportersCopy = {
       groupTitle: "About this group",
       group: "Group name",
       groupHint: "PauseAI UK Oxford",
+      // A bulk upload's, in place of the forms' words above.
+      bulk: {
+        formsTitle: "About this list",
+        note: "Description",
+        noteHint: "Sign-ups from Nightingale",
+      },
     },
     preview: {
       title: "Preview import",
@@ -129,6 +140,7 @@ export const supportersCopy = {
         file: "Choose a file",
         note: "Add where collected",
         group: "Add the group's name",
+        bulk: "Add a description",
         event: "Choose the event, or set the column to None",
       },
       loading: "Working out what will happen…",
@@ -161,6 +173,8 @@ export const supportersCopy = {
         notice: "Emailed: “No bulk emails”",
         noEmail: "“Do not email”",
       },
+      // What holds a row back, after "Not imported", saying what's wrong: "Invalid email". Each is the row's
+      // SignupRowProblem.
       problems: {
         "long-name": "Name too long",
         "no-email": "No email",
@@ -172,6 +186,11 @@ export const supportersCopy = {
         "same-phone": "Phone number used on another row",
         erased: "Asked to be forgotten",
       } as Record<string, string>,
+      // What's left out of a row that still goes in, saying it's ignored rather than that the row is refused: each is
+      // the row's SignupRowWarning, with a postal code named as the organisation's country names one.
+      warnings: {
+        "bad-postcode": (postcode: string) => `Ignoring bad ${postcode}`,
+      } satisfies Record<SignupRowWarning["kind"], (postcode: string) => string>,
       unread: (value: string, column: string) => `Unclear answer in ${column}: "${value}"`,
       importNow: (people: number, luma: number) => `Import ${people} people and register ${luma} on Luma`,
       importOnly: (people: number) => `Import ${people} people`,
@@ -188,10 +207,13 @@ export const supportersCopy = {
       event: "Event signed-up to:",
       note: (note: string) => `Where collected: ${note}`,
       group: (name: string) => `WhatsApp group: ${name}`,
+      // A bulk upload's, in place of the forms' words above.
+      bulk: {
+        note: (note: string) => `Description: ${note}`,
+      },
       columns: {
         person: "Name",
         phone: "Phone",
-        postcode: "Postcode",
         happened: "What happened",
       },
       none: "Everyone from this upload has since been erased.",

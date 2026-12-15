@@ -286,6 +286,9 @@ test("New broadcast, from the Broadcasts page", async ({ page, request, flowData
   await expect(
     lists.getByRole("radio", { name: supportersCopy.supporters.filters.lists.updates, exact: true }),
   ).toBeChecked();
+  // The list's count is worked out afresh, and the draft saved, after the click: the frame waits for both.
+  await expect(page.getByText(copy.counting)).toHaveCount(0);
+  await expect(page.getByText(mailingCopy.savePill.calculating)).toHaveCount(0);
   await frame(page, "To Updates in place of including Luma");
   story("What's written after the change is saved, as anything written is.");
   await savedAfter(page, () => page.getByLabel(copy.subject).fill("This month's news"));

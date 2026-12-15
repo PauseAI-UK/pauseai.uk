@@ -85,6 +85,7 @@ function SourceBars({
     luma: sources.luma,
     civicrm: sources.civicrm,
     "paper-signup": sources["paper-signup"],
+    "bulk-upload": sources["bulk-upload"],
     ...copy.sourceGroups,
   };
   const points = dashboard.supportersBySource;

@@ -17,7 +17,10 @@ import {
   listSignupUploads,
   planSignupUpload,
   signupEventChoices,
+  signupKinds,
 } from "./signup-uploads.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
 const EVENT = "evt-march";
@@ -74,6 +77,33 @@ async function imported(upload: SignupUploadInput): Promise<number> {
 }
 
 const piles = (plan: SignupPlan) => plan.rows.map((row) => row.pile);
+
+/** Two CiviCRM contacts: nb@example.com with "No bulk emails", and dne@example.com with "Do not email". */
+async function civicrmHolds() {
+  for (const [id, email, noBulk, doNotEmail] of [
+    [1, "nb@example.com", true, false],
+    [2, "dne@example.com", false, true],
+  ] as const) {
+    await addRow("civicrm_contacts", {
+      contact_id: id,
+      email,
+      on_hold: false,
+      on_hold_since: sql("now()"),
+      no_bulk_email: noBulk,
+      no_bulk_email_since: sql("now()"),
+      do_not_email: doNotEmail,
+      do_not_email_since: sql("now()"),
+      do_not_phone: false,
+      do_not_phone_since: sql("now()"),
+      do_not_sms: false,
+      do_not_sms_since: sql("now()"),
+      newsletter: "subscribed",
+      newsletter_since: sql("now()"),
+      volunteer_updates: "not_on_list",
+      volunteer_updates_since: sql("now()"),
+    });
+  }
+}
 
 describeWithDatabase("uploading sign-ups", () => {
   useTestDatabase();
@@ -321,29 +351,7 @@ Bad,bad,,,,,Y`,
 
   it("emails each new entry with “No bulk emails” how to lift it, once, and marks one with “Do not email”", async () => {
     const sent = await notifications();
-    for (const [id, email, noBulk, doNotEmail] of [
-      [1, "nb@example.com", true, false],
-      [2, "dne@example.com", false, true],
-    ] as const) {
-      await addRow("civicrm_contacts", {
-        contact_id: id,
-        email,
-        on_hold: false,
-        on_hold_since: sql("now()"),
-        no_bulk_email: noBulk,
-        no_bulk_email_since: sql("now()"),
-        do_not_email: doNotEmail,
-        do_not_email_since: sql("now()"),
-        do_not_phone: false,
-        do_not_phone_since: sql("now()"),
-        do_not_sms: false,
-        do_not_sms_since: sql("now()"),
-        newsletter: "subscribed",
-        newsletter_since: sql("now()"),
-        volunteer_updates: "not_on_list",
-        volunteer_updates_since: sql("now()"),
-      });
-    }
+    await civicrmHolds();
     const upload = input("Name,Email\nNi,nb@example.com\nDee,dne@example.com\nJo,jo@example.com");
     expect((await planOf(upload)).rows.map((row) => row.notice)).toEqual(["bulk", "no-email", null]);
     await imported(upload);
@@ -429,6 +437,100 @@ async function place(name: string) {
     region: "England",
   });
 }
+
+describeWithDatabase("a bulk upload", () => {
+  useTestDatabase();
+
+  beforeEach(() => vi.stubEnv("LUMA_API_KEY", "key"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  /** A bulk upload of `csv`, with no event. */
+  const bulk = (csv: string, more: Partial<SignupUploadInput> = {}) =>
+    input(csv, { kind: "bulk", filename: "list.csv", note: "Sign-ups from pauseai.info", ...more });
+
+  it("is offered beside the others at PauseAI UK, and alone at AI Treaty Now, which is refused any other", async () => {
+    expect(await signupKinds()).toEqual(["paper", "whatsapp", "bulk"]);
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      expect(await signupKinds()).toEqual(["bulk"]);
+      expect(await planSignupUpload(input("Email\njo@example.com"))).toEqual({ ok: false, reason: "bad-choice" });
+      expect((await planOf(bulk("Email\njo@example.com"))).rows).toHaveLength(1);
+    });
+  });
+
+  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at AI Treaty Now", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      const id = await imported(
+        bulk("Email,Name,Phone,ZIP,Place,State\nsam@example.com,Sam Jones,(415) 555-0123,02139,Lexington,Kentucky"),
+      );
+      const upload = (await getSignupUpload(id))!;
+      expect(upload).toMatchObject({ kind: "bulk", note: "Sign-ups from pauseai.info", imported: 1 });
+      expect(upload.people.map((p) => [p.name, p.email, p.phone, p.postcode, p.city])).toEqual([
+        ["Sam Jones", "sam@example.com", null, "02139", "Lexington, Kentucky"],
+      ]);
+      const [email] = await query<{ send: string; source: string }>(
+        "SELECT send, source FROM contact_permission('newsletter', 'email', 'sam@example.com')",
+      );
+      expect(email).toEqual({ send: "yes", source: "bulk-upload" });
+      const [line] = await query<{ title: string; detail: string }>(
+        "SELECT title, detail FROM supporter_activity_form WHERE source_id = $1",
+        [upload.people[0].entryId],
+      );
+      expect(line).toEqual({ title: "bulk-upload", detail: "Sign-ups from pauseai.info" });
+    });
+    // PauseAI UK has none of it.
+    expect(await listSignupUploads()).toEqual([]);
+  });
+
+  it("takes someone already in from a bulk upload as already imported, whatever its date, and a paper form's as new", async () => {
+    await imported(bulk("Email\njo@example.com\nsam@example.com"));
+    await imported(input("Email\nkim@example.com"));
+    const longer = await planOf(
+      bulk("Email\njo@example.com\nsam@example.com\nkim@example.com\nali@example.com", { signedOn: "2026-12-01" }),
+    );
+    expect(longer.rows.map((row) => [row.email, row.pile, row.newEntry])).toEqual([
+      ["jo@example.com", "done", false],
+      ["sam@example.com", "done", false],
+      ["kim@example.com", "none", true],
+      ["ali@example.com", "none", true],
+    ]);
+  });
+
+  it("refuses an event, as only paper forms sign anyone up for one", async () => {
+    await event(EVENT);
+    expect(
+      await planSignupUpload(bulk("Email,March\njo@example.com,Y", { eventId: EVENT, eventColumn: "March" })),
+    ).toEqual({ ok: false, reason: "bad-choice" });
+  });
+
+  it("lets any unsubscribe from Updates by email win, however much older than the list, where a paper form's yes beats an older one", async () => {
+    for (const address of ["jo@example.com", "kim@example.com"]) {
+      await addRow("opt_outs", {
+        address,
+        way: "email",
+        list: "newsletter",
+        source: "preferences",
+        source_ref: address,
+        unsubscribed_at: "2026-01-01T00:00:00Z",
+      });
+    }
+    await imported(bulk("Email\njo@example.com"));
+    await imported(input("Email\nkim@example.com"));
+    const send = async (address: string) =>
+      (await query<{ send: string }>("SELECT send FROM contact_permission('newsletter', 'email', $1)", [address]))[0]
+        .send;
+    expect(await send("jo@example.com")).toBe("no");
+    expect(await send("kim@example.com")).toBe("yes");
+  });
+
+  it("emails nobody with “No bulk emails”, and still marks one with “Do not email”", async () => {
+    const sent = await notifications();
+    await civicrmHolds();
+    const upload = bulk("Email\nnb@example.com\ndne@example.com\njo@example.com");
+    expect((await planOf(upload)).rows.map((row) => row.notice)).toEqual([null, "no-email", null]);
+    await imported(upload);
+    expect(sent).toEqual([]);
+  });
+});
 
 describeWithDatabase("uploading a WhatsApp group", () => {
   useTestDatabase();

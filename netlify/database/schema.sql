@@ -523,7 +523,7 @@ CREATE TABLE public.signup_uploads (
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     CONSTRAINT signup_uploads_held_back_check CHECK ((held_back >= 0)),
     CONSTRAINT signup_uploads_imported_check CHECK ((imported >= 0)),
-    CONSTRAINT signup_uploads_kind_check CHECK ((kind = ANY (ARRAY['paper'::text, 'whatsapp'::text]))),
+    CONSTRAINT signup_uploads_kind_check CHECK ((kind = ANY (ARRAY['paper'::text, 'whatsapp'::text, 'bulk'::text]))),
     CONSTRAINT signup_uploads_note_check CHECK ((btrim(note) <> ''::text))
 );
 
@@ -1661,7 +1661,6 @@ CREATE TABLE public.forms (
     number_gives_event_texts boolean DEFAULT false NOT NULL,
     stop_always_wins boolean DEFAULT false NOT NULL,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
-    CONSTRAINT forms_check CHECK (((NOT stop_always_wins) OR (yes_text AND (NOT yes_email)))),
     CONSTRAINT forms_form_check CHECK ((form <> ''::text))
 );
 
@@ -1728,7 +1727,7 @@ UNION ALL
     f.form AS source
    FROM (public.form_entries f
      JOIN public.forms m ON ((m.form = f.form)))
-  WHERE (f.contact_consent AND m.yes_email AND (f.email IS NOT NULL))
+  WHERE (f.contact_consent AND m.yes_email AND (NOT m.stop_always_wins) AND (f.email IS NOT NULL))
 UNION ALL
  SELECT f.phone AS address,
     'text'::text AS way,
@@ -1780,6 +1779,21 @@ UNION ALL
            FROM public.opt_outs o
           WHERE ((o.way = 'text'::text) AND (o.address = f.phone) AND (o.list = 'newsletter'::text) AND (o.resubscribed_at IS NULL))))))
   GROUP BY f.phone, f.form
+UNION ALL
+ SELECT f.email_lower AS address,
+    'email'::text AS way,
+    'newsletter'::text AS topic,
+    'said'::text AS kind,
+    'yes'::text AS send,
+    'asked'::text AS reason,
+    min(f.created_at) AS at,
+    f.form AS source
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (f.contact_consent AND m.yes_email AND m.stop_always_wins AND (f.email IS NOT NULL) AND (NOT (EXISTS ( SELECT 1
+           FROM public.opt_outs o
+          WHERE ((o.way = 'email'::text) AND (o.address = f.email_lower) AND (o.list = 'newsletter'::text) AND (o.resubscribed_at IS NULL))))))
+  GROUP BY f.email_lower, f.form
 UNION ALL
  SELECT p.address,
     p.way,

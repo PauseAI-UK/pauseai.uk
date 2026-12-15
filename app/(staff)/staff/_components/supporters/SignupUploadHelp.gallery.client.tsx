@@ -3,16 +3,19 @@
 // SignupUploadHelp's example, which opens and closes (SignupUploadHelp.gallery.tsx).
 import { useState } from "react";
 import { useOrganisation } from "@/components/layout/Organisation";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import type { SignupKind } from "@/lib/supporters/signup-csv";
 import SignupUploadHelp, { SignupColumnNames } from "./SignupUploadHelp";
 
-/** What the file needs, with its button opening and closing the full list. */
-export function SignupUploadHelpExample() {
+/** What a file of `kind` needs, with its button opening and closing the full list: at the gallery's organisation, or `treaty`, AI Treaty Now. */
+export function SignupUploadHelpExample({ kind, treaty }: { kind?: SignupKind; treaty?: boolean }) {
   const [open, setOpen] = useState(false);
-  const organisation = useOrganisation();
+  const here = useOrganisation();
+  const organisation = treaty ? TREATY_ORGANISATION : here;
   return (
     <>
-      <SignupUploadHelp open={open} onToggle={() => setOpen(!open)} />
-      {open && <SignupColumnNames organisation={organisation} />}
+      <SignupUploadHelp kind={kind} organisation={organisation} open={open} onToggle={() => setOpen(!open)} />
+      {open && <SignupColumnNames kind={kind} organisation={organisation} />}
     </>
   );
 }
