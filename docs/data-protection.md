@@ -19,7 +19,10 @@ privacy policy in the same change.** That's any new field about a person,
 source, processor, use or retention. A plan for such a
 change (`plans/`) says what it does to this record, to the policy and to
 erasure before anything is built. A pull request that adds a table or
-column about a person without a change here isn't done.
+column about a person without a change here isn't done. A table that
+holds something of a supporter also says so in erasure's register
+(`lib/erasure/personal-tables.ts`), with what erasing them does to it,
+which a check holds every new table to.
 
 ## What we hold
 
