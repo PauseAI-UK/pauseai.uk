@@ -116,6 +116,7 @@ What it flushes out:
 - **B25, confirmed.** The "past march" page is November's whatever march it's handed, with its photo, title and film written in.
 - **L3, confirmed.** A second conference's form with no "where" words would email "You ticked the box on undefined".
 - Reported: the UK march tells someone it failed and the import then registers them, the spam check is wired three ways, and a conference whose slug is a site page's gets a "See public page" link to that page.
+- Reported: Email your MP has no length limit or control-character check on a name that goes into a From line. The other forms share one, copied in two files.
 
 ### R8. Politician bodies and houses
 
