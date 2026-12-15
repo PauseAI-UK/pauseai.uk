@@ -26,7 +26,7 @@ export const supportersCopy = {
       label: "Where they signed up",
       paper: "Paper sign-ups",
       whatsapp: "WhatsApp community",
-      bulk: "⁂ Bulk upload",
+      bulk: "Bulk upload",
       // Under each button's name, what that kind of file is.
       about: {
         paper: "Forms from canvasing, which you've already photographed, OCRd into a spreadsheet, and checked.",
