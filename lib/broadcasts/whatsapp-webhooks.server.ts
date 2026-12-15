@@ -28,7 +28,8 @@ import { keepStray, receiveWaitingRoomMessage } from "./waiting-room.server";
 // by its field: what became of each text sent (delivered, read, failed),
 // messages people send us, a stop or resume in WhatsApp's own setting, what
 // it decided of a template, and anything about our number or account staff
-// should know. Meta may send a webhook twice, so each is applied once.
+// should know. Meta may send a webhook twice, so each is applied once, but
+// for a copy's failure and an alert to staff.
 // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference
 
 /** Whether Meta signed a webhook's request, over its body as it came, with our app's secret. Without one set, none is. */

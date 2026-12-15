@@ -3,6 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
+import { serverProblems } from "@/lib/server/copy";
 
 beforeEach(() => {
   vi.stubEnv("POSTMARK_WEBHOOK_USER", "postmark");
@@ -58,12 +59,35 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
     ]);
   });
 
-  it("records a bounce for an email we didn't send, and answers 200 for anything else, or a body that isn't JSON", async () => {
+  it("records a bounce for an email we didn't send, and answers 200 for anything else", async () => {
     expect(await (await POST(webhookRequest("/api/postmark/bounce", bounce))).json()).toEqual({ recorded: true });
     expect(await query("SELECT address FROM email_problems")).toEqual([{ address: "test-mp@parliament.example" }]);
     const opened = await POST(webhookRequest("/api/postmark/bounce", { ...bounce, RecordType: "Open" }));
     expect(await opened.json()).toEqual({ recorded: false });
-    expect((await POST(webhookRequest("/api/postmark/bounce", "not json"))).status).toBe(200);
+    // A bounce that names no address is nothing to record.
+    const nameless = await POST(webhookRequest("/api/postmark/bounce", { RecordType: "Bounce", Type: "HardBounce" }));
+    expect(await nameless.json()).toEqual({ recorded: false });
+    expect(await query("SELECT address FROM email_problems")).toHaveLength(1);
+  });
+
+  it("reports a body it can't read, and answers 200, so Postmark doesn't send it again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(webhookRequest("/api/postmark/bounce", "not json"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ recorded: false });
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      serverProblems.badBody({ from: "Postmark" }).what,
+      expect.any(String),
+    );
+  });
+
+  it("records a spam complaint, which blocks the address for good", async () => {
+    const complaint = { RecordType: "SpamComplaint", MessageID: "msg-2", Email: "jane@example.com", Inactive: true };
+    expect(await (await POST(webhookRequest("/api/postmark/bounce", complaint))).json()).toEqual({ recorded: true });
+    expect(await query("SELECT address, kind, can_reset FROM email_problems")).toEqual([
+      { address: "jane@example.com", kind: "complaint", can_reset: false },
+    ]);
+    expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "jane@example.com" }]);
   });
 
   it("records an automatic reply to our bounce address on the letter, once, without marking it bounced", async () => {

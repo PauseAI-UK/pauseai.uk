@@ -2,10 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
-import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
 import { emailCopy } from "@/lib/email/copy";
+import { serverProblems } from "@/lib/server/copy";
 
 beforeEach(() => {
   vi.stubEnv("POSTMARK_WEBHOOK_USER", "postmark");
@@ -60,9 +61,24 @@ describeWithDatabase("POST /api/postmark/inbound", () => {
     );
   });
 
-  it("answers 200 to mail for no letter, or a body that isn't JSON", async () => {
+  it("answers 200 to mail for no letter", async () => {
     expect(await (await POST(webhookRequest("/api/postmark/inbound", inbound))).json()).toEqual({ forwarded: 0 });
-    expect((await POST(webhookRequest("/api/postmark/inbound", "not json"))).status).toBe(200);
+  });
+
+  it("reports a body it can't read, and answers 200, so Postmark doesn't send it again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Not JSON, and JSON that's no email.
+    for (const body of ["not json", "null"]) {
+      const res = await POST(webhookRequest("/api/postmark/inbound", body));
+      expect(res.status, body).toBe(200);
+      expect(await res.json()).toEqual({ forwarded: 0 });
+    }
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledWith(serverProblems.badBody({ from: "Postmark" }).what, expect.any(String));
+  });
+
+  it("throws what goes wrong as it forwards one, for Next to answer 500, so Postmark tries again", async () => {
+    await expect(withDatabaseDown(() => POST(webhookRequest("/api/postmark/inbound", inbound)))).rejects.toThrow();
   });
 
   it("refuses requests without the right credentials", async () => {
