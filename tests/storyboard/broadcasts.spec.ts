@@ -753,12 +753,12 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   await runSending(request);
   story("It stopped trying, and was never sent. Whoever scheduled it, and the admin, on All for broadcasts, are told.");
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "approval"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["approval"]("PauseCon doors"),
   )!;
   await emailFrame(page, told, "The email: never sent");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpApproval)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.approval)).toBeVisible();
   await frame(page, "Never sent, as WhatsApp didn't approve the template");
   await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.gaveUp.approval())).toBeVisible();
@@ -789,7 +789,7 @@ test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
     strips.filter({ hasText: broadcastsCopy.notifications.templatePaused.title("PauseCon doors") }),
   ).toBeVisible();
   await expect(
-    strips.filter({ hasText: broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "template") }),
+    strips.filter({ hasText: broadcastsCopy.notifications.broadcastGaveUp.title["template"]("PauseCon doors") }),
   ).toBeVisible();
   await frame(page, "The list, with the template paused and the text stopped");
 });
@@ -2342,15 +2342,15 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   runSql(flowDatabase, `UPDATE mailings SET due_at = due_at - interval '${SENDING_DAYS} days' WHERE id = ${id}`);
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Leafleting on Sunday", "limit"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["limit"]("Leafleting on Sunday"),
   )!;
   await emailFrame(page, told, "The email saying it stopped");
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.limit)).toBeVisible();
   await frame(page, "Stopped");
   story("Resume sending sets it going again, to the one it didn't reach, with its days again to go in.");
   await page.getByRole("button", { name: mailingsCopy.mailingPages.resume }).click();
-  await expect(page.getByText(copy.gaveUpLimit)).toHaveCount(0);
+  await expect(page.getByText(copy.gaveUp.limit)).toHaveCount(0);
   await expect(page.getByRole("button", { name: mailingCopy.stopSending })).toBeVisible();
   await frame(page, "Sending again");
 });
@@ -2388,7 +2388,7 @@ test("An email by Postmark that runs out of time", async ({ page, request, flowD
   );
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Quiz night", "limit"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["limit"]("Quiz night"),
   )!;
   expect(told.TextBody).toContain(PROVIDERS.postmark.words.stopped);
   await emailFrame(page, told, "The email saying it stopped");
@@ -2845,7 +2845,7 @@ test("A stopped broadcast a colleague resumes, then deletes", async ({ page, req
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.limit)).toBeVisible();
   await frame(page, "Stopped, with Resume sending");
   runSql(
     flowDatabase,

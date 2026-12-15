@@ -61,7 +61,14 @@ import type { Reported } from "@/lib/problems";
 import { templateParams } from "./whatsapp-texts.server";
 import { unreachable } from "./unreachable.server";
 import { broadcastProblems } from "./copy";
-import type { StopReason, WaitReason } from "./statuses";
+import {
+  forTemplate,
+  STOP_REASON_FACTS,
+  WAIT_REASON_FACTS,
+  waitReasonOf,
+  type StopReason,
+  type WaitReason,
+} from "./statuses";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
 
@@ -116,7 +123,7 @@ type Due = {
   endsAt: Date | null;
   title: string;
   waitingSince: Date | null;
-  waitReason: string | null;
+  waitReason: StopReason | null;
   /** Its template's variants' state with WhatsApp: pending while it's reviewing either, approved once it has approved each. */
   templateStatus: string | null;
 };
@@ -152,23 +159,22 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
   );
   // Who else it didn't reach, beside the cancelled: for one that kept failing, those refused (SEND_AGAIN), which
   // Resume sends to.
-  const alsoNotReached =
-    reason === "failing"
-      ? (
-          await query<{ n: number }>(
-            `SELECT count(*)::int AS n FROM broadcast_messages c WHERE c.mailing_id = $1 AND ${SEND_AGAIN}`,
-            [broadcast.id],
-          )
-        )[0].n
-      : 0;
+  const alsoNotReached = STOP_REASON_FACTS[reason].countsRefused
+    ? (
+        await query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM broadcast_messages c WHERE c.mailing_id = $1 AND ${SEND_AGAIN}`,
+          [broadcast.id],
+        )
+      )[0].n
+    : 0;
   const notReached =
     broadcast.state === "scheduled" ? (await dueNow(broadcast)).length : cancelled.length + alsoNotReached;
   await query(
     `UPDATE mailings SET state = 'cancelled', gave_up = true, wait_reason = $2,
-       wait_said = CASE WHEN $2 = 'civicrm' THEN wait_said END,
-       wait_failure = CASE WHEN $2 = 'civicrm' THEN wait_failure END,
+       wait_said = CASE WHEN $4 THEN wait_said END,
+       wait_failure = CASE WHEN $4 THEN wait_failure END,
        waiting_since = coalesce(waiting_since, $3), updated_at = now() WHERE id = $1`,
-    [broadcast.id, reason, now()],
+    [broadcast.id, reason, now(), STOP_REASON_FACTS[reason].keepsSaid],
   );
   await logChange(JOB, "stop broadcast", { id: broadcast.id, was: broadcast.state });
   await ended("broadcast-waiting", { mailing: broadcast.id });
@@ -201,8 +207,7 @@ export async function stopTextsOn(variantId: number): Promise<number> {
  * how CiviCRM's check last failed, kept for its page.
  */
 async function wait(broadcast: Due, reason: WaitReason, failure?: KeptError): Promise<void> {
-  const approval = reason === "approval";
-  if (!approval && broadcast.waitingSince && now() >= waitStopsAt(broadcast.waitingSince)) {
+  if (!WAIT_REASON_FACTS[reason].tillFinish && broadcast.waitingSince && now() >= waitStopsAt(broadcast.waitingSince)) {
     return giveUp(broadcast, reason);
   }
   const began = now();
@@ -316,7 +321,8 @@ export async function startDueBroadcasts(): Promise<number[]> {
       continue;
     }
     // Approved since it began to wait for that: anything else it waits for, it waits for afresh.
-    if (broadcast.waitReason === "approval") {
+    const waited = waitReasonOf(broadcast.waitReason);
+    if (waited && forTemplate(waited)) {
       await query("UPDATE mailings SET waiting_since = NULL, wait_reason = NULL WHERE id = $1", [broadcast.id]);
       broadcast.waitingSince = null;
     }

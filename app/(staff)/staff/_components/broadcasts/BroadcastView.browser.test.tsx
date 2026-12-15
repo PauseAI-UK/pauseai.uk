@@ -750,7 +750,7 @@ describe("a broadcast's page", () => {
         />
       </RefusalPlace>,
     );
-    await expect.element(page.getByText(copy.gaveUpLimit)).toBeVisible();
+    await expect.element(page.getByText(copy.gaveUp.limit)).toBeVisible();
     // Resume sending sets it going again.
     await button(mailingsCopy.mailingPages.resume).click();
     await vi.waitFor(() => expect(resume).toHaveBeenCalled());
@@ -770,7 +770,7 @@ describe("a broadcast's page", () => {
         {...actions}
       />,
     );
-    await expect.element(page.getByText(copy.gaveUp)).toBeVisible();
+    await expect.element(page.getByText(copy.gaveUp.civicrm)).toBeVisible();
   });
 
   it("says each copy's state in one tag, in its colour, with why where there's one", async () => {
@@ -902,11 +902,11 @@ describe("BroadcastWaiting", () => {
     const pauses: [SendingPause, string][] = [
       [
         { kind: "waiting", reason: "pull", said: null, endsAt },
-        copy.waiting("pull", staffDate(endsAt, PAUSEAI_UK_ORGANISATION), null),
+        copy.waiting.pull(staffDate(endsAt, PAUSEAI_UK_ORGANISATION)),
       ],
       [
         { kind: "waiting", reason: "civicrm", said: "Down", endsAt },
-        copy.waiting("civicrm", staffDate(endsAt, PAUSEAI_UK_ORGANISATION), "Down"),
+        copy.waiting.civicrm(staffDate(endsAt, PAUSEAI_UK_ORGANISATION), "Down"),
       ],
       // Till the sending's next run after `until`.
       [{ kind: "resting", until }, copy.resting("11 Nov 2026, 07:48")],
@@ -933,6 +933,18 @@ describe("BroadcastWaiting", () => {
     }
   });
 
+  it("says no strip for one still waiting for WhatsApp's approval once its template is approved, as it starts at the next run", async () => {
+    const endsAt = new Date("2026-11-14T07:18:00Z");
+    const view = await render(
+      <BroadcastWaiting
+        organisation={PAUSEAI_UK_ORGANISATION}
+        written={{ ...exampleBroadcastEmail, state: "scheduled" }}
+        pause={{ kind: "waiting", reason: "approval", said: null, endsAt }}
+      />,
+    );
+    expect(view.container.textContent).toBe("");
+  });
+
   it("says that one stopped by itself, and why, whatever its pause was", async () => {
     const stopped = (waitReason: WrittenBroadcast["waitReason"]) => (
       <BroadcastWaiting
@@ -942,15 +954,15 @@ describe("BroadcastWaiting", () => {
       />
     );
     const { rerender } = await render(stopped("civicrm"));
-    await expect.element(page.getByText(copy.gaveUp)).toBeVisible();
+    await expect.element(page.getByText(copy.gaveUp.civicrm)).toBeVisible();
     // A text whose template WhatsApp paused; its seven days ran out, at a day's limit or while CiviCRM was down;
     // its copies kept failing.
     for (const [waitReason, words] of [
-      ["template", copy.gaveUpTemplate],
-      ["limit", copy.gaveUpLimit],
-      ["late", copy.gaveUpLate],
-      ["approval", copy.gaveUpApproval],
-      ["failing", copy.gaveUpFailing],
+      ["template", copy.gaveUp.template],
+      ["limit", copy.gaveUp.limit],
+      ["late", copy.gaveUp.late],
+      ["approval", copy.gaveUp.approval],
+      ["failing", copy.gaveUp.failing],
     ] as const) {
       await rerender(stopped(waitReason));
       await expect.element(page.getByText(words)).toBeVisible();

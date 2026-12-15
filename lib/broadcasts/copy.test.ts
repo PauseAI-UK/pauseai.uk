@@ -20,15 +20,15 @@ it("says who sends the broadcasts, by the organisation's name as its staff pages
 
 it("says why a broadcast waits", () => {
   const waiting = broadcastsCopy.notifications.broadcastWaiting;
-  expect(waiting.extra("civicrm", "Down", "3 Nov").join("\n")).toContain("CiviCRM said: Down");
-  expect(waiting.extra("civicrm", null, "3 Nov").join("\n")).toContain("CiviCRM said: nothing");
-  expect(waiting.extra("pull", null, "3 Nov").join("\n")).toContain("our import from CiviCRM hasn't worked");
+  expect(waiting.extra.civicrm("3 Nov", "Down").join("\n")).toContain("CiviCRM said: Down");
+  expect(waiting.extra.civicrm("3 Nov", null).join("\n")).toContain("CiviCRM said: nothing");
+  expect(waiting.extra.pull("3 Nov").join("\n")).toContain("our import from CiviCRM hasn't worked");
   const pages = broadcastsCopy.broadcastPages;
-  expect(pages.waiting("civicrm", "5 Nov", "Down")).toContain("It last said: Down.");
+  expect(pages.waiting.civicrm("5 Nov", "Down")).toContain("It last said: Down.");
   // What CiviCRM said ends a sentence of ours, so its own full stop isn't doubled.
-  expect(pages.waiting("civicrm", "5 Nov", "Down.")).toContain("It last said: Down. This will send");
-  expect(pages.waiting("civicrm", "5 Nov", null)).toContain("It last said: nothing.");
-  expect(pages.waiting("pull", "5 Nov", null)).toContain("Waiting for an import");
+  expect(pages.waiting.civicrm("5 Nov", "Down.")).toContain("It last said: Down. This will send");
+  expect(pages.waiting.civicrm("5 Nov", null)).toContain("It last said: nothing.");
+  expect(pages.waiting.pull("5 Nov")).toContain("Waiting for an import");
 });
 
 describe("the words of messages to supporters", () => {

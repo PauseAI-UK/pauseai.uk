@@ -20,6 +20,51 @@ export type WaitReason = (typeof WAIT_REASONS)[number];
 export const STOP_REASONS = [...WAIT_REASONS, "limit", "template", "late", "failing"] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
 
+/**
+ * What each reason a broadcast waits has it do. `forTemplate`: it waits for
+ * WhatsApp to approve a text's template, so the wait ends once WhatsApp
+ * does, and the broadcast's own strip and sentence say so, where a pause
+ * says any other wait. `tillFinish`: it waits till the broadcast's finish,
+ * however long that is, rather than WAIT_DAYS (approvalEndsAt, waitEndsAt).
+ */
+export const WAIT_REASON_FACTS = {
+  civicrm: { forTemplate: false, tillFinish: false },
+  pull: { forTemplate: false, tillFinish: false },
+  approval: { forTemplate: true, tillFinish: true },
+} as const satisfies Record<WaitReason, { forTemplate: boolean; tillFinish: boolean }>;
+
+/** A reason a broadcast waits that a pause says (SendingPause): one not for a template (WAIT_REASON_FACTS). */
+export type PauseWaitReason = {
+  [R in WaitReason]: (typeof WAIT_REASON_FACTS)[R]["forTemplate"] extends true ? never : R;
+}[WaitReason];
+
+/** A reason a broadcast waits for a template, which its own strip and sentence say. */
+export type TemplateWaitReason = Exclude<WaitReason, PauseWaitReason>;
+
+/** Whether a broadcast waiting for `reason` waits for WhatsApp to approve a text's template. */
+export const forTemplate = (reason: WaitReason): reason is TemplateWaitReason => WAIT_REASON_FACTS[reason].forTemplate;
+
+/** A broadcast's wait_reason as why it waits, or null for none, or for why it stopped. */
+export const waitReasonOf = (reason: StopReason | null): WaitReason | null =>
+  WAIT_REASONS.find((one) => one === reason) ?? null;
+
+/**
+ * What each reason a broadcast stops has it do. `keepsSaid`: it keeps what
+ * CiviCRM last said, and how its check failed, for its page, as a broadcast
+ * keeps those only while CiviCRM's check is why. `countsRefused`: those its
+ * sends refused (SEND_AGAIN), which Resume sends to, count among those it
+ * didn't reach, as its copies kept failing.
+ */
+export const STOP_REASON_FACTS = {
+  civicrm: { keepsSaid: true, countsRefused: false },
+  pull: { keepsSaid: false, countsRefused: false },
+  approval: { keepsSaid: false, countsRefused: false },
+  limit: { keepsSaid: false, countsRefused: false },
+  template: { keepsSaid: false, countsRefused: false },
+  late: { keepsSaid: false, countsRefused: false },
+  failing: { keepsSaid: false, countsRefused: true },
+} as const satisfies Record<StopReason, { keepsSaid: boolean; countsRefused: boolean }>;
+
 /** Where a copy is in being sent. */
 export const COPY_STATUSES = ["scheduled", "sending", "sent", "delivered", "failed", "skipped", "cancelled"] as const;
 export type BroadcastCopyStatus = (typeof COPY_STATUSES)[number];

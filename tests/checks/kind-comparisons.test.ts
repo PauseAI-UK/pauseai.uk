@@ -7,6 +7,7 @@ import { PURPOSES } from "@/lib/email/purposes";
 import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
 import { TILES } from "@/lib/dashboard/dashboard";
 import { MARCHES } from "@/lib/marches";
+import { STOP_REASONS } from "@/lib/broadcasts/statuses";
 
 // No code outside a kind's module asks which member it has by the member's
 // name (docs/code-structure.md, "Kinds of a thing"): it asks the member's
@@ -60,6 +61,13 @@ const KINDS: Record<string, Kind> = {
     names: Object.keys(MARCHES),
     named: /march/i,
     instead: "Ask the march's entry in MARCHES (lib/marches.ts).",
+  },
+  "why a broadcast waited or stopped": {
+    module: "lib/broadcasts/statuses.ts",
+    names: STOP_REASONS,
+    named: /reason/i,
+    instead:
+      "Ask the reason's entry in lib/broadcasts/statuses.ts, or key a table by StopReason or WaitReason with satisfies, so each has its own.",
   },
 };
 

@@ -16,7 +16,9 @@ import {
   RECIPIENT_SORTS,
   type BroadcastChannel,
   type RecipientSort,
+  shownPause,
   type SendingPause,
+  type ShownPause,
   finishAt,
 } from "@/lib/broadcasts/broadcasts";
 import Bubble from "@/components/ui/Bubble";
@@ -100,7 +102,7 @@ export function broadcastCounts(broadcast: BroadcastSummary): Count[] {
  * broadcast's bar: the word for it, and what it waits for or till when, as
  * the sending's next run after then, in London, with the day for one days off.
  */
-export function pauseInBrief(pause: SendingPause, organisation: Organisation): { word: string; till: string } {
+export function pauseInBrief(pause: ShownPause, organisation: Organisation): { word: string; till: string } {
   const words = copy.paused;
   switch (pause.kind) {
     case "waiting":
@@ -119,15 +121,10 @@ export function pauseInBrief(pause: SendingPause, organisation: Organisation): {
 }
 
 /** A pause in full, as its strip says it on a broadcast's page: till when as the sending's next run after then, as pauseInBrief says it. */
-function pauseInFull(pause: SendingPause, organisation: Organisation): string {
+function pauseInFull(pause: ShownPause, organisation: Organisation): string {
   switch (pause.kind) {
     case "waiting":
-      // One waiting for WhatsApp's approval has its own strip (BroadcastWaiting).
-      return copy.waiting(
-        pause.reason === "pull" ? "pull" : "civicrm",
-        staffDate(pause.endsAt, organisation),
-        pause.said,
-      );
+      return copy.waiting[pause.reason](staffDate(pause.endsAt, organisation), pause.said);
     case "resting":
       return copy.resting(staffTime(sendsAt(pause.until), organisation));
     case "held":
@@ -181,22 +178,17 @@ export function BroadcastWaiting({
     );
   }
   if (written.gaveUp) {
-    const stopped = {
-      limit: copy.gaveUpLimit,
-      template: copy.gaveUpTemplate,
-      late: copy.gaveUpLate,
-      approval: copy.gaveUpApproval,
-      failing: copy.gaveUpFailing,
-    }[written.waitReason as string];
     return (
       <Strip tone="red" action={resume}>
-        {stopped ?? copy.gaveUp}
+        {copy.gaveUp[written.waitReason!]}
       </Strip>
     );
   }
-  return pause ? (
+  // One waiting for a template has the blue strip, above, while WhatsApp reviews it, and none once it's approved.
+  const shown = shownPause(pause);
+  return shown ? (
     <Strip tone="amber" waiting>
-      {pauseInFull(pause, organisation)}
+      {pauseInFull(shown, organisation)}
     </Strip>
   ) : null;
 }
@@ -488,11 +480,11 @@ export default function BroadcastView({
         due={
           rolling && !summary.pause
             ? copy.rolling.startsNext
-            : summary.pause?.kind === "waiting" && summary.pause.reason === "approval"
-              ? copy.standing.waiting
-              : summary.pause
+            : summary.pause
+              ? shownPause(summary.pause)
                 ? copy.waitingDue
-                : undefined
+                : copy.standing.waiting
+              : undefined
         }
         paused={summary.pause ? copy.paused.bar(summary.sent + summary.failed, summary.to) : undefined}
       />

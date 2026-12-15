@@ -115,7 +115,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
       { state: "cancelled", reason: "template" },
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.broadcastGaveUp.title("March day", "template"),
+      broadcastsCopy.notifications.broadcastGaveUp.title["template"]("March day"),
       broadcastsCopy.notifications.templatePaused.title("march"),
     ]);
     // Paused, it can't be paused again; approved again, it can be sent on.

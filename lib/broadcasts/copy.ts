@@ -13,7 +13,7 @@ import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
 import type { AfterWhat } from "./rolling";
 import type { BroadcastChannel, BroadcastScheduleProblem } from "./broadcasts";
 import type { TemplateDeleteResult } from "./drafts.server";
-import type { AnswerEventKind, NeverWentWhy, StopReason } from "./statuses";
+import type { AnswerEventKind, NeverWentWhy, PauseWaitReason, StopReason, WaitReason } from "./statuses";
 import { PROVIDERS, type Channel, type Provider } from "@/lib/providers";
 
 /** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
@@ -562,23 +562,30 @@ export const broadcastsCopy = {
     },
     // A broadcast that can't go yet, on its page: CiviCRM's check failed, with what it last said, or no pull has
     // finished for a day.
-    waiting: (reason: "civicrm" | "pull", stops: string, said: string | null) =>
-      reason === "civicrm"
-        ? `Waiting, as CiviCRM's check of who can be sent this failed. It last said: ${said?.replace(/\.$/, "") ?? "nothing"}. This will send once the check works, or give up on ${stops}.`
-        : `Waiting for an import from CiviCRM, so can check live suppression. This will send once one finishes, or give up on ${stops}.`,
+    waiting: {
+      civicrm: (stops: string, said: string | null) =>
+        `Waiting, as CiviCRM's check of who can be sent this failed. It last said: ${said?.replace(/\.$/, "") ?? "nothing"}. This will send once the check works, or give up on ${stops}.`,
+      pull: (stops: string) =>
+        `Waiting for an import from CiviCRM, so can check live suppression. This will send once one finishes, or give up on ${stops}.`,
+    } satisfies Record<PauseWaitReason, (stops: string, said: string | null) => string>,
     // Where a scheduled broadcast says when it sends, while it waits for CiviCRM, past its time.
     waitingDue: "Waiting for CiviCRM",
-    gaveUp: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
-    // The same, for one that reached its finish (keepsTrying) before it had all gone.
-    gaveUpLimit: "Stopped trying, before everyone got it.",
-    // The same, for a text whose template WhatsApp paused or disabled, for its quality.
-    gaveUpTemplate: "Stopped, as WhatsApp paused or disabled the template it used.",
-    // The same, for one that reached its finish while it waited for CiviCRM.
-    gaveUpLate: "Stopped trying while CiviCRM was down.",
-    // The same, for a text that reached its finish before WhatsApp approved its template.
-    gaveUpApproval: "Never sent, as WhatsApp didn't approve the template before it stopped trying.",
-    // The same, for one so many of whose copies failed one after another that it stopped (FAILURES_TO_STOP).
-    gaveUpFailing: `Stopped, as the last ${FAILURES_TO_STOP} emails or texts it tried all failed. Each one's page says why.`,
+    // One that stopped by itself, on its page, by why.
+    gaveUp: {
+      // It waited WAIT_DAYS for CiviCRM, its check or an import.
+      civicrm: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
+      pull: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
+      // It reached its finish (keepsTrying) before it had all gone.
+      limit: "Stopped trying, before everyone got it.",
+      // A text whose template WhatsApp paused or disabled, for its quality.
+      template: "Stopped, as WhatsApp paused or disabled the template it used.",
+      // It reached its finish while it waited for CiviCRM.
+      late: "Stopped trying while CiviCRM was down.",
+      // A text that reached its finish before WhatsApp approved its template.
+      approval: "Never sent, as WhatsApp didn't approve the template before it stopped trying.",
+      // So many of its copies failed one after another that it stopped (FAILURES_TO_STOP).
+      failing: `Stopped, as the last ${FAILURES_TO_STOP} emails or texts it tried all failed. Each one's page says why.`,
+    } satisfies Record<StopReason, string>,
     // On one sending that has paused after its sends failed, or what sends it couldn't for now, till when it tries again.
     resting: (until: string) => `Paused, as sending failed. It will try again at ${until}.`,
     // On one sending that its provider can send no more of today, or can't send now, under the bar that says how far
@@ -700,24 +707,24 @@ export const broadcastsCopy = {
     // with when it stops (`stops`).
     broadcastWaiting: {
       title: (title: string) => `Not sent yet: ${title}`,
-      detail: (title: string, reason: "civicrm" | "pull" | "approval") =>
-        reason === "approval"
-          ? `“${title}” was due to go, but WhatsApp hasn't approved its template yet.`
-          : `“${title}” was due to go, but hasn't been sent.`,
-      extra: (reason: "civicrm" | "pull" | "approval", said: string | null, stops: string) =>
-        reason === "approval"
-          ? [
-              `It will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.`,
-            ]
-          : reason === "civicrm"
-            ? [
-                `We check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}`,
-                `It will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
-              ]
-            : [
-                "We check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.",
-                `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
-              ],
+      detail: {
+        civicrm: (title: string) => `“${title}” was due to go, but hasn't been sent.`,
+        pull: (title: string) => `“${title}” was due to go, but hasn't been sent.`,
+        approval: (title: string) => `“${title}” was due to go, but WhatsApp hasn't approved its template yet.`,
+      } satisfies Record<WaitReason, (title: string) => string>,
+      extra: {
+        civicrm: (stops: string, said: string | null) => [
+          `We check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}`,
+          `It will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+        ],
+        pull: (stops: string) => [
+          "We check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.",
+          `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+        ],
+        approval: (stops: string) => [
+          `It will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.`,
+        ],
+      } satisfies Record<WaitReason, (stops: string, said: string | null) => string[]>,
     },
     // A broadcast whose provider, Gmail, Postmark or WhatsApp, by its name, has said at every try since `since` that
     // it can't send for now, as at a limit or down, as a notification till it sends or stops: it goes on by itself,
@@ -744,16 +751,15 @@ export const broadcastsCopy = {
     },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.
     broadcastGaveUp: {
-      title: (title: string, reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing") =>
-        reason === "template"
-          ? `Stopped, as WhatsApp paused the template it used: ${title}`
-          : reason === "failing"
-            ? `Stopped, as sending kept failing: ${title}`
-            : reason === "approval"
-              ? `Never sent, as WhatsApp didn't approve the template: ${title}`
-              : reason === "limit" || reason === "late"
-                ? `Stopped trying: ${title}`
-                : `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+      title: {
+        civicrm: (title: string) => `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+        pull: (title: string) => `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+        limit: (title: string) => `Stopped trying: ${title}`,
+        template: (title: string) => `Stopped, as WhatsApp paused the template it used: ${title}`,
+        late: (title: string) => `Stopped trying: ${title}`,
+        approval: (title: string) => `Never sent, as WhatsApp didn't approve the template: ${title}`,
+        failing: (title: string) => `Stopped, as sending kept failing: ${title}`,
+      } satisfies Record<StopReason, (title: string) => string>,
       // How to send it to those it didn't reach: the button on its page (mailingsCopy.mailingPages.resume).
       resume: `To send it to them, press “${mailingsCopy.mailingPages.resume}” on its page.`,
       // Why, for one that reached its finish before it had all gone, in place of CiviCRM's sentence: its provider's
@@ -767,11 +773,7 @@ export const broadcastsCopy = {
       whyApproval: "WhatsApp didn't approve its template before it stopped trying, so it was never sent.",
       // Why, for one so many of whose copies failed one after another (FAILURES_TO_STOP): something may be wrong with what sends it.
       whyFailing: `The last ${FAILURES_TO_STOP} messages we tried to send all failed, so something may be fundamentally wrong. Check each copy and fix any problem before sending again.`,
-      detail: (
-        title: string,
-        reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing",
-        provider: Provider,
-      ) => {
+      detail: (title: string, reason: StopReason, provider: Provider) => {
         const words = broadcastsCopy.notifications.broadcastGaveUp;
         const why = {
           limit: PROVIDERS[provider].words.stopped,
@@ -781,8 +783,8 @@ export const broadcastsCopy = {
           failing: words.whyFailing,
           civicrm: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
           pull: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
-        }[reason];
-        return `“${title}” has been stopped. ${why}`;
+        } satisfies Record<StopReason, string>;
+        return `“${title}” has been stopped. ${why[reason]}`;
       },
       // The button, to its page, where Resume sending is.
       action: "See the broadcast",

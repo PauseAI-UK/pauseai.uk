@@ -31,6 +31,15 @@ import { supportersSearch } from "@/lib/supporters/list-search";
 import type { SortColumns } from "@/lib/staff-sort";
 import { broadcastsCopy } from "./copy";
 import {
+  forTemplate,
+  WAIT_REASON_FACTS,
+  waitReasonOf,
+  type PauseWaitReason,
+  type StopReason,
+  type TemplateWaitReason,
+  type WaitReason,
+} from "./statuses";
+import {
   BUTTON_PROBLEMS,
   buttonProblems,
   inOrder,
@@ -251,6 +260,10 @@ export function waitEndsAt(waitingSince: Date, broadcast: BroadcastTimes): Date 
   return out && out < waited ? out : waited;
 }
 
+/** When a broadcast waiting since `waitingSince` for `reason` stops, if what it waits for doesn't come: its finish, or the sooner of WAIT_DAYS on and that. */
+export const waitingEndsAt = (reason: WaitReason, waitingSince: Date, broadcast: BroadcastTimes): Date =>
+  WAIT_REASON_FACTS[reason].tillFinish ? approvalEndsAt(waitingSince, broadcast) : waitEndsAt(waitingSince, broadcast);
+
 /**
  * Why nothing of a broadcast is going out for now, though it's sending, or
  * past its time: it waits for CiviCRM, till it answers or the wait ends, or
@@ -264,13 +277,29 @@ export function waitEndsAt(waitingSince: Date, broadcast: BroadcastTimes): Date 
  * broadcasts and a broadcast's own page both say it from this.
  */
 export type SendingPause =
-  | { kind: "waiting"; reason: "civicrm" | "pull" | "approval"; said: string | null; endsAt: Date }
+  | Waiting<PauseWaitReason>
+  | Waiting<TemplateWaitReason>
   | { kind: "resting"; until: Date }
   /** Texts WhatsApp held, and when it gives up on them; never, for a rolling broadcast with no last day. */
   | { kind: "held"; held: number; until: Date; stopsAt: Date | null }
   | { kind: "limit"; provider: Provider }
   | { kind: "unready"; provider: Provider; from: string }
   | { kind: "delayed"; delayed: number; stopsAt: Date };
+
+/** A broadcast waiting for `R`, what CiviCRM last said, and when it stops if what it waits for doesn't come. */
+type Waiting<R extends WaitReason> = { kind: "waiting"; reason: R; said: string | null; endsAt: Date };
+
+/** A pause a pause's strip and the list say: any but a wait for a template, which the broadcast's own strip and sentence say. */
+export type ShownPause = Exclude<SendingPause, Waiting<TemplateWaitReason>>;
+
+/** `pause`, if a pause's strip and the list say it (ShownPause), or null. */
+export function shownPause(pause: SendingPause | null): ShownPause | null {
+  return pause && !forTemplatePause(pause) ? pause : null;
+}
+
+/** Whether `pause` is a wait for a template (forTemplate). */
+const forTemplatePause = (pause: SendingPause): pause is Waiting<TemplateWaitReason> =>
+  pause.kind === "waiting" && forTemplate(pause.reason);
 
 /**
  * A broadcast's pause (SendingPause), the first that applies, or none: one
@@ -290,7 +319,7 @@ export function sendingPause(broadcast: {
   endsAt: Date | null;
   afterDays: number | null;
   waitingSince: Date | null;
-  waitReason: string | null;
+  waitReason: StopReason | null;
   waitSaid: string | null;
   restingUntil: Date | null;
   toGo: number;
@@ -312,17 +341,13 @@ export function sendingPause(broadcast: {
   }
   const sending = broadcast.state === "sending";
   if (!sending && broadcast.state !== "scheduled") return null;
-  if (broadcast.waitingSince) {
-    const reason =
-      broadcast.waitReason === "pull" || broadcast.waitReason === "approval" ? broadcast.waitReason : "civicrm";
+  const reason = waitReasonOf(broadcast.waitReason);
+  if (reason && broadcast.waitingSince) {
     return {
       kind: "waiting",
       reason,
       said: broadcast.waitSaid,
-      endsAt:
-        reason === "approval"
-          ? approvalEndsAt(broadcast.waitingSince, timed)
-          : waitEndsAt(broadcast.waitingSince, timed),
+      endsAt: waitingEndsAt(reason, broadcast.waitingSince, timed),
     };
   }
   if (!sending) return null;
