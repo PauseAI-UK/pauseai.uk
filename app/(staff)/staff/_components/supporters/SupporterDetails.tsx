@@ -109,7 +109,7 @@ const heldColumns = (organisation: Organisation): ListColumn<Held>[] => [
 /**
  * What an opt-out in the history was from, or a return to, in words, by the
  * channel of the line's address or number (supportersCopy.optOutLists). Its
- * title is the opt-out's list, which the opt_outs table's CHECK holds to one.
+ * title is the opt-out's list, which the table's CHECK holds to one.
  */
 function optedOutOf(item: SupporterActivity): string {
   return supportersCopy.optOutLists[item.title as OptOutList][isNumber(item.detail!) ? "phone" : "email"];
