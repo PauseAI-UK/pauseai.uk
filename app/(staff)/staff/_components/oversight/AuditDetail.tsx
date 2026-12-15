@@ -190,14 +190,15 @@ const account: LeadOf<"add staff account" | "remove staff account" | "end staff 
 });
 
 /**
- * What an entry is about beyond whom (Linked): its name, linked to its page
- * (`path`) while it's here; else `gone`, what the entry gave of it.
+ * What an entry is about beyond whom (Linked), linked to its page (`path`)
+ * while it's here: by `logged`, the name the entry gave it, as it was then,
+ * where it gave one, else by its name now; gone, by `gone`.
  */
-function linkedPart(change: LoggedChange, path: (linked: Linked) => string, gone: string): ReactNode {
+function linkedPart(change: LoggedChange, path: (linked: Linked) => string, gone: string, logged?: string): ReactNode {
   const { linked } = change;
   return linked ? (
     <StaffLink key="about" href={path(linked)}>
-      {linked.name}
+      {logged ?? linked.name}
     </StaffLink>
   ) : (
     gone
@@ -255,19 +256,19 @@ const letterReply: LeadOf<"nothing to do on letter reply" | "answer letter reply
 });
 
 const ask: LeadOf<"add ask" | "edit ask" | "delete ask"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/politicians/asks/${linked.id}`, details.title)],
+  parts: [linkedPart(change, (linked) => `/staff/politicians/asks/${linked.id}`, details.title, details.title)],
   fields: ["slug", "title"],
 });
 
 const campaign: LeadOf<"add campaign" | "edit campaign" | "delete campaign"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.title)],
+  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.title, details.title)],
   fields: ["slug", "title"],
 });
 
 const conferenceHref = (linked: Linked) => `/staff/outreach/conferences/${linked.id}`;
 
 const conference: LeadOf<"add conference" | "edit conference"> = (details, change) => ({
-  parts: [linkedPart(change, conferenceHref, details.name)],
+  parts: [linkedPart(change, conferenceHref, details.name, details.name)],
   fields: ["slug", "name"],
 });
 

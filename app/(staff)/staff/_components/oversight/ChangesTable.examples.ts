@@ -185,7 +185,8 @@ export const exampleChanges: LoggedChange[] = [
     "edit campaign",
     { slug: "pm-letter", title: "Write to the PM", ask: null },
     {
-      linked: { id: "pm-letter", name: "Write to the PM" },
+      // Renamed since: the entry gives its title as it was.
+      linked: { id: "pm-letter", name: "Write to the Prime Minister" },
     },
   ),
   change(43, "jo@pauseai.uk", "delete ask", {
