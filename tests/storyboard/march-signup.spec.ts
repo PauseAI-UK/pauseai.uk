@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
-import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
+import { BASE, expect, expectConsole, madeUpAddress, frame, story, test } from "./fixtures";
 import { atRest, hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
@@ -163,6 +163,8 @@ test("The registration doesn't reach the site", { tag: "@phone" }, async ({ page
   await openSignup(page);
   await fillIn(page, "testy@example.org");
   await page.route("**/api/march/register", (route) => route.abort());
+  // The browser says the request it never sent failed.
+  expectConsole(/Failed to load resource: net::ERR_FAILED/);
   await page.getByRole("button", { name: copy.form.submit, exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toContainText(copy.form.failed);
   await expect(page.getByRole("link", { name: copy.form.lumaFallback })).toHaveAttribute("href", march.lumaUrl);
