@@ -134,6 +134,8 @@ export function conferenceTaking<Kept extends ConferenceKept>(form: EmailBoxForm
       );
       return id;
     },
+    // The sign-up holds what Luma doesn't, its answers and the bed asked for, so if it isn't kept they're shown it
+    // didn't work, to send it again.
     ifNotKept: "error",
     bulkNotice: FORMS[form].where,
     answer: async ({ conference, signup }, luma) => {
