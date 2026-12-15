@@ -16,7 +16,15 @@ import { checkReply, type Checked } from "./waiting-room-check.server";
 import { countWaitingRoom, TAB, THEIRS_AT, TO_ANSWER, WAITS_ON_THEM } from "./waiting-room-count.server";
 import { theirReply } from "./waiting-room-reply.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
-import { asksToJoin, endsAsTheButtons, inviteLink, onlyTheButtons, type WaitingState } from "./waiting-room";
+import {
+  asksToJoin,
+  endsAsTheButtons,
+  inviteLink,
+  onlyTheButtons,
+  waitingStateOf,
+  type WaitingState,
+} from "./waiting-room";
+import { rowId } from "@/lib/list-params";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { SITE_ACTOR } from "./broadcasts";
 
@@ -461,6 +469,25 @@ async function withChats(rows: (Row & { supporterId: number | null })[]): Promis
     supporterId: row.supporterId,
     messages: byPerson.get(row.id)!,
   }));
+}
+
+/**
+ * The waiting room as its page's address asks: the tab `show`, held by
+ * default; or, for a link to one person (`person`, as the audit log's are),
+ * their tab, their row open (`opened`), or for someone gone, the tab asked for.
+ */
+export async function waitingRoomAt(
+  show: string | undefined,
+  person: string | undefined,
+): Promise<{
+  state: WaitingState;
+  opened: number | undefined;
+  people: WaitingPerson[];
+  counts: Record<WaitingState, number>;
+}> {
+  const opened = rowId(person ?? "");
+  const state = (opened !== undefined && (await waitingTabOf(opened))) || waitingStateOf(show);
+  return { state, opened, ...(await waitingRoom(state, opened)) };
 }
 
 /** The tab person `id` is on, as a link to them opens it; none for someone gone. */

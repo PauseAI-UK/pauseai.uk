@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { waitingByPart } from "@/lib/email/notify.server";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
-import { waitingStateOf } from "@/lib/broadcasts/waiting-room";
-import { communityLink, waitingRoom, waitingTabOf } from "@/lib/broadcasts/waiting-room.server";
-import { rowId } from "@/lib/list-params";
+import { communityLink, waitingRoomAt } from "@/lib/broadcasts/waiting-room.server";
 import {
   answerWaitingNow,
   dismissNow,
@@ -31,10 +29,8 @@ export default async function WaitingRoomPage({
 }) {
   const { email, organisation } = await requireStaff("supporters/waiting-room");
   const { show, person } = await searchParams;
-  const shown = rowId(person ?? "");
-  const state = (shown !== undefined && (await waitingTabOf(shown))) || waitingStateOf(show);
-  const [{ people, counts }, link, waiting] = await Promise.all([
-    waitingRoom(state, shown),
+  const [{ state, opened, people, counts }, link, waiting] = await Promise.all([
+    waitingRoomAt(show, person),
     communityLink(),
     waitingByPart(email),
   ]);
@@ -49,7 +45,7 @@ export default async function WaitingRoomPage({
       <WaitingRoom
         organisation={organisation}
         viewer={email}
-        opened={shown}
+        opened={opened}
         state={state}
         people={people}
         counts={counts}

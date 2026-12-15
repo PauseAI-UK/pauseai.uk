@@ -15,12 +15,68 @@ export type Named = { id: number; name: string | null };
 /** Someone in the waiting room an entry is about, while they're still here: their WhatsApp name, if any, and number. */
 export type WaitingNamed = Named & { number: string };
 
-/** An entry for the audit log's page, with the politician, supporter or person in the waiting room it's about. */
+/**
+ * What else an entry is about, while it's still here, for a link to its
+ * page: a broadcast or mailing (its ID); a reply to a broadcast's copy (the
+ * broadcast, and the copy as `in`) or to a mailing's letter (the mailing,
+ * and the letter as `in`); an ask or campaign (its slug); a conference (its
+ * ID); an event (Luma's ID); or a staff account (its email). Named by what
+ * its page is called: a reply by whom it's from.
+ */
+export type Linked = { id: number | string; in?: number; name: string };
+
+/** An entry for the audit log's page, with the politician, supporter, person in the waiting room or else what it's about. */
 export type LoggedChange = AuditEntry & {
   politician: Named | null;
   supporter: Named | null;
   waiting: WaitingNamed | null;
+  linked: Linked | null;
 };
+
+/** Each kind of thing an entry can be about beyond whom (Linked), and how it's found from what the entry logged. */
+const LINKED = `CASE
+  WHEN a.action IN (${auditActions(
+    "create mailing",
+    "schedule mailing",
+    "reschedule mailing",
+    "stop mailing",
+    "delete mailing",
+    "start mailing",
+    "finish mailing",
+    "create broadcast",
+    "change broadcast consent",
+    "submit broadcast template",
+    "withdraw broadcast template",
+    "delete broadcast template",
+    "schedule broadcast",
+    "stop broadcast",
+    "resume broadcast",
+    "change broadcast times",
+    "change rolling broadcast times",
+    "unschedule broadcast",
+  )}) THEN (SELECT json_build_object('id', m.id, 'name', m.title) FROM mailings m
+    WHERE m.id = (a.details->>'id')::bigint)
+  WHEN a.action IN (${auditActions("deal with reply", "answer reply", "react to reply", "record opt-out")})
+    THEN (SELECT json_build_object('id', c.mailing_id, 'in', c.id,
+        'name', coalesce(nullif(c.merge_values->>'name', ''), c.address))
+      FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
+      WHERE r.id = (a.details->>'replyId')::bigint)
+  WHEN a.action IN (${auditActions("nothing to do on letter reply", "answer letter reply")})
+    THEN (SELECT json_build_object('id', p.mailing_id, 'in', l.id, 'name', n.name)
+      FROM letters l JOIN letters_from_pauseai p USING (id) JOIN notable_people n ON n.id = l.notable_person_id
+      WHERE l.id = (a.details->>'letterId')::bigint)
+  WHEN a.action IN (${auditActions("add ask", "edit ask", "delete ask")})
+    THEN (SELECT json_build_object('id', s.slug, 'name', s.title) FROM asks s WHERE s.slug = a.details->>'slug')
+  WHEN a.action IN (${auditActions("add campaign", "edit campaign", "delete campaign")})
+    THEN (SELECT json_build_object('id', c.slug, 'name', c.title) FROM campaigns c WHERE c.slug = a.details->>'slug')
+  WHEN a.action IN (${auditActions("add conference", "edit conference", "decide conference place", "decide conference bed")})
+    THEN (SELECT json_build_object('id', c.id, 'name', c.name) FROM conferences c WHERE c.slug = a.details->>'slug')
+  WHEN a.action IN (${auditActions("set event owner", "set event doc")})
+    THEN (SELECT json_build_object('id', e.id, 'name', e.name) FROM luma_events e WHERE e.id = a.details->>'eventId')
+  WHEN a.action IN (${auditActions("add staff account", "set staff permissions", "remove staff account", "set deals with", "end staff sessions")})
+    THEN (SELECT json_build_object('id', s.email, 'name', s.email) FROM staff_accounts s
+      WHERE s.email = lower(a.details->>'email'))
+END`;
 
 /** The ID of the supporter an entry is about. */
 const SUPPORTER_ID = `(CASE WHEN a.action = ${auditActions("view supporter")} THEN a.details->>'id' ELSE a.details->>'supporterId' END)::bigint`;
@@ -90,7 +146,8 @@ export async function recentChanges(
        (SELECT json_build_object('id', s.id, 'name', s.name) FROM supporters_listed s
         WHERE s.id = ${sql.raw(SUPPORTER_ID)}) AS supporter,
        (SELECT json_build_object('id', w.id, 'name', nullif(w.profile_name, ''), 'number', w.number) FROM waiting_room w
-        WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting
+        WHERE w.id = ${sql.raw(WAITING_ID)}) AS waiting,
+       ${sql.raw(LINKED)} AS linked
      FROM (SELECT a.* FROM audit_log a ${where} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * (limit ?? 0)}) a ORDER BY ${order}`,
   );
   return { changes, total, pages: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)), pageSize: AUDIT_PAGE_SIZE };

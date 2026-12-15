@@ -4,6 +4,7 @@ import {
   addAuditEntry,
   addRow,
   addRows,
+  addStaff,
   addTestPolitician,
   describeWithDatabase,
   useTestDatabase,
@@ -76,6 +77,108 @@ describeWithDatabase("the change log", () => {
     const found = async (search: string) => (await recentChanges({ search })).changes.map((c) => c.action);
     expect(await found("priya")).toEqual(["answer in waiting room"]);
     expect(await found("900456")).toEqual(["let in from waiting room"]);
+  });
+
+  it("finds what else an entry is about, while it's here, by what its page is called", async () => {
+    const { id: broadcast } = await addRow("mailings", {
+      title: "March reminder",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+    });
+    const { id: jane } = await addRow("supporters", {});
+    const { id: sam } = await addRow("supporters", {});
+    const { id: copy } = await addRow("broadcast_messages", {
+      mailing_id: broadcast,
+      supporter_id: jane,
+      address: "jane.smith@example.com",
+      merge_values: { name: "Jane Smith" },
+    });
+    const { id: unnamed } = await addRow("broadcast_messages", {
+      mailing_id: broadcast,
+      supporter_id: sam,
+      address: "+447700900123",
+    });
+    const reply = async (message: number, gmail: string) =>
+      (
+        await addRow("broadcast_replies", {
+          message_id: message,
+          received_at: sql("now()"),
+          from_address: "jane.smith@example.com",
+          subject: "Re: March",
+          account: "jo@pauseai.uk",
+          gmail_message_id: gmail,
+          gmail_thread_id: `t-${gmail}`,
+          blob_key: gmail,
+        })
+      ).id;
+    const fromJane = await reply(copy, "g1");
+    const fromNumber = await reply(unnamed, "g2");
+    const polly = await addTestPolitician();
+    const { id: letter } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: polly,
+      sent_at: sql("now()"),
+    });
+    const { id: mailing } = await addRow("mailings", {
+      title: "Frontier AI letter",
+      audience: "politicians",
+      filter: {},
+      created_by: "jo@pauseai.uk",
+      state: "sent",
+    });
+    await addRow("letters_from_pauseai", { id: letter, mailing_id: mailing });
+    await addRow("campaigns", {
+      slug: "pm-letter",
+      title: "Write to the PM",
+      created_by: "jo@pauseai.uk",
+      created_at: sql("now()"),
+    });
+    const { id: conference } = await addRow("conferences", {
+      slug: "pausecon",
+      name: "PauseCon",
+      created_by: "jo@pauseai.uk",
+    });
+    await addRow("luma_events", { id: "evt-1", name: "Leeds meetup", url: "e", start_at: sql("now()") });
+    await addStaff("sam@pauseai.uk", []);
+    const entries: [string, object][] = [
+      ["schedule broadcast", { id: broadcast }],
+      ["create mailing", { id: mailing }],
+      ["delete mailing", { id: mailing + 100 }],
+      ["answer reply", { replyId: fromJane, answerId: 1 }],
+      ["react to reply", { replyId: fromNumber, emoji: "👍" }],
+      ["record opt-out", { address: "jane.smith@example.com", replyId: fromJane }],
+      ["record opt-out", { address: "jane.smith@example.com" }],
+      ["answer letter reply", { replyId: 1, letterId: letter, answerId: 2 }],
+      ["edit ask", { slug: "frontier-ai-letter", title: "Old title" }],
+      ["delete ask", { slug: "gone-ask", title: "Gone" }],
+      ["edit campaign", { slug: "pm-letter", title: "Write to the PM" }],
+      ["decide conference bed", { slug: "pausecon", signup: 1, decision: "approved" }],
+      ["set event doc", { eventId: "evt-1", url: null, previous: null }],
+      // As typed, in any case.
+      ["set staff permissions", { email: "Sam@pauseai.uk", from: [], to: [] }],
+      ["remove staff account", { email: "gone@pauseai.uk", permissions: [] }],
+    ];
+    for (const [action, details] of entries) await addAuditEntry("jo@pauseai.uk", action, details);
+    const linked = (await recentChanges()).changes.map((change) => change.linked).reverse();
+    expect(linked).toEqual([
+      { id: broadcast, name: "March reminder" },
+      { id: mailing, name: "Frontier AI letter" },
+      null,
+      { id: broadcast, in: copy, name: "Jane Smith" },
+      { id: broadcast, in: unnamed, name: "+447700900123" },
+      { id: broadcast, in: copy, name: "Jane Smith" },
+      null,
+      { id: mailing, in: letter, name: "Polly Placeholder" },
+      { id: "frontier-ai-letter", name: expect.any(String) },
+      null,
+      { id: "pm-letter", name: "Write to the PM" },
+      { id: conference, name: "PauseCon" },
+      { id: "evt-1", name: "Leeds meetup" },
+      { id: "sam@pauseai.uk", name: "sam@pauseai.uk" },
+      null,
+    ]);
   });
 
   it("gives every entry and everyone in the log, with what they've done, for the filters", async () => {

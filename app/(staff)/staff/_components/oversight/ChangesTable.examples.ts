@@ -9,7 +9,7 @@ function change(
   about: Partial<LoggedChange> = {},
 ): LoggedChange {
   const at = new Date(`2026-10-${id > 20 ? 11 : 12}T09:${String(60 - id).padStart(2, "0")}:00Z`);
-  return { id, at, actor, action, details, politician: null, supporter: null, waiting: null, ...about };
+  return { id, at, actor, action, details, politician: null, supporter: null, waiting: null, linked: null, ...about };
 }
 
 const POLLY = { id: 7, name: "Polly Placeholder" };
@@ -143,4 +143,83 @@ export const exampleChanges: LoggedChange[] = [
     { waiting: { id: 12, name: null, number: "+447700900456" } },
   ),
   change(35, "jo@pauseai.uk", "dismiss from waiting room", { personId: 13 }),
+  change(
+    36,
+    "jo@pauseai.uk",
+    "schedule mailing",
+    { id: 4, recipients: 12 },
+    { linked: { id: 4, name: "Frontier AI letter" } },
+  ),
+  change(37, "jo@pauseai.uk", "delete mailing", { id: 5 }),
+  change(
+    38,
+    "jo@pauseai.uk",
+    "stop broadcast",
+    { id: 6, was: "sending" },
+    { linked: { id: 6, name: "March reminder" } },
+  ),
+  change(
+    39,
+    "jo@pauseai.uk",
+    "answer reply",
+    { replyId: 99, answerId: 65 },
+    { linked: { id: 6, in: 21, name: "Jane Smith" } },
+  ),
+  change(
+    40,
+    "jo@pauseai.uk",
+    "answer letter reply",
+    { replyId: 7, letterId: 30, answerId: 8 },
+    { linked: { id: 4, in: 30, name: "Polly Placeholder" } },
+  ),
+  change(
+    41,
+    "jo@pauseai.uk",
+    "record opt-out",
+    { address: "jane.smith@example.com", list: "email", way: "reply", how: "STOP", replyId: 99 },
+    { linked: { id: 6, in: 21, name: "Jane Smith" } },
+  ),
+  change(
+    42,
+    "jo@pauseai.uk",
+    "edit campaign",
+    { slug: "pm-letter", title: "Write to the PM", ask: null },
+    {
+      linked: { id: "pm-letter", name: "Write to the PM" },
+    },
+  ),
+  change(43, "jo@pauseai.uk", "delete ask", {
+    slug: "old-ask",
+    title: "An old ask",
+    kind: "letter",
+    date: "2026-01-01",
+    url: null,
+  }),
+  change(
+    44,
+    "jo@pauseai.uk",
+    "decide conference bed",
+    { slug: "pausecon", signup: 3, decision: "approved" },
+    {
+      linked: { id: 2, name: "PauseCon" },
+    },
+  ),
+  change(
+    45,
+    "jo@pauseai.uk",
+    "set event doc",
+    { eventId: "evt-1", url: null, previous: null },
+    {
+      linked: { id: "evt-1", name: "Leeds meetup" },
+    },
+  ),
+  change(
+    46,
+    "admin@pauseai.uk",
+    "end staff sessions",
+    { email: "jo@pauseai.uk", sessions: 2 },
+    {
+      linked: { id: "jo@pauseai.uk", name: "jo@pauseai.uk" },
+    },
+  ),
 ];

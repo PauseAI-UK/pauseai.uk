@@ -223,8 +223,33 @@ describe("ChangesTable", () => {
       "Priya",
       "07700 900456",
       copy.gone("13"),
+      // A mailing, broadcast, reply, ask, campaign, conference, event or account by its name; one gone by its ID.
+      "Frontier AI letter · 12 recipients",
+      copy.gone("5"),
+      "March reminder · Was sending",
+      "Jane Smith",
+      "Polly Placeholder",
+      "jane.smith@example.com · Jane Smith · List email · Way reply · How STOP",
+      "Write to the PM",
+      "An old ask · Kind letter · Date 2026-01-01",
+      "PauseCon · 3 signup · Decision approved",
+      "Leeds meetup",
+      "jo@pauseai.uk · 2 sessions",
     ]);
     const href = (i: number) => rows[i].element().children[4].querySelector("a")?.getAttribute("href");
+    expect([35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].map(href)).toEqual([
+      "/staff/politicians/mailings/4",
+      undefined,
+      "/staff/supporters/broadcasts/6",
+      "/staff/supporters/broadcasts/6/21",
+      "/staff/politicians/mailings/4/letters/30",
+      "/staff/supporters/broadcasts/6/21",
+      "/staff/supporters/campaigns/pm-letter",
+      undefined,
+      "/staff/outreach/conferences/2",
+      "/staff/outreach/events/evt-1",
+      "/staff/admin/accounts/jo%40pauseai.uk",
+    ]);
     expect([0, 1, 4, 7, 8, 14, 23, 24, 25, 32, 33, 34].map(href)).toEqual([
       "/staff/politicians/people/7",
       undefined,

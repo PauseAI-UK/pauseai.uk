@@ -25,6 +25,7 @@ import {
   receiveWaitingRoomMessage,
   setCommunityLink,
   waitingRoom,
+  waitingRoomAt,
   waitingTabOf,
   type Incoming,
 } from "./waiting-room.server";
@@ -478,6 +479,14 @@ describeWithDatabase("staff in the waiting room", () => {
     const newest = (await listed())[0];
     expect(await listed(newest)).toHaveLength(100);
     expect(await waitingRoom("held", id)).toMatchObject({ people: [] });
+    // As the page's address asks: her tab, her row open; a tab, or by default To check; and someone gone, the tab asked.
+    expect(await waitingRoomAt("let-in", String(id))).toMatchObject({ state: "asked", opened: id });
+    expect(await waitingRoomAt("let-in", undefined)).toMatchObject({ state: "let-in", opened: undefined });
+    expect(await waitingRoomAt(undefined, "x")).toMatchObject({ state: "held", opened: undefined });
+    expect(await waitingRoomAt("dismissed", String(id + 1000))).toMatchObject({
+      state: "dismissed",
+      opened: id + 1000,
+    });
   });
 
   it("see each state's people with their chats, newest first, and how many are in each", async () => {
