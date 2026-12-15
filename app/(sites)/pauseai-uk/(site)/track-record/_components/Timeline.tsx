@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { novemberMarch, novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
+import { novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { Film, Photos, Shot } from "./Photos";
 import { EntryList, EntryText, TimelineEntry } from "./TimelineEntry";
 import styles from "./Timeline.module.css";
@@ -86,7 +86,11 @@ export default function Timeline() {
                 .
               </p>
             </EntryText>
-            <Film src={novemberMarchFilm.src} poster={novemberMarchFilm.poster} label={novemberMarchFilm.label} />
+            <Film
+              src={novemberMarch.record.film.src}
+              poster={novemberMarch.record.film.poster}
+              label={novemberMarch.record.film.label}
+            />
           </TimelineEntry>
 
           <TimelineEntry

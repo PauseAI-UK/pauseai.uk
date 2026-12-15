@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { MARCHES, marchDates, type March } from "./marches";
+import { PAUSEAI_UK_ORGANISATION } from "./organisations";
+
+const all: March[] = Object.values(MARCHES);
+
+describe("the marches", () => {
+  it("says when each is, from when it starts and ends, in its organisation's country's way", () => {
+    expect(MARCHES["uk-2026-11"]).toMatchObject({
+      dateLong: "Saturday 21st November, 2026",
+      dateShort: "Sat 21 Nov 2026",
+      dateWritten: "21st November 2026",
+      dateIso: "2026-11-21",
+      time: "12:00 PM - 3:00 PM",
+    });
+    expect(MARCHES["uk-2027-04"]).toMatchObject({
+      dateLong: "Saturday 10th April, 2027",
+      dateShort: "Sat 10 Apr 2027",
+      dateWritten: "10th April 2027",
+      dateIso: "2027-04-10",
+      // In British Summer Time.
+      time: "12:00 PM - 3:00 PM",
+    });
+    expect(MARCHES["treaty-2027-02"]).toMatchObject({
+      dateLong: "Saturday, February 13, 2027",
+      dateShort: "Sat, Feb 13, 2027",
+      dateWritten: "February 13, 2027",
+      dateIso: "2027-02-13",
+      time: "12:00 PM -⁠ 3:00 PM",
+    });
+  });
+
+  it.each(all)("$path ends after it starts, on its day", (one) => {
+    expect(new Date(one.endAt) > new Date(one.startAt)).toBe(true);
+  });
+
+  it("has a sign-up for each march to come and a record for each that's over, never both", () => {
+    for (const one of all) expect((one.signup === null) !== (one.record === null)).toBe(true);
+  });
+
+  it("gives every march a form of its own and an event of its own", () => {
+    expect(new Set(all.map((one) => one.form)).size).toBe(all.length);
+    expect(new Set(all.map((one) => one.lumaEventId)).size).toBe(all.length);
+  });
+
+  it("gives a British date's day its English ending", () => {
+    const on = (day: string) =>
+      marchDates({
+        organisation: PAUSEAI_UK_ORGANISATION,
+        startAt: `2027-05-${day}T11:00:00Z`,
+        endAt: `2027-05-${day}T14:00:00Z`,
+        timeZone: "Europe/London",
+      }).dateWritten;
+    expect(["01", "02", "03", "04", "11", "12", "13", "21", "22", "23"].map(on)).toEqual(
+      ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd"].map((day) => `${day} May 2027`),
+    );
+  });
+});

@@ -60,16 +60,24 @@ const view = (more: Partial<Props> = {}) => {
 };
 
 describe("ConferenceView", () => {
+  it("links to no public page for a conference the code has none for, though its slug is a page of the site's", async () => {
+    await render(view({ conference: { ...exampleConference, slug: "donate" } }));
+    expect(page.getByRole("link", { name: copy.seePublicPage }).query()).toBeNull();
+    expect(document.querySelector('a[href="/donate"]')).toBeNull();
+    expect(fact(copy.publicPage)).toBe(copy.noPublicPage);
+  });
+
   it("shows the days its events span, how many it has, its nights and its public page, with Watch and the way to its form", async () => {
-    await render(view());
+    // A conference the code has a page for.
+    await render(view({ conference: { ...exampleConference, slug: "pausecon-uk-2027" } }));
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon 2027" })).toBeVisible();
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
     expect(fact(copy.nights)).toBe("3 nights: 26, 27, 28 Feb");
-    // Its public page, at the top of the site under its slug, in a new tab, as it may not be built yet.
+    // Its public page, at the top of the site under its slug, in a new tab, as the code has one for it.
     await expect
       .element(page.getByRole("link", { name: copy.seePublicPage }))
-      .toHaveAttribute("href", "/pausecon-2027");
+      .toHaveAttribute("href", "/pausecon-uk-2027");
     // At the band's right, how its sign-ups stand: how many, and how many wait for a place or a bed.
     const counts = document.querySelector("[class*=counts]")!.textContent;
     expect(counts).toContain(`268 ${copy.counts.signedUp}`);

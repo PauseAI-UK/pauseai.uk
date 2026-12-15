@@ -9,7 +9,7 @@ import {
   TimelineEntry,
 } from "@/app/(sites)/pauseai-uk/(site)/track-record/_components/TimelineEntry";
 import { EntryItem, TimelineList } from "@/app/(sites)/pauseai-uk/(site)/track-record/_components/TimelineList";
-import { novemberMarchFilm } from "@/lib/content/pauseai-uk/march";
+import { novemberMarch } from "@/lib/content/pauseai-uk/march";
 import type { Group } from "../_components/types";
 
 const DIR = "/pauseai-uk/images/fundraising";
@@ -227,7 +227,11 @@ export const trackRecord: Group = {
         {
           label: "An entry's film, showing its still until it's played",
           render: () => (
-            <Film src={novemberMarchFilm.src} poster={novemberMarchFilm.poster} label={novemberMarchFilm.label} />
+            <Film
+              src={novemberMarch.record.film.src}
+              poster={novemberMarch.record.film.poster}
+              label={novemberMarch.record.film.label}
+            />
           ),
         },
       ],

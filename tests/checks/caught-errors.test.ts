@@ -87,6 +87,9 @@ const OWN_CATCHES = [
   "app/(staff)/staff/api/google/callback/route.ts",
   // Answers the visitor that their letter wasn't kept when our database fails: no outside service is asked.
   "app/api/email-your-mp/letters/mp-letters.server.ts",
+  // A public form that signs someone up for Luma events goes on, as its spec says, when keeping their sign-up
+  // fails after Luma has registered and emailed them; the failure is reported.
+  "lib/events/signup-form.server.ts",
   // Answers the page 500 when our database can't give the signatories: no outside service is asked.
   "app/api/signatories/route.ts",
   // Forgets the number it kept as well as reporting, so the next to need it asks WhatsApp again.

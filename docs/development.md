@@ -394,20 +394,19 @@ the event (Luma Plus): pasted into its Keys page, or for PauseAI UK
 people for the march's own event. When registering fails, the server log
 says why.
 
-The event is `MARCH_EVENT_ID` in `lib/events/march.server.ts`, the next
-march's, and `MARCH_FORM` beside it is the form its sign-ups are kept as.
-`MARCH_EVENT_ID` is the event's API ID (`evt-…`). To find one, open the
-event's manage page on Luma, where the ID is in the address
-(`luma.com/event/manage/evt-…`). A new march needs both constants changed,
-its facts in `lib/content/pauseai-uk/march.ts`, a page of its own, and a migration
-that allows its form.
+Each march's event is its `lumaEventId` in `MARCHES` (`lib/marches.ts`),
+beside the form its sign-ups are kept as. It's the event's API ID
+(`evt-…`). To find one, open the event's manage page on Luma, where the ID
+is in the address (`luma.com/event/manage/evt-…`). A new march needs its
+entry there, a page of its own, its route to name it, and a migration that
+allows its form.
 
 To try it end to end, register with a real address. Luma drops addresses
 at throwaway mail services without saying so: it answers that none were
 skipped, but never adds them.
 
 The March for an AI Treaty's form, AI Treaty Now's, registers people for
-an event of its own (`TREATY_MARCH_EVENT_ID` beside the march's), with the
+an event of its own, its entry's in `MARCHES`, with the
 key from AI Treaty Now's Keys page alone. A sign-up it couldn't send is
 kept, and the Luma import sends it once the key is there. Locally the page
 is at `/ai-treaty-now`.

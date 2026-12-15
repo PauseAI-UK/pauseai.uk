@@ -18,6 +18,9 @@ import { NotificationStripsExample } from "../email/NotificationStrips.gallery.c
 
 type Props = Parameters<typeof ConferenceBand>[0] & Parameters<typeof ConferenceView>[0];
 
+/** The example conference, as one the code has a public page for, as most conferences staff open will be. */
+const withPage = { ...exampleConference, slug: "pausecon-uk-2027" };
+
 /** A conference's page as its frame lays it out: the band, any `strips` under it, then the rest. */
 function Example({ strips = null, ...props }: Props & { strips?: ReactNode }) {
   return (
@@ -40,7 +43,7 @@ export const conferenceViewGallery: Example[] = [
         render: () => (
           <Example
             organisation={DEFAULT_ORGANISATION}
-            conference={exampleConference}
+            conference={withPage}
             counts={exampleSignupCounts}
             signups={exampleSignupsPage}
             placesWaiting={2}
@@ -74,7 +77,7 @@ export const conferenceViewGallery: Example[] = [
           <StaffPage as="div">
             <ConferenceBand
               organisation={DEFAULT_ORGANISATION}
-              conference={exampleConference}
+              conference={withPage}
               counts={exampleSignupCounts}
               placesWaiting={2}
             />

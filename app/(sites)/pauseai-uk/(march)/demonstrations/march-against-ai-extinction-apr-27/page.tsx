@@ -1,7 +1,7 @@
 import JsonLd from "@/components/layout/JsonLd";
 import { march, marchEventJsonLd } from "@/lib/content/pauseai-uk/march";
 import { pageMetadata } from "@/lib/metadata";
-import { getMarchGuests, getMarchSignupCount } from "@/lib/events/march.server";
+import { marchGuests, marchSignupCount } from "@/lib/events/march.server";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDay from "../../../../_components/SignupDay";
 import SignupDemand from "../../../../_components/SignupDemand";
@@ -27,7 +27,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function MarchSignupPage() {
-  const [signups, guests] = await Promise.all([getMarchSignupCount(), getMarchGuests()]);
+  const [signups, guests] = await Promise.all([marchSignupCount("uk-2027-04"), marchGuests("uk-2027-04")]);
   return (
     <main id="main">
       <JsonLd data={marchEventJsonLd(march)} />

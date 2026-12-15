@@ -3,19 +3,19 @@
 // the server, where they count: the route can be posted to directly. What
 // passes is handed to the shared code every conference's form calls
 // (./signups.server.ts).
-import type { Country } from "@/lib/organisations";
+import type { Country, Organisation } from "@/lib/organisations";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { SpamReason } from "@/lib/content/spam-check";
+import { emailWrong, lineWrong, nameWrong } from "@/lib/form-fields";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import { phoneNumber } from "@/lib/phone";
 import { displayPostcode } from "@/lib/postcodes";
 import { conferencePath } from "./conferences";
-import type { FormName } from "@/lib/supporters/forms";
+import { eventsByDay, type ConferenceCode } from "./conference-days";
 import type { NewSignup, SignupAnswer, SignupDayStatus, SignupEvent } from "./signups";
 
 /** The conference's identifier on the staff site, which staff give it as they make it, and its form's name. */
 export const PAUSECON_SLUG = "pausecon-uk-2027";
-export const PAUSECON_FORM = "pausecon-london-2027" satisfies FormName;
 
 /** Its public page, and its form's. */
 export const PAUSECON_PATH = conferencePath({ slug: PAUSECON_SLUG });
@@ -33,23 +33,37 @@ export type PauseConDay = (typeof PAUSECON_DAYS)[number];
 export const PAUSECON_LOBBY_CAMPAIGN = "parliament-lobby-mar-2027";
 
 /**
- * When the form stops offering accommodation: the end of Friday 12 February
- * 2027 in London, which is on GMT then. From this moment the form says it's
- * too late to book, and every sign-up says No to a bed. The events stay open.
+ * The conference's code (CONFERENCE_CODE): its form; each day's event, the
+ * one that starts on it by PauseAI UK's clock, London's, Sunday's two told apart by the panel's
+ * being in the evening; its nights form; and when the form stops offering
+ * accommodation, the end of Friday 12 February 2027 in London, which is on
+ * GMT then. From that moment the form says it's too late to book, and every
+ * sign-up says No to a bed. The events stay open.
  */
-const PAUSECON_BEDS_CLOSE = new Date("2027-02-13T00:00:00Z");
+export const PAUSECON_CODE = {
+  form: "pausecon-london-2027",
+  days: [
+    { key: "saturday", on: "2027-02-27", from: "00:00", before: "24:00" },
+    { key: "sunday", on: "2027-02-28", from: "00:00", before: "17:00" },
+    { key: "panel", on: "2027-02-28", from: "17:00", before: "24:00" },
+    { key: "monday", on: "2027-03-01", from: "00:00", before: "24:00" },
+    { key: "lobby", on: "2027-03-02", from: "00:00", before: "24:00" },
+  ],
+  nightsForm: true,
+  bedsClose: "2027-02-13T00:00:00Z",
+} as const satisfies ConferenceCode<PauseConDay>;
+
+export const PAUSECON_FORM = PAUSECON_CODE.form;
 
 /** Whether the form still offers accommodation `at` a moment. */
-export const pauseConBedsOpen = (at: Date) => at < PAUSECON_BEDS_CLOSE;
+export const pauseConBedsOpen = (at: Date) => at < new Date(PAUSECON_CODE.bedsClose);
 
-/**
- * Each day's event, from the conference's events, soonest first: the
- * first is Saturday's, and so on. Undefined unless there's one for each
- * day, as before staff have set the conference up.
- */
-export function pauseConEvents(events: SignupEvent[]): Record<PauseConDay, SignupEvent> | undefined {
-  if (events.length !== PAUSECON_DAYS.length) return undefined;
-  return Object.fromEntries(PAUSECON_DAYS.map((day, i) => [day, events[i]])) as Record<PauseConDay, SignupEvent>;
+/** Each day's event, from the conference's events, by `organisation`'s clock (eventsByDay): undefined unless each day has one. */
+export function pauseConEvents(
+  events: SignupEvent[],
+  organisation: Organisation,
+): Record<PauseConDay, SignupEvent> | undefined {
+  return eventsByDay(PAUSECON_CODE, events, organisation);
 }
 
 /** What can be wrong with each answer: the form says each in its own words. */
@@ -91,17 +105,10 @@ export type PauseConSignupResult =
   | Refused<"not-open">
   | Refused<SpamReason>;
 
-const MAX_NAME_LENGTH = 100;
-/** The longest address SMTP allows. */
-const MAX_EMAIL_LENGTH = 254;
 /** Longer than any real postcode, country, first line of an address or utm_source. */
 const MAX_SHORT_LENGTH = 100;
 /** Room for a few paragraphs. */
 const MAX_LONG_LENGTH = 3000;
-/** Loose: one @, something either side, a dot in the domain, no spaces. Luma checks it properly. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Control characters, which a line of text never has. */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 /** Those a few paragraphs never have: every one but a tab and the ends of lines. */
 const CONTROL_CHARS_BUT_LINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** A UK postcode as people type one, with or without its space. */
@@ -115,11 +122,8 @@ function postcodeWrong(value: string): "missing" | "check" | undefined {
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
 
-/** What's wrong with a line of text that must be given, if anything. */
-function lineWrong(value: string, max = MAX_SHORT_LENGTH): "missing" | "check" | undefined {
-  if (!value) return "missing";
-  return value.length > max || CONTROL_CHARS.test(value) ? "check" : undefined;
-}
+/** What's wrong with a short line of text that must be given, if anything. */
+const shortWrong = (value: string) => lineWrong(value, MAX_SHORT_LENGTH);
 
 /** Whether a few paragraphs are too long to keep, or aren't text a person typed. */
 const tooLong = (value: string) => value.length > MAX_LONG_LENGTH || CONTROL_CHARS_BUT_LINES.test(value);
@@ -179,13 +183,11 @@ export function checkPauseConSignup(
   const fields = wrongOnly({
     days: days.length === 0 && "missing",
     bed: bed === undefined ? "missing" : bed && !bedsOpen && "closed",
-    name: lineWrong(name, MAX_NAME_LENGTH),
-    email: !email
-      ? "missing"
-      : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
+    name: nameWrong(name),
+    email: emailWrong(email),
     phone: !typedPhone ? "missing" : !phone && "invalid",
     uk: lobby && uk === undefined && "missing",
-    ...(constituent && { postcode: postcodeWrong(where), address: lineWrong(address) }),
+    ...(constituent && { postcode: postcodeWrong(where), address: shortWrong(address) }),
     access: tooLong(access) && "long",
     conduct: raw.conduct !== true && "missing",
     ...(asked && {
@@ -234,7 +236,7 @@ export function checkPauseConSignup(
       postcode,
       addressFirstLine: constituent ? address : null,
       consent: raw.consent === true,
-      utmSource: lineWrong(utmSource) ? null : utmSource,
+      utmSource: shortWrong(utmSource) ? null : utmSource,
       events: days.map((day) => events[day].id),
       bed,
       answers,

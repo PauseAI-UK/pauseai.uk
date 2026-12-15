@@ -269,6 +269,8 @@ export const copy = {
   // Errors the server sends back to the form.
   errors: {
     missingFields: "All fields are required.",
+    // A name too long, or with a character no name has, to go in the From line of the letter.
+    checkName: "Sorry! Name too long, or has unsupported characters.",
     invalidEmail: "That email address doesn't look correct.",
     unknownCampaign: "Unknown campaign.",
     noRecipient: "We couldn't send the letter, because we don't have a valid email address for your MP.",

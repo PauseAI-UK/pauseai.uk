@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { March } from "@/lib/content/pauseai-uk/march";
+import type { March } from "@/lib/marches";
 import { m } from "./classes";
 
 /** One of a hero's facts, such as when or where, beside its icon. */

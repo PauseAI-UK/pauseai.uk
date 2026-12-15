@@ -662,6 +662,18 @@ named `site/…`, as in a comment that turns one off for a line
   and fails on a route that checks an outside service's signature or
   secret outside a spec's `verify`.
 
+- **A public form that signs someone up for Luma events is a spec handed
+  to `answerSignupForm()`** (`SignupForm` in
+  `lib/events/signup-form.server.ts`), as each march's and each
+  conference's is. The spec says every part of it, with `null` or a named
+  choice where it has nothing to say, such as how it's guarded against
+  spam, its check, whether each person sends it once, its Luma events,
+  how it's kept, what happens when keeping fails after Luma has them, and
+  its email about "No bulk emails". The shared function owns the order of
+  the steps, so no form decides its own. Another form that signs someone
+  up for a march too, as PauseCon's does, hands the march's spec to
+  `takeSignup()`.
+
 ### Organisations
 
 The site serves more than one organisation, each with its own public site,
@@ -1187,14 +1199,20 @@ are in `pauseai-uk/(march)/`, and the March for an AI Treaty's in
 A shared section has no organisation's words or pictures of its own: the
 page that draws it hands them in (`ORGANISATION_CONTENT` in
 `oxlint.config.mts`). The form is one. Each march hands it its words
-(`MarchFormCopy`) and what it asks (`MarchFormAsks` in
-`lib/march-registration.ts`), such as whether it has to have a postal
-code, and the route that takes it checks it by the same.
+(`MarchFormCopy`) and what it asks (its sign-up's `asks`, a
+`MarchFormAsks`), such as whether it has to have a postal code, and the
+route that takes it checks it by the same.
 
 Each march has a page, named for its month. The next march's is the
-sign-up, and a past march's is a record of it. Each march's facts are in
-`lib/content/pauseai-uk/march.ts`, where `march` is the next one, which
-`/march` leads to. The sub-site's exceptions to the rules above:
+sign-up, and a past march's is a record of it. Every march's facts are in
+one table, `MARCHES` (`lib/marches.ts`), every organisation's: its Luma
+event, its form, when and where it is, and its sign-up while it's to come
+or its record once it's over, one of them `null`. Its date is written once,
+as when it starts and ends, and every way a page says it is worked out in
+its organisation's country's way. Its form's spec, its count and its pages
+all read the table. `lib/content/pauseai-uk/march.ts` names PauseAI UK's,
+where `march` is the next one, which `/march` leads to. The sub-site's
+exceptions to the rules above:
 
 - **One stylesheet for the sub-site.** Its components share
   `march.module.css`, beside them, written in the order its rules cascade,

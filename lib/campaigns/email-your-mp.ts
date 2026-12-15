@@ -30,6 +30,7 @@ export type { MpStatuses };
 export type LetterSubmitted = FormResult<
   | SpamReason
   | "missing-fields"
+  | "check-name"
   | "invalid-email"
   | "our-address"
   | "unknown-campaign"

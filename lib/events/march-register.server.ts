@@ -1,49 +1,57 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
-import type { MarchRegistration } from "@/lib/march-registration";
+import { checkMarchRegistration, type MarchRegisterResult, type MarchRegistration } from "@/lib/march-registration";
+import { MARCHES, type March, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
 import { serverProblems } from "@/lib/server/copy";
-import { addLumaGuest, type LumaAddGuestResult } from "@/lib/server/outside-services/luma-guests.server";
 import { query } from "@/lib/server/db.server";
-import { note, problem } from "@/lib/server/problems.server";
-import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import { MARCH_EVENT_ID, MARCH_FORM } from "./march.server";
+import { FORMS } from "@/lib/supporters/forms";
+import { inPostalCodeList } from "@/lib/supporters/postal-codes.server";
+import type { SignupForm } from "./signup-form.server";
 
-// Signing someone up for the march, from its own form or another that asks
-// whether they're coming to it, such as PauseCon's.
+// Each march's sign-up form, as a spec of a public form that signs someone
+// up for Luma events (answerSignupForm), from its entry in MARCHES, and
+// whether someone is signed up for the march PauseCon's form asks about.
 
-/**
- * Adds `registration` to the march's Luma event, which emails them its
- * confirmation, and keeps it as a march form entry, whatever Luma said,
- * emailing them a way to lift "No bulk emails" if it stops what they asked
- * for (sendBulkNotice). Says what Luma said; Luma not being set up is
- * reported here, and its failing where it failed (addLumaGuest).
- */
-export async function registerForMarch(
-  registration: MarchRegistration,
-  request?: Request,
-): Promise<LumaAddGuestResult["status"]> {
-  const event = MARCH_EVENT_ID;
-  const result = await addLumaGuest(event, {
-    name: registration.name,
-    email: registration.email,
-    postcode: registration.postcode,
-  });
-  // Kept even when Luma didn't take them: they gave us their details. If it
-  // can't be kept, Luma's answer still stands.
-  await addFormEntry(MARCH_FORM, registration, [{ eventId: event, status: result.status }]).then(
-    async (id) => {
-      note(`[march] Kept sign-up ${id}: Luma ${result.status}.`);
-      await sendBulkNotice(id, emailSettingsCopy.bulkNotice.where[MARCH_FORM], request);
+/** The form's hidden field, which bots fill in. */
+const HONEYPOT_FIELD = "website";
+
+/** March `id`'s sign-up form, as its entry in MARCHES says. */
+export function marchSignupForm(id: SigningUpMarchId): SignupForm<MarchRegistration, MarchRegisterResult> {
+  const march: March = MARCHES[id];
+  const signup: MarchSignup = MARCHES[id].signup;
+  return {
+    form: march.form,
+    called: "march",
+    guard: { kind: signup.guard, field: HONEYPOT_FIELD, pretend: { ok: true } },
+    async check(raw, country) {
+      const check = checkMarchRegistration(raw, signup.asks, country);
+      if (!check.ok) return { ok: false, answer: check };
+      const { registration } = check;
+      if (signup.asks.postcode === "listed" && !(await inPostalCodeList(registration.postcode!)))
+        return { ok: false, answer: { ok: false, reason: "invalid", fields: { postcode: "unknown" } } };
+      return { ok: true, kept: registration };
     },
-    (error: unknown) => problem(serverProblems.signUpNotKept(), error),
-  );
-  if (result.status === "not-configured") problem(serverProblems.lumaNotConfigured());
-  return result.status;
+    onceEach: null,
+    lumaEvents: () => [march.lumaEventId],
+    guest: ({ name, email, postcode }) => ({ name, email, postcode }),
+    lumaNotConfigured: serverProblems.lumaNotConfigured(),
+    keep: (registration, luma, db) => addFormEntry(march.form, registration, luma, db),
+    // Luma has them, and has emailed them, so its answer stands.
+    ifNotKept: serverProblems.signUpNotKept(),
+    bulkNotice: signup.bulkNotice && FORMS[signup.bulkNotice].where,
+    // Kept, whatever Luma said, so the Luma import registers them later if Luma didn't now.
+    answer: async () => ({ ok: true }),
+  };
 }
 
+/** The march PauseCon's form asks whether they're coming to, PauseAI UK's next. */
+const PAUSECON_MARCH = "uk-2027-04" satisfies SigningUpMarchId;
+
+/** That march's sign-up form, for PauseCon's to sign someone up for it too (takeSignup). */
+export const pauseConMarchSignup = marchSignupForm(PAUSECON_MARCH);
+
 /**
- * Whether `email` is signed up for the march already: a guest of its Luma
+ * Whether `email` is signed up for the march PauseCon's form asks about already: a guest of its Luma
  * event, as the import last copied them, or one a form added since.
  */
 export async function onMarch(email: string): Promise<boolean> {
@@ -54,7 +62,7 @@ export async function onMarch(email: string): Promise<boolean> {
      SELECT 1 FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
      WHERE l.event_id = $1 AND l.status = 'added' AND f.email_lower = lower(trim($2))
      LIMIT 1`,
-    [MARCH_EVENT_ID, email],
+    [MARCHES[PAUSECON_MARCH].lumaEventId, email],
   );
   return rows.length > 0;
 }

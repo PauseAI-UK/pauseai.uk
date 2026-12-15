@@ -14,16 +14,25 @@ async function signUp(body: unknown) {
   return res.json();
 }
 
+/** When each day's event starts. */
+const STARTS = {
+  saturday: "2027-02-27T10:00:00Z",
+  sunday: "2027-02-28T10:00:00Z",
+  panel: "2027-02-28T18:30:00Z",
+  monday: "2027-03-01T09:30:00Z",
+  lobby: "2027-03-02T11:00:00Z",
+};
+
 /** The days' events, the panel's places needing approval; `days` of them are the conference's. */
 async function pausecon(days = 5) {
-  const events = ["saturday", "sunday", "panel", "monday", "lobby"].slice(0, days);
+  const events = (["saturday", "sunday", "panel", "monday", "lobby"] as const).slice(0, days);
   await addRows(
     "luma_events",
-    ...events.map((day, i) => ({
+    ...events.map((day) => ({
       id: `evt-${day}`,
       name: `evt-${day}`,
       url: `evt-${day}`,
-      start_at: `2027-02-2${i}T10:00:00Z`,
+      start_at: STARTS[day],
       require_approval: day === "panel",
     })),
   );
@@ -122,12 +131,17 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     vi.restoreAllMocks();
   });
 
-  it("says someone isn't on the march when Luma didn't take them", async () => {
+  it("says someone is on the march when Luma didn't take them, as the march keeps them for the Luma import", async () => {
     await pausecon();
     vi.stubEnv("LUMA_API_KEY", "");
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: false });
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: true });
+    expect(
+      await query(
+        "SELECT status FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id WHERE f.form = 'march-2027-04'",
+      ),
+    ).toEqual([{ status: "not-configured" }]);
     vi.restoreAllMocks();
   });
 

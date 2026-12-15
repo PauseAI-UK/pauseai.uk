@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { treatyFormAsks } from "@/lib/content/ai-treaty-now/march";
+import { treatyMarch } from "@/lib/content/ai-treaty-now/march";
 import { marchFormAsks } from "@/lib/content/march-form";
 import { checkMarchRegistration as checkAsked } from "./march-registration";
 
@@ -7,7 +7,7 @@ import { checkMarchRegistration as checkAsked } from "./march-registration";
 const checkMarchRegistration = (input: unknown) => checkAsked(input, marchFormAsks, "GB");
 
 /** A sign-up checked as the March for an AI Treaty's form asks, in the US. */
-const checkTreaty = (input: unknown) => checkAsked(input, treatyFormAsks, "US");
+const checkTreaty = (input: unknown) => checkAsked(input, treatyMarch.signup.asks, "US");
 
 const valid = { name: "Testy McTestface", email: "testy@example.org" };
 const blank = { phone: null, city: null, postcode: null, consent: false, utmSource: null };

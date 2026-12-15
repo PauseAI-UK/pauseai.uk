@@ -2,6 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { draftLetter, signatureAddress, type LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 import { looksLikeEmail } from "@/lib/email-address";
+import { nameWrong } from "@/lib/form-fields";
 import { refused } from "@/lib/form-result";
 import { draftHash, ownWords } from "@/lib/letters/changes";
 import { checkDoc, isBlank, toText, type LetterDoc } from "@/lib/letters/format";
@@ -102,6 +103,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
   ) {
     return refused("missing-fields");
   }
+  if (nameWrong(form.name)) return refused("check-name");
   if (!looksLikeEmail(form.email)) return refused("invalid-email");
   if (isOurAddress(form.email)) return refused("our-address");
   // The version the form began with, or for a form that doesn't say, the latest. A campaign with none

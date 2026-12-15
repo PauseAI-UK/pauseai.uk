@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { hasNightsForm } from "@/lib/conferences/nights-forms";
+import { hasNightsForm } from "@/lib/conferences/conference-code";
 import { conferencePage } from "@/lib/conferences/records.server";
 import { reviewOf } from "@/lib/conferences/waiting.server";
 import { found } from "@/lib/found";

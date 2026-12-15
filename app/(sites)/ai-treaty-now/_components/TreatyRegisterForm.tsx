@@ -7,7 +7,7 @@ import SignupDone from "../../_components/SignupDone";
 import SignupForm from "../../_components/SignupForm";
 import { postJson } from "@/lib/ask-server";
 import type { MarchRegisterResult } from "@/lib/march-registration";
-import { treatyFormAsks, treatyFormCopy, treatyMarch, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
+import { treatyFormCopy, treatyMarch, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import styles from "../treaty.module.css";
 import { routeBeside } from "../../_components/route-beside";
 
@@ -51,7 +51,7 @@ export default function TreatyRegisterForm({
             copy={treatyFormCopy}
             lumaUrl={treatyMarch.lumaUrl}
             privacyHref={null}
-            asks={treatyFormAsks}
+            asks={treatyMarch.signup.asks}
             turnstileSiteKey={turnstileSiteKey}
             {...card}
           />

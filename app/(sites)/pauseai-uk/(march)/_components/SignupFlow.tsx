@@ -1,7 +1,7 @@
 "use client";
 
 import { march } from "@/lib/content/pauseai-uk/march";
-import { marchFormAsks, marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
+import { marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { useSignups } from "../../../_components/MarchSignups";
 import SignupCards from "../../../_components/SignupCards";
@@ -24,7 +24,7 @@ export default function SignupFlow({
 }: {
   register?: (input: unknown) => Promise<MarchRegisterResult>;
   copy?: MarchFormCopy;
-  lumaUrl?: string;
+  lumaUrl?: string | null;
 }) {
   const count = useSignups();
   return (
@@ -36,7 +36,7 @@ export default function SignupFlow({
           copy={copy}
           lumaUrl={lumaUrl}
           privacyHref="/privacy"
-          asks={marchFormAsks}
+          asks={march.signup.asks}
           {...card}
         />
       )}

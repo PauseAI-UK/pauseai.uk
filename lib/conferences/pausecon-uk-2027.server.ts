@@ -1,5 +1,4 @@
 import "server-only";
-import { currentOrganisation } from "@/lib/server/organisation.server";
 import {
   checkPauseConSignup,
   PAUSECON_DAYS,
@@ -10,20 +9,23 @@ import {
   type PauseConDay,
   type PauseConSignupResult,
 } from "./pausecon-uk-2027";
-import { onMarch, registerForMarch } from "@/lib/events/march-register.server";
+import { onMarch, pauseConMarchSignup } from "@/lib/events/march-register.server";
+import { takeSignup, type SignupForm } from "@/lib/events/signup-form.server";
 import { now } from "@/lib/now";
-import { conferenceForSignup, signUp } from "./signups.server";
-import type { NewSignup, SignupConference, SignupEvent } from "./signups";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import { conferenceForSignup, conferenceTaking, type ConferenceKept } from "./signups.server";
+import type { SignupConference, SignupEvent } from "./signups";
 
 // PauseCon UK 2027's sign-up form on the server: whether it's open, and
-// signing someone up from what it sent.
+// its spec as a public form that signs someone up for Luma events
+// (answerSignupForm).
 
-/** The conference and each day's event, once staff have made it with its five events; undefined before. */
+/** The conference and each day's event, once staff have made it with an event for each day; undefined before. */
 async function pauseCon(): Promise<
   { conference: SignupConference; events: Record<PauseConDay, SignupEvent> } | undefined
 > {
   const conference = await conferenceForSignup(PAUSECON_SLUG);
-  const events = conference && pauseConEvents(conference.events);
+  const events = conference && pauseConEvents(conference.events, await currentOrganisation());
   return events && { conference, events };
 }
 
@@ -32,35 +34,46 @@ export async function pauseConIsOpen(): Promise<boolean> {
   return (await pauseCon()) !== undefined;
 }
 
+/** A PauseCon sign-up its check has passed: each day's event, and whether they said Yes to the march. */
+type PauseConKept = ConferenceKept & { events: Record<PauseConDay, SignupEvent>; march: boolean };
+
+const taking = conferenceTaking<PauseConKept>(PAUSECON_FORM);
+
 /**
- * Signs someone up from what the form sent, once it's checked: registers
- * them on Luma for the days they ticked and keeps the sign-up (signUp),
- * then, if they said Yes to the march and aren't signed up for it already,
- * signs them up for it as its own form would (registerForMarch). Answers
- * each day with what became of it and its page on Luma, and whether they're
- * on the march now, for the form to say.
+ * PauseCon UK 2027's sign-up form (app/api/pausecon-uk-2027/sign-up), past
+ * Turnstile: it signs someone up as every conference's form does
+ * (conferenceTaking), then, if they said Yes to the march and aren't
+ * signed up for it already, signs them up for it as its own form would
+ * (pauseConMarchSignup). It answers each day with what became of it and
+ * its page on Luma, and whether they're on the march now, for the form to
+ * say.
  */
-export async function signUpForPauseCon(input: unknown, request?: Request): Promise<PauseConSignupResult> {
-  const open = await pauseCon();
-  if (!open) return { ok: false, reason: "not-open" };
-  const { country } = await currentOrganisation();
-  const check = checkPauseConSignup(input, open.events, pauseConBedsOpen(now()), country);
-  if (!check.ok) return check;
-  const result = await signUp(open.conference, PAUSECON_FORM, check.signup, request);
-  if (!result.ok) return result;
-  const march = check.march && ((await onMarch(check.signup.email)) || (await toMarch(check.signup, request)));
-  const days = PAUSECON_DAYS.flatMap((day) => {
-    const { id, url } = open.events[day];
-    const said = result.days.find(({ event }) => event === id);
-    return said ? [{ day, status: said.status, url }] : [];
-  });
-  return { ok: true, days, bed: check.signup.bed, waiting: result.waiting, march };
-}
+export const pauseConSignup: SignupForm<PauseConKept, PauseConSignupResult> = {
+  ...taking,
+  guard: { kind: "turnstile" },
+  async check(raw, country) {
+    const open = await pauseCon();
+    if (!open) return { ok: false, answer: { ok: false, reason: "not-open" } };
+    const check = checkPauseConSignup(raw, open.events, pauseConBedsOpen(now()), country);
+    if (!check.ok) return { ok: false, answer: check };
+    return { ok: true, kept: { ...open, signup: check.signup, march: check.march } };
+  },
+  async answer(kept, luma, request) {
+    const { signup, events } = kept;
+    const result = await taking.answer(kept, luma);
+    const march = kept.march && ((await onMarch(signup.email)) || (await toMarch(kept, request)));
+    const days = PAUSECON_DAYS.flatMap((day) => {
+      const { id, url } = events[day];
+      const said = result.days.find(({ event }) => event === id);
+      return said ? [{ day, status: said.status, url }] : [];
+    });
+    return { ok: true, days, bed: signup.bed, waiting: result.waiting, march };
+  },
+};
 
 /** Signs someone up for the march from their PauseCon sign-up; whether Luma took them. */
-async function toMarch(signup: NewSignup, request?: Request): Promise<boolean> {
+async function toMarch({ signup }: PauseConKept, request?: Request): Promise<boolean> {
   const { name, email, phone, postcode, consent, utmSource } = signup;
-  return (
-    (await registerForMarch({ name, email, phone, city: null, postcode, consent, utmSource }, request)) === "added"
-  );
+  const registration = { name, email, phone, city: null, postcode, consent, utmSource };
+  return (await takeSignup(pauseConMarchSignup, registration, request)).ok;
 }
