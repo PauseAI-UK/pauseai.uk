@@ -16,8 +16,8 @@ export const campaignNameGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <p>
-              <CampaignName slug={pm.slug} /> · <CampaignName slug="old-campaign" /> ·{" "}
-              <CampaignName slug={pm.slug} linked={false} />
+              <CampaignName slug={pm.slug} title={pm.title} /> · <CampaignName slug="old-campaign" /> ·{" "}
+              <CampaignName slug={pm.slug} title={pm.title} linked={false} />
             </p>
           </StaffPage>
         ),

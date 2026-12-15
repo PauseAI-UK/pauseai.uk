@@ -1,4 +1,5 @@
 // AllLetters in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
+import { exampleCampaignRows } from "@/lib/content/pauseai-uk/campaigns.examples";
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import AllLetters from "./AllLetters";
@@ -26,8 +27,8 @@ export const allLettersGallery: Example[] = [
                     repliedAt: new Date("2026-10-21T10:00:00Z"),
                     replies: 1,
                     people: [{ id: 1, name: "Polly Placeholder" }],
-                    campaign: "regulate-letter-pm",
-                    campaignTitle: "Regulate AI",
+                    campaign: exampleCampaignRows[0].slug,
+                    campaignTitle: exampleCampaignRows[0].title,
                   },
                   {
                     id: 2,

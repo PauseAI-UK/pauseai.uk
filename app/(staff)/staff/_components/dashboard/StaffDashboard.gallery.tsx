@@ -39,6 +39,7 @@ export const staffDashboardGallery: Example[] = [
               organisation={DEFAULT_ORGANISATION}
               dashboard={{
                 ...exampleDashboard,
+                counts: { ...exampleDashboard.counts, lettersSent: { current: 19, previous: 8 } },
                 byCampaign: { ...exampleDashboard.byCampaign, lettersSent: exampleManyCampaigns },
               }}
               permissions={EVERY_PART}
