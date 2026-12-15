@@ -138,12 +138,12 @@ export default function ChangeSteps() {
           </blockquote>
           <p>
             Each MP has 20 PauseAI volunteers in their constituency who will send emails to their office and request
-            meetings in which all 20 constituents will show up to express their views. PauseAI UK uses its{" "}
-            <a href="https://catalyse.up.railway.app/" className="inline-link" target="_blank" rel="noreferrer">
-              Catalyse platform
-            </a>{" "}
-            to coordinate its network to push the government to introduce an AI bill and ensure that it has the backing
-            of every MP.
+            meetings in which all 20 constituents will show up to express their views. PauseAI UK coordinates its
+            network through its local groups and{" "}
+            <Link href="/events" className="inline-link">
+              events
+            </Link>{" "}
+            to push the government to introduce an AI bill and ensure that it has the backing of every MP.
           </p>
           <p>
             In the wake of an AI warning shot, PauseAI UK&rsquo;s volunteers contact every major British newspaper to

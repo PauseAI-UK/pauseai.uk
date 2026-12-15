@@ -14,7 +14,7 @@ export default function ToolsPage() {
     <>
       <CardIndex
         title="Tools"
-        lede="We have tools available for our volunteers to create PauseAI branded designs for their online event listings, flyers, and run projects with others."
+        lede="We have tools available for our volunteers to create PauseAI branded designs for their online event listings and flyers."
       >
         <ToolGrid />
       </CardIndex>
