@@ -14,16 +14,25 @@ async function signUp(body: unknown) {
   return res.json();
 }
 
+/** When each day's event starts. */
+const STARTS = {
+  saturday: "2027-02-27T10:00:00Z",
+  sunday: "2027-02-28T10:00:00Z",
+  panel: "2027-02-28T18:30:00Z",
+  monday: "2027-03-01T09:30:00Z",
+  lobby: "2027-03-02T11:00:00Z",
+};
+
 /** The days' events, the panel's places needing approval; `days` of them are the conference's. */
 async function pausecon(days = 5) {
-  const events = ["saturday", "sunday", "panel", "monday", "lobby"].slice(0, days);
+  const events = (["saturday", "sunday", "panel", "monday", "lobby"] as const).slice(0, days);
   await addRows(
     "luma_events",
-    ...events.map((day, i) => ({
+    ...events.map((day) => ({
       id: `evt-${day}`,
       name: `evt-${day}`,
       url: `evt-${day}`,
-      start_at: `2027-02-2${i}T10:00:00Z`,
+      start_at: STARTS[day],
       require_approval: day === "panel",
     })),
   );

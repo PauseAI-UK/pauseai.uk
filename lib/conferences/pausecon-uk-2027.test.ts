@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import { checkPauseConSignup, PAUSECON_DAYS, pauseConBedsOpen, pauseConEvents } from "./pausecon-uk-2027";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import type { SignupEvent } from "./signups";
 
-const event = (id: string): SignupEvent => ({
+const event = (id: string, startAt: string): SignupEvent => ({
   id,
   name: id,
   url: `https://luma.com/${id}`,
-  startAt: new Date("2027-02-27T10:00:00Z"),
+  startAt: new Date(startAt),
   requireApproval: id === "evt-3",
 });
-const FIVE = ["evt-1", "evt-2", "evt-3", "evt-4", "evt-5"].map(event);
-const EVENTS = pauseConEvents(FIVE)!;
+/** Each day's event, when the conference's are: Saturday, Sunday, Sunday evening's panel, Monday, and Tuesday's lobby. */
+const FIVE = [
+  event("evt-1", "2027-02-27T10:00:00Z"),
+  event("evt-2", "2027-02-28T10:00:00Z"),
+  event("evt-3", "2027-02-28T18:30:00Z"),
+  event("evt-4", "2027-03-01T09:30:00Z"),
+  event("evt-5", "2027-03-02T11:00:00Z"),
+];
+const EVENTS = pauseConEvents(FIVE, PAUSEAI_UK_ORGANISATION)!;
 
 /** Ali, who comes to Saturday alone, asks for nothing staff decide, and isn't coming to the march. */
 const ali = {
@@ -39,13 +47,29 @@ const wrong = (input: unknown) => {
 };
 
 describe("pauseConEvents", () => {
-  it("gives each day its event, in the order they start, and nothing unless there's one a day", () => {
+  it("gives each day its event, and nothing unless there's one a day", () => {
     expect(Object.keys(EVENTS)).toEqual([...PAUSECON_DAYS]);
     expect(EVENTS.saturday.id).toBe("evt-1");
     expect(EVENTS.panel.id).toBe("evt-3");
     expect(EVENTS.lobby.id).toBe("evt-5");
-    expect(pauseConEvents(FIVE.slice(1))).toBeUndefined();
-    expect(pauseConEvents([])).toBeUndefined();
+    expect(pauseConEvents(FIVE.slice(1), PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+    expect(pauseConEvents([], PAUSEAI_UK_ORGANISATION)).toBeUndefined();
+  });
+
+  it("gives each day the event on that day, by London's clock, whatever else the conference has", () => {
+    // A social on the Friday before too, and the events in no order: by position, each day would be another's.
+    const social = event("evt-social", "2027-02-26T19:00:00Z");
+    const days = pauseConEvents([social, ...FIVE].reverse(), PAUSEAI_UK_ORGANISATION)!;
+    expect(days).toBeDefined();
+    expect(Object.fromEntries(Object.entries(days).map(([day, { id }]) => [day, id]))).toEqual({
+      saturday: "evt-1",
+      sunday: "evt-2",
+      panel: "evt-3",
+      monday: "evt-4",
+      lobby: "evt-5",
+    });
+    // Two events on a day that has one is no day's.
+    expect(pauseConEvents([...FIVE, event("evt-6", "2027-02-27T14:00:00Z")], PAUSEAI_UK_ORGANISATION)).toBeUndefined();
   });
 });
 

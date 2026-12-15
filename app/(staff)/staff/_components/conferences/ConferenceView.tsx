@@ -1,5 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
+import { codeOf } from "@/lib/conferences/conference-code";
 import { conferencePath, daysSpanned, nightDays } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import {
@@ -160,7 +161,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
 /**
  * A conference's band, its page's head: the days its events span, how many
  * it has, the nights it offers beds for and a link to its public page
- * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
+ * (conferencePath), in a new tab, for a conference the code has one for
+ * (codeOf), and no link for one it hasn't; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`) and how many wait for a bed, each
  * leading to the review; and at
@@ -228,7 +230,11 @@ export function ConferenceBand({
         {nights.length > 0 ? copy.nightsOffered(nights.length, nightDays(nights, organisation)) : copy.noNights}
       </BandFact>
       <BandFact label={copy.publicPage}>
-        <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
+        {codeOf(conference.slug) ? (
+          <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
+        ) : (
+          copy.noPublicPage
+        )}
       </BandFact>
     </Band>
   );

@@ -12,6 +12,7 @@ import {
 import { onMarch, pauseConMarchSignup } from "@/lib/events/march-register.server";
 import { takeSignup, type SignupForm } from "@/lib/events/signup-form.server";
 import { now } from "@/lib/now";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { conferenceForSignup, conferenceTaking, type ConferenceKept } from "./signups.server";
 import type { SignupConference, SignupEvent } from "./signups";
 
@@ -24,7 +25,7 @@ async function pauseCon(): Promise<
   { conference: SignupConference; events: Record<PauseConDay, SignupEvent> } | undefined
 > {
   const conference = await conferenceForSignup(PAUSECON_SLUG);
-  const events = conference && pauseConEvents(conference.events);
+  const events = conference && pauseConEvents(conference.events, await currentOrganisation());
   return events && { conference, events };
 }
 

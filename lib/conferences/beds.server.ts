@@ -10,7 +10,7 @@ import { randomId } from "@/lib/server/random-id.server";
 import { siteUrl } from "@/lib/site-url.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { now } from "@/lib/now";
-import { hasNightsForm } from "./nights-forms";
+import { hasNightsForm } from "./conference-code";
 import { conferenceEmailsCopy } from "./sent-copy";
 import type { KeptAnswer, SignupAnswer } from "./signups";
 import { countConferenceWaiting } from "./waiting.server";

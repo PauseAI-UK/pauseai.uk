@@ -1142,10 +1142,14 @@ approval, from what the Luma import has, as the events list does.
 for it, as each march has its own, since each conference asks different
 questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`
 (`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/`; its checks are
-`lib/conferences/pausecon-uk-2027.ts`). The form names its conference
-by its slug, and its days by the order the conference's events start in,
-so it's open only once staff have made the conference with an event for
-each day. What every conference's form does once its check has passed is
+`lib/conferences/pausecon-uk-2027.ts`). What each conference's code has
+is its entry in `CONFERENCE_CODE` (`lib/conferences/conference-code.ts`),
+by its slug: its form, the day each of its form's days is on and between
+which times, by its clock, whether it has a nights form, and when its form
+stops offering beds. A conference with no entry has no public page. The
+form gives each day the conference's event that starts then, so it's open
+only once staff have made the conference with one event for each day, and
+an event on no day, such as a social, is left off it. What every conference's form does once its check has passed is
 the same, `conferenceTaking()` (`lib/conferences/signups.server.ts`). It
 refuses someone whose email has signed up for the conference already,
 registers them on Luma for each event they chose, and keeps the sign-up,
@@ -1188,7 +1192,8 @@ A place is Luma's: the site tells Luma, which emails the guest. A bed is
 the site's own (`lib/conferences/beds.server.ts`): it keeps the decision
 and emails the person. An approval's email has their own link to the
 conference's nights form, `/<slug>/nights/<token>`, which the conference's
-own code serves, as listed in `lib/conferences/nights-forms.ts`. A
+own code serves, as its entry in `CONFERENCE_CODE`
+(`lib/conferences/conference-code.ts`) says. A
 conference with none can't approve a bed, as the email's link would lead
 nowhere.
 
