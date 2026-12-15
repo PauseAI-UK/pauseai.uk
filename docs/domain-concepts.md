@@ -1947,6 +1947,38 @@ the event's. To add a
 group, add it to its list and its content, and a `page.tsx` for its path;
 for a local group, add its link to the menu too (`components/layout/Nav.tsx`).
 
+### The signatories API
+
+`GET /api/signatories` is public, for other tools such as campaign CRMs
+that want to know which parliamentarians signed our letters
+(`app/api/signatories/route.ts`). It answers a JSON list of whoever has
+signed the letter's ask in the database ("Asks", above), sorted by name,
+never the test MPs, and caches for an hour. `?campaign=` picks the
+letter, by its page's slug:
+
+- any campaign with a page whose row has an ask, such as
+  `regulate-letter-pm`, the letter to the Prime Minister (its ask is
+  `frontier-ai-letter`), which is also what it gives without
+  `?campaign=` or with an empty one, for the list on `/campaigns`;
+- `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
+  (`deepmind-letter`), which has a page but isn't a campaign. Its
+  organisations aren't in it.
+
+Any other slug, or a campaign without an ask, is a 404. Each entry has:
+
+- `name`, such as "Baroness Kidron".
+- `party`, as we hold it.
+- `constituency`: an MP's or devolved member's seat, or empty for a peer.
+- `house`: `commons`, `lords`, `scottish-parliament`, `senedd`,
+  `ni-assembly` or `other`.
+- `memberId`: the UK Parliament's ID for an MP or peer, as in
+  `https://members.parliament.uk/member/<memberId>`, so another tool can
+  match them without going by name. It's the official ID the nightly
+  import from Parliament keeps ("Notable people and politicians", above).
+  It's null for a devolved parliament's member, whose official ID is their
+  own parliament's, and for an MP or peer we hold no ID for, such as one
+  who had left before the import first matched them.
+
 ### Press
 
 The coverage `/press` lists is rows of `press_coverage`, each under its
