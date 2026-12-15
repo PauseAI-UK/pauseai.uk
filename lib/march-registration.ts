@@ -4,6 +4,7 @@
 // directly. Each march's form says what it asks (MarchFormAsks), and its
 // organisation's country how a phone number and a postal code are read.
 import type { SpamReason } from "@/lib/content/spam-check";
+import { CONTROL_CHARS, emailWrong, nameWrong } from "@/lib/form-fields";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import type { Country } from "@/lib/organisations";
 import { phoneNumber, type PhoneNumber } from "@/lib/phone";
@@ -67,14 +68,8 @@ export type MarchRegisterResult =
   /** Stopped by the spam check, on a form that has one. */
   | Refused<SpamReason>;
 
-const MAX_NAME_LENGTH = 100;
-/** The longest address SMTP allows. */
-const MAX_EMAIL_LENGTH = 254;
 /** Longer than any real city, postcode or utm_source. */
 const MAX_OPTIONAL_LENGTH = 100;
-/** Loose: one @, something either side, a dot in the domain, no spaces. Luma checks it properly. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
 
@@ -101,12 +96,10 @@ export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, coun
   const typedPostcode = optional(raw.postcode);
   const postcode = typedPostcode === null ? null : postalCode(typedPostcode, country);
 
-  if (!name) fields.name = "missing";
-  else if (name.length > MAX_NAME_LENGTH || CONTROL_CHARS.test(name)) fields.name = "check";
-
-  if (!email) fields.email = "missing";
-  else if (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email))
-    fields.email = "invalid";
+  const nameIs = nameWrong(name);
+  if (nameIs) fields.name = nameIs;
+  const emailIs = emailWrong(email);
+  if (emailIs) fields.email = emailIs;
 
   if (typedPhone && !phone) fields.phone = "invalid";
 

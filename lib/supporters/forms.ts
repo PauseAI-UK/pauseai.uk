@@ -145,6 +145,11 @@ export type FormName = keyof typeof FORMS;
 
 export const FORM_NAMES = Object.keys(FORMS) as FormName[];
 
+/** A form whose box is a yes to email, so it has words for where it was ticked (FormWords' `where`). */
+export type EmailBoxForm = {
+  [Form in FormName]: (typeof FORMS)[Form] extends { where: string } ? Form : never;
+}[FormName];
+
 /** The marches' sign-ups, one form a march, each named march-<year>-<month>. */
 export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form.startsWith("march-"));
 

@@ -337,6 +337,13 @@ describeWithDatabase("submitLetter", () => {
     });
   });
 
+  it("refuses a name that can't go in an email's From line: too long, or with a control character", async () => {
+    for (const name of ["J".repeat(101), "Jane\nBcc: someone@example.com", "Jane\u0007Smith"]) {
+      expect(await submitLetter({ ...FORM, name })).toEqual({ ok: false, reason: "check-name" });
+    }
+    expect(await query("SELECT id FROM letters")).toEqual([]);
+  });
+
   it("takes any address but the letters inbox's where there's no policy inbox", async () => {
     vi.stubEnv("POLICY_INBOX", "");
     expect(await submitLetter({ ...FORM, email: "policy@example.org" })).toEqual({ ok: true });

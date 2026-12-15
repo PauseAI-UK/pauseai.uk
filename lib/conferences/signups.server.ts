@@ -5,13 +5,12 @@ import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import { now } from "@/lib/now";
-import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
-import { problem } from "@/lib/server/problems.server";
+import { query, type Queryable } from "@/lib/server/db.server";
 import { parseSort } from "@/lib/staff-sort";
-import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
-import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import { RETRY_REGISTERING_FOR, type FormName, type RegisteringStatus } from "@/lib/supporters/forms";
+import { takeSignup, type SignupTaking } from "@/lib/events/signup-form.server";
+import type { Refused } from "@/lib/form-result";
+import { addFormEntry, type EntryLuma } from "@/lib/supporters/form-entries.server";
+import { FORMS, RETRY_REGISTERING_FOR, type EmailBoxForm, type RegisteringStatus } from "@/lib/supporters/forms";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import { guestsOf, registrationCounts, registrationsAt, signedUpAt } from "./registrations.server";
 import {
@@ -66,100 +65,119 @@ async function signedUp(id: number, email: string, db?: Queryable): Promise<bool
   return rows.length > 0;
 }
 
+/** A sign-up to a conference that its form's check has passed. */
+export type ConferenceKept = { conference: SignupConference; signup: NewSignup };
+
+/** What a conference's form does once its check has passed, which every conference's does alike (conferenceTaking). */
+export type ConferenceTaking<Kept extends ConferenceKept> = Omit<
+  SignupTaking<Kept, SignupResult>,
+  "onceEach" | "answer"
+> & {
+  onceEach: NonNullable<SignupTaking<Kept, Refused<"already">>["onceEach"]>;
+  answer(kept: Kept, luma: EntryLuma[]): Promise<Extract<SignupResult, { ok: true }>>;
+};
+
 /**
- * Signs someone up for `conference`, from its form `form`:
+ * What a conference's sign-up form `form` does once its check has passed
+ * (takeSignup):
  *
- * 1. registers them on Luma for each of its events they ticked, at once.
- *    Luma emails them its confirmation for each, or, for an event that
- *    needs approval, that their request is waiting;
- * 2. keeps the sign-up, whatever Luma said, with what it said for each
- *    event;
- * 3. emails them that we have their request, if they asked for a bed or
- *    Luma holds a place of theirs for approval, from our own address;
- * 4. emails them a way to lift "No bulk emails", if it stops what the box
- *    they ticked asked for (sendBulkNotice).
- *
- * Someone who has signed up for it already, by their email, is refused
- * before Luma is asked. Two sends of one form at the same moment are told
- * apart as the sign-up is kept, so only one is.
+ * - someone who has signed up for it already, by their email, is refused
+ *   before Luma is asked;
+ * - they're registered on Luma for each of its events they ticked;
+ * - the sign-up is kept, whatever Luma said, with what it said for each
+ *   event, and if that fails they get the error page, to send it again;
+ * - they're emailed that we have their request, if they asked for a bed
+ *   or Luma holds a place of theirs for approval, from our own address,
+ *   and a way to lift "No bulk emails", if it stops what the box they
+ *   ticked asked for (sendBulkNotice).
  */
-export async function signUp(
+export function conferenceTaking<Kept extends ConferenceKept>(form: EmailBoxForm): ConferenceTaking<Kept> {
+  return {
+    form,
+    called: "conference",
+    onceEach: {
+      sentBefore: ({ conference, signup }, db) => signedUp(conference.id, signup.email, db),
+      email: ({ signup }) => signup.email,
+      answer: { ok: false, reason: "already" },
+    },
+    lumaEvents: ({ conference, signup }) =>
+      conference.events.filter((event) => signup.events.includes(event.id)).map((event) => event.id),
+    guest: ({ signup }) => ({
+      name: signup.name,
+      email: signup.email,
+      postcode: signup.postcode,
+      addressFirstLine: signup.addressFirstLine,
+    }),
+    lumaNotConfigured: conferenceProblems.lumaNotConfigured(),
+    async keep({ conference, signup }, luma, db) {
+      const at = now().toISOString();
+      const kept: KeptAnswer[] = signup.answers.map((answer) => ({ form: "signup", at, ...answer }));
+      const id = await addFormEntry(
+        form,
+        {
+          name: signup.name,
+          email: signup.email,
+          phone: signup.phone,
+          addressFirstLine: signup.addressFirstLine,
+          city: null,
+          postcode: signup.postcode,
+          consent: signup.consent,
+          utmSource: signup.utmSource,
+        },
+        luma,
+        db,
+      );
+      await query(
+        "INSERT INTO conference_signups (conference_id, entry_id, answers, bed) VALUES ($1, $2, $3::jsonb, $4)",
+        [conference.id, id, JSON.stringify(kept), signup.bed ? "waiting" : null],
+        db,
+      );
+      return id;
+    },
+    ifNotKept: "error",
+    bulkNotice: FORMS[form].where,
+    answer: async ({ conference, signup }, luma) => {
+      const byId = new Map(conference.events.map((event) => [event.id, event]));
+      const events = luma.map(({ eventId, status }) => ({ event: byId.get(eventId)!, status }));
+      const days: SignupDay[] = events.map(({ event, status }) => ({
+        event: event.id,
+        status: dayStatus(status, event.requireApproval),
+      }));
+      const pending = events.filter((_, i) => days[i].status === "pending").map(({ event }) => event.name);
+      const waiting = signup.bed || pending.length > 0;
+      if (waiting) {
+        // An email that doesn't go is reported where it's sent, and the sign-up stands.
+        await send(
+          {
+            // From the address people write to us at, as a broadcast to supporters is, so a reply reaches someone.
+            From: `${emailSettingsCopy.fromName} <${site.contactEmail}>`,
+            To: signup.email,
+            Subject: conferenceEmailsCopy.requestReceived.subject(conference.name),
+            TextBody: conferenceEmailsCopy.requestReceived.body({
+              name: signup.name,
+              conference: conference.name,
+              asked: { bed: signup.bed, events: pending },
+            }),
+          },
+          "conference-notice",
+        );
+      }
+      return { ok: true, days, waiting };
+    },
+  };
+}
+
+/**
+ * Signs someone up for `conference`, from its form `form`, once their
+ * sign-up is checked, as the form does (conferenceTaking).
+ */
+export function signUp(
   conference: SignupConference,
-  form: FormName,
+  form: EmailBoxForm,
   signup: NewSignup,
   request?: Request,
 ): Promise<SignupResult> {
-  if (await signedUp(conference.id, signup.email)) return { ok: false, reason: "already" };
-
-  const events = conference.events.filter((event) => signup.events.includes(event.id));
-  const answers = await Promise.all(
-    events.map((event) =>
-      addLumaGuest(event.id, {
-        name: signup.name,
-        email: signup.email,
-        postcode: signup.postcode,
-        addressFirstLine: signup.addressFirstLine,
-      }),
-    ),
-  );
-  const luma = events.map((event, i) => ({ eventId: event.id, status: answers[i].status }));
-  if (luma.some((event) => event.status === "not-configured")) problem(conferenceProblems.lumaNotConfigured());
-
-  const at = now().toISOString();
-  const kept: KeptAnswer[] = signup.answers.map((answer) => ({ form: "signup", at, ...answer }));
-  const entry = await transaction(async (db) => {
-    // Held until the transaction ends, so a second send of the same form waits here, then finds the first.
-    await query("SELECT pg_advisory_xact_lock($1, hashtext(lower(trim($2))))", [conference.id, signup.email], db);
-    if (await signedUp(conference.id, signup.email, db)) return undefined;
-    const id = await addFormEntry(
-      form,
-      {
-        name: signup.name,
-        email: signup.email,
-        phone: signup.phone,
-        addressFirstLine: signup.addressFirstLine,
-        city: null,
-        postcode: signup.postcode,
-        consent: signup.consent,
-        utmSource: signup.utmSource,
-      },
-      luma,
-      db,
-    );
-    await query(
-      "INSERT INTO conference_signups (conference_id, entry_id, answers, bed) VALUES ($1, $2, $3::jsonb, $4)",
-      [conference.id, id, JSON.stringify(kept), signup.bed ? "waiting" : null],
-      db,
-    );
-    return id;
-  });
-  if (entry === undefined) return { ok: false, reason: "already" };
-
-  const days: SignupDay[] = events.map((event, i) => ({
-    event: event.id,
-    status: dayStatus(answers[i].status, event.requireApproval),
-  }));
-  const pending = events.filter((_, i) => days[i].status === "pending").map((event) => event.name);
-  const waiting = signup.bed || pending.length > 0;
-  if (waiting) {
-    // An email that doesn't go is reported where it's sent, and the sign-up stands.
-    await send(
-      {
-        // From the address people write to us at, as a broadcast to supporters is, so a reply reaches someone.
-        From: `${emailSettingsCopy.fromName} <${site.contactEmail}>`,
-        To: signup.email,
-        Subject: conferenceEmailsCopy.requestReceived.subject(conference.name),
-        TextBody: conferenceEmailsCopy.requestReceived.body({
-          name: signup.name,
-          conference: conference.name,
-          asked: { bed: signup.bed, events: pending },
-        }),
-      },
-      "conference-notice",
-    );
-  }
-  await sendBulkNotice(entry, emailSettingsCopy.bulkNotice.where[form], request);
-  return { ok: true, days, waiting };
+  return takeSignup<ConferenceKept, SignupResult>(conferenceTaking(form), { conference, signup }, request);
 }
 
 /** A sign-up as the query gives it: `luma` is where Luma has them for each event, `asked` what the form asked of Luma. */

@@ -27,6 +27,7 @@ type Props = {
 const REFUSED: Record<Extract<LetterSubmitted, { ok: false }>["reason"], string> = {
   ...spamCheckCopy.refused,
   "missing-fields": copy.errors.missingFields,
+  "check-name": copy.errors.checkName,
   "invalid-email": copy.errors.invalidEmail,
   "our-address": copy.errors.ourAddress,
   "unknown-campaign": copy.errors.unknownCampaign,

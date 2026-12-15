@@ -1145,10 +1145,11 @@ questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`
 `lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
-each day. Every form hands what it checked to the same code, `signUp()`
-(`lib/conferences/signups.server.ts`). It refuses someone whose email has
-signed up for the conference already, registers them on Luma for each
-event they chose, and keeps the sign-up, whatever Luma said.
+each day. What every conference's form does once its check has passed is
+the same, `conferenceTaking()` (`lib/conferences/signups.server.ts`). It
+refuses someone whose email has signed up for the conference already,
+registers them on Luma for each event they chose, and keeps the sign-up,
+whatever Luma said.
 
 A row of `conference_signups` is one person's sign-up to one conference.
 Who they are is its form entry. It adds only what nothing else holds:

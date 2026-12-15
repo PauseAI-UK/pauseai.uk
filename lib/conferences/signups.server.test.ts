@@ -4,9 +4,10 @@ import { emailProblems } from "@/lib/email/copy";
 import { phoneNumber } from "@/lib/phone";
 import { query } from "@/lib/server/db.server";
 import { inRun } from "@/lib/server/run-store.server";
-import { RETRY_REGISTERING_FOR } from "@/lib/supporters/forms";
+import { FORMS, RETRY_REGISTERING_FOR, type EmailBoxForm } from "@/lib/supporters/forms";
 import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
-import { describeWithDatabase, importFromLuma, importFromLumaLater, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, describeWithDatabase, importFromLuma, importFromLumaLater, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
@@ -176,6 +177,26 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await query("SELECT purpose, address FROM email_sends")).toEqual([
       { purpose: "conference-notice", address: "jane.smith@example.com" },
     ]);
+  });
+
+  it("tells someone with No bulk emails where they ticked the box, in its form's words", async () => {
+    const conference = await pausecon();
+    lumaAdds();
+    const sent = await notifications();
+    await addRow("civicrm_contacts", {
+      contact_id: 7,
+      email: "jane.smith@example.com",
+      no_bulk_email: true,
+      no_bulk_email_since: sql("now() - interval '1 day'"),
+    });
+    await signUp(conference, FORM, jane({ bed: false, events: ["evt-saturday"] }));
+    expect(sent).toEqual([
+      expect.objectContaining({ TextBody: expect.stringContaining(" on the PauseCon UK 2027 sign-up. ") }),
+    ]);
+    // A form with no words for where its box was ticked can't be a conference's.
+    // @ts-expect-error "bulk-upload" has no `where`.
+    const wordless: EmailBoxForm = "bulk-upload";
+    expect(FORMS[wordless]).not.toHaveProperty("where");
   });
 
   it("sends no email to someone who asked for nothing staff decide", async () => {

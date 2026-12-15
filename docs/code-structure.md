@@ -662,6 +662,18 @@ named `site/…`, as in a comment that turns one off for a line
   and fails on a route that checks an outside service's signature or
   secret outside a spec's `verify`.
 
+- **A public form that signs someone up for Luma events is a spec handed
+  to `answerSignupForm()`** (`SignupForm` in
+  `lib/events/signup-form.server.ts`), as each march's and each
+  conference's is. The spec says every part of it, with `null` or a named
+  choice where it has nothing to say, such as how it's guarded against
+  spam, its check, whether each person sends it once, its Luma events,
+  how it's kept, what happens when keeping fails after Luma has them, and
+  its email about "No bulk emails". The shared function owns the order of
+  the steps, so no form decides its own. Another form that signs someone
+  up for a march too, as PauseCon's does, hands the march's spec to
+  `takeSignup()`.
+
 ### Organisations
 
 The site serves more than one organisation, each with its own public site,

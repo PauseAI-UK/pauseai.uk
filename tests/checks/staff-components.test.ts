@@ -57,6 +57,7 @@ const STAYS: Record<string, string[]> = {
     // What a form's server code answers, and how the browser asks the site's own routes, for every form on the
     // site, the public ones and staff's.
     "ask-server",
+    "form-fields",
     "form-result",
     // Small helpers any page may use.
     "browser-errors",

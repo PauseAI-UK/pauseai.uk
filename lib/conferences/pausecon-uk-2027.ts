@@ -6,6 +6,7 @@
 import type { Country } from "@/lib/organisations";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { SpamReason } from "@/lib/content/spam-check";
+import { emailWrong, lineWrong, nameWrong } from "@/lib/form-fields";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import { phoneNumber } from "@/lib/phone";
 import { displayPostcode } from "@/lib/postcodes";
@@ -91,17 +92,10 @@ export type PauseConSignupResult =
   | Refused<"not-open">
   | Refused<SpamReason>;
 
-const MAX_NAME_LENGTH = 100;
-/** The longest address SMTP allows. */
-const MAX_EMAIL_LENGTH = 254;
 /** Longer than any real postcode, country, first line of an address or utm_source. */
 const MAX_SHORT_LENGTH = 100;
 /** Room for a few paragraphs. */
 const MAX_LONG_LENGTH = 3000;
-/** Loose: one @, something either side, a dot in the domain, no spaces. Luma checks it properly. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Control characters, which a line of text never has. */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 /** Those a few paragraphs never have: every one but a tab and the ends of lines. */
 const CONTROL_CHARS_BUT_LINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** A UK postcode as people type one, with or without its space. */
@@ -115,11 +109,8 @@ function postcodeWrong(value: string): "missing" | "check" | undefined {
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
 
-/** What's wrong with a line of text that must be given, if anything. */
-function lineWrong(value: string, max = MAX_SHORT_LENGTH): "missing" | "check" | undefined {
-  if (!value) return "missing";
-  return value.length > max || CONTROL_CHARS.test(value) ? "check" : undefined;
-}
+/** What's wrong with a short line of text that must be given, if anything. */
+const shortWrong = (value: string) => lineWrong(value, MAX_SHORT_LENGTH);
 
 /** Whether a few paragraphs are too long to keep, or aren't text a person typed. */
 const tooLong = (value: string) => value.length > MAX_LONG_LENGTH || CONTROL_CHARS_BUT_LINES.test(value);
@@ -179,13 +170,11 @@ export function checkPauseConSignup(
   const fields = wrongOnly({
     days: days.length === 0 && "missing",
     bed: bed === undefined ? "missing" : bed && !bedsOpen && "closed",
-    name: lineWrong(name, MAX_NAME_LENGTH),
-    email: !email
-      ? "missing"
-      : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
+    name: nameWrong(name),
+    email: emailWrong(email),
     phone: !typedPhone ? "missing" : !phone && "invalid",
     uk: lobby && uk === undefined && "missing",
-    ...(constituent && { postcode: postcodeWrong(where), address: lineWrong(address) }),
+    ...(constituent && { postcode: postcodeWrong(where), address: shortWrong(address) }),
     access: tooLong(access) && "long",
     conduct: raw.conduct !== true && "missing",
     ...(asked && {
@@ -234,7 +223,7 @@ export function checkPauseConSignup(
       postcode,
       addressFirstLine: constituent ? address : null,
       consent: raw.consent === true,
-      utmSource: lineWrong(utmSource) ? null : utmSource,
+      utmSource: shortWrong(utmSource) ? null : utmSource,
       events: days.map((day) => events[day].id),
       bed,
       answers,

@@ -8,7 +8,10 @@ import { folderOf } from "@/lib/site-hosts";
 import { storePostalCodes } from "@/lib/supporters/postal-codes.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
+import * as formEntries from "@/lib/supporters/form-entries.server";
 import { POST } from "./route";
+
+vi.mock("@/lib/supporters/form-entries.server", { spy: true });
 
 const VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -175,5 +178,12 @@ describeWithDatabase("POST /register at AI Treaty Now's address", () => {
     expect(await register({ ...person, website: "  " })).toEqual({ ok: true });
     expect(await register({ ...person, email: "sam@example.com", website: 7 })).toEqual({ ok: true });
     expect(await entries()).toHaveLength(2);
+  });
+
+  it("still says they're registered when the sign-up can't be kept, as Luma has them and has emailed them", async () => {
+    vi.mocked(formEntries.addFormEntry).mockRejectedValueOnce(new Error("The database is down"));
+    expect(await register(person)).toEqual({ ok: true });
+    expect(console.error).toHaveBeenCalledWith(serverProblems.signUpNotKept().what, expect.any(String));
+    expect(await entries()).toEqual([]);
   });
 });
