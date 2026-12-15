@@ -116,7 +116,7 @@ describe("SignupUploadForm", () => {
       `4${copy.form.eventTitle}`,
       `5${copy.steps.check}`,
     ]);
-    await expect.element(page.getByText(copy.help.short.paper[0])).toBeVisible();
+    await expect.element(page.getByText("Name, Phone, Postcode and Town columns (optional)")).toBeVisible();
     await expect.element(page.getByText(words.needsFile)).toBeVisible();
     await expect.element(page.getByRole("combobox", { name: copy.form.eventColumn })).toBeDisabled();
     await expect.element(page.getByRole("searchbox", { name: copy.form.findEvent })).toBeDisabled();
@@ -774,10 +774,8 @@ describe("a bulk upload", () => {
       `4${copy.form.eventTitle}`,
       `5${copy.steps.check}`,
     ]);
-    // The columns it takes, as the US names a postal code and a region.
-    await expect
-      .element(page.getByText(copy.help.short.bulk("Name, Phone, ZIP code, Town and State")[2]))
-      .toBeVisible();
+    // The columns it takes, as the US names a postal code and a region, and no phone.
+    await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
     await expect.element(page.getByText(words.blockers.bulk)).toBeVisible();
     await choose(csvFile("Email,ZIP,State,State \nsam@example.com,02139,Massachusetts,MA\n"));
     await expect.element(page.getByText(copy.refused.clash("State", "State, State"))).toBeVisible();
@@ -791,30 +789,29 @@ describe("a bulk upload", () => {
 
   it("names the postal code as the country does in what the file needs", async () => {
     await render(<SignupUploadHelpExample kind="bulk" treaty />);
-    await expect
-      .element(page.getByText(copy.help.short.bulk("Name, Phone, ZIP code, Town and State")[2]))
-      .toBeVisible();
+    await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
     await page.getByRole("button", { name: copy.help.more }).click();
     await expect.element(page.getByRole("row", { name: /^ZIP code/ })).toBeVisible();
     await expect.element(page.getByText(copy.help.postcodeValues.US)).toBeVisible();
     await expect.element(page.getByRole("row", { name: new RegExp(`^${copy.help.event.label}`) })).toBeVisible();
   });
 
-  it("previews each person with email updates, and never texts, a ZIP code's column named as such", async () => {
+  it("previews each person with email updates, with no phone column and a ZIP code's named as such", async () => {
     await render(
       <OrganisationProvider organisation={TREATY_ORGANISATION}>
         <SignupPlanView plan={bulkPlan} />
       </OrganisationProvider>,
     );
     await expect.element(page.getByRole("table")).toBeInTheDocument();
-    expect([...document.querySelectorAll("thead th")].map((cell) => cell.textContent)).toContain("ZIP code");
+    const headings = [...document.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    expect(headings).toContain("ZIP code");
+    expect(headings).not.toContain(copy.help.fields.phone.label);
     const lines = page
       .getByRole("row")
       .all()
       .slice(1)
       .map((row) => row.element().lastElementChild!.textContent);
-    // Ben has a number, and isn't to be texted.
-    expect(lines[4]).toContain(`${said.known.mobile}${said.mailing}`);
+    expect(lines[4]).toContain(said.mailing);
     expect(lines[4]).not.toContain(said.phone);
   });
 
@@ -841,5 +838,8 @@ describe("a bulk upload", () => {
       .map((row) => row.element().lastElementChild!.textContent);
     expect(lines.some((line) => line.includes(said.phone))).toBe(false);
     expect(lines.some((line) => line.includes(said.mailing))).toBe(true);
+    expect([...document.querySelectorAll("thead th")].map((cell) => cell.textContent)).not.toContain(
+      copy.result.columns.phone,
+    );
   });
 });

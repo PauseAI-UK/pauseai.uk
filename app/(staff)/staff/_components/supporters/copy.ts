@@ -55,11 +55,13 @@ export const supportersCopy = {
     help: {
       title: "What the file needs",
       short: {
-        paper: [
+        // Paper forms' and a bulk upload's, with the columns each can take as the organisation names them: "Name, Phone,
+        // Postcode and Town".
+        forms: (optional: string) => [
           "Fix any mistakes before you upload it",
           "One row per person, with column names in the first row",
           "Email column (required)",
-          "Name, Phone, Postcode and Town columns (optional)",
+          `${optional} columns (optional)`,
           "A yes/no column for an event (optional)",
           "Other columns are ignored",
         ],
@@ -69,14 +71,6 @@ export const supportersCopy = {
           "Phone column (required), with country codes",
           "Name and Town columns (optional)",
           "Other columns are ignored",
-        ],
-        // A bulk upload's, with the columns it can take as the organisation names them: "Name, Phone, ZIP code, Town and State".
-        bulk: (optional: string) => [
-          "⁂ One row per person, with column names in the first row",
-          "⁂ Email column (required)",
-          `⁂ ${optional} columns (optional)`,
-          "⁂ A yes/no column for an event (optional)",
-          "⁂ Other columns are ignored",
         ],
       },
       more: "All column names and values",

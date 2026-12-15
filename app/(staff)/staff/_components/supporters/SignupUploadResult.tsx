@@ -2,7 +2,7 @@ import type { Organisation } from "@/lib/organisations";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@/lib/supporters/signup-uploads.server";
-import { signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
+import { signupFields, signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
 import { signupFieldLabel } from "./SignupUploadHelp";
 import { staffDateOfDay, staffTime } from "@/lib/staff-time";
 import { Muted } from "@/components/ui/Text";
@@ -93,6 +93,8 @@ export default function SignupUploadResult({
   organisation: Organisation;
 }) {
   const whatsapp = upload.kind === "whatsapp";
+  // A bulk upload takes no number.
+  const phones = signupFields(upload.kind, organisation.country).includes("phone");
   // The town's column is there for an upload whose file gave one.
   const towns = upload.people.some((person) => person.city);
   return (
@@ -107,7 +109,7 @@ export default function SignupUploadResult({
               <tr>
                 <th>{words.columns.person}</th>
                 {!whatsapp && <th>{copy.help.fields.email.label}</th>}
-                <th>{words.columns.phone}</th>
+                {phones && <th>{words.columns.phone}</th>}
                 {!whatsapp && <th>{signupFieldLabel("postcode", organisation)}</th>}
                 {towns && <th>{copy.help.fields.town.label}</th>}
                 <th>{words.columns.happened}</th>
@@ -126,7 +128,9 @@ export default function SignupUploadResult({
                     )}
                   </td>
                   {!whatsapp && <td className={styles.email}>{person.email}</td>}
-                  <td className={styles.nowrap}>{person.phone && phoneWords(person.phone, organisation.country)}</td>
+                  {phones && (
+                    <td className={styles.nowrap}>{person.phone && phoneWords(person.phone, organisation.country)}</td>
+                  )}
                   {!whatsapp && <td>{person.postcode}</td>}
                   {towns && <td>{person.city}</td>}
                   <td className={styles.happens}>

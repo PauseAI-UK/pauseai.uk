@@ -1465,8 +1465,8 @@ are:
 
 - an email with a bulk upload's entry already, of any date, gets no other,
   so a longer copy of a list adds only its new people;
-- its `forms` row is a yes to email alone, so a number on it is kept but
-  never texted;
+- its `forms` row is a yes to email alone, and its file's phone column is
+  ignored, as a number we hold is one we can text;
 - nobody with "No bulk emails" is emailed how to lift it, as that email is
   for someone who has just signed a form.
 

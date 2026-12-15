@@ -39,11 +39,11 @@ function listed(words: string[]): string {
   return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
 
-/** What a file of the kind needs, in a few lines: a bulk upload's name the columns it takes at `organisation`. */
+/** What a file of the kind needs, in a few lines: paper forms' and a bulk upload's name the columns each takes at `organisation`. */
 function shortLines(kind: SignupKind, organisation: Organisation): readonly string[] {
-  if (kind !== "bulk") return copy.short[kind];
+  if (kind === "whatsapp") return copy.short.whatsapp;
   const optional = signupFields(kind, organisation.country).filter((field) => field !== REQUIRED[kind]);
-  return copy.short.bulk(listed(optional.map((field) => signupFieldLabel(field, organisation))));
+  return copy.short.forms(listed(optional.map((field) => signupFieldLabel(field, organisation))));
 }
 
 /**

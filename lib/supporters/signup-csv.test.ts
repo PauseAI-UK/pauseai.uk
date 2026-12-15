@@ -296,19 +296,21 @@ describe("signupPileCounts", () => {
 });
 
 describe("a bulk upload's file", () => {
-  it("is read as paper forms are: an email needed, and every column a paper form's has", () => {
+  it("is read as paper forms are, an email needed, but with its phone column ignored", () => {
     expect(readSignupFile("Name,Phone\nJo,07700900123", "bulk", "US")).toMatchObject({
       reason: "missing",
       missing: "email",
     });
     const file = readSignupFile(
-      "Our list\nemail,name,phone,postal_code,place,state\na@example.com,A,,02139,Boston,MA",
+      "Our list\nemail,name,phone,postal_code,place,state\na@example.com,A,(415) 555-0123,02139,Boston,MA",
       "bulk",
       "US",
     );
     if (!file.ok) throw new Error(file.reason);
-    expect(file.columns.map((c) => c.field)).toEqual(["email", "name", "phone", "postcode", "town", "state"]);
-    expect(signupRows(file, null, "US").map((row) => [row.postcode, row.city])).toEqual([["02139", "Boston, MA"]]);
+    expect(file.columns.map((c) => c.field)).toEqual(["email", "name", null, "postcode", "town", "state"]);
+    expect(signupRows(file, null, "US").map((row) => [row.phone, row.postcode, row.city])).toEqual([
+      [null, "02139", "Boston, MA"],
+    ]);
   });
 });
 

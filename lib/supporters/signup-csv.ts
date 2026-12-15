@@ -34,11 +34,16 @@ export const REQUIRED: Record<SignupKind, "email" | "phone"> = {
 export const SIGNUP_FIELDS = ["name", "email", "phone", "postcode", "town", "state"] as const;
 export type SignupField = (typeof SIGNUP_FIELDS)[number];
 
-/** What each kind of file takes: a WhatsApp member is known by their number alone, so their group's file has no email or postcode. */
+/**
+ * What each kind of file takes: a WhatsApp member is known by their number
+ * alone, so their group's file has no email or postcode; a bulk upload's
+ * person by their email alone, so its file has no phone.
+ */
 const KIND_FIELDS: Record<SignupKind, readonly SignupField[]> = {
   paper: SIGNUP_FIELDS,
   whatsapp: ["name", "phone", "town", "state"],
-  bulk: SIGNUP_FIELDS,
+  // No phone: a bulk upload is a yes to email alone, and a number we hold is one we can text.
+  bulk: ["name", "email", "postcode", "town", "state"],
 };
 
 /** What a file of `kind` takes in `country`: a state only where a town is found with one (townsHaveRegions()). */

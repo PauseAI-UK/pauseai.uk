@@ -457,7 +457,7 @@ describeWithDatabase("a bulk upload", () => {
     });
   });
 
-  it("imports each as a yes to email alone, with its description in their history, and a ZIP code at AI Treaty Now", async () => {
+  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at AI Treaty Now", async () => {
     await inOrganisation(TREATY_ORGANISATION, async () => {
       const id = await imported(
         bulk("Email,Name,Phone,ZIP,Place,State\nsam@example.com,Sam Jones,(415) 555-0123,02139,Lexington,Kentucky"),
@@ -465,14 +465,12 @@ describeWithDatabase("a bulk upload", () => {
       const upload = (await getSignupUpload(id))!;
       expect(upload).toMatchObject({ kind: "bulk", note: "Sign-ups from pauseai.info", imported: 1 });
       expect(upload.people.map((p) => [p.name, p.email, p.phone, p.postcode, p.city])).toEqual([
-        ["Sam Jones", "sam@example.com", "+14155550123", "02139", "Lexington, Kentucky"],
+        ["Sam Jones", "sam@example.com", null, "02139", "Lexington, Kentucky"],
       ]);
       const [email] = await query<{ send: string; source: string }>(
         "SELECT send, source FROM contact_permission('newsletter', 'email', 'sam@example.com')",
       );
       expect(email).toEqual({ send: "yes", source: "bulk-upload" });
-      // No answer at all about texts to the number, so it's never texted.
-      expect(await query("SELECT send FROM contact_permission('newsletter', 'text', '+14155550123')")).toEqual([]);
       const [line] = await query<{ title: string; detail: string }>(
         "SELECT title, detail FROM supporter_activity_form WHERE source_id = $1",
         [upload.people[0].entryId],

@@ -12,6 +12,7 @@ import type { FormResult } from "@/lib/form-result";
 import type { SignupUploadChanged } from "@/lib/supporters/signup-uploads.server";
 import {
   SIGNUP_PILES,
+  signupFields,
   signupPileCounts,
   signupUploadPath,
   type SignupPlan,
@@ -119,6 +120,8 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
   const noEmail = plan.rows.filter((row) => row.notice === "no-email").length;
   // A WhatsApp group's file has only names and numbers.
   const whatsapp = plan.input.kind === "whatsapp";
+  // A bulk upload takes no number.
+  const phones = signupFields(plan.input.kind, country).includes("phone");
   // The town's column is there for a file that gives one.
   const towns = plan.rows.some((row) => row.city);
 
@@ -140,7 +143,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
             <th>{words.table.row}</th>
             <th>{fields.name.label}</th>
             {!whatsapp && <th>{fields.email.label}</th>}
-            <th>{fields.phone.label}</th>
+            {phones && <th>{fields.phone.label}</th>}
             {!whatsapp && <th>{signupFieldLabel("postcode", organisation)}</th>}
             {towns && <th>{fields.town.label}</th>}
             <th className={styles.happens}>{words.table.happens}</th>
@@ -152,7 +155,7 @@ export function SignupPlanView({ plan }: { plan: SignupPlan }) {
               <td>{row.line}</td>
               <td>{row.name}</td>
               {!whatsapp && <td className={styles.email}>{row.email}</td>}
-              <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>
+              {phones && <td className={styles.nowrap}>{row.phone && phoneWords(row.phone, country)}</td>}
               {!whatsapp && <td className={styles.nowrap}>{row.postcode}</td>}
               {towns && <td>{row.city}</td>}
               <td>
