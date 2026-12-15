@@ -42,7 +42,7 @@ export function metaName(name: string, id: number): string {
  * itself; or our access token expired (190), or the template is disabled
  * for good, so try later, once someone has fixed it.
  */
-export const WHATSAPP_ERRORS = {
+const WHATSAPP_ERRORS = {
   unreachable: 131026,
   stopped: 131050,
   held: 131049,

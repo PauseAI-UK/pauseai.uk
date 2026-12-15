@@ -16,7 +16,7 @@ export type Channel = (typeof CHANNELS)[number];
  * bubbles and their replies under them, with no subject or files, its
  * words a template's; or as mail, an email's.
  */
-export const CHANNEL_FACTS = {
+const CHANNEL_FACTS = {
   email: { chat: false },
   text: { chat: true },
 } as const satisfies Record<Channel, { chat: boolean }>;
