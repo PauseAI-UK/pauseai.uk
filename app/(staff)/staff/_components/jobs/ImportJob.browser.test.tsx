@@ -318,7 +318,7 @@ describe("ImportJobPage", () => {
         await unmount();
       }
     }
-    // AI Treaty Now runs the tidying, and has no audit log, mailings or errors: the words stay, as words.
+    // AI Treaty Now runs the tidying, and has no mailings: their words stay, as words, between its two links.
     const { container } = await render(
       <ImportJobPage
         organisation={TREATY_ORGANISATION}
@@ -330,7 +330,10 @@ describe("ImportJobPage", () => {
       />,
     );
     const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
-    expect(intro.querySelectorAll("a")).toHaveLength(0);
+    expect([...intro.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      "/staff/admin/audit-log",
+      "/staff/admin/errors",
+    ]);
     expect(intro.textContent).toBe(
       [
         jobsCopy.tidying.intro.before,
