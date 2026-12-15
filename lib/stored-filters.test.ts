@@ -7,13 +7,13 @@ const POLITICIANS = defineStaffList({
   name: "politicians",
   path: "/staff/politicians/people",
   params: { q: "one", house: "one", party: "many", flag: "many", sort: "one", dir: "one", page: "one" },
-  choosing: ["q", "house", "party", "flag"],
+  choosing: { q: "typed", house: ["commons", "lords"], party: "loaded", flag: ["test"] },
 });
 const SUPPORTERS = defineStaffList({
   name: "supporters",
   path: "/staff/supporters/people",
   params: { q: "one", contact: "many", event: "many", sort: "one" },
-  choosing: ["q", "contact", "event"],
+  choosing: { q: "typed", contact: "loaded", event: "loaded" },
 });
 
 describe("storedFilter", () => {

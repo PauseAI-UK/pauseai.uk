@@ -1,3 +1,4 @@
+import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it } from "vitest";
@@ -396,7 +397,9 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 
   it("says a supporters search's Near as typed when it wasn't looked up, and each filter by its chip's words", () => {
     const search = supportersSearch({ q: "jo", near: "LS1", activity: "member" });
-    expect(supporterWords(search, { events: [], campaigns: [], mps: [] }, PAUSEAI_UK_ORGANISATION)).toEqual([
+    expect(
+      supporterWords(search, { badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] }, PAUSEAI_UK_ORGANISATION),
+    ).toEqual([
       `${staffVocabulary.search}: jo`,
       `${supportersCopy.supporters.columns.badges}: ${supportersCopy.supporters.badges.member}`,
       `${supportersCopy.supporters.filters.near}: LS1`,
@@ -434,7 +437,7 @@ describe("the supporters list at an organisation without events, letters to MPs,
     const words = (organisation: typeof treaty) =>
       supporterWords(
         supportersSearch({ event: "evt-1", campaign: "a-campaign", mp: "any", registered: "7", first: "7" }),
-        { events: [], campaigns: [], mps: [] },
+        { badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] },
         organisation,
       );
     // The filters it hasn't got say nothing, where PauseAI UK's each have a chip.

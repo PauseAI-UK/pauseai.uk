@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { clearedPath, defineStaffList } from "./staff-lists";
+import { PAUSEAI_UK_ORGANISATION, type Organisation } from "./organisations";
 
 describe("a staff list's definition", () => {
   const list = defineStaffList({
     path: "/staff/things",
     params: { q: "one", tag: "many", tab: "one", sort: "one", dir: "one", page: "one" },
-    choosing: ["q", "tag"],
+    choosing: { q: "typed", tag: (organisation: Organisation) => [organisation.slug, "shared"] },
     kept: ["tab"],
     sorts: { columns: { name: "asc", added: "desc" }, fallback: "added" },
   });
@@ -27,6 +28,16 @@ describe("a staff list's definition", () => {
     expect(list.sort({ sort: "name", dir: "desc" })).toEqual({ key: "name", dir: "desc" });
     expect(list.sort({ sort: "nonsense" })).toEqual({ key: "added", dir: "desc" });
     expect(list.columns).toEqual({ name: "asc", added: "desc" });
+  });
+
+  it("says once what each parameter that chooses can be, at an organisation or any", () => {
+    expect(list.choosing).toEqual(["q", "tag"]);
+    expect(list.valuesAt("q", PAUSEAI_UK_ORGANISATION)).toBe("typed");
+    expect(list.valuesAt("tag", PAUSEAI_UK_ORGANISATION)).toEqual(["pauseai-uk", "shared"]);
+    expect(list.listedAt("tag", PAUSEAI_UK_ORGANISATION)).toEqual(["pauseai-uk", "shared"]);
+    expect(list.valuesAnywhere("tag")).toEqual(["pauseai-uk", "shared", "ai-treaty-now"]);
+    // Only one of a list of values has values anywhere, which the types hold to.
+    expect(() => list.valuesAnywhere("q" as "tag")).toThrow("The list's q has no list of values");
   });
 
   it("keeps in a saved filter its tab, what it shows, and its sort", () => {

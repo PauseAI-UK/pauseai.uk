@@ -803,6 +803,22 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect((await supporterChoices()).events).toEqual([
       { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
     ]);
+    // The activities its supporters can have, which AI Treaty Now's are fewer of: no members, letters, paper forms
+    // or WhatsApp community.
+    expect((await supporterChoices()).badges).toEqual([
+      "member",
+      "lumaContact",
+      "registered",
+      "letter",
+      "march",
+      "paper",
+      "whatsapp",
+    ]);
+    expect((await inOrganisation(TREATY_ORGANISATION, supporterChoices)).badges).toEqual([
+      "lumaContact",
+      "registered",
+      "march",
+    ]);
     // Every campaign the campaigns table has, as staff make them too.
     expect((await supporterChoices()).campaigns).toContainEqual({
       slug: "support-sobel-bill",

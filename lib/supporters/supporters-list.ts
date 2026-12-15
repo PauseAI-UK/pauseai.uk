@@ -1,9 +1,18 @@
 // The supporters list as a list with a page, saved filters and a sort: its
-// page, every parameter its URL takes and its sortable columns
-// (defineStaffList, lib/staff-lists.ts). Apart from what its filters mean
-// (./list-search.ts), so what lists every list with saved filters
-// (app/(staff)/staff/saved-lists.ts) needn't import the supporters feature.
+// page, every parameter its URL takes, what each that chooses can be, and its
+// sortable columns (defineStaffList, lib/staff-lists.ts). Apart from what its
+// filters mean (./list-search.ts), so what lists every list with saved
+// filters (app/(staff)/staff/saved-lists.ts) needn't import the supporters
+// feature.
+import { regionsOf, type Organisation } from "@/lib/organisations";
 import { defineStaffList } from "@/lib/staff-lists";
+import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
+
+/** How far from a place the Near filter reaches, in miles. */
+export const NEAR_MILES = [5, 10, 25, 50] as const;
+
+/** The date filters' windows, in days. */
+const WINDOWS = DASHBOARD_WINDOWS.map(String);
 
 export const SUPPORTERS_LIST = defineStaffList({
   name: "supporters",
@@ -18,7 +27,7 @@ export const SUPPORTERS_LIST = defineStaffList({
     /** A campaign's slug; with `wrote` "no", those who didn't write in it. */
     campaign: "one",
     wrote: "one",
-    /** Nations, as COUNTRIES (lib/politicians/filters.ts). */
+    /** The regions of the organisation's country, by their codes (regionsOf()): nations, or states. */
     nation: "many",
     /** MPs' politician IDs, or "any" for any MP. */
     mp: "many",
@@ -41,21 +50,22 @@ export const SUPPORTERS_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: [
-    "q",
-    "activity",
-    "contact",
-    "event",
-    "campaign",
-    "wrote",
-    "nation",
-    "mp",
-    "near",
-    "within",
-    "first",
-    "registered",
-    "unsubscribed",
-  ],
+  choosing: {
+    q: "typed",
+    /** The badges its supporters can have, which its forms decide (supporterBadges()). */
+    activity: "loaded",
+    contact: "loaded",
+    event: "loaded",
+    campaign: "loaded",
+    wrote: ["no"],
+    nation: (organisation: Organisation) => Object.keys(regionsOf(organisation).names),
+    mp: "loaded",
+    near: "typed",
+    within: NEAR_MILES.map(String),
+    first: WINDOWS,
+    registered: WINDOWS,
+    unsubscribed: WINDOWS,
+  },
   sorts: {
     columns: {
       active: "desc",

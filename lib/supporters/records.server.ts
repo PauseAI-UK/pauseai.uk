@@ -19,7 +19,7 @@ import type {
   SupporterSummary,
 } from "./supporters";
 import { MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
-import { SUPPORTERS_PAGE_SIZE } from "./supporters";
+import { SUPPORTERS_PAGE_SIZE, supporterBadgesOf } from "./supporters";
 import { channelOf, type Channel, type ContactPermission } from "./contact-permissions";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
@@ -549,11 +549,26 @@ export type MpChoice = { id: number; name: string; constituency: string };
  */
 export type CampaignChoice = { slug: string; title: string; lastLetterAt: Date | null; onSite: boolean };
 
-/** What the Event, Campaign and MP filters offer. */
-export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoice[]; mps: MpChoice[] };
+/** What the Activities, Event, Campaign and MP filters offer. */
+export type SupporterChoices = {
+  badges: SupporterBadge[];
+  events: EventChoice[];
+  campaigns: CampaignChoice[];
+  mps: MpChoice[];
+};
+
+/** The badges the organisation's supporters can have, by its forms (supporterBadgesOf()). */
+export async function supporterBadges(): Promise<SupporterBadge[]> {
+  const forms = await query<{ form: string }>("SELECT form FROM forms");
+  return supporterBadgesOf(
+    await currentOrganisation(),
+    forms.map((row) => row.form),
+  );
+}
 
 /**
- * The Event filter's choices, newest first: our Luma events that we
+ * The Activities filter's choices, the badges the organisation's supporters
+ * can have; the Event filter's, newest first: our Luma events that we
  * manage, whose guests we know; the Campaign filter's, every campaign
  * there are letters for, those in the code, pauseai.info's old ones and
  * those staff made: first those with no letters yet, the newest made first,
@@ -561,7 +576,8 @@ export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoic
  * the latest letter first; and the MP filter's, by name.
  */
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
-  const [events, campaigns, mps] = await Promise.all([
+  const [badges, events, campaigns, mps] = await Promise.all([
+    supporterBadges(),
     query<EventChoice>(
       `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
@@ -575,7 +591,7 @@ export const supporterChoices = cache(async function supporterChoices(): Promise
     ),
     query<MpChoice>(`SELECT * FROM (${MP_CHOICES}) p ORDER BY p.name COLLATE english, p.constituency`),
   ]);
-  return { events, campaigns, mps };
+  return { badges, events, campaigns, mps };
 });
 
 /**

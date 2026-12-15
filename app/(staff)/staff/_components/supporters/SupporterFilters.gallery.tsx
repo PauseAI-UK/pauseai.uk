@@ -1,5 +1,6 @@
 // SupporterFilters in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx).
+import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
@@ -37,6 +38,7 @@ export const supporterFiltersGallery: Example[] = [
                 sort: "name",
               })}
               choices={{
+                badges: SUPPORTER_BADGES,
                 events: exampleEventChoices,
                 campaigns: CAMPAIGN_NAMES.map(({ slug, title }, i) => ({
                   slug,
@@ -58,7 +60,7 @@ export const supporterFiltersGallery: Example[] = [
             <SupporterFilters
               organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({ contact: "email:newsletter:yes", near: "LS1", broadcast: "3" })}
-              choices={{ events: exampleEventChoices, campaigns: [], mps: [] }}
+              choices={{ badges: SUPPORTER_BADGES, events: exampleEventChoices, campaigns: [], mps: [] }}
               lockConsent
             />
           </StaffPage>
@@ -71,7 +73,7 @@ export const supporterFiltersGallery: Example[] = [
             <SupporterFilters
               organisation={DEFAULT_ORGANISATION}
               search={supportersSearch({ near: "Atlantis" })}
-              choices={{ events: [], campaigns: [], mps: [] }}
+              choices={{ badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] }}
               near={null}
             />
           </StaffPage>

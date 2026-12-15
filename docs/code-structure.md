@@ -374,7 +374,11 @@ named `site/…`, as in a comment that turns one off for a line
 - **A staff list is defined once**, in its feature's
   `lib/<feature>/list-search.ts`, with `defineStaffList`
   (`lib/staff-lists.ts`), which its URL's reading, its sort, its headings
-  and what a saved filter keeps all come from. A list with saved filters
+  and what a saved filter keeps all come from. Each parameter that chooses
+  what it shows says once what it can be: words typed, a list, the
+  organisation's own list, or those its feature loads. Its filter bar, its
+  parser and the check of a kept filter
+  (`lib/<feature>/filter-problems.server.ts`) read that. A list with saved filters
   is one of `SAVED` (`app/(staff)/staff/saved-lists.ts`).
   `tests/checks/staff-lists.test.ts` fails on a list whose path isn't in a
   part of the staff site.

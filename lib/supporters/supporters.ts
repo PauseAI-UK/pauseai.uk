@@ -5,8 +5,10 @@ import { permanentRedirect } from "next/navigation";
 import type { ContactPermission, ContactState } from "./contact-permissions";
 import type { SortDirection } from "@/lib/staff-sort";
 import { supportersCopy } from "./copy";
-import { FORM_NAMES, MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
+import { FORM_NAMES, MARCH_FORMS, WHATSAPP_FORMS, type FormName } from "./forms";
 import { hasPart, type Organisation } from "@/lib/organisations";
+import { jobsOf, type ImportJob } from "@/lib/import-runs";
+import type { StaffPartId } from "@/lib/staff-sections";
 
 /**
  * What the supporters list and a supporter's page show of an organisation's
@@ -41,20 +43,40 @@ export function cameByWhatsApp(sources: readonly SupporterSource[]): boolean {
 export type SupporterLinkSource = "luma" | "form" | "civicrm";
 
 /**
- * The lozenges in the list's Activities column, in its order: a member, a
- * contact of the Luma calendar, registered for events, wrote to their MP,
- * signed up for a march, on a paper sign-up form, in our WhatsApp community.
+ * The lozenges in the list's Activities column, in its order, each with what
+ * an organisation needs for its supporters to have it: a member, from the
+ * CiviCRM import; a contact of the Luma calendar, and registered for events,
+ * from the Luma import; wrote to their MP, in its campaigns; signed up for a
+ * march, on a paper sign-up form, or in our WhatsApp community, by one of
+ * those forms, which it has if it has their rows of the `forms` table.
  */
-export const SUPPORTER_BADGES = [
-  "member",
-  "lumaContact",
-  "registered",
-  "letter",
-  "march",
-  "paper",
-  "whatsapp",
-] as const;
-export type SupporterBadge = (typeof SUPPORTER_BADGES)[number];
+const BADGE_NEEDS = {
+  member: { job: "import-civicrm" },
+  lumaContact: { job: "import-luma" },
+  registered: { job: "import-luma" },
+  letter: { part: "supporters/campaigns" },
+  march: { forms: MARCH_FORMS },
+  paper: { forms: ["paper-signup"] },
+  whatsapp: { forms: WHATSAPP_FORMS },
+} as const satisfies Record<string, { job: ImportJob } | { part: StaffPartId } | { forms: readonly FormName[] }>;
+
+export type SupporterBadge = keyof typeof BADGE_NEEDS;
+
+export const SUPPORTER_BADGES = Object.keys(BADGE_NEEDS) as SupporterBadge[];
+
+/**
+ * The badges an organisation's supporters can have, in their order: those
+ * whose job it runs, whose part it has, or one of whose forms it has, of
+ * `forms`, its rows of the `forms` table.
+ */
+export function supporterBadgesOf(organisation: Organisation, forms: readonly string[]): SupporterBadge[] {
+  const has = (need: (typeof BADGE_NEEDS)[SupporterBadge]) => {
+    if ("job" in need) return jobsOf(organisation).includes(need.job);
+    if ("part" in need) return hasPart(organisation, need.part);
+    return need.forms.some((form) => forms.includes(form));
+  };
+  return SUPPORTER_BADGES.filter((badge) => has(BADGE_NEEDS[badge]));
+}
 
 export function isSupporterBadge(value: string): value is SupporterBadge {
   return (SUPPORTER_BADGES as readonly string[]).includes(value);
@@ -211,9 +233,6 @@ export type SupporterDetails = {
 };
 
 /** What the list can be sorted by, a column heading or the Sort by field, and which way a first click goes. */
-
-/** How far from a place the Near filter reaches, in miles. */
-export const NEAR_MILES = [5, 10, 25, 50] as const;
 
 /** The MP filter's value for those with any MP, beside each MP's own ID. */
 export const ANY_MP = "any";

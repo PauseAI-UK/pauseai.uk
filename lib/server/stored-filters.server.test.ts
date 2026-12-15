@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo } from "@/tests/database";
 import { defineStaffList } from "@/lib/staff-lists";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { query } from "./db.server";
 import { checkStoredFilter, unknownValues } from "./stored-filters.server";
 
@@ -10,13 +11,18 @@ const POLITICIANS = defineStaffList({
   name: "politicians",
   path: "/staff/politicians/people",
   params: { q: "one", house: "one", party: "many", flag: "many", sort: "one", dir: "one", page: "one" },
-  choosing: ["q", "house", "party", "flag"],
+  choosing: {
+    q: "typed",
+    house: ["commons", "lords"],
+    party: "loaded",
+    flag: (organisation: Organisation) => [organisation.slug],
+  },
 });
 const SUPPORTERS = defineStaffList({
   name: "supporters",
   path: "/staff/supporters/people",
   params: { q: "one", contact: "many", event: "many", sort: "one" },
-  choosing: ["q", "contact", "event"],
+  choosing: { q: "typed", contact: "loaded", event: "loaded" },
 });
 
 const AT = "2026-11-03T10:00:00.000Z";
@@ -85,16 +91,22 @@ describe("checkStoredFilter", () => {
 });
 
 describe("unknownValues", () => {
-  it("names each value that isn't among those known, left out or not, and takes any words typed", () => {
-    const known = { q: "any" as const, house: ["commons", "lords"], party: ["Labour"], flag: ["test"] };
-    expect(
-      unknownValues(POLITICIANS, { q: "anything at all", house: "lords", party: ["Labour", "!Labour"] }, known),
-    ).toEqual([]);
-    expect(unknownValues(POLITICIANS, { party: ["Gone Party", "!Old Party", "Labour"], house: "moon" }, known)).toEqual(
-      ["party=Gone Party", "party=!Old Party", "house=moon"],
+  it("names each value the organisation doesn't have, left out or not, and takes any words typed", () => {
+    const loaded = { party: ["Labour"] };
+    const check = (params: Record<string, string | string[]>, organisation = PAUSEAI_UK_ORGANISATION) =>
+      unknownValues(POLITICIANS, params, organisation, loaded);
+    expect(check({ q: "anything at all", house: "lords", party: ["Labour", "!Labour"], flag: "pauseai-uk" })).toEqual(
+      [],
     );
+    expect(check({ party: ["Gone Party", "!Old Party", "Labour"], house: "moon" })).toEqual([
+      "party=Gone Party",
+      "party=!Old Party",
+      "house=moon",
+    ]);
+    // A value of the organisation's own is another's to have.
+    expect(check({ flag: "pauseai-uk" }, TREATY_ORGANISATION)).toEqual(["flag=pauseai-uk"]);
     // Only what chooses who is looked at.
-    expect(unknownValues(POLITICIANS, { sort: "sideways", page: "x" }, known)).toEqual([]);
+    expect(check({ sort: "sideways", page: "x" })).toEqual([]);
   });
 });
 

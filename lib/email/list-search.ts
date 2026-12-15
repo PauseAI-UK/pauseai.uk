@@ -13,7 +13,7 @@ import { BACKENDS, BLOCK_KINDS, FOUND_BY, type BlocksFilter } from "./block-filt
  */
 const BLOCKS = {
   params: { q: "one", kind: "one", backend: "one", found: "one", sort: "one", dir: "one", page: "one" },
-  choosing: ["q", "kind", "backend", "found"],
+  choosing: { q: "typed", kind: BLOCK_KINDS, backend: BACKENDS, found: FOUND_BY },
   sorts: {
     columns: { address: "asc", kind: "asc", backend: "asc", sent: "asc", refused: "desc", since: "desc" },
     fallback: "since",

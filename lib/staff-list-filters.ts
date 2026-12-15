@@ -7,7 +7,8 @@
 import type { ReactNode } from "react";
 import { staffVocabulary } from "./staff-vocabulary";
 import { firstOf, notValue, pairedValue, unpaired, valuesOf, type Params } from "./list-params";
-import { type ParamKinds } from "./staff-lists";
+import type { Organisation } from "./organisations";
+import type { ListedOf, ParamKinds } from "./staff-lists";
 
 /**
  * A choice. Choices in a `group` come under its heading, its icon once,
@@ -235,3 +236,16 @@ export function filteredName(words: string[]): string {
 /** Each choice of `labels`, by its key, in their order. */
 export const choicesOf = (labels: Record<string, string>): FilterOption[] =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+/**
+ * The choices of a list's parameter that's one of a list of values, `name`,
+ * as `organisation` has them (lib/staff-lists.ts), each in `label`'s words.
+ */
+export function listedChoices<V, Name extends ListedOf<V>>(
+  list: { values: V; listedAt(name: Name, organisation: Organisation): readonly string[] },
+  name: Name,
+  organisation: Organisation,
+  label: (value: string) => string,
+): FilterOption[] {
+  return list.listedAt(name, organisation).map((value) => ({ value, label: label(value) }));
+}

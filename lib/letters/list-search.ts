@@ -6,7 +6,7 @@ import { among, anyAndNone, notOf, pageNumber, rowId, type ParamValue } from "@/
 import { POLITICIAN_FLAGS, type PoliticianFlag } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import type { SortSpec } from "@/lib/staff-sort";
-import { listWindow, type DashboardWindow } from "@/lib/time-windows";
+import { DASHBOARD_WINDOWS, listWindow, type DashboardWindow } from "@/lib/time-windows";
 import { LETTER_STATES } from "./copy-states";
 import { SUPPORTER_LETTER_STATUSES } from "./status";
 
@@ -121,6 +121,14 @@ export function lettersSearch(
   return { ...search, filter: { ...filter, page: pageNumber(search.page) } };
 }
 
+/** Who sent an email on the correspondence page, a one-off thread by its first message. */
+export const EMAIL_SENDERS = ["supporter", "pauseai", "politician", "other"] as const;
+export type EmailSender = (typeof EMAIL_SENDERS)[number];
+
+/** What a row of the correspondence page is: a campaign's letter, a mailing's, or a one-off thread. */
+export const EMAIL_TYPES = ["campaign", "mailing", "one-off"] as const;
+export type EmailType = (typeof EMAIL_TYPES)[number];
+
 /** Every email with a politician. It's newest sent first unless another sort is chosen. */
 export const ALL_EMAILS_LIST = defineStaffList({
   path: "/staff/politicians/correspondence",
@@ -142,7 +150,15 @@ export const ALL_EMAILS_LIST = defineStaffList({
     dir: "one",
     page: "one",
   },
-  choosing: ["q", "from", "type", "to", "sent", "replied", "flag"],
+  choosing: {
+    q: "typed",
+    from: EMAIL_SENDERS,
+    type: EMAIL_TYPES,
+    to: "loaded",
+    sent: DASHBOARD_WINDOWS.map(String),
+    replied: ["yes", "no", ...DASHBOARD_WINDOWS.map(String)],
+    flag: POLITICIAN_FLAGS,
+  },
   sorts: {
     columns: { status: "asc", from: "asc", to: "asc", topic: "asc", sent: "desc", replied: "desc" },
     fallback: "sent",
@@ -153,14 +169,6 @@ export type AllEmailsSort = SortOf<typeof ALL_EMAILS_LIST>;
 
 /** How many letters the all-letters page shows at once. */
 export const ALL_LETTERS_PAGE_SIZE = 100;
-
-/** Who sent an email on the correspondence page, a one-off thread by its first message. */
-export const EMAIL_SENDERS = ["supporter", "pauseai", "politician", "other"] as const;
-export type EmailSender = (typeof EMAIL_SENDERS)[number];
-
-/** What a row of the correspondence page is: a campaign's letter, a mailing's, or a one-off thread. */
-export const EMAIL_TYPES = ["campaign", "mailing", "one-off"] as const;
-export type EmailType = (typeof EMAIL_TYPES)[number];
 
 /** The correspondence page's filters, each as typed in its URL. */
 export type AllLettersSearch = SearchOf<typeof ALL_EMAILS_LIST.params>;

@@ -2,12 +2,11 @@
 // sortable columns (defineStaffList, lib/staff-lists.ts), and what its URL's
 // filters mean and find. Its filter bar is ./list-filters.ts.
 import { among, anyAndNone, notOf, pageNumber, rowId, type ParamValue } from "@/lib/list-params";
-import { REGION_CODES } from "@/lib/organisations";
 import type { SearchOf, SortOf } from "@/lib/staff-lists";
-import { SUPPORTERS_LIST } from "./supporters-list";
+import { NEAR_MILES, SUPPORTERS_LIST } from "./supporters-list";
 import { listWindow } from "@/lib/time-windows";
 import { contactStates } from "./contact-permissions";
-import { ANY_MP, isSupporterBadge, NEAR_MILES, type SupporterFilter } from "./supporters";
+import { ANY_MP, isSupporterBadge, type SupporterFilter } from "./supporters";
 
 export type SupporterSort = SortOf<typeof SUPPORTERS_LIST>;
 
@@ -23,7 +22,9 @@ export function supportersSearch(params: Partial<Record<string, ParamValue>>): S
   const [badges, notBadges] = anyAndNone(search.activity, (values) => values.filter(isSupporterBadge));
   const [states, notStates] = anyAndNone(search.contact, contactStates);
   const [events, notEvents] = anyAndNone(search.event, (values) => values);
-  const [regions, notRegions] = anyAndNone(search.nation, (values) => among(values, REGION_CODES));
+  const [regions, notRegions] = anyAndNone(search.nation, (values) =>
+    among(values, SUPPORTERS_LIST.valuesAnywhere("nation")),
+  );
   const [mps, notMps] = anyAndNone(search.mp, (values) => values.flatMap((value) => rowId(value) ?? []));
   const [anyMp, noMp] = anyAndNone(search.mp, (values) => values.filter((value) => value === ANY_MP));
   const miles = NEAR_MILES.find((n) => String(n) === search.within) ?? NEAR_MILES[1];

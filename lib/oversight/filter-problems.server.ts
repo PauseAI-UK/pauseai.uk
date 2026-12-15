@@ -1,7 +1,7 @@
 import "server-only";
 import type { Params } from "@/lib/list-params";
 import { unknownValues } from "@/lib/server/stored-filters.server";
-import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { changeChoices } from "./audit-log.server";
 import { AUDIT_LOG_LIST } from "./list-search";
 
@@ -12,10 +12,5 @@ import { AUDIT_LOG_LIST } from "./list-search";
  */
 export async function changesFilterProblems(filter: { params: Params }): Promise<string[]> {
   const { actors, actions } = await changeChoices();
-  return unknownValues(AUDIT_LOG_LIST, filter.params, {
-    q: "any",
-    actor: actors,
-    action: actions,
-    when: DASHBOARD_WINDOWS.map(String),
-  });
+  return unknownValues(AUDIT_LOG_LIST, filter.params, await currentOrganisation(), { actor: actors, action: actions });
 }
