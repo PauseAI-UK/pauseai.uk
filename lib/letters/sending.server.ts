@@ -136,6 +136,7 @@ export async function sendLetter(id: number): Promise<{ sent: true } | NotSent> 
     problems: {
       notSentYet: letterProblems.letterNotSent({ letter: id }),
       sentUnrecorded: letterProblems.letterSentUnrecorded({ letter: id }),
+      mayHaveGone: letterProblems.letterMayHaveGone({ letter: id }),
     },
     // It never went: back in the queue, so the next run tries again; whoever wrote it is told it's on its way.
     putBack: () => requeue(id, "failed"),
@@ -219,6 +220,7 @@ export async function sendCopy(id: number): Promise<void> {
     problems: {
       notSentYet: letterProblems.copyNotSentYet({ letter: id }),
       sentUnrecorded: letterProblems.copySentUnrecorded({ letter: id }),
+      mayHaveGone: letterProblems.copyMayHaveGone({ letter: id }),
     },
     send: () => sendTakenCopy(id, state),
     // It went: one that can't be marked sent is left sending, for uncertainLetters to mark uncertain.

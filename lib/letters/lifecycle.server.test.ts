@@ -7,6 +7,18 @@ import type { ChannelResult, DidNotGo, MailingChannel } from "./channels.server"
 import { letterEvent, sendLetterVia, transition, transitionReading } from "./lifecycle.server";
 import { sql } from "@/lib/server/sql.server";
 
+const posting = defineProblems("posting", {
+  notSentYet: "It never went",
+  sentUnrecorded: "It went, unrecorded",
+  mayHaveGone: "It may have gone",
+});
+/** A letter's three problems of sending, as sendLetterVia is given them. */
+const SEND_PROBLEMS = {
+  notSentYet: posting.notSentYet(),
+  sentUnrecorded: posting.sentUnrecorded(),
+  mayHaveGone: posting.mayHaveGone(),
+};
+
 const letter = async (id: number) =>
   (
     await query<{ status: string; taken: boolean; sent: boolean }>(
@@ -93,7 +105,6 @@ describeWithDatabase("a letter's transitions", () => {
   it("never puts back a letter that went, whatever fails afterwards, as that would send it twice", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const id = await addTestLetter({ politicianId: await addTestMp(), status: "sending", sentAt: null });
-    const problems = defineProblems("posting", { notSentYet: "It never went", sentUnrecorded: "It went, unrecorded" });
     const sent: string[] = [];
     const channel = {
       send: async (message: { subject: string }) => {
@@ -105,7 +116,7 @@ describeWithDatabase("a letter's transitions", () => {
     const outcome = await inRun(async (run) => ({
       result: await sendLetterVia(channel, {
         id,
-        problems: { notSentYet: problems.notSentYet(), sentUnrecorded: problems.sentUnrecorded() },
+        problems: SEND_PROBLEMS,
         putBack,
         mayHaveGone: () => "may have gone" as const,
         read: async () => ({
@@ -123,7 +134,7 @@ describeWithDatabase("a letter's transitions", () => {
     }));
     expect(sent).toEqual(["Hello"]);
     expect(outcome.result).toEqual({ sent: true, recorded: false });
-    expect(outcome.problems).toEqual([{ ...problems.sentUnrecorded(), said: "no details" }]);
+    expect(outcome.problems).toEqual([{ ...SEND_PROBLEMS.sentUnrecorded, said: "no details" }]);
     expect(putBack).not.toHaveBeenCalled();
     expect((await letter(id)).status).toBe("sending");
   });
@@ -131,14 +142,13 @@ describeWithDatabase("a letter's transitions", () => {
   it("leaves a letter sending, reporting it, when its channel says it may have gone, and asks only of one that didn't what to do", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const id = await addTestLetter({ politicianId: await addTestMp(), status: "sending", sentAt: null });
-    const problems = defineProblems("posting", { notSentYet: "It never went", sentUnrecorded: "It went, unrecorded" });
     const putBack = vi.fn(async () => "put back");
     const unsent = vi.fn(async ({ why }: DidNotGo) => `unsent, ${why}`);
     const sending = (result: ChannelResult) =>
       inRun(async (run) => ({
         result: await sendLetterVia({ send: async () => result } as unknown as MailingChannel, {
           id,
-          problems: { notSentYet: problems.notSentYet(), sentUnrecorded: problems.sentUnrecorded() },
+          problems: SEND_PROBLEMS,
           putBack,
           mayHaveGone: () => "may have gone",
           read: async () => ({
@@ -153,7 +163,7 @@ describeWithDatabase("a letter's transitions", () => {
       }));
     expect(await sending({ sent: false, why: "may-have-gone" })).toEqual({
       result: "may have gone",
-      problems: [problems.sentUnrecorded()],
+      problems: [SEND_PROBLEMS.mayHaveGone],
     });
     expect(unsent).not.toHaveBeenCalled();
     expect(putBack).not.toHaveBeenCalled();

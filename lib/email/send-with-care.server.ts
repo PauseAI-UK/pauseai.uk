@@ -10,11 +10,12 @@ import { problem } from "@/lib/server/problems.server";
 // sending.
 
 /**
- * The two problems of sending one thing: it never went and was put back; or
- * it was left as taken, as it went and that couldn't be recorded, or its
- * send broke off with no answer, so it may have gone.
+ * The three problems of sending one thing: it never went and was put back;
+ * it went, and that couldn't be recorded; or its send broke off with no
+ * answer, so it may have gone. After either of the last two it's left as
+ * taken.
  */
-export type SendProblems = { notSentYet: Reported; sentUnrecorded: Reported };
+export type SendProblems = { notSentYet: Reported; sentUnrecorded: Reported; mayHaveGone: Reported };
 
 /**
  * What sending it came to: it went, `recorded` or not; or what `send` or
@@ -35,7 +36,7 @@ export type CarefulSend<Went, Unsent> = { went: Went } | { unsent: Unsent } | { 
  *
  * - `send` says what became of it (CarefulSend). One `unsent` didn't go and
  *   needn't be reported: held, skipped, left to wait. One that `mayHaveGone`
- *   is reported as `sentUnrecorded` and left as it was taken, never put
+ *   is reported as `mayHaveGone` and left as it was taken, never put
  *   back, as trying again could send it twice. Whatever `send` throws,
  *   nothing went (send in email.server.ts never throws once it has):
  *   that's reported as `notSentYet`, and `putBack` puts it back to try
@@ -58,7 +59,7 @@ export async function sendWithCare<Went, Unsent>(steps: {
   }
   if ("unsent" in outcome) return outcome.unsent;
   if ("mayHaveGone" in outcome) {
-    problem(steps.problems.sentUnrecorded);
+    problem(steps.problems.mayHaveGone);
     return outcome.mayHaveGone;
   }
   try {

@@ -864,12 +864,15 @@ export const broadcastProblems = defineProblems("broadcasts", {
   stopNotAnswered:
     "A supporter replied STOP and their texts are stopped, but our WhatsApp reply confirming it failed to send",
   // A supporter's copy of a broadcast, or our answer to a reply: something went wrong before it went, so it's
-  // tried again; or it went, but recording that failed.
+  // tried again; it went, but recording that failed; or its send broke off with no answer, so it may have gone,
+  // which a copy says only when keeping it as failed fails too.
   copyNotSentYet: (p: { copy: number }) => emailCopy.sends.notSentYet(`Broadcast copy ${p.copy}`),
   copySentUnrecorded: (p: { copy: number }) => emailCopy.sends.sentUnrecorded(`Broadcast copy ${p.copy}`),
+  copyMayHaveGone: (p: { copy: number }) => emailCopy.sends.mayHaveGone(`Broadcast copy ${p.copy}`),
   answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
   answerSentUnrecorded: (p: { reply: number }) =>
     emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),
+  answerMayHaveGone: (p: { reply: number }) => emailCopy.sends.mayHaveGone(mailingsCopy.answers.answerTo(p.reply)),
   // WhatsApp gets an error, so it sends the webhook again.
   whatsAppWebhookNotRecorded: "A WhatsApp webhook couldn't be recorded",
 });

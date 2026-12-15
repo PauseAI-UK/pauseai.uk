@@ -19,10 +19,13 @@ it("names the letter, copy, relay or message a problem is about, each with a cod
   const said = [
     letterProblems.letterNotSent({ letter: 7 }),
     letterProblems.letterSentUnrecorded({ letter: 7 }),
+    letterProblems.letterMayHaveGone({ letter: 7 }),
     letterProblems.copyNotSentYet({ letter: 7 }),
     letterProblems.copySentUnrecorded({ letter: 7 }),
+    letterProblems.copyMayHaveGone({ letter: 7 }),
     letterProblems.relayNotSentYet({ relay: 7 }),
     letterProblems.relaySentUnrecorded({ relay: 7 }),
+    letterProblems.relayMayHaveGone({ relay: 7 }),
   ];
   for (const { what } of said) expect(what).toContain("7");
   expect(new Set(said.map(({ what }) => what)).size).toBe(said.length);

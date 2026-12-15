@@ -52,6 +52,7 @@ import {
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import { sendTemplate } from "@/lib/server/outside-services/whatsapp.server";
 import { type KeptError, keptError, problem } from "@/lib/server/problems.server";
+import type { Reported } from "@/lib/problems";
 import { recordWhatsAppStop } from "./whatsapp-stops.server";
 import { templateParams, textSent, textsLeftToday } from "./whatsapp-texts.server";
 import { markUnreachable, unreachable } from "./unreachable.server";
@@ -598,14 +599,32 @@ async function withCare(taken: Copy[], send: (went: (id: number) => void) => Pro
  * didn't go, it's thrown, for withCare to put it back.
  */
 async function keep(copy: Copy, result: KeptResult, run: BroadcastRun, went: (id: number) => void): Promise<void> {
-  const copyId = copy.id;
-  const mayHaveGone = result.sent || result.why === "may-have-gone";
-  if (mayHaveGone) went(copyId);
+  const unkept = unkeptProblem(copy.id, result);
+  if (unkept) went(copy.id);
   try {
     await keepSent(copy, result, run);
   } catch (error) {
-    if (!mayHaveGone) throw error;
-    problem(broadcastProblems.copySentUnrecorded({ copy: copyId }), error);
+    if (!unkept) throw error;
+    problem(unkept, error);
+  }
+}
+
+/**
+ * The problem of a copy that can't be kept as what its send came to, for
+ * one that mustn't go twice: it went, or its send broke off with no answer,
+ * so it may have. None for one that didn't go, which is put back.
+ */
+function unkeptProblem(copy: number, result: KeptResult): Reported | undefined {
+  if (result.sent) return broadcastProblems.copySentUnrecorded({ copy });
+  switch (result.why) {
+    case "may-have-gone":
+      return broadcastProblems.copyMayHaveGone({ copy });
+    case "blocked":
+    case "refused":
+    case "unreachable":
+    case "stopped":
+    case "held":
+      return undefined;
   }
 }
 

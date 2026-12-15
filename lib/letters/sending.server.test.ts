@@ -167,7 +167,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     await sendLetter(id);
     expect(broken).toHaveLength(1);
     expect(await statusOf()).toBe("sending");
-    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.letterSentUnrecorded({ letter: id }).what);
+    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.letterMayHaveGone({ letter: id }).what);
     // No later run sends it, and once it has been left a while it's uncertain.
     const later = recordGmail();
     expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
@@ -187,7 +187,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     await sendCopy(id);
     expect(broken).toHaveLength(1);
     expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "sending" }]);
-    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.copySentUnrecorded({ letter: id }).what);
+    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.copyMayHaveGone({ letter: id }).what);
     const later = recordGmail();
     expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
     expect(later).toEqual([]);
@@ -202,9 +202,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     expect((await sendRelay(relayId)).sent).toBe(false);
     expect(broken).toHaveLength(1);
     expect(await query("SELECT status FROM letter_relays")).toEqual([{ status: "sending" }]);
-    expect(error.mock.calls.map(([what]) => what)).toContain(
-      letterProblems.relaySentUnrecorded({ relay: relayId }).what,
-    );
+    expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.relayMayHaveGone({ relay: relayId }).what);
     const later = recordGmail();
     expect(await sendLetterQueue(Date.now() + 10_000)).toEqual({ sent: 0, left: 0 });
     expect(later).toEqual([]);

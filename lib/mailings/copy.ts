@@ -356,10 +356,12 @@ export const mailingsCopy = {
 // a mailing's letters, and kept as an error (lib/oversight/errors-seen.server.ts) when staff answer a reply.
 export const mailingProblems = defineProblems("mailings", {
   // A mailing's letter, or our answer to a politician's reply to one: something went wrong before it went, so it's
-  // tried again; or it went, but recording that failed.
+  // tried again; it went, but recording that failed; or its send broke off with no answer, so it may have gone.
   letterNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`Letter ${p.letter}`),
   letterSentUnrecorded: (p: { letter: number }) => emailCopy.sends.sentUnrecorded(`Letter ${p.letter}`),
+  letterMayHaveGone: (p: { letter: number }) => emailCopy.sends.mayHaveGone(`Letter ${p.letter}`),
   answerNotSentYet: (p: { reply: number }) => emailCopy.sends.notSentYet(mailingsCopy.answers.answerTo(p.reply)),
   answerSentUnrecorded: (p: { reply: number }) =>
     emailCopy.sends.sentUnrecorded(mailingsCopy.answers.answerTo(p.reply)),
+  answerMayHaveGone: (p: { reply: number }) => emailCopy.sends.mayHaveGone(mailingsCopy.answers.answerTo(p.reply)),
 });

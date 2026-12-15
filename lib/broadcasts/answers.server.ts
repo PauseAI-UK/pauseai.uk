@@ -344,6 +344,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
     problems: {
       notSentYet: broadcastProblems.answerNotSentYet({ reply: replyId }),
       sentUnrecorded: broadcastProblems.answerSentUnrecorded({ reply: replyId }),
+      mayHaveGone: broadcastProblems.answerMayHaveGone({ reply: replyId }),
     },
     send: async (): Promise<CarefulSend<AnswerWent, AnswerResult>> => {
       const sent = await (reply.text ? textAnswer : emailAnswer)(reply, doc);

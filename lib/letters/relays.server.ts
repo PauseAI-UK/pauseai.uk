@@ -99,6 +99,7 @@ export async function sendRelay(relayId: number): Promise<{ sent: boolean; reaso
     problems: {
       notSentYet: letterProblems.relayNotSentYet({ relay: relayId }),
       sentUnrecorded: letterProblems.relaySentUnrecorded({ relay: relayId }),
+      mayHaveGone: letterProblems.relayMayHaveGone({ relay: relayId }),
     },
     send: () => sendTakenRelay(relayId, relay),
     // It went: one that can't be marked sent is left sending, for uncertainRelays to mark uncertain.

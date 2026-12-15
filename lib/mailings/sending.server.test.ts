@@ -349,9 +349,7 @@ describeWithDatabase("sending mailings", () => {
       { name: "Polly", status: "sent", skipReason: null, sentAt: true },
     ]);
     const [{ dora }] = await query<{ dora: number }>("SELECT min(id)::int AS dora FROM letters_from_pauseai");
-    expect(error.mock.calls.map(([what]) => what)).toContain(
-      mailingProblems.letterSentUnrecorded({ letter: dora }).what,
-    );
+    expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.letterMayHaveGone({ letter: dora }).what);
     // Left a while, it's uncertain, for a person to check, and the mailing is done: it never goes again.
     await query("UPDATE letters SET taken_at = now() - interval '16 minutes' WHERE status = 'sending'");
     expect(await uncertainLetters()).toBe(1);

@@ -276,7 +276,7 @@ describeWithDatabase("replies to mailings", () => {
     );
     await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
     expect(await query("SELECT kept_id FROM letter_answers")).toEqual([{ kept_id: null }]);
-    expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerSentUnrecorded({ reply }).what);
+    expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerMayHaveGone({ reply }).what);
     await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
     expect(asked).toBe(1);
     // The reply still waits, for whoever checks the mailbox's Sent mail.

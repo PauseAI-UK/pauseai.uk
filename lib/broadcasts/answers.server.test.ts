@@ -220,7 +220,7 @@ describeWithDatabase("answers to replies", () => {
     );
     await answerReply(reply, DRAFT, textOf("Hi"), JO);
     expect(await query("SELECT status FROM broadcast_answers")).toEqual([{ status: "sending" }]);
-    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerSentUnrecorded({ reply }).what);
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerMayHaveGone({ reply }).what);
     await answerReply(reply, DRAFT, textOf("Hi"), JO);
     expect(asked).toBe(1);
     // The reply still waits, for whoever checks the mailbox's Sent mail.
@@ -464,7 +464,7 @@ describeWithDatabase("answers to replies to texts", () => {
     );
     await answerReply(reply, DRAFT, words("Saturday at 11."), JO);
     expect(await query("SELECT status FROM broadcast_answers")).toEqual([{ status: "sending" }]);
-    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerSentUnrecorded({ reply }).what);
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.answerMayHaveGone({ reply }).what);
     await answerReply(reply, DRAFT, words("Saturday at 11."), JO);
     expect(asked).toBe(1);
     error.mockRestore();

@@ -77,7 +77,7 @@ export async function transitionReading<Row extends Record<string, unknown>>(
  */
 export type TakenLetter<Unsent> = {
   id: number;
-  /** What's reported when it never went, and when it's left sending, as it went or may have. */
+  /** What's reported when it never went, and when it's left sending, as it went, or as it may have. */
   problems: SendProblems;
   /** Puts it back to try again, when anything went wrong before it went, and what that says. */
   putBack(): Promise<Unsent>;

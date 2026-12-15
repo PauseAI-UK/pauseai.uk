@@ -146,6 +146,7 @@ export async function answerLetterReply(
     problems: {
       notSentYet: mailingProblems.answerNotSentYet({ reply: replyId }),
       sentUnrecorded: mailingProblems.answerSentUnrecorded({ reply: replyId }),
+      mayHaveGone: mailingProblems.answerMayHaveGone({ reply: replyId }),
     },
     send: async (): Promise<CarefulSend<{ id: string }, AnswerResult>> => {
       const sent = await send(

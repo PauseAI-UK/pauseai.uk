@@ -185,6 +185,7 @@ export async function sendDueLetters({
         problems: {
           notSentYet: mailingProblems.letterNotSentYet({ letter: letter.id }),
           sentUnrecorded: mailingProblems.letterSentUnrecorded({ letter: letter.id }),
+          mayHaveGone: mailingProblems.letterMayHaveGone({ letter: letter.id }),
         },
         // It never went: back to go next run, and the rest of this mailing with it.
         putBack: () => backToGo(letter.id, "put-back"),

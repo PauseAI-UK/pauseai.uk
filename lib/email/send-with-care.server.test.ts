@@ -6,10 +6,12 @@ import { sendWithCare, type CarefulSend } from "./send-with-care.server";
 const problems = defineProblems("posting", {
   notSentYet: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent`,
   sentUnrecorded: (p: { letter: number }) => `Letter ${p.letter} went, unrecorded`,
+  mayHaveGone: (p: { letter: number }) => `Letter ${p.letter} may have gone`,
 });
 const LETTER = {
   notSentYet: problems.notSentYet({ letter: 7 }),
   sentUnrecorded: problems.sentUnrecorded({ letter: 7 }),
+  mayHaveGone: problems.mayHaveGone({ letter: 7 }),
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -64,7 +66,7 @@ it("leaves one that may have gone as it was taken, never put back or recorded, a
   expect(await sending({ send: async () => ({ mayHaveGone: "left for a person" }) })).toEqual({
     result: "left for a person",
     calls: [],
-    problems: [LETTER.sentUnrecorded],
+    problems: [LETTER.mayHaveGone],
   });
 });
 

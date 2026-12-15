@@ -1057,7 +1057,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("never puts back one that may have gone when keeping its failure fails, so it's never sent twice", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     recordGmail(() => HttpResponse.error());
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await pulled();
@@ -1066,9 +1066,15 @@ describeWithDatabase("sending broadcasts", () => {
     await refuseWrites("broadcast_messages", "NEW.status = 'failed'");
     await inRun(() => sendDueBroadcasts(LATER, 0));
     // Left sending, handed over, for a later run to fail as cut off.
-    expect(await query("SELECT status, handed_at IS NOT NULL AS handed FROM broadcast_messages")).toEqual([
-      { status: "sending", handed: true },
-    ]);
+    const [{ id, ...copy }] = await query<{ id: number; status: string; handed: boolean }>(
+      "SELECT id::int AS id, status, handed_at IS NOT NULL AS handed FROM broadcast_messages",
+    );
+    expect(copy).toEqual({ status: "sending", handed: true });
+    // Said as one that may have gone, not as one that went.
+    expect(error.mock.calls.map(([what]) => what)).toContain(broadcastProblems.copyMayHaveGone({ copy: id }).what);
+    expect(error.mock.calls.map(([what]) => what)).not.toContain(
+      broadcastProblems.copySentUnrecorded({ copy: id }).what,
+    );
   });
 
   it("counts failures in a row only: one that goes between them starts the count again", async () => {
