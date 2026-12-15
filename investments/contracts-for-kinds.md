@@ -1,6 +1,6 @@
 # A set of kinds is handled by scattered branches, not one contract
 
-Size: L, in twelve parts that each stand alone. Kind: architecture.
+Size: L, in eleven parts that each stand alone. Kind: architecture.
 
 ## Problem
 
@@ -27,22 +27,9 @@ Three rules hold every one of them, each by a check:
 
 A part comes out of this file when its pull request merges.
 
-### R1. Erasure's register of every table that holds a person
-
-**In progress**, on the branch `erasure-register`.
-
-`eraseSupporter()` (`lib/erasure/erase.server.ts`) is one hand-ordered run of statements whose header comment is its only inventory, and "what is theirs" is worked out three ways inside it. The fix is one `theirs()` that every step reads, a register in which every table that holds a person says how its rows are found and what erasure does to them, a test that loops over the register for a supporter with both an email and a phone, and a check that fails for a table in neither the register nor a list of tables that hold no one. The statements that only delete rows by address are built from the register. The rest stay written by hand.
-
-What it flushes out:
-
-- **B1, confirmed.** An erased supporter who gave both an email and a phone keeps their WhatsApp waiting-room row and its chat, their "not on WhatsApp" row and their text and call choices. Their numbers are looked for in `supporter_links.matched_value`, which holds a number only when they gave no email.
-- **B3, confirmed.** A reply to a broadcast outlives its sender's erasure after two supporters were merged by phone, as the merge blanks the copy's supporter and erasure finds replies only through that.
-- **B20, reported.** A supporter's History never shows that they stopped texts or calls unless they gave no email, from the same join on `matched_value`. It is a view, so a migration.
-- **B22, reported.** The audit log keeps a supporter's address in each "record opt-out" entry for a month after they're erased, where `docs/data-protection.md` says the log gives a supporter by ID.
-
 ### R2. What became of a send, as one union every sender answers
 
-**In progress**, on the branch `send-outcomes`.
+**In progress**, in #698.
 
 A send that didn't go answers `"blocked"` or `"failed"` with three optional flags beside it (`SendResult` in `lib/email/email.server.ts`), and nine senders read the result each in their own way. The fix is one discriminated union of what became of it (blocked, refused, later, may have gone, and a text's three), a handler for every member wherever a result is read, and each provider's binding saying what its own failure means.
 
@@ -86,11 +73,11 @@ After R2, as both change how Postmark's and Gmail's bindings describe a failure.
 What a binding does with an answer that isn't ok is left to each file in `lib/server/outside-services/`, and they differ. The services are listed three times with nothing comparing the lists: `OUTSIDE_SERVICES`, the fakes, and the hosts in Oxlint's `SERVICES`. The fix is an abstract class a binding extends, which holds its service, hosts, fake and key, throws for an answer that isn't ok unless the caller names the status it takes, and reads a body as JSON or fails as an `OutsideFailure`. An Oxlint rule that refuses `if (!res.ok) return` in a binding would catch B7 before the class exists.
 
 - **B7, confirmed.** Five lookups a public page makes give an empty answer when the service refuses, and report nothing, though each already sits inside `orFallback` with a declared problem. A revoked Luma key empties the events pages, postcodes.io answering an error fails Email your MP, and a rotated Stripe key empties the wall of thanks.
-- Reported: a page of HTML served with a 200 fails Parliament's and the devolved bodies' imports with a bare `SyntaxError`, Luma's key is read from three places, and Turnstile doesn't check its answer was ok.
+- Reported: a page of HTML served with a 200 fails Parliament's and the devolved bodies' imports with a bare `SyntaxError`, and Turnstile doesn't check its answer was ok.
 
 ### R6. Scheduled jobs
 
-**In progress**, on the branch `job-contract`.
+**In progress**, in #701.
 
 `JOBS` (`lib/import-runs.ts`) and the typed tables that hang off it are sound. A job's result type isn't tied to it, and whether it carries on across calls, left work over, folds its routine runs, needs a key or links to a page is decided in scattered compares. Three imports of who signed something are one shape in three files. The fix is a map from each job to its result type, a declaration with every one of those facts required, a view for each job, and one definition the three imports share.
 
@@ -120,7 +107,7 @@ What it flushes out:
 
 ### R8. Politician bodies and houses
 
-**In progress**, on the branch `politician-bodies`.
+**In progress**, in #699.
 
 The four bodies are spelled as several types, and about 25 compares of a house or body are spread over about 14 files. Each parser has its own rules. The fix is a body's definition (its houses, job, parser, profile link, photo hosts, where titles come from), a house's definition (its body, role, letters after a name, seat, address form), and a body's import steps, each with every member required.
 
@@ -138,7 +125,7 @@ An opt-out is from one of five lists and a yes or no has one of 17 reasons. Thei
 
 ### R10. Webhooks
 
-**In progress**, on the branch `webhook-routes`.
+**In progress**, in #697.
 
 Three receivers each answer the same questions their own way: whose call it is, what a body that isn't JSON gets, what an unknown event does, and what a failure does. The fix is one function a route hands its spec to, as `jobRoute()` (`lib/jobs/job-route.server.ts`) is for a job.
 
