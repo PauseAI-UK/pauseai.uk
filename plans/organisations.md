@@ -308,7 +308,41 @@ Who may be sent what is worked out in the database, by the views `consent_answer
 - following the Luma calendar counts as a yes to events;
 - a volunteer who joined before 30 June 2026 can be texted.
 
-This phase makes the topics and the rules each organisation's own. AI Treaty Now starts with one topic, Updates, and the US rule for email: anyone can be emailed until they unsubscribe. How the rules are stored is still to be designed.
+#### Who AI Treaty Now may email
+
+At AI Treaty Now, anyone who has given it an email can be emailed until they unsubscribe. That includes people known only from Luma, who registered for the march on Luma's own page or follow its calendar.
+
+| What staff notice at AI Treaty Now | Today | New |
+| --- | --- | --- |
+| Someone from the bulk upload | can be emailed | the same |
+| Someone who signed the march's form | can't be emailed, as its tick is for texts | can be emailed, as they gave their email on it |
+| Someone who follows its calendar on Luma | a yes to events, which nothing at AI Treaty Now shows | on Updates |
+| The lists a broadcast can go to | PauseAI UK's three | one, Updates |
+| A supporter's page and the contact preferences page | PauseAI UK's topics | Updates alone |
+
+PauseAI UK sees no change.
+
+Most of the rules need nothing new. CiviCRM's members, the volunteers who joined before 30 June 2026 and the paper forms are each PauseAI UK's own data, so they never give AI Treaty Now's people an answer. Unsubscribing from the newsletter stops events too, at both.
+
+What changes:
+
+- **Each organisation's topics and lists are in its entry** in `lib/organisations.ts`. PauseAI UK has today's three topics and three lists. AI Treaty Now has the newsletter and events topics, by email, and one list, Updates, which a yes to either puts someone on, as "PauseAI UK Updates inc. Luma" is at PauseAI UK. Following its calendar on Luma is a yes to events, as it is at PauseAI UK, so it puts someone on Updates. The topics themselves don't change, so neither do the checks on `opt_outs`, `preference_choices` and `mailings`, and a broadcast to Updates is stored as one to PauseAI UK Updates inc. Luma is.
+- **A form's row says whether giving an email on it is a yes to the newsletter**, tick or no tick, as `number_gives_event_texts` says it for a number and event texts. Its reason, `gave-email`, needs its words on a supporter's page and the contact preferences page, beside those of `gave-number` ("Gave it on … for texts about events").
+
+```sql
+ALTER TABLE forms ADD COLUMN email_gives_newsletter boolean NOT NULL DEFAULT false;
+UPDATE forms SET email_gives_newsletter = true WHERE form = 'march-2027-02' AND org_id = 2;
+```
+
+| `forms` | form | yes_email | yes_text | number_gives_event_texts | email_gives_newsletter |
+| --- | --- | --- | --- | --- | --- |
+| PauseAI UK's April march | `march-2027-04` | true | true | true | false |
+| AI Treaty Now's march | `march-2027-02` | false | true | false | **true** |
+| AI Treaty Now's bulk upload | `bulk-upload` | true | false | false | false |
+
+`consent_answers` gains one branch, a yes to the newsletter by email for each entry of a form with it, with the reason `gave-email`.
+
+Left for phase 8: a number given to Luma by someone who follows the calendar is a yes to event texts. In the US a text needs its own tick, so before AI Treaty Now texts, that rule becomes its form's or its organisation's too.
 
 Before it starts:
 
