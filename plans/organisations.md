@@ -315,6 +315,26 @@ What changes:
 - **A staff account can be at any organisation's staff domain.** `staff_accounts` checks today that every address is at pauseai.uk. The check goes, and logging in keeps to each organisation's `staffDomains`, which AI Treaty Now's gains aitreaty.now.
 - **The words of AI Treaty Now's writer that are PauseAI UK's**: under Conditional parts it says none are available "because no recipient has answered an ask", which is about MPs.
 
+One table, `gmail_connections`: a row is a mailbox connected to the site, for one organisation.
+
+| org_id | email | token | connected_at | history_id | name |
+| --- | --- | --- | --- | --- | --- |
+| 1 | hello@pauseai.uk | (sealed) | 2026-11-02 | 48213 | PauseAI UK |
+| 1 | policy@pauseai.uk | (sealed) | 2026-10-14 | 51907 | PauseAI Policy Team |
+| 2      | hello@aitreaty.now | (sealed) | 2026-12-20   | —          | AI Treaty Now       |
+
+Its key is `(org_id, email)`, and `email` refers to `staff_accounts`, as the person who connected it logs in as it. What isn't stored: how much a mailbox has sent today, which is counted from `email_sends` as now (`SENT_TODAY` in `lib/email/gmail-accounts.server.ts`).
+
+Where the code is:
+
+- The columns are read and written in `lib/email/gmail-accounts.server.ts`, `lib/email/gmail-access.server.ts`, `lib/accounts/staff-accounts.server.ts`, `lib/jobs/gmail-reading.server.ts`, `lib/email/staff-address.server.ts`, `lib/email/notification-lookups.server.ts` and `lib/mailings/` (`sending`, `replies`, `letter-thread`); the fixtures in `scripts/fresh-database.mjs`, `tests/database.ts` and `tests/storyboard/` (`global-setup.ts`, `fixtures.ts`, `imports.spec.ts`).
+- `notifications.gmail_account` refers to `staff_accounts(email)`; it refers to the connection instead.
+- The reading job is `read-gmail` (`lib/import-runs.ts`). AI Treaty Now's `jobs` gain it once its mailbox can connect.
+- A broadcast's Gmail is found by its sender, the organisation's `hello@` (`broadcastSenderOf()` in `lib/organisations.ts`), which already works for AI Treaty Now.
+- The check on `staff_accounts` is `staff_accounts_email_pauseai`.
+
+The table waits for a yes to its structure before its migration is written (AGENTS.md, "A new data structure gets a plan first").
+
 Before it starts: nothing. hello@aitreaty.now is a mailbox in the Workspace already.
 
 ### Phase 7. Text providers
