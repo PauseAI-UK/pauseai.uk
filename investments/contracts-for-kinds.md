@@ -34,10 +34,6 @@ This backs every part above, and is done last or a feature at a time, as it edit
 - Some lists of values exist only in SQL, named in `UNLISTED` in `netlify/database/check-constraints.test.ts`.
 - Each kind gets its check that fails on comparing it outside its module.
 
-## Loose ends that matter
-
-- **A bulk upload brings back an erased email.** An upload holds back a number that was erased (`whatsapp_erased`), and an email with a stop of all bulk email, but nothing holds back an email that was erased without one, so it's added and emailed again. A paper form someone fills in again brings them back on purpose.
-
 ## Hits
 
 - 2026-12-15: an audit found 26 bugs and 4 waiting to happen in code where a set of kinds has no contract, and doing five of its parts found about 20 more
