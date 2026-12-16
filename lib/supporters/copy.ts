@@ -151,7 +151,7 @@ export const supportersCopy = {
           subscribed: (when: string) => `On volunteer list in CiviCRM, ${when}`,
           following: (when: string) => `Follows the Luma calendar, since ${when}`,
           "gave-number": (when: string, source: string) => `Gave it on ${source} for texts about events, ${when}`,
-          "gave-email": (when: string, source: string) => `⁂ Gave it on ${source}, ${when}`,
+          "gave-email": (when: string, source: string) => `Gave it on ${source}, ${when}`,
           // From CiviCRM, a number given when joining; from the preferences page, volunteering chosen there.
           volunteered: (when: string, source: string) =>
             source === "CiviCRM"

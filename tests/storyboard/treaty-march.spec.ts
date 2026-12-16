@@ -83,8 +83,9 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(FORMS["march-2027-02"].firstCame)).toBeVisible();
   const contact = page.getByRole("region", { name: copy.detail.listsTitle });
-  await expect(contact.getByText(copy.filters.lists["updates-events"], { exact: true })).toBeVisible();
-  await expect(contact.getByRole("link", { name: "jane.smith@example.com" })).toBeVisible();
+  // The row's name, before the same name at the top of its "?" bubble.
+  await expect(contact.getByText(copy.filters.lists["updates-events"], { exact: true }).first()).toBeVisible();
+  await expect(contact.getByRole("link", { name: "jane.smith@example.com", exact: true })).toBeVisible();
   await expect(contact.getByText(copy.detail.permissions.answers.email.yes)).toBeVisible();
   await expect(contact.getByRole("link", { name: "(415) 555-0100" })).toBeVisible();
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
