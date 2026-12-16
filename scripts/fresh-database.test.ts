@@ -442,6 +442,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "no unsubscribed",
           "yes asked",
           "yes following",
+          "yes gave-email",
           "yes member",
           "yes subscribed",
         ]);

@@ -4,9 +4,8 @@ import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
 import HelpButton from "../ui/HelpButton";
 import {
-  LIST_TOPICS,
-  lumaOnly,
-  LISTS,
+  isAddingList,
+  listAnswers,
   WAYS,
   type Channel,
   type ContactPermission,
@@ -36,12 +35,12 @@ export function permissionReason(permission: ContactPermission, organisation: Or
 }
 
 /**
- * A list's name where a person's lists are shown: inc. Luma there is only
- * where Luma alone reaches them (lumaOnly), so it has a name of its own
- * for that (copy.lumaOnly).
+ * A list's name where a person's lists are shown: one that adds to another
+ * is there only where it reaches them and that one doesn't (listAnswers),
+ * so it has a name of its own for that (copy.adding).
  */
 export function personListName(list: List): string {
-  return list === "updates-luma" ? copy.lumaOnly.name : supportersCopy.supporters.filters.lists[list];
+  return isAddingList(list) ? copy.adding[list].name : supportersCopy.supporters.filters.lists[list];
 }
 
 /** What a list is, behind its "?": who it's for, and what put them on it, for a list that says. */
@@ -67,11 +66,11 @@ function ListDetails({ name, details }: { name: string; details: Details }) {
   );
 }
 
-/** A list's name and details: on a person's page (`person`), Luma only's, for inc. Luma. */
+/** A list's name and details: on a person's page (`person`), for one that adds to another, what it adds. */
 function listDetails(list: List, person = false): { name: string; details: Details } {
   return {
     name: person ? personListName(list) : supportersCopy.supporters.filters.lists[list],
-    details: person && list === "updates-luma" ? copy.lumaOnly : copy.details[list],
+    details: person && isAddingList(list) ? copy.adding[list] : copy.details[list],
   };
 }
 
@@ -192,23 +191,6 @@ function lines(permissions: ContactPermission[]): Line[] {
 }
 
 /**
- * A list's answer for each way and address or number: its topic's; for
- * PauseAI UK Updates inc. Luma, only where Luma alone reaches them (lumaOnly),
- * as elsewhere it says no more than Updates' row does, and where it would
- * but for a no: one to events by a way and address Updates has no answer
- * for, such as an opt-out or a block, so what stopped it shows. Not that
- * they never followed the calendar, as Luma never reached them.
- */
-function listAnswers(list: List, permissions: ContactPermission[]): ContactPermission[] {
-  if (list !== "updates-luma") return permissions.filter((p) => p.topic === LIST_TOPICS[list][0]);
-  const updates = (p: ContactPermission) =>
-    permissions.some((n) => n.topic === "newsletter" && n.way === p.way && n.address === p.address);
-  const stopped = (p: ContactPermission) =>
-    p.topic === "events" && p.send === "no" && p.reason !== "not-following" && !updates(p);
-  return [...lumaOnly(permissions), ...permissions.filter(stopped)];
-}
-
-/**
  * One list, a row: its name and the "?" with what it is; then each way and
  * address or number it has an answer for, email first, then texts, then
  * calls, with that answer in its words, green for a yes, and under it why,
@@ -308,7 +290,8 @@ function LumaRow({ answers, organisation }: { answers: ContactPermission[]; orga
 }
 
 /**
- * Whether we'd contact a supporter on each list, a row each, every address
+ * Whether we'd contact a supporter on each of the organisation's lists, a
+ * row each, its answers as listAnswers has them, every address
  * and number it has an answer for in it, by email, then text, then call;
  * then Luma's own messages, for someone with an address that has joined
  * our Luma calendar (`luma`), on it now or not. With no row at all, `none`
@@ -326,8 +309,8 @@ export default function PermissionTiles({
   organisation: Organisation;
 }) {
   const byWay = (a: ContactPermission, b: ContactPermission) => WAYS.indexOf(a.way) - WAYS.indexOf(b.way);
-  const rows = LISTS.flatMap((list) => {
-    const own = listAnswers(list, permissions).sort(byWay);
+  const rows = organisation.consent.lists.flatMap((list) => {
+    const own = listAnswers(list, permissions, organisation.consent).sort(byWay);
     return own.length > 0 ? [<ListRow organisation={organisation} key={list} list={list} permissions={own} />] : [];
   });
   if (rows.length === 0 && luma.length === 0) return none;

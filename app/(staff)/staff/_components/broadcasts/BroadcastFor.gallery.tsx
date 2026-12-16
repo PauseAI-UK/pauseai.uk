@@ -30,13 +30,19 @@ export const broadcastForGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <p>
-              <BroadcastContact terms={{ channel: "email", topics: ["events"] }} />
+              <BroadcastContact
+                terms={{ channel: "email", topics: ["events"] }}
+                consent={DEFAULT_ORGANISATION.consent}
+              />
             </p>
             <p>
-              <BroadcastContact terms={{ channel: "text", topics: ["events"] }} />
+              <BroadcastContact
+                terms={{ channel: "text", topics: ["events"] }}
+                consent={DEFAULT_ORGANISATION.consent}
+              />
             </p>
             <p>
-              <BroadcastContact terms={{ channel: "email", topics: [] }} />
+              <BroadcastContact terms={{ channel: "email", topics: [] }} consent={DEFAULT_ORGANISATION.consent} />
             </p>
           </StaffPage>
         ),

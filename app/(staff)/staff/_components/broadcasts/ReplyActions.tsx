@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormResult } from "@/lib/form-result";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { listFor, unsubscribeTopics, type Topic } from "@/lib/supporters/contact-permissions";
 import { UnsubscribeForm } from "../supporters/OptOutForm";
 import { NothingToDo, ReplyButton } from "../mailings/AnswerableReply";
@@ -46,6 +47,7 @@ export default function ReplyActions({
   followUp?: boolean;
   deal: DealAction;
 }) {
+  const { consent } = useOrganisation();
   return (
     <div className={answerStyles.actions}>
       <UnsubscribeForm
@@ -56,7 +58,7 @@ export default function ReplyActions({
           {
             value: "topics",
             label: (text ? copy.replies.topicsText : copy.replies.topics)(
-              listNames[listFor(unsubscribeTopics(topics))],
+              listNames[listFor(unsubscribeTopics(topics), consent)],
             ),
           },
           { value: "bulk", label: text ? copy.replies.allTexts : copy.replies.bulk },

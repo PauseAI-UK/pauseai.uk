@@ -1,7 +1,7 @@
 // The supporters list's filter bar (lib/staff-list-filters.ts).
 import { nearTakes, postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
-import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
+import { WAYS, listsBy, listValue, type ConsentSettings, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { SupporterChoices, SupportersPage } from "./records.server";
 import { SUPPORTERS_LIST } from "./supporters-list";
@@ -12,13 +12,13 @@ import { politiciansCopy } from "@/lib/politicians/copy";
 import { listFilters, choicesOf, listedChoices } from "@/lib/staff-list-filters";
 
 /**
- * The Consent filter's choices, in its order: by email, then text, then
- * call, each the lists that go by it in LISTS's order, so the same one sits
- * on the same row under each heading.
+ * The Consent filter's choices at an organisation, in its order: by email,
+ * then text, then call, each its lists that go by it in its lists' order, so
+ * the same one sits on the same row under each heading.
  */
-export const LIST_ORDER: { list: List; way: Way }[] = WAYS.flatMap((way) =>
-  listsBy(way).map((list) => ({ list, way })),
-);
+export function listOrder(consent: ConsentSettings): { list: List; way: Way }[] {
+  return WAYS.flatMap((way) => listsBy(way, consent).map((list) => ({ list, way })));
+}
 
 /** The words in the Near chip: where it found, or that it couldn't; as typed, when it wasn't looked up. */
 function nearWords(text: string, found: SupportersPage["near"]): string {
@@ -73,7 +73,7 @@ export const SUPPORTER_FILTERS = listFilters(
         own: true,
         oneAtATime: true,
         // Each list under its way's heading, as those on it by that way.
-        options: LIST_ORDER.map(({ list, way }) => ({
+        options: listOrder(organisation.consent).map(({ list, way }) => ({
           value: listValue(list, way),
           label: copy.lists[list],
           help: listHelp?.(list),

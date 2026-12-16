@@ -113,76 +113,150 @@ export function stateValue(state: ContactState): string {
 }
 
 /**
- * What staff send to: PauseAI UK Updates, a yes to the newsletter; PauseAI
- * Updates including Luma, a yes to the newsletter or events (being on our
- * Luma calendar, and the numbers that go with it); and Volunteering.
+ * What staff send to, each list the topics a yes to any of puts someone on
+ * it, and, for one that's another list and more, which (`adds`):
+ *
+ * - `updates`, PauseAI UK Updates, a yes to the newsletter;
+ * - `updates-luma`, PauseAI UK Updates including Luma, Updates and a yes to
+ *   events too (being on our Luma calendar, and the numbers that go with it);
+ * - `updates-events`, an organisation's one list of its news, a yes to the
+ *   newsletter or events, as AI Treaty Now's Updates is;
+ * - `volunteering`, a yes to volunteering.
+ *
+ * An organisation's entry lists those it has (ConsentSettings).
  */
-export const LISTS = ["updates", "updates-luma", "volunteering"] as const;
-export type List = (typeof LISTS)[number];
+const LIST_KINDS = {
+  updates: { topics: ["newsletter"], adds: null },
+  "updates-luma": { topics: ["newsletter", "events"], adds: "updates" },
+  "updates-events": { topics: ["newsletter", "events"], adds: null },
+  volunteering: { topics: ["volunteering"], adds: null },
+} as const satisfies Record<string, { topics: readonly Topic[]; adds: string | null }>;
 
-/** The topics a yes to any of puts someone on each list. */
-export const LIST_TOPICS: Record<List, Topic[]> = {
-  updates: ["newsletter"],
-  "updates-luma": ["newsletter", "events"],
-  volunteering: ["volunteering"],
+export type List = keyof typeof LIST_KINDS;
+
+/** Every list any organisation can have, in LIST_KINDS' order. */
+export const LISTS = Object.keys(LIST_KINDS) as List[];
+
+/** A list that's another list and more, so a person's page names it for what it adds (LIST_KINDS' `adds`). */
+export type AddingList = { [L in List]: (typeof LIST_KINDS)[L]["adds"] extends null ? never : L }[List];
+
+/** The topics a yes to any of puts someone on a list. */
+export function listTopics(list: List): readonly Topic[] {
+  return LIST_KINDS[list].topics;
+}
+
+/** The list a list is and more, if it's one (LIST_KINDS' `adds`). */
+export function addsTo(list: List): List | null {
+  return LIST_KINDS[list].adds;
+}
+
+/** Whether a list is another and more, so a person's page names it for what it adds. */
+export function isAddingList(list: List): list is AddingList {
+  return addsTo(list) !== null;
+}
+
+/**
+ * What an organisation asks about and sends: the ways it uses for each topic,
+ * of those the topic goes by, none for a topic it doesn't; and the lists it
+ * has, in the order its pages show them, each list a list it `adds` to is
+ * among.
+ */
+export type ConsentSettings = {
+  ways: { [T in Topic]: readonly (typeof TOPIC_WAYS)[T][number][] };
+  lists: readonly [List, ...List[]];
 };
 
-/** The lists that go by a way: by call, only Volunteering. */
-export function listsBy(way: Way): List[] {
-  return LISTS.filter((list) => LIST_TOPICS[list].some((topic) => hasWay(topic, way)));
+/** Whether an organisation uses a topic by a way. */
+export function usesWay(consent: ConsentSettings, topic: Topic, way: Way): boolean {
+  return (consent.ways[topic] as readonly Way[]).includes(way);
 }
 
-/** The list whose topics are `topics`, if one's are. */
-export function listOf(topics: readonly Topic[]): List | undefined {
-  return LISTS.find(
-    (list) => LIST_TOPICS[list].length === topics.length && LIST_TOPICS[list].every((t) => topics.includes(t)),
-  );
+/** Every consent an organisation uses, a topic at a time, in CONSENTS' order. */
+export function consentsOf(consent: ConsentSettings): Consent[] {
+  return CONSENTS.filter(({ topic, way }) => usesWay(consent, topic, way));
 }
 
-/**
- * The list that covers `topics`: theirs, or for a mix that's no list, as a
- * broadcast from before the lists may have, the one it mostly went to.
- */
-export function listFor(topics: readonly Topic[]): List {
-  if (topics.includes("events")) return "updates-luma";
-  return listOf(topics) ?? (topics.includes("newsletter") ? "updates" : "volunteering");
+/** An organisation's lists that go by a way. */
+export function listsBy(way: Way, consent: ConsentSettings): List[] {
+  return consent.lists.filter((list) => listTopics(list).some((topic) => usesWay(consent, topic, way)));
 }
 
-/**
- * The answers that put someone on PauseAI UK Updates inc. Luma but not on
- * PauseAI UK Updates: a yes to `events` by a way and address with no yes to
- * `newsletter` by it. Elsewhere inc. Luma says no more than Updates does, so
- * the pages show it only for these.
- */
-export function lumaOnly(permissions: readonly ContactPermission[]): ContactPermission[] {
-  const updates = (p: ContactPermission) =>
-    permissions.some((n) => n.topic === "newsletter" && n.send === "yes" && n.way === p.way && n.address === p.address);
-  return permissions.filter((p) => p.topic === "events" && p.send === "yes" && !updates(p));
+/** Whether a list's topics are `topics`, in any order. */
+function hasTopics(list: List, topics: readonly Topic[]): boolean {
+  return listTopics(list).length === topics.length && listTopics(list).every((t) => topics.includes(t));
+}
+
+/** A list of any organisation's whose topics are `topics`, if one's are: its form value is theirs too (listValue). */
+export function anyListOf(topics: readonly Topic[]): List | undefined {
+  return LISTS.find((list) => hasTopics(list, topics));
+}
+
+/** An organisation's list whose topics are `topics`, if one's are. */
+export function listOf(topics: readonly Topic[], consent: ConsentSettings): List | undefined {
+  return consent.lists.find((list) => hasTopics(list, topics));
 }
 
 /**
- * Each list someone's on, as the pages show them, with the ways it reaches
- * them, in LISTS' and WAYS' order: inc. Luma only where Luma alone does
- * (lumaOnly), as everyone on Updates is on it too.
+ * An organisation's list that covers `topics`: theirs, or for a mix that's
+ * no list, as a broadcast from before the lists may have, the one with most
+ * of them, the first of those that tie.
  */
-export function listsOn(permissions: readonly ContactPermission[]): { list: List; ways: Way[] }[] {
-  const yes = (topic: Topic) => permissions.filter((p) => p.topic === topic && p.send === "yes");
-  const answers: Record<List, ContactPermission[]> = {
-    updates: yes("newsletter"),
-    "updates-luma": lumaOnly(permissions),
-    volunteering: yes("volunteering"),
-  };
-  return LISTS.flatMap((list) => {
-    const ways = WAYS.filter((way) => answers[list].some((p) => p.way === way));
+export function listFor(topics: readonly Topic[], consent: ConsentSettings): List {
+  const covers = (list: List) => listTopics(list).filter((topic) => topics.includes(topic)).length;
+  return listOf(topics, consent) ?? consent.lists.reduce((best, list) => (covers(list) > covers(best) ? list : best));
+}
+
+/**
+ * A list's answer for each way and address or number, of the ways the
+ * organisation uses: a yes to any of its topics, else its first topic's
+ * answer, else a no to another for a reason other than never following our
+ * Luma calendar, which says what stopped it. For a list that adds to
+ * another, only where it says more than that one's answers: a yes where
+ * the other has none, and a no where the other has no answer at all.
+ */
+export function listAnswers(
+  list: List,
+  permissions: readonly ContactPermission[],
+  consent: ConsentSettings,
+): ContactPermission[] {
+  const topics = listTopics(list);
+  const own = permissions.filter((p) => topics.includes(p.topic) && usesWay(consent, p.topic, p.way));
+  const picked = own.flatMap((p) => {
+    const same = own.filter((n) => n.way === p.way && n.address === p.address);
+    const first = same.find((n) => n.send === "yes") ?? same.find((n) => n.topic === topics[0]);
+    const answer = first ?? same.find((n) => n.reason !== "not-following");
+    return answer === p ? [p] : [];
+  });
+  const base = addsTo(list);
+  if (base === null) return picked;
+  const under = listAnswers(base, permissions, consent);
+  const baseSays = (p: ContactPermission, yes: boolean) =>
+    under.some((n) => n.way === p.way && n.address === p.address && (!yes || n.send === "yes"));
+  return picked.filter((p) => (p.send === "yes" ? !baseSays(p, true) : !baseSays(p, false)));
+}
+
+/**
+ * Each of an organisation's lists someone's on, as the pages show them,
+ * with the ways it reaches them, in its lists' and WAYS' order: a list that
+ * adds to another only where it reaches them and that one doesn't
+ * (listAnswers).
+ */
+export function listsOn(
+  permissions: readonly ContactPermission[],
+  consent: ConsentSettings,
+): { list: List; ways: Way[] }[] {
+  return consent.lists.flatMap((list) => {
+    const yes = listAnswers(list, permissions, consent).filter((p) => p.send === "yes");
+    const ways = WAYS.filter((way) => yes.some((p) => p.way === way));
     return ways.length > 0 ? [{ list, ways }] : [];
   });
 }
 
 /**
  * What an email's unsubscribe link stops, from the topics its copy went
- * under: PauseAI UK Updates for one to either Updates list, which leaves Luma's
- * own calendar alone, and for an event message, which went under none; else
- * what it went under, Volunteering.
+ * under: the newsletter for one to any Updates list, which stops events by
+ * email too and leaves Luma's own calendar alone, and for an event message,
+ * which went under none; else what it went under, Volunteering.
  */
 export function unsubscribeTopics(topics: readonly Topic[]): Topic[] {
   const updates = topics.length === 0 || topics.some((topic) => topic === "newsletter" || topic === "events");
@@ -191,7 +265,7 @@ export function unsubscribeTopics(topics: readonly Topic[]): Topic[] {
 
 /** A list's form value by a way: a yes to each of its topics that goes by it, joined by spaces. */
 export function listValue(list: List, way: Way): string {
-  return LIST_TOPICS[list]
+  return listTopics(list)
     .filter((topic) => hasWay(topic, way))
     .map((topic) => stateValue({ way, topic, send: "yes" }))
     .join(" ");

@@ -1,5 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
-import { contactStates, listOf, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
+import { anyListOf, contactStates, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
 import {
@@ -159,7 +159,7 @@ export function broadcastTerms(contact: ParamValue | undefined): BroadcastTerms 
 export function termsValues(terms: BroadcastTerms): string[] {
   // A broadcast's channel is the way its consent was given.
   const way = terms.channel;
-  const list = listOf(terms.topics);
+  const list = anyListOf(terms.topics);
   return list ? [listValue(list, way)] : terms.topics.map((topic) => `${way}:${topic}:yes`);
 }
 

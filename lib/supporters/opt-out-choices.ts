@@ -1,4 +1,4 @@
-import { CONSENTS, type ContactPermission, type Topic, type Way } from "./contact-permissions";
+import { consentsOf, type ConsentSettings, type ContactPermission, type Topic, type Way } from "./contact-permissions";
 import type { OptOutList } from "./opt-out-lists";
 
 // What staff can record a supporter as opting out of, when the person tells
@@ -19,7 +19,8 @@ type Answer = Pick<ContactPermission, "address" | "channel" | "topic" | "way" | 
 
 /**
  * What can be opted out of: just what the supporter's consents say we can
- * send them (`permissions`, their answers), each topic by each way with a
+ * send them (`permissions`, their answers), each topic by each way the
+ * organisation uses (`consent`) with a
  * yes, and every bulk email at an address with any yes by email; under each
  * address by email, then each number by text, then by call. For someone
  * on our Luma calendar (`onLuma`), events by email too at each address with
@@ -31,7 +32,7 @@ type Answer = Pick<ContactPermission, "address" | "channel" | "topic" | "way" | 
  * text isn't a yes too: there, opting out of events alone would stop
  * nothing, as PauseAI UK Updates still goes to the number.
  */
-export function optOutChoices(permissions: Answer[], onLuma = false): OptOutChoice[] {
+export function optOutChoices(permissions: Answer[], consent: ConsentSettings, onLuma = false): OptOutChoice[] {
   const yes = permissions.filter((p) => p.send === "yes");
   const luma = onLuma ? permissions.filter((p) => p.way === "email" && p.topic === "events") : [];
   const addresses = (channel: "email" | "phone") => [
@@ -47,11 +48,13 @@ export function optOutChoices(permissions: Answer[], onLuma = false): OptOutChoi
     );
   };
   const topics = (address: string, way: Way): OptOutChoice[] =>
-    CONSENTS.filter((c) => c.way === way && offered(address, way, c.topic)).map((c) => ({
-      address,
-      way,
-      list: c.topic,
-    }));
+    consentsOf(consent)
+      .filter((c) => c.way === way && offered(address, way, c.topic))
+      .map((c) => ({
+        address,
+        way,
+        list: c.topic,
+      }));
   // By email, the lists, then Luma's own messages, as the rows of a supporter's page go, then every bulk email.
   const lumaLast = (choices: OptOutChoice[]) => [
     ...choices.filter((choice) => choice.list !== "events"),

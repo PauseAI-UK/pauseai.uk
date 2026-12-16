@@ -1,5 +1,5 @@
 import Tag from "@/components/ui/Tag";
-import { listsOn, type ContactPermission } from "@/lib/supporters/contact-permissions";
+import { listsOn, type ConsentSettings, type ContactPermission } from "@/lib/supporters/contact-permissions";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import styles from "./SubscriptionBadges.module.css";
 import { supportersCopy } from "./copy";
@@ -7,9 +7,9 @@ import { personListName } from "./PermissionTiles";
 
 const copy = supportersCopy.supporters;
 
-/** The lists a supporter is on, in words, as a download has them: each list, then the ways it reaches them. */
-export function subscriptionWords(permissions: ContactPermission[]): string {
-  return listsOn(permissions)
+/** The organisation's lists a supporter is on, in words, as a download has them: each list, then the ways it reaches them. */
+export function subscriptionWords(permissions: ContactPermission[], consent: ConsentSettings): string {
+  return listsOn(permissions, consent)
     .map(({ list, ways }) =>
       copy.subscriptions.listBy(
         personListName(list),
@@ -20,14 +20,20 @@ export function subscriptionWords(permissions: ContactPermission[]): string {
 }
 
 /**
- * The lists a supporter is on, as green lozenges, one each: the icon of each
- * way it reaches them, as the Consent filter and the supporter's page draw
- * them, each named for a screen reader, then the list's name: inc. Luma
- * only where Luma alone reaches them, under its name for that (listsOn,
- * personListName).
+ * The organisation's lists a supporter is on, as green lozenges, one each:
+ * the icon of each way it reaches them, as the Consent filter and the
+ * supporter's page draw them, each named for a screen reader, then the
+ * list's name: one that adds to another only where it reaches them and that
+ * one doesn't, under its name for that (listsOn, personListName).
  */
-export default function SubscriptionBadges({ permissions }: { permissions: ContactPermission[] }) {
-  return listsOn(permissions).map(({ list, ways }) => (
+export default function SubscriptionBadges({
+  permissions,
+  consent,
+}: {
+  permissions: ContactPermission[];
+  consent: ConsentSettings;
+}) {
+  return listsOn(permissions, consent).map(({ list, ways }) => (
     <Tag key={list} tone="green">
       <span className={styles.ways} data-beside="lowercase">
         {ways.map((way) => (

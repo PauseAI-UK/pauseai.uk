@@ -29,7 +29,7 @@ describe("PermissionTiles", () => {
     // for, with its no. Not her email's no to events, as Updates' row has her email.
     expect(head(updates)).toBe(`${lists.updates}?`);
     expect(lines(updates)).toEqual([`jane@example.com${copy.answers.email.yes}`]);
-    expect(head(lumaOnly)).toBe(`${copy.lumaOnly.name}?`);
+    expect(head(lumaOnly)).toBe(`${copy.adding["updates-luma"].name}?`);
     // A UK number without its country code.
     expect(lines(lumaOnly)).toEqual([`07700 900001${copy.answers.text.no}`]);
     expect(answers(lumaOnly).map((a) => (a as HTMLElement).dataset.send)).toEqual(["no"]);
@@ -49,9 +49,9 @@ describe("PermissionTiles", () => {
     expect(updates.querySelector("[class*=head]")!.children[1].tagName).toBe("BUTTON");
     await page.getByRole("button", { name: copy.why }).nth(1).click();
     const popover = lumaOnly.querySelector("[popover]")!;
-    expect(popover.querySelector("strong")!.textContent).toBe(copy.topicTitle(copy.lumaOnly.name));
+    expect(popover.querySelector("strong")!.textContent).toBe(copy.topicTitle(copy.adding["updates-luma"].name));
     expect(popover.querySelectorAll("li")).toHaveLength(0);
-    await expect.element(page.getByText(copy.lumaOnly.about)).toBeVisible();
+    await expect.element(page.getByText(copy.adding["updates-luma"].about)).toBeVisible();
     // Updates' own says what puts someone on it.
     await page.getByRole("button", { name: copy.why }).first().click();
     expect([...updates.querySelectorAll("[popover] li")].map((li) => li.textContent)).toEqual(copy.details.updates.on);
@@ -106,7 +106,7 @@ describe("PermissionTiles", () => {
         ]}
       />,
     );
-    expect(rows().map(head)).toEqual([`${copy.lumaOnly.name}?`]);
+    expect(rows().map(head)).toEqual([`${copy.adding["updates-luma"].name}?`]);
     expect(lines(rows()[0])).toEqual([`jane@example.com${copy.answers.email.no}`]);
     expect(reasons(rows()[0])).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff!)]);
   });

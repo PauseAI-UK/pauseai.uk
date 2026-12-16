@@ -2,7 +2,7 @@
 // staff pages: the supporters list, its filters and a supporter's page, with
 // their consents and history, and the problems their contact preferences
 // report. The staff pages' own are in app/(staff)/staff/_components/supporters/copy.ts.
-import type { List, Reason, Send, Topic, Way } from "./contact-permissions";
+import type { AddingList, List, Reason, Send, Topic, Way } from "./contact-permissions";
 import { formOf, formWords, type RegisteringStatus } from "./forms";
 import type { SupporterActivity, SupporterPlaceName, SupporterSource } from "./supporters";
 import { count, plural } from "@/lib/content/plural";
@@ -49,6 +49,7 @@ export const supportersCopy = {
       lists: {
         updates: "Updates",
         "updates-luma": "Updates + Luma",
+        "updates-events": "Updates",
         volunteering: "Volunteering",
       } satisfies Record<List, string>,
       ways: { email: "Email", text: "Text", call: "Call" } satisfies Record<Way, string>,
@@ -210,17 +211,24 @@ export const supportersCopy = {
             about: "Everyone on Updates, plus everyone on our Luma calendar.",
             on: [],
           },
+          "updates-events": {
+            about: "⁂ Everyone who wants to hear from us, including everyone on our Luma calendar.",
+            on: ["⁂ Signed up for the march", "⁂ In a bulk upload", "⁂ Follows our Luma calendar"],
+          },
           volunteering: {
             about: "Everyone who offered to help.",
             on: ["Offered to volunteer or lead when joining"],
           },
         } satisfies Record<List, { about: string; on: string[] }>,
-        // Where a person's lists are shown, inc. Luma is only where Luma alone reaches them, so it's named so.
-        lumaOnly: {
-          name: "Updates + Luma",
-          about: "On our Luma calendar, but not a member or similar. Only Updates + Luma go to them.",
-          on: [] as string[],
-        },
+        // Where a person's lists are shown, a list that adds to another is only where it reaches them and that one
+        // doesn't, so it's named and explained for that.
+        adding: {
+          "updates-luma": {
+            name: "Updates + Luma",
+            about: "On our Luma calendar, but not a member or similar. Only Updates + Luma go to them.",
+            on: [] as string[],
+          },
+        } satisfies Record<AddingList, { name: string; about: string; on: string[] }>,
         // The last of a broadcast's lists, which is under no consent: an event message goes to it. Its name, and
         // behind its "?", what it means.
         going: {

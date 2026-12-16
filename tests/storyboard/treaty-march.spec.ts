@@ -77,12 +77,15 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await frame(page, "AI Treaty Now's supporters, with Jane");
 
   story(
-    "Her page says she came by the march's sign-up, and that she can be texted, as she ticked the box. Her number is written as the US writes one.",
+    "Her page says she came by the march's sign-up, and that she's on Updates: by email, as she gave her email, and by text, as she ticked the box. Her number is written as the US writes one.",
   );
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(FORMS["march-2027-02"].firstCame)).toBeVisible();
   const contact = page.getByRole("region", { name: copy.detail.listsTitle });
+  await expect(contact.getByText(copy.filters.lists["updates-events"], { exact: true })).toBeVisible();
+  await expect(contact.getByRole("link", { name: "jane.smith@example.com" })).toBeVisible();
+  await expect(contact.getByText(copy.detail.permissions.answers.email.yes)).toBeVisible();
   await expect(contact.getByRole("link", { name: "(415) 555-0100" })).toBeVisible();
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);

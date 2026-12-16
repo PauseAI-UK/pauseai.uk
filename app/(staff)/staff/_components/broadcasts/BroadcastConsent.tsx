@@ -3,7 +3,8 @@
 import { Segmented } from "@/components/ui/Controls";
 import { FieldSet } from "@/components/ui/Field";
 import { choiceTerms, consentChoice, goingChoice } from "@/lib/broadcasts/broadcasts";
-import { LIST_TOPICS, listsBy, type Channel } from "@/lib/supporters/contact-permissions";
+import { listsBy, listTopics, type Channel } from "@/lib/supporters/contact-permissions";
+import { useOrganisation } from "@/components/layout/Organisation";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import own from "./Broadcasts.module.css";
 import { supportersCopy } from "../supporters/copy";
@@ -16,7 +17,8 @@ const CHANNELS: Channel[] = ["email", "phone"];
 
 /**
  * The Consent a broadcast goes under, which says whether it's an email or a
- * text and who it goes to: first email or text, then one of the lists by
+ * text and who it goes to: first email or text, then one of the
+ * organisation's lists by
  * it, as the Consent filter names and orders them, a lozenge each on the
  * line below, with a "?" after it saying who it's for; a text goes to a
  * list's yeses by text. Last of them, under no consent, those going to
@@ -46,14 +48,15 @@ export default function BroadcastConsent({
   show: (channel: Channel) => void;
   className?: string;
 }) {
+  const { consent } = useOrganisation();
   const terms = choiceTerms(value);
   const way = shown === "email" ? "email" : "text";
   // The choice on: the broadcast's, while its own channel shows.
   const on = terms && shown === channel ? consentChoice(terms) : undefined;
   // Each list by the channel shown, then, under no consent, those going to events.
   const choices = [
-    ...listsBy(way).map((list) => ({
-      value: consentChoice({ channel: way, topics: LIST_TOPICS[list] }),
+    ...listsBy(way, consent).map((list) => ({
+      value: consentChoice({ channel: way, topics: [...listTopics(list)] }),
       label: supportersCopy.supporters.filters.lists[list],
       help: <ListHelp list={list} />,
     })),

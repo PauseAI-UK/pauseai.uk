@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { CONSENTS } from "@/lib/supporters/contact-permissions";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { optOutChoices } from "@/lib/supporters/opt-out-choices";
 import { refused } from "@/lib/form-result";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -25,19 +26,23 @@ function recording(...answers: Awaited<ReturnType<RecordOptOut>>[]) {
 
 const words = supportersCopy.supporters.detail.permissions.recordOptOut;
 const { ways, lists } = supportersCopy.supporters.filters;
-const { luma, lumaOnly } = supportersCopy.supporters.detail.permissions;
+const { luma, adding } = supportersCopy.supporters.detail.permissions;
+const lumaOnly = adding["updates-luma"];
 /** The headings in the menu: the rows that aren't choices. */
 const headings = (menu: Element) =>
   [...menu.querySelectorAll("li")].filter((li) => !li.querySelector("button")).map((li) => li.textContent);
-const choices = optOutChoices([
-  ...CONSENTS.map((c) => ({
-    address: c.way === "email" ? "jane.smith@example.com" : "+447700900123",
-    channel: c.way === "email" ? ("email" as const) : ("phone" as const),
-    topic: c.topic,
-    way: c.way,
-    send: "yes" as const,
-  })),
-]);
+const choices = optOutChoices(
+  [
+    ...CONSENTS.map((c) => ({
+      address: c.way === "email" ? "jane.smith@example.com" : "+447700900123",
+      channel: c.way === "email" ? ("email" as const) : ("phone" as const),
+      topic: c.topic,
+      way: c.way,
+      send: "yes" as const,
+    })),
+  ],
+  PAUSEAI_UK_ORGANISATION.consent,
+);
 
 /** Chooses every bulk email, and says how they told us. */
 async function fillIn(how: string) {
@@ -130,18 +135,21 @@ describe("OptOutForm", () => {
   });
 
   it("says which address or number under a way they have more than one by", async () => {
-    const both = optOutChoices([
-      ...["jane.smith@example.com", "jane@work.example.com"].map((address) => ({
-        address,
-        channel: "email" as const,
-        topic: "newsletter" as const,
-        way: "email" as const,
-        send: "yes" as const,
-      })),
-      { address: "+447700900123", channel: "phone", topic: "volunteering", way: "call", send: "yes" },
-      // A number only inc. Luma reaches: events by text, named as that list is on their page.
-      { address: "+447700900124", channel: "phone", topic: "events", way: "text", send: "yes" },
-    ]);
+    const both = optOutChoices(
+      [
+        ...["jane.smith@example.com", "jane@work.example.com"].map((address) => ({
+          address,
+          channel: "email" as const,
+          topic: "newsletter" as const,
+          way: "email" as const,
+          send: "yes" as const,
+        })),
+        { address: "+447700900123", channel: "phone", topic: "volunteering", way: "call", send: "yes" },
+        // A number only inc. Luma reaches: events by text, named as that list is on their page.
+        { address: "+447700900124", channel: "phone", topic: "events", way: "text", send: "yes" },
+      ],
+      PAUSEAI_UK_ORGANISATION.consent,
+    );
     await render(<OptOutForm supporterId={4} choices={both} record={vi.fn()} opened />);
     await page.getByRole("button", { name: `${words.what}: ${words.choose}` }).click();
     expect(headings(page.getByRole("list").element())).toEqual([

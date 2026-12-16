@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import DevPreferences from "./DevPreferences";
 import { supportersCopy } from "./copy";
 
@@ -18,7 +19,14 @@ const PERMISSIONS = [
 
 describe("DevPreferences", () => {
   it("links each address's contact preferences, and an unsubscribe page per topic they get by email", async () => {
-    await render(<DevPreferences emails={[JANE, "jane+x@example.org"]} permissions={[...PERMISSIONS]} fixtures />);
+    await render(
+      <DevPreferences
+        emails={[JANE, "jane+x@example.org"]}
+        permissions={[...PERMISSIONS]}
+        consent={PAUSEAI_UK_ORGANISATION.consent}
+        fixtures
+      />,
+    );
     await expect.element(page.getByRole("region", { name: copy.title })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.preferences("jane+x@example.org") }))
@@ -44,13 +52,27 @@ describe("DevPreferences", () => {
   });
 
   it("links no unsubscribe page for someone who gets nothing by email", async () => {
-    await render(<DevPreferences emails={[JANE]} permissions={[PERMISSIONS[1], PERMISSIONS[2]]} fixtures />);
+    await render(
+      <DevPreferences
+        emails={[JANE]}
+        permissions={[PERMISSIONS[1], PERMISSIONS[2]]}
+        consent={PAUSEAI_UK_ORGANISATION.consent}
+        fixtures
+      />,
+    );
     await expect.element(page.getByRole("link")).toHaveLength(1);
   });
 
   it("is nothing outside a fixture build, or for someone with no address", async () => {
-    await render(<DevPreferences emails={[JANE]} permissions={[...PERMISSIONS]} fixtures={false} />);
-    await render(<DevPreferences emails={[]} permissions={[]} fixtures />);
+    await render(
+      <DevPreferences
+        emails={[JANE]}
+        permissions={[...PERMISSIONS]}
+        consent={PAUSEAI_UK_ORGANISATION.consent}
+        fixtures={false}
+      />,
+    );
+    await render(<DevPreferences emails={[]} permissions={[]} consent={PAUSEAI_UK_ORGANISATION.consent} fixtures />);
     await expect.element(page.getByRole("link")).not.toBeInTheDocument();
   });
 });

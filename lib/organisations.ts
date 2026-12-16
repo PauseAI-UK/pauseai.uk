@@ -1,6 +1,7 @@
 import type { ImportJob } from "./import-runs";
 import { UK_NATIONS, US_STATES } from "./content/regions";
 import { PLACE_WORDS } from "./content/pauseai-uk/place-words";
+import type { ConsentSettings } from "./supporters/contact-permissions";
 import {
   canOpen,
   STAFF_PARTS,
@@ -118,6 +119,8 @@ export type Organisation = {
   jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
   /** Its calendar's page on Luma, which its Luma import reads. */
   lumaCalendar: string;
+  /** What it asks people about, by which ways, and the lists staff send to (lib/supporters/contact-permissions.ts). */
+  consent: ConsentSettings;
   /** Who owns its events, and what its calendar's tags mean, for its Events part. */
   events: EventSettings;
   /**
@@ -181,6 +184,10 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
     jobs: { allBut: ["import-postal-codes"] },
     lumaCalendar: "https://luma.com/pauseai.uk",
+    consent: {
+      ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
+      lists: ["updates", "updates-luma", "volunteering"],
+    },
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
@@ -218,6 +225,12 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     // calendar, and registers again anyone its march's form couldn't.
     jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
     lumaCalendar: "https://luma.com/aitreaty.now",
+    // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
+    // Luma calendar is a yes to events, so it puts someone on Updates.
+    consent: {
+      ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
+      lists: ["updates-events"],
+    },
     // Its calendar has no tags, so its events aren't tagged.
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [] },

@@ -209,10 +209,10 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
     {
       key: "subscriptions",
       label: copy.columns.subscriptions,
-      text: (s) => subscriptionWords(s.permissions),
+      text: (s) => subscriptionWords(s.permissions, organisation.consent),
       cell: (s) => (
         <div className={styles.badges}>
-          <SubscriptionBadges permissions={s.permissions} />
+          <SubscriptionBadges permissions={s.permissions} consent={organisation.consent} />
         </div>
       ),
     },
@@ -332,9 +332,10 @@ export function supporterContact(search: Pick<SupportersSearch, "contact">, orga
 function contactCard(states: ContactState[], s: SupporterRow, organisation: Organisation): Contact {
   const emails = contactsFound(states, "email", s);
   const shows = supporterShows(organisation);
+  const lists = subscriptionWords(s.permissions, organisation.consent);
   const note = [
     supporterBadgeWords(s) && `${copy.columns.badges}: ${supporterBadgeWords(s)}`,
-    subscriptionWords(s.permissions) && `${copy.columns.subscriptions}: ${subscriptionWords(s.permissions)}`,
+    lists && `${copy.columns.subscriptions}: ${lists}`,
     s.firstSeenAt && `${copy.columns.firstSeen}: ${staffDate(s.firstSeenAt, organisation)}`,
     s.lastActiveAt && `${copy.columns.lastActive}: ${staffDate(s.lastActiveAt, organisation)}`,
     shows.events && `${copy.columns.events}: ${s.events}`,

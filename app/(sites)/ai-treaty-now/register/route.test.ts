@@ -107,15 +107,17 @@ describeWithDatabase("POST /register at AI Treaty Now's address", () => {
     expect(console.error).toHaveBeenCalledWith(serverProblems.lumaNotConfigured().what);
   });
 
-  it("is a yes to texts alone when the box is ticked, and no answer about email", async () => {
+  it("is a yes to texts when the box is ticked, and its email a yes to the newsletter either way", async () => {
     await register({ ...person, phone: "415 555 0100", consent: true });
     await register({ ...person, email: "sam@example.com", phone: "415 555 0101" });
-    expect(await treaty(() => query("SELECT address, way, topic, send FROM consent_answers ORDER BY address"))).toEqual(
-      [
-        { address: "+14155550100", way: "text", topic: "newsletter", send: "yes" },
-        { address: "+14155550101", way: "text", topic: "newsletter", send: "no" },
-      ],
-    );
+    expect(
+      await treaty(() => query("SELECT address, way, topic, send, reason FROM consent_answers ORDER BY address")),
+    ).toEqual([
+      { address: "+14155550100", way: "text", topic: "newsletter", send: "yes", reason: "asked" },
+      { address: "+14155550101", way: "text", topic: "newsletter", send: "no", reason: "declined" },
+      { address: person.email, way: "email", topic: "newsletter", send: "yes", reason: "gave-email" },
+      { address: "sam@example.com", way: "email", topic: "newsletter", send: "yes", reason: "gave-email" },
+    ]);
   });
 
   it("refuses a ZIP code that isn't in the list, once the list is loaded", async () => {
