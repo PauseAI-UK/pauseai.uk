@@ -1436,6 +1436,9 @@ describe("CopyButton", () => {
     await page.getByRole("button", { name: "Copy" }).click();
     expect(write).toHaveBeenCalledTimes(2);
     expect(page.getByRole("button", { name: "Copied!" }).all()).toHaveLength(0);
+    // It says it couldn't, then goes back to its label.
+    await expect.element(page.getByRole("button", { name: "Couldn't copy" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Copy" }), { timeout: 6000 }).toBeVisible();
     write.mockRestore();
   });
 });
