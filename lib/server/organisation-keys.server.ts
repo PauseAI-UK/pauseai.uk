@@ -116,13 +116,16 @@ export async function pasteKey(service: KeyService, key: string, by: string): Pr
  * The organisation in hand's key to `service`, a key the site makes
  * (comesOf() in lib/keys/keys.ts), as a webhook's user and password are:
  * the one it has, else a new one, made and kept as `by`, a user "webhook"
- * and a random password, as "user:password". Made once: a second made at
+ * and a random password, as "user:password", but a fixed one in a fixture
+ * build. Made once: a second made at
  * the same moment, as by two admins opening the page, keeps the first.
  */
 export async function madeKey(service: KeyService, by: string): Promise<string> {
   const known = await organisationKey(service);
   if (known) return known;
-  const made = `webhook:${randomBytes(24).toString("base64url")}`;
+  // A fixture build's is the same every run, so the storyboard's pictures of it are.
+  const password = config.fixtures ? "fixture-made-password" : randomBytes(24).toString("base64url");
+  const made = `webhook:${password}`;
   const secret = seal(made, "ORG_KEYS_KEY", config.orgKeysKey);
   await transaction(async (db) => {
     const kept = await query(

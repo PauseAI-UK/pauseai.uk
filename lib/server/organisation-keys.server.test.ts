@@ -90,6 +90,11 @@ describeWithDatabase("organisations' keys", () => {
     ]);
   });
 
+  it("are made the same each time in a fixture build", async () => {
+    vi.stubEnv("DATA_FIXTURES", "1");
+    expect(await atTreaty(() => madeKey("postmark-webhook", "admin@pauseai.uk"))).toBe("webhook:fixture-made-password");
+  });
+
   it("are made once, when two ask at the same moment", async () => {
     const [one, two] = await atTreaty(() =>
       Promise.all([madeKey("postmark-webhook", "a@pauseai.uk"), madeKey("postmark-webhook", "b@pauseai.uk")]),

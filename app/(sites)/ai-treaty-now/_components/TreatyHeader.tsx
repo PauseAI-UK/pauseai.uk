@@ -3,7 +3,12 @@ import { treatyMarch } from "@/lib/content/ai-treaty-now/march";
 import { TREATY_IMAGES } from "@/lib/site-hosts";
 import styles from "../treaty.module.css";
 
-/** The page's sections, each by its heading's words or name, and the place it starts. The form comes last, as a pill. */
+/**
+ * The march page's sections, each by its heading's words or name, and the
+ * place it starts, on the march's page, so they lead there from any of AI
+ * Treaty Now's pages, its contact preferences too. The form comes last, as
+ * a pill.
+ */
 const SECTIONS: [href: string, label: string][] = [
   ["#case-title", "Why we’re marching"],
   ["#marching", "Who’s marching"],
@@ -33,12 +38,12 @@ export default function TreatyHeader() {
         </a>
         <nav aria-label="On this page" className={styles["header-links"]}>
           {SECTIONS.map(([href, label]) => (
-            <a key={href} href={href}>
+            <a key={href} href={`${treatyMarch.path}${href}`}>
               {label}
             </a>
           ))}
         </nav>
-        <a href="#register" className={styles["header-pill"]}>
+        <a href={`${treatyMarch.path}#register`} className={styles["header-pill"]}>
           Register
         </a>
       </div>
