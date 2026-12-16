@@ -3,6 +3,8 @@ import type { SentEmailSort } from "./list-search";
 import type { SortSpec } from "@/lib/staff-sort";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
+import type { Backend, Purpose } from "@/lib/email/email.server";
+import type { SendOutcome } from "@/lib/email/send-outcomes";
 
 // The send log, for the admins' list of everything the site has sent, and the
 // letters Joseph sent that the import read from his Sent mail. A person
@@ -14,16 +16,19 @@ import { sql, type Sql } from "@/lib/server/sql.server";
 /** Someone an email's address is: their name, and their page, a politician's or a supporter's. */
 export type SentPerson = { name: string; href: string | null };
 
+/** What a row's outcome reads as (OUTCOME): as its send went, or bounced or complained of after it went. */
+export type SentEmailOutcome = SendOutcome | "bounced" | "complaint";
+
 export type SentEmail = {
   id: number;
   at: Date;
-  purpose: string;
+  purpose: Purpose;
   imported: boolean;
   address: string;
-  outcome: string;
+  outcome: SentEmailOutcome;
   /** Bounced or complained of, by Postmark's report or a read of Gmail. */
   problem: "hard" | "soft" | "complaint" | null;
-  backend: string;
+  backend: Backend["name"];
   fromAddress: string | null;
   subject: string | null;
   letterId: number | null;

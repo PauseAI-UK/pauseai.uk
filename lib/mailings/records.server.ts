@@ -17,6 +17,7 @@ import { query } from "@/lib/server/db.server";
 import { checkStoredFilter } from "@/lib/server/stored-filters.server";
 import { politicianAudience } from "./recipients.server";
 import type { MailingState } from "./drafts.server";
+import type { MailingAudience } from "./audiences";
 import { mailingsCopy } from "./copy";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 
@@ -177,11 +178,8 @@ export async function mailingsPage(): Promise<{ groups: MailingGroup[]; now: str
 }
 
 /** Who a mailing is to, or undefined for no such mailing. */
-export async function mailingAudience(id: number): Promise<"politicians" | "supporters" | undefined> {
-  const [mailing] = await query<{ audience: "politicians" | "supporters" }>(
-    "SELECT audience FROM mailings WHERE id = $1",
-    [id],
-  );
+export async function mailingAudience(id: number): Promise<MailingAudience | undefined> {
+  const [mailing] = await query<{ audience: MailingAudience }>("SELECT audience FROM mailings WHERE id = $1", [id]);
   return mailing?.audience;
 }
 

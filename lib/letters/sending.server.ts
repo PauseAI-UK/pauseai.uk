@@ -12,6 +12,7 @@ import { letterEvent, type ReadLetter, sendLetterVia, transition } from "./lifec
 import { lettersInbox, proxyAddress } from "./letters-inbox.server";
 import { lettersInboxLeftToday, sendByLettersInbox } from "./channels.server";
 import { letterProblems } from "./copy";
+import type { SupporterCopyState } from "./status";
 import { problem } from "@/lib/server/problems.server";
 import { mpName, proxyLine } from "./proxies.server";
 import { mailbox } from "@/lib/email/mailbox";
@@ -46,7 +47,7 @@ export type NotSent = { sent: false; reason: QueueReason | "may-have-gone" };
 export type OutgoingLetter = {
   id: number;
   status: string;
-  copyState: string;
+  copyState: SupporterCopyState;
   campaign: string;
   subject: string;
   letter: unknown;
@@ -215,7 +216,7 @@ export async function sendCopy(id: number): Promise<void> {
     [id],
   );
   if (!taken) return;
-  const state = async (copyState: string) =>
+  const state = async (copyState: SupporterCopyState) =>
     query("UPDATE letters_from_supporters SET copy_state = $2 WHERE id = $1", [id, copyState]);
   await sendWithCare({
     problems: {
@@ -242,7 +243,7 @@ export async function sendCopy(id: number): Promise<void> {
  */
 async function sendTakenCopy(
   id: number,
-  state: (copyState: string) => Promise<unknown>,
+  state: (copyState: SupporterCopyState) => Promise<unknown>,
 ): Promise<CarefulSend<object, void>> {
   const letter = (await outgoingLetter(id))!;
   if (await isBlocked(letter.senderEmail)) {

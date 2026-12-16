@@ -264,7 +264,7 @@ test("Automatic replies", async ({ page, request, flowDatabase }) => {
   story("The letter's history says the last one wasn't relayed, and why.");
   const entries = await openLetter(page, id);
   await expect(entries.first()).toContainText(lettersCopy.letters.status.not_relayed);
-  await expect(entries.first()).toContainText(history.reasons.over_cap);
+  await expect(entries.first()).toContainText(history.reasons.over_cap!);
   await frame(page, "The letter's history");
   story(
     "In the letter and its replies, each automatic reply of more than a paragraph is folded to its first, as the rest is rarely worth reading.",
@@ -423,7 +423,7 @@ test("A bounced letter isn't sent after a week", async ({ page, request, flowDat
   await expect(page.getByLabel(emailCopy.emails.note)).not.toBeVisible();
   expect(sentIds(flowDatabase, id, "letter")).toHaveLength(1);
   const entries = await openLetter(page, id);
-  await expect(entries.first()).toContainText(history.notices.notResent);
+  await expect(entries.first()).toContainText(history.notices.notResent!);
   await frame(page, "The letter's history");
 });
 
@@ -440,7 +440,7 @@ test("Jane's address bounces", async ({ page, request, flowDatabase }) => {
   expect(sentIds(flowDatabase, id, "relay")).toEqual([]);
   const entries = await openLetter(page, id);
   await expect(entries.first()).toContainText(lettersCopy.letters.status.relay_held);
-  await expect(entries.first()).toContainText(history.reasons.blocked);
+  await expect(entries.first()).toContainText(history.reasons.blocked!);
   await expect(page.getByText(lettersCopy.letters.status.copy_bounced)).toBeVisible();
   await frame(page, "The letter's history");
 
@@ -502,7 +502,7 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   story("On his letter's page, staff see it's waiting, and why.");
   const sams = letterIdOf(flowDatabase, sam);
   let entries = await openLetter(page, sams);
-  await expect(entries.first()).toContainText(history.reasons.daily_limit);
+  await expect(entries.first()).toContainText(history.reasons.daily_limit!);
   await frame(page, "Sam's letter, waiting");
   story(
     "Three hours on, Sam's letter is still waiting, so the health check of sending goes red, which the outside monitor posts in Discord.",

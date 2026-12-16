@@ -8,8 +8,8 @@ import { kindHas } from "@/lib/campaign-kinds";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
-import type { LettersSearch } from "@/lib/letters/list-search";
-import { filtersPath, pageParam } from "@/lib/list-params";
+import { LETTER_TABS, type LettersSearch } from "@/lib/letters/list-search";
+import { among, filtersPath, pageParam } from "@/lib/list-params";
 import { staffDate } from "@/lib/staff-time";
 import CampaignLetter from "./CampaignLetter";
 import { DeleteDraft } from "../mailings/MailingButtons";
@@ -152,6 +152,8 @@ export default function CampaignView({
   const path = `/staff/supporters/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
   void page;
+  // The tab the URL chooses, if it's one there is.
+  const [tab] = among([search.tab], LETTER_TABS);
   // Each count shows those it counts, keeping the list's other filters; pressed again, it shows them all, as Show all the letters does.
   const counts = campaignCounts(campaign).map((count) => {
     const current = count.key === search.tab;
@@ -240,11 +242,7 @@ export default function CampaignView({
         <Card span={3} as="div">
           <div className={styles.recipientsHead}>
             <h2>
-              {!search.tab
-                ? copy.lettersTitle
-                : search.tab === "changed"
-                  ? copy.tabs.changed
-                  : lettersCopy.copyStates.tabs[search.tab]}
+              {!tab ? copy.lettersTitle : tab === "changed" ? copy.tabs.changed : lettersCopy.copyStates.tabs[tab]}
             </h2>
             {search.tab ? (
               <StaffLink href={filtersPath(path, { ...filters, tab: "" })}>{copy.showAll}</StaffLink>

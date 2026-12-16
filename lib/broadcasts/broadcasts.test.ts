@@ -1,5 +1,6 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import type { Provider } from "@/lib/providers";
+import type { StopReason } from "./statuses";
 import { describe, expect, it, vi } from "vitest";
 import { daysInWords, SENDING_DAYS } from "./days";
 import { EMPTY_MAILING_DOC, letterFor, type MailingDoc, type MailingInline } from "@/lib/mailings/doc";
@@ -542,7 +543,7 @@ describe("sendingPause", () => {
     endsAt: null,
     afterDays: null as number | null,
     waitingSince: null,
-    waitReason: null,
+    waitReason: null as StopReason | null,
     waitSaid: null,
     restingUntil: null,
     toGo: 3,
@@ -579,7 +580,13 @@ describe("sendingPause", () => {
 
   it("is waiting for WhatsApp's approval, past its time, till it stops trying", () => {
     const since = new Date("2026-11-07T07:33:00Z");
-    const waiting = { ...going, state: "scheduled", waitingSince: since, waitReason: "approval", finishMinutes: 600 };
+    const waiting = {
+      ...going,
+      state: "scheduled",
+      waitingSince: since,
+      waitReason: "approval" as const,
+      finishMinutes: 600,
+    };
     expect(sendingPause(waiting)).toEqual({
       kind: "waiting",
       reason: "approval",

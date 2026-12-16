@@ -4,6 +4,7 @@ import { jobsOf, type ImportJob } from "@/lib/import-runs";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
 import { SENDABLE } from "@/lib/letters/sendable";
+import type { SendOutcome } from "@/lib/email/send-outcomes";
 import {
   ANSWERED_WITHIN_DAYS,
   BROADCAST_ENOUGH,
@@ -78,7 +79,7 @@ async function jobs(now: Date): Promise<Found> {
  * wasn't the site's to send.
  */
 async function emailSending(): Promise<Found> {
-  const newest = await query<{ outcome: string }>(
+  const newest = await query<{ outcome: SendOutcome }>(
     `SELECT outcome FROM email_sends WHERE outcome <> 'refused' AND NOT imported ORDER BY at DESC, id DESC LIMIT $1`,
     [EMAILS_FAILED_IN_A_ROW],
   );

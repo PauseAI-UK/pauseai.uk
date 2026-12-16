@@ -110,7 +110,7 @@ export function standing(person: Asked, slug: string): RecordedStatus | null {
   return person.statuses[slug]?.status ?? (person.askedByLetter[slug] ? INVITED : null);
 }
 
-/** Each ask's status for one person, keyed by the ask's slug. */
+/** Each ask's status for one person, keyed by the ask's slug: none for an ask they haven't answered. */
 export type AskStatuses = Partial<Record<string, AskStatus>>;
 
 /**

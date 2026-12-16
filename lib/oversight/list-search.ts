@@ -2,7 +2,7 @@
 // errors: each one's page, every parameter its URL takes and its sortable
 // columns (defineStaffList, lib/staff-lists.ts), and what its URL's filters
 // mean and find. Their filter bars are ./list-filters.ts.
-import { among, anyAndNone, notOf, pageNumber, type ParamValue } from "@/lib/list-params";
+import { among, anyAndNone, notOf, pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
 import { oversightCopy } from "./copy";
@@ -37,7 +37,7 @@ export type ChangeSort = SortOf<typeof AUDIT_LOG_LIST>;
 export type ChangesSearch = SearchOf<typeof AUDIT_LOG_LIST.params>;
 
 /** The audit log's filters and sort, each as typed and as applied. */
-export function changesSearch(params: Partial<Record<string, ParamValue>>): ChangesSearch & { filter: ChangesFilter } {
+export function changesSearch(params: GivenParams): ChangesSearch & { filter: ChangesFilter } {
   const search = AUDIT_LOG_LIST.read(params);
   const [actors, notActors] = anyAndNone(search.actor, (values) => values);
   const [actions, notActions] = anyAndNone(search.action, (values) => values);
@@ -90,7 +90,7 @@ export type SentEmailSort = SortOf<typeof SENT_EMAILS_LIST>;
 export type SentEmailsSearch = SearchOf<typeof SENT_EMAILS_LIST.params>;
 
 /** Reads the sent emails' URL. */
-export function sentEmailsSearch(params: Partial<Record<string, ParamValue>>): SentEmailsSearch & {
+export function sentEmailsSearch(params: GivenParams): SentEmailsSearch & {
   filter: SentEmailsFilter;
 } {
   const search = SENT_EMAILS_LIST.read(params);

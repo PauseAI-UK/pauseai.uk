@@ -17,9 +17,9 @@ export type PurposeHook = (sent: Sent, problem: DeliveryProblem, request: Reques
 
 /**
  * What the features that send do about a problem: each purpose's own hook,
- * a purpose without one doing nothing more; and what a complaint means.
+ * or null for one that does nothing more; and what a complaint means.
  */
-export type DeliveryHooks = { purposes: Partial<Record<Purpose, PurposeHook>>; complained: Complained };
+export type DeliveryHooks = { purposes: Record<Purpose, PurposeHook | null>; complained: Complained };
 
 /**
  * Records a bounce or complaint, then hands it to the purpose of the email

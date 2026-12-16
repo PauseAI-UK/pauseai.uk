@@ -112,7 +112,10 @@ export const emailSettingsCopy = {
   // for the number.
   stopAnswer: (topics: string, link: string) =>
     `You won't get any more ${topics} texts from PauseAI UK. To change what we send you: ${link}`,
-  textTopics: { newsletter: "newsletter", events: "event", volunteering: "volunteering" } as Record<Topic, string>,
+  textTopics: { newsletter: "newsletter", events: "event", volunteering: "volunteering" } satisfies Record<
+    Topic,
+    string
+  >,
   // Between the last two topics of a list; a comma between the others.
   listAnd: "and",
   // Asking for a link: the first page.

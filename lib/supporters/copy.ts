@@ -2,8 +2,9 @@
 // staff pages: the supporters list, its filters and a supporter's page, with
 // their consents and history, and the problems their contact preferences
 // report. The staff pages' own are in app/(staff)/staff/_components/supporters/copy.ts.
-import type { List, Reason, Topic, Way } from "./contact-permissions";
-import { formOf, formWords } from "./forms";
+import type { List, Reason, Send, Topic, Way } from "./contact-permissions";
+import { formOf, formWords, type RegisteringStatus } from "./forms";
+import type { SupporterActivity, SupporterPlaceName, SupporterSource } from "./supporters";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 import type { NearTakes } from "@/lib/organisations";
@@ -41,7 +42,7 @@ export const supportersCopy = {
       event: "Event",
       // The Campaign filter, and its second half: whether they wrote in it.
       campaign: "Campaign",
-      wrote: { "": "Wrote", no: "Didn't write" } as Record<string, string>,
+      wrote: { "": "Wrote", no: "Didn't write" } satisfies Record<"" | "no", string>,
       // The other filters are named after their columns.
       // The Consent filter: its lists under their way's heading; each way's chip named for it, before the lists it
       // finds or "not" and those it leaves out. Broadcasts name the list they go to the same way.
@@ -49,13 +50,13 @@ export const supportersCopy = {
         updates: "Updates",
         "updates-luma": "Updates + Luma",
         volunteering: "Volunteering",
-      } as Record<List, string>,
-      ways: { email: "Email", text: "Text", call: "Call" } as Record<Way, string>,
+      } satisfies Record<List, string>,
+      ways: { email: "Email", text: "Text", call: "Call" } satisfies Record<Way, string>,
       wayChips: {
         email: "Email consent",
         text: "Text consent",
         call: "Call consent",
-      } as Record<Way, string>,
+      } satisfies Record<Way, string>,
     },
     columns: {
       name: "Name",
@@ -96,7 +97,7 @@ export const supportersCopy = {
       listBy: (list: string, ways: string[]) => `${list} by ${ways.join(", ").toLowerCase()}`,
     },
     // Where a supporter came from: one of our forms, by its name (./forms.ts), Luma or CiviCRM.
-    sources: { luma: "Luma", ...formWords("name"), civicrm: "Member" } as Record<string, string>,
+    sources: { luma: "Luma", ...formWords("name"), civicrm: "Member" } satisfies Record<SupporterSource, string>,
     // A supporter's page: one box of what we know, then the history.
     detail: {
       emails: "Email",
@@ -106,12 +107,15 @@ export const supportersCopy = {
       postcode: "Postcode",
       addressFirstLine: "First line of address",
       city: "City",
-      /** What they chose on the join form, as CiviCRM says it; "keep_informed" and "none" say nothing more. */
+      /**
+       * What they chose on the join form, as CiviCRM says it. Partial, as "keep_informed" and "none" say nothing
+       * more, so a joining's history line has no words after it for them.
+       */
       intents: {
         volunteer: "wants to volunteer",
         lead: "wants to lead",
         act_now: "wants to act now",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       // From when we first saw them to their last activity.
       active: "Active",
       // The box under the band: a row per topic and address, saying whether we'd contact them about it, and why.
@@ -129,7 +133,7 @@ export const supportersCopy = {
           email: { yes: "Can email", no: "Can't email" },
           text: { yes: "Can text", no: "Can't text" },
           call: { yes: "Can call", no: "Can't call" },
-        } as Record<Way, Record<"yes" | "no", string>>,
+        } satisfies Record<Way, Record<Send, string>>,
         // By the address or number, so a screen reader says what it is.
         email: "Email",
         phone: "Phone",
@@ -169,7 +173,8 @@ export const supportersCopy = {
           ((when: string, source: string, topic?: Topic, from?: string | null) => string) | null
         >,
         // Where an answer came from, by its source: a form, Luma, its webhook or its list of the calendar's
-        // contacts, or CiviCRM.
+        // contacts, CiviCRM, or how they opted out. Partial, as an answer may have no source, or one not here,
+        // which otherSource names.
         sources: {
           ...formWords("from"),
           luma: "Luma",
@@ -184,7 +189,7 @@ export const supportersCopy = {
           preferences: "our contact preferences page",
           "civicrm-check": "PauseAI Global's records",
           whatsapp: "stopping our texts in WhatsApp",
-        } as Record<string, string>,
+        } as Partial<Record<string, string>>,
         otherSource: "their newest form",
         // Behind a list's "?", on a supporter's page, in the Consent filter's menus and beside a broadcast's list: the
         // list, who it's for, then what put them on it.
@@ -208,7 +213,7 @@ export const supportersCopy = {
             about: "Everyone who offered to help.",
             on: ["Offered to volunteer or lead when joining"],
           },
-        } as Record<List, { about: string; on: string[] }>,
+        } satisfies Record<List, { about: string; on: string[] }>,
         // Where a person's lists are shown, inc. Luma is only where Luma alone reaches them, so it's named so.
         lumaOnly: {
           name: "Updates + Luma",
@@ -243,11 +248,12 @@ export const supportersCopy = {
           off: "Off calendar",
         },
         // Why a blocked address is a no, under each of its topics: what blocked it, then the link to the list.
+        // Partial, as a block's cause not here says nothing.
         blockedBecause: {
           hard: (when: string) => `An email to it bounced, ${when}`,
           complaint: (when: string) => `They marked an email as spam, ${when}`,
           hold: (when: string) => `On hold in CiviCRM, ${when}`,
-        } as Record<string, (when: string) => string>,
+        } as Partial<Record<string, (when: string) => string>>,
         seeBlocked: "See bounced emails",
         // Under the consents: staff record an opt-out the person told them of some way the site doesn't hear, what
         // of, and how they said it. Nothing staff record can opt someone back in.
@@ -278,7 +284,7 @@ export const supportersCopy = {
         postcode: (given: string, postalCode: string) => `from their ${postalCode}, ${given}`,
         city: () => "from the city they gave",
         event: (given: string) => `from where ${given} was`,
-      } as Record<string, (given: string, postalCode: string) => string>,
+      } satisfies Record<SupporterPlaceName["basis"], (given: string, postalCode: string) => string>,
       // In the band at the top: their MP, linked to their page, how they first came, under when they were active,
       // and how many events they registered for and letters they wrote, each linked to its table.
       theirMp: "Their MP",
@@ -287,7 +293,7 @@ export const supportersCopy = {
         civicrm: "first came by joining PauseAI",
         luma: "first came through Luma",
         ...formWords("firstCame"),
-      } as Record<string, string>,
+      } satisfies Record<SupporterSource, string>,
       eventsCounted: (n: number) => plural(n, "event", "events"),
       lettersCounted: (n: number) => plural(n, "letter to an MP", "letters to MPs"),
       broadcastsCounted: (n: number) => plural(n, "broadcast", "broadcasts"),
@@ -327,7 +333,7 @@ export const supportersCopy = {
         "member-left": "Left PauseAI UK",
         "opted-out": "Unsubscribed from",
         resubscribed: "Subscribed again to",
-      } as Record<string, string>,
+      } satisfies Record<SupporterActivity["kind"], string>,
       // After an opt-out staff recorded, in the history: who, and how the person told them, or that it was their reply.
       toldStaff: (by: string, how: string) => `recorded by ${by}: “${how}”`,
       // Before "their reply", which links to it.
@@ -342,13 +348,14 @@ export const supportersCopy = {
         skipped: "Luma skipped them",
         "not-configured": "not sent to Luma",
         failed: "Luma failed",
-      } as Record<string, string>,
-      // A registration's status, shown only when it isn't approved.
+      } satisfies Record<RegisteringStatus, string>,
+      // A registration's status, shown only when it isn't approved. Partial, as an approved one says nothing more,
+      // which `registered` stands for where a cell needs words.
       statuses: {
         pending_approval: "awaiting approval",
         waitlist: "waitlisted",
         declined: "declined",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
     },
   },
 };

@@ -519,7 +519,7 @@ function BroadcastPreview({
     ...(textVersion ? fieldsIn(textVersion.body) : []),
   ]);
   // Of the one made-up recipient, so "have a first name"; a part's own words where a condition has none here.
-  const labels: Record<string, string> = { ...conditionLabels(data.conditions), ...copy.previewCases };
+  const labels: Partial<Record<string, string>> = { ...conditionLabels(data.conditions), ...copy.previewCases };
   const toggle = (condition: string) => {
     if (condition === textVersion?.condition) textVersion.onMet(!textVersion.met);
     else setLacks({ ...lacks, [condition]: meets[condition] });

@@ -552,7 +552,7 @@ describe("BroadcastWriter, by email", () => {
   it("shows someone made up, any mix of fields and parts a press away, each field's fallback when they lack it", async () => {
     await renderWriter();
     const wrote = button(copy.conditions.wrote("Regulate AI"));
-    const named = button(copy.previewCases["has:name"]);
+    const named = button(copy.previewCases["has:name"]!);
     // Never a real supporter: the made-up one, with everything to start with, so not asked to write.
     await expect.element(page.getByText("Jane Smith <jane.smith@example.com>")).toBeVisible();
     await expect.element(wrote).toHaveAttribute("aria-pressed", "true");
@@ -816,7 +816,7 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(preview.getByText("Sign it?")).toBeVisible();
     await expect.element(preview.getByText("Thank you.")).not.toBeInTheDocument();
     // Whether they have an MP is a button too, as neither part says anything of one without.
-    await button(copy.previewCases[HAS_MP]).click();
+    await button(copy.previewCases[HAS_MP]!).click();
     await expect.element(preview.getByText("Sign it?")).not.toBeInTheDocument();
     await button(signed.label).click();
     await expect.element(preview.getByText("Thank you.")).not.toBeInTheDocument();
@@ -831,7 +831,7 @@ describe("BroadcastWriter, by email", () => {
     await renderWriter({ draft: { ...exampleBroadcastEmail, body }, data: { ...exampleBroadcastData, filter } });
     const preview = page.getByRole("region", { name: copy.sections.preview });
     await expect.element(preview.getByText("Sam Taylor")).toBeVisible();
-    await expect.element(button(copy.previewCases[HAS_MP])).not.toBeInTheDocument();
+    await expect.element(button(copy.previewCases[HAS_MP]!)).not.toBeInTheDocument();
     await expect.element(preview.getByText(copy.problems["mp-field-without-mp"])).not.toBeInTheDocument();
   });
 

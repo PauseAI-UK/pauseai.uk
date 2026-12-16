@@ -13,6 +13,9 @@ import { lettersCopy } from "./copy";
 
 const copy = lettersCopy.letters;
 
+/** What sent an email, by what its event recorded, as text: one not here gets no tag. */
+const BACKEND_WORDS: Partial<Record<string, string>> = copy.backends;
+
 /** A letter's page's title: who it's from, a supporter or PauseAI, and to whom. */
 export function letterTitle(letter: Details): string {
   return copy.oneTitle(letter.kind === "supporter" ? letter.senderName : copy.fromPauseai, letter.mpName);
@@ -116,7 +119,7 @@ export function historyOf(letter: Details): HistoryEntry[] {
   // by, which is what its replies came back through, but for one from Airtable, which sent it and heard nothing.
   const tagOf = (event: LetterEvent) =>
     typeof event.details.backend === "string"
-      ? (copy.backends as Record<string, string>)[event.details.backend]
+      ? BACKEND_WORDS[event.details.backend]
       : wasSent(event) || (isReply(event) && letter.backend !== "airtable")
         ? tag
         : undefined;

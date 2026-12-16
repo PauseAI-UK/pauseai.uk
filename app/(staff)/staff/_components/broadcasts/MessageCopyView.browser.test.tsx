@@ -60,15 +60,17 @@ describe("MessageCopyView", () => {
       />,
     );
     expect(strip()).toBe(copy.notReached.never(copy.notReached.why.civicrm));
-    // Every way a broadcast stops by itself has its own words, on the copy and its lozenge.
-    for (const why of ["late", "failing"]) {
+    // Every way a broadcast stops by itself has its own words, on the copy and its lozenge, and so does a copy
+    // WhatsApp held for its limit till then.
+    for (const why of ["late", "failing", "approval", "whatsapp-limit"] as const) {
       await rerender(
         <MessageCopyView
           organisation={PAUSEAI_UK_ORGANISATION}
           one={{ ...exampleMessageCopy, status: "cancelled", state: "error", why, sentAt: null }}
         />,
       );
-      expect(strip()).toBe(copy.notReached.never(copy.notReached.why[why]!));
+      expect(copy.notReached.why[why]).toBeDefined();
+      expect(strip()).toBe(copy.notReached.never(copy.notReached.why[why]));
       expect(stateWords.tags[`error:${why}`]).toBeDefined();
     }
     // Skipped, why, as its lozenge says.
@@ -373,8 +375,8 @@ describe("MessageCopyView", () => {
       address: null,
       merge: null,
       place: null,
-      status: "skipped",
-      skipReason: "blocked",
+      status: "skipped" as const,
+      skipReason: "blocked" as const,
       sentAt: null,
       events: [],
     };

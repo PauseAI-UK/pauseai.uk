@@ -107,7 +107,7 @@ export const campaignsCopy = {
     fields: {
       sender: "Sender's name",
       postcode: "Postcode",
-    } as Record<string, string>,
+    },
     noText: "We've lost the text.",
     // In place of the letter, for a campaign staff made whose letter they haven't published yet.
     notPublished: "No letter has been published yet.",

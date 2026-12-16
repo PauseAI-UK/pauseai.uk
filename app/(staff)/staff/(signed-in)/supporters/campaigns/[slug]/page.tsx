@@ -9,13 +9,13 @@ import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { lettersSearch, type LettersSearch } from "@/lib/letters/list-search";
-import { type ParamValue } from "@/lib/list-params";
+import { type GivenParams } from "@/lib/list-params";
 import CampaignView from "../../../../_components/campaigns/CampaignView";
 import Page from "../../../../_components/ui/Page";
 
 type Params = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Partial<Record<keyof LettersSearch, ParamValue>>>;
+  searchParams: Promise<GivenParams<keyof LettersSearch>>;
 };
 
 export async function generateMetadata({ params }: Pick<Params, "params">): Promise<Metadata> {

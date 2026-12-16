@@ -10,7 +10,7 @@ import {
   pageNumber,
   pairedValues,
   unpaired,
-  type ParamValue,
+  type GivenParams,
 } from "@/lib/list-params";
 import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
@@ -109,7 +109,7 @@ function askStanding(ask: string, answers: string[]): AskStanding {
  * is to one of the asks chosen (pairedValues()), and is paired with it, as
  * typed too: one to an ask not chosen is left out.
  */
-export function politiciansSearch(params: Partial<Record<string, ParamValue>>): PoliticiansSearch & {
+export function politiciansSearch(params: GivenParams): PoliticiansSearch & {
   filter: PoliticianFilter;
 } {
   const search = POLITICIANS_LIST.read(params);

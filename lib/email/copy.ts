@@ -7,8 +7,8 @@
 import { plural } from "@/lib/content/plural";
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { defineProblems, type SafeText } from "@/lib/problems";
-import type { FoundBy } from "./block-filters";
-import type { Purpose } from "./email.server";
+import type { BlockKind, FoundBy } from "./block-filters";
+import type { ProblemKind, Purpose } from "./email.server";
 
 export const emailCopy = {
   // The pages of blocked addresses (/staff/politicians/addresses-to-fix and
@@ -31,7 +31,7 @@ export const emailCopy = {
       complaint: "Marked as spam",
       hold: "“On hold” in CiviCRM",
       "not-on-whatsapp": "Not on WhatsApp",
-    } as Record<string, string>,
+    } satisfies Record<ProblemKind | BlockKind, string>,
     // The headings the causes are under in their filter, by what was sent: an email or a text.
     channels: { email: "Email", text: "Text" },
     // The reason kept for a hold, as CiviCRM gives none.

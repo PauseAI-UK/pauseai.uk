@@ -7,7 +7,7 @@
 // (lib/server/stored-filters.server.ts) all read. Each list's definition is its feature's, with
 // what each filter means and finds (lib/<feature>/list-search.ts), beside
 // its filter bar's words and choices (lib/<feature>/list-filters.ts).
-import { filtersPath, firstOf, valuesOf, type ParamValue } from "./list-params";
+import { filtersPath, firstOf, valuesOf, type GivenParams } from "./list-params";
 import { ORGANISATIONS, type Organisation } from "./organisations";
 import { parseSort, type SortColumns, type SortSpec } from "./staff-sort";
 
@@ -86,7 +86,7 @@ export type StaffList<
   /** What a saved filter keeps of its URL: its tab, if it keeps one, what it shows, and its sort. */
   saved: readonly string[];
   /** Its URL's parameters, each as typed: a blank for one not there, and every value of one that repeats. */
-  read(params: Partial<Record<string, ParamValue>>): SearchOf<P>;
+  read(params: GivenParams): SearchOf<P>;
   /** Its sort, from its URL's `sort` and `dir`: a column it has, in a direction, or its fallback in its natural direction. */
   sort(search: { sort?: string; dir?: string }): SortSpec<Key>;
 };
@@ -152,7 +152,7 @@ export function defineStaffList<
  */
 export function clearedPath(
   list: Pick<StaffList, "path" | "choosing">,
-  values: Partial<Record<string, ParamValue>>,
+  values: GivenParams,
   keep: readonly string[] = [],
 ): string | undefined {
   const on = [...list.choosing, "saved"].some((name) => !keep.includes(name) && valuesOf(values[name]).length > 0);

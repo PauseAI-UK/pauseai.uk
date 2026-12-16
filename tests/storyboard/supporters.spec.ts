@@ -76,7 +76,7 @@ async function postLumaWebhook(
 /** A reason's words on a supporter's page, from `source`, without its date, which a flow's fixture data moves. */
 function said(reason: Reason, source: string, topic?: Topic): string {
   const { reasons, sources } = copy.detail.permissions;
-  return (reasons[reason]?.("", sources[source], topic) ?? "").replace(/[, ]*(by|since)?\s*$/, "");
+  return (reasons[reason]?.("", sources[source]!, topic) ?? "").replace(/[, ]*(by|since)?\s*$/, "");
 }
 
 /** Opens everything we hold of a supporter, folded at the foot of their page, with the erase button at its end. */
@@ -292,7 +292,7 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
   const reasons = copy.detail.permissions.reasons;
   // Her email and her Luma number in one row, each with its reason, and her email again under Luma's own messages.
   await expect(
-    page.getByText(reasons.unsubscribed("16 Oct 2026", copy.detail.permissions.sources.luma), { exact: false }),
+    page.getByText(reasons.unsubscribed("16 Oct 2026", copy.detail.permissions.sources.luma!), { exact: false }),
   ).toHaveCount(3);
   await frame(page, "Jane's page");
   story("Her history, at the foot of the page, has the opt-out.");
@@ -607,13 +607,13 @@ test("A march sign-up's number, without the box", async ({ page, flowDatabase })
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Noor Number");
   const sources = copy.detail.permissions.sources;
   await expect(
-    page.getByText(copy.detail.permissions.reasons["gave-number"]("16 Oct 2026", sources["march-2027-04"]), {
+    page.getByText(copy.detail.permissions.reasons["gave-number"]("16 Oct 2026", sources["march-2027-04"]!), {
       exact: false,
     }),
   ).toBeVisible();
   // Her email and her number, each a no to Updates for the box left unticked.
   await expect(
-    page.getByText(copy.detail.permissions.reasons.declined("16 Oct 2026", sources["march-2027-04"]), {
+    page.getByText(copy.detail.permissions.reasons.declined("16 Oct 2026", sources["march-2027-04"]!), {
       exact: false,
     }),
   ).toHaveCount(2);
@@ -731,7 +731,7 @@ test("A member who never opted in", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(said("member", "civicrm"), { exact: false })).toHaveCount(1);
   await expect(page.getByText(copy.detail.permissions.answers.email.yes).first()).toBeVisible();
   await openHistory(page);
-  await expect(page.getByText(copy.detail.intents.act_now)).toBeVisible();
+  await expect(page.getByText(copy.detail.intents.act_now!)).toBeVisible();
   await frame(page, "Owen's page");
 });
 

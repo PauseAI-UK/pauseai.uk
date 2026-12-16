@@ -327,7 +327,7 @@ describe("the supporters list's Consent reason column", () => {
   it("says why for each answer the filter finds, an address's before a number's, a line each", async () => {
     const [jane] = exampleSupporterRows;
     const contact = ["email:events", "text:events"];
-    const unsubscribed = reasons.reasons.unsubscribed("12 Oct 2026", reasons.sources.luma);
+    const unsubscribed = reasons.reasons.unsubscribed("12 Oct 2026", reasons.sources.luma!);
     // Jane's address and her number, each unsubscribed from Luma's calendar; her yes for our forms isn't there.
     expect(column(contact)!.text!(jane)).toBe(`${unsubscribed}; ${unsubscribed}`);
     expect(column(["email:events"])!.text!(jane)).toBe(unsubscribed);
@@ -335,7 +335,7 @@ describe("the supporters list's Consent reason column", () => {
     expect(column(["email:newsletter:yes"])!.text!(jane)).toBe(FORMS["email-your-mp"].yes("15 Oct 2026"));
     // A blocked address's: what blocked it.
     expect(column(contact)!.text!({ ...jane, permissions: exampleBlockedPermissions })).toBe(
-      reasons.blockedBecause.complaint("5 Oct 2026"),
+      reasons.blockedBecause.complaint!("5 Oct 2026"),
     );
     // The filter on another topic finds none of hers.
     expect(column(["email:newsletter:unsubscribed"])!.text!(jane)).toBe("");

@@ -6,7 +6,8 @@ import { supportersCopy as wordsTheServerUses } from "@/lib/supporters/copy";
 import { count } from "@/lib/content/plural";
 import type { Channel } from "@/lib/supporters/contact-permissions";
 import type { OptOutList } from "@/lib/supporters/opt-out-lists";
-import type { SignupRowWarning } from "@/lib/supporters/signup-csv";
+import type { RegisteringStatus } from "@/lib/supporters/forms";
+import type { SignupField, SignupRowProblem, SignupRowWarning } from "@/lib/supporters/signup-csv";
 
 const { lists } = wordsTheServerUses.supporters.filters;
 const { luma, lumaOnly, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
@@ -102,7 +103,7 @@ export const supportersCopy = {
         email: { label: "Email", values: "Email address" },
         phone: { label: "Phone", values: "Any format" },
         town: { label: "Town", values: "Town or city" },
-      } as Record<string, { label: string; values: string }>,
+      } satisfies Record<Exclude<SignupField, "postcode" | "state">, { label: string; values: string }>,
       // What a postal code's column holds, by the organisation's country. Its label is the country's name for one.
       postcodeValues: {
         GB: "Full postcode, or just the first half (such as SE15). Partial is less good as can't find MP with it.",
@@ -111,11 +112,11 @@ export const supportersCopy = {
       // What a column for the town's region holds, where a country finds a town with one. The column is named
       // as the country names a region.
       stateValues: "A US state, in full",
-      // A WhatsApp group's columns, where they differ.
+      // A WhatsApp group's columns, where they differ. Partial, as every other column's words are those above.
       whatsappFields: {
         name: { label: "Name", values: "Their WhatsApp profile name. Can be blank." },
         phone: { label: "Phone", values: "Any format, with the country code for a number outside the UK" },
-      } as Record<string, { label: string; values: string }>,
+      } satisfies Partial<Record<SignupField, { label: string; values: string }>>,
       event: { label: "Event sign-up", names: "Any name. You choose it after uploading.", values: "yes" },
       yes: (words: string) => `Yes: ${words}.`,
       no: "No: blank, n, no, false or 0. Anything else holds the row back.",
@@ -205,7 +206,7 @@ export const supportersCopy = {
         "same-phone": "Phone number used on another row",
         erased: forgotten,
         "erased-email": forgotten,
-      } as Record<string, string>,
+      } satisfies Record<Exclude<SignupRowProblem["kind"], "unread-yes-no">, string>,
       // What's left out of a row that still goes in, saying it's ignored rather than that the row is refused: each is
       // the row's SignupRowWarning, with a postal code named as the organisation's country names one.
       warnings: {
@@ -244,7 +245,7 @@ export const supportersCopy = {
         skipped: "Not registered: unsubscribed from our Luma calendar",
         "not-configured": "Not registered: Luma isn't set up",
         failed: "Not registered: Luma had an error. Upload the file again to retry.",
-      } as Record<string, string>,
+      } satisfies Record<RegisteringStatus, string>,
     },
     uploads: {
       title: "Past imports",

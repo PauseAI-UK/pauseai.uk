@@ -135,7 +135,11 @@ export type Count = { current: number; previous: number };
 /** One point of a sparkline: the count in a window starting at `from`. */
 export type SeriesPoint = { from: Date; count: number };
 
-/** One bar of new supporters: those first seen in a window starting at `from`, each under their earliest source. */
+/**
+ * One bar of new supporters: those first seen in a window starting at
+ * `from`, each under their earliest source. Partial, as a source with no one
+ * new in the window has no count, which the bar and countsByGroup() read as 0.
+ */
 export type SourcePoint = SeriesPoint & { sources: Partial<Record<SupporterSource, number>> };
 
 /**
@@ -158,7 +162,10 @@ export const SOURCE_GROUPS = {
 } as const satisfies Record<string, readonly SupporterSource[]>;
 export type SourceGroup = keyof typeof SOURCE_GROUPS;
 
-/** A bar's counts by source, added up into the chart's parts, with none for a part it has none of. */
+/**
+ * A bar's counts by source, added up into the chart's parts. Partial, with
+ * none for a part it has none of, so the bar draws no piece of it.
+ */
 export function countsByGroup(sources: SourcePoint["sources"]): Partial<Record<SourceGroup, number>> {
   const counts: Partial<Record<SourceGroup, number>> = {};
   for (const [group, members] of Object.entries(SOURCE_GROUPS) as [SourceGroup, readonly SupporterSource[]][]) {

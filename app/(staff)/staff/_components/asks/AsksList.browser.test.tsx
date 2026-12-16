@@ -125,7 +125,6 @@ describe("AsksList", () => {
         organisation={PAUSEAI_UK_ORGANISATION}
         now={new Date("2026-11-06T12:00:00Z")}
         asks={[added]}
-        notice="nonsense"
         picked={added.slug}
       />,
     );

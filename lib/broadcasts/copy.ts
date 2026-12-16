@@ -11,7 +11,9 @@ import { defineProblems, type SafeText } from "@/lib/problems";
 import type { Purpose } from "@/lib/email/purposes";
 import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
 import type { AfterWhat } from "./rolling";
-import type { BroadcastChannel } from "./broadcasts";
+import type { BroadcastChannel, BroadcastScheduleProblem } from "./broadcasts";
+import type { TemplateDeleteResult } from "./drafts.server";
+import type { AnswerEventKind, NeverWentWhy, PauseWaitReason, StopReason, WaitReason } from "./statuses";
 import { PROVIDERS, type Channel, type Provider } from "@/lib/providers";
 
 /** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
@@ -94,12 +96,13 @@ export const broadcastsCopy = {
       mpStands: (ask: string, level: string) => `have an MP in “${ask}: ${level}”`,
       mpDoesNotStand: (ask: string, level: string) => `have an MP, but not in “${ask}: ${level}”`,
     },
-    // The preview's buttons, of the one made-up recipient: each field they have; a part's own words say the rest.
+    // The preview's buttons, of the one made-up recipient: each field they have; a part's own words say the rest,
+    // so it's Partial.
     previewCases: {
       "has:firstName": "has a first name",
       "has:name": "has a name",
       "has:mpName": "has an MP",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
     // The numbered sections of a draft.
     sections: { who: "To", write: "Write", preview: "Preview", from: "Sent from", when: "When", send: "Send" },
     // The preview's title over new words, as it's where they go to WhatsApp for approval.
@@ -216,7 +219,7 @@ export const broadcastsCopy = {
       used: "Another broadcast has used this template since, so it wasn't deleted.",
       gone: "This template has already been deleted.",
       failed: "WhatsApp gave an error while deleting the template. Try again later.",
-    } as Record<string, string>,
+    } satisfies Record<Exclude<TemplateDeleteResult, "deleted">, string>,
     newTemplateHint: "WhatsApp needs to approve the new template before it can go. This takes up to 24 hours.",
     // As the email of it says it (notifications.templateRejected).
     rejected: (reason: string) => broadcastsCopy.notifications.templateRejected.detail(reason),
@@ -342,7 +345,7 @@ export const broadcastsCopy = {
       // A rolling broadcast counting from sign-ups for events, whose Event filter has gone since.
       "after-gone": "Choose an event to count sign-ups from, or count from when we first see them.",
       "cannot-send": "Sending isn't built yet.",
-    } as Record<string, string>,
+    } satisfies Record<BroadcastScheduleProblem | "fix-preview" | "no-consent", string>,
     // What a broadcast's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it
     // gives, where the page has no other words for it. Those said at the top of the page are said once the page
     // has caught up with what changed.
@@ -478,7 +481,7 @@ export const broadcastsCopy = {
         approval: () => "WhatsApp never approved the template, so it wasn't sent",
         failing: (n: number, of: number) =>
           `Kept failing to send: stopped after ${n.toLocaleString(STAFF_WORDS_LOCALE)} of ${of.toLocaleString(STAFF_WORDS_LOCALE)}`,
-      } as Record<string, (n: number, of: number) => string>,
+      } satisfies Record<StopReason, (n: number, of: number) => string>,
     },
     // A reply under our email on its Thread: what staff can record it as, and what they did.
     replies: {
@@ -524,14 +527,14 @@ export const broadcastsCopy = {
         delivered: "Our reply delivered",
         read: "Our reply read",
         failed: "Our reply failed",
-      } as Record<string, string>,
+      } satisfies Record<AnswerEventKind, string>,
       // Under a text's bubble, ours or the broadcast's, that WhatsApp said it couldn't deliver, with its why if it gave one.
       undelivered: (why: string | null) =>
         why ? `WhatsApp couldn't deliver this: ${why}` : "WhatsApp couldn't deliver this",
       noText: "No text to show. Open it in Gmail.",
       // A reply to a text that's more than words, in grey over whatever words it came with, such as a photo's
       // caption: what it is. Its file isn't kept, so the site can't show that; a place and a contact card are
-      // kept whole.
+      // kept whole. Partial, as WhatsApp may send a kind not here, which kindOther names.
       kinds: {
         image: "Photo, which can't be shown here",
         video: "Video, which can't be shown here",
@@ -542,7 +545,7 @@ export const broadcastsCopy = {
         location: "A location they shared",
         button: "Tapped a button",
         contacts: "A contact card they shared",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       // Any other kind, by WhatsApp's name for it.
       kindOther: (type: string) => `Message (${type}), which can't be shown here`,
       // A reaction of theirs to one of our messages, whose emoji is on it, in the thread as who reacted and when
@@ -559,23 +562,30 @@ export const broadcastsCopy = {
     },
     // A broadcast that can't go yet, on its page: CiviCRM's check failed, with what it last said, or no pull has
     // finished for a day.
-    waiting: (reason: "civicrm" | "pull", stops: string, said: string | null) =>
-      reason === "civicrm"
-        ? `Waiting, as CiviCRM's check of who can be sent this failed. It last said: ${said?.replace(/\.$/, "") ?? "nothing"}. This will send once the check works, or give up on ${stops}.`
-        : `Waiting for an import from CiviCRM, so can check live suppression. This will send once one finishes, or give up on ${stops}.`,
+    waiting: {
+      civicrm: (stops: string, said: string | null) =>
+        `Waiting, as CiviCRM's check of who can be sent this failed. It last said: ${said?.replace(/\.$/, "") ?? "nothing"}. This will send once the check works, or give up on ${stops}.`,
+      pull: (stops: string) =>
+        `Waiting for an import from CiviCRM, so can check live suppression. This will send once one finishes, or give up on ${stops}.`,
+    } satisfies Record<PauseWaitReason, (stops: string, said: string | null) => string>,
     // Where a scheduled broadcast says when it sends, while it waits for CiviCRM, past its time.
     waitingDue: "Waiting for CiviCRM",
-    gaveUp: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
-    // The same, for one that reached its finish (keepsTrying) before it had all gone.
-    gaveUpLimit: "Stopped trying, before everyone got it.",
-    // The same, for a text whose template WhatsApp paused or disabled, for its quality.
-    gaveUpTemplate: "Stopped, as WhatsApp paused or disabled the template it used.",
-    // The same, for one that reached its finish while it waited for CiviCRM.
-    gaveUpLate: "Stopped trying while CiviCRM was down.",
-    // The same, for a text that reached its finish before WhatsApp approved its template.
-    gaveUpApproval: "Never sent, as WhatsApp didn't approve the template before it stopped trying.",
-    // The same, for one so many of whose copies failed one after another that it stopped (FAILURES_TO_STOP).
-    gaveUpFailing: `Stopped, as the last ${FAILURES_TO_STOP} emails or texts it tried all failed. Each one's page says why.`,
+    // One that stopped by itself, on its page, by why.
+    gaveUp: {
+      // It waited WAIT_DAYS for CiviCRM, its check or an import.
+      civicrm: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
+      pull: `Stopped after ${daysInWords(WAIT_DAYS)}, as CiviCRM couldn't be reached.`,
+      // It reached its finish (keepsTrying) before it had all gone.
+      limit: "Stopped trying, before everyone got it.",
+      // A text whose template WhatsApp paused or disabled, for its quality.
+      template: "Stopped, as WhatsApp paused or disabled the template it used.",
+      // It reached its finish while it waited for CiviCRM.
+      late: "Stopped trying while CiviCRM was down.",
+      // A text that reached its finish before WhatsApp approved its template.
+      approval: "Never sent, as WhatsApp didn't approve the template before it stopped trying.",
+      // So many of its copies failed one after another that it stopped (FAILURES_TO_STOP).
+      failing: `Stopped, as the last ${FAILURES_TO_STOP} emails or texts it tried all failed. Each one's page says why.`,
+    } satisfies Record<StopReason, string>,
     // On one sending that has paused after its sends failed, or what sends it couldn't for now, till when it tries again.
     resting: (until: string) => `Paused, as sending failed. It will try again at ${until}.`,
     // On one sending that its provider can send no more of today, or can't send now, under the bar that says how far
@@ -675,7 +685,9 @@ export const broadcastsCopy = {
         late: "the broadcast stopped trying while CiviCRM was down",
         approval: "WhatsApp never approved the template",
         failing: "the broadcast stopped after its sending kept failing",
-      } as Record<string, string>,
+        // Held by WhatsApp, as they'd had enough marketing messages lately, until the broadcast stopped trying.
+        "whatsapp-limit": "WhatsApp kept holding it back, since they'd had a lot of marketing texts lately",
+      } satisfies Record<NeverWentWhy, string>,
       notYet: "The broadcast is still sending, so this hasn't gone yet.",
     },
     headers: { from: "From", to: "To" },
@@ -695,24 +707,24 @@ export const broadcastsCopy = {
     // with when it stops (`stops`).
     broadcastWaiting: {
       title: (title: string) => `Not sent yet: ${title}`,
-      detail: (title: string, reason: "civicrm" | "pull" | "approval") =>
-        reason === "approval"
-          ? `“${title}” was due to go, but WhatsApp hasn't approved its template yet.`
-          : `“${title}” was due to go, but hasn't been sent.`,
-      extra: (reason: "civicrm" | "pull" | "approval", said: string | null, stops: string) =>
-        reason === "approval"
-          ? [
-              `It will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.`,
-            ]
-          : reason === "civicrm"
-            ? [
-                `We check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}`,
-                `It will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
-              ]
-            : [
-                "We check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.",
-                `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
-              ],
+      detail: {
+        civicrm: (title: string) => `“${title}” was due to go, but hasn't been sent.`,
+        pull: (title: string) => `“${title}” was due to go, but hasn't been sent.`,
+        approval: (title: string) => `“${title}” was due to go, but WhatsApp hasn't approved its template yet.`,
+      } satisfies Record<WaitReason, (title: string) => string>,
+      extra: {
+        civicrm: (stops: string, said: string | null) => [
+          `We check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}`,
+          `It will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+        ],
+        pull: (stops: string) => [
+          "We check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.",
+          `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+        ],
+        approval: (stops: string) => [
+          `It will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.`,
+        ],
+      } satisfies Record<WaitReason, (stops: string, said: string | null) => string[]>,
     },
     // A broadcast whose provider, Gmail, Postmark or WhatsApp, by its name, has said at every try since `since` that
     // it can't send for now, as at a limit or down, as a notification till it sends or stops: it goes on by itself,
@@ -739,16 +751,15 @@ export const broadcastsCopy = {
     },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.
     broadcastGaveUp: {
-      title: (title: string, reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing") =>
-        reason === "template"
-          ? `Stopped, as WhatsApp paused the template it used: ${title}`
-          : reason === "failing"
-            ? `Stopped, as sending kept failing: ${title}`
-            : reason === "approval"
-              ? `Never sent, as WhatsApp didn't approve the template: ${title}`
-              : reason === "limit" || reason === "late"
-                ? `Stopped trying: ${title}`
-                : `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+      title: {
+        civicrm: (title: string) => `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+        pull: (title: string) => `Stopped after ${daysInWords(WAIT_DAYS)}: ${title}`,
+        limit: (title: string) => `Stopped trying: ${title}`,
+        template: (title: string) => `Stopped, as WhatsApp paused the template it used: ${title}`,
+        late: (title: string) => `Stopped trying: ${title}`,
+        approval: (title: string) => `Never sent, as WhatsApp didn't approve the template: ${title}`,
+        failing: (title: string) => `Stopped, as sending kept failing: ${title}`,
+      } satisfies Record<StopReason, (title: string) => string>,
       // How to send it to those it didn't reach: the button on its page (mailingsCopy.mailingPages.resume).
       resume: `To send it to them, press “${mailingsCopy.mailingPages.resume}” on its page.`,
       // Why, for one that reached its finish before it had all gone, in place of CiviCRM's sentence: its provider's
@@ -762,11 +773,7 @@ export const broadcastsCopy = {
       whyApproval: "WhatsApp didn't approve its template before it stopped trying, so it was never sent.",
       // Why, for one so many of whose copies failed one after another (FAILURES_TO_STOP): something may be wrong with what sends it.
       whyFailing: `The last ${FAILURES_TO_STOP} messages we tried to send all failed, so something may be fundamentally wrong. Check each copy and fix any problem before sending again.`,
-      detail: (
-        title: string,
-        reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing",
-        provider: Provider,
-      ) => {
+      detail: (title: string, reason: StopReason, provider: Provider) => {
         const words = broadcastsCopy.notifications.broadcastGaveUp;
         const why = {
           limit: PROVIDERS[provider].words.stopped,
@@ -776,8 +783,8 @@ export const broadcastsCopy = {
           failing: words.whyFailing,
           civicrm: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
           pull: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
-        }[reason];
-        return `“${title}” has been stopped. ${why}`;
+        } satisfies Record<StopReason, string>;
+        return `“${title}” has been stopped. ${why[reason]}`;
       },
       // The button, to its page, where Resume sending is.
       action: "See the broadcast",
@@ -804,6 +811,7 @@ export const broadcastsCopy = {
     // Why WhatsApp rejected a template, by its code, in a plain sentence; WhatsApp's code itself only for one we
     // don't know, so it can be looked up
     // (https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review).
+    // Partial, as WhatsApp may give a code not here, which other() names.
     templateRejectedWhy: {
       reasons: {
         ABUSIVE_CONTENT: "WhatsApp found the template abusive or against its policies.",
@@ -812,7 +820,7 @@ export const broadcastsCopy = {
         PROMOTIONAL: "WhatsApp thought the template was too promotional.",
         SCAM: "WhatsApp thought the template might be a scam.",
         TAG_CONTENT_MISMATCH: "WhatsApp thought the template wasn't marketing.",
-      } as Record<string, string>,
+      } as Partial<Record<string, string>>,
       other: (code: string) => `WhatsApp rejected the template, giving its reason as “${code}”.`,
     },
     // WhatsApp's quality score for a template dropped, as people blocked, reported or didn't read texts on it, as a

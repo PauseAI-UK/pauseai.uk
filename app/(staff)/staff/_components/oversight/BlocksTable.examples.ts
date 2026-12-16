@@ -1,5 +1,6 @@
 import type { EmailBlock } from "@/lib/email/email.server";
 import type { Block } from "@/lib/oversight/blocks.server";
+import { PURPOSES } from "@/lib/email/purposes";
 
 /** The test MP's address, blocked by a letter's hard bounce, with two emails not sent since. */
 export const exampleBlock: EmailBlock = {
@@ -55,8 +56,7 @@ export const exampleGmailBlock: EmailBlock = {
 
 /** What the examples' blocks were sending, for the purposes they have, as the list's query works it out. */
 function foundOf(block: EmailBlock): Block["found"] {
-  if (block.purpose === "broadcast" || block.purpose === "mailing") return block.purpose;
-  if (block.purpose) return "letter";
+  if (block.purpose) return PURPOSES[block.purpose].foundBy;
   if (block.kind === "hold") return "held";
   return block.mailbox ? "mailbox" : "unrecorded";
 }

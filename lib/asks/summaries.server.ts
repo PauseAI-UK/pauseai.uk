@@ -4,6 +4,7 @@ import { answerSql, askingLetters, standings } from "./invited";
 import { ASK_COLUMNS, type Ask } from "./records.server";
 import { query } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { staffVocabulary } from "@/lib/staff-vocabulary";
 
 // What the asks list and an ask's own page show of each ask: its answers,
 // who it was put to and how. Apart from the asks themselves
@@ -19,6 +20,7 @@ export type AskWay = {
 
 /** An ask, with how many people have given each answer, how many were written to, how many were asked and haven't answered, how many campaigns and mailings put it, and which. */
 export type AskWithCounts = Ask & {
+  /** How many gave each answer: none for an answer no one gave. */
   counts: Partial<Record<AskStatus, number>>;
   /** The days of its first and last letters, yyyy-mm-dd, if it has any. */
   firstLetter: string | null;
@@ -124,7 +126,7 @@ export type AskAnswer = {
   politicianId: number;
   name: string;
   /** Whether they're in office, or how they left (notable_people.status, as the shared words name it). */
-  personStatus: string;
+  personStatus: keyof typeof staffVocabulary.personStatuses;
   constituency: string | null;
   party: string | null;
   /** INVITED for someone asked who hasn't answered. */
@@ -138,7 +140,7 @@ export type AskAnswer = {
  * how many are in it, how many of those are out of office, and the first
  * few of them.
  */
-export type AskAnswerGroup = { key: string; total: number; outOfOffice: number; people: AskAnswer[] };
+export type AskAnswerGroup = { key: RecordedStatus; total: number; outOfOffice: number; people: AskAnswer[] };
 
 /** An ask's own page: how it was put, and its answers' columns. */
 export type AskPageData = AskWithCounts & {

@@ -2,7 +2,7 @@ import { localeOf, type Organisation } from "@/lib/organisations";
 import { byChannel } from "@/lib/providers";
 import type { MailingGroup } from "@/lib/mailings/groups";
 import type { BroadcastSummary } from "@/lib/broadcasts/pages.server";
-import { textSender } from "@/lib/broadcasts/broadcasts";
+import { shownPause, textSender } from "@/lib/broadcasts/broadcasts";
 import MailingsOverview, { type OverviewLook, type Sentence } from "../mailings/MailingsOverview";
 import { lastDay } from "@/lib/broadcasts/rolling";
 import { shortDay } from "@/lib/calendar-days";
@@ -35,7 +35,7 @@ function sentence(b: BroadcastSummary): Sentence | undefined {
   if (b.state === "draft" && b.rejected) return { tone: "red", text: words.rejected };
   if ((b.state === "draft" || b.state === "scheduled") && b.waiting) return { tone: "blue", text: words.waiting };
   if (b.state === "draft" && b.approved) return { tone: "green", text: words.approved(b.to) };
-  if (b.state === "cancelled" && b.gaveUp) return { tone: "red", text: words.gaveUp[b.waitReason!]!(b.sent, b.to) };
+  if (b.state === "cancelled" && b.gaveUp) return { tone: "red", text: words.gaveUp[b.waitReason!](b.sent, b.to) };
   return undefined;
 }
 
@@ -44,10 +44,10 @@ const LOOK = (organisation: Organisation): OverviewLook<BroadcastSummary> => ({
   counts: broadcastCounts,
   sentence,
   // Waiting for WhatsApp's approval, its sentence says so, as it does before its time.
-  paused: (broadcast) =>
-    broadcast.pause && !(broadcast.pause.kind === "waiting" && broadcast.pause.reason === "approval")
-      ? pauseInBrief(broadcast.pause, organisation)
-      : undefined,
+  paused: (broadcast) => {
+    const shown = shownPause(broadcast.pause);
+    return shown ? pauseInBrief(shown, organisation) : undefined;
+  },
   // One stopped didn't reach those it never sent to, which isn't fine, as it is for those who'd opted out.
   notFine: (broadcast) => (broadcast.state === "cancelled" ? ["not-sent"] : []),
   untitled: copy.untitled,

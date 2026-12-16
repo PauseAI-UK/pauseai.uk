@@ -79,9 +79,9 @@ const mailingProblem: PurposeHook = async ({ letterId }, problem) => {
 };
 
 /** What each of letters' emails does about its bounce or complaint. */
-export const letterBounces: Partial<Record<Purpose, PurposeHook>> = {
+export const letterBounces = {
   letter: letterProblem,
   "letter-copy": copyProblem,
   relay: relayProblem,
   mailing: mailingProblem,
-};
+} satisfies Partial<Record<Purpose, PurposeHook>>;

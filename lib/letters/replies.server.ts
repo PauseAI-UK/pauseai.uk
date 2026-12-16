@@ -6,6 +6,7 @@ import { logChange } from "@/lib/server/audit.server";
 import { sentBy } from "@/lib/email/email.server";
 import { messageContent } from "./threads.server";
 import type { ReplyHandling } from "./records.server";
+import type { LetterKind } from "./status";
 import { deleteLetterReply, saveLetterReply } from "@/lib/server/outside-services/blobs.server";
 import { gmailRawMessage, type GmailMessageHeaders } from "@/lib/server/outside-services/gmail.server";
 
@@ -320,7 +321,7 @@ export async function claimOneOffs(letterId: number): Promise<number> {
  * message of ours or a supporter's own, one marked already, or one on the
  * other kind's letter.
  */
-export async function markNeedsNothing(replyId: number, by: string, kind: "pauseai" | "supporter"): Promise<boolean> {
+export async function markNeedsNothing(replyId: number, by: string, kind: LetterKind): Promise<boolean> {
   return transaction(async (db) => {
     const [marked] = await query<{ letterId: number }>(
       `UPDATE letter_replies r SET dealt_by = $2, dealt_at = now()

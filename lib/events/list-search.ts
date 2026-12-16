@@ -2,7 +2,7 @@
 // (defineStaffList, lib/staff-lists.ts), and what its URL's tab, filters,
 // grouping and sort mean. Its terms are ./list-terms.ts, and its filter bar
 // ./list-filters.ts.
-import { among, anyAndNone, firstOf, notOf, pageNumber, type ParamValue } from "@/lib/list-params";
+import { among, anyAndNone, firstOf, notOf, pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf } from "@/lib/staff-lists";
 import { parseSort } from "@/lib/staff-sort";
 import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
@@ -43,7 +43,7 @@ export type EventsSearch = SearchOf<typeof EVENTS_LIST.params>;
  * applied. A grouping it doesn't have is none; `view` gives one too, as links
  * with it were shared.
  */
-export function eventsSearch(params: Partial<Record<string, ParamValue>>): EventsSearch & { filter: EventFilter } {
+export function eventsSearch(params: GivenParams): EventsSearch & { filter: EventFilter } {
   const read = EVENTS_LIST.read(params);
   const [group] = among([read.group || firstOf(params.view)], EVENT_GROUPINGS);
   const search = { ...read, group: group ?? "" };

@@ -8,6 +8,8 @@
 import { count, plural } from "@/lib/content/plural";
 import { staffNameOf } from "./organisation-names";
 import type { Organisation } from "./organisations";
+import type { PoliticianFlag } from "./politician-flags";
+import type { PersonStatus } from "./politicians/filters";
 
 /**
  * The language the staff pages' words are written in, British English,
@@ -60,14 +62,14 @@ export const staffVocabulary = {
     died: "Died",
     retired: "Retired",
     left_office: "No longer in office",
-  } as Record<string, string>,
+  } satisfies Record<PersonStatus, string>,
   // The politicians' markers (lib/politician-flags.ts), which the politicians', letters' and every email's lists
   // filter by, and a test politician's tag beside their name.
   politicianFlags: {
     important: "Important target",
     connection: "Personal connection",
     test: "Test politician",
-  } as Record<string, string>,
+  } satisfies Record<PoliticianFlag, string>,
   // The button beside a list's search box; its other filters apply as soon as they're chosen.
   search: "Search",
   // After a list's filters: the list with none.
@@ -167,7 +169,8 @@ export const staffVocabulary = {
     // A mark, on or off, before or after an edit.
     on: "on",
     off: "off",
-    // Each logged field's name, before its value, where the politician fields' names don't cover it.
+    // Each logged field's name, before its value, where the politician fields' names don't cover it. Partial, as
+    // the fields are whatever an entry logged, and one not here is said by its own name (fieldLabel()).
     labels: {
       airtableId: "Airtable",
       importantTarget: "Important target",
@@ -193,7 +196,7 @@ export const staffVocabulary = {
       article: "Article",
       findId: "Find",
       coverageId: "Piece",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
   },
 };
 

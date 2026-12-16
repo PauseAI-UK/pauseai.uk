@@ -18,13 +18,16 @@ import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
 import { permissionNames } from "../accounts/permission-names";
 import { oversightCopy } from "@/lib/oversight/copy";
-import { asksCopy } from "@/lib/asks/copy";
+import { recordedAnswerWord } from "@/lib/asks/copy";
 import { phoneWords } from "@/lib/phone";
 import { waitingPersonPath } from "@/lib/broadcasts/waiting-room";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
+
+/** A block's kind in words, by what its entry recorded as text: one not here is shown as recorded. */
+const BLOCK_KIND_WORDS: Partial<Record<string, string>> = emailCopy.emails.kinds;
 
 /** What someone could open, by name, or that there was nothing. */
 const ticksNamed = (value: unknown): string => permissionNames(value as string[], copy.noPermissions);
@@ -62,8 +65,8 @@ function Field({
     );
   }
   let shown: ReactNode;
-  if (name === "kind") shown = emailCopy.emails.kinds[String(value)] ?? String(value);
-  else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
+  if (name === "kind") shown = BLOCK_KIND_WORDS[String(value)] ?? String(value);
+  else if (name === "status") shown = recordedAnswerWord(String(value));
   else if (name === "from" || name === "to" || name === "permissions") shown = ticksNamed(value);
   else if (name === "changed")
     return <FieldChanges changed={value as Record<string, FieldChange>} campaignTitles={titles} />;
@@ -104,7 +107,10 @@ export default function AuditDetail({ change, organisation }: { change: LoggedCh
   );
 }
 
-/** The fields an action logs that name a staff member, by their address, beyond what its lead says. */
+/**
+ * The fields an action logs that name a staff member, by their address, beyond what its lead says. Partial, as
+ * most actions log none, and an action not here names no one.
+ */
 const STAFF_FIELDS: Partial<Record<AuditAction, string[]>> = {
   "connect gmail": ["email"],
   "disconnect gmail": ["email"],
@@ -143,7 +149,7 @@ const status: LeadOf<"set status"> = (details, change, organisation) => {
   const words =
     details.status === null
       ? politiciansCopy.politician.statusCleared
-      : politiciansCopy.politician.statusSet(asksCopy.statuses[details.status] ?? details.status);
+      : politiciansCopy.politician.statusSet(recordedAnswerWord(details.status));
   return {
     parts: [
       <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,

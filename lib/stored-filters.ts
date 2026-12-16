@@ -25,7 +25,7 @@ export type StoredFilter = { list: FilterList; params: Params; picked?: Picked }
 /** A list a mailing or a broadcast can be to: its name, and its parameters that choose who it shows. */
 export type FilterListOf<Name extends FilterList = FilterList> = Pick<KeptList<Name>, "name" | "choosing">;
 
-/** Who `list`'s URL parameters show, without the sort, the page or anything else, nor blanks. */
+/** Who `list`'s URL parameters show, without the sort, the page or anything else, nor blanks; any may be missing. */
 export function storedFilter<Name extends FilterList>(
   list: FilterListOf<Name>,
   params: Partial<Record<string, string | string[]>>,

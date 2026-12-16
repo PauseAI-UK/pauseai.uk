@@ -6,7 +6,7 @@ import { stripsOnPage } from "@/lib/email/notify.server";
 import { lettersNotUnderstood } from "@/lib/jobs/inbox-notifications.server";
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { allLettersSearch, type AllLettersSearch } from "@/lib/letters/list-search";
-import { type ParamValue } from "@/lib/list-params";
+import { type GivenParams } from "@/lib/list-params";
 import AllLetters from "../../../_components/letters/AllLetters";
 import PageStrips from "../../../_components/oversight/PageStrips";
 import ReadAgain from "../../../_components/jobs/ReadAgain";
@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: lettersCopy.allLetters.title };
 export default async function AllEmailsPage({
   searchParams,
 }: {
-  searchParams: Promise<Partial<Record<keyof AllLettersSearch, ParamValue>>>;
+  searchParams: Promise<GivenParams<keyof AllLettersSearch>>;
 }) {
   const { organisation } = await requireStaff("politicians/correspondence");
   const { filter, ...search } = allLettersSearch(await searchParams);

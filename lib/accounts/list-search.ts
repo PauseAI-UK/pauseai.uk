@@ -1,6 +1,6 @@
 // The staff accounts' list: its page, its URL's parameters and its sortable
 // columns (defineStaffList, lib/staff-lists.ts), and what its URL says.
-import type { ParamValue } from "@/lib/list-params";
+import type { GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SortOf } from "@/lib/staff-lists";
 import type { SortSpec } from "@/lib/staff-sort";
 
@@ -17,7 +17,7 @@ export const ACCOUNTS_LIST = defineStaffList({
 export type AccountSort = SortOf<typeof ACCOUNTS_LIST>;
 
 /** The accounts page's notice, after a refused change. */
-export function accountsSearch(params: Partial<Record<string, ParamValue>>): {
+export function accountsSearch(params: GivenParams): {
   notice: string;
   sort: SortSpec<SortOf<typeof ACCOUNTS_LIST>>;
 } {

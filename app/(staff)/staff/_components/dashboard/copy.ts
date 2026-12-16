@@ -1,5 +1,6 @@
 // The dashboard's words: the staff home page.
 import { plural } from "@/lib/content/plural";
+import type { DashboardMetric } from "@/lib/dashboard/dashboard";
 
 export const dashboardCopy = {
   // The home page: the dashboard.
@@ -22,7 +23,7 @@ export const dashboardCopy = {
         supportersAdded: (n: number) => plural(n, "new supporter", "new supporters"),
         // Supporters who stopped any consent: an unsubscribe, from Luma, CiviCRM or anywhere else.
         unsubscribes: (n: number) => plural(n, "new opt-out", "new opt-outs"),
-      } as Record<string, (n: number) => string>,
+      } satisfies Record<DashboardMetric, (n: number) => string>,
       // In a bar by campaign's legend, the campaigns past the first few, as one part.
       otherCampaigns: (n: number) => `${n} other campaigns`,
       // A count of nothing, instead of a 0.

@@ -12,6 +12,9 @@ import styles from "./GmailConnect.module.css";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.gmail;
+
+/** How connecting ended, in words, by the page's `gmail` parameter, which can hold anything: one not here says nothing. */
+const OUTCOME_WORDS: Partial<Record<string, string>> = copy.outcomes;
 const LIMIT = GMAIL_DAILY_LIMIT.toLocaleString(STAFF_WORDS_LOCALE);
 const LETTERS_LIMIT = LETTERS_DAILY_LIMIT.toLocaleString(STAFF_WORDS_LOCALE);
 
@@ -74,7 +77,7 @@ export function GmailOutcome({
       ? copy.otherAccount(staffMemberText(me), name)
       : outcome === "connected" && lettersInbox
         ? copy.outcomes.connectedLettersInbox
-        : copy.outcomes[outcome];
+        : OUTCOME_WORDS[outcome];
   if (!words) return null;
   return (
     <Strip tone={OUTCOME_TONES[outcome] ?? "red"} announce>

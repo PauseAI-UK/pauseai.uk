@@ -412,7 +412,7 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
   await inView(preview);
   await frame(page, "The preview, for someone with an MP", { window: true });
-  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
+  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP]! });
   await hasMp.click();
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you write to", { exact: false })).toHaveCount(0);
@@ -448,7 +448,7 @@ test("An email to those with an MP", async ({ page, request, flowDatabase }) => 
   story("The preview has no reader without an MP to show, and nothing stops it being scheduled.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
-  await expect(preview.getByRole("button", { name: copy.previewCases[HAS_MP] })).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: copy.previewCases[HAS_MP]! })).toHaveCount(0);
   await expect(page.getByText(copy.problems["mp-field-without-mp"])).toHaveCount(0);
   await inView(preview);
   await frame(page, "The preview, everyone with an MP", { window: true });
@@ -499,7 +499,7 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   await inView(preview);
   await frame(page, "The preview, for someone whose MP hasn't signed", { window: true });
   story("Whether they have an MP is a button too. Without one, the part isn't there.");
-  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
+  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP]! });
   await hasMp.click();
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you ask your MP", { exact: false })).toHaveCount(0);
@@ -671,7 +671,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await postWhatsAppWebhook(request, BASE, templateStatus(name, "REJECTED", "INVALID_FORMAT"));
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(
-    page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false }),
+    page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT!, { exact: false }),
   ).toBeVisible();
   await frame(page, "Rejected, and what to do");
   story("The list says so too, until the words go for approval again or a template is chosen.");
@@ -753,15 +753,15 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   await runSending(request);
   story("It stopped trying, and was never sent. Whoever scheduled it, and the admin, on All for broadcasts, are told.");
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "approval"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["approval"]("PauseCon doors"),
   )!;
   await emailFrame(page, told, "The email: never sent");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpApproval)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.approval)).toBeVisible();
   await frame(page, "Never sent, as WhatsApp didn't approve the template");
   await page.goto(`${BASE}/staff/supporters/broadcasts`);
-  await expect(page.getByText(copy.standing.gaveUp.approval!(0, TEXTABLE))).toBeVisible();
+  await expect(page.getByText(copy.standing.gaveUp.approval())).toBeVisible();
   await frame(page, "The list, the text never sent");
 });
 
@@ -789,7 +789,7 @@ test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
     strips.filter({ hasText: broadcastsCopy.notifications.templatePaused.title("PauseCon doors") }),
   ).toBeVisible();
   await expect(
-    strips.filter({ hasText: broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "template") }),
+    strips.filter({ hasText: broadcastsCopy.notifications.broadcastGaveUp.title["template"]("PauseCon doors") }),
   ).toBeVisible();
   await frame(page, "The list, with the template paused and the text stopped");
 });
@@ -1229,7 +1229,9 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   );
   await postWhatsAppWebhook(request, BASE, templateStatus(rejected!, "REJECTED", "INVALID_FORMAT"));
   await reload(page);
-  const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false });
+  const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT!, {
+    exact: false,
+  });
   await inView(why);
   await frame(page, "The variant WhatsApp rejected, and why", { window: true });
   await caretAtEnd(words);
@@ -1789,7 +1791,7 @@ test("Stop, replied in WhatsApp", async ({ page, request, flowDatabase }) => {
   story("Their page shows the stop of that topic's texts, and that it came from WhatsApp.");
   const [supporter] = runSql(flowDatabase, `SELECT supporter_id FROM broadcast_messages WHERE id = ${sent.copy}`);
   await page.goto(`${BASE}/staff/supporters/people/${supporter}`);
-  await expect(page.getByText(supportersCopy.supporters.detail.permissions.sources.whatsapp).first()).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.detail.permissions.sources.whatsapp!).first()).toBeVisible();
   await frame(page, "Their page, texts stopped");
 });
 
@@ -2340,15 +2342,15 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   runSql(flowDatabase, `UPDATE mailings SET due_at = due_at - interval '${SENDING_DAYS} days' WHERE id = ${id}`);
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Leafleting on Sunday", "limit"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["limit"]("Leafleting on Sunday"),
   )!;
   await emailFrame(page, told, "The email saying it stopped");
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.limit)).toBeVisible();
   await frame(page, "Stopped");
   story("Resume sending sets it going again, to the one it didn't reach, with its days again to go in.");
   await page.getByRole("button", { name: mailingsCopy.mailingPages.resume }).click();
-  await expect(page.getByText(copy.gaveUpLimit)).toHaveCount(0);
+  await expect(page.getByText(copy.gaveUp.limit)).toHaveCount(0);
   await expect(page.getByRole("button", { name: mailingCopy.stopSending })).toBeVisible();
   await frame(page, "Sending again");
 });
@@ -2386,7 +2388,7 @@ test("An email by Postmark that runs out of time", async ({ page, request, flowD
   );
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Quiz night", "limit"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title["limit"]("Quiz night"),
   )!;
   expect(told.TextBody).toContain(PROVIDERS.postmark.words.stopped);
   await emailFrame(page, told, "The email saying it stopped");
@@ -2843,7 +2845,7 @@ test("A stopped broadcast a colleague resumes, then deletes", async ({ page, req
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
-  await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
+  await expect(page.getByText(copy.gaveUp.limit)).toBeVisible();
   await frame(page, "Stopped, with Resume sending");
   runSql(
     flowDatabase,

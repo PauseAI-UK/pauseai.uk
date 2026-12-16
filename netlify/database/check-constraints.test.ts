@@ -2,21 +2,23 @@ import type { AnswerStatus } from "@/lib/broadcasts/answers.server";
 import { expect, it } from "vitest";
 import { ASK_STATUSES } from "@/lib/asks/asks";
 import { CAMPAIGN_KINDS } from "@/lib/campaign-kinds";
-import { TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
+import { CHANNELS as CONTACT_CHANNELS, TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
 import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import type { ImportRunStatus } from "@/lib/import-run-types";
-import { RECORDED_LETTER_EVENTS } from "@/lib/letters/status";
+import { LETTER_KINDS, RECORDED_LETTER_EVENTS, RELAY_STATUSES, SUPPORTER_COPY_STATES } from "@/lib/letters/status";
 import { NATIONS } from "@/lib/politicians/filters";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import type { Backend, ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
+import { SEND_OUTCOMES } from "@/lib/email/send-outcomes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
 import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import { BED_STATES } from "@/lib/conferences/conferences";
 import type { MailingState } from "@/lib/mailings/drafts.server";
+import { MAILING_AUDIENCES } from "@/lib/mailings/audiences";
 import type { SkipReason } from "@/lib/letters/copy-states";
 import type { WhatsAppVariant } from "@/lib/broadcasts/written.server";
 import type { AddressSource } from "@/lib/politicians/aliases.server";
@@ -25,7 +27,7 @@ import { OPT_OUT_LISTS } from "@/lib/supporters/opt-out-lists";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
 import { CHANNELS, PROVIDER_NAMES } from "@/lib/providers";
-import type { StopReason } from "@/lib/broadcasts/sending.server";
+import { COPY_EVENTS, COPY_SKIP_REASONS, COPY_STATUSES, STOP_REASONS } from "@/lib/broadcasts/statuses";
 import {
   INTENTS,
   LIST_STATUSES,
@@ -75,6 +77,7 @@ const LISTED: Record<string, readonly string[]> = {
   "civicrm_contacts.volunteer_updates": LIST_STATUSES,
   "email_sends.backend": every<Backend["name"]>()(["postmark", "gmail"]),
   "email_sends.purpose": Object.keys(PURPOSES),
+  "email_sends.outcome": SEND_OUTCOMES,
   "preference_choices.way": WAYS,
   "preference_choices.topic": every<Topic | "bulk">()(["newsletter", "events", "volunteering", "bulk"]),
   "errors_seen.kind": ERROR_KINDS,
@@ -82,12 +85,16 @@ const LISTED: Record<string, readonly string[]> = {
   "import_runs.job": IMPORT_JOBS,
   "import_runs.status": every<ImportRunStatus>()(["ok", "failed", "unchanged", "held", "applied", "discarded"]),
   "letter_events.status": RECORDED_LETTER_EVENTS,
+  "letter_relays.status": RELAY_STATUSES,
+  "letters.kind": LETTER_KINDS,
+  "letters_from_supporters.copy_state": SUPPORTER_COPY_STATES,
   "letters_from_pauseai.skip_reason": every<SkipReason>()(["blocked", "left-office", "no-email"]),
   "luma_events.access": every<CalendarEvent["access"]>()(["manage", "view"]),
   "luma_events.location_visibility": every<CalendarEvent["locationVisibility"]>()(["public", "guests-only"]),
   "luma_events.visibility": every<CalendarEvent["visibility"]>()(["public", "members-only", "private"]),
   "luma_guests.approval_status": GUEST_STATUSES,
   "luma_import_state.list": every<ImportList>()(["events", "contacts"]),
+  "mailings.audience": MAILING_AUDIENCES,
   "mailings.channel": CHANNELS,
   "mailings.state": every<MailingState>()(["draft", "scheduled", "sending", "sent", "cancelled"]),
   "mailings.topic": TOPICS,
@@ -119,6 +126,7 @@ const LISTED: Record<string, readonly string[]> = {
   // How a notification ended (lib/email/notify.server.ts): done, by what finished it, or dismissed, as news.
   "notifications.ended_how": ["dismissed", "done"],
   "opt_outs.way": WAYS,
+  "supporter_links.matched_by": CONTACT_CHANNELS,
   "opt_outs.list": Object.keys(OPT_OUT_LISTS),
   "opt_outs.source": every<OptOutSource>()([
     "luma-webhook",
@@ -134,8 +142,11 @@ const LISTED: Record<string, readonly string[]> = {
     "whatsapp",
   ]),
   "broadcast_replies.outcome": every<NonNullable<BroadcastReply["outcome"]>>()(["opted-out", "nothing", "answered"]),
+  "broadcast_message_events.kind": COPY_EVENTS,
+  "broadcast_messages.skip_reason": COPY_SKIP_REASONS,
+  "broadcast_messages.status": COPY_STATUSES,
   "broadcast_answers.status": every<AnswerStatus>()(["sending", "sent"]),
-  "mailings.wait_reason": every<StopReason>()(["civicrm", "pull", "limit", "template", "late", "failing", "approval"]),
+  "mailings.wait_reason": STOP_REASONS,
   "mailings.provider": PROVIDER_NAMES,
   "mailings.after_what": AFTER_WHATS,
   "civicrm_updates.change": every<SubscriptionEvent["change"]>()([
@@ -175,19 +186,6 @@ const LISTED: Record<string, readonly string[]> = {
   "notifications.kind": Object.keys(NOTIFICATION_KINDS),
 };
 
-/** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */
-const UNLISTED = [
-  "broadcast_message_events.kind",
-  "broadcast_messages.skip_reason",
-  "broadcast_messages.status",
-  "email_sends.outcome",
-  "letter_relays.status",
-  "letters.kind",
-  "letters_from_supporters.copy_state",
-  "mailings.audience",
-  "supporter_links.matched_by",
-];
-
 /** The values a CHECK lists for its column: `col = ANY (ARRAY[…])`, as Postgres writes `col IN (…)`, or `col <@ ARRAY[…]` for an array. */
 const LIST_CHECK = /^CHECK \(\((\w+) (?:= ANY \(|<@ )ARRAY\[([^\]]*)\]\)+$/;
 
@@ -207,9 +205,6 @@ describeWithDatabase("the CHECKs that list a column's values", () => {
         .map(([, value]) => value.replace(/''/g, "'"))
         .sort();
     }
-    const unlisted = Object.keys(inDatabase).filter((column) => UNLISTED.includes(column));
-    expect(unlisted.sort()).toEqual(UNLISTED);
-    for (const column of unlisted) delete inDatabase[column];
     const inTypeScript = Object.fromEntries(
       Object.entries(LISTED).map(([column, values]) => [column, [...values].sort()]),
     );

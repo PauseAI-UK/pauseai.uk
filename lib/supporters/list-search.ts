@@ -1,7 +1,7 @@
 // The supporters list: its page, every parameter its URL takes and its
 // sortable columns (defineStaffList, lib/staff-lists.ts), and what its URL's
 // filters mean and find. Its filter bar is ./list-filters.ts.
-import { among, anyAndNone, notOf, pageNumber, rowId, type ParamValue } from "@/lib/list-params";
+import { among, anyAndNone, notOf, pageNumber, rowId, type GivenParams } from "@/lib/list-params";
 import type { SearchOf, SortOf } from "@/lib/staff-lists";
 import { NEAR_MILES, SUPPORTERS_LIST } from "./supporters-list";
 import { listWindow } from "@/lib/time-windows";
@@ -14,7 +14,7 @@ export type SupporterSort = SortOf<typeof SUPPORTERS_LIST>;
 export type SupportersSearch = SearchOf<typeof SUPPORTERS_LIST.params>;
 
 /** The supporters list's filters and sort, each as typed and as applied. */
-export function supportersSearch(params: Partial<Record<string, ParamValue>>): SupportersSearch & {
+export function supportersSearch(params: GivenParams): SupportersSearch & {
   filter: SupporterFilter;
 } {
   const search = SUPPORTERS_LIST.read(params);

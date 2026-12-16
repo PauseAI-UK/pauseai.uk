@@ -965,6 +965,6 @@ test("The superintelligence EDM", async ({ page, request, flowDatabase }) => {
 
   story("An MP who signed has it among their asks, set from Parliament.");
   await page.getByText("Mo Example").first().click();
-  await expect(page.getByText(politiciansCopy.politician.fromImport.parliament)).toBeVisible();
+  await expect(page.getByText(politiciansCopy.politician.fromImport.parliament!)).toBeVisible();
   await frame(page, "An MP who signed");
 });

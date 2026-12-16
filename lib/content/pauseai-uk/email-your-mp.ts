@@ -125,7 +125,8 @@ export const SOBEL_BILL_CAMPAIGN = "support-sobel-bill";
 
 /**
  * Whether the MP signed ControlAI's letter to the Prime Minister backing
- * the bill, from their statuses. That doesn't count as having done the
+ * the bill, from their statuses by ask's slug, which have none for an ask
+ * they haven't answered. That doesn't count as having done the
  * bill's campaign, which asks them to the debate: it changes what its page
  * and letter say.
  */
@@ -162,7 +163,8 @@ export const copy = {
     // the rest, with what each MP is for, behind an arrow.
     testPostcodes: "Dev site takes test postcodes only. Expand for more. Default one: ",
     testMpSigned: (ask: string) => `signed “${ask}”`,
-    // The asks the test MPs have signed (lib/politicians/test-mps.json), by their titles in the asks table.
+    // The asks the test MPs have signed (lib/politicians/test-mps.json), by their titles in the asks table. Partial,
+    // as the JSON can name any ask, and lib/politicians/test-mps.test.ts checks each it names has its title here.
     testMpAsks: {
       [FRONTIER_AI_LETTER_ASK]: "Frontier AI letter to the Prime Minister",
       [CONTROLAI_LETTER_ASK]: "ControlAI's letter to the Prime Minister",

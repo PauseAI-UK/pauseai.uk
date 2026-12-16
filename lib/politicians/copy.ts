@@ -5,6 +5,7 @@
 // app/(staff)/staff/_components/politicians/copy.ts.
 import { houseDefinition, isHouse, type Body, type House } from "@/lib/politician-houses";
 import type { Honour } from "./import-changes";
+import type { EmailState } from "./filters";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 import { count, plural } from "@/lib/content/plural";
@@ -37,7 +38,7 @@ export const politiciansCopy = {
       yes: "Has an address",
       none: "No address",
       blocked: "Address blocked",
-    } as Record<string, string>,
+    } satisfies Record<EmailState, string>,
     flag: "Marked",
     ask: "Ask",
     // How they stand on the ask chosen, in the second half of the ask's chip, its menu named after the ask. With
@@ -131,14 +132,15 @@ export const politiciansCopy = {
       },
     },
     // Who set something and when, as under an email address. An ask's answer says only who, as its date is beside
-    // it; an import's is "from" it.
+    // it; an import's is "from" it. Partial, as who set an answer is an import's name or a staff member's email,
+    // which answerSetBy says.
     setBy: (who: string, when: string) => `set by ${who}, ${when}`,
     answerSetBy: (who: string) => `set by ${who}`,
     fromImport: {
       airtable: "from Airtable",
       controlai: "from ControlAI's letter",
       parliament: "from Parliament",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
     // The form on an ask staff record: its name, the note's field and what it asks, and Save for an event's answer.
     setStatus: "Set status",
     note: "Note",
@@ -196,7 +198,9 @@ export const politiciansCopy = {
     statusSet: (status: string) => ({ before: `${status} '`, after: "'" }),
     statusCleared: { before: "Answer cleared for '", after: "'" },
     noHistory: "Nothing yet.",
-    // What each line of the history was: a letter, a reply, or an entry of the audit log about them.
+    // What each line of the history was: a letter, a reply, or an entry of the audit log about them. Partial, as
+    // the history has whatever the audit log holds about their address too, and an action not here is said by its
+    // own name.
     history: {
       // A supporter's letter, which doesn't say who wrote it, and the politician's reply to it.
       letter: "Constituent wrote",
@@ -211,7 +215,7 @@ export const politiciansCopy = {
       // Before the address, and staff's note of why it was added.
       "add politician address": "Linked address added",
       "remove politician address": "Linked address removed",
-    } as Record<string, string>,
+    } as Partial<Record<string, string>>,
     // At the foot of their page, folded: every address and domain that says an
     // email is theirs, where each came from, and the form to add one by hand.
     aliases: {

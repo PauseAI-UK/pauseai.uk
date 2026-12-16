@@ -8,6 +8,7 @@ import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { countryMap } from "@/lib/supporters/country-map";
+import { formOf } from "@/lib/supporters/forms";
 import { SIGNUP_KIND, SIGNUP_KINDS } from "@/lib/supporters/signup-csv";
 import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
 import type {
@@ -210,7 +211,7 @@ function Subject({ item }: { item: SupporterActivity }) {
     const said = [detail, ...lumaSaid].filter(Boolean).join(" · ");
     return (
       <>
-        {copy.sources[item.title ?? ""] ?? item.title}
+        {formOf(item.title)?.name ?? item.title}
         {said && <Muted> · {said}</Muted>}
       </>
     );

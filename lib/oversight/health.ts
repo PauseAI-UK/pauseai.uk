@@ -73,7 +73,7 @@ export function groupsOf(organisation: Organisation): HealthGroup[] {
  */
 export type Found = { status: "ok" | "bad" } & Record<string, unknown>;
 
-/** A group's answer: bad when any of its checks is. */
+/** A group's answer: bad when any of its checks is; only the checks the organisation has (checksOf). */
 export type GroupFound = { group: HealthGroup; status: Found["status"]; checks: Partial<Record<HealthCheck, Found>> };
 
 /** The HTTP status a monitor reads: any but 200 is down to it. */
@@ -140,7 +140,11 @@ export function goingWrong(runs: RunSeen[]): boolean {
   return times.length >= WRONG_IN_A_ROW && times.slice(0, WRONG_IN_A_ROW).every((run) => run.wrong);
 }
 
-/** How long each thing may go without happening before its check is bad, in hours. */
+/**
+ * How long each thing may go without happening before its check is bad, in
+ * hours: only the checks of something that keeps happening, which quiet()
+ * asks by name, so the rest have none.
+ */
 export const QUIET_LIMIT_HOURS = {
   "new-civicrm-people": 24,
   "new-luma-sign-ups": 24,

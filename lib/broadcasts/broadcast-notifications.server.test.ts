@@ -102,15 +102,15 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       const found = (await broadcastWaiting.look(open({ mailingId: id })))!;
       expect(broadcastWaiting.words(found, {}, PAUSEAI_UK_ORGANISATION)).toEqual({
         title: words.broadcastWaiting.title("March day"),
-        detail: words.broadcastWaiting.detail("March day", reason),
+        detail: words.broadcastWaiting.detail[reason]("March day"),
         action: words.seeBroadcast,
         href: `/staff/supporters/broadcasts/${id}`,
-        extra: words.broadcastWaiting.extra(reason, said, stops(null, reason)),
+        extra: words.broadcastWaiting.extra[reason](stops(null, reason), said),
       });
     }
     const found = (await broadcastWaiting.look(open({ mailingId: approval })))!;
     expect(broadcastWaiting.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual(
-      words.broadcastWaiting.extra("approval", null, stops(120, "approval")),
+      words.broadcastWaiting.extra.approval(stops(120, "approval")),
     );
   });
 
@@ -168,7 +168,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     );
     const found = (await broadcastGaveUp.look(open({ mailingId: id })))!;
     expect(broadcastGaveUp.words(found, { people: 3 }, PAUSEAI_UK_ORGANISATION)).toEqual({
-      title: words.broadcastGaveUp.title("March day", "limit"),
+      title: words.broadcastGaveUp.title["limit"]("March day"),
       detail: words.broadcastGaveUp.detail("March day", "limit", "whatsapp"),
       action: words.broadcastGaveUp.action,
       href: `/staff/supporters/broadcasts/${id}`,

@@ -2,7 +2,7 @@
 // each one's page, every parameter its URL takes and its sortable columns
 // (defineStaffList, lib/staff-lists.ts), and what its URL's filters mean and
 // find. The correspondence page's filter bar is ./list-filters.ts.
-import { among, anyAndNone, notOf, pageNumber, rowId, type ParamValue } from "@/lib/list-params";
+import { among, anyAndNone, notOf, pageNumber, rowId, type GivenParams } from "@/lib/list-params";
 import { POLITICIAN_FLAGS, type PoliticianFlag } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import type { SortSpec } from "@/lib/staff-sort";
@@ -100,9 +100,7 @@ export type LetterFilter = {
 const isSlug = (value: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
 
 /** The letters page's filters and sort, as the URL gives them and as the server applies them. */
-export function lettersSearch(
-  params: Partial<Record<string, ParamValue>>,
-): LettersSearch & { filter: LetterFilter & { page: number } } {
+export function lettersSearch(params: GivenParams): LettersSearch & { filter: LetterFilter & { page: number } } {
   const search = LETTERS_LIST.read(params);
   const [campaigns, notCampaigns] = anyAndNone(search.campaign, (values) => values.filter(isSlug));
   const [flags, notFlags] = anyAndNone(search.flag, (values) => among(values, POLITICIAN_FLAGS));
@@ -192,7 +190,7 @@ export type AllLettersFilter = {
 };
 
 /** The correspondence page's filters, as typed and as applied. */
-export function allLettersSearch(params: Partial<Record<string, ParamValue>>): AllLettersSearch & {
+export function allLettersSearch(params: GivenParams): AllLettersSearch & {
   filter: AllLettersFilter;
 } {
   const search = ALL_EMAILS_LIST.read(params);

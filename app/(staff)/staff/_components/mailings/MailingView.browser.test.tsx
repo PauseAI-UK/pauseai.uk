@@ -391,7 +391,7 @@ describe("an imported mailing's text", () => {
       }),
     );
     await says("The subject");
-    await says(mailingsCopy.mailings.importedFields.own);
+    await says(mailingsCopy.mailings.importedFields.own!);
     expect(document.body.textContent).not.toContain(lettersCopy.letterThread.approximate);
     await rerender(imported({ importedText: doc, sentFrom: null, importedTextApproximate: true, askKind: "letter" }));
     await says(lettersCopy.letterThread.approximate);

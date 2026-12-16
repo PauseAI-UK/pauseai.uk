@@ -22,6 +22,6 @@ export default function AnswerWord(
     );
   }
   const mark = isAnswer(status) && (AGREED_STATUSES.includes(status) ? styles.yes : status === "declined" && styles.no);
-  const words = "kind" in props ? standingWord(status, props.kind) : asksCopy.statuses[status!];
+  const words = "kind" in props ? standingWord(props.status, props.kind) : asksCopy.statuses[props.status];
   return <span className={mark || undefined}>{words}</span>;
 }

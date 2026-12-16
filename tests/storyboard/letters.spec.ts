@@ -49,8 +49,8 @@ test("Letters by count", async ({ page, request, flowDatabase }) => {
   await reload(page);
   const janes = page.getByRole("row").filter({ hasText: "Jane Smith" });
   const sams = page.getByRole("row").filter({ hasText: "Sam Smith" });
-  await expect(janes).toContainText(lettersCopy.copyStates.tags.sent!);
-  await expect(sams).toContainText(lettersCopy.copyStates.tags["unreached:bounced"]!);
+  await expect(janes).toContainText(lettersCopy.copyStates.tags.sent);
+  await expect(sams).toContainText(lettersCopy.copyStates.tags["unreached:bounced"]);
   await frame(page, "The campaign's letters");
   story("The didn't reach count shows only the letter that bounced, and pressed again, all of them.");
   await page.getByRole("link", { name: `1 ${lettersCopy.copyStates.counts.unreached}` }).click();
@@ -157,8 +157,8 @@ test("Replies to letters", async ({ page, request, flowDatabase }) => {
   await reload(page);
   const janes = page.getByRole("row").filter({ hasText: "Jane Smith" });
   const sams = page.getByRole("row").filter({ hasText: "Sam Smith" });
-  await expect(janes).toContainText(lettersCopy.copyStates.tags["sent:auto-reply"]!);
-  await expect(sams).toContainText(lettersCopy.copyStates.tags.look!);
+  await expect(janes).toContainText(lettersCopy.copyStates.tags["sent:auto-reply"]);
+  await expect(sams).toContainText(lettersCopy.copyStates.tags.look);
   await frame(page, "The campaign's letters");
   story("The count to check shows Sam's, as an automatic reply doesn't count.");
   await page.getByRole("link", { name: `1 ${lettersCopy.copyStates.counts.look}` }).click();
@@ -206,7 +206,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   await frame(page, "Editing the MP's answer", { window: true });
   story("Saved, the letter's tag says the MP answered.");
   await page.getByRole("button", { name: politiciansCopy.politician.save }).click();
-  const answered = page.getByText(lettersCopy.copyStates.tags.answered!, { exact: true });
+  const answered = page.getByText(lettersCopy.copyStates.tags.answered, { exact: true });
   await expect(answered).toBeVisible();
   // The edit form closing shortens the page, and where that leaves the window differs between runs:
   // the frame is of the tag, in the middle of the window.

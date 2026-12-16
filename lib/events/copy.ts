@@ -4,6 +4,7 @@
 // import and its webhooks report, are in ./sent-copy.ts, so that rewording
 // them reaches none of the lists.
 import { count } from "@/lib/content/plural";
+import type { EventVisibility } from "@/lib/server/outside-services/luma-calendar.server";
 
 export const eventsCopy = {
   // The events page (/staff/outreach/events): our events on Luma, as the Luma import has them, and who on staff owns each.
@@ -62,7 +63,10 @@ export const eventsCopy = {
     removed: "Taken off Luma",
     // An event not open to everyone on Luma: one only the calendar's members see, and one only those invited or
     // given its link see. Beside its name, as for one taken off Luma.
-    visibility: { "members-only": "Member-only", private: "Private" } as Record<string, string>,
+    visibility: { "members-only": "Member-only", private: "Private" } satisfies Record<
+      Exclude<EventVisibility, "public">,
+      string
+    >,
     // An event whose hosts approve each guest, beside its name, as Luma's own pages for hosts say it.
     requireApproval: "Approval required",
     // An event whose location Luma shows only to those registered, often as it's someone's home. Beside its name,

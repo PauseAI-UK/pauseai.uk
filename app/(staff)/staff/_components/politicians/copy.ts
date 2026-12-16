@@ -3,6 +3,7 @@
 // with those the server uses too (lib/politicians/copy.ts).
 import { count, plural } from "@/lib/content/plural";
 import { politiciansCopy as wordsTheServerUses } from "@/lib/politicians/copy";
+import type { PastedBy } from "@/lib/politicians/records.server";
 
 export const politiciansCopy = {
   ...wordsTheServerUses,
@@ -51,7 +52,7 @@ export const politiciansCopy = {
       constituency: "Their constituency",
       email: "Their email",
       words: "Part of their name or constituency",
-    } as Record<string, string>,
+    } satisfies Record<PastedBy, string>,
     pastedSome: "More than one match: tick the right one",
     pastedNone: "No exact match: nearest name",
     // Under it: how many lines found no one; or, if none did, that.

@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { broadcastProblems } from "./copy";
+import type { BroadcastSkipReason } from "./statuses";
 import { markUnreachable } from "./unreachable.server";
 import { recordWhatsAppStop } from "./whatsapp-stops.server";
 import { textSent } from "./whatsapp-texts.server";
@@ -110,11 +111,8 @@ async function textsLeftToday(dailyLimit: number | null): Promise<number | null>
   return Math.max(0, dailyLimit - n);
 }
 
-/** Why a copy didn't go, kept with it (broadcast_messages.skip_reason). */
-export type SkipReason = "blocked" | "unsubscribed" | "no-permission" | "suppressed" | "not-on-whatsapp" | "not-going";
-
-/** A copy not sent, as expected, and why. */
-export async function skip(id: number, reason: SkipReason): Promise<void> {
+/** A copy not sent, as expected, and why, kept with it (broadcast_messages.skip_reason). */
+export async function skip(id: number, reason: BroadcastSkipReason): Promise<void> {
   await query(
     "UPDATE broadcast_messages SET status = 'skipped', skip_reason = $2, sending_since = NULL WHERE id = $1",
     [id, reason],

@@ -7,6 +7,7 @@ import "server-only";
 import { checkMailingDoc, type MailingDoc } from "@/lib/mailings/doc";
 import { getWrittenMailing, openWrittenMailing, type WrittenMailing } from "@/lib/mailings/drafts.server";
 import { query, type Queryable } from "@/lib/server/db.server";
+import type { StopReason } from "./statuses";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import type { BroadcastChannel } from "./broadcasts";
@@ -107,10 +108,10 @@ export type WrittenBroadcast = WrittenMailing & {
   endsAt: Date | null;
   /**
    * Since when it's waited for CiviCRM, and why; or that it stopped by
-   * itself, and why (StopReason in broadcast-sending.server.ts).
+   * itself, and why.
    */
   waitingSince: Date | null;
-  waitReason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing" | null;
+  waitReason: StopReason | null;
   /**
    * What CiviCRM's check last said, as it failed, while it waits for it; null otherwise. The words of how it failed
    * (wait_failure, a keptError), or for a wait from before that was kept, the words alone (wait_said).

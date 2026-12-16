@@ -16,9 +16,28 @@ import { bareAddress } from "@/lib/email-parsing/addresses";
 // with what each feature that sends does about its own emails', and the
 // unblocking of an address that the pages of blocked addresses do.
 
-/** What letters', broadcasts' and supporters' code does about a bounce or complaint. */
+/**
+ * What letters', broadcasts' and supporters' code does about a bounce or
+ * complaint: each purpose's hook, or null for one whose email's problem
+ * needs nothing more than its address recorded, and blocked if it's hard.
+ */
 const HOOKS: DeliveryHooks = {
-  purposes: { ...letterBounces, ...broadcastBounces },
+  purposes: {
+    ...letterBounces,
+    ...broadcastBounces,
+    "supporter-notice": null,
+    "office-notice": null,
+    "forwarded-reply": null,
+    "staff-login": null,
+    "staff-alert": null,
+    "staff-report": null,
+    "mailing-test": null,
+    "preferences-link": null,
+    "bulk-notice": null,
+    "conference-notice": null,
+    "broadcast-answer": null,
+    "mailing-answer": null,
+  },
   complained: optOutOnComplaint,
 };
 

@@ -13,7 +13,8 @@ describe("askFormSearch", () => {
       back: "/staff/politicians/mailings/4",
       notice: "added",
     });
-    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: "/staff/politicians/asks", notice: "" });
+    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: "/staff/politicians/asks", notice: null });
+    expect(askFormSearch({ notice: "nonsense" }).notice).toBeNull();
   });
 });
 

@@ -582,11 +582,11 @@ describe("replies to broadcasts", () => {
     }
     // A photo, over its caption; a place, its link to a map a link; a voice note and a kind with no name, alone.
     expect(bubble("Our banner from last time").textContent).toContain(copy.replies.kinds.image);
-    await expect.element(page.getByText(copy.replies.kinds.location)).toBeVisible();
+    await expect.element(page.getByText(copy.replies.kinds.location!)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: /google\.com\/maps/ }))
       .toHaveAttribute("href", expect.stringContaining("query=51.5007,-0.1268"));
-    await expect.element(page.getByText(copy.replies.kinds.voice)).toBeVisible();
+    await expect.element(page.getByText(copy.replies.kinds.voice!)).toBeVisible();
     await expect.element(page.getByText(copy.replies.kindOther("poll"))).toBeVisible();
     // None of them says there's no text to show.
     expect(document.body.textContent).not.toContain(copy.replies.noText);

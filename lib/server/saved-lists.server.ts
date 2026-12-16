@@ -1,5 +1,5 @@
 import "server-only";
-import type { ParamValue, Params } from "@/lib/list-params";
+import type { Params, GivenParams } from "@/lib/list-params";
 import type { SavedListOf } from "@/lib/saved-filters";
 import { savedFiltersState, type SavedFiltersState } from "@/lib/server/saved-filters.server";
 import { filteredTitle } from "@/lib/staff-list-filters";
@@ -36,7 +36,7 @@ export type OpenedList<Search> = {
  */
 export async function openSavedList<Search>(
   page: SavedListPage<Search>,
-  params: Partial<Record<string, ParamValue>>,
+  params: GivenParams,
 ): Promise<OpenedList<Search>> {
   const saved = await savedFiltersState(page.list, page.problems, params);
   const search = page.parse(saved.params);

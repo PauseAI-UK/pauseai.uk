@@ -4,7 +4,7 @@ import StaffLink from "../ui/StaffLink";
 import type { ReactNode } from "react";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { asksAgreed, INVITED } from "@/lib/asks/asks";
-import { standingWord, asksCopy } from "@/lib/asks/copy";
+import { recordedAnswerWord, standingWord } from "@/lib/asks/copy";
 import type { Ask } from "@/lib/asks/records.server";
 import { AskTitle } from "../asks/AskLine";
 import { PoliticianAsks, type SetStatus } from "./AskRow";
@@ -49,6 +49,9 @@ import StaffMember from "../ui/StaffMember";
 import { emailCopy } from "@/lib/email/copy";
 
 const copy = politiciansCopy.politician;
+
+/** A block's kind in words, by what its audit entry recorded as text: one not here is shown as recorded. */
+const BLOCK_KIND_WORDS: Partial<Record<string, string>> = emailCopy.emails.kinds;
 
 /** One line of the history: when, to the minute or, with `day`, only the day, and what, already in words. */
 type Entry = { key: string; at: Date; day?: boolean; what: ReactNode };
@@ -156,9 +159,7 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       // That they were asked is in the words of the ask's kind, as it is in the asks card; for an ask since
       // deleted, a letter's, "asked", which is true of either kind.
       const label =
-        details.status === INVITED
-          ? standingWord(INVITED, ask?.kind ?? "letter")
-          : (asksCopy.statuses[text("status")] ?? text("status"));
+        details.status === INVITED ? standingWord(INVITED, ask?.kind ?? "letter") : recordedAnswerWord(text("status"));
       const words = details.status === null ? copy.statusCleared : copy.statusSet(ANSWER);
       const [lead, rest = ""] = words.before.split(ANSWER);
       return (
@@ -201,7 +202,7 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       );
     case "block address":
     case "unblock address": {
-      const kind = emailCopy.emails.kinds[text("kind")] ?? text("kind");
+      const kind = BLOCK_KIND_WORDS[text("kind")] ?? text("kind");
       // An unblock has a note, and a block the kind of problem.
       return (
         <>

@@ -14,7 +14,7 @@ import {
 } from "./saved-filters.server";
 import { SAVED } from "@/app/(staff)/staff/saved-lists";
 import { eventsFilterProblems } from "@/lib/events/filter-problems.server";
-import type { ParamValue } from "@/lib/list-params";
+import type { GivenParams } from "@/lib/list-params";
 import { changesFilterProblems } from "@/lib/oversight/filter-problems.server";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import type { SavedList } from "@/lib/saved-filters";
@@ -33,8 +33,7 @@ const PROBLEMS = {
 };
 
 /** What `list`'s URL means for its saved filters, as its page asks. */
-const stateOf = (list: SavedList, params: Partial<Record<string, ParamValue>>) =>
-  savedFiltersState(SAVED[list], PROBLEMS[list], params);
+const stateOf = (list: SavedList, params: GivenParams) => savedFiltersState(SAVED[list], PROBLEMS[list], params);
 
 /** Adds a supporter with these details, from a form entry, its number kept as the form keeps it, and returns their ID. */
 async function addSupporter(name: string, email: string, phone: string, postcode: string): Promise<number> {

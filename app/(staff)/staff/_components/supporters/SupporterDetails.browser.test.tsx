@@ -143,7 +143,7 @@ describe("SupporterDetails", () => {
     await expect
       .element(
         subscriptions.getByText(
-          copy.detail.permissions.reasons.unsubscribed("12 Oct 2026", copy.detail.permissions.sources.luma),
+          copy.detail.permissions.reasons.unsubscribed("12 Oct 2026", copy.detail.permissions.sources.luma!),
           {
             exact: false,
           },
@@ -477,7 +477,7 @@ describe("SupporterDetails", () => {
     openHistory();
     await expect.element(page.getByText(copy.sources.luma, { exact: true }).first()).toBeVisible();
     await expect.element(page.getByText("Thing", { exact: false }).first()).toBeVisible();
-    await expect.element(page.getByText(copy.detail.statuses.waitlist, { exact: false }).first()).toBeVisible();
+    await expect.element(page.getByText(copy.detail.statuses.waitlist!, { exact: false }).first()).toBeVisible();
     const history = [...document.querySelectorAll("li")].map((li) => li.textContent ?? "");
     expect(history.find((line) => line.includes("bulk@example.com"))).toContain(
       `${copy.detail.kinds["opted-out"]} ${copy.detail.permissions.recordOptOut.bulk}`,
@@ -544,10 +544,10 @@ describe("SupporterDetails", () => {
       />,
     );
     await expect
-      .element(page.getByText(copy.detail.placeFrom.event("PauseAI Leicester meetup", "postcode"), { exact: true }))
+      .element(page.getByText(copy.detail.placeFrom.event("PauseAI Leicester meetup"), { exact: true }))
       .toBeVisible();
     await rerender(<SupporterDetails organisation={PAUSEAI_UK_ORGANISATION} supporter={place("city", "Leicester")} />);
-    await expect.element(page.getByText(copy.detail.placeFrom.city("", "postcode"), { exact: true })).toBeVisible();
+    await expect.element(page.getByText(copy.detail.placeFrom.city(), { exact: true })).toBeVisible();
     await rerender(
       <SupporterDetails
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -749,7 +749,7 @@ describe("SupporterDetails, a march sign-up", () => {
     detail: "nl",
     href: null,
     status: null,
-    luma: [{ event: "March Against AI Extinction", status: "skipped" }],
+    luma: [{ event: "March Against AI Extinction", status: "skipped" as const }],
   };
 
   it("says the form in the history, the link they came by and what Luma said, where there's either", async () => {
