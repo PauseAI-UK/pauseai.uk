@@ -11,6 +11,8 @@ export const lettersCopy = {
   findInGmail: {
     copy: "Copy Gmail search",
     copied: "Copied!",
+    // In place of the button's label for a few seconds, where the browser wouldn't copy.
+    failed: "Couldn’t copy",
     // The × that closes the note, as a screen reader names it.
     close: "Close",
     // Then, in the note under it, what to do, in bold, "paste" stressed; under that, where.

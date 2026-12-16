@@ -102,7 +102,7 @@ export const emailSettingsCopy = {
   },
   // Under the foot of every email to supporters, where the organisation's country's law asks for its postal
   // address (`email.postalAddress` in lib/organisations.ts).
-  postalAddress: (name: string, address: string) => `⁂ ${name}, ${address}`,
+  postalAddress: (name: string, address: string) => `${name}, ${address}`,
   // At the foot of every copy of an event message, in place of the link: why it came, each event they're going to
   // named, with its page on Luma, where they cancel to stop these.
   goingFooter: {

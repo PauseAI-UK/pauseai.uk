@@ -188,7 +188,7 @@ describeWithDatabase("the Keys page's cards", () => {
       },
     });
     const [, postmark] = await keyCards(PAUSEAI_UK_ORGANISATION, "admin@pauseai.uk");
-    expect(postmark.made).toEqual([{ service: "postmark-webhook", key: expect.stringMatching(/^webhook:.{20,}$/) }]);
+    expect(postmark.made).toEqual([{ service: "postmark-webhook", key: expect.stringMatching(/^postmark:.{20,}$/) }]);
     expect(postmark.views[1].source).toMatchObject({ from: "pasted", by: "admin@pauseai.uk" });
     expect(postmark.setup).toEqual([
       { check: "outbound", problem: null, records: [] },

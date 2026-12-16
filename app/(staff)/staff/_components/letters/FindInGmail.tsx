@@ -27,6 +27,7 @@ export default function FindInGmail({ find }: { find: GmailFind | null }) {
       text={find.search}
       label={copy.copy}
       copied={copy.copied}
+      failed={copy.failed}
       close={copy.close}
       note={
         <>

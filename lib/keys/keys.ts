@@ -84,16 +84,12 @@ export function lumaWebhookAddress(organisation: Organisation): string {
 /**
  * Where Postmark sends an organisation's bounces, spam complaints and
  * deliveries: its own address, which serves the route as every address
- * does (lib/site-hosts.ts), with the webhook's `credentials`, its
- * "user:password", in it, as Postmark takes them
+ * does (lib/site-hosts.ts). The webhook's user and password go in
+ * Postmark's Basic auth credentials beside it
  * (https://postmarkapp.com/developer/webhooks/webhooks-overview).
  */
-export function postmarkWebhookAddress(organisation: Organisation, credentials: string): string {
-  const url = new URL("/api/postmark/bounce", organisation.origin);
-  const colon = credentials.indexOf(":");
-  url.username = credentials.slice(0, colon);
-  url.password = credentials.slice(colon + 1);
-  return url.href;
+export function postmarkWebhookAddress(organisation: Organisation): string {
+  return new URL("/api/postmark/bounce", organisation.origin).href;
 }
 
 /**

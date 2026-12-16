@@ -1,3 +1,4 @@
+import { unmarked } from "@/components/ui/Marked";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -92,18 +93,28 @@ describe("KeyCard's help", () => {
     await card({ source: { from: "none" } });
     await page.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }).click();
     // The step and the address are one item of the list, so the step is part of its words.
-    await expect.element(page.getByText(keysCopy.help.keys["luma-webhook"].step, { exact: false })).toBeVisible();
+    await expect
+      .element(page.getByText(unmarked(keysCopy.help.keys["luma-webhook"].steps[0]), { exact: false }))
+      .toBeVisible();
     await expect.element(page.getByText("https://pauseai.uk/api/luma/webhook")).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.luma.find.link }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
     await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
-    await expect.element(page.getByText(keysCopy.help.keys.luma.step)).toBeVisible();
+    await expect.element(page.getByText(unmarked(keysCopy.help.keys.luma.steps[0]))).toBeVisible();
   });
 });
 
 describe("Postmark's card", () => {
-  const MADE = "webhook:made-password";
+  it("says in one line that a server is set up as the site needs, where every part is", async () => {
+    await postmark([
+      { check: "outbound", problem: null, records: [] },
+      { check: "broadcast-webhook", problem: null, records: [] },
+    ]);
+    await expect.element(page.getByText(keysCopy.setup.allSet)).toBeVisible();
+  });
+
+  const MADE = "postmark:made-password";
 
   /** Postmark's card at AI Treaty Now, its token pasted and its setup as `setup` says. */
   async function postmark(setup: SetupLine[]) {
@@ -127,7 +138,7 @@ describe("Postmark's card", () => {
     );
   }
 
-  it("names the server, and says how each part of its setup stands, with the records a webhook doesn't send", async () => {
+  it("names the server, and says what of its setup is wrong, alone, with the records a webhook doesn't send", async () => {
     const { lines } = keysCopy.setup;
     await postmark([
       { check: "outbound", problem: null, records: [] },
@@ -138,28 +149,32 @@ describe("Postmark's card", () => {
     await expect
       .element(page.getByRole("link", { name: "aitreaty.now website" }))
       .toHaveAttribute("href", "https://pm/2");
-    await expect.element(page.getByText(lines.outbound.ok)).toBeVisible();
-    await expect.element(page.getByText(lines.unsubscribes["not-custom"])).toBeVisible();
+    await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
+    await expect.element(page.getByText(keysCopy.setup.allSet)).not.toBeInTheDocument();
+    await expect.element(page.getByText(unmarked(lines.unsubscribes["not-custom"]))).toBeVisible();
     await expect
-      .element(page.getByText(`${lines["outbound-webhook"].records} Spam Complaint, Delivery and Other`))
+      .element(
+        page.getByText(`${lines["outbound-webhook"].records} Spam Complaint, Delivery and Other`, { exact: false }),
+      )
       .toBeVisible();
-    await expect.element(page.getByText(`${lines["broadcast-webhook"].records} Delivery`)).toBeVisible();
+    await expect
+      .element(page.getByText(`${lines["broadcast-webhook"].records} Delivery`, { exact: false }))
+      .toBeVisible();
     // No job uses Postmark's keys alone, so there's no link to one.
     await expect.element(page.getByText(keysCopy.outside.postmark.usedBy.before, { exact: false })).toBeVisible();
     await expect.element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job })).not.toBeInTheDocument();
   });
 
-  it("says the site made the webhook's password, which has no button to paste one, and gives its address", async () => {
+  it("says the site made the webhook's password, with buttons to copy it and the webhook's URL in place of pasting one", async () => {
     await postmark([]);
     await expect
       .element(page.getByText(keysCopy.source.made("jo@pauseai.uk", "Dec 9, 2026, 6:30 AM PT")))
       .toBeVisible();
     // The server token's alone.
     await expect.element(page.getByRole("button", { name: keysCopy.paste.replace })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: keysCopy.help.copyPassword })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress }).last()).toBeVisible();
     await page.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }).click();
-    await expect
-      .element(page.getByText("https://webhook:made-password@aitreaty.now/api/postmark/bounce"))
-      .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.postmark.find.link }).first())
       .toHaveAttribute("href", "https://account.postmarkapp.com/servers");

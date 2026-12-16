@@ -1,3 +1,4 @@
+import { unmarked } from "@/components/ui/Marked";
 import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
@@ -78,7 +79,7 @@ test("AI Treaty Now's Postmark server", async ({ page, flowDatabase }) => {
   await frame(page, "Postmark, with no token yet");
 
   story(
-    "They paste the server token from Postmark. The card names the server, and says its streams are set up, but neither stream has its webhook yet.",
+    "They paste the server token from Postmark. The card names the server, and says neither stream has its webhook yet, all that is left of its setup.",
   );
   const token = card.getByRole("listitem").filter({ hasText: keysCopy.keys.postmark });
   const bubble = await openBubble(token.getByRole("button", { name: keysCopy.paste.paste }));
@@ -86,16 +87,17 @@ test("AI Treaty Now's Postmark server", async ({ page, flowDatabase }) => {
   await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
   await expect(card.getByRole("link", { name: "aitreaty.now website" })).toBeVisible();
   const lines = keysCopy.setup.lines;
-  await expect(card.getByText(lines.unsubscribes.ok)).toBeVisible();
+
   await expect(card.getByText(lines["outbound-webhook"].none)).toBeVisible();
   await inView(card);
   await frame(page, "Its server, its webhooks still to add");
 
   story(
-    "The webhook's password says how to set it up, with AI Treaty Now's own address for Postmark's webhooks, its user and password in it, which the site made.",
+    "The webhook's password, which the site made, has buttons to copy it and the webhook's URL, at AI Treaty Now's own address, and its \"i\" says how to set up the webhooks on Postmark.",
   );
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }));
-  await expect(help.getByText("https://webhook:fixture-made-password@aitreaty.now/api/postmark/bounce")).toBeVisible();
+  await expect(help.getByText(unmarked(keysCopy.help.keys["postmark-webhook"].steps[1]))).toBeVisible();
+  await expect(card.getByRole("button", { name: keysCopy.help.copyPassword })).toBeVisible();
   await frame(page, "Where Postmark sends its webhooks");
 });
 

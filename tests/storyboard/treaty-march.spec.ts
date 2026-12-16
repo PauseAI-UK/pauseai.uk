@@ -1,3 +1,4 @@
+import { unmarked } from "@/components/ui/Marked";
 import type { Page } from "@playwright/test";
 import { treatyFormCopy as form, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import { importPath } from "@/lib/import-runs";
@@ -169,9 +170,11 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
 
-  story("The webhook's secret says how to get it, with AI Treaty Now's own address for Luma to send the webhook to.");
+  story(
+    "The webhook's secret says how to get it, and a button beside it copies AI Treaty Now's own address for Luma to send the webhook to.",
+  );
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }));
-  await expect(help.getByText("https://aitreaty.now/api/luma/webhook")).toBeVisible();
+  await expect(help.getByText(unmarked(keysCopy.help.keys["luma-webhook"].steps[0]))).toBeVisible();
   await frame(page, "Where Luma sends its webhook");
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);

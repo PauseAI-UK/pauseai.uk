@@ -11,6 +11,7 @@ import {
 } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
 import { BubbleBox } from "@/components/ui/Bubble";
+import Marked from "@/components/ui/Marked";
 import type { KeyCardData, KeyView, SetupLine } from "@/lib/keys/checks.server";
 import { staffTime } from "@/lib/staff-time";
 import ImportIcon from "../jobs/ImportIcon";
@@ -36,7 +37,7 @@ const ADDRESSES: { [Service in KeyService]: ((organisation: Organisation, made: 
   luma: null,
   "luma-webhook": (organisation) => lumaWebhookAddress(organisation),
   postmark: null,
-  "postmark-webhook": (organisation, made) => postmarkWebhookAddress(organisation, made),
+  "postmark-webhook": (organisation) => postmarkWebhookAddress(organisation),
 };
 
 /**
@@ -65,23 +66,36 @@ function Stands({ outside, main }: { outside: OutsideWithKeys; main: KeyView }) 
 /** Records in a list, as the service's settings name them: "Bounce and Delivery". */
 function recordList(records: string[]): string {
   const named: Record<string, string> = keysCopy.setup.records;
-  const names = records.map((record) => named[record] ?? record);
+  // In bold, as Postmark's screen names them.
+  const names = records.map((record) => `**${named[record] ?? record}**`);
   const last = names.pop()!;
   return names.length > 0 ? `${names.join(", ")} ${keysCopy.setup.and} ${last}` : last;
 }
 
-/** How each part of the service's setup on its side stands, a line each: green as the site needs it, else red, with what's wrong. */
+/**
+ * How the service's setup on its side stands: a red line for each part
+ * that isn't as the site needs it, with what's wrong; or, where every part
+ * is, one green line saying so. Nothing for a service with no setup to check.
+ */
 function Setup({ setup }: { setup: SetupLine[] }) {
   if (setup.length === 0) return null;
+  const wrong = setup.filter((line) => line.problem !== null);
+  if (wrong.length === 0) {
+    return (
+      <p className={styles.status}>
+        <RunState tone="green">{keysCopy.setup.allSet}</RunState>
+      </p>
+    );
+  }
   return (
     <ul className={styles.setup}>
-      {setup.map((line) => {
+      {wrong.map((line) => {
         const words: Record<string, string> = keysCopy.setup.lines[line.check];
-        const said = words[line.problem ?? "ok"];
+        const said = words[line.problem!];
         return (
           <li key={line.check}>
-            <RunState tone={line.problem ? "red" : "green"}>
-              {line.problem === "records" ? `${said} ${recordList(line.records)}` : said}
+            <RunState tone="red">
+              <Marked words={line.problem === "records" ? `${said} ${recordList(line.records)}` : said} />
             </RunState>
           </li>
         );
@@ -104,23 +118,12 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 /**
  * A key's name, with an "i" beside it that opens how to get it: where to go
  * on its service, linked to the list to choose the organisation's from;
- * then what to do there, with the address a webhook sends to, to copy.
+ * then what to do there, a step each.
  */
-function KeyName({
-  outside,
-  service,
-  organisation,
-  made,
-}: {
-  outside: OutsideWithKeys;
-  service: KeyService;
-  organisation: Organisation;
-  made: string;
-}) {
+function KeyName({ outside, service }: { outside: OutsideWithKeys; service: KeyService }) {
   const { help } = keysCopy;
   const id = `keys-help-${service}`;
   const find = keysCopy.outside[outside].find;
-  const address = ADDRESSES[service]?.(organisation, made);
   return (
     <>
       <span className={styles.keyName}>
@@ -136,18 +139,63 @@ function KeyName({
             <ExternalLink href={KEYS_FOUND_AT[outside]}>{find.link}</ExternalLink>
             {find.after}
           </li>
-          <li>
-            {help.keys[service].step}
-            {address && (
-              <span className={styles.address}>
-                <code>{address}</code>
-                <CopyButton text={address} label={help.copy} copied={help.copied} close={help.close} />
-              </span>
-            )}
-          </li>
+          {help.keys[service].steps.map((step) => (
+            <li key={step}>
+              <Marked words={step} />
+            </li>
+          ))}
         </ol>
       </BubbleBox>
     </>
+  );
+}
+
+/** The password in a webhook's key the site made, `made`, its "user:password". */
+const passwordOf = (made: string) => made.slice(made.indexOf(":") + 1);
+
+/**
+ * A key's buttons, at the end of its row: for a webhook's key, one to copy
+ * the address the webhook sends to, as its service needs it (ADDRESSES);
+ * then one to paste a new key where an admin pastes it, or, for a password
+ * the site made (`made`, its "user:password"), one to copy it.
+ */
+function KeyButtons({
+  view,
+  organisation,
+  made,
+  paste,
+}: {
+  view: KeyView;
+  organisation: Organisation;
+  made: string;
+  paste: PasteKeyAction;
+}) {
+  const { help } = keysCopy;
+  const address = ADDRESSES[view.service]?.(organisation, made);
+  return (
+    <span className={styles.buttons}>
+      {address && (
+        <CopyButton
+          text={address}
+          label={help.copyAddress}
+          copied={help.copied}
+          failed={help.failed}
+          close={help.close}
+        />
+      )}
+      {comesOf(view.service) === "pasted" ? (
+        <PasteKey service={view.service} replacing={view.source.from !== "none"} paste={paste} />
+      ) : (
+        <CopyButton
+          text={passwordOf(made)}
+          label={help.copyPassword}
+          copied={help.copied}
+          failed={help.failed}
+          close={help.close}
+          variant="primary"
+        />
+      )}
+    </span>
   );
 }
 
@@ -169,7 +217,9 @@ function UsedBy({ outside }: { outside: OutsideWithKeys }) {
  * site uses its keys for, how it stands by its first key, which the
  * service can be asked about, and how its setup on its side stands; then a
  * row for each of its keys, saying where it comes from, with a button to
- * paste a new one where an admin pastes it.
+ * paste a new one where an admin pastes it, or, for a password the site
+ * made, to copy it, to give the service; and for a webhook's key, beside
+ * it, a button to copy the address the webhook sends to.
  */
 export default function KeyCard({
   card: { outside, views, setup, made },
@@ -202,17 +252,15 @@ export default function KeyCard({
             key={view.service}
             second={<Source view={view} organisation={organisation} />}
             end={
-              comesOf(view.service) === "pasted" && (
-                <PasteKey service={view.service} replacing={view.source.from !== "none"} paste={paste} />
-              )
+              <KeyButtons
+                view={view}
+                organisation={organisation}
+                made={made.find((each) => each.service === view.service)?.key ?? ""}
+                paste={paste}
+              />
             }
           >
-            <KeyName
-              outside={outside}
-              service={view.service}
-              organisation={organisation}
-              made={made.find((each) => each.service === view.service)?.key ?? ""}
-            />
+            <KeyName outside={outside} service={view.service} />
           </Row>
         ))}
       </Rows>

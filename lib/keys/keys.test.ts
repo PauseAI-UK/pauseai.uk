@@ -38,9 +38,7 @@ describe("the keys an organisation keeps", () => {
     expect(lumaWebhookAddress(TREATY_ORGANISATION)).toBe("https://aitreaty.now/api/luma/webhook");
   });
 
-  it("send Postmark's webhooks to the organisation's own address, with their user and password in it", () => {
-    expect(postmarkWebhookAddress(TREATY_ORGANISATION, "webhook:a:b")).toBe(
-      "https://webhook:a%3Ab@aitreaty.now/api/postmark/bounce",
-    );
+  it("send Postmark's webhooks to the organisation's own address", () => {
+    expect(postmarkWebhookAddress(TREATY_ORGANISATION)).toBe("https://aitreaty.now/api/postmark/bounce");
   });
 });

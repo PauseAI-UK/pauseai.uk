@@ -128,7 +128,7 @@ async function postmarkSetup(organisation: Organisation, credentials: string): P
   const stream = (ours: PostmarkStream, type: string) =>
     streams.find((each) => each.ID === streamId(ours) && each.MessageStreamType === type);
   const broadcast = stream("broadcast", "Broadcasts");
-  const address = postmarkWebhookAddress(organisation, credentials);
+  const address = postmarkWebhookAddress(organisation);
   const found = (check: "outbound" | "broadcast", there: unknown): SetupLine => ({
     check,
     problem: there ? null : "none",

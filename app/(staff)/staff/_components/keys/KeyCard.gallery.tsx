@@ -31,7 +31,7 @@ function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">)
 }
 
 /** A made webhook password, as the site makes one. */
-const MADE = "webhook:Xq3v9LrT2pWz8sKd4mNb6hJc";
+const MADE = "postmark:Xq3v9LrT2pWz8sKd4mNb6hJc";
 
 /** Every part of Postmark's setup as the site needs it. */
 const SET_UP: SetupLine[] = [

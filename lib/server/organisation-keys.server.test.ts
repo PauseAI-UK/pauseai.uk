@@ -79,7 +79,7 @@ describeWithDatabase("organisations' keys", () => {
 
   it("are made once by the site, where it makes them, a user and a random password, and logged", async () => {
     const made = await atTreaty(() => madeKey("postmark-webhook", "admin@pauseai.uk"));
-    expect(made).toMatch(/^webhook:[\w-]{32}$/);
+    expect(made).toMatch(/^postmark:[\w-]{32}$/);
     expect(await atTreaty(() => madeKey("postmark-webhook", "jo@pauseai.uk"))).toBe(made);
     expect(await atTreaty(() => keySource("postmark-webhook"))).toMatchObject({
       from: "pasted",
@@ -92,7 +92,9 @@ describeWithDatabase("organisations' keys", () => {
 
   it("are made the same each time in a fixture build", async () => {
     vi.stubEnv("DATA_FIXTURES", "1");
-    expect(await atTreaty(() => madeKey("postmark-webhook", "admin@pauseai.uk"))).toBe("webhook:fixture-made-password");
+    expect(await atTreaty(() => madeKey("postmark-webhook", "admin@pauseai.uk"))).toBe(
+      "postmark:fixture-made-password",
+    );
   });
 
   it("are made once, when two ask at the same moment", async () => {

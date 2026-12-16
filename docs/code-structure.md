@@ -284,6 +284,12 @@ text may be written in the page.
   (`lib/organisation-names.ts`). `tests/checks/organisation-names.test.ts`
   fails on "PauseAI UK" or "pauseai.uk" in a copy file or a staff
   component, but for the files it lists as PauseAI UK's own.
+- **A sentence with words in bold or as code** is kept whole, with its
+  marks: what another site's screen says between `**`, such as
+  `**Spam Complaint**`, and what to type between backticks, such as
+  `` `postmark` ``. Its component shows it with `Marked`
+  (`components/ui/Marked.tsx`). A sentence isn't split into pieces around
+  a bold word.
 - **A number in words** goes through `plural()` or `count()`
   (`lib/content/plural.ts`).
 - **Words not written yet** are placeholders, which `npm run placeholders`

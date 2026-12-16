@@ -16,8 +16,24 @@ export const copyButtonGallery: Example[] = [
               text="rfc822msgid:4f1c@pauseai.uk"
               label="Copy"
               copied="Copied!"
+              failed="Couldn't copy"
               note="Paste it in"
               close="Close"
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Blue, where copying is the thing to do next",
+        render: () => (
+          <StaffPage as="div">
+            <CopyButton
+              text="the-password"
+              label="Copy password"
+              copied="Copied!"
+              failed="Couldn't copy"
+              close="Close"
+              variant="primary"
             />
           </StaffPage>
         ),

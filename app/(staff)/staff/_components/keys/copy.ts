@@ -32,9 +32,9 @@ export const keysCopy = {
     luma: {
       name: "Luma",
       usedBy: {
-        before: "⁂ Feeds the ",
+        before: "Imports our events, their guests and our calendar's subscribers in the ",
         job: "Luma import",
-        after: ", and adds people who sign up on the site to events.",
+        after: ", and registers people who sign up on the site for events.",
       },
       find: {
         before: "On Luma, open ",
@@ -54,12 +54,12 @@ export const keysCopy = {
       name: "Postmark",
       // Postmark sends every email, so no one job uses it: `job` is empty, and there's no link.
       usedBy: {
-        before: "Sends bulk and transactional emails",
+        before: "Sends our bulk and transactional emails",
         job: "",
         after: ".",
       },
       find: {
-        before: "⁂ On Postmark, open ",
+        before: "On Postmark, open ",
         link: "your servers",
         after: ", and choose this organisation's.",
       },
@@ -74,39 +74,55 @@ export const keysCopy = {
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
    * How to get each key, in the bubble the "i" beside its name opens, after
-   * where to go on its service: what to do there.
+   * where to go on its service: what to do there, a step each. What the
+   * service's screen says is in **bold**, and what to type in `backticks`
+   * (components/ui/Marked.tsx).
    */
   help: {
     keys: {
-      luma: { name: "How to get Luma's API key", step: "Under API keys, add a key, and set it here." },
+      luma: { name: "How to get Luma's API key", steps: ["Under **API keys**, add a key, and set it here."] },
       "luma-webhook": {
         name: "How to get Luma's webhook secret",
-        step: "Under Webhooks, add one for this address, sending Calendar Person Subscribed and Calendar Person Unsubscribed. Set its secret here.",
+        steps: [
+          "Under **Webhooks**, add a webhook with the copied URL.",
+          "Tick **Calendar Person Subscribed** and **Calendar Person Unsubscribed**, and save it.",
+          "Copy its **Signing secret**, and set it here.",
+        ],
       },
       postmark: {
-        name: "⁂ How to get Postmark's Server API token",
-        step: "⁂ Under API Tokens, copy the Server API token, and set it here.",
+        name: "How to get Postmark's Server API token",
+        steps: ["Under **API Tokens**, copy the **Server API token**, and set it here."],
       },
       "postmark-webhook": {
-        name: "⁂ How to set up Postmark's webhooks",
-        step: "⁂ In the outbound stream and the broadcast stream, under Webhooks, add one for this address. Tick Bounce and Spam Complaint on both, and Delivery on broadcast as well.",
+        name: "How to set up Postmark's webhooks",
+        steps: [
+          "Open the transactional stream, then **Webhooks**, and add a webhook with the copied URL.",
+          "Under **Basic auth credentials**, give `postmark` as the username, then the copied password.",
+          "Tick **Bounce** and **Spam Complaint**, and save it.",
+          "Do the same in the broadcast stream, ticking **Delivery** as well.",
+        ],
       },
-    } satisfies Record<KeyService, { name: string; step: string }>,
-    copy: "Copy",
+    } satisfies Record<KeyService, { name: string; steps: readonly [string, ...string[]] }>,
+    // On a webhook's key's row, beside its other button: the address the webhook sends to.
+    copyAddress: "Copy webhook URL",
+    // In place of Set key, on the row of a key the site made, to give the service.
+    copyPassword: "Copy password",
     copied: "Copied",
+    // In place of a copy button's label for a few seconds, where the browser wouldn't copy.
+    failed: "Couldn’t copy",
     close: "Close",
   },
   /** Each key's name, as its row's. */
   keys: {
     luma: "API key",
     "luma-webhook": "Webhook secret",
-    postmark: "⁂ Server API token",
-    "postmark-webhook": "⁂ Webhook password",
+    postmark: "Server API token",
+    "postmark-webhook": "Webhook password",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
   source: {
     pasted: (who: string, when: string) => `Pasted by ${who}, ${when}`,
-    made: (who: string, when: string) => `⁂ Made by the site when ${who} opened this page, ${when}`,
+    made: (who: string, when: string) => `Made by the site when ${who} opened this page, ${when}`,
     environment: (variable: string) => `From Netlify's ${variable}, until one is pasted here`,
     none: "No key yet",
   },
@@ -116,27 +132,31 @@ export const keysCopy = {
    */
   setup: {
     lines: {
-      outbound: { ok: "⁂ The outbound stream is there", none: "⁂ There's no stream called outbound" },
-      broadcast: { ok: "⁂ The broadcast stream is there", none: "⁂ There's no broadcast stream called broadcast" },
+      outbound: {
+        none: "No transactional stream with the ID `outbound`. Every Postmark server has one, so check the token is this organisation's",
+      },
+      broadcast: {
+        none: "No broadcast stream with the ID `broadcast`. Add one under **Message Streams**, with that ID",
+      },
       unsubscribes: {
-        ok: "⁂ The broadcast stream leaves unsubscribing to the site",
-        none: "⁂ There's no broadcast stream to leave unsubscribing to the site",
-        "not-custom": "⁂ The broadcast stream handles unsubscribing itself. Set its unsubscribe handling to Custom",
+        none: "Unsubscribes can't be checked till there's a broadcast stream",
+        "not-custom":
+          "Postmark is still handling broadcast stream unsubscribes. In the stream's settings, choose **Manage unsubscribes on your own**",
       },
       "outbound-webhook": {
-        ok: "⁂ The outbound stream's webhook sends to this site",
-        none: "⁂ The outbound stream has no webhook to this site's address",
-        password: "⁂ The outbound stream's webhook has another password. Paste the address again",
+        none: "The transactional stream has no webhook to this site yet",
+        password: "The transactional stream's webhook has the wrong password. Give it the copied password again",
         // Before the records it doesn't send, in a list.
-        records: "⁂ The outbound stream's webhook doesn't send",
+        records: "On the transactional stream's webhook, tick",
       },
       "broadcast-webhook": {
-        ok: "⁂ The broadcast stream's webhook sends to this site",
-        none: "⁂ The broadcast stream has no webhook to this site's address",
-        password: "⁂ The broadcast stream's webhook has another password. Paste the address again",
-        records: "⁂ The broadcast stream's webhook doesn't send",
+        none: "The broadcast stream has no webhook to this site yet",
+        password: "The broadcast stream's webhook has the wrong password. Give it the copied password again",
+        records: "On the broadcast stream's webhook, tick",
       },
-    } satisfies { [Check in SetupCheck]: Record<"ok" | SetupProblem<Check>, string> },
+    } satisfies { [Check in SetupCheck]: Record<SetupProblem<Check>, string> },
+    // In place of the lines, where every part is as the site needs it.
+    allSet: "Streams and webhooks set up",
     /** The records a webhook doesn't send, as Postmark's settings name them, in a list: "Delivery and Bounce". */
     records: { Bounce: "Bounce", SpamComplaint: "Spam Complaint", Delivery: "Delivery" } satisfies Record<
       string,
