@@ -54,7 +54,7 @@ export const keysCopy = {
       name: "Postmark",
       // Postmark sends every email, so no one job uses it: `job` is empty, and there's no link.
       usedBy: {
-        before: "⁂ Sends every email, broadcasts and staff alerts included",
+        before: "Sends bulk and transactional emails",
         job: "",
         after: ".",
       },
