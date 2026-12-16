@@ -3,6 +3,8 @@
 // events after a letter.
 import AfterSending from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/AfterSending";
 import CampaignContext from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignContext";
+import CampaignMap from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignMap";
+import { exampleMap } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignMap.examples";
 import PauseConLobby from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/PauseConLobby";
 import CampaignDocs, { DocCard } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignDocs";
 import CampaignHero, { HeroBand } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignHero";
@@ -160,6 +162,20 @@ export const campaignsPage: Group = {
       variants: [
         { label: "Near the sender, and online", render: () => <NearbyEventsExample /> },
         { label: "Not knowing where the sender is: online only", render: () => <NearbyEventsOnlineExample /> },
+      ],
+    },
+    {
+      name: "CampaignMap",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignMap.tsx",
+      variants: [
+        {
+          label: "Every constituency, coloured by its letters, with the totals and the legend",
+          render: () => (
+            <div className="container">
+              <CampaignMap map={exampleMap} />
+            </div>
+          ),
+        },
       ],
     },
     {

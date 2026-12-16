@@ -13,6 +13,7 @@ import {
 } from "./letter-steps";
 import { MPS_PROXY, runQueue, sentEmail } from "./letters-inbox-steps";
 import { secondSendWhen } from "@/lib/campaigns/second-send";
+import { HEXED_CONSTITUENCIES } from "@/lib/campaigns/hex-map";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -127,6 +128,18 @@ test("A letter sent twice (ZZ99ZZ)", { tag: "@phone" }, async ({ page, request, 
   );
   const sender = madeUpAddress("Jane Smith", 31);
   await openLookup(page, BASE, "ZZ9 9ZZ", path);
+  story(
+    "The campaign's page has a map of the UK's constituencies, coloured by the letters supporters have sent each MP, with the letters in all and how many are coming to lobby Parliament.",
+  );
+  const map = page.getByRole("img", { name: copy.map.label });
+  await inView(page.getByText(copy.map.letters));
+  await frame(page, "The campaign's page, with its map");
+  story(
+    "Tapping a constituency, or hovering on it, shows its MP, its letters and how many from there are coming to the lobby.",
+  );
+  await map.locator("polygon").nth(HEXED_CONSTITUENCIES.indexOf("Ipswich")).click();
+  await expect(page.getByRole("status").filter({ hasText: "Ipswich" })).toBeVisible();
+  await frame(page, "A constituency on the map");
   await page.getByRole("button", { name: copy.lookup.button }).click();
   await expect(page).toHaveURL(`${BASE}${path}/write`);
   await fillLetter(page, sender);

@@ -157,6 +157,11 @@
   /* Borders & shadows */
   --border: #e8ddd1;
   --border-strong: #d4c4b0;
+  /* A map's steps of a count, one hue light to dark, as the AI sentiment map's warm ramp (lib/sentiment-map.ts). */
+  --map-step-1: #f3cda6;
+  --map-step-2: #db8952;
+  --map-step-3: #a84e1a;
+  --map-step-4: #7a3610;
   /* Every other row of a table, on white. */
   --table-stripe: #faf5ef;
   --shadow: rgba(26, 22, 18, 0.08);

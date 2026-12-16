@@ -12,6 +12,7 @@ import {
 import { onMarch, pauseConMarchSignup } from "@/lib/events/march-register.server";
 import { takeSignup, type SignupForm } from "@/lib/events/signup-form.server";
 import { now } from "@/lib/now";
+import { query } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { conferenceForSignup, conferenceTaking, type ConferenceKept } from "./signups.server";
 import type { SignupConference, SignupEvent } from "./signups";
@@ -76,4 +77,26 @@ async function toMarch({ signup }: PauseConKept, request?: Request): Promise<boo
   const { name, email, phone, postcode, consent, utmSource } = signup;
   const registration = { name, email, phone, city: null, postcode, consent, utmSource };
   return (await takeSignup(pauseConMarchSignup, registration, request)).ok;
+}
+
+/**
+ * How many are coming to the lobby, by their postcode's constituency, as
+ * the lookup of supporters' places stored it (lib/supporters/places.server.ts),
+ * and in all: its guests on Luma who signed up and weren't turned away or
+ * removed. None before staff have set the conference up.
+ */
+export async function lobbyingByConstituency(): Promise<{ byConstituency: Map<string, number>; total: number }> {
+  const open = await pauseCon();
+  if (!open) return { byConstituency: new Map(), total: 0 };
+  const rows = await query<{ constituency: string | null; n: number }>(
+    `SELECT pp.constituency, count(*)::int AS n FROM luma_guests g
+       LEFT JOIN postcode_places pp ON pp.postcode = upper(replace(g.postcode, ' ', ''))
+     WHERE g.event_id = $1 AND g.removed_at IS NULL AND g.approval_status IN ('approved', 'pending_approval')
+     GROUP BY pp.constituency`,
+    [open.events.lobby.id],
+  );
+  return {
+    byConstituency: new Map(rows.flatMap(({ constituency, n }) => (constituency ? [[constituency, n] as const] : []))),
+    total: rows.reduce((sum, row) => sum + row.n, 0),
+  };
 }

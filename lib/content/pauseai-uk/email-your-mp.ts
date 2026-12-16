@@ -199,6 +199,21 @@ export const copy = {
     // When the browser won't keep the draft, so there's no preview to go to.
     storageFailed: "Sorry! Something went wrong with your browser, the message wasn't saved.",
   },
+  // The map on a campaign's page (CampaignMap): every constituency, coloured by the letters its MP has had.
+  map: {
+    // Above it, each after its big number.
+    letters: "⁂ letters sent to MPs",
+    lobbying: "⁂ coming to lobby Parliament on 2 March",
+    label: "⁂ Map of the UK's constituencies, coloured by how many letters each MP has had",
+    // A constituency, hovered or tapped.
+    mp: (name: string, party: string | null) => `⁂ MP: ${name}${party ? `, ${party}` : ""}`,
+    noMp: "⁂ No MP at the moment",
+    seatLetters: (n: number) =>
+      n === 0 ? "⁂ No letters sent yet" : n === 1 ? "⁂ 1 letter sent" : `⁂ ${n.toLocaleString("en-GB")} letters sent`,
+    seatLobbying: (n: number) => (n === 0 ? "⁂ No one coming to the lobby yet" : `⁂ ${n} coming to the lobby`),
+    // The legend's bins of letters.
+    legend: { none: "None yet", one: "1", few: "2–4", some: "5–9", many: "10+" },
+  },
   // The page for writing the letter, after finding the MP.
   write: {
     title: "Write your letter",
