@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -200,7 +201,7 @@ export async function sendWith(
   const email = withHtml(written);
   const address = bareAddress(email.To);
   const from = backend.name === "gmail" ? backend.account : (sender ?? null);
-  let rfcId = backend.name === "gmail" ? (messageId ?? newMessageId()) : (messageId ?? null);
+  let rfcId = backend.name === "gmail" ? (messageId ?? newMessageId(await currentOrganisation())) : (messageId ?? null);
   const log = (outcome: SendOutcome, id: string | null = null, threadId: string | null = null) =>
     query(
       `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, subject, from_address,

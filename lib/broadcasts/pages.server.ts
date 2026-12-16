@@ -1,5 +1,6 @@
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
+import { broadcastSenderOf } from "@/lib/organisations";
 import type { MailingDoc, MailingRecipientValues } from "@/lib/mailings/doc";
 import { checkMailingDoc } from "@/lib/mailings/doc";
 import { conditionLabels, type MailingChoice } from "@/lib/mailings/fields";
@@ -8,7 +9,6 @@ import { now } from "@/lib/now";
 import { storedFilter, type StoredFilter } from "@/lib/stored-filters";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import {
-  BROADCAST_SENDER,
   eventsOf,
   RECIPIENT_SORTS,
   restsUntil,
@@ -388,7 +388,8 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
 export async function newBroadcastPageData(
   me: string,
 ): Promise<{ draft: WrittenBroadcast; data: BroadcastWriterData }> {
-  const start = { channel: "email", provider: FIRST_PROVIDER.email, sentFrom: BROADCAST_SENDER.email } as const;
+  const from = broadcastSenderOf(await currentOrganisation());
+  const start = { channel: "email", provider: FIRST_PROVIDER.email, sentFrom: from.email } as const;
   const [choices, sender, templates, parts, textNumber, campaigns] = await Promise.all([
     supporterChoices(),
     broadcastSender(start),
@@ -406,8 +407,8 @@ export async function newBroadcastPageData(
       body: { type: "doc", content: [] },
       ask: null,
       createdBy: me,
-      sentFrom: BROADCAST_SENDER.email,
-      fromName: BROADCAST_SENDER.name,
+      sentFrom: from.email,
+      fromName: from.name,
       dueAt: null,
       state: "draft",
       version: 0,

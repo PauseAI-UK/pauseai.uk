@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { chooseDay } from "@/tests/browser/date-picker";
 import { page, userEvent } from "vitest/browser";
-import { DEFAULT_SENDER } from "@/lib/email/gmail-connect";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+
+const DEFAULT_SENDER = PAUSEAI_UK_ORGANISATION.email.defaultSender;
 import { MAX_ATTACHMENT_BYTES } from "@/lib/mailings/attachments";
 import { navigation } from "@/tests/browser/navigation";
 import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";

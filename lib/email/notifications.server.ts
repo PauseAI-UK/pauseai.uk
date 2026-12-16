@@ -2,7 +2,7 @@ import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { siteUrlIfKnown } from "@/lib/site-url.server";
 import { sendWith } from "./email.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { siteMailbox } from "@/lib/organisations";
 import { staffAddressLine } from "./staff-address.server";
 
 // A notification's email (notify.server.ts) to the staff it goes to; and
@@ -35,12 +35,12 @@ export async function emailNotification(
   to: string[],
 ): Promise<boolean> {
   const lines = (await Promise.all(to.map(staffAddressLine))).join(", ");
-  const { name } = await currentOrganisation();
+  const organisation = await currentOrganisation();
   const result = await sendWith(
     // Nothing more to do about a staff address the provider refuses, as it's never a politician's.
     {},
     {
-      From: `${name} <noreply@${notifyDomain()}>`,
+      From: `${organisation.name} <${siteMailbox(organisation, "noreply")}>`,
       To: lines,
       ReplyTo: replyToAll(lines),
       Subject: subject,

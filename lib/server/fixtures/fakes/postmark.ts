@@ -60,9 +60,6 @@ function setup(pathname: string, searchParams: URLSearchParams, init: RequestIni
 }
 
 export const postmarkFake: Fake = ({ hostname, pathname, searchParams }, init) => {
-  if (hostname === "api.postmarkapp.com" && (init?.method ?? "GET") === "GET") {
-    return setup(pathname, searchParams, init);
-  }
   // Postmark accepts every email. What was sent is checked from the request
   // (Vitest) or the outbox (Playwright, lib/server/fixtures/outbox.ts). The
   // MessageID is made from the email, so the same letter gets the same id
@@ -85,5 +82,5 @@ export const postmarkFake: Fake = ({ hostname, pathname, searchParams }, init) =
       Suppressions: Suppressions.map(({ EmailAddress }) => ({ EmailAddress, Status: "Deleted", Message: null })),
     });
   }
-  return undefined;
+  return hostname === "api.postmarkapp.com" ? setup(pathname, searchParams, init) : undefined;
 };

@@ -9,7 +9,9 @@ import { isAutoResponder, type PostmarkProblem } from "@/lib/email/postmark-webh
 import { send } from "@/lib/email/sending.server";
 import type { HandlingReason, ReplyHandling } from "./records.server";
 import { mailbox } from "@/lib/email/mailbox";
-import { lettersDomain, notifyDomain, type Attachment } from "@/lib/server/outside-services/postmark.server";
+import { lettersDomain, type Attachment } from "@/lib/server/outside-services/postmark.server";
+import { isSiteNoreply, siteMailbox } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { gzipSync } from "node:zlib";
 import { messageIds } from "@/lib/email-parsing/mime.server";
 import { claimOneOffs, hasMessage } from "./replies.server";
@@ -192,7 +194,7 @@ function letterMailboxes(email: InboundEmail): string[] {
 export async function forwardReply(email: InboundEmail): Promise<string[]> {
   const from = email.FromFull?.Email ?? "";
   // Our own mail coming back round, such as a forwarded copy: never forward it again.
-  const ours = [lettersDomain(), notifyDomain()].some((domain) => from.toLowerCase().endsWith(`@${domain}`));
+  const ours = from.toLowerCase().endsWith(`@${lettersDomain()}`) || isSiteNoreply(from);
   const mailboxes = letterMailboxes(email);
   if (!mailboxes.length || ours) return [];
 
@@ -268,6 +270,7 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
         ? copy.forwardedReply.senderBlocked(letter.senderName)
         : undefined;
   const sentTo: string[] = [];
+  const organisation = await currentOrganisation();
   for (const { to, reason, forward } of plan) {
     if (!forward) {
       handling.push({ outcome: "not_forwarded", to, reason });
@@ -275,7 +278,7 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
     }
     const result = await send(
       {
-        From: `PauseAI UK <noreply@${notifyDomain()}>`,
+        From: `${organisation.name} <${siteMailbox(organisation, "noreply")}>`,
         To: mailbox(to === letter.senderEmail ? letter.senderName : emailCopy.inboxNames.policy, to),
         // Answering it reaches whoever wrote, and the letter's address, so it's kept with the letter: each
         // named, whoever wrote as their email named them, the letter's address as the letter's From did.

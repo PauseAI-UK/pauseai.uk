@@ -1,7 +1,7 @@
 "use client";
 
 import { byChannel, isChat, PROVIDERS, providersOn, type Provider } from "@/lib/providers";
-import { localeOf, type Organisation } from "@/lib/organisations";
+import { broadcastSenderOf, localeOf, type Organisation } from "@/lib/organisations";
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
 import Image from "next/image";
@@ -72,7 +72,6 @@ import {
   sameTemplate,
   sameWords,
   broadcastScheduleProblems,
-  BROADCAST_SENDER,
   sendingDays,
   TEXT_SENDER_NAME,
   toGoing,
@@ -529,7 +528,7 @@ function BroadcastPreview({
     needs.length === 0 &&
     (email ? looksLikeEmail(testTo.trim()) : theirs.words === "chosen" && data.sends && testTo.trim());
   const testNote = email
-    ? PROVIDERS[provider].words.testVia(BROADCAST_SENDER.email)
+    ? PROVIDERS[provider].words.testVia(broadcastSenderOf(organisation).email)
     : !data.sends || !data.textNumber
       ? copy.testVia.textOff
       : theirs.words === "chosen"
@@ -1033,7 +1032,7 @@ export default function BroadcastWriter({
   const shownProblems = [...(blank && !picked ? ["no-consent" as const] : []), ...placed.send];
   // A text with a version WhatsApp hasn't approved yet: new words, or ones it's reviewing.
   const unapproved = !email && (words === "new" || Boolean(textVersion && !stands.only.approved));
-  const fromName = email ? draft.fromName || BROADCAST_SENDER.name : TEXT_SENDER_NAME;
+  const fromName = email ? draft.fromName || broadcastSenderOf(organisation).name : TEXT_SENDER_NAME;
   const fromLine = email ? named(fromName, draft.sentFrom!) : TEXT_SENDER_NAME;
   // In Send, as the broadcast's page has it: the address, or a text's WhatsApp number once there is one, the
   // name under it; with no number yet, the name alone.

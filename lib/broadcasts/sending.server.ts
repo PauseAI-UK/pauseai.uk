@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -260,7 +261,11 @@ async function dueNow(broadcast: Due): Promise<SupporterRecipient[]> {
  * never gets another, so a rolling broadcast reaches each person once.
  */
 async function addCopies(broadcast: Due): Promise<void> {
-  const [recipients, used] = await Promise.all([dueNow(broadcast), conditionsUsed(broadcast.id)]);
+  const [recipients, used, organisation] = await Promise.all([
+    dueNow(broadcast),
+    conditionsUsed(broadcast.id),
+    currentOrganisation(),
+  ]);
   const rows = recipients.map((recipient) => ({
     supporter_id: recipient.id,
     address: recipient.address,
@@ -269,7 +274,7 @@ async function addCopies(broadcast: Due): Promise<void> {
       values: recipient.values,
       meets: recipient.meets.filter((condition) => !isMpStanding(condition) || used.has(condition)),
     },
-    rfc_message_id: newMessageId(),
+    rfc_message_id: newMessageId(organisation),
     topics: recipient.topics,
   }));
   await query(

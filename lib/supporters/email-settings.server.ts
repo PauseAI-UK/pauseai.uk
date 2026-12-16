@@ -46,7 +46,8 @@ import {
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { removeCalendarContact } from "@/lib/server/outside-services/luma-calendar.server";
 import { randomId } from "@/lib/server/random-id.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { siteMailbox } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { supporterProblems } from "./copy";
 import { emailProblems } from "@/lib/email/copy";
@@ -206,7 +207,7 @@ export async function emailSettingsLink(address: string, request?: Request): Pro
   const link = siteUrl(await newSettingsLink(to), request).toString();
   await send(
     {
-      From: `${copy.fromName} <hello@${notifyDomain()}>`,
+      From: `${copy.fromName} <${siteMailbox(await currentOrganisation(), "hello")}>`,
       To: to,
       Subject: copy.linkEmail.subject,
       TextBody: copy.linkEmail.body(link, LINK_DAYS),
@@ -618,7 +619,7 @@ async function bulkNotice(entryId: number, where: string, request?: Request): Pr
   const link = new URL(await newSettingsLink(entry.email), site).toString();
   const sent = await send(
     {
-      From: `${copy.fromName} <hello@${notifyDomain()}>`,
+      From: `${copy.fromName} <${siteMailbox(await currentOrganisation(), "hello")}>`,
       To: entry.email,
       Subject: copy.bulkNotice.subject,
       TextBody: copy.bulkNotice.body(where, link, LINK_DAYS),

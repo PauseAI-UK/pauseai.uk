@@ -238,11 +238,6 @@ export function lettersDomain(): string {
   return config.lettersMailDomain;
 }
 
-/** The site's other email, such as forwarded replies, is sent from here. */
-export function notifyDomain(): string {
-  return config.notifyMailDomain;
-}
-
 /**
  * Sends one email, on the transactional stream unless `stream` says the
  * broadcast one. Returns Postmark's MessageID.

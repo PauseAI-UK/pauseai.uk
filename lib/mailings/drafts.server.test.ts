@@ -410,7 +410,7 @@ describeWithDatabase("mailing drafts", () => {
     await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
     expect(await sendTestCopy(mailing, polly, STAFF)).toMatchObject({ sent: true, id: "test-copy" });
     expect(sent).toMatchObject({
-      From: `"${mailingsCopy.mailingPages.testFromName}" <noreply@notify.pauseai.uk>`,
+      From: `"${mailingsCopy.mailingPages.testFromName}" <noreply@pauseai.uk>`,
       ReplyTo: `"${mailingsCopy.mailingPages.testFromName}" <${STAFF}>`,
       To: `"Polly Placeholder" <${STAFF}>`,
       Subject: "Hello",

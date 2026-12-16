@@ -524,7 +524,7 @@ describeWithDatabase("one-off emails", () => {
       await connectTestGmail("policy@pauseai.uk");
       mailbox(
         { id: "m1", from: "sue@example.com", subject: "Hiring?" },
-        { id: "m2", from: "noreply@notify.pauseai.uk" },
+        { id: "m2", from: "noreply@pauseai.uk" },
         { id: "m3", from: "x@example.com", labels: ["SPAM"] },
         { id: "m4", from: "policy@pauseai.uk" },
       );

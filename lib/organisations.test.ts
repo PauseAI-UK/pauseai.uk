@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addressOn,
+  broadcastSenderOf,
+  isSiteNoreply,
+  siteMailbox,
   asksCookieConsent,
   hasPart,
   hasPlace,
@@ -112,5 +115,21 @@ describe("the organisations", () => {
     const preview = "https://deploy-preview-1--pauseaiuk.netlify.app";
     expect(addressOn(TREATY_ORGANISATION, preview, false)).toBe(preview);
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "http://localhost:4278", false)).toBe("http://localhost:4278");
+  });
+});
+
+describe("the site's own mailboxes", () => {
+  it("are at each organisation's address's domain", () => {
+    expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
+    expect(siteMailbox(TREATY_ORGANISATION, "hello")).toBe("hello@aitreaty.now");
+    expect(broadcastSenderOf(TREATY_ORGANISATION)).toEqual({ name: "AI Treaty Now", email: "hello@aitreaty.now" });
+  });
+
+  it("are the site's alone where nobody reads them: noreply, never hello or a staff member's", () => {
+    expect(isSiteNoreply(" NoReply@aitreaty.now ")).toBe(true);
+    expect(isSiteNoreply("noreply@pauseai.uk")).toBe(true);
+    expect(isSiteNoreply("hello@pauseai.uk")).toBe(false);
+    expect(isSiteNoreply("jo@pauseai.uk")).toBe(false);
+    expect(isSiteNoreply("noreply@example.org")).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import "server-only";
-import type { Organisation } from "@/lib/organisations";
+import { broadcastSenderOf, type Organisation } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import {
   sweepBroadcastNotifications,
@@ -26,7 +27,6 @@ import {
   sameTemplate,
   sameWords,
   termsValues,
-  BROADCAST_SENDER,
   type BroadcastChannel,
   type BroadcastScheduleProblem,
   eventsOf,
@@ -1247,7 +1247,8 @@ export async function sendBroadcastTest(
   if (events?.length === 0) return undefined;
   return byProvider(broadcast.provider, {
     email: async (provider) => {
-      const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
+      const from = broadcastSenderOf(await currentOrganisation());
+      const sender = { sentFrom: from.email, fromName: from.name };
       const message = broadcastEmail(
         { ...broadcast, ...sender },
         { address: to, values: filled },

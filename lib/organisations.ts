@@ -121,6 +121,15 @@ export type Organisation = {
   lumaCalendar: string;
   /** What it asks people about, by which ways, and the lists staff send to (lib/supporters/contact-permissions.ts). */
   consent: ConsentSettings;
+  /**
+   * Its email: the Gmail a new mailing is sent from where it's connected,
+   * its staff's shared account (`defaultSender`); and the postal address
+   * every email to its supporters gives, where its country's law asks for
+   * one, as the US's does of a commercial email (15 U.S.C. § 7704(a)(5)),
+   * or null where none is given. Who the site's own email is from is its
+   * address's domain's (siteMailbox()).
+   */
+  email: { defaultSender: string; postalAddress: string | null };
   /** Who owns its events, and what its calendar's tags mean, for its Events part. */
   events: EventSettings;
   /**
@@ -188,6 +197,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
       lists: ["updates", "updates-luma", "volunteering"],
     },
+    email: { defaultSender: "policy@pauseai.uk", postalAddress: null },
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
@@ -230,6 +240,11 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
+    },
+    // Its fiscal sponsor's address.
+    email: {
+      defaultSender: "hello@aitreaty.now",
+      postalAddress: "Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816",
     },
     // Its calendar has no tags, so its events aren't tagged.
     events: {
@@ -278,6 +293,31 @@ export function hostsOf(organisation: Organisation): string[] {
  */
 export function addressOn(organisation: Organisation, build: string, live: boolean): string {
   return live && organisation !== DEFAULT_ORGANISATION ? organisation.origin : build;
+}
+
+/**
+ * The site's own mailboxes at an organisation, at its address's domain:
+ * `noreply`, which the site's alerts to staff and the replies it forwards
+ * come from, and which nobody reads; and `hello`, its staff's shared
+ * mailbox, which its broadcasts and the contact preferences page's emails
+ * come from, so replies reach a person.
+ */
+export function siteMailbox(organisation: Organisation, mailbox: "noreply" | "hello"): string {
+  return `${mailbox}@${new URL(organisation.origin).host}`;
+}
+
+/**
+ * Whether `address` is a mailbox only the site sends from, any
+ * organisation's `noreply`, so mail from it is the site's own coming back
+ * round. Never `hello`, which staff write from as well.
+ */
+export function isSiteNoreply(address: string): boolean {
+  return ORGANISATIONS.some((organisation) => siteMailbox(organisation, "noreply") === address.trim().toLowerCase());
+}
+
+/** Who an email to an organisation's supporters is from, where its replies come back: its name, at its `hello` mailbox. */
+export function broadcastSenderOf(organisation: Organisation): { name: string; email: string } {
+  return { name: organisation.name, email: siteMailbox(organisation, "hello") };
 }
 
 /** The organisation whose address `host` is, or none. */

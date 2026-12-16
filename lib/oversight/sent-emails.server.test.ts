@@ -16,13 +16,13 @@ describeWithDatabase("the sent emails", () => {
   it("saves a new email's subject and From, whichever way it went, and for one refused too", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     await send(
-      { From: "PauseAI UK <noreply@notify.pauseai.uk>", To: "jo@pauseai.uk", Subject: "Hello", TextBody: "x" },
+      { From: "PauseAI UK <noreply@pauseai.uk>", To: "jo@pauseai.uk", Subject: "Hello", TextBody: "x" },
       "staff-alert",
     );
     const [row] = await query<{ subject: string; from: string }>(
       'SELECT subject, from_address AS "from" FROM email_sends',
     );
-    expect(row).toEqual({ subject: "Hello", from: "noreply@notify.pauseai.uk" });
+    expect(row).toEqual({ subject: "Hello", from: "noreply@pauseai.uk" });
     vi.unstubAllEnvs();
   });
 

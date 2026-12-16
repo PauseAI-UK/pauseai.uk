@@ -41,13 +41,11 @@ describe("config", () => {
     expect([config.policyInbox, config.lettersInbox]).toEqual([undefined, undefined]);
   });
 
-  it("gives the mail domains, or ours where they're unset", () => {
+  it("gives the letters' mail domain, or ours where it's unset", () => {
     vi.stubEnv("LETTERS_MAIL_DOMAIN", "letters.example.org");
-    vi.stubEnv("NOTIFY_MAIL_DOMAIN", "notify.example.org");
-    expect([config.lettersMailDomain, config.notifyMailDomain]).toEqual(["letters.example.org", "notify.example.org"]);
+    expect(config.lettersMailDomain).toBe("letters.example.org");
     vi.stubEnv("LETTERS_MAIL_DOMAIN", "");
-    vi.stubEnv("NOTIFY_MAIL_DOMAIN", undefined);
-    expect([config.lettersMailDomain, config.notifyMailDomain]).toEqual(["letters.pauseai.uk", "notify.pauseai.uk"]);
+    expect(config.lettersMailDomain).toBe("letters.pauseai.uk");
   });
 
   it("gives each key and secret as set, and none where it's empty", () => {

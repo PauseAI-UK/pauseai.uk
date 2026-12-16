@@ -657,9 +657,6 @@ export function registeredFor(id: string): string {
   return `event:${id}`;
 }
 
-/** Who an email to supporters is from, where its replies come back; by Gmail, the account that sends it. */
-export const BROADCAST_SENDER = { name: "PauseAI UK", email: "hello@pauseai.uk" };
-
 /** The name a text appears from: the WhatsApp business account's. */
 export const TEXT_SENDER_NAME = "PauseAI UK";
 

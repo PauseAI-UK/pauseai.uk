@@ -1,4 +1,6 @@
 import "server-only";
+import { broadcastSenderOf } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
 // Making a broadcast's draft from the supporters list, and changing who
 // it's for: apart from writing, scheduling and sending it
@@ -12,14 +14,7 @@ import { watch } from "@/lib/email/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
-import {
-  BROADCAST_SENDER,
-  broadcastTerms,
-  TEXT_SENDER_NAME,
-  toGoing,
-  type BroadcastChannel,
-  type BroadcastTerms,
-} from "./broadcasts";
+import { broadcastTerms, TEXT_SENDER_NAME, toGoing, type BroadcastChannel, type BroadcastTerms } from "./broadcasts";
 import { textSenderNumber } from "./providers.server";
 import { getWrittenBroadcast } from "./written.server";
 
@@ -35,7 +30,10 @@ export const topicColumns = (terms: BroadcastTerms): [Topic | null, Topic[]] => 
  */
 export const senderOf = (channel: BroadcastChannel): Promise<{ sentFrom: string; fromName: string }> =>
   byChannel(channel, {
-    email: async () => ({ sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name }),
+    email: async () => {
+      const { email, name } = broadcastSenderOf(await currentOrganisation());
+      return { sentFrom: email, fromName: name };
+    },
     text: async () => ({ sentFrom: (await textSenderNumber()) ?? "", fromName: TEXT_SENDER_NAME }),
   })();
 
