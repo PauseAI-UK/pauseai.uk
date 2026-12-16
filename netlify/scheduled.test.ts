@@ -93,11 +93,11 @@ describe("the scheduled functions", () => {
       started.length = 0;
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
       // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, AI Treaty Now
-      // that, Luma's import and the tidying.
+      // that, Luma's import, the sending and the tidying.
       expect(started, job).toEqual(
         organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY, site: "https://pauseai.uk" })),
       );
-      expect(started, job).toHaveLength(["import-luma", "tidy-logs"].includes(job) ? 2 : 1);
+      expect(started, job).toHaveLength(["import-luma", "send-mailings", "tidy-logs"].includes(job) ? 2 : 1);
     }
   });
 
