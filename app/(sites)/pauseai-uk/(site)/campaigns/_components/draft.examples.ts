@@ -4,7 +4,7 @@ import type { CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import type { MailingParagraph } from "@/lib/mailings/doc";
 import type { Draft, Lookup } from "./draft.client";
 
-const [letterToPm, bill] = exampleCampaigns;
+const [letterToPm, bill, pause] = exampleCampaigns;
 
 const words = (text: string): MailingParagraph => ({ type: "paragraph", content: [{ type: "text", text }] });
 const greeting: MailingParagraph = {
@@ -60,6 +60,11 @@ export const exampleLetters: Record<string, CampaignLetter> = {
         signed,
       ],
     },
+  },
+  [pause.slug]: {
+    id: 3,
+    subject: "Please back a pause",
+    body: { type: "doc", content: [greeting, words("Please back a pause on superintelligence."), signed] },
   },
 };
 

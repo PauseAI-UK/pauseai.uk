@@ -497,6 +497,7 @@ nothing does.
 - `storyboard-checks.spec.ts`: The storyboard's own checks in the browser, each set off on purpose: a menu's group opened without `openGroup`, and a button pressed before React took it over.
 - `/api/email-your-mp/lookup`: `campaigns`: the postcode form (`lookUpTestMp` in `tests/storyboard/letter-steps.ts`).
 - `/api/email-your-mp/letters`: `campaigns`: sending the letter (`sendLetter`).
+- `/api/email-your-mp/thank-you`: `campaigns`: the thank-you page's second send, cancelled and asked for again ("A letter sent twice").
 - `/api/events/place`: `home-events`: events near a postcode.
 - `/api/whatsapp/waiting-room`: `waiting-room`: the link to a chat with our number, past the spam check. Vitest-tested beside it, closed and refused.
 - `/api/march/register`:

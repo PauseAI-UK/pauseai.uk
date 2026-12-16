@@ -61,6 +61,7 @@ const FORM: LetterForm = {
   letter: docFromMarkup("Dear Mr McTestface,\n\nPlease back a pause.\n\nJane Smith"),
   draftHash: "",
   consent: false,
+  secondSend: false,
   nickname: "",
   turnstileToken: "",
 };
@@ -208,7 +209,7 @@ describeWithDatabase("reading the letters inbox", () => {
 
   /** Writes Jane's letter to the test MP; gives its ID, and the Message-IDs of the letter and her copy. */
   async function write(form: Partial<LetterForm> = {}) {
-    expect(await submitLetter({ ...FORM, ...form })).toEqual({ ok: true });
+    expect(await submitLetter({ ...FORM, ...form })).toEqual({ ok: true, writerKey: expect.any(String) });
     const [row] = await query<{ id: number; letter: string; copy: string }>(
       `SELECT l.id::int AS id,
          (SELECT rfc_message_id FROM email_sends WHERE letter_id = l.id AND purpose = 'letter') AS letter,

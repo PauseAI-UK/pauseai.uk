@@ -75,7 +75,8 @@ export async function fillLetter(page: Page, email: string) {
 /** Sends the letter from its preview, and waits for the "sent" page. */
 export async function sendLetter(page: Page, mp: TestMp = TEST_MPS[0]) {
   await page.getByRole("button", { name: copy.preview.send }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.sent.body(mp.name));
+  // The thanks is the page's first status; a second send's line is another, under it.
+  await expect(page.getByRole("status").first()).toHaveText(copy.sent.body(mp.name));
 }
 
 /** The ID of the newest letter `sender` wrote, on the flow's `database`. */
@@ -105,4 +106,30 @@ export async function sentLetterId(
   await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   return letterIdOf(database, sender);
+}
+
+/**
+ * Publishes a letter for campaign `slug` on the flow's `database`, as staff
+ * would on its page, for a campaign in the code that the migrations make
+ * with none: a greeting, a line naming the constituency, and the sender.
+ */
+export function publishLetter(database: string, slug: string, subject: string) {
+  const text = (value: string) => ({ type: "text", text: value });
+  const field = (name: string) => ({ type: "field", attrs: { field: name } });
+  const body = {
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [text("Dear "), field("salutation"), text(",")] },
+      {
+        type: "paragraph",
+        content: [text("As your constituent in "), field("constituency"), text(", I ask you to back a pause.")],
+      },
+      { type: "paragraph", content: [field("sender")] },
+    ],
+  };
+  runSql(
+    database,
+    `INSERT INTO campaign_letters (campaign, subject, body, updated_by, published_at, published_by)
+     VALUES ('${slug}', '${subject}', '${JSON.stringify(body)}', 'jo@pauseai.uk', now(), 'jo@pauseai.uk')`,
+  );
 }

@@ -1,7 +1,9 @@
 // A campaign's page (app/(sites)/pauseai-uk/(site)/campaigns/_components/): its heading, the
 // case for it, its documents, the form's section, the signatories, and the
 // events after a letter.
+import AfterSending from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/AfterSending";
 import CampaignContext from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignContext";
+import PauseConLobby from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/PauseConLobby";
 import CampaignDocs, { DocCard } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignDocs";
 import CampaignHero, { HeroBand } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/CampaignHero";
 import Signatories from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/Signatories";
@@ -14,6 +16,7 @@ import {
   NearbyEventsExample,
   NearbyEventsOnlineExample,
 } from "./campaigns-page.client";
+import { AfterSendingExample, SecondSendChoiceExample } from "./campaign-write.client";
 
 const LETTER = {
   file: "Frontier-AI-Open-Letter.pdf",
@@ -157,6 +160,43 @@ export const campaignsPage: Group = {
       variants: [
         { label: "Near the sender, and online", render: () => <NearbyEventsExample /> },
         { label: "Not knowing where the sender is: online only", render: () => <NearbyEventsOnlineExample /> },
+      ],
+    },
+    {
+      name: "SecondSendChoice",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/SecondSendChoice.tsx",
+      variants: [{ label: "On Check your letter: send it again, or once", render: () => <SecondSendChoiceExample /> }],
+    },
+    {
+      name: "AfterSending",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/AfterSending.tsx",
+      variants: [
+        {
+          label: "Asks the server for a letter's key, and shows nothing until it answers: as AfterSendingView, below",
+          render: () => <AfterSending writerKey="00000000-0000-4000-8000-000000000000" />,
+        },
+      ],
+    },
+    {
+      name: "AfterSendingView",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/AfterSending.tsx",
+      variants: [
+        { label: "Going again, with Cancel", render: () => <AfterSendingExample state="wanted" /> },
+        { label: "Cancelled, with the button to ask again", render: () => <AfterSendingExample state="cancelled" /> },
+      ],
+    },
+    {
+      name: "PauseConLobby",
+      file: "app/(sites)/pauseai-uk/(site)/campaigns/_components/PauseConLobby.tsx",
+      variants: [
+        {
+          label: "Under the thanks, before the lobby day",
+          render: () => (
+            <div className="container">
+              <PauseConLobby at={new Date("2027-01-05T08:00:00Z")} />
+            </div>
+          ),
+        },
       ],
     },
   ],

@@ -17,6 +17,8 @@ import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { politicianProxy, supporterProxy } from "@/lib/letters/proxies.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { problem } from "@/lib/server/problems.server";
+import { now } from "@/lib/now";
+import { offersSecondSend, type SecondSendState } from "@/lib/campaigns/second-send";
 import { serverProblems } from "@/lib/server/copy";
 
 // A letter from the form: checked, kept, then sent from the letters inbox
@@ -36,6 +38,8 @@ export type LetterForm = {
   /** The version of the campaign's letter the form began with (campaign_letters), if it says. */
   campaignLetterId?: number;
   consent: boolean;
+  /** They kept the campaign's second send, if it has one and offers it (lib/campaigns/second-send.ts). */
+  secondSend: boolean;
   nickname: string;
   turnstileToken: string;
 };
@@ -58,6 +62,7 @@ export function parseLetterForm(body: unknown): LetterForm {
     draftHash: text(data.draftHash),
     ...(Number.isSafeInteger(data.campaignLetterId) && { campaignLetterId: data.campaignLetterId as number }),
     consent: data.consent === true,
+    secondSend: data.secondSend === true,
     nickname: text(data.nickname),
     turnstileToken: text(data.turnstileToken),
   };
@@ -127,6 +132,15 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
     ),
   );
   const letter = form.letter;
+  const [{ secondSendAt }] = await query<{ secondSendAt: Date | null }>(
+    'SELECT second_send_at AS "secondSendAt" FROM campaigns WHERE slug = $1',
+    [form.campaign],
+  );
+  const secondSend: SecondSendState | null = offersSecondSend(secondSendAt?.toISOString(), now())
+    ? form.secondSend
+      ? "wanted"
+      : "declined"
+    : null;
   let id: number | undefined;
   try {
     id = await transaction(async (db) => {
@@ -157,8 +171,8 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
       await politicianProxy(mp, db);
       await query(
         `INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, proxy_id, letter, draft, draft_approximate,
-           own_words, copy_state, campaign_letter_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10)`,
+           own_words, copy_state, campaign_letter_id, second_send)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11)`,
         [
           id,
           entry.id,
@@ -170,6 +184,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
           draftHash(draft) !== form.draftHash,
           ownWords(draft, toText(letter)),
           version.id,
+          secondSend,
         ],
         db,
       );
@@ -181,11 +196,11 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
     return refused("failed");
   }
   if (id === undefined) return refused("already-sent");
-  const [{ entryId }] = await query<{ entryId: number }>(
-    'SELECT entry_id::int AS "entryId" FROM letters_from_supporters WHERE id = $1',
+  const [{ entryId, writerKey }] = await query<{ entryId: number; writerKey: string }>(
+    'SELECT entry_id::int AS "entryId", writer_key AS "writerKey" FROM letters_from_supporters WHERE id = $1',
     [id],
   );
   await sendBulkNotice(entryId, emailSettingsCopy.bulkNotice.where["email-your-mp"]);
   const sent = await sendLetter(id);
-  return sent.sent ? { ok: true } : { ok: true, queued: sent.reason };
+  return sent.sent ? { ok: true, writerKey } : { ok: true, writerKey, queued: sent.reason };
 }

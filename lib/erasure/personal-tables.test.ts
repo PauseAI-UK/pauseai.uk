@@ -176,6 +176,7 @@ async function janeEverywhere(): Promise<Seeded> {
     letter: docFromMarkup("Dear Mr McTestface,\n\nPlease back a pause."),
     draftHash: "",
     consent: false,
+    secondSend: false,
     nickname: "",
     turnstileToken: "",
   });

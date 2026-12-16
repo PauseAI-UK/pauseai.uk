@@ -59,6 +59,36 @@ export const campaignsCopy = {
       gone: "This campaign has been deleted.",
     },
   },
+  // A campaign's second send (lib/campaigns/second-send.ts): its card on the campaign's page, and its form.
+  secondSend: {
+    title: "⁂ Second send",
+    none: "⁂ None. Letters for this campaign go once.",
+    set: "⁂ Set up",
+    change: "⁂ Change",
+    when: "⁂ When",
+    opening: "⁂ Opening line",
+    // How many writers chose each, and how many have gone.
+    counts: {
+      wanted: "⁂ Will go again",
+      sent: "⁂ Sent",
+      cancelled: "⁂ Cancelled",
+      declined: "⁂ Chose just once",
+      sending: "⁂ Sending",
+      uncertain: "⁂ Uncertain",
+    },
+    formTitle: (title: string) => `⁂ Second send of “${title}”`,
+    // Above the form.
+    intro:
+      "⁂ Each letter written before the day it goes, whose writer keeps it, goes again then, as a reply in its thread: this opening line, then the letter quoted.",
+    openingHint: "⁂ The MP reads this first. A blank line starts a new paragraph.",
+    save: "⁂ Save",
+    remove: "⁂ Remove the second send",
+    refusals: {
+      "no-opening": "⁂ Write the opening line.",
+      "too-soon": "⁂ That time has passed. Choose a later one.",
+      gone: "⁂ This campaign can't have a second send.",
+    },
+  },
   campaigns: {
     title: "Campaigns",
     intro: "Letters supporters write to politicians, through a form on the site",

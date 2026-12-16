@@ -1,0 +1,6 @@
+/* When to send the letter: the choices stacked, the hint under them. */
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+}

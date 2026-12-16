@@ -47,7 +47,11 @@ describe("campaigns", () => {
       alreadyDone: campaigns[0].alreadyDone,
       movedOn: campaigns[0].movedOn,
       attachments: campaigns[0].attachments,
-      order: [{ slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" }, { slug: bill.slug }],
+      order: [
+        { slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" },
+        { slug: bill.slug },
+        { slug: "pause-superintelligence" },
+      ],
     });
     // The bill asks nothing, so nobody has done it.
     expect(bill).toEqual({ slug: bill.slug, title: "Support the Artificial Superintelligence Bill", attachments: [] });

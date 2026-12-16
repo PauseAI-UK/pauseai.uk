@@ -12,7 +12,9 @@ import { spamCheckCopy } from "@/lib/content/spam-check";
 import type { LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { toHtml } from "@/lib/letters/format";
+import { offersSecondSend } from "@/lib/campaigns/second-send";
 import AttachmentChips from "./AttachmentChips";
+import SecondSendChoice from "./SecondSendChoice";
 import { markSent, readDraft, SENT_LATER, type Draft } from "./draft.client";
 import Turnstile from "@/components/ui/Turnstile";
 import { Column } from "./FormParts";
@@ -57,6 +59,10 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
   // undefined until it's been read from sessionStorage, null if there's none.
   const [draft, setDraft] = useState<Draft | null>();
   const [consent, setConsent] = useState(false);
+  // Sending twice is picked to start with, where the campaign offers it.
+  const [twice, setTwice] = useState(true);
+  // Whether the second send is offered, by the browser's clock, as the page loads; the server decides again.
+  const [offered] = useState(() => offersSecondSend(campaign.secondSendAt, new Date()));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -98,6 +104,7 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
         draftHash: letter.draftHash,
         campaignLetterId: letter.campaignLetterId,
         consent,
+        secondSend: offered && twice,
         nickname: letter.nickname,
         turnstileToken,
       });
@@ -107,6 +114,7 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
         markSent({
           campaign: campaign.slug,
           mpName: letter.mp.name,
+          ...(result.writerKey && { writerKey: result.writerKey }),
           ...(result.queued && { queued: SENT_LATER[result.queued] }),
         });
         // Next's own navigation, not a page load, so GTM's request for the
@@ -144,6 +152,8 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
           <AttachmentChips attachments={campaign.attachments} label={copy.form.attachments} ruled />
         )}
       </article>
+
+      {offered && <SecondSendChoice at={campaign.secondSendAt!} twice={twice} onChange={setTwice} />}
 
       <p className={styles.small}>{copy.preview.replyNotice}</p>
 

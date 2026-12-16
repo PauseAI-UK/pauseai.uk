@@ -104,6 +104,7 @@ describe("LetterPreview", () => {
         consent: true,
         nickname: "bot",
         turnstileToken: "",
+        secondSend: false,
       },
     ]);
     expect(w.dataLayer).toEqual([{ event: "mp_email_sent" }]);

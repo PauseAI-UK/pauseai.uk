@@ -48,6 +48,7 @@ import { WAITING_STATES } from "@/lib/broadcasts/waiting-room";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import type { WatchReason } from "@/lib/email/watchers";
 import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
+import { SECOND_SEND_STATES } from "@/lib/campaigns/second-send";
 
 // A column whose CHECK lists the values it allows lists them in TypeScript
 // too, so a value added to one and not the other fails here rather than when
@@ -183,6 +184,8 @@ const LISTED: Record<string, readonly string[]> = {
   "broadcast_headers.variant": ["default", "conditional"],
   "text_pictures.content_type": PICTURE_TYPES,
   "waiting_room.state": WAITING_STATES,
+  "letters_from_supporters.second_send": SECOND_SEND_STATES,
+  "letters_from_supporters.second_copy_state": SUPPORTER_COPY_STATES,
   "notifications.kind": Object.keys(NOTIFICATION_KINDS),
 };
 

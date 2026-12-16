@@ -4,7 +4,7 @@ import "client-only";
 // page, then writing the letter, its preview, and "sent". What one hands to
 // the next is kept in sessionStorage, so it survives a reload or going back,
 // and never goes in a URL: the lookup, then the letter as written, and once
-// it's sent, only the MP's name.
+// it's sent, only the MP's name and the letter's key.
 import type { Place } from "@/lib/site-events";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { Mp } from "@/lib/politicians/mp-lookup";
@@ -73,8 +73,12 @@ export const SENT_LATER = {
   "may-have-gone": "unconfirmed",
 } as const satisfies Record<NotGone, string>;
 
-/** The letter just sent: to whom, and what the page says of it if it didn't go at once (SENT_LATER). */
-export type Sent = { campaign: string; mpName: string; queued?: (typeof SENT_LATER)[NotGone] };
+/**
+ * The letter just sent: to whom, what the page says of it if it didn't go
+ * at once (SENT_LATER), and the key the page asks the server about it by
+ * (lib/campaigns/thank-you.server.ts).
+ */
+export type Sent = { campaign: string; mpName: string; queued?: (typeof SENT_LATER)[NotGone]; writerKey?: string };
 
 function save(key: string, value: unknown): boolean {
   try {

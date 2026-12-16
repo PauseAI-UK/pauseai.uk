@@ -55,6 +55,9 @@ export const PAUSECON_CODE = {
 
 export const PAUSECON_FORM = PAUSECON_CODE.form;
 
+/** Whether the lobby, the end of Tuesday 2 March 2027 in London, which is on GMT then, is still to come `at` a moment. */
+export const pauseConLobbyAhead = (at: Date) => at < new Date("2027-03-03T00:00:00Z");
+
 /** Whether the form still offers accommodation `at` a moment. */
 export const pauseConBedsOpen = (at: Date) => at < new Date(PAUSECON_CODE.bedsClose);
 

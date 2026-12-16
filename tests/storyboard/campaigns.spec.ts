@@ -1,8 +1,19 @@
 import type { Page } from "@playwright/test";
 import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { site } from "@/lib/content/pauseai-uk/site";
-import { BILL_THANKS, fillLetter, letterIdOf, lookUpTestMp, openLookup, sendLetter, SUBJECTS } from "./letter-steps";
-import { MPS_PROXY, sentEmail } from "./letters-inbox-steps";
+import {
+  BILL_THANKS,
+  fillLetter,
+  letterIdOf,
+  lookUpTestMp,
+  openLookup,
+  publishLetter,
+  sendLetter,
+  SUBJECTS,
+} from "./letter-steps";
+import { MPS_PROXY, runQueue, sentEmail } from "./letters-inbox-steps";
+import { secondSendWhen } from "@/lib/campaigns/second-send";
+import { runSql } from "@/scripts/fresh-database.mjs";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
@@ -99,6 +110,66 @@ test("Jane writes to her MP (ZZ99ZZ)", { tag: "@phone" }, async ({ page, flowDat
   expect(copied.ReplyTo).toBe(`"Testy McTestface MP (via PauseAI)" <${MPS_PROXY}>`);
   expect(copied.TextBody).toContain(copy.letterCopy("Testy McTestface MP"));
   await emailFrame(page, copied, "Jane's copy");
+});
+
+test("A letter sent twice (ZZ99ZZ)", { tag: "@phone" }, async ({ page, request, flowDatabase }) => {
+  const path = "/campaigns/pause-superintelligence";
+  const at = "2027-01-05T08:00:00.000Z";
+  const opening = "I wrote to you before Christmas and am writing again.";
+  const { day, time } = secondSendWhen(at);
+  story(
+    "Pause superintelligence has a second send: staff set it for 8am on Tuesday 5 January, when MPs are back from their holidays.",
+  );
+  publishLetter(flowDatabase, "pause-superintelligence", "Please back a pause on superintelligence");
+  runSql(
+    flowDatabase,
+    `UPDATE campaigns SET second_send_at = '${at}', second_send_opening = '${opening}' WHERE slug = 'pause-superintelligence'`,
+  );
+  const sender = madeUpAddress("Jane Smith", 31);
+  await openLookup(page, BASE, "ZZ9 9ZZ", path);
+  await page.getByRole("button", { name: copy.lookup.button }).click();
+  await expect(page).toHaveURL(`${BASE}${path}/write`);
+  await fillLetter(page, sender);
+  await expect(page).toHaveURL(`${BASE}${path}/preview`);
+  const words = copy.preview.secondSend;
+  await expect(page.getByRole("radio", { name: words.twice(day, time) })).toBeChecked();
+  await inView(page.getByRole("group", { name: words.legend }));
+  await frame(page, "Check your letter, with when to send it");
+
+  story(
+    "She keeps the second send, and sends her letter. The thank-you page says when it goes again, and asks her to lobby her MP at PauseCon.",
+  );
+  await sendLetter(page);
+  const sent = copy.sent.secondSend;
+  await expect(page.getByText(sent.scheduled(day, time))).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.sent.lobby.heading })).toBeVisible();
+  await frame(page, "The thank-you page, with the second send");
+
+  story("She cancels the second email, then changes her mind.");
+  await page.getByRole("button", { name: sent.cancel }).click();
+  await expect(page.getByText(sent.cancelled)).toBeVisible();
+  await frame(page, "The second email, cancelled");
+  await page.getByRole("button", { name: sent.again(day, time) }).click();
+  await expect(page.getByText(sent.scheduled(day, time))).toBeVisible();
+
+  story(
+    "On 5 January, the sending job sends her letter to the MP again, as a reply in its thread, opening with staff's line. Jane gets a copy, in her copy's thread.",
+  );
+  runSql(
+    flowDatabase,
+    "UPDATE campaigns SET second_send_at = now() - interval '1 minute' WHERE slug = 'pause-superintelligence'",
+  );
+  await runQueue(request);
+  const id = letterIdOf(flowDatabase, sender);
+  const first = sentEmail(flowDatabase, id, "letter");
+  const again = sentEmail(flowDatabase, id, "second-send");
+  expect(again.To).toBe(first.To);
+  expect(again.Subject).toBe(`Re: ${first.Subject}`);
+  expect(again.TextBody).toMatch(new RegExp(`^${opening}`));
+  await emailFrame(page, again, "The second email the MP gets");
+  const copied = sentEmail(flowDatabase, id, "second-send-copy");
+  expect(copied.To).toBe(`"Jane Smith" <${sender}>`);
+  await emailFrame(page, copied, "Jane's copy of the second email");
 });
 
 test("A broadcast's link to write to your MP", async ({ page, request, flowDatabase }) => {

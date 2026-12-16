@@ -33,10 +33,11 @@ describeWithDatabase("POST /api/email-your-mp/letters", () => {
     // The letters inbox isn't connected yet, so it waits.
     expect(await (await send(letter, "https://main--pauseaiuk.netlify.app")).json()).toEqual({
       ok: true,
+      writerKey: expect.any(String),
       queued: "not_connected",
     });
     await connectTestGmail(LETTERS_INBOX);
-    expect(await (await send(letter)).json()).toEqual({ ok: true });
+    expect(await (await send(letter)).json()).toEqual({ ok: true, writerKey: expect.any(String) });
   });
 
   it("accepts a bot's letter without saying so", async () => {

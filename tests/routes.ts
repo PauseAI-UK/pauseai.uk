@@ -36,6 +36,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/staff/politicians/asks/[slug]/edit": "/staff/politicians/asks/winter-reception-dec-2026/edit",
   "/staff/supporters/campaigns/[slug]": "/staff/supporters/campaigns/regulate-letter-pm",
   "/staff/supporters/campaigns/[slug]/letter": "/staff/supporters/campaigns/support-sobel-bill/letter",
+  "/staff/supporters/campaigns/[slug]/second-send": "/staff/supporters/campaigns/pause-superintelligence/second-send",
   // Jo's campaign, made on the staff site (tests/fixtures/staff-data.sql).
   "/staff/supporters/campaigns/[slug]/edit": "/staff/supporters/campaigns/ban-superintelligence/edit",
   // Jo's conference (tests/fixtures/staff-data.sql).

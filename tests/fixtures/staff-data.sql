@@ -537,6 +537,13 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
     '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I will be in Parliament on 2 March with PauseAI UK, and I would like to meet you there to talk about the risks of advanced AI."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
     'jo@pauseai.uk', now() - interval '3 days', now() - interval '3 days', 'jo@pauseai.uk');
 
+-- Pause superintelligence, a campaign in the code, which the migrations
+-- make with no letter: one Jo published, and no second send.
+INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, published_at, published_by) VALUES
+  ('pause-superintelligence', 'Please back a pause on superintelligence',
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I ask you to back a pause on superintelligence."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
+    'jo@pauseai.uk', now() - interval '2 days', now() - interval '2 days', 'jo@pauseai.uk');
+
 -- --------------------------------------------------------- conferences
 
 -- PauseCon UK 2027, which Jo set up from its five events on Luma, with
