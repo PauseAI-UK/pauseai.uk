@@ -1,7 +1,8 @@
 // KeyCard in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin group
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
-import type { KeyView } from "@/lib/keys/checks.server";
+import type { KeyCardData, KeyView, SetupLine } from "@/lib/keys/checks.server";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import StaffPage from "../ui/StaffPage";
 import { KeyCardExample } from "./KeyCard.gallery.client";
 
@@ -14,15 +15,59 @@ function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">)
     return (
       <StaffPage as="div">
         <KeyCardExample
-          views={[
-            { service: "luma", ...luma },
-            { service: "luma-webhook", ...webhook },
-          ]}
+          card={{
+            outside: "luma",
+            views: [
+              { service: "luma", ...luma },
+              { service: "luma-webhook", ...webhook },
+            ],
+            setup: [],
+            made: [],
+          }}
         />
       </StaffPage>
     );
   };
 }
+
+/** A made webhook password, as the site makes one. */
+const MADE = "webhook:Xq3v9LrT2pWz8sKd4mNb6hJc";
+
+/** Every part of Postmark's setup as the site needs it. */
+const SET_UP: SetupLine[] = [
+  { check: "outbound", problem: null, records: [] },
+  { check: "broadcast", problem: null, records: [] },
+  { check: "unsubscribes", problem: null, records: [] },
+  { check: "outbound-webhook", problem: null, records: [] },
+  { check: "broadcast-webhook", problem: null, records: [] },
+];
+
+/** Postmark's card at AI Treaty Now, its server token as `token` says, and its setup as `setup`. */
+function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
+  const card: KeyCardData = {
+    outside: "postmark",
+    views: [
+      { service: "postmark", ...token },
+      { service: "postmark-webhook", source: { ...PASTED, by: "admin@pauseai.uk" } },
+    ],
+    setup,
+    made: [{ service: "postmark-webhook", key: MADE }],
+  };
+  return function PostmarkCard() {
+    return (
+      <StaffPage as="div">
+        <KeyCardExample card={card} organisation={TREATY_ORGANISATION} />
+      </StaffPage>
+    );
+  };
+}
+
+/** Postmark's server, as it names itself, with its page there. */
+const SERVER = {
+  works: true,
+  said: "aitreaty.now website",
+  link: "https://account.postmarkapp.com/servers/2/streams",
+} as const;
 
 export const keyCardGallery: Example[] = [
   {
@@ -70,6 +115,25 @@ export const keyCardGallery: Example[] = [
         label: "Luma not answering",
         render: card({ source: PASTED, check: { works: false, kind: "unreachable" } }, { source: PASTED }),
       },
+      { label: "Postmark with no server token yet", render: postmarkCard({ source: { from: "none" } }, []) },
+      {
+        label: "Postmark's server, with its webhooks still to add",
+        render: postmarkCard({ source: PASTED, check: SERVER }, [
+          ...SET_UP.slice(0, 3),
+          { check: "outbound-webhook", problem: "none", records: [] },
+          { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
+        ]),
+      },
+      {
+        label: "Postmark's server, a webhook with an old password, and unsubscribes not left to the site",
+        render: postmarkCard({ source: PASTED, check: SERVER }, [
+          ...SET_UP.slice(0, 2),
+          { check: "unsubscribes", problem: "not-custom", records: [] },
+          { check: "outbound-webhook", problem: "password", records: [] },
+          SET_UP[4],
+        ]),
+      },
+      { label: "Postmark's server, all set up", render: postmarkCard({ source: PASTED, check: SERVER }, SET_UP) },
     ],
   },
 ];

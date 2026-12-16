@@ -20,6 +20,16 @@
   color: var(--text-secondary);
 }
 
+/* How each part of the service's setup stands, a line each under how it stands, without bullets, as its dots mark them. */
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* A key's name, and the "i" beside it. */
 .keyName {
   display: inline-flex;

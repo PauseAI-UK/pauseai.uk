@@ -164,8 +164,8 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   );
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
-  const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma}$`) });
-  await expect(card.getByText(keysCopy.stands.none)).toBeVisible();
+  const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma.name}$`) });
+  await expect(card.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
   await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
@@ -197,7 +197,7 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await frame(page, "Luma connected");
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
-  await card.getByRole("link", { name: keysCopy.usedBy.luma.job }).click();
+  await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("import-luma")}`);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
   await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();

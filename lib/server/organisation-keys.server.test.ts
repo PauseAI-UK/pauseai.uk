@@ -9,6 +9,7 @@ import {
   environmentKey,
   forgetKeys,
   keySource,
+  madeKey,
   organisationKey,
   pasteKey,
 } from "@/lib/server/organisation-keys.server";
@@ -61,10 +62,47 @@ describeWithDatabase("organisations' keys", () => {
 
   it("are each read from the environment by the variable its service names", async () => {
     for (const service of KEY_SERVICES) vi.stubEnv(variableOf(service), `the ${service} key`);
+    // Postmark's webhook's user, beside its password.
+    vi.stubEnv("POSTMARK_WEBHOOK_USER", "user");
+    const expected = (service: string) => `${service === "postmark-webhook" ? "user:" : ""}the ${service} key`;
     for (const service of KEY_SERVICES) {
-      expect(environmentKey(service), service).toBe(`the ${service} key`);
-      expect(await organisationKey(service), service).toBe(`the ${service} key`);
+      expect(environmentKey(service), service).toBe(expected(service));
+      expect(await organisationKey(service), service).toBe(expected(service));
     }
+  });
+
+  it("take a webhook's user and password from the environment only where it has both", () => {
+    vi.stubEnv("POSTMARK_WEBHOOK_USER", "user");
+    vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "");
+    expect(environmentKey("postmark-webhook")).toBeUndefined();
+  });
+
+  it("are made once by the site, where it makes them, a user and a random password, and logged", async () => {
+    const made = await atTreaty(() => madeKey("postmark-webhook", "admin@pauseai.uk"));
+    expect(made).toMatch(/^webhook:[\w-]{32}$/);
+    expect(await atTreaty(() => madeKey("postmark-webhook", "jo@pauseai.uk"))).toBe(made);
+    expect(await atTreaty(() => keySource("postmark-webhook"))).toMatchObject({
+      from: "pasted",
+      by: "admin@pauseai.uk",
+    });
+    expect(await atTreaty(() => query("SELECT actor, action, details FROM audit_log"))).toEqual([
+      { actor: "admin@pauseai.uk", action: "make organisation key", details: { service: "postmark-webhook" } },
+    ]);
+  });
+
+  it("are made once, when two ask at the same moment", async () => {
+    const [one, two] = await atTreaty(() =>
+      Promise.all([madeKey("postmark-webhook", "a@pauseai.uk"), madeKey("postmark-webhook", "b@pauseai.uk")]),
+    );
+    expect(one).toBe(two);
+    expect(await atTreaty(() => query("SELECT actor FROM audit_log"))).toHaveLength(1);
+  });
+
+  it("are the environment's, where an organisation reads that and it has one, rather than made", async () => {
+    vi.stubEnv("POSTMARK_WEBHOOK_USER", "user");
+    vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "pw");
+    expect(await madeKey("postmark-webhook", "admin@pauseai.uk")).toBe("user:pw");
+    expect(await query("SELECT service FROM organisation_keys")).toEqual([]);
   });
 
   it("are another organisation's own, never the environment's where it doesn't read that", async () => {

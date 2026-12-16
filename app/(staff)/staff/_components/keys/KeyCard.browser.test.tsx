@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import type { KeyView } from "@/lib/keys/checks.server";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import type { KeyView, SetupLine } from "@/lib/keys/checks.server";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { keysCopy } from "./copy";
 import KeyCard from "./KeyCard";
 import { KeyCardExample, PasteKeyExample } from "./KeyCard.gallery.client";
@@ -14,10 +14,15 @@ const PASTED = { from: "pasted", by: "jo@pauseai.uk", at: new Date("2026-12-09T1
 async function card(luma: Omit<KeyView, "service">) {
   await render(
     <KeyCardExample
-      views={[
-        { service: "luma", ...luma },
-        { service: "luma-webhook", source: { from: "none" } },
-      ]}
+      card={{
+        outside: "luma",
+        views: [
+          { service: "luma", ...luma },
+          { service: "luma-webhook", source: { from: "none" } },
+        ],
+        setup: [],
+        made: [],
+      }}
     />,
   );
 }
@@ -32,12 +37,14 @@ describe("KeyCard", () => {
         link: "https://luma.com/aitreaty.now",
       },
     });
-    await expect.element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma}$`) })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma.name}$`) }))
+      .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "AI Treaty Now" }))
       .toHaveAttribute("href", "https://luma.com/aitreaty.now");
     await expect
-      .element(page.getByRole("link", { name: keysCopy.usedBy.luma.job }))
+      .element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }))
       .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
     await expect.element(page.getByText("Pasted by jo@pauseai.uk, 9 Dec 2026, 14:30")).toBeVisible();
     await expect.element(page.getByText(keysCopy.source.none)).toBeVisible();
@@ -56,28 +63,27 @@ describe("KeyCard", () => {
     });
     await expect.element(page.getByText(keysCopy.source.environment("LUMA_API_KEY"))).toBeVisible();
     await card({ source: { from: "none" } });
-    await expect.element(page.getByText(keysCopy.stands.none)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   });
 
   it("says how Luma failed: refusing the key, too busy, or anything else", async () => {
     await card({ source: PASTED, check: { works: false, kind: "unauthorised" } });
-    await expect.element(page.getByText(keysCopy.stands.unauthorised)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.stands.unauthorised)).toBeVisible();
     await card({ source: PASTED, check: { works: false, kind: "rate-limited" } });
-    await expect.element(page.getByText(keysCopy.stands["rate-limited"])).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.stands["rate-limited"])).toBeVisible();
     await card({ source: PASTED, check: { works: false, kind: "timeout" } });
-    await expect.element(page.getByText(keysCopy.stands.other)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.stands.other)).toBeVisible();
   });
 
   it("draws on its own, as the page has it", async () => {
     await render(
       <KeyCard
-        outside="luma"
-        views={[{ service: "luma", source: { from: "none" } }]}
+        card={{ outside: "luma", views: [{ service: "luma", source: { from: "none" } }], setup: [], made: [] }}
         organisation={PAUSEAI_UK_ORGANISATION}
         paste={async () => ({ ok: true })}
       />,
     );
-    await expect.element(page.getByText(keysCopy.stands.none)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   });
 });
 
@@ -89,10 +95,74 @@ describe("KeyCard's help", () => {
     await expect.element(page.getByText(keysCopy.help.keys["luma-webhook"].step, { exact: false })).toBeVisible();
     await expect.element(page.getByText("https://pauseai.uk/api/luma/webhook")).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: keysCopy.help.find.link }).first())
+      .element(page.getByRole("link", { name: keysCopy.outside.luma.find.link }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
     await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
     await expect.element(page.getByText(keysCopy.help.keys.luma.step)).toBeVisible();
+  });
+});
+
+describe("Postmark's card", () => {
+  const MADE = "webhook:made-password";
+
+  /** Postmark's card at AI Treaty Now, its token pasted and its setup as `setup` says. */
+  async function postmark(setup: SetupLine[]) {
+    await render(
+      <KeyCardExample
+        organisation={TREATY_ORGANISATION}
+        card={{
+          outside: "postmark",
+          views: [
+            {
+              service: "postmark",
+              source: PASTED,
+              check: { works: true, said: "aitreaty.now website", link: "https://pm/2" },
+            },
+            { service: "postmark-webhook", source: PASTED },
+          ],
+          setup,
+          made: [{ service: "postmark-webhook", key: MADE }],
+        }}
+      />,
+    );
+  }
+
+  it("names the server, and says how each part of its setup stands, with the records a webhook doesn't send", async () => {
+    const { lines } = keysCopy.setup;
+    await postmark([
+      { check: "outbound", problem: null, records: [] },
+      { check: "unsubscribes", problem: "not-custom", records: [] },
+      { check: "outbound-webhook", problem: "records", records: ["SpamComplaint", "Delivery", "Other"] },
+      { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: "aitreaty.now website" }))
+      .toHaveAttribute("href", "https://pm/2");
+    await expect.element(page.getByText(lines.outbound.ok)).toBeVisible();
+    await expect.element(page.getByText(lines.unsubscribes["not-custom"])).toBeVisible();
+    await expect
+      .element(page.getByText(`${lines["outbound-webhook"].records} Spam Complaint, Delivery and Other`))
+      .toBeVisible();
+    await expect.element(page.getByText(`${lines["broadcast-webhook"].records} Delivery`)).toBeVisible();
+    // No job uses Postmark's keys alone, so there's no link to one.
+    await expect.element(page.getByText(keysCopy.outside.postmark.usedBy.before, { exact: false })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job })).not.toBeInTheDocument();
+  });
+
+  it("says the site made the webhook's password, which has no button to paste one, and gives its address", async () => {
+    await postmark([]);
+    await expect
+      .element(page.getByText(keysCopy.source.made("jo@pauseai.uk", "Dec 9, 2026, 6:30 AM PT")))
+      .toBeVisible();
+    // The server token's alone.
+    await expect.element(page.getByRole("button", { name: keysCopy.paste.replace })).toBeVisible();
+    await page.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }).click();
+    await expect
+      .element(page.getByText("https://webhook:made-password@aitreaty.now/api/postmark/bounce"))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: keysCopy.outside.postmark.find.link }).first())
+      .toHaveAttribute("href", "https://account.postmarkapp.com/servers");
   });
 });
 

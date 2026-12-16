@@ -8,21 +8,35 @@ import type { Organisation } from "@/lib/organisations";
 
 /**
  * Each key: the outside service it's for, whose card on the Keys page it's
- * on, and the environment variable an organisation that reads its keys
- * from the environment (`environmentKeys`) falls back on. The jobs that
- * need it name it (`keys` in JOBS, lib/import-runs.ts), which says whether
- * an organisation asks for it. How the variable is read, and what's asked
- * of the service with the key, are the server's, each a list that has to
- * name every key here (lib/server/organisation-keys.server.ts,
- * ./checks.server.ts).
+ * on; the environment variable an organisation that reads its keys from
+ * the environment (`environmentKeys`) falls back on; and how it comes to
+ * be, `pasted` by an admin from the service, or `made` by the site, as a
+ * webhook's password is, for the admin to give the service. How the
+ * variable is read, and what's asked of the service with the key, are the
+ * server's, each a list that has to name every key here
+ * (lib/server/organisation-keys.server.ts, ./checks.server.ts).
  */
 const SERVICES = {
-  luma: { outside: "luma", variable: "LUMA_API_KEY" },
-  "luma-webhook": { outside: "luma", variable: "LUMA_WEBHOOK_SECRET" },
-} as const satisfies Record<string, { outside: string; variable: string }>;
+  luma: { outside: "luma", variable: "LUMA_API_KEY", comes: "pasted" },
+  "luma-webhook": { outside: "luma", variable: "LUMA_WEBHOOK_SECRET", comes: "pasted" },
+  postmark: { outside: "postmark", variable: "POSTMARK_SERVER_TOKEN", comes: "pasted" },
+  // Its user and password, as "user:password", which the environment has as POSTMARK_WEBHOOK_USER and this.
+  "postmark-webhook": { outside: "postmark", variable: "POSTMARK_WEBHOOK_PASSWORD", comes: "made" },
+} as const satisfies Record<string, { outside: string; variable: string; comes: "pasted" | "made" }>;
 
 /** An outside service whose keys an organisation keeps, such as Luma, with one card on the Keys page. */
 export type OutsideWithKeys = (typeof SERVICES)[keyof typeof SERVICES]["outside"];
+
+/**
+ * Which organisations need each outside service's keys: those whose jobs
+ * name them (`keys` in JOBS, lib/import-runs.ts), as Luma's are; or
+ * every organisation, as Postmark's are, which sends every email the site
+ * sends for it, its staff's alerts among them.
+ */
+const NEEDED_BY: Record<OutsideWithKeys, "its jobs" | "every organisation"> = {
+  luma: "its jobs",
+  postmark: "every organisation",
+};
 
 export type KeyService = keyof typeof SERVICES;
 
@@ -34,10 +48,17 @@ export function variableOf(service: KeyService): string {
   return SERVICES[service].variable;
 }
 
-/** The services an organisation's Keys page asks for: those a job it runs needs. */
+/** How a service's key comes to be: pasted by an admin, or made by the site. */
+export function comesOf(service: KeyService): "pasted" | "made" {
+  return SERVICES[service].comes;
+}
+
+/** The services an organisation's Keys page asks for: those a job it runs needs, and those every organisation needs (NEEDED_BY). */
 export function servicesOf(organisation: Organisation): KeyService[] {
   const needed = new Set(jobsOf(organisation).flatMap(keysOf));
-  return KEY_SERVICES.filter((service) => needed.has(service));
+  return KEY_SERVICES.filter(
+    (service) => needed.has(service) || NEEDED_BY[SERVICES[service].outside] === "every organisation",
+  );
 }
 
 /** The services an organisation's Keys page asks for, each outside service's together, in the page's order. */
@@ -45,9 +66,14 @@ export function servicesByOutside(organisation: Organisation): [OutsideWithKeys,
   return [...Map.groupBy(servicesOf(organisation), (service) => SERVICES[service].outside)];
 }
 
-/** The job that uses an outside service's keys, whose page its card on the Keys page links to: the first that needs one of them. */
-export function jobOfOutside(outside: OutsideWithKeys): ImportJob {
-  return IMPORT_JOBS.find((job) => keysOf(job).some((service) => SERVICES[service].outside === outside))!;
+/**
+ * The job that uses an outside service's keys, whose page its card on the
+ * Keys page links to: the first that needs one of them, or none, for a
+ * service every organisation needs for more than a job.
+ */
+export function jobOfOutside(outside: OutsideWithKeys): ImportJob | undefined {
+  if (NEEDED_BY[outside] === "every organisation") return undefined;
+  return IMPORT_JOBS.find((job) => keysOf(job).some((service) => SERVICES[service].outside === outside));
 }
 
 /** Where Luma sends an organisation's calendar's webhook: its own address, which serves it as every address does (lib/site-hosts.ts). */
@@ -55,5 +81,27 @@ export function lumaWebhookAddress(organisation: Organisation): string {
   return new URL("/api/luma/webhook", organisation.origin).href;
 }
 
-/** Luma's list of the calendars someone manages, to find the organisation's among. */
-export const LUMA_CALENDARS = "https://luma.com/home/calendars";
+/**
+ * Where Postmark sends an organisation's bounces, spam complaints and
+ * deliveries: its own address, which serves the route as every address
+ * does (lib/site-hosts.ts), with the webhook's `credentials`, its
+ * "user:password", in it, as Postmark takes them
+ * (https://postmarkapp.com/developer/webhooks/webhooks-overview).
+ */
+export function postmarkWebhookAddress(organisation: Organisation, credentials: string): string {
+  const url = new URL("/api/postmark/bounce", organisation.origin);
+  const colon = credentials.indexOf(":");
+  url.username = credentials.slice(0, colon);
+  url.password = credentials.slice(colon + 1);
+  return url.href;
+}
+
+/**
+ * Where an admin finds an outside service's keys: Luma's list of the
+ * calendars they manage, and Postmark's of the account's servers, to
+ * choose the organisation's among.
+ */
+export const KEYS_FOUND_AT: Record<OutsideWithKeys, string> = {
+  luma: "https://luma.com/home/calendars",
+  postmark: "https://account.postmarkapp.com/servers",
+};

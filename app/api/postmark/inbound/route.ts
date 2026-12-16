@@ -12,8 +12,9 @@ const INBOUND_TYPES = ["Inbound"] as const;
  */
 export const POST = webhookRoute({
   from: "Postmark inbound",
-  // The webhook's password is the environment's, one for every call, so nothing in a call says whose it is.
-  verify: (request: Request) => (isPostmark(request) ? { organisation: WHOSE_ADDRESS } : undefined),
+  // Only the address that serves the API takes replies to letters, which are its organisation's alone, with its
+  // webhook's user and password.
+  verify: async (request: Request) => ((await isPostmark(request)) ? { organisation: WHOSE_ADDRESS } : undefined),
   // Postmark gives this webhook's calls no ID. A reply is kept on its letter once, by the email's own ID, but one
   // sent again is forwarded again.
   id: null,

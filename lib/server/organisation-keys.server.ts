@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import type { KeyService } from "@/lib/keys/keys";
 import { logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
@@ -34,6 +35,12 @@ const kept = new Map<string, { key: string | undefined; until: number }>();
 const FROM_ENVIRONMENT: { [Service in KeyService]: () => string | undefined } = {
   luma: () => config.lumaApiKey,
   "luma-webhook": () => config.lumaWebhookSecret,
+  postmark: () => config.postmarkServerToken,
+  // Its user and its password, which a webhook's call needs both of.
+  "postmark-webhook": () => {
+    const { postmarkWebhookUser: user, postmarkWebhookPassword: password } = config;
+    return user && password ? `${user}:${password}` : undefined;
+  },
 };
 
 /** The key in the environment for `service`, as config reads it. */
@@ -103,4 +110,29 @@ export async function pasteKey(service: KeyService, key: string, by: string): Pr
     await logChange(by, "set organisation key", { service }, db);
   });
   forgetKeys();
+}
+
+/**
+ * The organisation in hand's key to `service`, a key the site makes
+ * (comesOf() in lib/keys/keys.ts), as a webhook's user and password are:
+ * the one it has, else a new one, made and kept as `by`, a user "webhook"
+ * and a random password, as "user:password". Made once: a second made at
+ * the same moment, as by two admins opening the page, keeps the first.
+ */
+export async function madeKey(service: KeyService, by: string): Promise<string> {
+  const known = await organisationKey(service);
+  if (known) return known;
+  const made = `webhook:${randomBytes(24).toString("base64url")}`;
+  const secret = seal(made, "ORG_KEYS_KEY", config.orgKeysKey);
+  await transaction(async (db) => {
+    const kept = await query(
+      `INSERT INTO organisation_keys (service, secret, set_by) VALUES ($1, $2, $3)
+       ON CONFLICT (org_id, service) DO NOTHING RETURNING service`,
+      [service, secret, by],
+      db,
+    );
+    if (kept.length > 0) await logChange(by, "make organisation key", { service }, db);
+  });
+  forgetKeys();
+  return (await organisationKey(service))!;
 }
