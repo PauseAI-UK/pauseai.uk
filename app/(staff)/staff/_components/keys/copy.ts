@@ -54,7 +54,7 @@ export const keysCopy = {
       name: "Postmark",
       // Postmark sends every email, so no one job uses it: `job` is empty, and there's no link.
       usedBy: {
-        before: "⁂ Used to send every email from this organisation, broadcasts and staff alerts",
+        before: "⁂ Sends every email, broadcasts and staff alerts included",
         job: "",
         after: ".",
       },
@@ -65,7 +65,7 @@ export const keysCopy = {
       },
       stands: {
         works: { before: "Connected to the server ", after: "" },
-        none: "No server token yet, so nothing can be emailed",
+        none: "No Server API token yet, so nothing can be emailed",
         unauthorised: "Postmark refused this token",
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
         other: "Postmark couldn't be reached to check the token",
@@ -84,7 +84,7 @@ export const keysCopy = {
         step: "Under Webhooks, add one for this address, sending Calendar Person Subscribed and Calendar Person Unsubscribed. Set its secret here.",
       },
       postmark: {
-        name: "⁂ How to get Postmark's server token",
+        name: "⁂ How to get Postmark's Server API token",
         step: "⁂ Under API Tokens, copy the Server API token, and set it here.",
       },
       "postmark-webhook": {
@@ -100,7 +100,7 @@ export const keysCopy = {
   keys: {
     luma: "API key",
     "luma-webhook": "Webhook secret",
-    postmark: "⁂ Server token",
+    postmark: "⁂ Server API token",
     "postmark-webhook": "⁂ Webhook password",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
