@@ -1,5 +1,6 @@
 "use client";
 
+import { withGlobal } from "@/lib/import-runs";
 import { useState, type ReactNode } from "react";
 import { useSavedChoice } from "@/components/ui/useSave";
 import { Checkbox } from "@/components/ui/Controls";
@@ -453,7 +454,7 @@ function GlobalEmails({ held }: { held: boolean }) {
  * of its lists, the numbers unnamed, as the link doesn't prove they're the
  * person's; each saved as it's changed, with what holds all its email or
  * texts and calls above them; and, where its people hear from PauseAI
- * Global (`withGlobal`), what Global sends, and Stop everything. Once its
+ * Global (withGlobal()), what Global sends, and Stop everything. Once its
  * link has run out, an offer of a fresh one in place of all but the box. A
  * number's page, from the answer to a stop, has the number's texts and
  * calls alone, the number shown, as the link went only to it.
@@ -505,7 +506,7 @@ export default function EmailSettings({
   // A number's page, its texts and calls alone: none of PauseAI Global's emails, nor Stop everything.
   const forNumber = view !== null && isNumber(view.address);
   const { name, consent } = organisation;
-  const withGlobal = consent.withGlobal && !forNumber;
+  const global = withGlobal(organisation) && !forNumber;
   return (
     <>
       {unsubscribe && !changed && (
@@ -575,8 +576,8 @@ export default function EmailSettings({
               />
             )}
           </FormStack>
-          {withGlobal && <GlobalEmails held={Boolean(view.hold)} />}
-          {!view.hold && withGlobal && (
+          {global && <GlobalEmails held={Boolean(view.hold)} />}
+          {!view.hold && global && (
             <section className={styles.stopAll} aria-labelledby="stop-all">
               <h2 id="stop-all">{copy.stopAll.title}</h2>
               <p>{copy.stopAll.body(name)}</p>

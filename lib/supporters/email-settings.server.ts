@@ -1,3 +1,4 @@
+import { withGlobal } from "@/lib/import-runs";
 import "server-only";
 import { onChannel } from "@/lib/providers";
 import { createHash, randomUUID } from "node:crypto";
@@ -487,11 +488,11 @@ export async function liftNoBulk(address: string): Promise<boolean> {
  * our Luma calendar. The stops are one group, by
  * their source reference (STOP_ALL), so Restart can undo them all. Nothing
  * for a number's page, nor at an organisation whose page doesn't offer it,
- * one without PauseAI Global's answers (`withGlobal`), as its words are of
+ * one without PauseAI Global's answers (withGlobal()), as its words are of
  * Global's emails too.
  */
 export async function stopEverything(address: string): Promise<void> {
-  if (isNumber(normaliseAddress(address)) || !(await currentOrganisation()).consent.withGlobal) return;
+  if (isNumber(normaliseAddress(address)) || !withGlobal(await currentOrganisation())) return;
   const view = await settingsFor(address);
   const group = `${STOP_ALL} ${randomUUID()}`;
   const stop = (target: string, way: Way, list: "bulk" | "all", db: Queryable) =>

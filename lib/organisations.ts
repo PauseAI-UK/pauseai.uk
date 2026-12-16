@@ -196,7 +196,6 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
       lists: ["updates", "updates-luma", "volunteering"],
-      withGlobal: true,
     },
     email: { defaultSender: "policy@pauseai.uk", postalAddress: null },
     events: {
@@ -243,7 +242,6 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
-      withGlobal: false,
     },
     // Its fiscal sponsor's address.
     email: {

@@ -1,3 +1,4 @@
+import { withGlobal } from "@/lib/import-runs";
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Organisation } from "@/lib/organisations";
@@ -142,10 +143,10 @@ const DUE_COLUMNS = `id::int AS id, state, channel, provider, ${TOPICS_OF} AS to
 /**
  * Whether a complete CiviCRM pull has finished in the last FRESH_HOURS, at
  * an organisation whose people's answers include PauseAI Global's
- * (`withGlobal`); at any other, which has no pull to wait for, always.
+ * (withGlobal()); at any other, which has no pull to wait for, always.
  */
 async function pullFresh(): Promise<boolean> {
-  if (!(await currentOrganisation()).consent.withGlobal) return true;
+  if (!withGlobal(await currentOrganisation())) return true;
   const [row] = await query(
     `SELECT 1 FROM import_runs WHERE job = 'import-civicrm' AND status IN ('ok', 'unchanged')
        AND at > now() - make_interval(hours => $1) LIMIT 1`,
@@ -412,14 +413,14 @@ async function goingAnswers(broadcast: Due, copies: Copy[]): Promise<Map<number,
 /**
  * What CiviCRM says of some addresses, or some numbers, SUPPRESSION_BATCH a
  * call; throws if it doesn't answer. At an organisation whose people's
- * answers aren't Global's too (`withGlobal`), asking nothing, that it
+ * answers aren't Global's too (withGlobal()), asking nothing, that it
  * hasn't checked any.
  */
 async function suppressions(values: string[], of: "email" | "phone"): Promise<Suppressions> {
   const found: Suppressions = { emails: new Map(), phones: new Map() };
   // Global's CiviCRM knows only the people of an organisation whose answers include its own: none of another's is
   // checked, and our own records, which said yes, stand.
-  if (!(await currentOrganisation()).consent.withGlobal) {
+  if (!withGlobal(await currentOrganisation())) {
     for (const value of values) {
       found.emails.set(value, "unchecked");
       found.phones.set(value, { doNotPhone: false, doNotSms: false });

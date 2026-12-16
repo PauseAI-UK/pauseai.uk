@@ -89,14 +89,13 @@ describe("KeyCard", () => {
 });
 
 describe("KeyCard's help", () => {
-  it("opens how to get each key beside its name, the webhook's with the address to send to", async () => {
+  it("opens how to get each key beside its name, a step each, and copies the webhook's URL from its row", async () => {
     await card({ source: { from: "none" } });
     await page.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }).click();
-    // The step and the address are one item of the list, so the step is part of its words.
-    await expect
-      .element(page.getByText(unmarked(keysCopy.help.keys["luma-webhook"].steps[0]), { exact: false }))
-      .toBeVisible();
-    await expect.element(page.getByText("https://pauseai.uk/api/luma/webhook")).toBeVisible();
+    for (const step of keysCopy.help.keys["luma-webhook"].steps) {
+      await expect.element(page.getByText(unmarked(step))).toBeVisible();
+    }
+    await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.luma.find.link }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
