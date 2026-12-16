@@ -202,9 +202,9 @@ export const supportersCopy = {
         topicTitle: (list: string) => list,
         whoIsOn: "Who's on it",
         whoIsOnBy: {
-          email: "⁂ Who's on it by email",
-          text: "⁂ Who's on it by text",
-          call: "⁂ Who's on it by call",
+          email: "Who's on it by email",
+          text: "Who's on it by text",
+          call: "Who's on it by call",
         } satisfies Record<Way, string>,
         details: {
           updates: {
