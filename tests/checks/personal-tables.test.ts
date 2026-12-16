@@ -43,6 +43,7 @@ const HOLD_NO_ONE: Record<string, string> = {
     "an import of sign-ups: its file's name, date, counts and where collected, which shouldn't name anyone",
   // Staff, whose accounts go when they're removed, not by erasing a supporter.
   staff_accounts: "staff's accounts",
+  gmail_connections: "staff's connected mailboxes",
   staff_permissions: "what each of staff can open",
   staff_sessions: "staff's sessions",
   staff_nav_seen: "which pages each of staff has seen",

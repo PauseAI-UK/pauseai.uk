@@ -272,11 +272,11 @@ describe("ImportJobPage", () => {
       [
         jobsCopy.sending.intro.before,
         jobsCopy.sending.intro.link,
-        jobsCopy.sending.intro.after,
+        jobsCopy.sending.list.comma,
         jobsCopy.sending.introThen.link,
-        jobsCopy.sending.introThen.after,
+        jobsCopy.sending.list.and,
         jobsCopy.sending.introLast.link,
-        jobsCopy.sending.introLast.after,
+        jobsCopy.sending.list.end,
       ].join(""),
     );
     // The press survey's links the Press page, where its finds wait.
@@ -294,15 +294,18 @@ describe("ImportJobPage", () => {
         jobsCopy.tidying.intro.before,
         jobsCopy.tidying.intro.link,
         jobsCopy.tidying.intro.after,
+        jobsCopy.tidying.list.comma,
         jobsCopy.tidying.introThen.link,
         jobsCopy.tidying.introThen.after,
+        jobsCopy.tidying.list.and,
         jobsCopy.tidying.introLast.link,
         jobsCopy.tidying.introLast.after,
+        jobsCopy.tidying.list.end,
       ].join(""),
     );
   });
 
-  it("links a job's description only to the parts the organisation has, keeping the words of the rest", async () => {
+  it("links a job's description only to the parts the organisation has, leaving out of a list what it hasn't", async () => {
     for (const organisation of [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION]) {
       for (const job of jobsOf(organisation)) {
         const { container, unmount } = await render(
@@ -318,7 +321,7 @@ describe("ImportJobPage", () => {
         await unmount();
       }
     }
-    // AI Treaty Now runs the tidying, and has no mailings: their words stay, as words, between its two links.
+    // AI Treaty Now runs the tidying, and has no mailings, so its list leaves their drafts out.
     const { container } = await render(
       <ImportJobPage
         organisation={TREATY_ORGANISATION}
@@ -339,12 +342,34 @@ describe("ImportJobPage", () => {
         jobsCopy.tidying.intro.before,
         jobsCopy.tidying.intro.link,
         jobsCopy.tidying.intro.after,
-        jobsCopy.tidying.introThen.link,
-        jobsCopy.tidying.introThen.after,
+        jobsCopy.tidying.list.and,
         jobsCopy.tidying.introLast.link,
         jobsCopy.tidying.introLast.after,
+        jobsCopy.tidying.list.end,
       ].join(""),
     );
+  });
+
+  it("says AI Treaty Now's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
+    const intro = async (job: ImportJob, organisation: Organisation) => {
+      const { container, unmount } = await render(
+        <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+      );
+      const text = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!.textContent;
+      await unmount();
+      return text;
+    };
+    expect(await intro("send-mailings", TREATY_ORGANISATION)).toBe(
+      [jobsCopy.sending.intro.before, jobsCopy.sending.introLast.link, jobsCopy.sending.list.end].join(""),
+    );
+    expect(await intro("read-gmail", TREATY_ORGANISATION)).toBe(
+      Object.values(jobsCopy.gmailReading.introBroadcasts).join(""),
+    );
+    expect(await intro("read-gmail", PAUSEAI_UK_ORGANISATION)).toBe(
+      Object.values(jobsCopy.gmailReading.intro).join(""),
+    );
+    // A job that isn't a list keeps the words of a place the organisation hasn't, unlinked.
+    expect(await intro("import-edm", TREATY_ORGANISATION)).toContain(jobsCopy.edm.introThen.link);
   });
 
   it("links each job's description to the places its declaration says, in order", async () => {

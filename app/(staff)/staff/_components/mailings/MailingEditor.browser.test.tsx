@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/react";
+import type { MailingChoice } from "@/lib/mailings/fields";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -41,7 +42,11 @@ const EMPTY: JSONContent = { type: "paragraph" };
 
 async function renderEditor(
   content: JSONContent[],
-  offered = { fields, conditions },
+  offered: {
+    fields?: MailingChoice[];
+    conditions: MailingChoice[];
+    conditionTitles?: { only: string; except: string; none: string };
+  } = { fields, conditions },
   recipients?: number,
   whatsApp = false,
 ) {
@@ -52,8 +57,9 @@ async function renderEditor(
       <MailingEditor
         initial={{ type: "doc", content }}
         onChange={onChange}
-        fields={offered.fields}
+        fields={offered.fields ?? fields}
         conditions={offered.conditions}
+        conditionTitles={offered.conditionTitles}
         recipients={recipients}
         whatsApp={whatsApp}
         labelledBy="label"
@@ -404,7 +410,12 @@ describe("MailingEditor", () => {
     expect(dragged.getData("text/plain")).toBe("name");
   });
 
-  it("says when no recipient has answered an ask, and types { when no field can be used", async () => {
+  it("says when there's no condition, or that no recipient answered an ask where they're all asks", async () => {
+    await renderEditor([paragraph(text("Dear"))], { conditions: [], conditionTitles: copy.askedTitles });
+    await expect.element(page.getByText(copy.askedTitles.none)).toBeVisible();
+  });
+
+  it("says when there's no condition, and types { when no field can be used", async () => {
     const onChange = await renderEditor([paragraph(text("Dear"))], { fields: [fields[2]], conditions: [] });
     await expect.element(page.getByText(copy.noConditions)).toBeVisible();
     await toEnd();

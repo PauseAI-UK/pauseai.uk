@@ -192,7 +192,7 @@ describeWithDatabase("sending mailings", () => {
   it("sends in the name the Gmail sends as when the mailing gives none", async () => {
     await addTestPolitician({ airtableId: null, name: "Polly Placeholder", email: "polly@example.org" });
     await connectTestGmail(JO);
-    await query("UPDATE staff_accounts SET gmail_name = 'Jo Gmail' WHERE email = $1", [JO]);
+    await query("UPDATE gmail_connections SET name = 'Jo Gmail' WHERE email = $1", [JO]);
     const { id } = await createDraft(JO, { list: "politicians", params: {} }, { subject: "AI", body: LETTER });
     const saved = await saveDraft(id, 1, { sentFrom: JO, fromName: "", dueAt: new Date("2026-11-01T10:00:00Z") });
     await scheduleMailing(id, (saved as { version: number }).version, JO);
@@ -311,7 +311,7 @@ describeWithDatabase("sending mailings", () => {
       left: 1,
       waiting: [JO],
     });
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     const unconnected = recording(SENT);
     expect(await sendDueLetters({ until: Infinity, gap: 0, gmail: unconnected.gmail })).toMatchObject({
       sent: 0,

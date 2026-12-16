@@ -7,10 +7,9 @@ import { mailbox } from "@/lib/email/mailbox";
  * sends as, the only name the site has for them; bare if they've none.
  */
 export async function staffAddressLine(email: string): Promise<string> {
-  const [row] = await query<{ name: string }>(
-    "SELECT gmail_name AS name FROM staff_accounts WHERE email = $1 AND gmail_name <> ''",
-    [email.toLowerCase()],
-  );
+  const [row] = await query<{ name: string }>("SELECT name FROM gmail_connections WHERE email = $1 AND name <> ''", [
+    email.toLowerCase(),
+  ]);
   return row ? mailbox(row.name, email) : email;
 }
 
@@ -20,10 +19,9 @@ export async function staffAddressLine(email: string): Promise<string> {
  * (francis@ is Francis).
  */
 export async function staffFirstName(email: string): Promise<string> {
-  const [row] = await query<{ name: string }>(
-    "SELECT gmail_name AS name FROM staff_accounts WHERE email = $1 AND gmail_name <> ''",
-    [email.toLowerCase()],
-  );
+  const [row] = await query<{ name: string }>("SELECT name FROM gmail_connections WHERE email = $1 AND name <> ''", [
+    email.toLowerCase(),
+  ]);
   const name = row ? row.name.trim().split(/\s+/)[0] : email.split("@")[0];
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

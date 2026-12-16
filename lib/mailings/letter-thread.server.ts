@@ -24,7 +24,7 @@ export async function letterThread(mailingId: number, letterId: number): Promise
        m.imported_text_approximate AS approximate,
        m.sent_from AS "sentFrom",
        -- With no name of its own, it went in the Gmail's, as that was when it last connected.
-       coalesce(nullif(m.from_name, ''), (SELECT a.gmail_name FROM staff_accounts a WHERE a.email = m.sent_from)) AS "fromName",
+       coalesce(nullif(m.from_name, ''), (SELECT g.name FROM gmail_connections g WHERE g.email = m.sent_from)) AS "fromName",
        (SELECT s.gmail_thread_id FROM email_sends s WHERE s.letter_id = l.id AND s.outcome = 'sent'
         ORDER BY s.id DESC LIMIT 1) AS "gmailThreadId"
      FROM letters_from_pauseai p JOIN letters l USING (id) JOIN mailings m ON m.id = p.mailing_id

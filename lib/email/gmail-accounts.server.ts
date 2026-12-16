@@ -5,9 +5,9 @@ import { query } from "@/lib/server/db.server";
 // Staff members' Gmail, connected so mailings to politicians can be sent
 // from it and replies read from it. Each staff member connects their own,
 // from their page or from a mailing's Sent from; once it's connected, any
-// staff member can send a mailing from it. The refresh token is kept
-// encrypted on their account (staff_accounts), and deleted when they
-// disconnect or their account is removed. This file reads which are
+// staff member can send a mailing from it. A mailbox is connected at one
+// organisation, and the refresh token is kept encrypted in its row of
+// gmail_connections, deleted when they disconnect or are removed from it. This file reads which are
 // connected; ./gmail-access.server.ts connects them and gets their tokens.
 
 export { GMAIL_DAILY_LIMIT };
@@ -25,8 +25,8 @@ const SENT_TODAY = `(SELECT count(*)::int FROM email_sends s
 /** Every connected account, by address. */
 export async function gmailAccounts(): Promise<GmailAccount[]> {
   const rows = await query<{ email: string; name: string; connectedAt: Date; sentToday: number }>(
-    `SELECT a.email, coalesce(a.gmail_name, '') AS name, a.gmail_connected_at AS "connectedAt", ${SENT_TODAY} AS "sentToday"
-     FROM staff_accounts a WHERE a.gmail_token IS NOT NULL ORDER BY a.email`,
+    `SELECT a.email, a.name, a.connected_at AS "connectedAt", ${SENT_TODAY} AS "sentToday"
+     FROM gmail_connections a ORDER BY a.email`,
   );
   return rows.map((row) => ({ ...row, remaining: Math.max(0, GMAIL_DAILY_LIMIT - row.sentToday) }));
 }
@@ -47,7 +47,6 @@ export async function sentToday(email: string): Promise<number> {
 /** The connected accounts and where reading each last got to. */
 export async function gmailReadingState(): Promise<{ email: string; historyId: string }[]> {
   return query<{ email: string; historyId: string }>(
-    `SELECT email, gmail_history_id AS "historyId"
-     FROM staff_accounts WHERE gmail_token IS NOT NULL ORDER BY email`,
+    `SELECT email, history_id AS "historyId" FROM gmail_connections ORDER BY email`,
   );
 }

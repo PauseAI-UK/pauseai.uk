@@ -5,6 +5,7 @@ import { footed, notifications } from "@/tests/notifications";
 import { sql } from "@/tests/build";
 import {
   addRow,
+  addStaff,
   connectTestGmail,
   describeWithDatabase,
   TEST_GMAIL_TOKEN_KEY,
@@ -16,6 +17,8 @@ import { connectGmail, disconnectGmail, gmailAccess, saveHistoryId } from "./gma
 import { decryptToken } from "./gmail-tokens.server";
 import { emailCopy, emailProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 
 // Google's binding as it is, with revoking a token stood in for, so one test can have it throw what Google never would.
 const { revokes } = vi.hoisted(() => ({ revokes: vi.fn() }));
@@ -56,12 +59,12 @@ describeWithDatabase("connected Gmail accounts", () => {
   useTestDatabase();
 
   it("connects a staff member's own Gmail, keeping the token encrypted, read from now on", async () => {
-    await addRow("staff_accounts", { email: JO });
+    await addStaff(JO);
     expect(await connectGmail("Jo@pauseai.uk", "fixture:jo@pauseai.uk", "https://pauseai.uk/cb")).toEqual({
       connected: true,
     });
     const [row] = await query<{ token: Buffer; historyId: string }>(
-      `SELECT gmail_token AS token, gmail_history_id AS "historyId" FROM staff_accounts WHERE email = $1`,
+      `SELECT token, history_id AS "historyId" FROM gmail_connections WHERE email = $1`,
       [JO],
     );
     expect(decryptToken(row.token)).toBe("fixture-refresh:jo@pauseai.uk");
@@ -73,7 +76,7 @@ describeWithDatabase("connected Gmail accounts", () => {
   });
 
   it("refuses another account than their own, and lets go of its token", async () => {
-    await addRow("staff_accounts", { email: JO });
+    await addStaff(JO);
     let revoked = "";
     server.use(
       http.post(REVOKE, ({ request }) => {
@@ -87,6 +90,33 @@ describeWithDatabase("connected Gmail accounts", () => {
     });
     expect(revoked).toBe("fixture-refresh:sam@gmail.com");
     expect(await gmailAccounts()).toEqual([]);
+  });
+
+  it("connects a mailbox at its own organisation's domain alone, where only that organisation sees it", async () => {
+    const hello = "hello@aitreaty.now";
+    await addStaff(JO);
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await addStaff(JO);
+      await addStaff(hello);
+      // A pauseai.uk account working at AI Treaty Now can't connect its mailbox there.
+      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://aitreaty.now/cb")).rejects.toThrow(
+        "Not a mailbox at this organisation's own domain",
+      );
+      expect(await connectGmail(hello, "fixture:hello@aitreaty.now", "https://aitreaty.now/cb")).toEqual({
+        connected: true,
+      });
+      expect((await gmailAccounts()).map((one) => one.email)).toEqual([hello]);
+    });
+    expect(await gmailAccounts()).toEqual([]);
+    // Nor an aitreaty.now one at PauseAI UK.
+    await addStaff(hello);
+    await expect(connectGmail(hello, "fixture:hello@aitreaty.now", "https://pauseai.uk/cb")).rejects.toThrow(
+      "Not a mailbox at this organisation's own domain",
+    );
+    // And the table holds a mailbox at one organisation, whatever the code does.
+    await expect(
+      query("INSERT INTO gmail_connections (email, token, history_id) VALUES ($1, 'x', '1')", [hello]),
+    ).rejects.toThrow(/gmail_connections_email_key/);
   });
 
   it("lists the connected accounts with what each has sent in the last day, and what's left", async () => {

@@ -37,12 +37,17 @@ export const mailingsCopy = {
     except: "Everyone except…",
     onlyTitle: "Only those who…",
     exceptTitle: "Everyone except those who…",
-    // The menus' titles where every part they offer is about an ask we put, as a mailing's and a campaign's are.
-    askedTitles: { only: "Only those we asked…", except: "Everyone except those we asked…" },
+    // The menus' titles where every part they offer is about an ask we put, as a mailing's and a campaign's are; then,
+    // instead of them, when no recipient has answered an ask.
+    askedTitles: {
+      only: "Only those we asked…",
+      except: "Everyone except those we asked…",
+      none: "None available, because no recipient has answered an ask.",
+    },
     // After a group of choices, such as the campaigns: how many it opens.
     choiceCount: (n: number) => `${n} to choose from`,
-    // Instead of them, when no recipient has answered an ask.
-    noConditions: "None available, because no recipient has answered an ask.",
+    // Instead of the menus, when there's nothing a part could be for, such as an event to be going to.
+    noConditions: "None available.",
     // After each: how many recipients gave that answer.
     covers: (n: number) => (n === 0 ? "no one yet" : count(n, "recipient", "recipients")),
     // On the box round such a part: who gets it.

@@ -31,8 +31,12 @@ type Props = {
   fields: MailingChoice[];
   /** Who a part can be only for, such as those who signed an ask, each with how many it covers. */
   conditions: MailingChoice[];
-  /** The titles of the menus of conditions, for Only and Except, where every condition is of one kind, as asks are. */
-  conditionTitles?: { only: string; except: string };
+  /**
+   * The titles of the menus of conditions, for Only and Except, and what's
+   * said instead of them when there are none, where every condition is of
+   * one kind, as asks are.
+   */
+  conditionTitles?: { only: string; except: string; none: string };
   /**
    * A WhatsApp template's words: the same for everyone, so no parts only some
    * get, and WhatsApp's formatting, which has no links, as a web address
@@ -477,7 +481,7 @@ function Sidebar({
   editor: Editor;
   fields: MailingChoice[];
   conditions: MailingChoice[];
-  conditionTitles?: { only: string; except: string };
+  conditionTitles?: { only: string; except: string; none: string };
   noParts?: boolean;
   textParts?: ReactNode;
   recipients?: number;
@@ -539,7 +543,7 @@ function Sidebar({
       {noParts ? (
         textParts
       ) : conditions.length === 0 ? (
-        <p className={styles.sideNote}>{copy.noConditions}</p>
+        <p className={styles.sideNote}>{conditionTitles?.none ?? copy.noConditions}</p>
       ) : (
         <div className={styles.partMenus}>
           {([false, true] as const).map((not) => (

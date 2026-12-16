@@ -185,9 +185,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     expect(await sender()).toEqual({ provider: "gmail", ready: true, remaining: 1800, daily: 1800 });
     await sentByHello(1);
     expect(await sender()).toEqual({ provider: "gmail", ready: true, remaining: 1799, daily: 1800 });
-    await query(
-      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
-    );
+    await query("DELETE FROM gmail_connections");
     expect(await sender()).toEqual({ provider: "gmail", ready: false, remaining: 1799, daily: 1800 });
     // A text goes by our WhatsApp number, at its daily limit, less those texted in the last day.
     const text = (await createBroadcastDraft(JO, { contact: "text:events:yes" }))!;
@@ -225,9 +223,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
     const id = await scheduled(EMAIL_FILTER, { subject: "Going", body: EVENT_WORDS, provider: "gmail" });
     await startSending(id);
-    await query(
-      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
-    );
+    await query("DELETE FROM gmail_connections");
     const unready = { kind: "unready", provider: "gmail", from: "hello@pauseai.uk" };
     expect(await pauses(id)).toEqual({ page: unready, list: unready });
   });

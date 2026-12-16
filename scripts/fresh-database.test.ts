@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   addFixtureData,
   addTestMps,
+  connectBroadcastMailbox,
   copyDatabase,
   databaseNames,
   dropDatabase,
@@ -229,6 +230,8 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         const url = freshDatabase(name);
         addTestMps(url, "mp@example.org");
         addFixtureData(url);
+        // With the broadcasts' mailbox connected, as every fixture build has it.
+        connectBroadcastMailbox(url, Buffer.alloc(32, 1).toString("base64"));
         // Every table has rows, bar the migrations' own record.
         const tables = runSql(
           name,

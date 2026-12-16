@@ -143,7 +143,7 @@ CREATE TABLE staff_permissions (
 - **Remove** on an organisation's Accounts page takes the person off that organisation alone: their ticks there go, and they're logged out. The account itself goes once they're at no organisation. Logging in there again gives them its default, as a first login does.
 - **When AI Treaty Now's staff pages open (phase 3b),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. The same migration makes each of PauseAI UK's admins an admin there, on All for every part of AI Treaty Now's that has notifications, so someone can add its staff and someone hears of a failed job. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
-- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6b, before a second organisation first connects a mailbox.
+- **A Gmail connection belongs to one organisation**, the one whose domain the mailbox is at. Its token can't stay in `staff_accounts`, which every organisation's queries see, so connections get a table of their own with an `org_id`, in phase 6b.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
 
 ### Each organisation's keys
@@ -267,75 +267,19 @@ Built.
 
 Built.
 
-After it's deployed, AI Treaty Now's 1,865 people go in through its Import sign-ups as a bulk upload. Its file's columns are email, name, phone, city, postal_code, place and state. Before it's uploaded:
-
-- `city`, what each person typed, and `place`, the same tidied, are made one column, `place` where a row has one and `city` where it doesn't, as a file can't have two columns for a town;
-- the 4 emails that are on two rows each are made one row each, or they're held back.
-
-The phone column is ignored, and the ZIP codes a spreadsheet dropped a leading zero from are put right as they're read.
-
 ### Phase 5b. The March for an AI Treaty's count, and Luma's key from the table on every page
 
-AI Treaty Now's march page shows how many have registered on its Luma event, and the faces Luma features, as PauseAI UK's march page does. The count is read with AI Treaty Now's key.
-
-The public pages that read Luma (the events list, the home page's events and the marches' counts) read the key from the table, as every other reader of Luma's key already does. Each names its organisation, so it's still built ahead of time. A key that can't be read leaves Luma out: the home page has no events, a march page no count, and the events list says the events can't be shown.
-
-After it's deployed:
-
-- PauseAI UK's Luma key and webhook secret pasted into its Keys page, and seen to work there.
-- The events list, the home page's events and the UK march's count seen working.
-- `LUMA_API_KEY` and `LUMA_WEBHOOK_SECRET` deleted from Netlify. A developer's machine and a fixture build still read Luma's key from the environment, for PauseAI UK.
+Built.
 
 ### Phase 6. AI Treaty Now's emails
 
 Built.
 
-After it's deployed:
-
-- AI Treaty Now's Postmark server token pasted into its Keys page. Until then its emails, its staff's alerts among them, can't go.
-- The webhook address its Keys page gives pasted into both of its streams' webhooks on Postmark, till every line of the card is green.
-- aitreaty.now seen verified as a sending domain on its server, with DKIM and Return-Path.
-- Once mail is seen going from noreply@pauseai.uk and hello@pauseai.uk, notify.pauseai.uk's sending domain removed from Postmark, with its DNS records, and `NOTIFY_MAIL_DOMAIN` from Netlify if it's set there.
-- PauseAI UK's Postmark keys moved out of Netlify: its token pasted into its Keys page and seen to work, then `POSTMARK_SERVER_TOKEN` deleted; then `POSTMARK_WEBHOOK_USER` and `POSTMARK_WEBHOOK_PASSWORD` deleted, its Keys page opened so it makes a new password, and the new address pasted into its two bounce webhooks and its inbound webhook.
-
 ### Phase 6b. AI Treaty Now's mailbox
 
-hello@aitreaty.now logs in to AI Treaty Now's staff pages and connects its Gmail there, so the site reads the replies to AI Treaty Now's emails, and a broadcast's writer there can send from that Gmail as well as by Postmark, as PauseAI UK's can from hello@pauseai.uk.
+Built.
 
-| What staff notice at AI Treaty Now | Today | New |
-| --- | --- | --- |
-| Logging in as hello@aitreaty.now | refused, as every staff account is at pauseai.uk | its staff pages, as any of its staff |
-| Your account, for hello@aitreaty.now | no page | Connect Gmail, for AI Treaty Now alone |
-| A reply to one of its broadcasts | in its mailbox, unread by the site | on the broadcast's copy, as at PauseAI UK |
-| A broadcast's writer, sent from | Postmark alone, as no Gmail is connected | Postmark, or hello@aitreaty.now's Gmail |
-
-What changes:
-
-- **A Gmail connection belongs to one organisation** ("Staff accounts", above): its columns move out of `staff_accounts` into `gmail_connections`, with an `org_id`, one row for a mailbox. Every connection today becomes PauseAI UK's. The job that reads Gmail reads each organisation's mailboxes as that organisation's, so it runs for AI Treaty Now too.
-- **A staff account can be at any organisation's staff domain.** `staff_accounts` checks today that every address is at pauseai.uk. The check goes, and logging in keeps to each organisation's `staffDomains`, which AI Treaty Now's gains aitreaty.now.
-- **The words of AI Treaty Now's writer that are PauseAI UK's**: under Conditional parts it says none are available "because no recipient has answered an ask", which is about MPs.
-
-One table, `gmail_connections`: a row is a mailbox connected to the site, for one organisation.
-
-| org_id | email | token | connected_at | history_id | name |
-| --- | --- | --- | --- | --- | --- |
-| 1 | hello@pauseai.uk | (sealed) | 2026-11-02 | 48213 | PauseAI UK |
-| 1 | policy@pauseai.uk | (sealed) | 2026-10-14 | 51907 | PauseAI Policy Team |
-| 2      | hello@aitreaty.now | (sealed) | 2026-12-20   | —          | AI Treaty Now       |
-
-Its key is `(org_id, email)`, and `email` refers to `staff_accounts`, as the person who connected it logs in as it. What isn't stored: how much a mailbox has sent today, which is counted from `email_sends` as now (`SENT_TODAY` in `lib/email/gmail-accounts.server.ts`).
-
-Where the code is:
-
-- The columns are read and written in `lib/email/gmail-accounts.server.ts`, `lib/email/gmail-access.server.ts`, `lib/accounts/staff-accounts.server.ts`, `lib/jobs/gmail-reading.server.ts`, `lib/email/staff-address.server.ts`, `lib/email/notification-lookups.server.ts` and `lib/mailings/` (`sending`, `replies`, `letter-thread`); the fixtures in `scripts/fresh-database.mjs`, `tests/database.ts` and `tests/storyboard/` (`global-setup.ts`, `fixtures.ts`, `imports.spec.ts`).
-- `notifications.gmail_account` refers to `staff_accounts(email)`; it refers to the connection instead.
-- The reading job is `read-gmail` (`lib/import-runs.ts`). AI Treaty Now's `jobs` gain it once its mailbox can connect.
-- A broadcast's Gmail is found by its sender, the organisation's `hello@` (`broadcastSenderOf()` in `lib/organisations.ts`), which already works for AI Treaty Now.
-- The check on `staff_accounts` is `staff_accounts_email_pauseai`.
-
-The table waits for a yes to its structure before its migration is written (AGENTS.md, "A new data structure gets a plan first").
-
-Before it starts: nothing. hello@aitreaty.now is a mailbox in the Workspace already.
+After it's deployed: someone logs in to AI Treaty Now's staff pages as hello@aitreaty.now and connects its Gmail from Your account.
 
 ### Phase 7. Text providers
 

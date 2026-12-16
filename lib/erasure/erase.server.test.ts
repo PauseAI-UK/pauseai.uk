@@ -270,7 +270,7 @@ describeWithDatabase("eraseSupporter", () => {
 
     it("is done all the same when the letters inbox can't be reached, saying so", async () => {
       const id = await janesLetter();
-      await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+      await query("DELETE FROM gmail_connections");
       expect(await eraseSupporter(id, "ICO-125", "jo@pauseai.uk")).toMatchObject({
         proxies: 1,
         notCleared: ["mail"],

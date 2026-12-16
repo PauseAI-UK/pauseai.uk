@@ -183,8 +183,8 @@ export async function sendDueLetters({
     // In its From name, or with none the name its Gmail sends as, written into the From line: whether
     // Gmail would fill in a name left out isn't documented, so none is left to it.
     `SELECT m.id::int AS id, m.subject, m.body, m.sent_from AS "sentFrom",
-       coalesce(nullif(m.from_name, ''), a.gmail_name, '') AS "fromName"
-     FROM mailings m LEFT JOIN staff_accounts a ON a.email = m.sent_from
+       coalesce(nullif(m.from_name, ''), g.name, '') AS "fromName"
+     FROM mailings m LEFT JOIN gmail_connections g ON g.email = m.sent_from
      WHERE m.state = 'sending' AND m.audience = 'politicians' ORDER BY m.due_at, m.id`,
   );
   for (const mailing of mailings) {

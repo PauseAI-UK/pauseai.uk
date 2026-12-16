@@ -132,7 +132,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     await reportUnmatchedMail();
     await add("r2");
     await query("UPDATE unmatched_mail SET reported_at = now() WHERE reported_at IS NULL");
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     const problems = await inRun(async (run) => {
       await sweepNotifications([unmatchedMail], undefined);
       return run.problems.map((p) => p.code);

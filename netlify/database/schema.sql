@@ -2379,6 +2379,21 @@ ALTER TABLE public.form_entries ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY
 );
 
 --
+-- Name: gmail_connections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gmail_connections (
+    email text NOT NULL,
+    token bytea NOT NULL,
+    connected_at timestamp with time zone DEFAULT now() NOT NULL,
+    history_id text NOT NULL,
+    name text DEFAULT ''::text NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL
+);
+
+ALTER TABLE ONLY public.gmail_connections FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: import_runs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3363,14 +3378,8 @@ CREATE TABLE public.staff_accounts (
     email text NOT NULL,
     added_by text NOT NULL,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
-    gmail_token bytea,
-    gmail_connected_at timestamp with time zone,
-    gmail_history_id text,
-    gmail_name text,
     name text,
-    CONSTRAINT staff_accounts_email_check CHECK ((email = lower(email))),
-    CONSTRAINT staff_accounts_email_pauseai CHECK ((email ~ '^[^@[:space:]]+@pauseai\.uk$'::text)),
-    CONSTRAINT staff_accounts_gmail_check CHECK ((((gmail_token IS NULL) = (gmail_connected_at IS NULL)) AND ((gmail_token IS NOT NULL) OR (gmail_history_id IS NULL))))
+    CONSTRAINT staff_accounts_email_check CHECK ((email = lower(email)))
 );
 
 --
@@ -4224,6 +4233,20 @@ ALTER TABLE ONLY public.form_entry_luma
 
 ALTER TABLE ONLY public.forms
     ADD CONSTRAINT forms_pkey PRIMARY KEY (form, org_id);
+
+--
+-- Name: gmail_connections gmail_connections_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gmail_connections
+    ADD CONSTRAINT gmail_connections_email_key UNIQUE (email);
+
+--
+-- Name: gmail_connections gmail_connections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gmail_connections
+    ADD CONSTRAINT gmail_connections_pkey PRIMARY KEY (email, org_id);
 
 --
 -- Name: import_runs import_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -6013,6 +6036,20 @@ ALTER TABLE ONLY public.forms
     ADD CONSTRAINT forms_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: gmail_connections gmail_connections_email_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gmail_connections
+    ADD CONSTRAINT gmail_connections_email_org_id_fkey FOREIGN KEY (email, org_id) REFERENCES public.staff_permissions(email, org_id) ON DELETE CASCADE;
+
+--
+-- Name: gmail_connections gmail_connections_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gmail_connections
+    ADD CONSTRAINT gmail_connections_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: import_runs import_runs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6377,11 +6414,11 @@ ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_error_id_fkey FOREIGN KEY (error_id) REFERENCES public.errors_seen(id) ON DELETE CASCADE;
 
 --
--- Name: notifications notifications_gmail_account_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: notifications notifications_gmail_account_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_gmail_account_fkey FOREIGN KEY (gmail_account) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_gmail_account_org_id_fkey FOREIGN KEY (gmail_account, org_id) REFERENCES public.staff_permissions(email, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_luma_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -7049,6 +7086,12 @@ ALTER TABLE public.form_entry_luma ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.forms ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: gmail_connections; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.gmail_connections ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: import_runs; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7389,6 +7432,12 @@ CREATE POLICY own_organisation ON public.form_entry_luma USING ((org_id = (curre
 --
 
 CREATE POLICY own_organisation ON public.forms USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: gmail_connections own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.gmail_connections USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: import_runs own_organisation; Type: POLICY; Schema: public; Owner: -

@@ -403,7 +403,7 @@ describeWithDatabase("submitLetter", () => {
   });
 
   it("queues every letter while the letters inbox isn't connected, or is at its daily limit", async () => {
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "not_connected" });
     await connectTestGmail(LETTERS_INBOX);
     await query(
@@ -431,7 +431,7 @@ describeWithDatabase("submitLetter", () => {
 
   it("counts a queued letter as the sender's one for the campaign", async () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     const real = { ...FORM, postcode: "SW1A 1AA" };
     expect(await submitLetter(real)).toMatchObject({ ok: true, queued: "not_connected" });
     expect(await submitLetter(real)).toEqual({ ok: false, reason: "already-sent" });

@@ -5,6 +5,8 @@ import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
+import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
@@ -21,8 +23,9 @@ export const section: Section = { name: "AI Treaty Now's emails", part: "Staff p
 
 // AI Treaty Now's emails, at its own address: its Postmark server on its
 // Keys page; an email to its Updates, from its own name and address, with
-// its postal address at the foot; and its contact preferences page, which an
-// email's unsubscribe link opens, with its Updates alone.
+// its postal address at the foot; its contact preferences page, which an
+// email's unsubscribe link opens, with its Updates alone; and its own
+// mailbox's Gmail, connected from Your account.
 
 const treaty = TREATY_ORGANISATION;
 const copy = broadcastsCopy.broadcastPages;
@@ -189,4 +192,32 @@ test("AI Treaty Now's blocked addresses", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.nav.parts["supporters/blocked-addresses"]);
   await expect(page.getByText(DANA).first()).toBeVisible();
   await frame(page, "AI Treaty Now's blocked addresses");
+});
+
+test("AI Treaty Now's mailbox", async ({ page, flowDatabase }) => {
+  story(
+    "Someone logs in to AI Treaty Now's staff pages as its shared mailbox, hello@aitreaty.now, and opens Your account. It offers to connect the mailbox's Gmail.",
+  );
+  const hello = "hello@aitreaty.now";
+  addStaffAccountAt(flowDatabase, treaty, hello, []);
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, hello, "/staff/me");
+  const gmail = emailCopy.gmail;
+  await expect(page.getByRole("heading", { name: gmail.title })).toBeVisible();
+  await frame(page, "Your account, with Connect Gmail");
+
+  story("They connect it. The site now reads replies to AI Treaty Now's broadcasts from it.");
+  await page.getByRole("link", { name: gmail.connect }).click();
+  await expect(page.getByText(gmail.outcomes.connected)).toBeVisible();
+  await expect(page.getByRole("heading", { name: gmail.connectedTitle })).toBeVisible();
+  await frame(page, "Its Gmail, connected");
+
+  story(
+    "A PauseAI UK staff member working at AI Treaty Now opens Your account there. It has no Gmail, as only an aitreaty.now mailbox connects there.",
+  );
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters/people"]);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/me");
+  await expect(page.getByRole("heading", { level: 1, name: accountsCopy.me.title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: gmail.title })).toHaveCount(0);
+  await frame(page, "Your account, with no Gmail");
 });

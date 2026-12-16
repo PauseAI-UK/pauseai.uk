@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { emailNotification, staffLink } from "./notifications.server";
@@ -26,7 +26,8 @@ describeWithDatabase("emailNotification", () => {
     const sent = await notifications();
     await addStaff("jo@pauseai.uk");
     await addStaff("sam@pauseai.uk");
-    await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
+    await connectTestGmail("jo@pauseai.uk");
+    await query("UPDATE gmail_connections SET name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
     const message = { subject: "Subject", text: "Body", html: "<p>Body</p>" };
     expect(await emailNotification(message, ["jo@pauseai.uk", "sam@pauseai.uk"])).toBe(true);
     // A reply goes to them all, not noreply.
