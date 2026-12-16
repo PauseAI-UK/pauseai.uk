@@ -54,7 +54,8 @@ describe("the organisations", () => {
   it("have a place by having its part, and the dashboard and Your account by having any staff pages", () => {
     expect(hasPlace(TREATY_ORGANISATION, "admin/keys")).toBe(true);
     expect(hasPlace(TREATY_ORGANISATION, "admin/sent-emails")).toBe(true);
-    expect(hasPlace(TREATY_ORGANISATION, "supporters/blocked-addresses")).toBe(false);
+    expect(hasPlace(TREATY_ORGANISATION, "supporters/blocked-addresses")).toBe(true);
+    expect(hasPlace(TREATY_ORGANISATION, "supporters/campaigns")).toBe(false);
     expect(hasPlace(TREATY_ORGANISATION, "me")).toBe(true);
     expect(hasPlace(TREATY_ORGANISATION, "dashboard")).toBe(true);
     expect(hasPlace({ ...TREATY_ORGANISATION, parts: [] }, "me")).toBe(false);

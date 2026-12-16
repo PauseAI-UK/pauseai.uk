@@ -225,6 +225,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "supporters/people",
       "supporters/import-sign-ups",
       "supporters/broadcasts",
+      "supporters/blocked-addresses",
       "outreach/events",
       "admin/scheduled-jobs",
       "admin/audit-log",
