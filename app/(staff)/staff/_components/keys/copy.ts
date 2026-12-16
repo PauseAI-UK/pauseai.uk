@@ -32,9 +32,9 @@ export const keysCopy = {
     luma: {
       name: "Luma",
       usedBy: {
-        before: "Used by the ",
+        before: "⁂ Feeds the ",
         job: "Luma import",
-        after: ", and to add people who sign up on the site to events.",
+        after: ", and adds people who sign up on the site to events.",
       },
       find: {
         before: "On Luma, open ",
