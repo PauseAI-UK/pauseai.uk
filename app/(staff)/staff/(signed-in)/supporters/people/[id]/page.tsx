@@ -70,12 +70,13 @@ export default async function SupporterPage({ params }: Params) {
           <>
             <OptOutForm
               supporterId={supporter.summary.id}
-              choices={optOutChoices(supporter.permissions, supporter.summary.lumaContact)}
+              choices={optOutChoices(supporter.permissions, organisation.consent, supporter.summary.lumaContact)}
               record={recordOptOutNow}
             />
             <DevPreferences
               emails={supporter.summary.emails}
               permissions={supporter.permissions}
+              consent={organisation.consent}
               fixtures={config.fixtures}
             />
           </>

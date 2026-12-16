@@ -12,18 +12,19 @@ export const metadata: Metadata = { title: keysCopy.title };
 
 /**
  * The organisation's keys to outside services, for admins: a card for each
- * service its jobs need, saying how it stands, asking it whether its key
- * works, and taking a new one for each of its keys.
+ * service it needs, saying how it stands, asking it whether its key works
+ * and whether it's set up as the site needs, and taking a new one for each
+ * of its keys an admin pastes.
  */
 export default async function KeysPage() {
-  const { organisation } = await requireStaff("admin/keys");
-  const cards = await keyCards(organisation);
+  const { organisation, email } = await requireStaff("admin/keys");
+  const cards = await keyCards(organisation, email);
   return (
     <Page kind="board">
       <PageHead intro={keysCopy.intro}>{keysCopy.title}</PageHead>
       <Grid>
-        {cards.map(({ outside, views }) => (
-          <KeyCard key={outside} outside={outside} views={views} organisation={organisation} paste={pasteKeyNow} />
+        {cards.map((card) => (
+          <KeyCard key={card.outside} card={card} organisation={organisation} paste={pasteKeyNow} />
         ))}
       </Grid>
     </Page>

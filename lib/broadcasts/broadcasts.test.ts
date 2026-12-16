@@ -27,7 +27,7 @@ import {
   approvalProblems,
   firstWords,
   hasWords,
-  BROADCAST_START,
+  broadcastStart,
   hasField,
   textCost,
   broadcastScheduleProblems,
@@ -368,7 +368,7 @@ describe("hasWords", () => {
 
   it("is a subject, a template, or words that aren't a new email's start", () => {
     expect(hasWords(none)).toBe(false);
-    expect(hasWords({ ...none, body: BROADCAST_START })).toBe(false);
+    expect(hasWords({ ...none, body: broadcastStart("AI Treaty Now") })).toBe(false);
     expect(hasWords({ ...none, subject: " " })).toBe(false);
     expect(hasWords({ ...none, subject: "Events" })).toBe(true);
     expect(hasWords({ ...none, templateId: 1 })).toBe(true);

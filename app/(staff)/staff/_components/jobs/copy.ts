@@ -76,6 +76,7 @@ export const jobsCopy = {
     news: "Google News",
     geonames: "GeoNames",
     luma: "Luma",
+    postmark: "Postmark",
     civicrm: "CiviCRM",
     gmail: "Gmail",
     nightly: "Nightly",

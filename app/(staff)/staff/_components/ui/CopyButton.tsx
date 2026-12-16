@@ -16,7 +16,8 @@ const SAYS_COPIED = 4000;
  * it, a Notice, so the eye goes from one to the other. The note stays, as
  * it may take a while to act on, till its × closes it, and opens afresh at
  * each copy; a screen reader hears it too. `close` names the ×. If the browser refuses the clipboard,
- * nothing changes.
+ * as one does on a page that isn't HTTPS, it says `failed` in place of its label for a few seconds, as it
+ * says `copied`, the button red meanwhile. Quiet, as a ghost button, or blue (`primary`), where it's the thing to do next.
  */
 export default function CopyButton({
   text,
@@ -24,14 +25,19 @@ export default function CopyButton({
   copied,
   note,
   close,
+  failed,
+  variant = "ghost",
 }: {
   text: string;
   label: string;
   copied: string;
+  failed: string;
   note?: ReactNode;
   close: string;
+  variant?: "ghost" | "primary";
 }) {
-  const [done, setDone] = useState(false);
+  // What it says in place of its label for a few seconds after a press: that it copied, or that it couldn't.
+  const [said, setSaid] = useState<"copied" | "failed" | null>(null);
   // How many times it has copied: the note's key, so it opens afresh each time.
   const [copies, setCopies] = useState(0);
   const [open, setOpen] = useState(false);
@@ -39,21 +45,31 @@ export default function CopyButton({
     try {
       await navigator.clipboard.writeText(text);
     } catch {
+      setSaid("failed");
+      setTimeout(() => setSaid(null), SAYS_COPIED);
       return;
     }
-    setDone(true);
+    setSaid("copied");
     setCopies((n) => n + 1);
     setOpen(true);
-    setTimeout(() => setDone(false), SAYS_COPIED);
+    setTimeout(() => setSaid(null), SAYS_COPIED);
   }
   return (
     <span className={styles.copy}>
-      <Button variant="ghost" size="small" fit type="button" onClick={() => void copy()}>
-        {done ? (
+      <Button
+        variant={said === "failed" ? "danger" : variant}
+        size="small"
+        fit
+        type="button"
+        onClick={() => void copy()}
+      >
+        {said === "copied" ? (
           <span className={styles.done}>
             <TickIcon />
             {copied}
           </span>
+        ) : said === "failed" ? (
+          <span className={styles.done}>{failed}</span>
         ) : (
           label
         )}

@@ -119,6 +119,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "end staff sessions": { email: string; sessions: number };
   /** A key to an outside service pasted into the organisation's Keys page (lib/keys/keys.ts); never the key. */
   "set organisation key": { service: string };
+  /** A key the site made for the organisation, such as Postmark's webhook's password (lib/keys/keys.ts); never the key. */
+  "make organisation key": { service: string };
   "connect gmail": { email: string };
   "disconnect gmail": { email: string; why: string };
   "block address": { address: string; kind: DeliveryProblem["kind"] };

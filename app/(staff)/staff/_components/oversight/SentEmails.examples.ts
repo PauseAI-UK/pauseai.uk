@@ -49,7 +49,7 @@ export const exampleSentEmails: SentEmail[] = [
     id: 4,
     purpose: "staff-login",
     address: "jo@pauseai.uk",
-    fromAddress: "noreply@notify.pauseai.uk",
+    fromAddress: "noreply@pauseai.uk",
     backend: "postmark",
     subject: "Confirm sign in",
     letterId: null,

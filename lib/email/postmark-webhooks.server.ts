@@ -1,24 +1,44 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
 import { timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/now";
+import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
+import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
+import { organisationKey } from "@/lib/server/organisation-keys.server";
 import type { DeliveryProblem } from "./email.server";
 
 // What Postmark tells us of the emails we send: bounces and spam complaints,
 // and deliveries of copies of broadcasts. Its inbound webhook, replies to
 // letters, is letters' (lib/letters/inbound.server.ts). Postmark doesn't sign
 // webhooks, so each webhook URL carries a username and password (basic auth,
-// over HTTPS), and requests without them are refused.
+// over HTTPS), each organisation's own, which its Keys page makes
+// (`postmark-webhook` in lib/keys/keys.ts), and requests without them are
+// refused.
 
-/** Whether a webhook request carries our basic auth credentials. Without them set, none does. */
-export function isPostmark(request: Request): boolean {
-  const user = config.postmarkWebhookUser;
-  const password = config.postmarkWebhookPassword;
-  if (!user || !password) return false;
+/** Whether a webhook request carries `organisation`'s username and password. Without them set, none does. */
+async function carries(request: Request, organisation: Organisation): Promise<boolean> {
+  const credentials = await inOrganisation(organisation, () => organisationKey("postmark-webhook"));
+  if (!credentials) return false;
   const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`);
+  const expected = Buffer.from(`Basic ${Buffer.from(credentials).toString("base64")}`);
   return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/** Whether a webhook request carries the username and password of the organisation whose address it came to. */
+export async function isPostmark(request: Request): Promise<boolean> {
+  return carries(request, await currentOrganisation());
+}
+
+/**
+ * The organisation whose username and password a webhook request carries,
+ * whichever address it came to: each organisation's Postmark server sends
+ * its own.
+ */
+export async function signedByPostmark(request: Request): Promise<{ organisation: Organisation } | undefined> {
+  for (const organisation of ORGANISATIONS) {
+    if (await carries(request, organisation)) return { organisation };
+  }
+  return undefined;
 }
 
 /** Postmark's bounce and spam complaint webhooks' payloads, as far as we read them. */

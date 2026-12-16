@@ -489,6 +489,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "decide conference bed": bedDecision,
   "end staff sessions": account,
   "set organisation key": none,
+  "make organisation key": none,
   "connect gmail": none,
   "disconnect gmail": none,
   "set event owner": event,

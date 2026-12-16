@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bounceProblem, complaintProblem, deliveryProblem, isPostmark } from "./postmark-webhooks.server";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import {
+  bounceProblem,
+  complaintProblem,
+  deliveryProblem,
+  isPostmark,
+  signedByPostmark,
+} from "./postmark-webhooks.server";
 
 const basic = (credentials: string) => `Basic ${Buffer.from(credentials).toString("base64")}`;
 const withAuth = (authorization?: string) =>
@@ -12,16 +19,26 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("isPostmark", () => {
-  it("accepts only our username and password", () => {
-    expect(isPostmark(withAuth(basic("postmark:hunter2")))).toBe(true);
-    expect(isPostmark(withAuth(basic("postmark:hunter3")))).toBe(false);
-    expect(isPostmark(withAuth(basic("postmark:hunter")))).toBe(false);
-    expect(isPostmark(withAuth())).toBe(false);
+  it("accepts only our username and password", async () => {
+    expect(await isPostmark(withAuth(basic("postmark:hunter2")))).toBe(true);
+    expect(await isPostmark(withAuth(basic("postmark:hunter3")))).toBe(false);
+    expect(await isPostmark(withAuth(basic("postmark:hunter")))).toBe(false);
+    expect(await isPostmark(withAuth())).toBe(false);
   });
 
-  it("accepts nothing until the credentials are set", () => {
+  it("accepts nothing until the credentials are set", async () => {
     vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "");
-    expect(isPostmark(withAuth(basic("postmark:")))).toBe(false);
+    expect(await isPostmark(withAuth(basic("postmark:")))).toBe(false);
+  });
+});
+
+describe("signedByPostmark", () => {
+  it("names the organisation whose username and password a call carries, and none for others", async () => {
+    // Every organisation reads its keys from the environment in a unit test, so the first is the one named.
+    expect(await signedByPostmark(withAuth(basic("postmark:hunter2")))).toEqual({
+      organisation: PAUSEAI_UK_ORGANISATION,
+    });
+    expect(await signedByPostmark(withAuth(basic("postmark:hunter3")))).toBeUndefined();
   });
 });
 

@@ -91,6 +91,16 @@ describeWithDatabase("the database's organisations", () => {
     expect(EVERY_ORGANISATIONS.filter((name) => !all.some((table) => table.name === name))).toEqual([]);
   });
 
+  it("read every view as the site's role, so it keeps to one organisation's rows as its tables do, or limits it itself", async () => {
+    expect(
+      await queryAsOwner(
+        `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+         WHERE c.relkind = 'v' AND NOT coalesce('security_invoker=true' = ANY (c.reloptions), false)
+           AND pg_get_viewdef(c.oid) NOT LIKE '%org_id = (current_setting(''app.org''::text))::smallint%'`,
+      ),
+    ).toEqual([]);
+  });
+
   it("keep every materialised view from the site's role, which reads each through a view that limits it", async () => {
     expect(
       await queryAsOwner(

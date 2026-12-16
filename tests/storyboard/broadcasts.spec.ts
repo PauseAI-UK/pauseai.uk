@@ -3,7 +3,7 @@ import { PROVIDERS } from "@/lib/providers";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { emailSettingsCopy as settingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings";
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";

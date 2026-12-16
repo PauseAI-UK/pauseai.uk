@@ -143,7 +143,7 @@ CREATE TABLE staff_permissions (
 - **Remove** on an organisation's Accounts page takes the person off that organisation alone: their ticks there go, and they're logged out. The account itself goes once they're at no organisation. Logging in there again gives them its default, as a first login does.
 - **When AI Treaty Now's staff pages open (phase 3b),** a migration gives it everyone who can open PauseAI UK's Supporters, so PauseAI UK's staff can work with its list straight away. The same migration makes each of PauseAI UK's admins an admin there, on All for every part of AI Treaty Now's that has notifications, so someone can add its staff and someone hears of a failed job. Later, a new person is added to one organisation only.
 - **Google's login** is the same client for both. aitreaty.now's address to return to is added to the client in the Google Cloud console.
-- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6, when a second organisation first connects a mailbox.
+- **A Gmail connection belongs to one organisation.** A mailbox is connected on one organisation's staff pages, and is read and sent from for that organisation alone. So the job that reads Gmail knows which mailboxes are an organisation's. The connection's columns (`gmail_token`, `gmail_connected_at`, `gmail_history_id`, `gmail_name`) move out of `staff_accounts` into a table of their own, `gmail_connections`, with an `org_id`, and one row for a mailbox. Every connection there today becomes PauseAI UK's. This is done in phase 6b, before a second organisation first connects a mailbox.
 - **Two other tables about a staff member** belong to an organisation like any table: `deals_with` (the parts someone gets every notification for) and `staff_nav_seen` (what they've seen of the sidebar).
 
 ### Each organisation's keys
@@ -288,67 +288,54 @@ After it's deployed:
 
 ### Phase 6. AI Treaty Now's emails
 
-AI Treaty Now gains `supporters/broadcasts` and Admin's Sent emails.
+Built.
 
-- Broadcasts go through Postmark, from hello@aitreaty.now, on a Postmark server of its own in PauseAI UK's Postmark account.
-- Who an email is from becomes the organisation's. Today the code has "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk as the default sender, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id.
-- An email to AI Treaty Now's staff, such as one about an error or a job that failed, comes from an aitreaty.now address. Today it comes from PauseAI UK's, at `notify.pauseai.uk`, through PauseAI UK's Postmark server.
-- Every email has an unsubscribe link and AI Treaty Now's postal address, which is its fiscal sponsor's: Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816. US law asks for "a valid physical postal address of the sender" in a commercial email (15 U.S.C. § 7704(a)(5)(A)(iii), https://www.law.cornell.edu/uscode/text/15/7704). The address is part of the organisation's entry in `lib/organisations.ts`.
-- The supporters list's lists and what they mean, such as "Everyone who wants to hear from PauseAI UK", become the organisation's.
-- The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look.
-- The site reads replies to hello@aitreaty.now through Gmail, which that mailbox has to allow once. So AI Treaty Now's `staffDomains` gains aitreaty.now, hello@aitreaty.now is given a staff account there, and someone logs in as it once and connects its Gmail, as AI Treaty Now's.
-- Postmark's keys move into `organisation_keys`, for both organisations.
-- The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles. That becomes the organisation's name.
+After it's deployed:
 
-Who may be sent what is worked out in the database, by the views `consent_answers`, `consent_stops` and `contact_permissions`. With `org_id` they keep to one organisation's rows, but their rules are PauseAI UK's, written into the SQL:
+- AI Treaty Now's Postmark server token pasted into its Keys page. Until then its emails, its staff's alerts among them, can't go.
+- The webhook address its Keys page gives pasted into both of its streams' webhooks on Postmark, till every line of the card is green.
+- aitreaty.now seen verified as a sending domain on its server, with DKIM and Return-Path.
+- Once mail is seen going from noreply@pauseai.uk and hello@pauseai.uk, notify.pauseai.uk's sending domain removed from Postmark, with its DNS records, and `NOTIFY_MAIL_DOMAIN` from Netlify if it's set there.
+- PauseAI UK's Postmark keys moved out of Netlify: its token pasted into its Keys page and seen to work, then `POSTMARK_SERVER_TOKEN` deleted; then `POSTMARK_WEBHOOK_USER` and `POSTMARK_WEBHOOK_PASSWORD` deleted, its Keys page opened so it makes a new password, and the new address pasted into its two bounce webhooks and its inbound webhook.
 
-- the three topics (newsletter, events, volunteering), which are also in the check constraints of `opt_outs`, `preference_choices` and `mailings`;
-- a CiviCRM member gets the newsletter unless they've unsubscribed;
-- unsubscribing from the newsletter stops events too;
-- following the Luma calendar counts as a yes to events;
-- a volunteer who joined before 30 June 2026 can be texted.
+### Phase 6b. AI Treaty Now's mailbox
 
-#### Who AI Treaty Now may email
-
-At AI Treaty Now, anyone who has given it an email can be emailed until they unsubscribe. That includes people known only from Luma, who registered for the march on Luma's own page or follow its calendar.
+hello@aitreaty.now logs in to AI Treaty Now's staff pages and connects its Gmail there, so the site reads the replies to AI Treaty Now's emails, and a broadcast's writer there can send from that Gmail as well as by Postmark, as PauseAI UK's can from hello@pauseai.uk.
 
 | What staff notice at AI Treaty Now | Today | New |
 | --- | --- | --- |
-| Someone from the bulk upload | can be emailed | the same |
-| Someone who signed the march's form | can't be emailed, as its tick is for texts | can be emailed, as they gave their email on it |
-| Someone who follows its calendar on Luma | a yes to events, which nothing at AI Treaty Now shows | on Updates |
-| The lists a broadcast can go to | PauseAI UK's three | one, Updates |
-| A supporter's page and the contact preferences page | PauseAI UK's topics | Updates alone |
-
-PauseAI UK sees no change.
-
-Most of the rules need nothing new. CiviCRM's members, the volunteers who joined before 30 June 2026 and the paper forms are each PauseAI UK's own data, so they never give AI Treaty Now's people an answer. Unsubscribing from the newsletter stops events too, at both.
+| Logging in as hello@aitreaty.now | refused, as every staff account is at pauseai.uk | its staff pages, as any of its staff |
+| Your account, for hello@aitreaty.now | no page | Connect Gmail, for AI Treaty Now alone |
+| A reply to one of its broadcasts | in its mailbox, unread by the site | on the broadcast's copy, as at PauseAI UK |
+| A broadcast's writer, sent from | Postmark alone, as no Gmail is connected | Postmark, or hello@aitreaty.now's Gmail |
 
 What changes:
 
-- **Each organisation's topics and lists are in its entry** in `lib/organisations.ts`. PauseAI UK has today's three topics and three lists. AI Treaty Now has the newsletter and events topics, by email, and one list, Updates, which a yes to either puts someone on, as "PauseAI UK Updates inc. Luma" is at PauseAI UK. Following its calendar on Luma is a yes to events, as it is at PauseAI UK, so it puts someone on Updates. The topics themselves don't change, so neither do the checks on `opt_outs`, `preference_choices` and `mailings`, and a broadcast to Updates is stored as one to PauseAI UK Updates inc. Luma is.
-- **A form's row says whether giving an email on it is a yes to the newsletter**, tick or no tick, as `number_gives_event_texts` says it for a number and event texts. Its reason, `gave-email`, needs its words on a supporter's page and the contact preferences page, beside those of `gave-number` ("Gave it on … for texts about events").
+- **A Gmail connection belongs to one organisation** ("Staff accounts", above): its columns move out of `staff_accounts` into `gmail_connections`, with an `org_id`, one row for a mailbox. Every connection today becomes PauseAI UK's. The job that reads Gmail reads each organisation's mailboxes as that organisation's, so it runs for AI Treaty Now too.
+- **A staff account can be at any organisation's staff domain.** `staff_accounts` checks today that every address is at pauseai.uk. The check goes, and logging in keeps to each organisation's `staffDomains`, which AI Treaty Now's gains aitreaty.now.
+- **The words of AI Treaty Now's writer that are PauseAI UK's**: under Conditional parts it says none are available "because no recipient has answered an ask", which is about MPs.
 
-```sql
-ALTER TABLE forms ADD COLUMN email_gives_newsletter boolean NOT NULL DEFAULT false;
-UPDATE forms SET email_gives_newsletter = true WHERE form = 'march-2027-02' AND org_id = 2;
-```
+One table, `gmail_connections`: a row is a mailbox connected to the site, for one organisation.
 
-| `forms` | form | yes_email | yes_text | number_gives_event_texts | email_gives_newsletter |
+| org_id | email | token | connected_at | history_id | name |
 | --- | --- | --- | --- | --- | --- |
-| PauseAI UK's April march | `march-2027-04` | true | true | true | false |
-| AI Treaty Now's march | `march-2027-02` | false | true | false | **true** |
-| AI Treaty Now's bulk upload | `bulk-upload` | true | false | false | false |
+| 1 | hello@pauseai.uk | (sealed) | 2026-11-02 | 48213 | PauseAI UK |
+| 1 | policy@pauseai.uk | (sealed) | 2026-10-14 | 51907 | PauseAI Policy Team |
+| 2      | hello@aitreaty.now | (sealed) | 2026-12-20   | —          | AI Treaty Now       |
 
-`consent_answers` gains one branch, a yes to the newsletter by email for each entry of a form with it, with the reason `gave-email`.
+Its key is `(org_id, email)`, and `email` refers to `staff_accounts`, as the person who connected it logs in as it. What isn't stored: how much a mailbox has sent today, which is counted from `email_sends` as now (`SENT_TODAY` in `lib/email/gmail-accounts.server.ts`).
 
-Left for phase 8: a number given to Luma by someone who follows the calendar is a yes to event texts. In the US a text needs its own tick, so before AI Treaty Now texts, that rule becomes its form's or its organisation's too.
+Where the code is:
 
-Before it starts:
+- The columns are read and written in `lib/email/gmail-accounts.server.ts`, `lib/email/gmail-access.server.ts`, `lib/accounts/staff-accounts.server.ts`, `lib/jobs/gmail-reading.server.ts`, `lib/email/staff-address.server.ts`, `lib/email/notification-lookups.server.ts` and `lib/mailings/` (`sending`, `replies`, `letter-thread`); the fixtures in `scripts/fresh-database.mjs`, `tests/database.ts` and `tests/storyboard/` (`global-setup.ts`, `fixtures.ts`, `imports.spec.ts`).
+- `notifications.gmail_account` refers to `staff_accounts(email)`; it refers to the connection instead.
+- The reading job is `read-gmail` (`lib/import-runs.ts`). AI Treaty Now's `jobs` gain it once its mailbox can connect.
+- A broadcast's Gmail is found by its sender, the organisation's `hello@` (`broadcastSenderOf()` in `lib/organisations.ts`), which already works for AI Treaty Now.
+- The check on `staff_accounts` is `staff_accounts_email_pauseai`.
 
-- aitreaty.now added to the Google Workspace as a secondary domain, as pauseai.uk is.
-- hello@aitreaty.now made there as a mailbox of its own.
-- A Postmark server for AI Treaty Now, and its DNS records added for aitreaty.now.
+The table waits for a yes to its structure before its migration is written (AGENTS.md, "A new data structure gets a plan first").
+
+Before it starts: nothing. hello@aitreaty.now is a mailbox in the Workspace already.
 
 ### Phase 7. Text providers
 

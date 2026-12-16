@@ -27,6 +27,10 @@ import HeroPhotos from "@/app/(sites)/ai-treaty-now/_components/HeroPhotos";
 import TreatyHeader from "@/app/(sites)/ai-treaty-now/_components/TreatyHeader";
 import TreatyHero from "@/app/(sites)/ai-treaty-now/_components/TreatyHero";
 import TreatyMarching from "@/app/(sites)/ai-treaty-now/_components/TreatyMarching";
+import TreatyProse from "@/app/(sites)/ai-treaty-now/_components/TreatyProse";
+import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
 import treaty from "@/app/(sites)/ai-treaty-now/treaty.module.css";
 import type { Group } from "../_components/types";
 import SignupDone from "@/app/(sites)/_components/SignupDone";
@@ -104,6 +108,30 @@ export const marchSignup: Group = {
         {
           label: "The March for an AI Treaty's bar across the top, with its wide logo",
           render: () => inTreaty(<TreatyHeader />),
+        },
+      ],
+    },
+    {
+      name: "TreatyProse",
+      file: "app/(sites)/ai-treaty-now/_components/TreatyProse.tsx",
+      variants: [
+        {
+          label: "AI Treaty Now's contact preferences, asking for a link, in its own look",
+          render: () =>
+            inTreaty(
+              <TreatyProse>
+                <SettingsStartExample organisation={TREATY_ORGANISATION} />
+              </TreatyProse>,
+            ),
+        },
+        {
+          label: "AI Treaty Now's contact preferences: its Updates alone",
+          render: () =>
+            inTreaty(
+              <TreatyProse>
+                <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
+              </TreatyProse>,
+            ),
         },
       ],
     },

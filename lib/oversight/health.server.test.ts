@@ -148,8 +148,10 @@ describeWithDatabase("the health checks", () => {
         "technical/database-and-jobs",
         "technical/sending",
         "product/sign-ups",
+        "product/replies",
       ]);
-      expect(Object.keys(groups[1].checks)).toEqual(["email-sending"]);
+      expect(Object.keys(groups[1].checks)).toEqual(["email-sending", "whatsapp-sending"]);
+      expect(Object.keys(groups[3].checks)).toEqual(["broadcast-replies"]);
       expect(await checkHealth("product/letters-written", NOW)).toBeUndefined();
     });
   });

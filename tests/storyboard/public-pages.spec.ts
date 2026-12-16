@@ -35,8 +35,9 @@ const EMPTY_STEP = /^\/campaigns\/[^/]+\/(write|preview)$/;
 // The component gallery has its own section, gallery.spec.ts, which pictures
 // its index and every group's page.
 const GALLERY = /^\/gallery(\/|$)/;
-// Someone's contact preferences open only from a link made for them: email-settings.spec.ts pictures them.
-const SETTINGS_LINK = /^\/contact-preferences\/./;
+// Someone's contact preferences open only from a link made for them: email-settings.spec.ts pictures them, and
+// treaty-emails.spec.ts AI Treaty Now's.
+const SETTINGS_LINK = /^(\/ai-treaty-now)?\/contact-preferences\/./;
 // A campaign staff made has pages once they've made it, which this section's database never has:
 // staff-campaigns.spec.ts's "Staff make a campaign" pictures them.
 const MADE_CAMPAIGN = new Set(

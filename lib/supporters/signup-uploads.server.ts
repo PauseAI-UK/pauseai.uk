@@ -1,7 +1,7 @@
 import "server-only";
 import type { Country } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
 import { createHash } from "node:crypto";
 import { now } from "@/lib/now";

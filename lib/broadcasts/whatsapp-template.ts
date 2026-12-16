@@ -1,5 +1,5 @@
 import type { Topic } from "@/lib/supporters/contact-permissions";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { toText } from "@/lib/letters/format";
 import { fieldsIn, letterFor, type MailingDoc } from "@/lib/mailings/doc";
 
@@ -33,9 +33,9 @@ function topicList(topics: Topic[]): string {
   return words.length ? `${words.join(", ")} ${emailSettingsCopy.listAnd} ${last}` : last;
 }
 
-/** The answer to a reply of "stop": what it stopped, and a link to the contact preferences page for the number. */
-export function stopAnswer(topics: Topic[], link: string): string {
-  return emailSettingsCopy.stopAnswer(topicList(topics), link);
+/** The answer to a reply of "stop" to `name`: what it stopped, and a link to the contact preferences page for the number. */
+export function stopAnswer(name: string, topics: Topic[], link: string): string {
+  return emailSettingsCopy.stopAnswer(name, topicList(topics), link);
 }
 
 /** A template's words with its parameters filled in, as WhatsApp shows the text: `{{first_name}}` as `params.first_name`. */

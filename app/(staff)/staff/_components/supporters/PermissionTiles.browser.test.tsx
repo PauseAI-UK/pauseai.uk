@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -29,7 +29,7 @@ describe("PermissionTiles", () => {
     // for, with its no. Not her email's no to events, as Updates' row has her email.
     expect(head(updates)).toBe(`${lists.updates}?`);
     expect(lines(updates)).toEqual([`jane@example.com${copy.answers.email.yes}`]);
-    expect(head(lumaOnly)).toBe(`${copy.lumaOnly.name}?`);
+    expect(head(lumaOnly)).toBe(`${copy.adding["updates-luma"].name}?`);
     // A UK number without its country code.
     expect(lines(lumaOnly)).toEqual([`07700 900001${copy.answers.text.no}`]);
     expect(answers(lumaOnly).map((a) => (a as HTMLElement).dataset.send)).toEqual(["no"]);
@@ -49,12 +49,14 @@ describe("PermissionTiles", () => {
     expect(updates.querySelector("[class*=head]")!.children[1].tagName).toBe("BUTTON");
     await page.getByRole("button", { name: copy.why }).nth(1).click();
     const popover = lumaOnly.querySelector("[popover]")!;
-    expect(popover.querySelector("strong")!.textContent).toBe(copy.topicTitle(copy.lumaOnly.name));
+    expect(popover.querySelector("strong")!.textContent).toBe(copy.topicTitle(copy.adding["updates-luma"].name));
     expect(popover.querySelectorAll("li")).toHaveLength(0);
-    await expect.element(page.getByText(copy.lumaOnly.about)).toBeVisible();
+    await expect.element(page.getByText(copy.adding["updates-luma"].about)).toBeVisible();
     // Updates' own says what puts someone on it.
     await page.getByRole("button", { name: copy.why }).first().click();
-    expect([...updates.querySelectorAll("[popover] li")].map((li) => li.textContent)).toEqual(copy.details.updates.on);
+    expect([...updates.querySelectorAll("[popover] li")].map((li) => li.textContent)).toEqual(
+      copy.details.updates.on.email,
+    );
   });
 
   it("gives Luma's own messages a row as a list's, and shows events' yes as Luma alone where Updates says no", async () => {
@@ -106,21 +108,51 @@ describe("PermissionTiles", () => {
         ]}
       />,
     );
-    expect(rows().map(head)).toEqual([`${copy.lumaOnly.name}?`]);
+    expect(rows().map(head)).toEqual([`${copy.adding["updates-luma"].name}?`]);
     expect(lines(rows()[0])).toEqual([`jane@example.com${copy.answers.email.no}`]);
     expect(reasons(rows()[0])).toEqual([copy.reasons.unsubscribed("15 Oct 2026", copy.sources.staff!)]);
   });
 
   it("opens what one list means from its own ?, as beside each list in the Consent menu and a broadcast's", async () => {
-    await render(<ListHelp list="updates-luma" />);
+    await render(<ListHelp list="updates-luma" way="email" />);
     await page.getByRole("button", { name: copy.listHelp(lists["updates-luma"]) }).click();
     expect(document.querySelector("[popover] strong")!.textContent).toBe(copy.topicTitle(lists["updates-luma"]));
     // Updates' bubble lists what puts someone on it.
-    await render(<ListHelp list="updates" />);
+    await render(<ListHelp list="updates" way="email" />);
     await page.getByRole("button", { name: copy.listHelp(lists.updates) }).click();
     expect([...document.querySelectorAll("[popover]:popover-open li")].map((li) => li.textContent)).toEqual(
-      copy.details.updates.on,
+      copy.details.updates.on.email,
     );
+  });
+
+  it("says who's on a list by the way it's chosen by, and on a person's row by each of its ways where they differ", async () => {
+    const open = () => [...document.querySelectorAll("[popover]:popover-open :is(p, li)")].map((el) => el.textContent);
+    const { on } = copy.details["updates-events"];
+    await render(<ListHelp list="updates-events" way="text" />);
+    await page.getByRole("button", { name: copy.listHelp(lists["updates-events"]) }).click();
+    expect(open()).toEqual([copy.details["updates-events"].about, copy.whoIsOn, ...on.text]);
+    document.body.replaceChildren();
+    const answer = (way: "email" | "text") => ({
+      topic: "newsletter" as const,
+      way,
+      channel: way === "email" ? ("email" as const) : ("phone" as const),
+      address: way === "email" ? "jane@example.com" : "+12025550101",
+      send: "yes" as const,
+      reason: way === "email" ? ("gave-email" as const) : ("asked" as const),
+      at: null,
+      source: "march-2027-02",
+    });
+    await render(
+      <PermissionTiles organisation={TREATY_ORGANISATION} permissions={[answer("email"), answer("text")]} />,
+    );
+    await page.getByRole("button", { name: copy.why }).click();
+    expect(open()).toEqual([
+      copy.details["updates-events"].about,
+      copy.whoIsOnBy.email,
+      ...on.email,
+      copy.whoIsOnBy.text,
+      ...on.text,
+    ]);
   });
 
   it("names where each answer came from, or the newest form for a source it has no name for", async () => {

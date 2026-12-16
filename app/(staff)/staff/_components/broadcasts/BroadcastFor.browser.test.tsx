@@ -92,13 +92,19 @@ describe("BroadcastFor", () => {
     const view = await render(
       <>
         <p>
-          <BroadcastContact terms={{ channel: "text", topics: ["newsletter", "events"] }} />
+          <BroadcastContact
+            terms={{ channel: "text", topics: ["newsletter", "events"] }}
+            consent={PAUSEAI_UK_ORGANISATION.consent}
+          />
         </p>
         <p>
-          <BroadcastContact terms={{ channel: "email", topics: ["newsletter", "events", "volunteering"] }} />
+          <BroadcastContact
+            terms={{ channel: "email", topics: ["newsletter", "events", "volunteering"] }}
+            consent={PAUSEAI_UK_ORGANISATION.consent}
+          />
         </p>
         <p>
-          <BroadcastContact terms={{ channel: "email", topics: [] }} />
+          <BroadcastContact terms={{ channel: "email", topics: [] }} consent={PAUSEAI_UK_ORGANISATION.consent} />
         </p>
         <BroadcastWho
           organisation={PAUSEAI_UK_ORGANISATION}

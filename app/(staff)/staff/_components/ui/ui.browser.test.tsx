@@ -1395,7 +1395,16 @@ describe("CopyButton", () => {
 
   it("copies its text and says so a few seconds; its note stays till closed, and opens again at the next copy", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    await render(<CopyButton text="rfc822msgid:a@b" label="Copy" copied="Copied!" close="Close" note="Paste it" />);
+    await render(
+      <CopyButton
+        text="rfc822msgid:a@b"
+        label="Copy"
+        copied="Copied!"
+        failed="Couldn't copy"
+        close="Close"
+        note="Paste it"
+      />,
+    );
     expect(getComputedStyle(status()).display).toBe("none");
     await page.getByRole("button", { name: "Copy" }).click();
     expect(write).toHaveBeenCalledWith("rfc822msgid:a@b");
@@ -1414,15 +1423,22 @@ describe("CopyButton", () => {
 
   it("with no note, nothing under it; and as it was when the clipboard refuses", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    const { rerender } = await render(<CopyButton text="x" label="Copy" copied="Copied!" close="Close" />);
+    const { rerender } = await render(
+      <CopyButton text="x" label="Copy" copied="Copied!" failed="Couldn't copy" close="Close" />,
+    );
     await page.getByRole("button", { name: "Copy" }).click();
     await expect.element(page.getByRole("button", { name: "Copied!" })).toBeVisible();
     expect(getComputedStyle(status()).display).toBe("none");
     write.mockRejectedValue(new Error("denied"));
-    await rerender(<CopyButton key="again" text="x" label="Copy" copied="Copied!" close="Close" />);
+    await rerender(
+      <CopyButton key="again" text="x" label="Copy" copied="Copied!" failed="Couldn't copy" close="Close" />,
+    );
     await page.getByRole("button", { name: "Copy" }).click();
     expect(write).toHaveBeenCalledTimes(2);
     expect(page.getByRole("button", { name: "Copied!" }).all()).toHaveLength(0);
+    // It says it couldn't, then goes back to its label.
+    await expect.element(page.getByRole("button", { name: "Couldn't copy" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Copy" }), { timeout: 6000 }).toBeVisible();
     write.mockRestore();
   });
 });

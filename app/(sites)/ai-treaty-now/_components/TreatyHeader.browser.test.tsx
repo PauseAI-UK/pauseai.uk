@@ -18,13 +18,13 @@ describe("TreatyHeader", () => {
       .element(home.getByRole("img"))
       .toHaveAttribute("src", expect.stringContaining("AI-Treaty-Now-Wide-Logo.svg"));
     expect(sections.all().map((link) => [link.element().getAttribute("href"), link.element().textContent])).toEqual([
-      ["#case-title", "Why we’re marching"],
-      ["#marching", "Who’s marching"],
-      ["#demand-title", "What we want"],
-      ["#on-the-day", "On the day"],
+      [`${treatyMarch.path}#case-title`, "Why we’re marching"],
+      [`${treatyMarch.path}#marching`, "Who’s marching"],
+      [`${treatyMarch.path}#demand-title`, "What we want"],
+      [`${treatyMarch.path}#on-the-day`, "On the day"],
     ]);
     const register = page.getByRole("banner").getByRole("link", { name: "Register" });
-    await expect.element(register).toHaveAttribute("href", "#register");
+    await expect.element(register).toHaveAttribute("href", `${treatyMarch.path}#register`);
     expect(register.element().closest("nav")).toBeNull();
   });
 

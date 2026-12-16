@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/Field";
 import { FormStack } from "@/components/ui/Form";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import Turnstile from "@/components/ui/Turnstile";
-import { emailSettingsCopy as copy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import type { LinkAsked } from "@/lib/supporters/settings-view";
 import { focusOnMount } from "./EmailSettings";
@@ -16,15 +16,18 @@ import styles from "./EmailSettings.module.css";
 /**
  * Asking for a link to your settings: your address, past Turnstile when the
  * site has it, and Email me a link; then that we've sent it, if we have the
- * address, without saying whether we do. `days` is how long the link works.
+ * address, without saying whether we do. `days` is how long the link works,
+ * and `name` the organisation's.
  */
 export default function SettingsStart({
   ask,
   days,
+  name,
   turnstileSiteKey,
 }: {
   ask: (form: FormData) => Promise<LinkAsked>;
   days: number;
+  name: string;
   turnstileSiteKey?: string;
 }) {
   const [sent, setSent] = useState<string>();
@@ -46,7 +49,7 @@ export default function SettingsStart({
   return (
     <>
       <h1>{copy.start.title}</h1>
-      <p className={styles.lead}>{copy.start.lead}</p>
+      <p className={styles.lead}>{copy.start.lead(name)}</p>
       <FormStack
         className={`${card.card} ${styles.card}`}
         action={async (form) => {

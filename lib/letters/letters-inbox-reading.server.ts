@@ -9,7 +9,7 @@ import { letterEvent } from "./lifecycle.server";
 import { isLettersInboxAddress, proxyTag } from "./letters-inbox.server";
 import { decodeWords, fromAddress, messageIds } from "@/lib/email-parsing/mime.server";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { isSiteNoreply } from "@/lib/organisations";
 import {
   gmailLabel,
   gmailMessageHeaders,
@@ -496,7 +496,7 @@ async function readMessage(
     return file(token, labels, id, "notUnderstood");
   };
   // From one of our own addresses: a proxy's, or the site's own mail to it, a staff login link or alert.
-  if (isLettersInboxAddress(from.address) || from.address.endsWith(`@${notifyDomain()}`)) {
+  if (isLettersInboxAddress(from.address) || isSiteNoreply(from.address)) {
     return file(token, labels, id, "noted");
   }
   const raw = await gmailRawMessage(token, id);

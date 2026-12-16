@@ -32,7 +32,7 @@ import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
 import { normalisePostcode } from "@/lib/postcodes";
 import { staffDate } from "@/lib/staff-time";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
-import type { SupporterRow } from "@/lib/supporters/supporters";
+import { supporterShows, type SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
 import {
   GOING,
@@ -97,24 +97,28 @@ export async function siteCampaigns(): Promise<LinkCampaign[]> {
  * MP in each campaign, as the supporters list's Campaign filter does; those
  * going to each of our events, as its Event filter does; and last, in a
  * row of their own, where their MP stands on each ask, as the politicians
- * list's Ask filter offers it.
+ * list's Ask filter offers it. Each only where the organisation has what it
+ * needs (supporterShows()): MPs, campaigns' letters, and events.
  */
 export async function broadcastParts(): Promise<BroadcastPart[]> {
   const conditions = copy.conditions;
-  const [choices, asks] = await Promise.all([supporterChoices(), listAsks()]);
   const organisation = await currentOrganisation();
+  const shows = supporterShows(organisation);
+  const [choices, asks] = await Promise.all([supporterChoices(), shows.mps ? listAsks() : []]);
   const filters = SUPPORTER_FILTERS({ ...choices, near: "", organisation });
-  const options = (name: string) => filters.find((filter) => filter.name === name)!.options;
+  const options = (name: string, has: boolean) => (has ? filters.find((filter) => filter.name === name)!.options : []);
   return [
-    { id: HAS_MP, label: conditions.hasMp, group: conditions.mpGroup, option: conditions.hasMpOption },
-    ...options("campaign").map((option) => ({
+    ...(shows.mps
+      ? [{ id: HAS_MP, label: conditions.hasMp, group: conditions.mpGroup, option: conditions.hasMpOption }]
+      : []),
+    ...options("campaign", shows.letters).map((option) => ({
       id: wroteIn(option.value),
       label: conditions.wrote(option.label),
       group: conditions.wroteGroup,
       option: option.label,
       ...(option.detail && { optionDetail: option.detail }),
     })),
-    ...options("event").map((option) => ({
+    ...options("event", shows.events).map((option) => ({
       id: registeredFor(option.value),
       label: conditions.registered(option.label),
       group: conditions.registeredGroup,
@@ -416,8 +420,13 @@ export function broadcastChoices(
         fallback: true,
       })),
       // With no fallback, but usable all the same: scheduling stops while one is outside a part for those with an MP,
-      // unless the filter finds only them (onlyWithMp).
-      ...MPS_OWN.map((id) => ({ id, label: words[id], lacking: recipients.length - withMp, onlyInPart: true })),
+      // unless the filter finds only them (onlyWithMp). Only where the organisation has MPs.
+      ...(supporterShows(organisation).mps ? MPS_OWN : []).map((id) => ({
+        id,
+        label: words[id],
+        lacking: recipients.length - withMp,
+        onlyInPart: true,
+      })),
       // A link for each campaign is one lozenge, whose menu picks the campaign.
       ...campaigns.map((campaign) => ({
         id: mpLink(campaign.slug),

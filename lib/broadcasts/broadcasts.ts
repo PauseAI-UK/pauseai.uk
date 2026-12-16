@@ -1,5 +1,5 @@
-import type { Organisation } from "@/lib/organisations";
-import { contactStates, listOf, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
+import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
+import { anyListOf, contactStates, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
 import {
@@ -115,12 +115,11 @@ export function onlyWithMp(params: Params): boolean {
   return Boolean(filter.hasMp || filter.mp);
 }
 
-/** A new email's words: the greeting to their first name, a line to write on, and the signature. */
-export const BROADCAST_START: MailingDoc = greetingLetter(
-  broadcastsCopy.broadcastPages.greeting,
-  "firstName",
-  broadcastsCopy.broadcastPages.signature,
-);
+/** A new email's words at the organisation named `name`: the greeting to their first name, a line to write on, and its signature. */
+export function broadcastStart(name: string): MailingDoc {
+  const { greeting, signOff } = broadcastsCopy.broadcastPages;
+  return greetingLetter(greeting, "firstName", [signOff, name]);
+}
 
 /**
  * Whether a broadcast has words of its own: a subject, a template chosen, or
@@ -131,7 +130,8 @@ export function hasWords(broadcast: { subject: string; body: MailingDoc; templat
   return (
     Boolean(broadcast.subject.trim()) ||
     broadcast.templateId !== null ||
-    (!isBlankMailing(broadcast.body) && JSON.stringify(broadcast.body) !== JSON.stringify(BROADCAST_START))
+    (!isBlankMailing(broadcast.body) &&
+      ORGANISATIONS.every(({ name }) => JSON.stringify(broadcast.body) !== JSON.stringify(broadcastStart(name))))
   );
 }
 
@@ -159,7 +159,7 @@ export function broadcastTerms(contact: ParamValue | undefined): BroadcastTerms 
 export function termsValues(terms: BroadcastTerms): string[] {
   // A broadcast's channel is the way its consent was given.
   const way = terms.channel;
-  const list = listOf(terms.topics);
+  const list = anyListOf(terms.topics);
   return list ? [listValue(list, way)] : terms.topics.map((topic) => `${way}:${topic}:yes`);
 }
 
@@ -656,9 +656,6 @@ export function wroteIn(slug: string): string {
 export function registeredFor(id: string): string {
   return `event:${id}`;
 }
-
-/** Who an email to supporters is from, where its replies come back; by Gmail, the account that sends it. */
-export const BROADCAST_SENDER = { name: "PauseAI UK", email: "hello@pauseai.uk" };
 
 /** The name a text appears from: the WhatsApp business account's. */
 export const TEXT_SENDER_NAME = "PauseAI UK";

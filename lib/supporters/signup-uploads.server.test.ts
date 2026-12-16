@@ -7,7 +7,7 @@ import { addRow, addRows, describeWithDatabase, importFromLuma, useTestDatabase 
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import type { FlowLumaContact, FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { notifications } from "@/tests/notifications";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { linkSupporters } from "./records.server";
@@ -358,7 +358,7 @@ Bad,bad,,,,,Y`,
     expect(sent).toEqual([
       expect.objectContaining({
         To: "nb@example.com",
-        Subject: emailSettingsCopy.bulkNotice.subject,
+        Subject: emailSettingsCopy.bulkNotice.subject("PauseAI UK"),
         TextBody: expect.stringContaining(emailSettingsCopy.bulkNotice.paper("Flyering", "10 October 2026")),
       }),
     ]);

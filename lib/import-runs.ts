@@ -445,6 +445,16 @@ export function jobsOf(organisation: Organisation): ImportJob[] {
   return IMPORT_JOBS.filter((job) => organisationsRunning(job, [organisation]).length > 0);
 }
 
+/**
+ * Whether an organisation's people's answers include PauseAI Global's: it
+ * runs the CiviCRM import, which reads them from Global's CiviCRM, which
+ * only Global can change and which a stop is told of; and its people hear
+ * from Global too.
+ */
+export function withGlobal(organisation: Organisation): boolean {
+  return jobsOf(organisation).includes("import-civicrm");
+}
+
 /** The job a page's slug names, if it's one that runs for `organisation`. */
 export function jobAt(slug: string, organisation: Organisation): ImportJob | undefined {
   return jobsOf(organisation).find((job) => JOBS[job].slug === slug);

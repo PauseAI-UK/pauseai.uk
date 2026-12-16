@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { emailSettingsCopy as copy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
@@ -87,7 +87,7 @@ async function open(page: Page, path: string) {
 }
 
 const topicCard = (page: Page, topic: "newsletter" | "events" | "volunteering") =>
-  page.getByRole("group", { name: copy.topics[topic], exact: false });
+  page.getByRole("group", { name: copy.topics[topic]("PauseAI UK"), exact: false });
 
 /** Whether the flow runs on the phone, where the page folds why and PauseAI Global's emails. */
 const onPhone = () => test.info().project.name === "phone";
@@ -117,7 +117,7 @@ test("Asking for a link to your contact preferences", { tag: "@phone" }, async (
   await frame(page, "The link is on its way");
   story("We have it, so the email comes, with the link.");
   // It goes after the page has answered, so it may not be there yet.
-  const linkEmail = () => newestEmail((one) => one.To === KIT && one.Subject === copy.linkEmail.subject);
+  const linkEmail = () => newestEmail((one) => one.To === KIT && one.Subject === copy.linkEmail.subject("PauseAI UK"));
   await expect.poll(linkEmail).toBeTruthy();
   const email = linkEmail()!;
   await emailFrame(page, email, "The email with the link");
@@ -140,7 +140,11 @@ test("Changing what you get", async ({ page, request, flowDatabase }) => {
   if (onPhone()) {
     story("Each topic says why she gets it. On a phone, that's behind the “?” beside its name.");
     await openBubble(topicCard(page, "newsletter").getByRole("button", { name: copy.why.ask }));
-    await expect(topicCard(page, "newsletter").getByText(copy.why.reasons.member()).first()).toBeVisible();
+    await expect(
+      topicCard(page, "newsletter")
+        .getByText(copy.why.reasons.member("", null, "PauseAI UK"))
+        .first(),
+    ).toBeVisible();
     await frame(page, "Why she gets the newsletter");
     await page.keyboard.press("Escape");
   }
@@ -283,18 +287,22 @@ test("An email's unsubscribe link", { tag: "@phone" }, async ({ page, request, f
   await importLuma(request, BASE);
   const token = await sentCopyToken(request, flowDatabase, "Events this month", "newsletter", JANE);
   await open(page, `/contact-preferences/m/${token}`);
-  await expect(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter("PauseAI UK")) }),
+  ).toBeVisible();
   await frame(page, "One button");
   story("She presses it. The page says what stopped, and that she can choose what else she gets below.");
   await page.getByRole("button", { name: copy.unsubscribe.button }).click();
-  await expect(page.getByRole("heading", { name: copy.unsubscribe.done(copy.inSentence.newsletter) })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: copy.unsubscribe.done(copy.inSentence.newsletter("PauseAI UK")) }),
+  ).toBeVisible();
   await frame(page, "Unsubscribed");
   story(
     "Later she opens the email's link again. She no longer gets the newsletter, so the page says that, with no button.",
   );
   await reload(page);
   await hydrated(page);
-  const off = page.getByRole("heading", { name: copy.unsubscribe.off(copy.inSentence.newsletter) });
+  const off = page.getByRole("heading", { name: copy.unsubscribe.off(copy.inSentence.newsletter("PauseAI UK")) });
   await expect(off).toBeVisible();
   await frame(page, "The link opened again");
   story("She turns volunteering on by text. The box at the top goes, as what it says may no longer be so.");
@@ -365,6 +373,6 @@ test("Signing up with “No bulk emails”", { tag: "@phone" }, async ({ page, r
   await page.getByLabel(marchSignupCopy.form.consent).check();
   await page.getByRole("button", { name: marchSignupCopy.form.submit, exact: true }).click();
   await expect(page.getByText(RHEA)).toBeVisible();
-  const email = newestEmail((one) => one.To === RHEA && one.Subject === copy.bulkNotice.subject)!;
+  const email = newestEmail((one) => one.To === RHEA && one.Subject === copy.bulkNotice.subject("PauseAI UK"))!;
   await emailFrame(page, email, "The email to Rhea");
 });

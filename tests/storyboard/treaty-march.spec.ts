@@ -1,3 +1,4 @@
+import { unmarked } from "@/components/ui/Marked";
 import type { Page } from "@playwright/test";
 import { treatyFormCopy as form, treatyRegisteredCopy } from "@/lib/content/ai-treaty-now/march";
 import { importPath } from "@/lib/import-runs";
@@ -65,7 +66,7 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await frame(page, "That they're registered");
 
   story(
-    "Someone who works at AI Treaty Now opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs or broadcasts, which it hasn't got.",
+    "Someone who works at AI Treaty Now opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs, which it hasn't got.",
   );
   addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
@@ -73,16 +74,19 @@ test("Signing up for the March for an AI Treaty", { tag: "@phone" }, async ({ pa
   await expect(page.getByText(supportersWords.supporters.total(1))).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.letters })).toHaveCount(0);
-  await expect(page.getByRole("columnheader", { name: copy.columns.broadcasts })).toHaveCount(0);
   await frame(page, "AI Treaty Now's supporters, with Jane");
 
   story(
-    "Her page says she came by the march's sign-up, and that she can be texted, as she ticked the box. Her number is written as the US writes one.",
+    "Her page says she came by the march's sign-up, and that she's on Updates: by email, as she gave her email, and by text, as she ticked the box. Her number is written as the US writes one.",
   );
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(FORMS["march-2027-02"].firstCame)).toBeVisible();
   const contact = page.getByRole("region", { name: copy.detail.listsTitle });
+  // The row's name, before the same name at the top of its "?" bubble.
+  await expect(contact.getByText(copy.filters.lists["updates-events"], { exact: true }).first()).toBeVisible();
+  await expect(contact.getByRole("link", { name: "jane.smith@example.com", exact: true })).toBeVisible();
+  await expect(contact.getByText(copy.detail.permissions.answers.email.yes)).toBeVisible();
   await expect(contact.getByRole("link", { name: "(415) 555-0100" })).toBeVisible();
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);
@@ -160,15 +164,17 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   );
   await visitAs(page, treaty);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
-  const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma}$`) });
-  await expect(card.getByText(keysCopy.stands.none)).toBeVisible();
+  const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma.name}$`) });
+  await expect(card.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
   await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
 
-  story("The webhook's secret says how to get it, with AI Treaty Now's own address for Luma to send the webhook to.");
+  story(
+    "The webhook's secret says how to get it, and a button beside it copies AI Treaty Now's own address for Luma to send the webhook to.",
+  );
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }));
-  await expect(help.getByText("https://aitreaty.now/api/luma/webhook")).toBeVisible();
+  await expect(help.getByText(unmarked(keysCopy.help.keys["luma-webhook"].steps[0]))).toBeVisible();
   await frame(page, "Where Luma sends its webhook");
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
@@ -193,7 +199,7 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await frame(page, "Luma connected");
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
-  await card.getByRole("link", { name: keysCopy.usedBy.luma.job }).click();
+  await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("import-luma")}`);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
   await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();

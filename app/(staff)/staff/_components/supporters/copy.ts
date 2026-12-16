@@ -10,7 +10,7 @@ import type { RegisteringStatus } from "@/lib/supporters/forms";
 import type { SignupField, SignupRowProblem, SignupRowWarning } from "@/lib/supporters/signup-csv";
 
 const { lists } = wordsTheServerUses.supporters.filters;
-const { luma, lumaOnly, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
+const { luma, adding, recordOptOut } = wordsTheServerUses.supporters.detail.permissions;
 
 /** What holds back a row of someone erased, by their number or by their email. */
 const forgotten = "Asked to be forgotten";
@@ -23,7 +23,7 @@ export const supportersCopy = {
   // by email, is "Do not email"; by a number, every text or every call, which the history can't tell apart.
   optOutLists: {
     newsletter: { email: lists.updates, phone: lists.updates },
-    events: { email: luma.name, phone: lumaOnly.name },
+    events: { email: luma.name, phone: adding["updates-luma"].name },
     volunteering: { email: lists.volunteering, phone: lists.volunteering },
     bulk: { email: recordOptOut.bulk, phone: recordOptOut.bulk },
     all: { email: "Do not email (PauseAI Global)", phone: "Every text or call" },

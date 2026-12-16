@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { allParts, decodeWords, firstOfType, fromAddress, parseMime, partText } from "@/lib/email-parsing/mime.server";
 import { newMessageId, relayMime, toMime } from "./mime.server";
@@ -48,9 +49,10 @@ describe("toMime", () => {
     expect(partText(firstOfType(message, "text/plain")!)).toBe("");
   });
 
-  it("makes a new Message-ID each time, at pauseai.uk", () => {
-    expect(newMessageId()).toMatch(/^[0-9a-f-]{36}@pauseai\.uk$/);
-    expect(newMessageId()).not.toBe(newMessageId());
+  it("makes a new Message-ID each time, at the organisation's domain", () => {
+    expect(newMessageId(PAUSEAI_UK_ORGANISATION)).toMatch(/^[0-9a-f-]{36}@pauseai\.uk$/);
+    expect(newMessageId(TREATY_ORGANISATION)).toMatch(/^[0-9a-f-]{36}@aitreaty\.now$/);
+    expect(newMessageId(PAUSEAI_UK_ORGANISATION)).not.toBe(newMessageId(PAUSEAI_UK_ORGANISATION));
   });
 });
 

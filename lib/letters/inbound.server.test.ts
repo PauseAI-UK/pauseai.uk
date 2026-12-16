@@ -96,7 +96,7 @@ describeWithDatabase("forwardReply", () => {
     // Each named: the policy inbox by its own name, Jane by hers.
     expect(sent.map((e) => e.To)).toEqual([POLICY, `"Jane Smith" <Jane@Example.com>`]);
     expect(sent[0]).toMatchObject({
-      From: "PauseAI UK <noreply@notify.pauseai.uk>",
+      From: "PauseAI UK <noreply@pauseai.uk>",
       ReplyTo: `"Testy McTestface MP" <test-mp@parliament.example>, "Jane Smith" <jane.smith.482913@letters.pauseai.uk>`,
       Subject: "Re: S",
     });
@@ -465,9 +465,19 @@ describeWithDatabase("forwardReply", () => {
     expect(await forwardReply(reply("", { ToFull: [{ Email: "someone@example.org" }] }))).toEqual([]);
     expect(await forwardReply(reply(""))).toEqual([]);
     expect(await forwardReply(reply("nope"))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@NOTIFY.pauseai.uk" } }))).toEqual([]);
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@PAUSEAI.uk" } }))).toEqual([]);
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@aitreaty.now" } }))).toEqual([]);
     expect(await forwardReply(reply(mailbox, { FromFull: { Email: "reply+x@letters.pauseai.uk" } }))).toEqual([]);
     expect(sent).toEqual([]);
+  });
+
+  it("forwards a reply from a staff member's own address at the site's domain, which isn't the site's own mail", async () => {
+    const mailbox = await sentLetter();
+    const sent = postmark();
+    for (const from of ["sam@pauseai.uk", "hello@pauseai.uk"]) {
+      expect(await forwardReply(reply(mailbox, { MessageID: from, FromFull: { Email: from } }))).not.toEqual([]);
+    }
+    expect(sent.length).toBeGreaterThan(0);
   });
 });
 

@@ -518,7 +518,7 @@ describeWithDatabase("reading Gmail", () => {
       messages: {
         fwd: {
           headers: {
-            From: "PauseAI UK <noreply@notify.pauseai.uk>",
+            From: "PauseAI UK <noreply@pauseai.uk>",
             "Message-ID": "<pm-fwd@mtasv.net>",
             "In-Reply-To": "<letter-1@pauseai.uk>",
           },

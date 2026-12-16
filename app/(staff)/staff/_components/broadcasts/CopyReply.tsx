@@ -45,7 +45,7 @@ const paragraph = (words?: string): JSONContent =>
  */
 function startOf({ to, from }: { to: string; from: string }): AnswerStart {
   const greeting = `${copy.greeting} ${to},`;
-  const [signOff] = copy.signature;
+  const { signOff } = copy;
   return {
     doc: {
       type: "doc",

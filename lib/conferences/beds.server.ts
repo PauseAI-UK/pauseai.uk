@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { site } from "@/lib/content/pauseai-uk/site";
 import { send } from "@/lib/email/sending.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -83,7 +83,7 @@ export async function decideBed(
   await send(
     {
       // From the address people write to us at, as the email that we have their request is, so a reply reaches someone.
-      From: `${emailSettingsCopy.fromName} <${site.contactEmail}>`,
+      From: `${(await currentOrganisation()).name} <${site.contactEmail}>`,
       To: decided.email,
       ...(decision === "approved"
         ? {

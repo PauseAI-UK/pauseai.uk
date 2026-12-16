@@ -6,7 +6,14 @@ import { http, HttpResponse } from "msw";
 import { readOutbox } from "@/lib/server/fixtures/outbox";
 import { server } from "@/tests/fixtures/msw";
 import { OutsideFailure } from "./outside-failure.server";
-import { PostmarkError, sendEmail, unsuppress } from "./postmark.server";
+import {
+  PostmarkError,
+  postmarkServer,
+  postmarkStreams,
+  postmarkWebhooks,
+  sendEmail,
+  unsuppress,
+} from "./postmark.server";
 
 const POSTMARK = "https://api.postmarkapp.com/email";
 const EMAIL = { From: "a@letters.pauseai.uk", To: "b@example.org", Subject: "S", TextBody: "T" };
@@ -145,7 +152,7 @@ describe("sendEmail", () => {
       inactiveAddresses: [],
     });
     // With no status, nothing was asked: the token isn't set.
-    expect(new PostmarkError("POSTMARK_SERVER_TOKEN is not set")).toMatchObject({
+    expect(new PostmarkError("The organisation's Postmark server token is not set")).toMatchObject({
       kind: "unauthorised",
       status: 0,
       said: undefined,
@@ -155,7 +162,7 @@ describe("sendEmail", () => {
   it("says whose fault a failure to send is: the account's till it's fixed, passing by itself, or the email's own", () => {
     const fault = (status: number, code?: number) => new PostmarkError("Refused", code, status).sendFault;
     // Our token isn't set, or Postmark refuses it.
-    expect(new PostmarkError("POSTMARK_SERVER_TOKEN is not set").sendFault).toBe("fix");
+    expect(new PostmarkError("The organisation's Postmark server token is not set").sendFault).toBe("fix");
     expect(fault(401, 10)).toBe("fix");
     // An account Postmark hasn't approved, which it answers 422, as it does an email's own fault.
     expect(fault(422, 412)).toBe("fix");
@@ -183,7 +190,7 @@ describe("sendEmail", () => {
     server.use(http.post(POSTMARK, () => new HttpResponse("not json", { status: 500 })));
     await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 500");
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
-    await expect(sendEmail(EMAIL)).rejects.toThrow("POSTMARK_SERVER_TOKEN is not set");
+    await expect(sendEmail(EMAIL)).rejects.toThrow("The organisation's Postmark server token is not set");
   });
 });
 
@@ -276,6 +283,29 @@ describe("unsuppress", () => {
     server.use(http.post(UNSUPPRESS, () => new HttpResponse(null, { status: 500 })));
     await expect(unsuppress("a@example.org")).rejects.toThrow("Postmark refused to unsuppress the address: 500");
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
-    await expect(unsuppress("a@example.org")).rejects.toThrow("POSTMARK_SERVER_TOKEN is not set");
+    await expect(unsuppress("a@example.org")).rejects.toThrow("The organisation's Postmark server token is not set");
+  });
+});
+
+describe("reading a server's setup", () => {
+  beforeEach(() => vi.stubEnv("POSTMARK_SERVER_TOKEN", "t"));
+
+  it("takes an answer with no streams or webhooks as none", async () => {
+    server.use(
+      http.get("https://api.postmarkapp.com/message-streams", () => HttpResponse.json({})),
+      http.get("https://api.postmarkapp.com/webhooks", () => HttpResponse.json({})),
+    );
+    expect(await postmarkStreams()).toEqual([]);
+    expect(await postmarkWebhooks("broadcast")).toEqual([]);
+  });
+
+  it("says what was asked when Postmark refuses", async () => {
+    server.use(http.get("https://api.postmarkapp.com/server", () => HttpResponse.json({}, { status: 500 })));
+    await expect(postmarkServer()).rejects.toThrow("Postmark refused what was asked of /server: 500");
+  });
+
+  it("throws, asking nothing, where the organisation has no token", async () => {
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
+    await expect(postmarkServer()).rejects.toThrow("The organisation's Postmark server token is not set");
   });
 });

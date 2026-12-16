@@ -1,5 +1,6 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
+import type { Organisation } from "@/lib/organisations";
 import { checkMailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { emailFor } from "@/lib/mailings/drafts.server";
 import { escapeHtml } from "@/lib/letters/format";
@@ -47,13 +48,31 @@ function inWords(names: string[]): string {
 
 /**
  * An email's foot, plain and as HTML: for a broadcast under a consent list,
- * that they said we could email them; for an event message, the events
- * they're `going` to, each with its page on Luma, where cancelling stops
- * these, with no link of ours, as cancelling is what stops them.
+ * that they said `organisation` could email them; for an event message, the
+ * events they're `going` to, each with its page on Luma, where cancelling
+ * stops these, with no link of ours, as cancelling is what stops them. Then
+ * the organisation's postal address, where it gives one.
  */
-function footerOf(links: UnsubscribeLinks, going: GoingEvent[] | undefined): { text: string; html: string } {
+function footerOf(
+  organisation: Organisation,
+  links: UnsubscribeLinks,
+  going: GoingEvent[] | undefined,
+): { text: string; html: string } {
+  const why = whyFooter(organisation.name, links, going);
+  const { postalAddress } = organisation.email;
+  if (!postalAddress) return why;
+  const address = emailSettingsCopy.postalAddress(organisation.name, postalAddress);
+  return { text: `${why.text}\n\n${address}`, html: `${why.html}<br><br>${escapeHtml(address)}` };
+}
+
+/** Why the email came, at its foot: as footerOf() says. */
+function whyFooter(
+  name: string,
+  links: UnsubscribeLinks,
+  going: GoingEvent[] | undefined,
+): { text: string; html: string } {
   const { footer, goingFooter } = emailSettingsCopy;
-  if (!going) return { text: footer.text(links.settings), html: footer.html(links.settings) };
+  if (!going) return { text: footer.text(name, links.settings), html: footer.html(name, links.settings) };
   return {
     text: goingFooter.text(
       inWords(going.map((event) => goingFooter.eventText(event.name, event.url))),
@@ -67,12 +86,14 @@ function footerOf(links: UnsubscribeLinks, going: GoingEvent[] | undefined): { t
 }
 
 /**
- * A broadcast's email as one person gets it: its words for them and its
- * files, from its sender, with its unsubscribe links at its foot and in its
+ * A broadcast's email as one person gets it, from `organisation`: its
+ * words for them and its files, from its sender, with its unsubscribe links
+ * and the organisation's postal address at its foot, and the links in its
  * headers. An event message's foot has no link: it names the events they're
  * `going` to, one at least (footerOf).
  */
 export function broadcastEmail(
+  organisation: Organisation,
   broadcast: { subject: string; body: unknown; sentFrom: string; fromName: string },
   to: { address: string; values: MailingRecipientValues & { name: string | null } },
   links: UnsubscribeLinks,
@@ -81,7 +102,7 @@ export function broadcastEmail(
 ): ChannelMessage {
   const body = bodyFor(checkMailingDoc(broadcast.body)!, to.values);
   const { html, text } = emailFor({ subject: broadcast.subject, body }, to.values);
-  const footer = footerOf(links, going);
+  const footer = footerOf(organisation, links, going);
   return {
     from: { name: broadcast.fromName, address: broadcast.sentFrom },
     to: { name: to.values.name, address: to.address },

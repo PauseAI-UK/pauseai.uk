@@ -21,7 +21,6 @@ import {
 } from "@/lib/mailings/doc";
 import { answerLabels } from "@/lib/mailings/fields";
 import StaffLink from "../ui/StaffLink";
-import { DEFAULT_SENDER } from "@/lib/email/gmail-connect";
 import { looksLikeEmail } from "@/lib/email-address";
 import { named } from "@/lib/email-parsing/addresses";
 import { leavePage } from "@/lib/leave-page.client";
@@ -189,10 +188,10 @@ export default function MailingWriter({
     !draft.subject && isBlankMailing(draft.body)
       ? {
           body: start,
-          // The policy team's Gmail, if it's connected, or else the first that is.
+          // The organisation's shared Gmail, if it's connected, or else the first that is.
           sentFrom:
             draft.sentFrom ??
-            (data.senders.find((one) => one.email === DEFAULT_SENDER) ?? data.senders[0])?.email ??
+            (data.senders.find((one) => one.email === organisation.email.defaultSender) ?? data.senders[0])?.email ??
             null,
         }
       : {},
@@ -301,10 +300,11 @@ export default function MailingWriter({
     connected: Boolean(sender),
   }).filter((problem) => problem !== "cannot-send");
   const title = values.subject.trim() || politiciansCopy.choosing.newTitle;
-  // The connected accounts, the policy team's first, and the one chosen if it isn't one any more.
+  // The connected accounts, the organisation's shared one first, and the one chosen if it isn't one any more.
+  const { defaultSender } = organisation.email;
   const senderChoices = [
     ...data.senders
-      .toSorted((a, b) => Number(b.email === DEFAULT_SENDER) - Number(a.email === DEFAULT_SENDER))
+      .toSorted((a, b) => Number(b.email === defaultSender) - Number(a.email === defaultSender))
       .map((one) => ({ ...one, connected: true })),
     ...(values.sentFrom && !sender ? [{ email: values.sentFrom, name: "", remaining: 0, connected: false }] : []),
   ];

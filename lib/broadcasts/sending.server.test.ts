@@ -1,8 +1,10 @@
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import {
@@ -196,7 +198,9 @@ describeWithDatabase("sending broadcasts", () => {
     expect(jane.raw.match(/^Message-ID:/gim)).toHaveLength(1);
     expect(jane.raw).toContain("map.txt");
     expect(jane.text).toContain("Hi Jane, see you there.");
-    expect(jane.text).toContain(emailSettingsCopy.footer.text(`https://pauseai.uk/contact-preferences/m/${token}`));
+    expect(jane.text).toContain(
+      emailSettingsCopy.footer.text("PauseAI UK", `https://pauseai.uk/contact-preferences/m/${token}`),
+    );
     expect(jane.html).toContain(`href="https://pauseai.uk/contact-preferences/m/${token}"`);
     expect(await stateOf(id)).toEqual({ state: "sent", waiting: false, reason: null, gaveUp: false });
     expect(await query("SELECT kind FROM broadcast_message_events ORDER BY id")).toEqual([
@@ -554,6 +558,21 @@ describeWithDatabase("sending broadcasts", () => {
       { backend: "postmark", copy: true },
     ]);
     expect((await stateOf(id)).state).toBe("sent");
+  });
+
+  it("sends AI Treaty Now's from its name and hello@, its postal address at the foot, waiting for no CiviCRM pull", async () => {
+    const sent = postmark();
+    const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+    await atTreaty(() => addFollower("usr-dana", "dana@example.com", "Dana Treaty"));
+    const id = await atTreaty(() => broadcast("email:events:yes", "postmark"));
+    await atTreaty(startDueBroadcasts);
+    const run = await atTreaty(() => sendDueBroadcasts(LATER));
+    expect(run).toMatchObject({ sent: 1, waiting: 0 });
+    expect(sent).toEqual([expect.objectContaining({ From: '"AI Treaty Now" <hello@aitreaty.now>' })]);
+    const address = emailSettingsCopy.postalAddress("AI Treaty Now", TREATY_ORGANISATION.email.postalAddress!);
+    expect(sent[0].TextBody).toContain(address);
+    expect(sent[0].HtmlBody).toContain(address);
+    expect((await atTreaty(() => stateOf(id))).state).toBe("sent");
   });
 
   it("starts none not due, and one due overnight in the night", async () => {

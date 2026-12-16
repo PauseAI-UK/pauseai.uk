@@ -59,7 +59,7 @@ export function BroadcastViewExample({ kind }: { kind: "email" | "text" | "sched
           choices={exampleSupporterChoices}
         />
       }
-      contact={<BroadcastContact terms={data.written} />}
+      contact={<BroadcastContact terms={data.written} consent={DEFAULT_ORGANISATION.consent} />}
       stop={nothing}
       reschedule={nothing}
       resume={nothing}

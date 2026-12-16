@@ -77,7 +77,7 @@ export default function SupporterFilters({
   openEvents?: boolean;
   organisation: Organisation;
 }) {
-  const listHelp = (list: List) => <ListHelp list={list} />;
+  const listHelp = (list: List, way: Way) => <ListHelp list={list} way={way} />;
   const filters = SUPPORTER_FILTERS({
     ...choices,
     near: search.near,

@@ -10,7 +10,7 @@ it("says a date as a day, and nothing for none", () => {
 it("words each reason that can be a topic's why", () => {
   const where = copy.sourceWords("march-2026-11");
   const worded = Object.values(copy.why.reasons).filter((words) => words !== null);
-  for (const words of worded) expect(words(where)).not.toBe("");
+  for (const words of worded) expect(words(where, null, "PauseAI UK")).not.toBe("");
   expect(copy.sourceWords(null)).toBe("");
 });
 
@@ -19,4 +19,8 @@ it("tells the person of a yes on one of our forms as the form does, and of any o
   expect(copy.why.reasons.asked(where, "march-2026-11")).toBe(FORMS["march-2026-11"].yesToThem);
   expect(copy.why.reasons.asked(where, "a-form-since-gone")).toContain(where);
   expect(copy.why.reasons.asked(where)).toContain(where);
+});
+
+it("names the organisation in the page's description", () => {
+  expect(copy.start.description("AI Treaty Now")).toContain("AI Treaty Now");
 });

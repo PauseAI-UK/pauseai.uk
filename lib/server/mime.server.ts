@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { Organisation } from "@/lib/organisations";
 
 // Writing email as MIME: a message to send by Gmail, which takes the whole
 // message rather than its fields, and one relayed. Only as much of MIME as
@@ -27,9 +28,9 @@ export type MimeEmail = {
   Headers?: { Name: string; Value: string }[];
 };
 
-/** A Message-ID for an email we send, without its angle brackets. */
-export function newMessageId(): string {
-  return `${randomUUID()}@pauseai.uk`;
+/** A Message-ID for an email we send for `organisation`, without its angle brackets: at its address's domain. */
+export function newMessageId(organisation: Organisation): string {
+  return `${randomUUID()}@${new URL(organisation.origin).host}`;
 }
 
 /** Text for a header, as an RFC 2047 encoded word if it isn't plain ASCII. */

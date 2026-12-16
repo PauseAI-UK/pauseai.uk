@@ -180,13 +180,13 @@ SELECT address, n.id, source, added_by FROM (VALUES
 -- Each thing the send log's list can show: a sign-in, an alert and a report;
 -- a refused and a failed send; a bounced email and a complained-of one.
 INSERT INTO email_sends (at, purpose, address, outcome, message_id, backend, subject, from_address) VALUES
-  (now() - interval '2 hours', 'staff-login', 'jo@pauseai.uk', 'sent', 'seed-log-login', 'postmark', 'Confirm sign in to PauseAI UK', 'noreply@notify.pauseai.uk'),
-  (now() - interval '3 hours', 'staff-alert', 'notification@pauseai.uk', 'sent', 'seed-log-alert', 'postmark', 'An import was held', 'noreply@notify.pauseai.uk'),
-  (now() - interval '4 hours', 'staff-report', 'notification@pauseai.uk', 'sent', 'seed-log-report', 'postmark', 'Emails in policy@ matched no politician', 'noreply@notify.pauseai.uk'),
-  (now() - interval '5 hours', 'staff-alert', 'someone.blocked@example.com', 'refused', NULL, 'postmark', 'Refused as this address is blocked', 'noreply@notify.pauseai.uk'),
-  (now() - interval '6 hours', 'staff-alert', 'failing@example.com', 'failed', NULL, 'postmark', 'Postmark would not take this', 'noreply@notify.pauseai.uk'),
-  (now() - interval '7 hours', 'staff-alert', 'bouncing@example.com', 'sent', 'seed-log-bounced', 'postmark', 'One that bounced', 'noreply@notify.pauseai.uk'),
-  (now() - interval '8 hours', 'staff-alert', 'complaining@example.com', 'sent', 'seed-log-complained', 'postmark', 'One marked as spam', 'noreply@notify.pauseai.uk'),
+  (now() - interval '2 hours', 'staff-login', 'jo@pauseai.uk', 'sent', 'seed-log-login', 'postmark', 'Confirm sign in to PauseAI UK', 'noreply@pauseai.uk'),
+  (now() - interval '3 hours', 'staff-alert', 'notification@pauseai.uk', 'sent', 'seed-log-alert', 'postmark', 'An import was held', 'noreply@pauseai.uk'),
+  (now() - interval '4 hours', 'staff-report', 'notification@pauseai.uk', 'sent', 'seed-log-report', 'postmark', 'Emails in policy@ matched no politician', 'noreply@pauseai.uk'),
+  (now() - interval '5 hours', 'staff-alert', 'someone.blocked@example.com', 'refused', NULL, 'postmark', 'Refused as this address is blocked', 'noreply@pauseai.uk'),
+  (now() - interval '6 hours', 'staff-alert', 'failing@example.com', 'failed', NULL, 'postmark', 'Postmark would not take this', 'noreply@pauseai.uk'),
+  (now() - interval '7 hours', 'staff-alert', 'bouncing@example.com', 'sent', 'seed-log-bounced', 'postmark', 'One that bounced', 'noreply@pauseai.uk'),
+  (now() - interval '8 hours', 'staff-alert', 'complaining@example.com', 'sent', 'seed-log-complained', 'postmark', 'One marked as spam', 'noreply@pauseai.uk'),
   (now() - interval '9 hours', 'mailing-test', 'jo@pauseai.uk', 'sent', 'seed-log-test', 'postmark', 'Please make the Millennium Dome into a giant pause button', 'jo@pauseai.uk'),
   (now() - interval '10 hours', 'supporter-notice', 'cass.seed@example.com', 'sent', 'seed-log-notice', 'postmark', 'Your letter hasn''t reached your MP', 'write.to@pauseai.uk'),
   (now() - interval '11 hours', 'office-notice', 'polly.placeholder.mp@parliament.uk', 'sent', 'seed-log-office', 'postmark', 'A reply couldn''t be passed on', 'write.to@pauseai.uk');
@@ -930,6 +930,29 @@ WHERE id = (SELECT id FROM import_runs WHERE job = 'import-luma' ORDER BY at DES
 INSERT INTO notifications (kind, facts, opened_at) VALUES ('job-problems', '{"job": "import-luma"}', now() - interval '1 hour');
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;
+
+-- AI Treaty Now's email to its Updates, sent a week ago by Postmark from
+-- hello@aitreaty.now, with Dana's copy, whose unsubscribe link the public
+-- pages open at its address; and a link to Dana's contact preferences
+-- there (tests/routes.ts).
+WITH sent AS (
+  INSERT INTO mailings (title, subject, audience, channel, provider, topic, also_topics, filter, body, created_by,
+    sent_from, from_name, due_at, state, org_id)
+  VALUES ('March news', 'March news', 'supporters', 'email', 'postmark', 'newsletter', ARRAY['events'],
+    '{"list": "supporters", "params": {"contact": ["email:newsletter:yes", "email:events:yes"]}}',
+    '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "See you in San Francisco."}]}]}',
+    'admin@pauseai.uk', 'hello@aitreaty.now', 'AI Treaty Now', now() - interval '7 days', 'sent', 2)
+  RETURNING id
+)
+INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at,
+  rfc_message_id, merge_values, org_id)
+SELECT sent.id, l.supporter_id, l.matched_value, 'delivered',
+  encode(sha256(convert_to('seed-unsubscribe-treaty', 'UTF8')), 'hex'), ARRAY['newsletter', 'events'],
+  now() - interval '7 days', 'seed-treaty-copy@aitreaty.now', '{"name": "Dana Treaty", "values": {}, "meets": []}', 2
+FROM sent JOIN supporter_links l ON l.matched_by = 'email' AND l.matched_value = 'dana.treaty@example.com' AND l.org_id = 2;
+INSERT INTO preference_links (token_hash, address, created_at, expires_at, org_id)
+VALUES (encode(sha256('seed-settings-treaty'::bytea), 'hex'), 'dana.treaty@example.com', now() - interval '1 hour',
+  now() + interval '7 days' - interval '1 hour', 2);
 
 -- The supporters list as the next import's run leaves it, worked out from all of the above, Erin gone.
 REFRESH MATERIALIZED VIEW supporters_list_all;

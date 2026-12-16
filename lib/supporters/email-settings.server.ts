@@ -1,10 +1,11 @@
+import { withGlobal } from "@/lib/import-runs";
 import "server-only";
 import { onChannel } from "@/lib/providers";
 import { createHash, randomUUID } from "node:crypto";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import {
   CONSENTS,
-  hasWay,
+  usesWay,
   unsubscribeTopics,
   WAYS,
   type ContactPermission,
@@ -18,7 +19,8 @@ import {
   LINK_DAYS,
   LUMA_CHOICE,
   LUMA_OFFERED,
-  SETTINGS_TOPICS,
+  settingsCards,
+  hasLumaCard,
   topicAnswers,
   type SettingsChoice,
   type SettingsView,
@@ -46,7 +48,8 @@ import {
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { removeCalendarContact } from "@/lib/server/outside-services/luma-calendar.server";
 import { randomId } from "@/lib/server/random-id.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { siteMailbox } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { supporterProblems } from "./copy";
 import { emailProblems } from "@/lib/email/copy";
@@ -204,12 +207,13 @@ export async function emailSettingsLink(address: string, request?: Request): Pro
   );
   if (recent || today >= LINKS_A_DAY) return;
   const link = siteUrl(await newSettingsLink(to), request).toString();
+  const organisation = await currentOrganisation();
   await send(
     {
-      From: `${copy.fromName} <hello@${notifyDomain()}>`,
+      From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,
       To: to,
-      Subject: copy.linkEmail.subject,
-      TextBody: copy.linkEmail.body(link, LINK_DAYS),
+      Subject: copy.linkEmail.subject(organisation.name),
+      TextBody: copy.linkEmail.body(organisation.name, link, LINK_DAYS),
     },
     "preferences-link",
   );
@@ -381,7 +385,7 @@ async function optOut(
  * if CiviCRM has one (queueResubscribe).
  */
 async function chooseYes(address: string, way: Way, topic: Topic, db: Queryable): Promise<void> {
-  const wording = copy.wording(topic, way);
+  const wording = copy.wording(topic, way, (await currentOrganisation()).name);
   const at = now();
   const [{ id }] = await query<{ id: number }>(
     `INSERT INTO preference_choices (address, way, topic, wording, chosen_at) VALUES ($1, $2, $3, $4, $5)
@@ -410,12 +414,14 @@ async function chooseYes(address: string, way: Way, topic: Topic, db: Queryable)
  */
 export async function saveSettings(address: string, ticked: Set<string>): Promise<SettingsChoice[]> {
   const view = await settingsFor(address);
+  const { consent } = await currentOrganisation();
   const changed: SettingsChoice[] = [];
-  const offLuma = view.onLuma && !view.hold && ticked.has(LUMA_OFFERED) && !ticked.has(LUMA_CHOICE);
+  const offLuma =
+    hasLumaCard(consent) && view.onLuma && !view.hold && ticked.has(LUMA_OFFERED) && !ticked.has(LUMA_CHOICE);
   await transaction(async (db) => {
-    for (const topic of SETTINGS_TOPICS) {
+    for (const topic of settingsCards(consent)) {
       const answers = topicAnswers(view, topic);
-      for (const way of WAYS.filter((one) => hasWay(topic, one))) {
+      for (const way of WAYS.filter((one) => usesWay(consent, topic, one))) {
         if (way === "email" && (view.hold || isNumber(view.address))) continue;
         const targets = way === "email" ? [view.address] : view.numbers;
         if (targets.length === 0) continue;
@@ -459,7 +465,7 @@ export async function saveSettings(address: string, ticked: Set<string>): Promis
 export async function liftNoBulk(address: string): Promise<boolean> {
   const view = await settingsFor(address);
   if (view.hold?.kind !== "no-bulk") return false;
-  const wording = view.hold.everything ? copy.stopped.wording : copy.noBulk.wording;
+  const wording = (view.hold.everything ? copy.stopped : copy.noBulk).wording((await currentOrganisation()).name);
   await transaction(async (db) => {
     const group = await stopAllGroup(view.address, db);
     if (group) await liftStopAllNumbers(group, db);
@@ -481,10 +487,12 @@ export async function liftNoBulk(address: string): Promise<boolean> {
  * has a yes for now or later, which stays ours; and takes the address off
  * our Luma calendar. The stops are one group, by
  * their source reference (STOP_ALL), so Restart can undo them all. Nothing
- * for a number's page, which doesn't offer it.
+ * for a number's page, nor at an organisation whose page doesn't offer it,
+ * one without PauseAI Global's answers (withGlobal()), as its words are of
+ * Global's emails too.
  */
 export async function stopEverything(address: string): Promise<void> {
-  if (isNumber(normaliseAddress(address))) return;
+  if (isNumber(normaliseAddress(address)) || !withGlobal(await currentOrganisation())) return;
   const view = await settingsFor(address);
   const group = `${STOP_ALL} ${randomUUID()}`;
   const stop = (target: string, way: Way, list: "bulk" | "all", db: Queryable) =>
@@ -616,12 +624,13 @@ async function bulkNotice(entryId: number, where: string, request?: Request): Pr
   );
   if (!entry) return false;
   const link = new URL(await newSettingsLink(entry.email), site).toString();
+  const organisation = await currentOrganisation();
   const sent = await send(
     {
-      From: `${copy.fromName} <hello@${notifyDomain()}>`,
+      From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,
       To: entry.email,
-      Subject: copy.bulkNotice.subject,
-      TextBody: copy.bulkNotice.body(where, link, LINK_DAYS),
+      Subject: copy.bulkNotice.subject(organisation.name),
+      TextBody: copy.bulkNotice.body(organisation.name, where, link, LINK_DAYS),
     },
     "bulk-notice",
   );

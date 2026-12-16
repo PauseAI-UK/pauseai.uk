@@ -20,6 +20,16 @@
   color: var(--text-secondary);
 }
 
+/* How each part of the service's setup stands, a line each under how it stands, without bullets, as its dots mark them. */
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* A key's name, and the "i" beside it. */
 .keyName {
   display: inline-flex;
@@ -27,7 +37,7 @@
   gap: var(--space-2);
 }
 
-/* The bubble of how to get a key: room for the webhook's address. */
+/* The bubble of how to get a key: room for its steps. */
 .helpBubble {
   --bubble-width: 26rem;
 }
@@ -42,15 +52,10 @@
   padding-inline-start: var(--space-5);
 }
 
-/* The webhook's address, on a line of its own, with its copy button. */
-.address {
+/* A key's buttons at the end of its row, one above the other, so the column every row shares (Rows) is one button wide. */
+.buttons {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.address code {
-  overflow-wrap: anywhere;
 }

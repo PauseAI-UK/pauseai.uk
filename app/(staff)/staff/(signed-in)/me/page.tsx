@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { broadcastSenderOf } from "@/lib/organisations";
 import { keepsPoliticianThreads } from "@/lib/letters/one-off";
 import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import { listSessions, requireStaff } from "@/lib/accounts/auth.server";
 import { firstOf, type ParamValue } from "@/lib/list-params";
-import { BROADCAST_SENDER } from "@/lib/broadcasts/broadcasts";
 import { notificationChoices } from "@/lib/accounts/deals-with.server";
 import { disconnectMyGmail, setMyNotifications } from "../../_components/accounts/actions";
 import MyGmail from "../../_components/email/MyGmail";
@@ -44,7 +44,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
             outcome={firstOf((await searchParams).gmail)}
             disconnect={disconnectMyGmail}
             keepsThreads={keepsPoliticianThreads(email)}
-            sendsBroadcasts={email === BROADCAST_SENDER.email}
+            sendsBroadcasts={email === broadcastSenderOf(organisation).email}
           />
           <StaffSessions organisation={organisation} sessions={sessions} />
         </Column>

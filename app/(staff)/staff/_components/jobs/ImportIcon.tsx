@@ -8,6 +8,7 @@ import { jobsCopy } from "./copy";
 /** Where a job reads from, or works on. */
 export type ImportSource =
   | "luma"
+  | "postmark"
   | "civicrm"
   | "gmail"
   | "parliament"
@@ -21,9 +22,9 @@ export type ImportSource =
   | "geonames";
 
 // Each service's own mark, in its own colours: Gmail's M, and Luma's
-// star, CiviCRM's triangle and ControlAI's box, their own pictures from
-// luma.com, civicrm.org and controlai.com, as Luma's is shaded and the others
-// have no flat copy to hand. Our own database, no one's, is a stack of discs;
+// star, Postmark's P, CiviCRM's triangle and ControlAI's box, their own
+// pictures from luma.com, postmarkapp.com, civicrm.org and controlai.com,
+// as Luma's is shaded and the others have no flat copy to hand. Our own database, no one's, is a stack of discs;
 // our sending, by several services, a paper plane, as the sidebar's Mailings;
 // the news, searched for coverage, a folded newspaper. GeoNames' is its own
 // mark, a globe, from geonames.org.
@@ -38,6 +39,7 @@ const MARKS: Record<ImportSource, ReactNode> = {
     </svg>
   ),
   luma: <Image src={`${STAFF_IMAGES}/luma.png`} alt="" width={36} height={36} />,
+  postmark: <Image src={`${STAFF_IMAGES}/postmark.png`} alt="" width={36} height={36} />,
   civicrm: <Image src={`${STAFF_IMAGES}/civicrm.png`} alt="" width={36} height={35} />,
   controlai: <Image src={`${STAFF_IMAGES}/controlai.png`} alt="" width={36} height={36} />,
   // Each body by its building, plainly, in one colour: Parliament by the

@@ -13,6 +13,7 @@ import StatusMessage from "@/components/ui/StatusMessage";
 import Table from "@/components/ui/Table";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { ErrorText, Muted, WarningText } from "@/components/ui/Text";
+import Marked from "@/components/ui/Marked";
 import Densities from "../_components/Densities";
 import type { Group } from "../_components/types";
 import {
@@ -528,6 +529,20 @@ export const forms: Group = {
                 </p>
               )}
             </Densities>
+          ),
+        },
+      ],
+    },
+    {
+      name: "Marked",
+      file: "components/ui/Marked.tsx",
+      variants: [
+        {
+          label: "A step on another site: what its screen says in bold, what to type as code",
+          render: () => (
+            <p>
+              <Marked words="Under **Basic auth credentials**, give `postmark` as the username, then the copied password." />
+            </p>
           ),
         },
       ],

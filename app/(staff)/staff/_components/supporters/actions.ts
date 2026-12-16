@@ -29,13 +29,15 @@ import {
  * longer, as much as one the record finds there.
  */
 export async function recordOptOutNow(form: FormData): Promise<FormResult<"blank" | "gone", { already: boolean }>> {
-  const { email } = await requireStaff("supporters/people");
+  const { email, organisation } = await requireStaff("supporters/people");
   const id = ownId(form, "supporterId");
   const sent = ownText(form, "choice");
   const how = String(form.get("how") ?? "").trim();
   if (!how) return refused("blank");
   const supporter = await getSupporter(id);
-  const choice = supporter && chosen(sent, optOutChoices(supporter.permissions, supporter.summary.lumaContact));
+  const choice =
+    supporter &&
+    chosen(sent, optOutChoices(supporter.permissions, organisation.consent, supporter.summary.lumaContact));
   const recorded = choice ? await recordStaffOptOut(choice, email, { how }) : false;
   if (choice && recorded) await offCalendarAfter([{ ...choice, source: "staff" }]);
   // Their page catches up: with the opt-out, or with whatever made the choice, or them, go.

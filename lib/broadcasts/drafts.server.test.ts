@@ -1,4 +1,5 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
@@ -267,10 +268,23 @@ describeWithDatabase("broadcasts to supporters", () => {
       sentFrom: "+447700900000",
       fromName: "PauseAI UK",
     });
-    // Where no keys are set, as on a deploy preview; a fixture build would use the fake's.
+    // While WhatsApp doesn't answer for our number, a text is written with none yet.
+    vi.stubEnv("DATA_FIXTURES", "");
+    forgetNumbers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(http.get(/graph\.facebook\.com\/.*phone_numbers/, () => HttpResponse.json({}, { status: 500 })));
+    expect(await getWrittenBroadcast(await draftOf(TEXT_FILTER))).toMatchObject({ channel: "text", sentFrom: "" });
+    // Where no keys are set, as on a deploy preview, there's no text to write; a fixture build would use the fake's.
     vi.stubEnv("DATA_FIXTURES", "");
     vi.stubEnv("WHATSAPP_TOKEN", "");
-    expect(await getWrittenBroadcast(await draftOf(TEXT_FILTER))).toMatchObject({ sentFrom: "" });
+    expect(await createBroadcastDraft(JO, TEXT_FILTER)).toBeUndefined();
+  });
+
+  it("makes AI Treaty Now's email from its own name and hello@, and no text, as it has no text sender", async () => {
+    const at = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+    const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
+    expect(email).toMatchObject({ sentFrom: "hello@aitreaty.now", fromName: "AI Treaty Now" });
+    expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 
   it("copies a broadcast to a new draft: who, its words and what sends it, not when it goes", async () => {

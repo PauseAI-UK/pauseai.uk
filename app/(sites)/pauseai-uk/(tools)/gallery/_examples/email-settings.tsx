@@ -1,4 +1,4 @@
-// The contact preferences page's pieces (app/(sites)/pauseai-uk/(site)/contact-preferences/_components/).
+// The contact preferences page's pieces (app/(sites)/_components/contact-preferences/).
 import ProsePage from "@/components/ui/ProsePage";
 import {
   exampleBlocked,
@@ -9,7 +9,8 @@ import {
   exampleSettings,
   exampleStopped,
   exampleUnsubscribed,
-} from "@/app/(sites)/pauseai-uk/(site)/contact-preferences/_components/EmailSettings.examples";
+} from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
 import type { Group } from "../_components/types";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
 
@@ -19,7 +20,7 @@ export const emailSettings: Group = {
   examples: [
     {
       name: "SettingsStart",
-      file: "app/(sites)/pauseai-uk/(site)/contact-preferences/_components/SettingsStart.tsx",
+      file: "app/(sites)/_components/contact-preferences/SettingsStart.tsx",
       variants: [
         {
           label: "Asking for a link, with no Turnstile",
@@ -33,13 +34,33 @@ export const emailSettings: Group = {
     },
     {
       name: "EmailSettings",
-      file: "app/(sites)/pauseai-uk/(site)/contact-preferences/_components/EmailSettings.tsx",
+      file: "app/(sites)/_components/contact-preferences/EmailSettings.tsx",
       variants: [
         {
           label: "The newsletter by email and text, events by following Luma",
           render: () => (
             <ProsePage>
               <EmailSettingsExample view={exampleSettings} />
+            </ProsePage>
+          ),
+        },
+        {
+          label: "At AI Treaty Now, its Updates alone, by email and text",
+          render: () => (
+            <ProsePage>
+              <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
+            </ProsePage>
+          ),
+        },
+        {
+          label: "At AI Treaty Now, from its Updates' unsubscribe link",
+          render: () => (
+            <ProsePage>
+              <EmailSettingsExample
+                view={exampleUnsubscribed}
+                unsubscribe={["newsletter"]}
+                organisation={TREATY_ORGANISATION}
+              />
             </ProsePage>
           ),
         },

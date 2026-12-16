@@ -89,10 +89,6 @@ export const config = {
   get lettersMailDomain(): string {
     return value(process.env.LETTERS_MAIL_DOMAIN) ?? "letters.pauseai.uk";
   },
-  /** The site's other email, such as forwarded replies, is sent from this domain. */
-  get notifyMailDomain(): string {
-    return value(process.env.NOTIFY_MAIL_DOMAIN) ?? "notify.pauseai.uk";
-  },
   /** The WhatsApp account's ID, which Meta calls the Messaging account ID (lib/server/outside-services/whatsapp.server.ts). */
   get whatsappAccountId(): string | undefined {
     return value(process.env.WHATSAPP_ACCOUNT_ID);

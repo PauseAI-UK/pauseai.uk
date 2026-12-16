@@ -3,21 +3,22 @@ import { send } from "@/lib/email/sending.server";
 import { GMAIL_DAILY_LIMIT, sentToday } from "@/lib/email/gmail-accounts.server";
 import type { SendMessage } from "@/lib/letters/channels.server";
 import { mailbox } from "@/lib/email/mailbox";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { siteMailbox } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
 // How a mailing's letters and a broadcast's emails go out, as a letter's do
 // (SendMessage, lib/letters/channels.server.ts): by Postmark, for test copies
 // and broadcasts, and by a staff member's Gmail, for mailings and broadcasts.
 
 /**
- * Email by Postmark, from our notification domain in the sender's name,
+ * Email by Postmark, from the organisation's noreply in the sender's name,
  * with replies to them: a mailing's test copy, where the Gmail it's from
  * isn't connected.
  */
-export const sendTestByPostmark: SendMessage = (message, purpose) =>
+export const sendTestByPostmark: SendMessage = async (message, purpose) =>
   send(
     {
-      From: mailbox(message.from.name, `noreply@${notifyDomain()}`),
+      From: mailbox(message.from.name, siteMailbox(await currentOrganisation(), "noreply")),
       ReplyTo: mailbox(message.from.name, message.from.address),
       To: mailbox(message.to.name, message.to.address),
       Subject: message.subject,

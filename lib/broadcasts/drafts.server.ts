@@ -1,5 +1,6 @@
 import "server-only";
-import type { Organisation } from "@/lib/organisations";
+import { broadcastSenderOf, type Organisation } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import {
   sweepBroadcastNotifications,
@@ -26,7 +27,6 @@ import {
   sameTemplate,
   sameWords,
   termsValues,
-  BROADCAST_SENDER,
   type BroadcastChannel,
   type BroadcastScheduleProblem,
   eventsOf,
@@ -52,7 +52,14 @@ import {
   type MailingChanges,
   type SaveResult,
 } from "@/lib/mailings/drafts.server";
-import { byProvider, COPY_PROVIDERS, providerSends, textBackend, textSenderNumber } from "./providers.server";
+import {
+  byProvider,
+  channelSends,
+  COPY_PROVIDERS,
+  providerSends,
+  textBackend,
+  textSenderNumber,
+} from "./providers.server";
 import { byChannel, FIRST_PROVIDER, isProviderOn, type Provider } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
@@ -207,14 +214,15 @@ export async function sweepDraftTemplates(db?: Queryable): Promise<void> {
  * Changes the Consent a draft goes under to `value`, topics answered yes, or
  * those going to its events (goingChoice),
  * keeping its other filters and the consents it leaves out. To the other channel only while it has no words
- * of its own (hasWords), starting it afresh as one new on that channel is.
- * Says the draft's version it made, for its writer to save at next, or
- * false if it didn't change it.
+ * of its own (hasWords), starting it afresh as one new on that channel is,
+ * and only to one the organisation can send by (channelSends()). Says the
+ * draft's version it made, for its writer to save at next, or false if it
+ * didn't change it.
  */
 export async function changeBroadcastConsent(id: number, value: string, by: string): Promise<number | false> {
   const broadcast = await getWrittenBroadcast(id);
   const terms = choiceTerms(value);
-  if (broadcast?.state !== "draft" || !terms) return false;
+  if (broadcast?.state !== "draft" || !terms || !(await channelSends(terms.channel))) return false;
   const moving = terms.channel !== broadcast.channel;
   // Words, as its writer counts them: an approved template chosen, or its own template's words. A template still
   // being written that has only a name isn't words yet.
@@ -672,7 +680,7 @@ async function scheduleProblems(
     ...sender,
     approved: broadcast.variant?.status === "approved",
     numbered: Boolean(number),
-    sends: providerSends(broadcast.provider),
+    sends: await providerSends(broadcast.provider),
     textVersion: version && {
       ...version,
       approved: version.variant.status === "approved",
@@ -1247,8 +1255,10 @@ export async function sendBroadcastTest(
   if (events?.length === 0) return undefined;
   return byProvider(broadcast.provider, {
     email: async (provider) => {
-      const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
+      const from = broadcastSenderOf(await currentOrganisation());
+      const sender = { sentFrom: from.email, fromName: from.name };
       const message = broadcastEmail(
+        await currentOrganisation(),
         { ...broadcast, ...sender },
         { address: to, values: filled },
         testLinks(),

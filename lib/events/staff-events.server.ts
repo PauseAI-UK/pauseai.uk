@@ -6,7 +6,7 @@ import { staffStart } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { siteMailbox } from "@/lib/organisations";
 import { replyToAll, staffLink } from "@/lib/email/notifications.server";
 import { staffAddressLine } from "@/lib/email/staff-address.server";
 import { eventEmailsCopy } from "./sent-copy";
@@ -46,7 +46,7 @@ async function tellOwner(
   const ccLine = cc && (await staffAddressLine(cc));
   const result = await send(
     {
-      From: `${organisation.name} <noreply@${notifyDomain()}>`,
+      From: `${organisation.name} <${siteMailbox(organisation, "noreply")}>`,
       To: toLine,
       ...(ccLine ? { Cc: ccLine, ReplyTo: replyToAll(toLine, ccLine) } : {}),
       Subject: copy.subject(events.length, events[0].name, owner),

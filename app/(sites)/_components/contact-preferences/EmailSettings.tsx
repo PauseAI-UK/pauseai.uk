@@ -1,5 +1,6 @@
 "use client";
 
+import { withGlobal } from "@/lib/import-runs";
 import { useState, type ReactNode } from "react";
 import { useSavedChoice } from "@/components/ui/useSave";
 import { Checkbox } from "@/components/ui/Controls";
@@ -9,11 +10,12 @@ import { SaveState } from "@/components/ui/SaveState";
 import Bubble from "@/components/ui/Bubble";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import { iconButtonClass } from "@/components/ui/IconButton";
-import { emailSettingsCopy as copy } from "@/lib/content/pauseai-uk/email-settings";
-import { site } from "@/lib/content/pauseai-uk/site";
+import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
+import { siteMailbox, type Organisation } from "@/lib/organisations";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
 import {
   choiceKey,
+  hasLumaCard,
   isNumber,
   LUMA_CHOICE,
   LUMA_OFFERED,
@@ -64,18 +66,19 @@ function OpenedBy({ opened }: { opened: Opened }) {
  */
 export const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
-/** What an email's link stops (unsubscribeTopics), in a sentence: Volunteering for an email to it, else Updates. */
-const inWords = (topics: Topic[]): string =>
-  copy.inSentence[topics.includes("volunteering") ? "volunteering" : "newsletter"];
+/** What an email's link stops (unsubscribeTopics), in a sentence: Volunteering for an email to it, else the organisation's Updates. */
+const inWords = (topics: Topic[], name: string): string =>
+  copy.inSentence[topics.includes("volunteering") ? "volunteering" : "newsletter"](name);
 
 /**
  * Why a topic is on or off, after a bold "Why:", in the person's words, with
  * where it came from: that they never asked, where there's no answer; null
- * for a reason that's never a topic's why (copy.why.reasons).
+ * for a reason that's never a topic's why (copy.why.reasons). `name` is the
+ * organisation's.
  */
-function why(answer: ContactPermission | null): ReactNode {
+function why(answer: ContactPermission | null, name: string): ReactNode {
   const reason = answer
-    ? copy.why.reasons[answer.reason]?.(copy.sourceWords(answer.source), answer.source)
+    ? copy.why.reasons[answer.reason]?.(copy.sourceWords(answer.source), answer.source, name)
     : copy.why.unasked;
   if (!reason) return null;
   return (
@@ -89,9 +92,9 @@ function why(answer: ContactPermission | null): ReactNode {
 type Saving = "saving" | "saved" | "failed";
 
 /** The boxes ticked in what's saved: each topic's ways that are on, and Luma's while they're on our calendar. */
-function tickedIn(view: SettingsView | null): ReadonlySet<string> {
+function tickedIn(view: SettingsView | null, organisation: Organisation): ReadonlySet<string> {
   if (!view) return new Set();
-  const ways = settingsTopics(view).flatMap((topic) =>
+  const ways = settingsTopics(view, organisation.consent).flatMap((topic) =>
     topic.boxes.filter((box) => box.on).map((box) => choiceKey(topic.topic, box.way)),
   );
   return new Set(view.onLuma ? [...ways, LUMA_CHOICE] : ways);
@@ -114,16 +117,19 @@ function TopicCard({
   topic,
   ticked,
   saving,
+  name,
 }: {
   topic: SettingsTopic;
   ticked: ReadonlySet<string>;
   saving: Saving | null;
+  /** The organisation's. */
+  name: string;
 }) {
-  const reason = why(topic.why);
+  const reason = why(topic.why, name);
   return (
     <fieldset className={`${card.card} ${styles.card}`}>
       <legend className={styles.topic}>
-        <span>{copy.topics[topic.topic]}</span>
+        <span>{copy.topics[topic.topic](name)}</span>
         {reason && (
           <span className={`${styles.askWrap} ${styles.phoneOnly}`}>
             <Bubble
@@ -176,12 +182,15 @@ function LumaCard({
   held,
   off,
   saving,
+  calendar,
 }: {
   on: boolean;
   ticked: boolean;
   held: boolean;
   off: boolean;
   saving: Saving | null;
+  /** The organisation's calendar's page on Luma. */
+  calendar: string;
 }) {
   const reason = on && (
     <>
@@ -191,7 +200,7 @@ function LumaCard({
   return (
     <fieldset className={`${card.card} ${styles.card}`}>
       <legend className={styles.topic}>
-        <span>{copy.topics.events}</span>
+        <span>{copy.topics.events()}</span>
         {reason && (
           <span className={`${styles.askWrap} ${styles.phoneOnly}`}>
             <Bubble id="why-luma" label="?" trigger={iconButtonClass("outline", styles.ask)} name={copy.why.ask}>
@@ -220,7 +229,7 @@ function LumaCard({
       {reason && <p className={`${styles.why} ${styles.wideOnly}`}>{reason}</p>}
       {off && (
         <p className={styles.why}>
-          {copy.lumaOff.body} <a href={site.social.luma}>{copy.lumaOff.link}</a>.
+          {copy.lumaOff.body} <a href={calendar}>{copy.lumaOff.link}</a>.
         </p>
       )}
     </fieldset>
@@ -233,14 +242,17 @@ function Hold({
   opened,
   lift,
   focus,
+  organisation,
 }: {
   view: SettingsView;
   opened: Opened;
   lift: (form: FormData) => Promise<void>;
   /** Whether it takes the focus as it appears, as Stop everything made it. */
   focus: boolean;
+  organisation: Organisation;
 }) {
   const hold = view.hold!;
+  const contact = siteMailbox(organisation, "hello");
   if (hold.kind === "no-bulk") {
     // As Stop everything set it, its words are of everything, and its button restarts it all.
     const words = hold.everything ? copy.stopped : copy.noBulk;
@@ -250,7 +262,7 @@ function Hold({
         <h2 ref={focus ? focusOnMount : undefined} tabIndex={-1}>
           {words.title}
         </h2>
-        <p className={styles.boxText}>{words.body}</p>
+        <p className={styles.boxText}>{words.body(organisation.name)}</p>
         <SubmitButton variant="ghost" fit>
           {words.button}
         </SubmitButton>
@@ -272,7 +284,7 @@ function Hold({
         {blocked && (
           <>
             {" "}
-            {copy.blocked.ask} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
+            {copy.blocked.ask} <a href={`mailto:${contact}`}>{contact}</a>.
           </>
         )}
       </p>
@@ -323,11 +335,14 @@ function Unsubscribe({
   view,
   opened,
   unsubscribe,
+  name,
 }: {
   topics: Topic[];
   view: SettingsView | null;
   opened: Opened;
   unsubscribe: (form: FormData) => Promise<void>;
+  /** The organisation's. */
+  name: string;
 }) {
   // Pressed here, or found so on opening.
   const [done, setDone] = useState<"pressed" | "already" | null>(() => (offAlready(view, topics) ? "already" : null));
@@ -341,7 +356,7 @@ function Unsubscribe({
         }}
       >
         <OpenedBy opened={opened} />
-        <h2>{copy.unsubscribe.title(inWords(topics))}</h2>
+        <h2>{copy.unsubscribe.title(inWords(topics, name))}</h2>
         <SubmitButton variant="primary" fit>
           {copy.unsubscribe.button}
         </SubmitButton>
@@ -352,7 +367,7 @@ function Unsubscribe({
   if (done === "already") {
     return (
       <div className={styles.unsubscribe}>
-        <h2>{copy.unsubscribe.off(inWords(topics))}</h2>
+        <h2>{copy.unsubscribe.off(inWords(topics, name))}</h2>
         <p>{copy.unsubscribe.offBelow}</p>
       </div>
     );
@@ -360,7 +375,7 @@ function Unsubscribe({
   return (
     <div className={styles.unsubscribe} role="status">
       <h2 ref={focusOnMount} tabIndex={-1}>
-        {copy.unsubscribe.done(inWords(topics))}
+        {copy.unsubscribe.done(inWords(topics, name))}
       </h2>
       {/* Pointing to the choices below, where the page has them: an old email's link offers a fresh link instead. */}
       <p>
@@ -433,22 +448,25 @@ function GlobalEmails({ held }: { held: boolean }) {
 }
 
 /**
- * The contact preferences page: from an email's unsubscribe link, its box
- * first, until anything below it changes; then what PauseAI UK sends the
- * address and its numbers, a topic a card, the numbers unnamed, as the link
- * doesn't prove they're the person's; each saved as it's changed, with what
- * holds all its email or texts and calls above them; what PauseAI Global
- * sends; and Stop everything. Once its link has run out, an offer of a fresh
- * one in place of all but the box. A number's page, from the answer to a
- * stop, has the number's texts and calls alone, the number shown, as the
- * link went only to it.
+ * The contact preferences page at `organisation`: from an email's
+ * unsubscribe link, its box first, until anything below it changes; then
+ * what the organisation sends the address and its numbers, a card for each
+ * of its lists, the numbers unnamed, as the link doesn't prove they're the
+ * person's; each saved as it's changed, with what holds all its email or
+ * texts and calls above them; and, where its people hear from PauseAI
+ * Global (withGlobal()), what Global sends, and Stop everything. Once its
+ * link has run out, an offer of a fresh one in place of all but the box. A
+ * number's page, from the answer to a stop, has the number's texts and
+ * calls alone, the number shown, as the link went only to it.
  */
 export default function EmailSettings({
+  organisation,
   opened,
   unsubscribe,
   initial,
   actions,
 }: {
+  organisation: Organisation;
   opened: Opened;
   /** What an email's unsubscribe link opts out of, or null for a page opened by a link asked for. */
   unsubscribe: Topic[] | null;
@@ -467,7 +485,7 @@ export default function EmailSettings({
   const [lastChanged, setLastChanged] = useState<Topic | null>(null);
   // The boxes ticked: as the form had them at the last change, while it's being saved, then as what's saved
   // has them, so a change that didn't save goes back.
-  const [ticked, save, savingNow, notSaved] = useSavedChoice(tickedIn(view), actions.save, tickedInForm, {
+  const [ticked, save, savingNow, notSaved] = useSavedChoice(tickedIn(view, organisation), actions.save, tickedInForm, {
     done: (changed) => setView(viewAfter(changed)),
   });
   const saving: { topic: Topic; state: Saving } | null = lastChanged && {
@@ -487,6 +505,8 @@ export default function EmailSettings({
   };
   // A number's page, its texts and calls alone: none of PauseAI Global's emails, nor Stop everything.
   const forNumber = view !== null && isNumber(view.address);
+  const { name, consent } = organisation;
+  const global = withGlobal(organisation) && !forNumber;
   return (
     <>
       {unsubscribe && !changed && (
@@ -495,6 +515,7 @@ export default function EmailSettings({
           view={view}
           opened={opened}
           unsubscribe={async (form) => update((await actions.unsubscribe(form)).view)}
+          name={name}
         />
       )}
       {!view ? (
@@ -515,6 +536,7 @@ export default function EmailSettings({
               opened={opened}
               lift={async (form) => changeBelow(viewAfter(await actions.lift(form)), "title")}
               focus={focus === "hold"}
+              organisation={organisation}
             />
           )}
           <NumberHolds view={view} />
@@ -532,16 +554,17 @@ export default function EmailSettings({
             }}
           >
             <OpenedBy opened={opened} />
-            {settingsTopics(view).map((topic) => (
+            {settingsTopics(view, consent).map((topic) => (
               <TopicCard
                 key={`${topic.topic}-${round}`}
                 topic={topic}
                 ticked={ticked}
                 saving={saving?.topic === topic.topic ? saving.state : null}
+                name={name}
               />
             ))}
             {/* Shown to someone on our Luma calendar when the page opened, so it stays once they've come off. */}
-            {onLuma && (
+            {onLuma && hasLumaCard(consent) && (
               <LumaCard
                 key={`luma-${round}`}
                 on={view.onLuma}
@@ -549,14 +572,15 @@ export default function EmailSettings({
                 held={view.hold !== null}
                 off={!view.onLuma && view.hold === null}
                 saving={saving?.topic === "events" ? saving.state : null}
+                calendar={organisation.lumaCalendar}
               />
             )}
           </FormStack>
-          {!forNumber && <GlobalEmails held={Boolean(view.hold)} />}
-          {!view.hold && !forNumber && (
+          {global && <GlobalEmails held={Boolean(view.hold)} />}
+          {!view.hold && global && (
             <section className={styles.stopAll} aria-labelledby="stop-all">
               <h2 id="stop-all">{copy.stopAll.title}</h2>
-              <p>{copy.stopAll.body}</p>
+              <p>{copy.stopAll.body(name)}</p>
               <FormStack
                 className={styles.buttonForm}
                 action={async (form) => changeBelow(viewAfter(await actions.stopAll(form)), "hold")}

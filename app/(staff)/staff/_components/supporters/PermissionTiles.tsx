@@ -4,9 +4,8 @@ import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
 import HelpButton from "../ui/HelpButton";
 import {
-  LIST_TOPICS,
-  lumaOnly,
-  LISTS,
+  isAddingList,
+  listAnswers,
   WAYS,
   type Channel,
   type ContactPermission,
@@ -36,16 +35,20 @@ export function permissionReason(permission: ContactPermission, organisation: Or
 }
 
 /**
- * A list's name where a person's lists are shown: inc. Luma there is only
- * where Luma alone reaches them (lumaOnly), so it has a name of its own
- * for that (copy.lumaOnly).
+ * A list's name where a person's lists are shown: one that adds to another
+ * is there only where it reaches them and that one doesn't (listAnswers),
+ * so it has a name of its own for that (copy.adding).
  */
 export function personListName(list: List): string {
-  return list === "updates-luma" ? copy.lumaOnly.name : supportersCopy.supporters.filters.lists[list];
+  return isAddingList(list) ? copy.adding[list].name : supportersCopy.supporters.filters.lists[list];
 }
 
-/** What a list is, behind its "?": who it's for, and what put them on it, for a list that says. */
-type Details = { about: string; on: string[] };
+/**
+ * What a list is, behind its "?": who it's for, and what put them on it, in
+ * groups: one, under "Who's on it", or one a way, each under its way's
+ * heading; a group with nothing in it isn't shown.
+ */
+type Details = { about: string; on: { heading: string; on: string[] }[] };
 
 /** What's behind a list's "?": its `name`, who it's for, then what put them on it. */
 function ListDetails({ name, details }: { name: string; details: Details }) {
@@ -53,25 +56,41 @@ function ListDetails({ name, details }: { name: string; details: Details }) {
     <>
       <strong className={styles.topicTitle}>{copy.topicTitle(name)}</strong>
       <p>{details.about}</p>
-      {details.on.length > 0 && (
-        <>
-          <p className={styles.whoIsOn}>{copy.whoIsOn}</p>
-          <ul className={styles.on}>
-            {details.on.map((one) => (
-              <li key={one}>{one}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      {details.on
+        .filter((group) => group.on.length > 0)
+        .map((group) => (
+          <div key={group.heading}>
+            <p className={styles.whoIsOn}>{group.heading}</p>
+            <ul className={styles.on}>
+              {group.on.map((one) => (
+                <li key={one}>{one}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
     </>
   );
 }
 
-/** A list's name and details: on a person's page (`person`), Luma only's, for inc. Luma. */
-function listDetails(list: List, person = false): { name: string; details: Details } {
+/**
+ * A list's name and details by `ways`: what put them on it by the one way,
+ * as where the list is chosen by a way; by several, as a person's row shows
+ * it, once if each way's is the same, else under each way's heading. On a
+ * person's page (`person`), for one that adds to another, what it adds.
+ */
+function listDetails(list: List, ways: readonly Way[], person = false): { name: string; details: Details } {
+  const words = person && isAddingList(list) ? copy.adding[list] : copy.details[list];
+  const byWay = ways.map((way) => words.on[way]);
+  const same = new Set(byWay.map((on) => on.join("\n"))).size === 1;
   return {
     name: person ? personListName(list) : supportersCopy.supporters.filters.lists[list],
-    details: person && list === "updates-luma" ? copy.lumaOnly : copy.details[list],
+    details: {
+      about: words.about,
+      // Each way's the same, so all of them together are any one of them.
+      on: same
+        ? [{ heading: copy.whoIsOn, on: [...new Set(byWay.flat())] }]
+        : ways.map((way) => ({ heading: copy.whoIsOnBy[way], on: words.on[way] })),
+    },
   };
 }
 
@@ -91,17 +110,18 @@ function DetailsHelp({ name, details }: { name: string; details: Details }) {
 }
 
 /**
- * A "?" that opens what one list means, as its row's "?" says it, beside
- * where it's chosen: a broadcast's list, and each in the Consent filter's
+ * A "?" that opens what one list means by one way, beside where it's
+ * chosen by that way: a broadcast's list, and each in the Consent filter's
  * menus. Each has its own bubble, as one list can be in several menus at once.
  */
-export function ListHelp({ list }: { list: List }) {
-  return <DetailsHelp {...listDetails(list)} />;
+export function ListHelp({ list, way }: { list: List; way: Way }) {
+  return <DetailsHelp {...listDetails(list, [way])} />;
 }
 
 /** The same "?" for those going to events, a broadcast's list that's under no consent. */
 export function GoingHelp() {
-  return <DetailsHelp name={copy.going.name} details={copy.going} />;
+  const { about, on } = copy.going;
+  return <DetailsHelp name={copy.going.name} details={{ about, on: [{ heading: copy.whoIsOn, on }] }} />;
 }
 
 /**
@@ -192,23 +212,6 @@ function lines(permissions: ContactPermission[]): Line[] {
 }
 
 /**
- * A list's answer for each way and address or number: its topic's; for
- * PauseAI UK Updates inc. Luma, only where Luma alone reaches them (lumaOnly),
- * as elsewhere it says no more than Updates' row does, and where it would
- * but for a no: one to events by a way and address Updates has no answer
- * for, such as an opt-out or a block, so what stopped it shows. Not that
- * they never followed the calendar, as Luma never reached them.
- */
-function listAnswers(list: List, permissions: ContactPermission[]): ContactPermission[] {
-  if (list !== "updates-luma") return permissions.filter((p) => p.topic === LIST_TOPICS[list][0]);
-  const updates = (p: ContactPermission) =>
-    permissions.some((n) => n.topic === "newsletter" && n.way === p.way && n.address === p.address);
-  const stopped = (p: ContactPermission) =>
-    p.topic === "events" && p.send === "no" && p.reason !== "not-following" && !updates(p);
-  return [...lumaOnly(permissions), ...permissions.filter(stopped)];
-}
-
-/**
  * One list, a row: its name and the "?" with what it is; then each way and
  * address or number it has an answer for, email first, then texts, then
  * calls, with that answer in its words, green for a yes, and under it why,
@@ -255,7 +258,13 @@ function ListRow({
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
-        <ListDetails {...listDetails(list, true)} />
+        <ListDetails
+          {...listDetails(
+            list,
+            WAYS.filter((way) => permissions.some((p) => p.way === way)),
+            true,
+          )}
+        />
       </BubbleBox>
     </li>
   );
@@ -308,7 +317,8 @@ function LumaRow({ answers, organisation }: { answers: ContactPermission[]; orga
 }
 
 /**
- * Whether we'd contact a supporter on each list, a row each, every address
+ * Whether we'd contact a supporter on each of the organisation's lists, a
+ * row each, its answers as listAnswers has them, every address
  * and number it has an answer for in it, by email, then text, then call;
  * then Luma's own messages, for someone with an address that has joined
  * our Luma calendar (`luma`), on it now or not. With no row at all, `none`
@@ -326,8 +336,8 @@ export default function PermissionTiles({
   organisation: Organisation;
 }) {
   const byWay = (a: ContactPermission, b: ContactPermission) => WAYS.indexOf(a.way) - WAYS.indexOf(b.way);
-  const rows = LISTS.flatMap((list) => {
-    const own = listAnswers(list, permissions).sort(byWay);
+  const rows = organisation.consent.lists.flatMap((list) => {
+    const own = listAnswers(list, permissions, organisation.consent).sort(byWay);
     return own.length > 0 ? [<ListRow organisation={organisation} key={list} list={list} permissions={own} />] : [];
   });
   if (rows.length === 0 && luma.length === 0) return none;

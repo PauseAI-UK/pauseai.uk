@@ -94,7 +94,7 @@ describe("MessageCopyView", () => {
     await expect.element(page.getByText(exampleMessageCopy.footer!, { exact: true })).toBeVisible();
     await expect
       .element(page.getByRole("heading", { level: 1 }))
-      .toHaveTextContent(copy.copyTitle("text", "Jane Example"));
+      .toHaveTextContent(copy.copyTitle("text", "Jane Example", "PauseAI UK"));
     await expect.element(page.getByText(stateWords.tags.read!, { exact: true }).first()).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "Jane Example", exact: true }))
@@ -361,7 +361,7 @@ describe("MessageCopyView", () => {
     await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={one} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
-      .toHaveTextContent(copy.copyTitle("email", "Jane Example"));
+      .toHaveTextContent(copy.copyTitle("email", "Jane Example", "PauseAI UK"));
     await expect.element(page.getByRole("article", { name: "Thank you" })).toBeVisible();
     await expect.element(page.getByText(examplePlace.name, { exact: true })).not.toBeInTheDocument();
     await expect.element(page.getByText(lettersCopy.letters.detail.noHistory)).toBeVisible();
@@ -383,7 +383,7 @@ describe("MessageCopyView", () => {
     await render(<MessageCopyView organisation={PAUSEAI_UK_ORGANISATION} one={one} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
-      .toHaveTextContent(copy.copyTitle("text", copy.erased));
+      .toHaveTextContent(copy.copyTitle("text", copy.erased, "PauseAI UK"));
     await expect.element(page.getByRole("link", { name: copy.erased })).not.toBeInTheDocument();
     await expect.element(page.getByText(`Hi {${copy.fieldWords.firstName}}`, { exact: false })).toBeVisible();
   });
@@ -397,7 +397,7 @@ describe("MessageCopyView", () => {
     );
     await expect
       .element(page.getByRole("heading", { level: 1 }))
-      .toHaveTextContent(copy.copyTitle("email", supportersCopy.supporters.noName));
+      .toHaveTextContent(copy.copyTitle("email", supportersCopy.supporters.noName, "PauseAI UK"));
   });
 });
 

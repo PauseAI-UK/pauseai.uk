@@ -5,7 +5,7 @@ import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { type Params } from "@/lib/list-params";
 import { Muted } from "@/components/ui/Text";
 import { toGoing, type BroadcastTerms } from "@/lib/broadcasts/broadcasts";
-import { listFor } from "@/lib/supporters/contact-permissions";
+import { listFor, type ConsentSettings } from "@/lib/supporters/contact-permissions";
 import { supportersCopy } from "../supporters/copy";
 import BroadcastView, { type BroadcastAction, type RetimeAction } from "./BroadcastView";
 import ChannelWriter from "./ChannelWriter";
@@ -16,14 +16,14 @@ import { mailingsCopy } from "../mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 /**
- * The list everyone a broadcast is to is on, in few words: the list, then
- * its channel; for an event message, that they're going to events. Apart
- * from the other filters, as it's what lets us send it.
+ * The organisation's list everyone a broadcast is to is on, in few words:
+ * the list, then its channel; for an event message, that they're going to
+ * events. Apart from the other filters, as it's what lets us send it.
  */
-export function BroadcastContact({ terms }: { terms: BroadcastTerms }) {
+export function BroadcastContact({ terms, consent }: { terms: BroadcastTerms; consent: ConsentSettings }) {
   const list = toGoing(terms)
     ? supportersCopy.supporters.detail.permissions.going.name
-    : supportersCopy.supporters.filters.lists[listFor(terms.topics)];
+    : supportersCopy.supporters.filters.lists[listFor(terms.topics, consent)];
   return <>{broadcastsCopy.broadcastPages.onList(list, terms.channel)}</>;
 }
 
@@ -87,7 +87,7 @@ export default function BroadcastFor({
       eventMessage={toGoing(data.written)}
     />
   );
-  const contact = <BroadcastContact terms={data.written} />;
+  const contact = <BroadcastContact terms={data.written} consent={organisation.consent} />;
   return (
     <BroadcastView
       organisation={organisation}

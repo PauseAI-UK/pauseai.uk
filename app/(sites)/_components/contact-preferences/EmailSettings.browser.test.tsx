@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { site } from "@/lib/content/pauseai-uk/site";
-import { emailSettingsCopy as copy } from "@/lib/content/pauseai-uk/email-settings";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { spamCheckCopy, type SpamReason } from "@/lib/content/spam-check";
 import { refused } from "@/lib/form-result";
 import { LUMA_CHOICE, LUMA_OFFERED, type SettingsView } from "@/lib/supporters/settings-view";
@@ -25,11 +25,12 @@ import {
 import SettingsStart from "./SettingsStart";
 
 const fields = (form: FormData) => [...form.entries()];
+const UK = PAUSEAI_UK_ORGANISATION.consent;
 
 /** Actions that each give `next`, a save with the boxes as its form has them, and record their forms. */
 function actions(next: SettingsView | null = exampleSettings) {
   return {
-    save: vi.fn<SettingsActions["save"]>(async (form) => exampleChanged(next && exampleSaved(next, form))),
+    save: vi.fn<SettingsActions["save"]>(async (form) => exampleChanged(next && exampleSaved(next, form, UK))),
     lift: vi.fn<SettingsActions["lift"]>(async () => exampleChanged(next)),
     stopAll: vi.fn<SettingsActions["stopAll"]>(async () => exampleChanged(next)),
     unsubscribe: vi.fn<SettingsActions["unsubscribe"]>(async () => ({ ok: true, done: true, view: next })),
@@ -41,9 +42,11 @@ async function show(
   view: SettingsView | null,
   unsubscribe: ("newsletter" | "volunteering")[] | null = null,
   done = actions(),
+  organisation: Organisation = PAUSEAI_UK_ORGANISATION,
 ) {
   await render(
     <EmailSettings
+      organisation={organisation}
       opened={{ kind: unsubscribe ? "copy" : "link", token: "tok" }}
       unsubscribe={unsubscribe}
       initial={view}
@@ -55,7 +58,7 @@ async function show(
 
 /** A card by its topic: PauseAI UK Updates, the newsletter; Volunteering; or Luma's own emails, events. */
 const card = (topic: "newsletter" | "events" | "volunteering") =>
-  page.getByRole("group", { name: copy.topics[topic], exact: false });
+  page.getByRole("group", { name: copy.topics[topic]("PauseAI UK"), exact: false });
 
 /** A topic's why: its bubble's, for a phone, first; then as a wide screen shows it under its boxes. */
 const whys = (topic: "newsletter" | "events" | "volunteering", reason: string) =>
@@ -126,7 +129,8 @@ describe("EmailSettings", () => {
     // Slow to answer, so it says it's saving meanwhile.
     let answer = () => {};
     done.save.mockImplementationOnce(
-      (form) => new Promise((resolve) => (answer = () => resolve(exampleChanged(exampleSaved(exampleSettings, form))))),
+      (form) =>
+        new Promise((resolve) => (answer = () => resolve(exampleChanged(exampleSaved(exampleSettings, form, UK))))),
     );
     await card("volunteering").getByRole("checkbox", { name: copy.ways.email }).click();
     await expect.element(card("volunteering").getByRole("status")).toHaveTextContent(copy.settings.saving);
@@ -152,7 +156,8 @@ describe("EmailSettings", () => {
     // Saved only once every save is: a change made while another saves says Saving till both are.
     let first = () => {};
     done.save.mockImplementationOnce(
-      (form) => new Promise((resolve) => (first = () => resolve(exampleChanged(exampleSaved(exampleSettings, form))))),
+      (form) =>
+        new Promise((resolve) => (first = () => resolve(exampleChanged(exampleSaved(exampleSettings, form, UK))))),
     );
     await card("volunteering").getByRole("checkbox", { name: copy.ways.text }).click();
     await card("newsletter").getByRole("checkbox", { name: copy.ways.text }).click();
@@ -180,7 +185,7 @@ describe("EmailSettings", () => {
     await expect.element(card("events").getByText(copy.lumaOff.body, { exact: false })).toBeVisible();
     await expect
       .element(card("events").getByRole("link", { name: copy.lumaOff.link }))
-      .toHaveAttribute("href", site.social.luma);
+      .toHaveAttribute("href", PAUSEAI_UK_ORGANISATION.lumaCalendar);
     await expect
       .element(card("events").getByText(copy.why.reasons.following(), { exact: false }))
       .not.toBeInTheDocument();
@@ -214,7 +219,7 @@ describe("EmailSettings", () => {
 
   it("holds email under “No bulk emails”, which they can lift, and offers no Stop everything", async () => {
     const done = await show(exampleNoBulk, null, actions(exampleSettings));
-    await expect.element(page.getByText(copy.noBulk.body)).toBeVisible();
+    await expect.element(page.getByText(copy.noBulk.body("PauseAI UK"))).toBeVisible();
     await expect.element(page.getByRole("heading", { name: copy.noBulk.title })).not.toHaveFocus();
     await expect.element(card("newsletter").getByRole("checkbox", { name: copy.ways.email })).toBeDisabled();
     await expect.element(card("newsletter").getByRole("checkbox", { name: copy.ways.text })).toBeEnabled();
@@ -271,11 +276,11 @@ describe("EmailSettings", () => {
     const after = { ...exampleUnsubscribed, answers: [unsubscribed, { ...unsubscribed, topic: "events" as const }] };
     const done = await show(exampleSettings, ["newsletter"], actions(after));
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter("PauseAI UK")) }))
       .toBeVisible();
     await page.getByRole("button", { name: copy.unsubscribe.button }).click();
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.done(copy.inSentence.newsletter) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.done(copy.inSentence.newsletter("PauseAI UK")) }))
       .toHaveFocus();
     await expect.element(page.getByText(`${copy.unsubscribe.doneBody()} ${copy.unsubscribe.below}`)).toBeVisible();
     expect(fields(done.unsubscribe.mock.calls[0][0])).toEqual([
@@ -290,7 +295,7 @@ describe("EmailSettings", () => {
   it("from an email's link to what they don't get already, for whatever reason: that they're not subscribed", async () => {
     await show(exampleUnsubscribed, ["newsletter"]);
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.off(copy.inSentence.newsletter) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.off(copy.inSentence.newsletter("PauseAI UK")) }))
       .not.toHaveFocus();
     await expect.element(page.getByText(copy.unsubscribe.offBelow)).toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.unsubscribe.button })).not.toBeInTheDocument();
@@ -298,7 +303,9 @@ describe("EmailSettings", () => {
 
   it("from an email's link: its box goes once anything below is changed, as what it says may no longer be so", async () => {
     await show(exampleSettings, ["newsletter"]);
-    const question = page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) });
+    const question = page.getByRole("heading", {
+      name: copy.unsubscribe.title(copy.inSentence.newsletter("PauseAI UK")),
+    });
     await expect.element(question).toBeVisible();
     await card("events").getByRole("checkbox").click();
     await expect.element(question).not.toBeInTheDocument();
@@ -307,7 +314,7 @@ describe("EmailSettings", () => {
   it("from an Updates email's link, to someone on our Luma calendar who said no to Updates before: its button", async () => {
     await show(exampleOnlyLuma, ["newsletter"]);
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter("PauseAI UK")) }))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.unsubscribe.button })).toBeVisible();
   });
@@ -315,7 +322,7 @@ describe("EmailSettings", () => {
   it("from an email's link with a list they still get: its button", async () => {
     await show(exampleUnsubscribed, ["volunteering"]);
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.volunteering) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.volunteering()) }))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.unsubscribe.button })).toBeVisible();
   });
@@ -323,7 +330,7 @@ describe("EmailSettings", () => {
   it("from an old email's link: its button still, a fresh link for the rest", async () => {
     const done = await show(null, ["newsletter"], actions(null));
     await expect
-      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) }))
+      .element(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter("PauseAI UK")) }))
       .toBeVisible();
     await expect.element(page.getByRole("heading", { name: copy.pageExpired.title })).toBeVisible();
     await page.getByRole("button", { name: copy.unsubscribe.button }).click();
@@ -336,6 +343,7 @@ describe("EmailSettings", () => {
   it("shows a number's page with its texts and calls alone: no email, PauseAI Global's emails or Stop everything", async () => {
     await render(
       <EmailSettings
+        organisation={PAUSEAI_UK_ORGANISATION}
         opened={{ kind: "link", token: "tok", number: true }}
         unsubscribe={null}
         initial={exampleNumber}
@@ -355,6 +363,7 @@ describe("EmailSettings", () => {
   it("says how to stop texts, with no fresh link, for a number's link that's run out", async () => {
     await render(
       <EmailSettings
+        organisation={PAUSEAI_UK_ORGANISATION}
         opened={{ kind: "link", token: "tok", number: true }}
         unsubscribe={null}
         initial={null}
@@ -405,7 +414,7 @@ describe("EmailSettings", () => {
 describe("SettingsStart", () => {
   it("asks for an address, then says a link is on its way if we have it", async () => {
     const ask = vi.fn(async (form: FormData) => ({ ok: true as const, sent: String(form.get("email")) }));
-    await render(<SettingsStart ask={ask} days={7} />);
+    await render(<SettingsStart name="PauseAI UK" ask={ask} days={7} />);
     await page.getByRole("textbox", { name: copy.start.label }).fill("jane.smith@example.com");
     await page.getByRole("button", { name: copy.start.button }).click();
     await expect.element(page.getByText(copy.sent.body("jane.smith@example.com", 7))).toBeVisible();
@@ -414,11 +423,11 @@ describe("SettingsStart", () => {
 
   it("says why it couldn't, and waits for Turnstile before it can send", async () => {
     const ask = vi.fn(async () => refused<SpamReason>("spam-wait"));
-    await render(<SettingsStart ask={ask} days={7} />);
+    await render(<SettingsStart name="PauseAI UK" ask={ask} days={7} />);
     await page.getByRole("textbox", { name: copy.start.label }).fill("jane.smith@example.com");
     await page.getByRole("button", { name: copy.start.button }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(spamCheckCopy.refused["spam-wait"]);
-    await render(<SettingsStart ask={ask} days={7} turnstileSiteKey="site" />);
+    await render(<SettingsStart name="PauseAI UK" ask={ask} days={7} turnstileSiteKey="site" />);
     await expect.element(page.getByRole("button", { name: copy.start.button }).last()).toBeDisabled();
   });
 });
@@ -428,15 +437,44 @@ describe("exampleSaved, the tests' and the gallery's save", () => {
     const form = new FormData();
     form.append("choice", "volunteering:email");
     // No Luma box on the page: they stay on our calendar, though it isn't ticked.
-    const saved = exampleSaved(exampleSettings, form);
+    const saved = exampleSaved(exampleSettings, form, UK);
     expect(saved.onLuma).toBe(true);
     const sends = (topic: string) => saved.answers.filter((a) => a.topic === topic).map((a) => `${a.way} ${a.send}`);
     expect(sends("newsletter")).toEqual(["email no", "text no"]);
     expect(sends("volunteering")).toEqual(["email yes", "text no", "call no"]);
     // With the box drawn and unticked, they come off it.
     form.append("choice", LUMA_OFFERED);
-    expect(exampleSaved(exampleSettings, form).onLuma).toBe(false);
+    expect(exampleSaved(exampleSettings, form, UK).onLuma).toBe(false);
     form.append("choice", LUMA_CHOICE);
-    expect(exampleSaved(exampleSettings, form).onLuma).toBe(true);
+    expect(exampleSaved(exampleSettings, form, UK).onLuma).toBe(true);
+  });
+});
+
+describe("EmailSettings at AI Treaty Now", () => {
+  const treaty = (view: SettingsView | null, unsubscribe: "newsletter"[] | null = null) =>
+    show(view, unsubscribe, actions(view), TREATY_ORGANISATION);
+
+  it("has its Updates alone, by its name, with no card of Luma's, PauseAI Global's emails or Stop everything", async () => {
+    await treaty(exampleSettings);
+    await expect
+      .element(page.getByRole("group", { name: copy.topics.newsletter("AI Treaty Now"), exact: false }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("group", { name: copy.topics.volunteering(), exact: false }))
+      .not.toBeInTheDocument();
+    await expect.element(page.getByRole("group", { name: copy.topics.events(), exact: false })).not.toBeInTheDocument();
+    await expect.element(page.getByText(copy.global.title)).not.toBeInTheDocument();
+    await expect.element(page.getByText(copy.stopAll.title)).not.toBeInTheDocument();
+  });
+
+  it("names its Updates in the unsubscribe box, and its own address to write to when emails bounce", async () => {
+    await treaty(exampleSettings, ["newsletter"]);
+    await expect
+      .element(page.getByText(copy.unsubscribe.title(copy.inSentence.newsletter("AI Treaty Now"))))
+      .toBeVisible();
+    await treaty(exampleBlocked);
+    await expect
+      .element(page.getByRole("link", { name: "hello@aitreaty.now" }))
+      .toHaveAttribute("href", "mailto:hello@aitreaty.now");
   });
 });

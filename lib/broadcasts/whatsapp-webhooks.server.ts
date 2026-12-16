@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { countBroadcastReplies } from "./reply-notifications.server";
 import { randomUUID } from "node:crypto";
 import { SITE_ACTOR } from "./broadcasts";
@@ -215,7 +216,7 @@ async function answerStop(number: string, topics: Topic[], replyId?: number): Pr
     const backend = await textBackend();
     if (!backend) return;
     const link = siteUrl(await newNumberLink(number), undefined).toString();
-    const words = stopAnswer(topics, link);
+    const words = stopAnswer((await currentOrganisation()).name, topics, link);
     const sent = await sendText(backend.keys, backend.number.id, number, words);
     if (!sent.sent) throw new Error(sent.reason);
     if (replyId) {

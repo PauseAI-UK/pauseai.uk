@@ -133,7 +133,12 @@ export class PostmarkError extends OutsideFailure {
 
 /** Postmark refusing what was asked at `url`, by its status and what its answer, `result`, says. */
 function postmarkRefused(url: string, res: Response, result: Record<string, unknown>): PostmarkError {
-  const what = url === SEND_URL ? "the email" : "to unsuppress the address";
+  const what =
+    url === SEND_URL
+      ? "the email"
+      : url.includes("/suppressions/")
+        ? "to unsuppress the address"
+        : `what was asked of ${new URL(url).pathname}`;
   return new PostmarkError(
     `Postmark refused ${what}: ${res.status} ${fieldText(result.ErrorCode)} ${fieldText(result.Message)}`.trim(),
     result.ErrorCode as number | undefined,
@@ -147,27 +152,90 @@ class Postmark extends OutsideBinding {
   readonly service = "postmark";
   readonly hosts = ["api.postmarkapp.com"];
   readonly fake = postmarkFake;
-  readonly keyFrom = { setting: "POSTMARK_SERVER_TOKEN", read: () => config.postmarkServerToken };
+  readonly keyFrom = { organisation: "postmark" } as const;
 
   override async refusal(res: Response, url: string): Promise<PostmarkError> {
     return postmarkRefused(url, res, ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>);
   }
 
   override notSet(): PostmarkError {
-    return new PostmarkError("POSTMARK_SERVER_TOKEN is not set");
+    return new PostmarkError("The organisation's Postmark server token is not set");
   }
 }
 
 const postmark = new Postmark();
 
+/** Asks Postmark for `path` with the organisation's server token, and reads its answer. */
+async function askPostmark(path: string): Promise<unknown> {
+  const res = await postmark.ask(`https://api.postmarkapp.com${path}`, {
+    headers: { Accept: "application/json", "X-Postmark-Server-Token": await postmark.key() },
+    asked: path.replace(/\?.*/, ""),
+  });
+  return postmark.json(res);
+}
+
+/** The server the organisation's token is for: its name, and its page on Postmark. */
+export async function postmarkServer(): Promise<{ name: string; link: string }> {
+  const server = (await askPostmark("/server")) as { Name?: string; ServerLink?: string };
+  return { name: server.Name ?? "", link: server.ServerLink ?? "" };
+}
+
+/**
+ * A stream of the server's, as far as the Keys page reads it: its ID, its
+ * type, and who handles its unsubscribes, "Custom" where we do
+ * (https://postmarkapp.com/developer/api/message-streams-api).
+ */
+export type PostmarkStreamSetup = { ID: string; MessageStreamType: string; unsubscribes: string };
+
+/** The server's streams. */
+export async function postmarkStreams(): Promise<PostmarkStreamSetup[]> {
+  const answer = (await askPostmark("/message-streams?MessageStreamType=All")) as {
+    MessageStreams?: {
+      ID: string;
+      MessageStreamType: string;
+      SubscriptionManagementConfiguration?: { UnsubscribeHandlingType?: string };
+    }[];
+  };
+  return (answer.MessageStreams ?? []).map((stream) => ({
+    ID: stream.ID,
+    MessageStreamType: stream.MessageStreamType,
+    unsubscribes: stream.SubscriptionManagementConfiguration?.UnsubscribeHandlingType ?? "",
+  }));
+}
+
+/**
+ * A webhook of a stream's, as far as the Keys page reads it: where it
+ * sends, with the user and password it sends, and the kinds of record it
+ * sends (https://postmarkapp.com/developer/api/webhooks-api).
+ */
+export type PostmarkWebhookSetup = { url: string; credentials: string; records: string[] };
+
+/** The webhooks of our stream `stream`. */
+export async function postmarkWebhooks(stream: PostmarkStream): Promise<PostmarkWebhookSetup[]> {
+  const answer = (await askPostmark(`/webhooks?MessageStream=${STREAMS[stream]}`)) as {
+    Webhooks?: {
+      Url: string;
+      HttpAuth?: { Username?: string; Password?: string } | null;
+      Triggers?: Record<string, { Enabled?: boolean }>;
+    }[];
+  };
+  return (answer.Webhooks ?? []).map((webhook) => ({
+    url: webhook.Url,
+    credentials: `${webhook.HttpAuth?.Username ?? ""}:${webhook.HttpAuth?.Password ?? ""}`,
+    records: Object.entries(webhook.Triggers ?? {})
+      .filter(([, trigger]) => trigger.Enabled)
+      .map(([record]) => record),
+  }));
+}
+
+/** Postmark's ID of our stream `stream`. */
+export function streamId(stream: PostmarkStream): string {
+  return STREAMS[stream];
+}
+
 /** Letters to representatives are sent from here, and replies come back to it. */
 export function lettersDomain(): string {
   return config.lettersMailDomain;
-}
-
-/** The site's other email, such as forwarded replies, is sent from here. */
-export function notifyDomain(): string {
-  return config.notifyMailDomain;
 }
 
 /**

@@ -2,12 +2,15 @@
 // staff pages: the supporters list, its filters and a supporter's page, with
 // their consents and history, and the problems their contact preferences
 // report. The staff pages' own are in app/(staff)/staff/_components/supporters/copy.ts.
-import type { List, Reason, Send, Topic, Way } from "./contact-permissions";
+import type { AddingList, List, Reason, Send, Topic, Way } from "./contact-permissions";
 import { formOf, formWords, type RegisteringStatus } from "./forms";
 import type { SupporterActivity, SupporterPlaceName, SupporterSource } from "./supporters";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 import type { NearTakes } from "@/lib/organisations";
+
+/** What puts someone on Volunteering, by any way. */
+const VOLUNTEERED = ["Offered to volunteer or lead when joining"];
 
 export const supportersCopy = {
   // The supporters list (/staff/supporters/people) and a supporter's page.
@@ -49,6 +52,7 @@ export const supportersCopy = {
       lists: {
         updates: "Updates",
         "updates-luma": "Updates + Luma",
+        "updates-events": "Updates",
         volunteering: "Volunteering",
       } satisfies Record<List, string>,
       ways: { email: "Email", text: "Text", call: "Call" } satisfies Record<Way, string>,
@@ -150,6 +154,7 @@ export const supportersCopy = {
           subscribed: (when: string) => `On volunteer list in CiviCRM, ${when}`,
           following: (when: string) => `Follows the Luma calendar, since ${when}`,
           "gave-number": (when: string, source: string) => `Gave it on ${source} for texts about events, ${when}`,
+          "gave-email": (when: string, source: string) => `Gave it on ${source}, ${when}`,
           // From CiviCRM, a number given when joining; from the preferences page, volunteering chosen there.
           volunteered: (when: string, source: string) =>
             source === "CiviCRM"
@@ -192,34 +197,50 @@ export const supportersCopy = {
         } as Partial<Record<string, string>>,
         otherSource: "their newest form",
         // Behind a list's "?", on a supporter's page, in the Consent filter's menus and beside a broadcast's list: the
-        // list, who it's for, then what put them on it.
+        // list, who it's for, then what put them on it, by each way, as each reaches different people. Where a
+        // supporter's page shows a list by ways whose "Who's on it" differ, each has its own, under whoIsOnBy.
         topicTitle: (list: string) => list,
         whoIsOn: "Who's on it",
+        whoIsOnBy: {
+          email: "Who's on it by email",
+          text: "Who's on it by text",
+          call: "Who's on it by call",
+        } satisfies Record<Way, string>,
         details: {
           updates: {
             about: "Everyone who wants to hear from PauseAI UK.",
-            on: [
-              "Joined PauseAI in the UK",
-              "Emailed their MP",
-              "Signed up on paper",
-              "Joined our WhatsApp (if imported)",
-            ],
+            on: {
+              email: ["Joined PauseAI in the UK", "Emailed their MP", "Signed up on paper"],
+              text: ["Joined PauseAI in the UK", "Signed up on paper", "Joined our WhatsApp (if imported)"],
+              call: [],
+            },
           },
           "updates-luma": {
             about: "Everyone on Updates, plus everyone on our Luma calendar.",
-            on: [],
+            on: { email: [], text: [], call: [] },
+          },
+          "updates-events": {
+            about: "Everyone who wants to hear from us.",
+            on: {
+              email: ["Signed up for the march", "In a bulk upload", "Follows our Luma calendar"],
+              text: ["Signed up for the march"],
+              call: [],
+            },
           },
           volunteering: {
             about: "Everyone who offered to help.",
-            on: ["Offered to volunteer or lead when joining"],
+            on: { email: VOLUNTEERED, text: VOLUNTEERED, call: VOLUNTEERED },
           },
-        } satisfies Record<List, { about: string; on: string[] }>,
-        // Where a person's lists are shown, inc. Luma is only where Luma alone reaches them, so it's named so.
-        lumaOnly: {
-          name: "Updates + Luma",
-          about: "On our Luma calendar, but not a member or similar. Only Updates + Luma go to them.",
-          on: [] as string[],
-        },
+        } satisfies Record<List, { about: string; on: Record<Way, string[]> }>,
+        // Where a person's lists are shown, a list that adds to another is only where it reaches them and that one
+        // doesn't, so it's named and explained for that.
+        adding: {
+          "updates-luma": {
+            name: "Updates + Luma",
+            about: "On our Luma calendar, but not a member or similar. Only Updates + Luma go to them.",
+            on: { email: [], text: [], call: [] },
+          },
+        } satisfies Record<AddingList, { name: string; about: string; on: Record<Way, string[]> }>,
         // The last of a broadcast's lists, which is under no consent: an event message goes to it. Its name, and
         // behind its "?", what it means.
         going: {

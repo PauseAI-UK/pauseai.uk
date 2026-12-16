@@ -1,10 +1,10 @@
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { LIST_ORDER } from "@/lib/supporters/list-filters";
+import { listOrder } from "@/lib/supporters/list-filters";
 import SupporterFilters from "./SupporterFilters";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import { chips, menu } from "@/tests/browser/staff";
@@ -178,12 +178,16 @@ describe("SupporterFilters", () => {
     expect(document.querySelectorAll("[class*=locked]")).toHaveLength(1);
   });
 
-  it("offers each list in the Consent filter, by email, then text, then call, which is Volunteering's alone", () => {
-    expect(LIST_ORDER).toEqual([
+  it("offers each of the organisation's lists in the Consent filter, by email, then text, then call, which is Volunteering's alone", () => {
+    expect(listOrder(PAUSEAI_UK_ORGANISATION.consent)).toEqual([
       ...(["email", "text"] as const).flatMap((way) =>
         (["updates", "updates-luma", "volunteering"] as const).map((list) => ({ list, way })),
       ),
       { list: "volunteering", way: "call" },
+    ]);
+    expect(listOrder(TREATY_ORGANISATION.consent)).toEqual([
+      { list: "updates-events", way: "email" },
+      { list: "updates-events", way: "text" },
     ]);
   });
 

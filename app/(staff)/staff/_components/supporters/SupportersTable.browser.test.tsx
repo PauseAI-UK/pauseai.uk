@@ -378,10 +378,10 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
     // His events yes by email is no more than his Updates one, so inc. Luma isn't among them.
     const { lists, ways } = supportersCopy.supporters.filters;
     const { listBy } = supportersCopy.supporters.subscriptions;
-    expect(subscriptionWords(sam.permissions)).toBe(
+    expect(subscriptionWords(sam.permissions, PAUSEAI_UK_ORGANISATION.consent)).toBe(
       `${listBy(lists.updates, [ways.email])}; ${listBy(lists.volunteering, [ways.text])}`,
     );
-    expect(subscriptionWords(gus.permissions)).toBe("");
+    expect(subscriptionWords(gus.permissions, PAUSEAI_UK_ORGANISATION.consent)).toBe("");
     const placed = {
       ...jane,
       phone: "+447700900001",

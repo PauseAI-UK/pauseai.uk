@@ -2,22 +2,27 @@
 
 // The Keys page's cards and their paste buttons, each save logged (KeyCard.gallery.tsx, PasteKey.gallery.tsx).
 import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
-import type { KeyView } from "@/lib/keys/checks.server";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import type { KeyCardData } from "@/lib/keys/checks.server";
+import { PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
 import Grid from "../ui/Grid";
 import KeyCard from "./KeyCard";
 import PasteKey from "./PasteKey";
 
-/** Luma's card, with its keys as `views` say. */
-export function KeyCardExample({ views }: { views: KeyView[] }) {
+/** A service's card, as `card` says, at `organisation`, PauseAI UK unless another is given. */
+export function KeyCardExample({
+  card,
+  organisation = PAUSEAI_UK_ORGANISATION,
+}: {
+  card: KeyCardData;
+  organisation?: Organisation;
+}) {
   return (
     <Logged>
       {(log) => (
         <Grid>
           <KeyCard
-            outside="luma"
-            views={views}
-            organisation={PAUSEAI_UK_ORGANISATION}
+            card={card}
+            organisation={organisation}
             paste={(form) => (log("paste")(form), Promise.resolve({ ok: true }))}
           />
         </Grid>
