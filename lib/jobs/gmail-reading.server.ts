@@ -4,6 +4,8 @@ import { countCampaignReplies } from "@/lib/campaigns/reply-notifications.server
 import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { notifyNotUnderstood } from "./inbox-notifications.server";
 import { config } from "@/lib/server/config.server";
+import { isOwnAddress } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { GmailRead, GmailReadResult } from "@/lib/import-run-types";
 import { query } from "@/lib/server/db.server";
 import { handleDeliveryProblem } from "@/lib/oversight/delivery-problems.server";
@@ -347,9 +349,13 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
   }
   // The two inboxes the site depends on, looked for every run, so that one Google disconnected, which is no
   // longer among the accounts read, goes on being a problem of each run, for the health check to see
-  // (lib/oversight/health.ts). One with no staff account isn't set up here at all. Staff were told when it was
-  // disconnected (gmail-accounts.server.ts), so a run's email leaves it out, and so does the run that found out.
-  const dependedOn = [lettersInbox(), config.policyInbox].filter((inbox) => inbox !== undefined);
+  // (lib/oversight/health.ts). One with no staff account here, or at another organisation's domain, which can't
+  // connect here, isn't set up here at all. Staff were told when it was disconnected (gmail-accounts.server.ts), so
+  // a run's email leaves it out, and so does the run that found out.
+  const organisation = await currentOrganisation();
+  const dependedOn = [lettersInbox(), config.policyInbox].filter(
+    (inbox): inbox is string => inbox !== undefined && isOwnAddress(organisation, inbox),
+  );
   for (const inbox of await withoutGmail(dependedOn)) {
     if (!accounts.some((read) => read.account === inbox)) {
       problem(jobProblems.notConnected({ account: staffAccount(inbox) }), undefined, { told: true });

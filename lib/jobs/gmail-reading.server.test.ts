@@ -6,6 +6,8 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { NIGHTLY } from "@/lib/import-runs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { footed, notifications } from "@/tests/notifications";
 import {
   addRow,
@@ -768,6 +770,14 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail("policy@pauseai.uk", "8");
     await read();
     expect((await latestRun("read-gmail"))?.problems).toEqual([missing[0]]);
+    // At AI Treaty Now, where the inboxes have staff accounts but can't connect, as they're at pauseai.uk, a run says
+    // nothing of them.
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await addStaff(LETTERS_INBOX);
+      await addStaff("policy@pauseai.uk");
+      await read();
+      expect((await latestRun("read-gmail"))?.problems).toEqual([]);
+    });
   });
 
   it("keeps each run in the import log, unchanged when it found nothing, and who started it", async () => {
