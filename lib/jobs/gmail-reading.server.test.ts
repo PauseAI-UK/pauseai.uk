@@ -10,6 +10,7 @@ import { footed, notifications } from "@/tests/notifications";
 import {
   addRow,
   addRows,
+  addStaff,
   addTestLetter,
   addTestPolitician,
   connectTestGmail,
@@ -393,7 +394,7 @@ describeWithDatabase("reading Gmail", () => {
         },
       },
     ]);
-    expect(await query("SELECT gmail_history_id FROM staff_accounts")).toEqual([{ gmail_history_id: "2000" }]);
+    expect(await query("SELECT history_id FROM gmail_connections")).toEqual([{ history_id: "2000" }]);
     // Only the headers of each, then the two kept, whole.
     expect(fetched).toEqual(["r1:metadata", "r1:raw", "a1:metadata", "a1:raw"]);
 
@@ -616,7 +617,7 @@ describeWithDatabase("reading Gmail", () => {
       messages: { r1: { headers: { From: "polly@example.org", "In-Reply-To": "<letter-1@pauseai.uk>" }, raw: "x" } },
     });
     expect(await read()).toEqual([{ account: JO, replies: 1, autoReplies: 0, bounces: 0, restarted: true }]);
-    expect(await query("SELECT gmail_history_id FROM staff_accounts")).toEqual([{ gmail_history_id: "1000" }]);
+    expect(await query("SELECT history_id FROM gmail_connections")).toEqual([{ history_id: "1000" }]);
   });
 
   it("reads an account whose name Gmail won't give all the same, keeping that as a problem", async () => {
@@ -659,7 +660,7 @@ describeWithDatabase("reading Gmail", () => {
       jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what,
       "Gmail answered 500 for /history",
     );
-    expect(await query("SELECT email, gmail_history_id AS h FROM staff_accounts ORDER BY email")).toEqual([
+    expect(await query("SELECT email, history_id AS h FROM gmail_connections ORDER BY email")).toEqual([
       { email: "al@pauseai.uk", h: "7" },
       { email: JO, h: "9" },
     ]);
@@ -738,7 +739,7 @@ describeWithDatabase("reading Gmail", () => {
       },
       { account: JO, replies: 0, autoReplies: 0, bounces: 0 },
     ]);
-    expect(await query("SELECT email FROM staff_accounts WHERE gmail_token IS NOT NULL")).toEqual([{ email: JO }]);
+    expect(await query("SELECT email FROM gmail_connections")).toEqual([{ email: JO }]);
     expect((await latestRun("read-gmail"))?.problems.map((p) => p.code)).toEqual(["jobs.couldntRead"]);
     // Its own email, that it was disconnected, and not the one for an account that can't be read too.
     expect(sent.map((s) => s.Subject)).toEqual([emailCopy.gmailDisconnected.title("al@pauseai.uk")]);
@@ -750,10 +751,11 @@ describeWithDatabase("reading Gmail", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await connectTestGmail(JO, "8");
     mailbox({});
-    // With no staff account, neither is set up here, so there's nothing to say of it.
+    // With no staff account here, neither is set up here, so there's nothing to say of it.
     await read();
     expect((await latestRun("read-gmail"))?.problems).toEqual([]);
-    await addRows("staff_accounts", { email: LETTERS_INBOX }, { email: "policy@pauseai.uk" });
+    await addStaff(LETTERS_INBOX);
+    await addStaff("policy@pauseai.uk");
     const missing = [LETTERS_INBOX, "policy@pauseai.uk"].map((inbox) => ({
       ...jobProblems.notConnected({ account: staffAccount(inbox) }),
       told: true,

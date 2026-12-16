@@ -101,9 +101,7 @@ export default async function globalSetup(): Promise<void> {
        END LOOP;
      END $$;
      -- The campaigns' letters the migrations publish, at the real clock's time, with no default to follow.
-     UPDATE campaign_letters SET published_at = fixture.now() WHERE published_by IS NULL;
-     UPDATE staff_accounts SET gmail_connected_at = CASE WHEN gmail_token IS NOT NULL THEN fixture.now() END
-      WHERE added_by = 'migration';`,
+     UPDATE campaign_letters SET published_at = fixture.now() WHERE published_by IS NULL;`,
   );
 
   // The outbox fills up over runs, and every email in it is read each time a flow looks.

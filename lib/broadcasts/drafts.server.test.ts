@@ -462,9 +462,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await getWrittenBroadcast(id)).toMatchObject({ provider: "postmark" });
     const version = await readied(id, { subject: "Events", body: EVENT_WORDS, provider: "gmail" });
     expect(await getWrittenBroadcast(id)).toMatchObject({ provider: "gmail" });
-    await query(
-      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
-    );
+    await query("DELETE FROM gmail_connections");
     expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: false, problems: ["not-connected"] });
     await connectTestGmail(HELLO);
     expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: true });
@@ -474,9 +472,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await addFollower("usr-1", "jane@example.com", "Jane");
     const id = await draftOf(EMAIL_FILTER);
     const version = await readied(id, { subject: "Events", body: EVENT_WORDS });
-    await query(
-      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
-    );
+    await query("DELETE FROM gmail_connections");
     expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: true });
   });
 

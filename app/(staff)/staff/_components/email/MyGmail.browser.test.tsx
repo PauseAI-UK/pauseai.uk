@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -46,6 +46,19 @@ describe("MyGmail", () => {
     );
     await page.getByRole("button", { name: gmail.disconnect }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(staffVocabulary.notDone);
+  });
+
+  it("shows nothing to someone not at the organisation's own domain, as their mailbox can't connect there", async () => {
+    const { container } = await render(
+      <MyGmail
+        organisation={TREATY_ORGANISATION}
+        me="jo@pauseai.uk"
+        account={undefined}
+        outcome=""
+        disconnect={vi.fn()}
+      />,
+    );
+    expect(container.innerHTML).toBe("");
   });
 
   it("not connected: what connecting means, and the button, coming back here", async () => {
@@ -120,6 +133,28 @@ describe("MyGmail, on what's kept from your Gmail", () => {
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
     await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} lettersInbox />);
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
+  });
+
+  it("at an organisation with no mailings, says only hello@'s broadcasts' replies are kept, and nothing of another's", async () => {
+    const account = {
+      email: "hello@aitreaty.now",
+      name: "",
+      connectedAt: new Date(NOW),
+      sentToday: 0,
+      remaining: 1800,
+    };
+    const props = { account, outcome: "", disconnect: vi.fn() };
+    const { rerender } = await render(
+      <MyGmail organisation={TREATY_ORGANISATION} {...props} me="hello@aitreaty.now" sendsBroadcasts />,
+    );
+    await says(emailCopy.gmail.notKeptBroadcastsAlone.before);
+    await expect
+      .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts");
+    expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
+    await rerender(<MyGmail organisation={TREATY_ORGANISATION} {...props} me="jo@aitreaty.now" />);
+    expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();
+    expect(document.querySelector("em")).toBeNull();
   });
 });
 

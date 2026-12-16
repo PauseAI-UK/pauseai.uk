@@ -323,6 +323,14 @@ export type Insert = {
     org_id?: number;
     email_gives_newsletter?: boolean;
   };
+  gmail_connections: {
+    email: string;
+    token: Buffer;
+    connected_at?: string | Date;
+    history_id: string;
+    name?: string;
+    org_id?: number;
+  };
   import_runs: {
     id?: number;
     at?: string | Date;
@@ -846,10 +854,6 @@ export type Insert = {
     email: string;
     added_by: string;
     added_at?: string | Date;
-    gmail_token?: Buffer | null;
-    gmail_connected_at?: string | Date | null;
-    gmail_history_id?: string | null;
-    gmail_name?: string | null;
     name?: string | null;
   };
   staff_nav_seen: {

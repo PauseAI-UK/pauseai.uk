@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
@@ -20,7 +20,7 @@ describeWithDatabase("a Gmail disconnected", () => {
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     for (const account of ["al@pauseai.uk", "letters@pauseai.uk", "policy@pauseai.uk"]) {
       // An account Google has disconnected, as forgetting its Gmail leaves it.
-      await addRow("staff_accounts", { email: account });
+      await addStaff(account);
       await notifyDisconnected(account);
     }
     expect(await open()).toEqual([
@@ -51,7 +51,7 @@ describeWithDatabase("a Gmail disconnected", () => {
     ]);
     // The letters inbox and Al connect theirs again: theirs end at the sweep, and the inbox's strip goes at once.
     await query(
-      "UPDATE staff_accounts SET gmail_token = 'x', gmail_connected_at = now() WHERE email IN ('al@pauseai.uk', 'letters@pauseai.uk')",
+      "INSERT INTO gmail_connections (email, token, history_id) VALUES ('al@pauseai.uk', 'x', '1'), ('letters@pauseai.uk', 'x', '1')",
     );
     expect((await stripsOf({ kinds: [inboxDisconnected] }, "jo@pauseai.uk")).length).toBe(1);
     await sweepNotifications([gmailDisconnected, inboxDisconnected], undefined);

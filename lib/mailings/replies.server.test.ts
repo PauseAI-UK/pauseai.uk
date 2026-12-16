@@ -205,7 +205,7 @@ describeWithDatabase("replies to mailings", () => {
 
   it("go in the Gmail's name with no From name of the mailing's, and name what they can with no Message-IDs", async () => {
     await connectTestGmail(POLICY);
-    await query("UPDATE staff_accounts SET gmail_name = 'PauseAI Policy' WHERE email = $1", [POLICY]);
+    await query("UPDATE gmail_connections SET name = 'PauseAI Policy' WHERE email = $1", [POLICY]);
     const sends = gmailTakes();
     const { reply } = await replied();
     await query("UPDATE mailings SET from_name = ''");

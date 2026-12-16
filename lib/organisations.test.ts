@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addressOn,
   broadcastSenderOf,
+  isOwnAddress,
   isSiteNoreply,
   siteMailbox,
   asksCookieConsent,
@@ -66,7 +67,13 @@ describe("the organisations", () => {
     expect(hasStaffPages(TREATY_ORGANISATION)).toBe(true);
     expect(hasStaffPages({ ...TREATY_ORGANISATION, parts: [] })).toBe(false);
     // AI Treaty Now's jobs are listed one by one, and not the import from CiviCRM.
-    expect(TREATY_ORGANISATION.jobs).toEqual(["tidy-logs", "import-postal-codes", "import-luma", "send-mailings"]);
+    expect(TREATY_ORGANISATION.jobs).toEqual([
+      "tidy-logs",
+      "import-postal-codes",
+      "import-luma",
+      "send-mailings",
+      "read-gmail",
+    ]);
     expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
   });
 
@@ -133,5 +140,12 @@ describe("the site's own mailboxes", () => {
     expect(isSiteNoreply("hello@pauseai.uk")).toBe(false);
     expect(isSiteNoreply("jo@pauseai.uk")).toBe(false);
     expect(isSiteNoreply("noreply@example.org")).toBe(false);
+  });
+
+  it("connect at the organisation whose own domain they're at, whatever domains its staff log in from", () => {
+    expect(isOwnAddress(TREATY_ORGANISATION, " Hello@AITreaty.now ")).toBe(true);
+    expect(isOwnAddress(TREATY_ORGANISATION, "jo@pauseai.uk")).toBe(false);
+    expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@pauseai.uk")).toBe(true);
+    expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@sub.pauseai.uk")).toBe(false);
   });
 });

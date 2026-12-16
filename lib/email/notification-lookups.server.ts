@@ -91,7 +91,9 @@ export async function lumaEvent({ lumaEventId }: OpenNotification) {
 
 /** A staff account whose Gmail is disconnected, and whether it's the letters inbox. Null once it's connected again. */
 export async function disconnectedGmail({ gmailAccount }: OpenNotification) {
-  const [row] = await query("SELECT 1 FROM staff_accounts WHERE email = $1 AND gmail_token IS NULL", [gmailAccount]);
+  const [row] = await query("SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gmail_connections WHERE email = $1)", [
+    gmailAccount,
+  ]);
   return row ? { account: gmailAccount!, lettersInbox: gmailAccount === config.lettersInbox } : null;
 }
 

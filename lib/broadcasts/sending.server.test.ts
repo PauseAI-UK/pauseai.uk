@@ -1234,9 +1234,7 @@ describeWithDatabase("sending broadcasts", () => {
     await pulled();
     await broadcast();
     await startDueBroadcasts();
-    await query(
-      "UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL",
-    );
+    await query("DELETE FROM gmail_connections");
     expect(await sendDueBroadcasts(LATER, 0)).toEqual({ sent: 0, skipped: 0, failed: 0, waiting: 1, left: 1 });
     expect(gmail).toEqual([]);
   });

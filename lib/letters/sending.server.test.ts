@@ -61,8 +61,7 @@ const FORM: LetterForm = {
   turnstileToken: "",
 };
 
-const disconnect = () =>
-  query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+const disconnect = () => query("DELETE FROM gmail_connections");
 const block = (address: string) =>
   recordProblem({ address, messageId: null, kind: "hard", reason: "No such user", canReset: true });
 const statusOf = async () => (await query<{ status: string }>("SELECT status FROM letters"))[0].status;

@@ -212,3 +212,4 @@
 0213_mailings_send_by_dropped.sql
 0214_email_erased.sql
 0215_email_gives_newsletter.sql
+0216_gmail_connections.sql

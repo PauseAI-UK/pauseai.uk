@@ -149,5 +149,7 @@ export const emailCopy = {
       and: "and",
       after: ".",
     },
+    // In hello@'s at an organisation with no mailings, around a link to the broadcasts.
+    notKeptBroadcastsAlone: { before: "⁂ Replies to broadcasts sent from here are kept, and show under", after: "." },
   },
 };

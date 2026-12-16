@@ -542,7 +542,7 @@ export const test = base.extend<{
       emptyLettersInbox(name, LETTERS_INBOX_DIR);
       // Nor any part of the fake Luma calendar, nor guests it was asked to add, from a run before (flow-luma.ts).
       giveLuma({}, { scope: name, dir: LUMA_DIR });
-      runSql(name, `UPDATE staff_accounts SET gmail_history_id = '${historyIdNow()}' WHERE gmail_token IS NOT NULL`);
+      runSql(name, `UPDATE gmail_connections SET history_id = '${historyIdNow()}'`);
       await provide(name);
       dropDatabase(name);
     },

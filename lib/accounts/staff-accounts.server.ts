@@ -98,11 +98,12 @@ const SORT_COLUMNS: Record<AccountSort, string> = {
 /** An account's columns, its sessions open and what it deals with, for a query of the accounts here (`a`) to add to. */
 const ACCOUNT_SELECT = `SELECT a.email, a.name, p.permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
        p.last_login_at AS "lastLoginAt", p.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
-       a.gmail_connected_at AS "gmailConnectedAt",
+       g.connected_at AS "gmailConnectedAt",
        coalesce((SELECT array_agg(d.part ORDER BY array_position($1::text[], d.part))
                  FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
      FROM staff_accounts a
      JOIN staff_permissions p ON p.email = a.email
+     LEFT JOIN gmail_connections g ON g.email = a.email
      LEFT JOIN (SELECT lower(email) AS email, count(*)::int AS sessions FROM staff_sessions
                 WHERE expires_at > now() GROUP BY lower(email)) s ON s.email = a.email`;
 

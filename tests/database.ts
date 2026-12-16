@@ -443,9 +443,10 @@ export async function connectTestGmail(email = "jo@pauseai.uk", historyId = "100
   vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
   await query(
-    `INSERT INTO staff_accounts (email, added_by, gmail_token, gmail_connected_at, gmail_history_id)
-     VALUES ($1, 'test', $2, now(), $3)
-     ON CONFLICT (email) DO UPDATE SET gmail_token = $2, gmail_connected_at = now(), gmail_history_id = $3`,
+    `WITH account AS (INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test') ON CONFLICT (email) DO NOTHING),
+       place AS (INSERT INTO staff_permissions (email, permissions) VALUES ($1, '{}') ON CONFLICT (email, org_id) DO NOTHING)
+     INSERT INTO gmail_connections (email, token, history_id) VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO UPDATE SET token = $2, connected_at = now(), history_id = $3`,
     [email, encryptToken(`fixture-refresh:${email}`), historyId],
   );
 }

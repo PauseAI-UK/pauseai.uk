@@ -220,7 +220,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     otherHosts: ["www.aitreaty.now"],
     country: "US",
     timeZone: "America/Los_Angeles",
-    staffDomains: ["pauseai.uk"],
+    staffDomains: ["pauseai.uk", "aitreaty.now"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
@@ -235,8 +235,9 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/keys",
     ],
     // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
-    // calendar, and registers again anyone its march's form couldn't. The sending sends its broadcasts.
-    jobs: ["tidy-logs", "import-postal-codes", "import-luma", "send-mailings"],
+    // calendar, and registers again anyone its march's form couldn't. The sending sends its broadcasts, and reading
+    // Gmail reads their replies.
+    jobs: ["tidy-logs", "import-postal-codes", "import-luma", "send-mailings", "read-gmail"],
     lumaCalendar: "https://luma.com/aitreaty.now",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.
@@ -316,6 +317,15 @@ export function siteMailbox(organisation: Organisation, mailbox: "noreply" | "he
  */
 export function isSiteNoreply(address: string): boolean {
   return ORGANISATIONS.some((organisation) => siteMailbox(organisation, "noreply") === address.trim().toLowerCase());
+}
+
+/**
+ * Whether `address` is at the organisation's own domain, its address's, as
+ * a mailbox must be to connect its Gmail there: @pauseai.uk at PauseAI UK,
+ * @aitreaty.now at AI Treaty Now.
+ */
+export function isOwnAddress(organisation: Organisation, address: string): boolean {
+  return address.trim().toLowerCase().split("@")[1] === new URL(organisation.origin).host;
 }
 
 /** Who an email to an organisation's supporters is from, where its replies come back: its name, at its `hello` mailbox. */

@@ -1,7 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sql } from "@/tests/build";
-import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { parseMime } from "@/lib/email-parsing/mime.server";
 import { messageContent } from "@/lib/letters/threads.server";
@@ -126,7 +126,8 @@ describeWithDatabase("a mailing's letter thread", () => {
     const { mailing, letter: id } = await letter();
     await query("UPDATE mailings SET from_name = '' WHERE id = $1", [mailing]);
     expect(await letterThread(mailing, id)).toMatchObject({ fromName: null });
-    await addRow("staff_accounts", { email: "jo@pauseai.uk", gmail_name: "Jo Gmail" });
+    await connectTestGmail("jo@pauseai.uk");
+    await query("UPDATE gmail_connections SET name = 'Jo Gmail'");
     expect(await letterThread(mailing, id)).toMatchObject({ fromName: "Jo Gmail" });
   });
 

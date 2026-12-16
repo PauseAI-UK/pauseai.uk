@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { hasPart, isOwnAddress, type Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { GmailAccount } from "@/lib/email/gmail-accounts.server";
 import type { FormResult } from "@/lib/form-result";
@@ -15,10 +15,25 @@ const copy = emailCopy.gmail;
 
 /**
  * What's kept from this mailbox: all its threads with politicians, or only
- * replies to what's sent from here: mailings, and from hello@ broadcasts too.
+ * replies to what's sent from here: mailings, where the organisation has
+ * them (`mailings`), and from hello@ broadcasts too. Nothing where neither
+ * is sent from it.
  */
-function KeptNote({ keeps, broadcasts }: { keeps: boolean; broadcasts: boolean }) {
+function KeptNote({ keeps, broadcasts, mailings }: { keeps: boolean; broadcasts: boolean; mailings: boolean }) {
   const words = copy;
+  if (!mailings) {
+    if (!broadcasts) return null;
+    const { before, after } = words.notKeptBroadcastsAlone;
+    return (
+      <p>
+        <em>
+          {before}{" "}
+          <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
+          {after}
+        </em>
+      </p>
+    );
+  }
   if (!keeps && broadcasts) {
     const both = words.notKeptBroadcasts;
     return (
@@ -54,7 +69,8 @@ function KeptNote({ keeps, broadcasts }: { keeps: boolean; broadcasts: boolean }
  * connected, and for the letters inbox, that it sends supporters' letters: how connecting ended, if Google has just sent you back; then,
  * connected, since when and today's sends, whether threads with politicians
  * are kept from it, with Disconnect; or what
- * connecting means, and the button.
+ * connecting means, and the button. Nothing for someone not at the
+ * organisation's own domain, as only its own mailboxes connect there.
  */
 export default function MyGmail({
   me,
@@ -81,6 +97,7 @@ export default function MyGmail({
   sendsBroadcasts?: boolean;
   organisation: Organisation;
 }) {
+  if (!isOwnAddress(organisation, me)) return null;
   return (
     <Card
       look="aside"
@@ -99,7 +116,13 @@ export default function MyGmail({
         <GmailOutcome outcome={outcome} me={me} lettersInbox={lettersInbox} />
         {account ? (
           <>
-            {!lettersInbox && <KeptNote keeps={keepsThreads} broadcasts={sendsBroadcasts} />}
+            {!lettersInbox && (
+              <KeptNote
+                keeps={keepsThreads}
+                broadcasts={sendsBroadcasts}
+                mailings={hasPart(organisation, "politicians/mailings")}
+              />
+            )}
             <p>
               {copy.connected(staffDate(account.connectedAt, organisation))}{" "}
               <SentToday sent={account.sentToday} lettersInbox={lettersInbox} />

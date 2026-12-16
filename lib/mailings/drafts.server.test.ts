@@ -302,7 +302,7 @@ describeWithDatabase("mailing drafts", () => {
     });
     const { id, version } = await readyDraft();
     // Nothing can be scheduled from a Gmail not connected.
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     expect(await scheduleMailing(id, version, STAFF)).toEqual({ scheduled: false, problems: ["not-connected"] });
     await connectTestGmail(STAFF);
     expect(await scheduleMailing(id, version - 1, STAFF)).toEqual({ scheduled: false, reason: "conflict" });
@@ -409,7 +409,7 @@ describeWithDatabase("mailing drafts", () => {
       }),
     );
     // Without the Gmail it's sent from, by Postmark, from the notification domain.
-    await query("UPDATE staff_accounts SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL");
+    await query("DELETE FROM gmail_connections");
     expect(await sendTestCopy(mailing, polly, STAFF)).toMatchObject({ sent: true, id: "test-copy" });
     expect(sent).toMatchObject({
       From: `"${mailingsCopy.mailingPages.testFromName}" <noreply@pauseai.uk>`,
@@ -447,7 +447,7 @@ describeWithDatabase("mailing drafts", () => {
     await sendTestCopy((await getWrittenMailing(id))!, polly, "al@pauseai.uk");
     // With no From name, as the mailing will go: in the name the Gmail sends as, or with none known, the address alone.
     expect(raw).toMatch(/^From: jo@pauseai\.uk\r?$/m);
-    await query("UPDATE staff_accounts SET gmail_name = 'Jo Gmail' WHERE email = 'jo@pauseai.uk'");
+    await query("UPDATE gmail_connections SET name = 'Jo Gmail' WHERE email = 'jo@pauseai.uk'");
     await sendTestCopy((await getWrittenMailing(id))!, polly, "al@pauseai.uk");
     expect(raw).toContain('From: "Jo Gmail" <jo@pauseai.uk>');
   });

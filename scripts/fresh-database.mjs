@@ -345,11 +345,11 @@ export function connectBroadcastMailbox(url, key) {
 /**
  * Connects the fake Gmail of `email`, the letters inbox of a fixture build
  * (LETTERS_INBOX), as someone logged in as it would on /staff/me: a staff
- * account holding the fixture's refresh token for it, encrypted with `key`
+ * account, and its connection holding the fixture's refresh token, encrypted with `key`
  * (GMAIL_TOKEN_KEY) as lib/email/gmail-tokens.server.ts does, read from the fake
- * mailbox's first history ID, under the name `name`; opening at PauseAI UK,
- * whose the row is with no organisation set, what a first login there gives
- * (NEW_STAFF).
+ * mailbox's first history ID, under the name `name`; at PauseAI UK, whose
+ * the rows are with no organisation set, opening what a first login there
+ * gives (NEW_STAFF).
  */
 export function connectLettersInbox(url, email, key, name = "Letters") {
   const iv = randomBytes(12);
@@ -359,9 +359,9 @@ export function connectLettersInbox(url, email, key, name = "Letters") {
   psql(
     url,
     "-c",
-    `INSERT INTO staff_accounts (email, added_by, gmail_token, gmail_connected_at, gmail_history_id, gmail_name)
-     VALUES ('${email}', 'migration', '\\x${token}', now(), '1000', '${name}');
-     INSERT INTO staff_permissions (email, permissions) VALUES ('${email}', '{${NEW_STAFF.join(",")}}')`,
+    `INSERT INTO staff_accounts (email, added_by) VALUES ('${email}', 'migration');
+     INSERT INTO staff_permissions (email, permissions) VALUES ('${email}', '{${NEW_STAFF.join(",")}}');
+     INSERT INTO gmail_connections (email, token, history_id, name) VALUES ('${email}', '\\x${token}', '1000', '${name}')`,
   );
 }
 

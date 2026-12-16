@@ -14,6 +14,8 @@ import {
 } from "@/lib/server/outside-services/gmail.server";
 import { emailProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
+import { isOwnAddress } from "@/lib/organisations";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 
 // Connecting a staff member's Gmail (./gmail-accounts.server.ts), and
 // using it: an access token from its refresh token, and where reading it
@@ -26,9 +28,12 @@ export type ConnectResult = { connected: true } | { connected: false; reason: "o
 /**
  * Connects `account`'s Gmail with the code Google's consent came back with,
  * if the mailbox consented to is the account's own, and starts reading it
- * from now. Logs it.
+ * from now, for this organisation. Logs it. Throws for an account that isn't
+ * at the organisation's own domain, which Your account offers no button to.
  */
 export async function connectGmail(account: string, code: string, redirectUri: string): Promise<ConnectResult> {
+  if (!isOwnAddress(await currentOrganisation(), account))
+    throw new Error("Not a mailbox at this organisation's own domain");
   const refreshToken = await exchangeGmailCode(code, redirectUri);
   const { token } = await gmailAccessToken(refreshToken);
   const profile = await gmailProfile(token);
@@ -37,8 +42,8 @@ export async function connectGmail(account: string, code: string, redirectUri: s
     return { connected: false, reason: "other-account" };
   }
   await query(
-    `UPDATE staff_accounts SET gmail_token = $2, gmail_connected_at = now(), gmail_history_id = $3, gmail_name = $4
-     WHERE email = $1`,
+    `INSERT INTO gmail_connections (email, token, history_id, name) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE SET token = $2, connected_at = now(), history_id = $3, name = $4`,
     [account.toLowerCase(), encryptToken(refreshToken), profile.historyId, await gmailSendName(token)],
   );
   await logChange(account, "connect gmail", { email: account.toLowerCase() });
@@ -47,12 +52,9 @@ export async function connectGmail(account: string, code: string, redirectUri: s
 
 /** Forgets `account`'s token, as `by`, and logs it. Says whether it was connected. */
 async function forget(account: string, by: string, why: string): Promise<string | undefined> {
-  const [row] = await query<{ token: Buffer }>(
-    `WITH old AS (SELECT email, gmail_token FROM staff_accounts WHERE email = $1 AND gmail_token IS NOT NULL FOR UPDATE)
-     UPDATE staff_accounts a SET gmail_token = NULL, gmail_connected_at = NULL, gmail_history_id = NULL, gmail_name = NULL
-     FROM old WHERE a.email = old.email RETURNING old.gmail_token AS token`,
-    [account.toLowerCase()],
-  );
+  const [row] = await query<{ token: Buffer }>("DELETE FROM gmail_connections WHERE email = $1 RETURNING token", [
+    account.toLowerCase(),
+  ]);
   if (!row) return undefined;
   await logChange(by, "disconnect gmail", { email: account.toLowerCase(), why });
   return decryptToken(row.token);
@@ -82,11 +84,8 @@ const accessTokens = new Map<string, { token: string; until: number }>();
  */
 export async function gmailAccess(account: string): Promise<string> {
   const email = account.toLowerCase();
-  const [row] = await query<{ token: Buffer | null }>(
-    "SELECT gmail_token AS token FROM staff_accounts WHERE email = $1",
-    [email],
-  );
-  if (!row?.token) throw new GmailError(`${email}'s Gmail isn't connected`, 0);
+  const [row] = await query<{ token: Buffer }>("SELECT token FROM gmail_connections WHERE email = $1", [email]);
+  if (!row) throw new GmailError(`${email}'s Gmail isn't connected`, 0);
   const key = row.token.toString("base64");
   const cached = accessTokens.get(key);
   if (cached && cached.until > Date.now()) return cached.token;
@@ -112,16 +111,10 @@ async function forgetRevoked(email: string): Promise<void> {
 
 /** Keeps the name `email`'s connected Gmail now sends as, as reading it finds it. */
 export async function saveGmailName(email: string, name: string): Promise<void> {
-  await query("UPDATE staff_accounts SET gmail_name = $2 WHERE email = $1 AND gmail_token IS NOT NULL", [
-    email.toLowerCase(),
-    name,
-  ]);
+  await query("UPDATE gmail_connections SET name = $2 WHERE email = $1", [email.toLowerCase(), name]);
 }
 
 /** Where reading an account got to. */
 export async function saveHistoryId(account: string, historyId: string): Promise<void> {
-  await query("UPDATE staff_accounts SET gmail_history_id = $2 WHERE email = $1 AND gmail_token IS NOT NULL", [
-    account,
-    historyId,
-  ]);
+  await query("UPDATE gmail_connections SET history_id = $2 WHERE email = $1", [account, historyId]);
 }

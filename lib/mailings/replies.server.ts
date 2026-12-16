@@ -122,7 +122,7 @@ export async function answerLetterReply(
   const [reply] = await query<Answering>(
     `SELECT r.letter_id::int AS "letterId", p.mailing_id::int AS "mailingId", r.account, r.gmail_thread_id AS "threadId",
        r.rfc_message_id AS "rfcMessageId", r.from_address AS to, r.from_name AS "toName", r.subject,
-       coalesce(nullif(m.from_name, ''), (SELECT a.gmail_name FROM staff_accounts a WHERE a.email = r.account))
+       coalesce(nullif(m.from_name, ''), (SELECT g.name FROM gmail_connections g WHERE g.email = r.account))
          AS "fromName",
        (SELECT s.rfc_message_id FROM email_sends s WHERE s.letter_id = r.letter_id AND s.outcome = 'sent'
         ORDER BY s.id DESC LIMIT 1) AS "letterMessageId"

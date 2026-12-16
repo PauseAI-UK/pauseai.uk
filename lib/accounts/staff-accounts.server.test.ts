@@ -3,7 +3,14 @@ import type { SortDirection } from "@/lib/staff-sort";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession, sessionEmail } from "./auth.server";
-import { addRows, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
+import {
+  addRows,
+  connectTestGmail,
+  describeWithDatabase,
+  MAKES_DATABASES,
+  useDatabaseUpTo,
+  useTestDatabase,
+} from "@/tests/database";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
@@ -167,12 +174,9 @@ describeWithDatabase("staff accounts", () => {
     ]);
   });
 
-  it("refuses an address not at pauseai.uk, and so does the table", async () => {
+  it("refuses an address not at one of the organisation's staff domains", async () => {
     expect(await addStaffAccount("jo@example.com", "admin@pauseai.uk")).toBe("not-pauseai");
     expect(await addStaffAccount("jo@sub.pauseai.uk", "admin@pauseai.uk")).toBe("not-pauseai");
-    await expect(query("INSERT INTO staff_accounts (email, added_by) VALUES ('jo@example.com', 'x')")).rejects.toThrow(
-      /staff_accounts_email_pauseai/,
-    );
     expect(await listStaffAccounts()).toEqual([]);
   });
 
@@ -330,6 +334,55 @@ describeWithDatabase("staff accounts at two organisations", () => {
     expect(await query("SELECT email FROM staff_accounts WHERE email = 'samuel.whitlock@pauseai.uk'")).toEqual([]);
     expect(await query("SELECT email FROM deals_with")).toEqual([{ email: "jo@pauseai.uk" }]);
     expect(await sessionEmail(token)).toBeUndefined();
+  });
+
+  it("disconnects the Gmail of someone removed from the organisation it's connected at, though they're at another", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
+    await account("samuel.whitlock@pauseai.uk", ["supporters"]);
+    await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
+    await connectTestGmail("samuel.whitlock@pauseai.uk");
+    expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("changed");
+    expect(await query("SELECT email FROM staff_accounts WHERE email = 'samuel.whitlock@pauseai.uk'")).toHaveLength(1);
+    expect(await query("SELECT email FROM gmail_connections")).toEqual([]);
+  });
+});
+
+describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0215");
+
+  it("gives every connected Gmail to PauseAI UK, and lets an account be at any domain", async () => {
+    await query(
+      `INSERT INTO staff_accounts (email, added_by, gmail_token, gmail_connected_at, gmail_history_id, gmail_name)
+       VALUES ('jo@pauseai.uk', 'x', 'jo', '2026-01-01T00:00:00Z', '7', 'Jo Bloggs'),
+         ('sam@pauseai.uk', 'x', NULL, NULL, NULL, NULL), ('kim@pauseai.uk', 'x', 'kim', now(), '9', NULL)`,
+    );
+    await query(
+      "INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{}'), ('sam@pauseai.uk', '{}')",
+    );
+    await atTreaty(() => query("INSERT INTO staff_permissions (email, permissions) VALUES ('kim@pauseai.uk', '{}')"));
+    // Sam's Gmail disconnected at PauseAI UK, and at AI Treaty Now, where Sam isn't, so nothing would end it.
+    const disconnected =
+      "INSERT INTO notifications (kind, gmail_account) VALUES ('gmail-disconnected', 'sam@pauseai.uk')";
+    await query(disconnected);
+    await atTreaty(() => query(disconnected));
+    expect(migrate(db.url, { appliedUpTo: "0215" })).toContain("0216_gmail_connections");
+    // Kim, at AI Treaty Now alone, isn't PauseAI UK's to read, so theirs goes.
+    expect(
+      await query("SELECT email, token::text, connected_at, history_id, name, org_id FROM gmail_connections"),
+    ).toEqual([
+      {
+        email: "jo@pauseai.uk",
+        token: "\\x6a6f",
+        connected_at: new Date("2026-01-01T00:00:00Z"),
+        history_id: "7",
+        name: "Jo Bloggs",
+        org_id: 1,
+      },
+    ]);
+    expect(await atTreaty(() => query("SELECT email FROM gmail_connections"))).toEqual([]);
+    expect(await query("SELECT gmail_account FROM notifications")).toEqual([{ gmail_account: "sam@pauseai.uk" }]);
+    expect(await atTreaty(() => query("SELECT gmail_account FROM notifications"))).toEqual([]);
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('hello@aitreaty.now', 'x')");
   });
 });
 

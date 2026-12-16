@@ -311,12 +311,13 @@ export async function readGmail(startedBy: string, request?: Request): Promise<G
 }
 
 /**
- * Those of `emails` that have a staff account and no Gmail connected: one
+ * Those of `emails` that are staff here and have no Gmail connected: one
  * that was disconnected, or that's waiting to be connected.
  */
 async function withoutGmail(emails: string[]): Promise<string[]> {
   const rows = await query<{ email: string }>(
-    "SELECT email FROM staff_accounts WHERE email = ANY($1) AND gmail_token IS NULL ORDER BY email",
+    `SELECT p.email FROM staff_permissions p WHERE p.email = ANY($1)
+       AND NOT EXISTS (SELECT 1 FROM gmail_connections g WHERE g.email = p.email) ORDER BY p.email`,
     [emails],
   );
   return rows.map((row) => row.email);
