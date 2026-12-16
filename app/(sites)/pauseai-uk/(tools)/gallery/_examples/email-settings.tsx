@@ -45,7 +45,7 @@ export const emailSettings: Group = {
           ),
         },
         {
-          label: "At AI Treaty Now, its Updates alone, by email and text",
+          label: "At AI Treaty Now, its Updates, by email and text, and Luma's messages from its calendar",
           render: () => (
             <ProsePage>
               <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
