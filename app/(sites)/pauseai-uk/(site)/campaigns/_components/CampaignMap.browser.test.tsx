@@ -52,6 +52,12 @@ describe("CampaignMap", () => {
     expect(card()!.style.top).not.toBe("");
   });
 
+  it("draws a constituency it has no counts for as having none", async () => {
+    await render(<CampaignMap map={{ ...exampleMap, seats: [] }} />);
+    await expect.poll(() => document.querySelectorAll("polygon").length).toBe(650);
+    expect(document.querySelectorAll("polygon[class*=none]")).toHaveLength(650);
+  });
+
   it("words each count as it is", () => {
     expect(words.seatLetters(0)).toMatch(/No letters/);
     expect(words.seatLetters(1)).toMatch(/1 letter sent/);
