@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { site } from "@/lib/content/pauseai-uk/site";
 import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
@@ -152,7 +152,7 @@ export function conferenceTaking<Kept extends ConferenceKept>(form: EmailBoxForm
         await send(
           {
             // From the address people write to us at, as a broadcast to supporters is, so a reply reaches someone.
-            From: `${emailSettingsCopy.fromName} <${site.contactEmail}>`,
+            From: `${(await currentOrganisation()).name} <${site.contactEmail}>`,
             To: signup.email,
             Subject: conferenceEmailsCopy.requestReceived.subject(conference.name),
             TextBody: conferenceEmailsCopy.requestReceived.body({

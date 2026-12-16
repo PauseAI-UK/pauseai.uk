@@ -1,11 +1,21 @@
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
-import { hasWay, type ContactPermission, type Reason, type Topic, type Way } from "./contact-permissions";
+import {
+  isAddingList,
+  listTopics,
+  usesWay,
+  type ConsentSettings,
+  type ContactPermission,
+  type Reason,
+  type Topic,
+  type Way,
+} from "./contact-permissions";
 
-// What the contact preferences page shows for an address: PauseAI UK Updates and
-// Volunteering, with a box for each way each goes by, ticked where we'd send
-// it; why; whether Luma's own emails go to it; and what holds all of the
-// address's email, which only that can lift, or nobody here can.
+// What the contact preferences page shows for an address: a card for each of
+// the organisation's lists, such as PauseAI UK's Updates and Volunteering,
+// with a box for each way it uses, ticked where we'd send it; why; whether
+// Luma's own emails go to it; and what holds all of the address's email,
+// which only that can lift, or nobody here can.
 
 /** How long a link to the page asked for, or sent after a sign-up, works. */
 export const LINK_DAYS = 7;
@@ -55,8 +65,26 @@ export const isNumber = (address: string): boolean => address.startsWith("+");
 /** A box changed on the page: on is a yes, off an opt-out; Luma's, `events` by email, off takes them off our calendar. */
 export type SettingsChoice = { topic: Topic; way: Way; on: boolean };
 
-/** The topics the page has a card of, each with its boxes: Updates, the newsletter, and Volunteering. */
-export const SETTINGS_TOPICS = ["newsletter", "volunteering"] as const;
+/**
+ * The topics the page has a card of, each with its boxes: one for each of
+ * the organisation's lists but one that's another list and more, by the
+ * list's first topic: at PauseAI UK, Updates, the newsletter, and
+ * Volunteering; at AI Treaty Now, its Updates.
+ */
+export function settingsCards(consent: ConsentSettings): Topic[] {
+  return consent.lists.filter((list) => !isAddingList(list)).map((list) => listTopics(list)[0]);
+}
+
+/**
+ * Whether the page has a card of Luma's own emails, for someone on its Luma
+ * calendar: where the organisation emails about events, and no card's list
+ * has them, as PauseAI UK's Updates hasn't. Where one has, as AI Treaty
+ * Now's has, that card is them.
+ */
+export function hasLumaCard(consent: ConsentSettings): boolean {
+  const carded = consent.lists.filter((list) => !isAddingList(list)).flatMap(listTopics);
+  return usesWay(consent, "events", "email") && !carded.includes("events");
+}
 
 /** The box for Luma's own emails, in a form: whether the address stays on our calendar. */
 export const LUMA_CHOICE = "luma";
@@ -141,25 +169,26 @@ export function topicAnswers(view: Pick<SettingsView, "answers">, topic: Topic):
 }
 
 /**
- * Updates and Volunteering, each with a box for email, but on a number's
- * page, and for texts and calls where the topic goes by them and the owner
- * has a number: ticked where any number says yes. Email can't be changed
+ * Each of the organisation's cards (settingsCards()), with a box for email,
+ * but on a number's page, and for texts and calls where the organisation
+ * uses them for the topic and the owner has a number: ticked where any
+ * number says yes. Email can't be changed
  * while all its email is held, nor texts or calls while PauseAI Global
  * stops them (numberHolds). Why is the email's answer, or else a number's
  * yes, or else the email's no; on a number's page, which has no email, its
  * text's no, or else its call's.
  */
-export function settingsTopics(view: SettingsView): SettingsTopic[] {
+export function settingsTopics(view: SettingsView, consent: ConsentSettings): SettingsTopic[] {
   const stopped: Way[] = numberHolds(view);
   const forNumber = isNumber(view.address);
-  return SETTINGS_TOPICS.map((topic) => {
+  return settingsCards(consent).map((topic) => {
     const own = topicAnswers(view, topic);
     const ways: Way[] = [
       ...(forNumber ? [] : (["email"] as const)),
       ...(view.numbers.length ? (["text", "call"] as const) : []),
     ];
     const boxes = ways
-      .filter((way) => hasWay(topic, way))
+      .filter((way) => usesWay(consent, topic, way))
       .map((way) => ({
         way,
         on: own.some((a) => a.way === way && a.send === "yes"),

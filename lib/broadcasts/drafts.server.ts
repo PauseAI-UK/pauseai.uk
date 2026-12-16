@@ -1250,6 +1250,7 @@ export async function sendBroadcastTest(
       const from = broadcastSenderOf(await currentOrganisation());
       const sender = { sentFrom: from.email, fromName: from.name };
       const message = broadcastEmail(
+        await currentOrganisation(),
         { ...broadcast, ...sender },
         { address: to, values: filled },
         testLinks(),

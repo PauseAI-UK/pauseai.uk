@@ -98,8 +98,10 @@ export function pathOnAnyAddress(appPath: string): string {
  * address serves: where a browser reports an error, and a policy broken,
  * from any organisation's pages; Luma's webhook, which knows whose call it
  * is by the secret that signed it, and Postmark's bounces, by the password
- * it carries; and the health checks, each of which
- * checks the organisation whose address it's asked at. The rest of the
+ * it carries; the one-click unsubscribe in an email's headers, which is
+ * the organisation's whose address its email linked to; and the health
+ * checks, each of which checks the organisation whose address it's asked
+ * at. The rest of the
  * API is behind PauseAI UK's pages, and only its address serves it
  * (servesApi()).
  */
@@ -108,6 +110,7 @@ const EVERY_ADDRESS = [
   "/api/csp-report",
   "/api/luma/webhook",
   "/api/postmark/bounce",
+  "/api/unsubscribe",
   "/api/health",
 ];
 

@@ -2,7 +2,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import {
@@ -196,7 +196,9 @@ describeWithDatabase("sending broadcasts", () => {
     expect(jane.raw.match(/^Message-ID:/gim)).toHaveLength(1);
     expect(jane.raw).toContain("map.txt");
     expect(jane.text).toContain("Hi Jane, see you there.");
-    expect(jane.text).toContain(emailSettingsCopy.footer.text(`https://pauseai.uk/contact-preferences/m/${token}`));
+    expect(jane.text).toContain(
+      emailSettingsCopy.footer.text("PauseAI UK", `https://pauseai.uk/contact-preferences/m/${token}`),
+    );
     expect(jane.html).toContain(`href="https://pauseai.uk/contact-preferences/m/${token}"`);
     expect(await stateOf(id)).toEqual({ state: "sent", waiting: false, reason: null, gaveUp: false });
     expect(await query("SELECT kind FROM broadcast_message_events ORDER BY id")).toEqual([

@@ -1,5 +1,6 @@
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
+import type { Organisation } from "@/lib/organisations";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -422,6 +423,7 @@ async function suppressions(values: string[], of: "email" | "phone"): Promise<Su
  * names its `events` they're going to, in the link's place.
  */
 function copyMessage(
+  organisation: Organisation,
   broadcast: Sending,
   copy: Copy,
   linkToken: string,
@@ -431,6 +433,7 @@ function copyMessage(
   const fields = fieldsIn(checkMailingDoc(broadcast.body)!);
   return {
     ...broadcastEmail(
+      organisation,
       broadcast,
       { address: copy.address, values: withWriteLinks(copy.mergeValues, linkToken, fields) },
       copyLinks(linkToken),
@@ -874,7 +877,11 @@ async function emailSender(broadcast: Sending, provider: EmailProvider, gapOverr
         "email",
       ),
     blocked: blockedEmails,
-    send: async (copy) => send(copyMessage(broadcast, copy, await newToken(copy), attachments, events), "broadcast"),
+    send: async (copy) =>
+      send(
+        copyMessage(await currentOrganisation(), broadcast, copy, await newToken(copy), attachments, events),
+        "broadcast",
+      ),
   };
 }
 

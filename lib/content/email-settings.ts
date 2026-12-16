@@ -1,7 +1,12 @@
 // Every word of the contact preferences page (/contact-preferences) and the emails
-// that link to it: how PauseAI UK contacts someone, by email, text or call,
+// that link to it: how an organisation contacts someone, by email, text or call,
 // why, and how to change it. Plain and short: what each choice does, the truth of it, nothing more.
 // A form's own phrases are with the form (lib/supporters/forms.ts).
+//
+// Every organisation's page and emails have these words. A sentence that
+// names the organisation is a function of its `name`. What only PauseAI UK
+// has, its CiviCRM members and PauseAI Global's emails, is said only on a
+// page that shows it (lib/supporters/settings-view.ts).
 
 import type { Reason, Topic, Way } from "@/lib/supporters/contact-permissions";
 import { formOf, formWords } from "@/lib/supporters/forms";
@@ -13,13 +18,13 @@ export function settingsDate(date: Date | null): string {
     : "";
 }
 
-// As the staff pages name their lists (supportersCopy.supporters.filters.lists): the newsletter is PauseAI
-// Updates, and events, our Luma calendar, is Luma's own emails, its own card.
-const topicNames: Record<Topic, string> = {
-  newsletter: "PauseAI UK Updates",
-  events: "Luma messages",
-  volunteering: "Volunteering",
-};
+// As the staff pages name their lists (supportersCopy.supporters.filters.lists): the newsletter is the
+// organisation's Updates, and events, our Luma calendar, is Luma's own emails, its own card.
+const topicNames = {
+  newsletter: (name: string) => `${name} Updates`,
+  events: () => "Luma messages",
+  volunteering: () => "Volunteering",
+} satisfies Record<Topic, (name: string) => string>;
 
 const wayNames: Record<Way, string> = { email: "Email", text: "Text", call: "Call" };
 
@@ -33,20 +38,22 @@ const about: Record<Topic, string> = {
 // "No bulk emails" set, which the person can lift on the page.
 const noBulk = {
   title: "You've turned off bulk email",
-  body: "So no PauseAI UK Updates, Volunteering or Luma emails, and no bulk email from PauseAI Global.",
+  body: (name: string) => `So no ${name} Updates, Volunteering or Luma emails, and no bulk email from PauseAI Global.`,
   button: "Restart emails",
 };
 
 // "No bulk emails" as Stop everything set it, which its button undoes in full.
 const stopped = {
   title: "You've stopped everything",
-  body: "So no emails, texts or calls from PauseAI UK, and no bulk email from PauseAI Global.",
+  body: (name: string) => `So no emails, texts or calls from ${name}, and no bulk email from PauseAI Global.`,
   button: "Restart all emails, texts and calls",
 };
 
-/** A lift's box as the person saw it, and the button they pressed: what's kept as what they said yes to. */
-const pressed = (box: { title: string; body: string; button: string }): string =>
-  `${box.title}. ${box.body} [${box.button}]`;
+/** A lift's box as the person saw it at `name`, and the button they pressed: what's kept as what they said yes to. */
+const pressed =
+  (box: { title: string; body: (name: string) => string; button: string }) =>
+  (name: string): string =>
+    `${box.title}. ${box.body(name)} [${box.button}]`;
 
 /** Where a yes or an opt-out came from, as the page tells the person: the form (lib/supporters/forms.ts), or how they did it. */
 const sources: Record<string, string> = {
@@ -71,29 +78,31 @@ const from = (source: string | null): string => sources[source ?? ""] ?? "";
 const volunteered = () => "you said you'd like to volunteer.";
 
 export const emailSettingsCopy = {
-  fromName: "PauseAI UK",
   // The email with a link to the page, which someone asked for.
   linkEmail: {
-    subject: "Set PauseAI UK contact preferences",
-    body: (link: string, days: number) =>
-      `Follow this link to see and change how PauseAI UK contacts you:\n\n${link}\n\nIt works for ${days} days. If you didn't ask for it, you can ignore this email.`,
+    subject: (name: string) => `Set ${name} contact preferences`,
+    body: (name: string, link: string, days: number) =>
+      `Follow this link to see and change how ${name} contacts you:\n\n${link}\n\nIt works for ${days} days. If you didn't ask for it, you can ignore this email.`,
   },
   // To someone with "No bulk emails" who just ticked a box to hear from us: what happened and how to settle it, once,
   // and nothing more. `where` is where they signed up.
   bulkNotice: {
-    subject: "You asked to hear from PauseAI UK",
-    body: (where: string, link: string, days: number) =>
-      `You ticked the box to hear from PauseAI UK on ${where}. But you've asked PauseAI not to send you bulk email, so we won't send you anything yet.\n\nIf you'd like our emails, you can change that here:\n\n${link}\n\nThe link works for ${days} days. If you'd rather not hear from us, do nothing: we won't email you about this again.`,
+    subject: (name: string) => `You asked to hear from ${name}`,
+    body: (name: string, where: string, link: string, days: number) =>
+      `You ticked the box to hear from ${name} on ${where}. But you've asked PauseAI not to send you bulk email, so we won't send you anything yet.\n\nIf you'd like our emails, you can change that here:\n\n${link}\n\nThe link works for ${days} days. If you'd rather not hear from us, do nothing: we won't email you about this again.`,
     where: formWords("where"),
     paper: (where: string, date: string) => `a paper form at ${where} on ${date}`,
   },
   // At the foot of every copy of a broadcast, with its own link to the page, which opens with an Unsubscribe button.
   footer: {
-    text: (link: string) =>
-      `You get this because you said PauseAI UK could email you. Unsubscribe or change what we send you: ${link}`,
-    html: (link: string) =>
-      `You get this because you said PauseAI UK could email you. <a href="${link}">Unsubscribe or change what we send you</a>.`,
+    text: (name: string, link: string) =>
+      `You get this because you said ${name} could email you. Unsubscribe or change what we send you: ${link}`,
+    html: (name: string, link: string) =>
+      `You get this because you said ${name} could email you. <a href="${link}">Unsubscribe or change what we send you</a>.`,
   },
+  // Under the foot of every email to supporters, where the organisation's country's law asks for its postal
+  // address (`email.postalAddress` in lib/organisations.ts).
+  postalAddress: (name: string, address: string) => `⁂ ${name}, ${address}`,
   // At the foot of every copy of an event message, in place of the link: why it came, each event they're going to
   // named, with its page on Luma, where they cancel to stop these.
   goingFooter: {
@@ -110,8 +119,8 @@ export const emailSettingsCopy = {
   textFooter: "Reply STOP to stop these texts",
   // WhatsApp's answer to a reply of "stop", naming what it stopped (textTopics, in a list), with a link to the page
   // for the number.
-  stopAnswer: (topics: string, link: string) =>
-    `You won't get any more ${topics} texts from PauseAI UK. To change what we send you: ${link}`,
+  stopAnswer: (name: string, topics: string, link: string) =>
+    `You won't get any more ${topics} texts from ${name}. To change what we send you: ${link}`,
   textTopics: { newsletter: "newsletter", events: "event", volunteering: "volunteering" } satisfies Record<
     Topic,
     string
@@ -121,11 +130,11 @@ export const emailSettingsCopy = {
   // Asking for a link: the first page.
   start: {
     title: "Contact preferences",
-    lead: "View and change how PauseAI UK contacts you, by email, text or phone.",
+    lead: (name: string) => `View and change how ${name} contacts you, by email, text or phone.`,
     label: "Your email address",
     button: "Email me a link",
     also: "Or use the link at the bottom of any email we've sent you.",
-    description: "See and change how PauseAI UK contacts you, by emails, texts or phone.",
+    description: (name: string) => `See and change how ${name} contacts you, by emails, texts or phone.`,
   },
   sent: {
     title: "Check your email",
@@ -156,11 +165,11 @@ export const emailSettingsCopy = {
   lumaOff: { body: "You're off our Luma calendar.", link: "Subscribe again on Luma" },
   about,
   ways: wayNames,
-  // What an email's unsubscribe link stops, in a sentence: PauseAI UK Updates for an email to either Updates list,
-  // or Volunteering. Never Luma's own messages, which no link of ours stops.
+  // What an email's unsubscribe link stops, in a sentence: the organisation's Updates for an email to an Updates
+  // list, or Volunteering. Never Luma's own messages, which no link of ours stops.
   inSentence: {
-    newsletter: "PauseAI UK Updates",
-    volunteering: "our volunteering emails",
+    newsletter: (name: string) => `${name} Updates`,
+    volunteering: () => "our volunteering emails",
   },
   // Under a topic, why it's on or off, from its answer.
   why: {
@@ -169,9 +178,9 @@ export const emailSettingsCopy = {
     unasked: "you haven't asked for these.",
     // The "?" beside a topic's name on a phone, which opens why in a bubble.
     ask: "Why?",
-    // By the answer's reason. Null for one that's never a topic's why: what holds all email has its own box above
-    // the topics (blocked, do-not-email, no-bulk-email), and events, the only topic not-following is for, shows
-    // here only for a yes.
+    // By the answer's reason, with where it came from and the organisation's `name`. Null for one that's never a
+    // topic's why: what holds all email has its own box above the topics (blocked, do-not-email, no-bulk-email),
+    // and events, the only topic not-following is for, shows here only for a yes.
     reasons: {
       // A yes on one of our forms, in the form's own words: "you agreed…" is for a source the forms don't list.
       asked: (source: string, from?: string | null) => formOf(from)?.yesToThem ?? `you agreed ${source}.`,
@@ -182,7 +191,7 @@ export const emailSettingsCopy = {
       "gave-number": (source: string) => `you gave your number for texts about events ${source}.`,
       "gave-email": (source: string) => `you gave us your email address ${source}.`,
       volunteered,
-      member: () => "you're a member of PauseAI UK.",
+      member: (_source: string, _from: string | null | undefined, name: string) => `you're a member of ${name}.`,
       unsubscribed: (source: string) => `you unsubscribed ${source}.`,
       declined: (source: string) => `you left the box unticked ${source}.`,
       blocked: null,
@@ -196,11 +205,11 @@ export const emailSettingsCopy = {
       "not-following": null,
       // PauseAI Global no longer shares them with us, as they've left or asked it to stop.
       left: () => "PauseAI Global no longer shares your details with us.",
-    } satisfies Record<Reason, ((source: string, from?: string | null) => string) | null>,
+    } satisfies Record<Reason, ((source: string, from: string | null | undefined, name: string) => string) | null>,
   },
   sourceWords: from,
   // What's kept beside a box ticked on the page, as what the person said yes to: the topic as the page shows it, and the box.
-  wording: (topic: Topic, way: Way) => `${topicNames[topic]} (${about[topic]}): ${wayNames[way]}`,
+  wording: (topic: Topic, way: Way, name: string) => `${topicNames[topic](name)} (${about[topic]}): ${wayNames[way]}`,
   // Each lift's box, and what's kept beside it: the box as they saw it and the button they pressed.
   noBulk: { ...noBulk, wording: pressed(noBulk) },
   stopped: { ...stopped, wording: pressed(stopped) },
@@ -232,7 +241,8 @@ export const emailSettingsCopy = {
   },
   stopAll: {
     title: "Stop everything",
-    body: "Stops everything from PauseAI UK by email, text or phone, and PauseAI Global's bulk email. We'll still email you about things you do with us, like a link you request.",
+    body: (name: string) =>
+      `Stops everything from ${name} by email, text or phone, and PauseAI Global's bulk email. We'll still email you about things you do with us, like a link you request.`,
     button: "Stop all emails, texts and calls",
   },
   // The box at the top of the page an email's unsubscribe link opens.
@@ -240,7 +250,7 @@ export const emailSettingsCopy = {
     title: (topics: string) => `Unsubscribe from ${topics}?`,
     button: "Unsubscribe",
     done: (topics: string) => `You've unsubscribed from ${topics}`,
-    // "them" for PauseAI UK Updates and every other.
+    // "them" for an organisation's Updates and every other.
     doneBody: () => "You won't get them by email any more.",
     // In place of the button, where they get none of its topics by email already, for whatever reason.
     off: (topics: string) => `You're not subscribed to ${topics}`,

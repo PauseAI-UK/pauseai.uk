@@ -32,7 +32,7 @@ import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";
 import { useOrganisation } from "@/components/layout/Organisation";
 import { postalCodeNameOf } from "@/lib/organisations";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
 import { supportersCopy } from "./copy";
 
 const copy = supportersCopy.signupUpload;

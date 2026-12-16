@@ -439,7 +439,7 @@ describeWithDatabase("WhatsApp's webhook", () => {
     ]);
     const body = (sends[0] as { text: { body: string } }).text.body;
     const link = body.match(/https:\/\/pauseai\.uk\/contact-preferences\/\S+/)![0];
-    expect(body).toBe(stopAnswer(["events"], link));
+    expect(body).toBe(stopAnswer("PauseAI UK", ["events"], link));
     const page = await linkPage(link.split("/").at(-1)!);
     expect(page).toMatchObject({ number: true, view: { address: "+447700900123", numbers: ["+447700900123"] } });
     // The answer, kept under the stop's reply, so the copy's thread shows it.

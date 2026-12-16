@@ -10,7 +10,7 @@ it("says a date as a day, and nothing for none", () => {
 it("words each reason that can be a topic's why", () => {
   const where = copy.sourceWords("march-2026-11");
   const worded = Object.values(copy.why.reasons).filter((words) => words !== null);
-  for (const words of worded) expect(words(where)).not.toBe("");
+  for (const words of worded) expect(words(where, null, "PauseAI UK")).not.toBe("");
   expect(copy.sourceWords(null)).toBe("");
 });
 

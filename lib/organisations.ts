@@ -196,6 +196,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
       lists: ["updates", "updates-luma", "volunteering"],
+      withGlobal: true,
     },
     email: { defaultSender: "policy@pauseai.uk", postalAddress: null },
     events: {
@@ -220,7 +221,8 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     otherHosts: ["www.aitreaty.now"],
     country: "US",
     timeZone: "America/Los_Angeles",
-    staffDomains: ["pauseai.uk"],
+    // Its own, so hello@aitreaty.now can log in to connect its Gmail, for replies to its emails.
+    staffDomains: ["pauseai.uk", "aitreaty.now"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
@@ -240,6 +242,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
+      withGlobal: false,
     },
     // Its fiscal sponsor's address.
     email: {

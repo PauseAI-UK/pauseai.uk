@@ -1,3 +1,4 @@
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { expect, it } from "vitest";
 import type { ContactPermission } from "./contact-permissions";
 import {
@@ -5,6 +6,8 @@ import {
   hold,
   isNumber,
   numberHolds,
+  hasLumaCard,
+  settingsCards,
   settingsTopics,
   topicAnswers,
   type SettingsView,
@@ -34,6 +37,8 @@ const view = (answers: ContactPermission[], numbers: string[] = []): SettingsVie
   hold: hold(answers),
 });
 
+const UK = PAUSEAI_UK_ORGANISATION.consent;
+
 it("finds what holds all an address's email: a block, “Do not email” or “No bulk emails”, by email only", () => {
   expect(hold([answer({})])).toBeNull();
   expect(hold([answer({ way: "text", send: "no", reason: "do-not-sms" })])).toBeNull();
@@ -57,6 +62,7 @@ it("gives Updates and Volunteering a box by email, and by text and call where ea
       ],
       [PHONE],
     ),
+    UK,
   );
   expect(topics.map((t) => [t.topic, t.boxes.map((b) => `${b.way}${b.on ? "+" : "-"}`)])).toEqual([
     ["newsletter", ["email+", "text+"]],
@@ -64,8 +70,8 @@ it("gives Updates and Volunteering a box by email, and by text and call where ea
   ]);
   expect(topics[0].why).toMatchObject({ way: "email", reason: "asked" });
   expect(topics[1].why).toMatchObject({ reason: "unsubscribed" });
-  expect(settingsTopics(view([]))[1].why).toBeNull();
-  expect(settingsTopics(view([answer({})]))[0].boxes.map((b) => b.way)).toEqual(["email"]);
+  expect(settingsTopics(view([]), UK)[1].why).toBeNull();
+  expect(settingsTopics(view([answer({})]), UK)[0].boxes.map((b) => b.way)).toEqual(["email"]);
 });
 
 it("counts Updates where the newsletter says yes, or else events does, for each way and address", () => {
@@ -80,7 +86,7 @@ it("counts Updates where the newsletter says yes, or else events does, for each 
   // The newsletter's own yes stays its own.
   expect(topicAnswers(view([answer({}), lumaYes]), "newsletter")).toEqual([answer({})]);
   expect(topicAnswers(view([answer({}), lumaYes, volunteer]), "volunteering")).toEqual([volunteer]);
-  const topics = settingsTopics(view([newsletterNo, lumaYes]));
+  const topics = settingsTopics(view([newsletterNo, lumaYes]), UK);
   expect(topics[0].boxes).toEqual([{ way: "email", on: true, locked: false }]);
   expect(topics[0].why).toBe(lumaYes);
 });
@@ -89,16 +95,19 @@ it("gives a number's page no email boxes", () => {
   const number = { ...view([answer({ way: "text", channel: "phone", address: PHONE })], [PHONE]), address: PHONE };
   expect(isNumber(PHONE)).toBe(true);
   expect(isNumber(JANE)).toBe(false);
-  expect(settingsTopics(number).map((t) => t.boxes.map((b) => b.way))).toEqual([["text"], ["text", "call"]]);
+  expect(settingsTopics(number, UK).map((t) => t.boxes.map((b) => b.way))).toEqual([["text"], ["text", "call"]]);
 });
 
 it("explains a number's topic by its text's answer, else its call's, as it has no email's", () => {
   const no = (topic: "newsletter" | "volunteering", way: "text" | "call") =>
     answer({ topic, way, channel: "phone", address: PHONE, send: "no", reason: "unsubscribed", source: "whatsapp" });
   const number = (answers: ContactPermission[]) => ({ ...view(answers, [PHONE]), address: PHONE });
-  expect(settingsTopics(number([no("volunteering", "call")])).map((t) => t.why?.way ?? null)).toEqual([null, "call"]);
+  expect(settingsTopics(number([no("volunteering", "call")]), UK).map((t) => t.why?.way ?? null)).toEqual([
+    null,
+    "call",
+  ]);
   expect(
-    settingsTopics(number([no("newsletter", "call"), no("newsletter", "text")])).map((t) => t.why?.way ?? null),
+    settingsTopics(number([no("newsletter", "call"), no("newsletter", "text")]), UK).map((t) => t.why?.way ?? null),
   ).toEqual(["text", null]);
 });
 
@@ -111,6 +120,7 @@ it("explains a topic by its email's yes, else a number's yes, and locks email wh
       ],
       [PHONE],
     ),
+    UK,
   );
   expect(held[0].boxes).toEqual([
     { way: "email", on: false, locked: true },
@@ -130,9 +140,19 @@ it("finds the ways PauseAI Global stops to every number, and locks their boxes",
   // A second number without it can still be texted.
   expect(numberHolds(view([noSms(PHONE)], [PHONE, OTHER]))).toEqual([]);
   expect(numberHolds(view([noSms(PHONE), noSms(OTHER)], [PHONE, OTHER]))).toEqual(["text"]);
-  expect(settingsTopics(view([noSms(PHONE)], [PHONE]))[1].boxes).toEqual([
+  expect(settingsTopics(view([noSms(PHONE)], [PHONE]), UK)[1].boxes).toEqual([
     { way: "email", on: false, locked: false },
     { way: "text", on: false, locked: true },
     { way: "call", on: false, locked: false },
   ]);
+});
+
+it("gives AI Treaty Now its Updates alone, which has its events too, by email and text, and no card of Luma's", () => {
+  const treaty = TREATY_ORGANISATION.consent;
+  expect(settingsCards(treaty)).toEqual(["newsletter"]);
+  expect(settingsCards(UK)).toEqual(["newsletter", "volunteering"]);
+  expect(hasLumaCard(UK)).toBe(true);
+  expect(hasLumaCard(treaty)).toBe(false);
+  const topics = settingsTopics(view([answer({}), answer({ topic: "volunteering" })], [PHONE]), treaty);
+  expect(topics.map((t) => [t.topic, t.boxes.map((b) => b.way)])).toEqual([["newsletter", ["email", "text"]]]);
 });

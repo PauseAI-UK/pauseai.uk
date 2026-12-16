@@ -1,6 +1,6 @@
 // Made-up contact preferences, as the page gets them, for the gallery and the tests.
 import { refused } from "@/lib/form-result";
-import type { ContactPermission } from "@/lib/supporters/contact-permissions";
+import type { ContactPermission, ConsentSettings } from "@/lib/supporters/contact-permissions";
 import {
   choiceKey,
   hold,
@@ -119,14 +119,14 @@ export const exampleBlocked = view([answer({ send: "no", reason: "blocked", sour
 export const exampleVolunteer = view([answer({ topic: "volunteering", reason: "subscribed", source: "civicrm" })]);
 
 /**
- * `view` as saving a form of its boxes leaves it, as the page's save
- * answers: a yes or a no for each box that can be changed, and on our Luma
+ * `view` as saving a form of its boxes, the organisation's of `consent`,
+ * leaves it, as the page's save answers: a yes or a no for each box that can be changed, and on our Luma
  * calendar or off it, where the page drew that box.
  */
-export function exampleSaved(view: SettingsView, form: FormData): SettingsView {
+export function exampleSaved(view: SettingsView, form: FormData, consent: ConsentSettings): SettingsView {
   const ticked = new Set(form.getAll("choice").map(String));
   const answers = [...view.answers];
-  for (const { topic, boxes } of settingsTopics(view)) {
+  for (const { topic, boxes } of settingsTopics(view, consent)) {
     for (const { way } of boxes.filter((box) => !box.locked)) {
       const send = ticked.has(choiceKey(topic, way)) ? "yes" : "no";
       const at = answers.findIndex((a) => a.topic === topic && a.way === way);

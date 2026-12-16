@@ -157,13 +157,17 @@ export function isAddingList(list: List): list is AddingList {
 
 /**
  * What an organisation asks about and sends: the ways it uses for each topic,
- * of those the topic goes by, none for a topic it doesn't; and the lists it
+ * of those the topic goes by, none for a topic it doesn't; the lists it
  * has, in the order its pages show them, each list a list it `adds` to is
- * among.
+ * among; and whether its people's answers include PauseAI Global's, read
+ * from Global's CiviCRM, which only Global can change and which tell it of
+ * a stop (`withGlobal`), as PauseAI UK's do, its people hearing from
+ * Global too.
  */
 export type ConsentSettings = {
   ways: { [T in Topic]: readonly (typeof TOPIC_WAYS)[T][number][] };
   lists: readonly [List, ...List[]];
+  withGlobal: boolean;
 };
 
 /** Whether an organisation uses a topic by a way. */

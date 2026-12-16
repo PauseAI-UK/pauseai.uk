@@ -1,7 +1,8 @@
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { createHash } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
 import { sql } from "@/tests/build";
 import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
@@ -137,7 +138,7 @@ describeWithDatabase("the contact preferences page", () => {
     await emailSettingsLink("nobody@example.com");
     await emailSettingsLink("not an address");
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ To: JANE, Subject: emailSettingsCopy.linkEmail.subject });
+    expect(sent[0]).toMatchObject({ To: JANE, Subject: emailSettingsCopy.linkEmail.subject("PauseAI UK") });
     const link = /https:\/\/pauseai\.uk\/contact-preferences\/([\w-]+)/.exec(sent[0].TextBody)![1];
     expect(await query("SELECT purpose FROM email_sends")).toEqual([{ purpose: "preferences-link" }]);
     expect(await linkPage(link)).toMatchObject({ kind: "link", unsubscribe: null, view: { address: JANE } });
@@ -265,13 +266,13 @@ describeWithDatabase("the contact preferences page", () => {
         address: JANE,
         way: "email",
         topic: "volunteering",
-        wording: emailSettingsCopy.wording("volunteering", "email"),
+        wording: emailSettingsCopy.wording("volunteering", "email", "PauseAI UK"),
       },
       {
         address: "+447700900123",
         way: "call",
         topic: "volunteering",
-        wording: emailSettingsCopy.wording("volunteering", "call"),
+        wording: emailSettingsCopy.wording("volunteering", "call", "PauseAI UK"),
       },
     ]);
     // The tick closed CiviCRM's older opt-out; the unticks are opt-outs from the page.
@@ -286,7 +287,7 @@ describeWithDatabase("the contact preferences page", () => {
       {
         change: "resubscribe",
         list: "volunteer_updates",
-        wording: emailSettingsCopy.wording("volunteering", "email"),
+        wording: emailSettingsCopy.wording("volunteering", "email", "PauseAI UK"),
       },
     ]);
     const answers = (await settingsFor(JANE)).answers;
@@ -411,7 +412,9 @@ describeWithDatabase("the contact preferences page", () => {
     await janeOnLuma();
     const view = await settingsFor(JANE);
     expect(view.onLuma).toBe(true);
-    expect(settingsTopics(view)[0].boxes).toEqual([{ way: "email", on: true, locked: false }]);
+    expect(settingsTopics(view, PAUSEAI_UK_ORGANISATION.consent)[0].boxes).toEqual([
+      { way: "email", on: true, locked: false },
+    ]);
     // A page drawn before she joined the calendar has no box for it, so saving it leaves her on.
     expect(await saveSettings(JANE, new Set(["newsletter:email"]))).toEqual([]);
     expect(removed).toEqual([]);
@@ -483,11 +486,11 @@ describeWithDatabase("the contact preferences page", () => {
     expect(await saveSettings(JANE, new Set(["newsletter:text", "events:text"]))).toEqual([]);
     expect(await liftNoBulk(JANE)).toBe(true);
     expect(await query("SELECT topic, wording FROM preference_choices")).toEqual([
-      { topic: "bulk", wording: emailSettingsCopy.noBulk.wording },
+      { topic: "bulk", wording: emailSettingsCopy.noBulk.wording("PauseAI UK") },
     ]);
     expect(await query("SELECT change, wording FROM civicrm_updates ORDER BY id")).toEqual([
       { change: "no_bulk_email", wording: null },
-      { change: "allow_bulk_email", wording: emailSettingsCopy.noBulk.wording },
+      { change: "allow_bulk_email", wording: emailSettingsCopy.noBulk.wording("PauseAI UK") },
     ]);
     // Neither CiviCRM's flag, older than the lift, nor our opt-out, closed, holds it now.
     expect((await settingsFor(JANE)).hold).toBeNull();
@@ -519,7 +522,7 @@ describeWithDatabase("the contact preferences page", () => {
     expect(sends.map((row) => row.send)).toEqual(["no", "no", "no", "no"]);
     // The page locks those boxes, as Restart is what lifts them.
     expect(
-      settingsTopics(await settingsFor(JANE)).flatMap((t) =>
+      settingsTopics(await settingsFor(JANE), PAUSEAI_UK_ORGANISATION.consent).flatMap((t) =>
         t.boxes.filter((b) => b.way !== "email").map((b) => b.locked),
       ),
     ).toEqual([true, true, true]);
@@ -541,7 +544,7 @@ describeWithDatabase("the contact preferences page", () => {
       { address: "+447700900123", list: "all", way: "call", source: "preferences", open: false },
     ]);
     expect(await query("SELECT wording FROM preference_choices WHERE topic = 'bulk'")).toEqual([
-      { wording: emailSettingsCopy.stopped.wording },
+      { wording: emailSettingsCopy.stopped.wording("PauseAI UK") },
     ]);
     const view = await settingsFor(JANE);
     expect(view.hold).toBeNull();
@@ -575,7 +578,7 @@ describeWithDatabase("the contact preferences page", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: JANE,
-        Subject: emailSettingsCopy.bulkNotice.subject,
+        Subject: emailSettingsCopy.bulkNotice.subject("PauseAI UK"),
         TextBody: expect.stringMatching(/the march[\s\S]*https:\/\/pauseai\.uk\/contact-preferences\/[\w-]+/),
       }),
     ]);
