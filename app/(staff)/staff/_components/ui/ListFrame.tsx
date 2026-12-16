@@ -73,7 +73,7 @@ function runs<Row>(columns: ListColumn<Row>[]): Run[] {
 
 /**
  * Rows as a striped table, a column each; `align="middle"` when its rows
- * hold buttons (docs/style-guide.md, "Tables"). With no rows, `none` is
+ * hold buttons (docs/staff-pages.md, "Tables"). With no rows, `none` is
  * its one row, across every column, under the headings. Columns with a
  * `group` have its name over their headings, and a line down the table
  * marks where each run of columns, grouped or not, starts. Columns with a
@@ -268,7 +268,7 @@ type Props<Row> = {
 };
 
 /**
- * Every staff list (docs/style-guide.md, "Lists"): over the table, how
+ * Every staff list (docs/staff-pages.md, "Lists"): over the table, how
  * many and which of them this page shows, any actions on them, and a
  * Download button whose menu has each format of every page; the striped table; and under it, which rows these are and the way
  * to the other pages. It's as wide as the window, past the content's

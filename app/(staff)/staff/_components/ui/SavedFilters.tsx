@@ -259,7 +259,7 @@ function EditedChoices({ props }: { props: SavedFiltersProps & { loaded: { id: n
 }
 
 /**
- * A list's saved filters, shared by all who can open it (docs/style-guide.md,
+ * A list's saved filters, shared by all who can open it (docs/staff-pages.md,
  * "Filters"): a chip that opens the list of them, named for the one loaded, if
  * any. Its second half is there while there's something to save: Save, naming
  * a new one, or once one's been edited, a menu to update it for everyone, save

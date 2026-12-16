@@ -125,7 +125,7 @@ function Topic({ letter }: { letter: AnyLetter }) {
 }
 
 /**
- * The columns, as every list's go (docs/style-guide.md, "Lists"): how it
+ * The columns, as every list's go (docs/staff-pages.md, "Lists"): how it
  * stands and the way to it; who it's from; the politicians it's with; its topic;
  * then when it was sent and first got a written reply. Each heading sorts
  * the list by its column.

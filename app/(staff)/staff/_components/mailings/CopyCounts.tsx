@@ -1,7 +1,7 @@
 "use client";
 
 // How many copies of a broadcast or mailing, or letters of a campaign, are
-// in each state, two ways (docs/style-guide.md, "Status colours"): on its
+// in each state, two ways (docs/staff-pages.md, "Status colours"): on its
 // page, in two groups, those that went and those that didn't, each its
 // total over its counts; in a list of them, only those that need a look, and
 // the rest folded behind how many are fine, or every count, none folded. A

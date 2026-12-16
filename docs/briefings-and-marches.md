@@ -92,7 +92,7 @@ written the same way, so the briefings stay alike:
    `components/briefings/`, with its example in the gallery
    (`app/(sites)/pauseai-uk/(tools)/gallery/_examples/briefings.tsx`), a test in
    `briefings.browser.test.tsx`, and a frame in a flow of
-   `tests/storyboard/briefings.spec.ts`, whose line in `docs/testing.md`
+   `tests/storyboard/briefings.spec.ts`, whose line in `docs/storyboard.md`
    says it. Look at it in the gallery first: it may be there already.
 8. **Check it.** `lib/content/pauseai-uk/briefings/index.test.tsx` checks every
    briefing cites only the sources it lists, numbered in order. Then the

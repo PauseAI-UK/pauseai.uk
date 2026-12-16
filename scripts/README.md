@@ -64,7 +64,7 @@ switches, and how it works.
 | `record-requests.mjs`        | loaded into the server by `serve-fixture.mjs` | Keeps the address of every request the fixture build's server gets from each flow, as what the flow opened.            |
 | `ci-parts.mjs`               | CI's Storyboard jobs                          | Deals CI's flows into its parts. On a pull request it deals only the flows the change can reach.                       |
 
-`docs/testing.md`, "The storyboard", covers them.
+`docs/storyboard.md`, "The storyboard", covers them.
 
 ## Worktrees and serving
 

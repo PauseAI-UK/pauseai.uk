@@ -6,7 +6,7 @@ import { PAGE_KINDS } from "@/lib/staff-page-kinds";
 import { staffPartAt } from "@/lib/staff-sections";
 
 // Every staff page is one of a few kinds, and starts the way its kind does
-// (docs/style-guide.md, "Kinds of page"), so the pages can't each grow a
+// (docs/staff-pages.md, "Kinds of page"), so the pages can't each grow a
 // head of their own. This fails on:
 //
 // - a page.tsx that doesn't return ui/Page, saying its kind;

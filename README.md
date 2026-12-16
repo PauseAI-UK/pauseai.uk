@@ -46,9 +46,11 @@ Try Email your MP with postcode ZZ99ZZ; the letter lands in `tmp/outbox/`. The r
 - [docs/code-rules.md](docs/code-rules.md): the rules for writing code, each read before writing that kind of code: imports, pages, errors, organisations, kinds of a thing, comments and more
 - [docs/database.md](docs/database.md): the rules for SQL, each organisation's rows, and how fast a query has to be
 - [docs/briefings-and-marches.md](docs/briefings-and-marches.md): how the weekly briefings and the march sign-up are built, and their rules of their own
-- [docs/testing.md](docs/testing.md): how it's tested, the storyboard that pictures every flow, and the checks a change has to pass
+- [docs/testing.md](docs/testing.md): how it's tested, and the checks a change has to pass
+- [docs/storyboard.md](docs/storyboard.md): the storyboard that pictures every flow, and the rules for writing one
 - [docs/data-protection.md](docs/data-protection.md): what personal data the site holds, why, and how it's erased
 - [docs/style-guide.md](docs/style-guide.md): design, where to find every component, and how styles are written
+- [docs/staff-pages.md](docs/staff-pages.md): how the staff pages are laid out, from the same few pieces
 - [docs/march-links.md](docs/march-links.md): the tracked links to the march sign-up, and its analytics events
 - [scripts/README.md](scripts/README.md): what each script does
 - [backup/README.md](backup/README.md): the nightly database backup to Cloudflare, and restoring one

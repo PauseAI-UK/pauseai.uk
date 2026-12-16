@@ -58,7 +58,7 @@ proxy.ts                  answers each organisation's address from its folder, w
 instrumentation.ts        keeps each error the server throws (docs/domain-concepts.md, "Errors")
 instrumentation-client.ts runs in the browser before the site: lets React carry on past nodes an extension or Google Translate moved
 tests/                    the storyboard, the checks of the whole repo, test helpers
-  storyboard/             the Playwright suite (docs/testing.md, "The storyboard")
+  storyboard/             the Playwright suite (docs/storyboard.md, "The storyboard")
   checks/                 tests that read the whole repo (docs/code-rules.md, "Rules")
 scripts/                  the gate, and database, storyboard and worktree scripts (scripts/README.md)
 plans/                    plans for work in progress, deleted when done (plans/README.md)
@@ -134,7 +134,7 @@ email         nothing
 So a feature is a layer, and a change low down (`letters`) can reach
 everything above it, while one high up (`broadcasts`) reaches little. A
 review runs only the storyboard flows a change can reach
-(`docs/testing.md`, "Which flows a review runs"), so keeping each feature
+(`docs/storyboard.md`, "Which flows a review runs"), so keeping each feature
 low and its imports narrow keeps reviews short. `npm run reach` lists the
 files that reach the most flows.
 
@@ -240,7 +240,7 @@ there (`lib/asks/forms.ts`).
 | a schema change                          | a new migration in `netlify/database/migrations/` (`docs/development.md`, "Adding a migration")                                                                                                                               |
 | a test of one file                       | beside it, named for it: `x.test.ts`, `x.server.test.ts`, `Component.browser.test.tsx`                                                                                                                                        |
 | a test of the whole repo                 | `tests/checks/`                                                                                                                                                                                                               |
-| a flow a person takes                    | the storyboard, `tests/storyboard/` (`docs/testing.md`, "The storyboard")                                                                                                                                                     |
+| a flow a person takes                    | the storyboard, `tests/storyboard/` (`docs/storyboard.md`, "The storyboard")                                                                                                                                                  |
 
 **Names in a feature's folder drop what the folder says**:
 `lib/accounts/session.ts`, not `staff-session.ts`. Keep a word where

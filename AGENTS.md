@@ -1,6 +1,6 @@
 # Agent notes
 
-Read `README.md` first. It links the docs in `docs/`, including the code's structure and where new code goes (`docs/code-structure.md`), the rules for writing it (`docs/code-rules.md`), the database's (`docs/database.md`), test policy (`docs/testing.md`) and the style guide (`docs/style-guide.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`, and are deleted when the work is done, so nothing references them (`plans/README.md`).
+Read `README.md` first. It links the docs in `docs/`, including the code's structure and where new code goes (`docs/code-structure.md`), the rules for writing it (`docs/code-rules.md`), the database's (`docs/database.md`), test policy (`docs/testing.md`), the storyboard (`docs/storyboard.md`), the style guide (`docs/style-guide.md`) and the staff pages' layout (`docs/staff-pages.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`, and are deleted when the work is done, so nothing references them (`plans/README.md`).
 
 ## Log friction in `investments/`
 
@@ -122,7 +122,7 @@ Once a migration has been pushed, it can't be edited or renamed, even if the bra
 
 ## The storyboard
 
-`tests/storyboard/` is one Playwright suite that drives every flow on fixture data. A spec file is a section, a test is a flow, and each `await frame(page, "caption")` is a frame: a caption and, in the review, a screenshot. `docs/testing.md`, "The storyboard", says how it works and has the rules for writing a flow.
+`tests/storyboard/` is one Playwright suite that drives every flow on fixture data. A spec file is a section, a test is a flow, and each `await frame(page, "caption")` is a frame: a caption and, in the review, a screenshot. `docs/storyboard.md`, "The storyboard", says how it works and has the rules for writing a flow.
 
 ```bash
 npm run storyboard                # the review: the flows a change can reach, pictured beside main's frames, then its page opened (--no-open leaves it closed)
@@ -131,12 +131,12 @@ npm run storyboard:changed        # the latest run's changed frames, and every f
 npm run test:storyboard           # every flow, without pictures
 ```
 
-- Every new interactive behaviour goes in a flow, existing or new, with a frame after each thing a person would see. A PR without it isn't done. A flow is told in words anyone who has used the site would follow (`docs/testing.md`, "How a flow is told"), and stays small ("Rules for flows", in the same doc).
-- A new spec file or route handler needs a line in `docs/testing.md`, "What the storyboard covers".
+- Every new interactive behaviour goes in a flow, existing or new, with a frame after each thing a person would see. A PR without it isn't done. A flow is told in words anyone who has used the site would follow (`docs/storyboard.md`, "How a flow is told"), and stays small ("Rules for flows", in the same doc).
+- A new spec file or route handler needs a line in `docs/storyboard.md`, "What the storyboard covers".
 - Before saying a change is done, run the review and look at every changed frame on both viewports. List them with `npm run storyboard:changed` and open each one's PNGs with the Read tool, rather than reading `storyboard.json` with a script of your own. Say in the commit or PR what changed.
 - An icon, badge or number put beside words: look at its frame zoomed in, its middle level with the words', before saying it's done (`docs/style-guide.md`, "Lining something up with words"). The review never fails on a difference, so it proves nothing until you've looked.
 - Finish on a review run after your last change, so the latest run is one a person can open and check too. Say which run it is by its page, not its folder: `test-results/storyboard/runs/<when>/index.html`, after `tmp/worktrees/<branch>/` in a worktree.
-- The review pictures only the flows that the files your branch changes from main can reach, and those new to the suite (`docs/testing.md`, "Which flows a review runs"). Neither the review nor CI on a pull request checks the flows a change doesn't reach, so when it might break some, run `npm run test:storyboard` too.
+- The review pictures only the flows that the files your branch changes from main can reach, and those new to the suite (`docs/storyboard.md`, "Which flows a review runs"). Neither the review nor CI on a pull request checks the flows a change doesn't reach, so when it might break some, run `npm run test:storyboard` too.
 - Watch a review's output as it runs. Once several flows fail on the same thing, stop the run and fix that, as each takes 15 seconds to fail (`docs/testing.md`, "Long runs in the background").
 - When a review pictures flows a change can't reach, or says it couldn't place a file, `scripts/storyboard-reach.mjs` has it wrong. Fix it on your branch at once, with a test, rather than logging it in `investments/`. `npm run reach -- --branch` says which changed file reaches the most. When the reach is real, through imports, but far wider than the change, split the module that pulls in too much, so the next change reaches less.
 - A flaky flow, or a frame that differs between two runs of the same build, is fixed, never retried, skipped or masked. Any flaky test, Vitest or Playwright, is fixed at once, in whatever branch finds it, even when the branch has nothing to do with it (`docs/testing.md`, "Rules for new code").
@@ -169,7 +169,7 @@ A placeholder is still a draft someone reads, so it follows the style guide ("In
 
 `npm run placeholders` fails while ⁂ appears anywhere in the repo outside this file, and names each line. CI and the gate run it, so placeholders can't be merged by accident. Netlify's build doesn't, so a branch with placeholders still gets a deploy preview, and the gate's other rows still say whether its tests and coverage pass.
 
-After every storyboard review of a branch with placeholders, run `npm run copy` and give the person you're working with the page it writes, `test-results/copy.html`, which shows the copy waiting for approval (`docs/testing.md`, "The copy to approve").
+After every storyboard review of a branch with placeholders, run `npm run copy` and give the person you're working with the page it writes, `test-results/copy.html`, which shows the copy waiting for approval (`docs/storyboard.md`, "The copy to approve").
 
 ## The repo is public
 

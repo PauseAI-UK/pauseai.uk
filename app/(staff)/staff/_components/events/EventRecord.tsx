@@ -116,7 +116,7 @@ function GuestName({ guest }: { guest: Guest }) {
 
 /**
  * The guests Luma lists for the event, in a table, its columns in the
- * lists' order (docs/style-guide.md, "Lists"): who each one is, their
+ * lists' order (docs/staff-pages.md, "Lists"): who each one is, their
  * name, then their postal code, the first line of their address, their phone
  * and the link they came by, each of
  * those only when a guest has one, as only some events ask; then their

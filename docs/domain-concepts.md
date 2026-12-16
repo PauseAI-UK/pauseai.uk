@@ -294,7 +294,7 @@ published version of a campaign's letter has a part for
 (`formConditions()`), so the site says no more of where an MP stands than a
 letter does.
 
-How a letter's history is laid out is in `docs/style-guide.md`, "A
+How a letter's history is laid out is in `docs/staff-pages.md`, "A
 history".
 
 ### Letters through the letters inbox
@@ -388,7 +388,7 @@ The principles:
   puts a reply to check first, so it's never hidden, and a letter that
   didn't go before its politician's answer, so it says it didn't go.
 - **The colour says how it feels**: red bad, amber sad, green good, blue
-  for staff to do, grey normal (`docs/style-guide.md`, "Status colours").
+  for staff to do, grey normal (`docs/staff-pages.md`, "Status colours").
 - **The tag says why after a colon** where there's a why: "Not sent:
   consent ended", "Didn't reach: not on WhatsApp". The copy's own page
   keeps the whole story, with the provider's own words.
@@ -1598,7 +1598,7 @@ and every run it keeps. How long runs are kept is in
 `lib/jobs/log-retention.server.ts`: never less than the health check's
 rule looks back, three scheduled times in a row, so a monthly job's are
 kept three months. How a job's page gathers its many
-runs is in `docs/style-guide.md`, "A job's log".
+runs is in `docs/staff-pages.md`, "A job's log".
 
 One run of a job goes at a time, whoever starts it, its schedule or a staff
 member's press (`runJob()` in `lib/jobs/jobs.server.ts`). A run started

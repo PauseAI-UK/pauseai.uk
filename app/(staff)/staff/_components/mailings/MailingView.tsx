@@ -59,7 +59,7 @@ const STATE_TONES: Record<MailingState, TagTone | undefined> = {
   scheduled: "blue",
   sending: "blue",
   sent: undefined,
-  // Amber, as we stopped it, as its stopped letters are (docs/style-guide.md, "Status colours").
+  // Amber, as we stopped it, as its stopped letters are (docs/staff-pages.md, "Status colours").
   cancelled: "amber",
 };
 

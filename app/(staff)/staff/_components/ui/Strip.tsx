@@ -6,7 +6,7 @@ export type StripTone = "plain" | "green" | "amber" | "red" | "blue" | "dark";
 
 /**
  * A strip: the staff pages' way of saying how something stands, never a
- * box (docs/style-guide.md, "Staff pages"). Tinted in its tone, with no
+ * box (docs/staff-pages.md, "Staff pages"). Tinted in its tone, with no
  * border; amber, red and blue have their icon at the left. Inside a card, it's
  * that thing's state; on the page, full width, something needing a
  * person. `action` sits at the right, a button or a link. `announce` reads

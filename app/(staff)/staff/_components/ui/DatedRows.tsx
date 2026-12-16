@@ -4,7 +4,7 @@ import IconText from "./IconText";
 import StaffLink from "./StaffLink";
 import styles from "./DatedRows.module.css";
 
-// The list of a month-list page (docs/style-guide.md, "Kinds of page"):
+// The list of a month-list page (docs/staff-pages.md, "Kinds of page"):
 // things we made, a row each, under headings. Each list says what its rows
 // hold; these lay them out, so every such list's dates, titles and
 // standings are in the same places.

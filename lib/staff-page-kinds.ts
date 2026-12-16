@@ -1,4 +1,4 @@
-// The kinds of staff page (docs/style-guide.md, "Kinds of page"). Every page
+// The kinds of staff page (docs/staff-pages.md, "Kinds of page"). Every page
 // is one of them, and says which (ui/Page): its kind is how it starts and how
 // it's laid out. tests/checks/staff-page-kinds.test.ts checks each page says.
 

@@ -9,7 +9,7 @@ const copy = staffVocabulary.lists;
 
 /**
  * Download, a small button whose menu has a link to each format of every
- * row a list's filters find (docs/style-guide.md, "Lists"): over a list's
+ * row a list's filters find (docs/staff-pages.md, "Lists"): over a list's
  * table in ListFrame, or by the title of a page whose list isn't a table.
  */
 export default function DownloadMenu({
