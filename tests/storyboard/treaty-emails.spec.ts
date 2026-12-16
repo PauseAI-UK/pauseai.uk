@@ -4,6 +4,7 @@ import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
@@ -165,4 +166,27 @@ test("Unsubscribing from AI Treaty Now's email", { tag: "@phone" }, async ({ pag
   await expect(card.getByRole("checkbox", { name: settingsCopy.ways.email })).not.toBeChecked();
   await expect(page.getByText(settingsCopy.stopAll.title)).toHaveCount(0);
   await frame(page, "Unsubscribed from its Updates");
+});
+
+test("AI Treaty Now's blocked addresses", async ({ page, flowDatabase }) => {
+  story(
+    "An email of AI Treaty Now's bounced off Dana's address, so it's blocked. Its staff see it in its own Blocked addresses, where they can unblock it.",
+  );
+  addSupportersAt(flowDatabase, treaty, [{ first: "Dana", last: "Treaty", email: DANA }]);
+  const bounce = addRowTo(flowDatabase, "email_problems", {
+    address: DANA,
+    message_id: "treaty-bounce",
+    kind: "hard",
+    reason: "Unknown user",
+    can_reset: true,
+    details: { type: "HardBounce" },
+    org_id: treaty.id,
+  });
+  addRowTo(flowDatabase, "email_blocks", { address: DANA, problem_id: bounce.id, org_id: treaty.id });
+  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
+  await visitAs(page, treaty);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/blocked-addresses");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.nav.parts["supporters/blocked-addresses"]);
+  await expect(page.getByText(DANA).first()).toBeVisible();
+  await frame(page, "AI Treaty Now's blocked addresses");
 });

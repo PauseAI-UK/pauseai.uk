@@ -327,7 +327,7 @@ from GeoNames, and is about places, not people.
   is pasted, nothing goes to Luma, and the Luma import registers them once
   one is.
 - **Its staff pages are open** at its own address, with Supporters, Import
-  sign-ups, Broadcasts, Events, Scheduled jobs, Sent emails, Staff accounts
+  sign-ups, Broadcasts, Blocked addresses, Events, Scheduled jobs, Sent emails, Staff accounts
   and Keys (`parts` in
   `lib/organisations.ts`). Anyone with a pauseai.uk Google account can log
   in there (`staffDomains`). A first login opens only the dashboard and
