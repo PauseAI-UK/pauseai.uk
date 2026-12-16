@@ -222,7 +222,7 @@ export default function BlocksTable({
       columns={columns}
       rows={list.blocks}
       rowKey={(b) => b.address}
-      // Its rows hold buttons (docs/style-guide.md, "Tables").
+      // Its rows hold buttons (docs/staff-pages.md, "Tables").
       align="middle"
       empty={copy.noBlocks}
       clear={clearedPath(of, search)}

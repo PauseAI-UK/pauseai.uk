@@ -96,7 +96,7 @@ function asBlock(number: NumberBlock): Omit<Block, "history" | "found"> {
 /**
  * The blocks in `scope` that `filter` lets through, newest first: the
  * page'th BLOCKS_PAGE_SIZE of them, or every one for "all", and how many
- * there are. A page's rows are found first, then built (docs/code-structure.md,
+ * there are. A page's rows are found first, then built (docs/database.md,
  * "How fast a query has to be").
  */
 export async function listBlocks(

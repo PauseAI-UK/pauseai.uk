@@ -4,7 +4,7 @@ import styles from "./Progress.module.css";
 /**
  * How far something has got: its words, then a bar filled `value` of
  * `max`, blue for sending, grey while that's paused, green for answers
- * (docs/style-guide.md, "Staff pages"). `big` on a page of its own, thin
+ * (docs/staff-pages.md, "Staff pages"). `big` on a page of its own, thin
  * in a list's row.
  */
 export default function Progress({

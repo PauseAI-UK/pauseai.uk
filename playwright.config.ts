@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { LOCAL_URL } from "./tests/checkout.mjs";
 import { CHROME_ARGS } from "./tests/storyboard/chrome";
 
-// The storyboard (tests/storyboard/, docs/testing.md): one suite that drives
+// The storyboard (tests/storyboard/, docs/storyboard.md): one suite that drives
 // the site's flows end to end on fixture data. Two ways to run it:
 //
 // - `npm run test:storyboard`, the gate, here and in CI: the desktop project
@@ -35,10 +35,10 @@ export default defineConfig({
   // database. Anywhere else, the default.
   workers: process.env.CI && os.cpus().length === 4 ? 3 : undefined,
   forbidOnly: !!process.env.CI,
-  // A flaky flow is fixed, not retried (docs/testing.md).
+  // A flaky flow is fixed, not retried (docs/storyboard.md).
   retries: 0,
   // The terminal, Playwright's own report (traces), the storyboard's, how
-  // far the run is, for anything outside it (docs/testing.md, "The
+  // far the run is, for anything outside it (docs/storyboard.md, "The
   // storyboard's progress"), and each flow's time, for CI's parts.
   reporter: [
     ["list"],
@@ -68,7 +68,7 @@ export default defineConfig({
     // that passes throws it away. It leaves out the screen recording and the
     // copy of the page at each step, which take over a quarter of the run's
     // CPU and seldom say more than the steps do: rerun the flow with
-    // `--trace on` for them (docs/testing.md, "Running it").
+    // `--trace on` for them (docs/storyboard.md, "Running it").
     trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
     // On main's build, a press or a fill gives up after ten seconds, where
     // it would otherwise wait out the flow's whole minute for something main

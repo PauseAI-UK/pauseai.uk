@@ -5,7 +5,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { ORGANISATIONS, placeSourceOf } from "@/lib/organisations";
 
 // No code asks which place source an organisation's country has
-// (PLACE_SOURCES in lib/organisations.ts; docs/code-structure.md, "Kinds of
+// (PLACE_SOURCES in lib/organisations.ts; docs/code-rules.md, "Kinds of
 // a thing"): it asks what it needs of the source, its facts through
 // lib/organisations.ts and what it does through
 // lib/supporters/places.server.ts, so a new source is an entry and a class.

@@ -4,7 +4,7 @@ Size: S. Kind: small fix.
 
 ## Problem
 
-The rest of the staff pages' forms answer a refusal as a reason, which the form says under its button (`ResultForm`, `docs/code-structure.md`, "Errors"). The accounts' forms still redirect with `?notice=` for theirs (the last admin, an address not at pauseai.uk), which `AccountsNotice` says at the top of the page, away from the form that was refused.
+The rest of the staff pages' forms answer a refusal as a reason, which the form says under its button (`ResultForm`, `docs/code-rules.md`, "Errors"). The accounts' forms still redirect with `?notice=` for theirs (the last admin, an address not at pauseai.uk), which `AccountsNotice` says at the top of the page, away from the form that was refused.
 
 ## Fix
 

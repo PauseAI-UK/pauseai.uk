@@ -68,7 +68,7 @@ export type SearchedEvent = StaffEvent & { hostEmails: string[] };
  * Our events with who's going and their hosts, each counted or gathered
  * once for every event and joined, rather than once per event, which
  * Postgres prices far higher, over CI's limit, while a table's statistics
- * lag its rows (docs/code-structure.md, "How fast a query has to be").
+ * lag its rows (docs/database.md, "How fast a query has to be").
  */
 const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.time_zone AS "timeZone", e.location->>'address' AS venue, e.city, e.location_type AS "locationType", e.tags,
     coalesce($2 = ANY(e.tags), false) AS "taggedOnline",

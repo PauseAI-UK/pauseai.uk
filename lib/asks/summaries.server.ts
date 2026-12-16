@@ -41,7 +41,7 @@ export type AskWithCounts = Ask & {
  * The asks come through their slugs as an array, which the planner takes
  * for a few rows, as there are: on a never-analysed database it takes the
  * table itself for hundreds, and prices a dozen subqueries for each over
- * JIT's threshold (docs/code-structure.md, "How fast a query has to be").
+ * JIT's threshold (docs/database.md, "How fast a query has to be").
  */
 export async function asksWithCounts(): Promise<AskWithCounts[]> {
   return query<AskWithCounts>(

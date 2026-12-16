@@ -15,7 +15,7 @@ Each is a few milliseconds on today's data. None can be fixed by an index or a r
 
 ## Fix
 
-Keep the rows the pages read, as `supporters_list` keeps the supporters' (`docs/code-structure.md`, "How fast a query has to be"). Each is a change to what the tables hold, so each gets a plan first (AGENTS.md, "A new data structure gets a plan first"):
+Keep the rows the pages read, as `supporters_list` keeps the supporters' (`docs/database.md`, "How fast a query has to be"). Each is a change to what the tables hold, so each gets a plan first (AGENTS.md, "A new data structure gets a plan first"):
 
 - each broadcast's counts by state, or each copy's state, kept as its events arrive;
 - each supporter's permissions kept in `supporters_list`, refreshed with it;

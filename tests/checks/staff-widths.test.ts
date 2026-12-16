@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 // A staff page's widths come from its grid (ui/Grid) and the measure
 // (--staff-measure, ui/StaffPage), never from a component choosing its own
-// (docs/style-guide.md, "Staff pages"). This fails on a max-width in a
+// (docs/staff-pages.md, "Staff pages"). This fails on a max-width in a
 // staff component's stylesheet that isn't the measure or 100%, outside the
 // layout pieces in ui/ and the few below, which aren't part of a page's
 // layout. A new one isn't added here without a reason.

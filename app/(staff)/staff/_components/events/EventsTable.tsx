@@ -206,7 +206,7 @@ export function Doc({ doc }: { doc: string | null }) {
 
 /**
  * The events list's columns, in the order of a list read by time
- * (docs/style-guide.md, "Lists"): the day it starts; its name, leading to
+ * (docs/staff-pages.md, "Lists"): the day it starts; its name, leading to
  * its page, with its marks (EventMarks); its venue and its tags, as Luma
  * says them; how many are going; its hosts on Luma; then what we add, which its Edit button changes,
  * beside it: its owner and its Google Doc. On the Future tab, one on Luma

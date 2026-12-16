@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The plans Postgres makes for the queries the code runs, read from its log
-// through auto_explain (docs/code-structure.md, "How fast a query has to be").
+// through auto_explain (docs/database.md, "How fast a query has to be").
 //
 //   npm run query-costs -- --storyboard              # every flow of the storyboard: the queries priced over JIT's threshold
 //   npm run query-costs -- --storyboard -g 'Supporters'   # the flows Playwright picks by these

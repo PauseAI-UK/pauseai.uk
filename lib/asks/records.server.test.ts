@@ -394,7 +394,7 @@ describeWithDatabase("the asks list's price", () => {
       `EXPLAIN (FORMAT JSON) ${list}`,
       [PAUSEAI_UK_ORGANISATION.timeZone],
     );
-    // jit_above_cost's default (docs/code-structure.md, "How fast a query has to be").
+    // jit_above_cost's default (docs/database.md, "How fast a query has to be").
     expect(plan["QUERY PLAN"][0].Plan["Total Cost"]).toBeLessThan(100_000);
   });
 });

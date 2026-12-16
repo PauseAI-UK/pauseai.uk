@@ -116,7 +116,7 @@ deployed on its own (`backup/README.md`).
 
 ## The scheduled jobs
 
-Each job is a route under `/api/cron/`, which a Netlify scheduled function in `netlify/functions/` starts at its time (`docs/code-structure.md`, "Scheduled jobs"). Each job has a page under `/staff/admin/scheduled-jobs` with its runs and a button that runs it (`docs/domain-concepts.md`, "Imports"). Scheduled functions run only on the live site, so no job runs by itself on a deploy preview.
+Each job is a route under `/api/cron/`, which a Netlify scheduled function in `netlify/functions/` starts at its time (`docs/code-rules.md`, "Scheduled jobs"). Each job has a page under `/staff/admin/scheduled-jobs` with its runs and a button that runs it (`docs/domain-concepts.md`, "Imports"). Scheduled functions run only on the live site, so no job runs by itself on a deploy preview.
 
 The times here are UTC, as the schedules are. The staff pages give them in the organisation's time zone: for PauseAI UK, London's, an hour later in summer.
 
@@ -160,7 +160,7 @@ A check only reads the database, so a monitor costs a few small queries. With th
 The rules in full, each with its numbers as constants in `lib/oversight/health.ts`:
 
 - **A job is late** when its next run was due and hasn't happened, after 15 minutes for a job that runs every 5, 45 minutes for `send-mailings`, 2 hours for `import-civicrm` and 3 hours for a nightly or a monthly one. A job that has never run isn't late. The check is of the jobs that run for the organisation whose address it's asked at, so at pauseai.uk it leaves out `import-postal-codes`, which runs for AI Treaty Now alone.
-- **A job has gone wrong** when it failed or recorded a red problem at three scheduled times in a row: a run that says "Failed" or "Not working" on its job's page. A red problem means the job isn't doing its work; an amber one, such as a contact's badly formatted phone number, is left for staff to tidy and never turns this red (`docs/code-structure.md`, "Errors"). One bad run is routine, and staff get its email. Runs within a minute of each other count once. Two jobs record a red problem on every run while something stays wrong, so each turns this red after 15 minutes:
+- **A job has gone wrong** when it failed or recorded a red problem at three scheduled times in a row: a run that says "Failed" or "Not working" on its job's page. A red problem means the job isn't doing its work; an amber one, such as a contact's badly formatted phone number, is left for staff to tidy and never turns this red (`docs/code-rules.md`, "Errors"). One bad run is routine, and staff get its email. Runs within a minute of each other count once. Two jobs record a red problem on every run while something stays wrong, so each turns this red after 15 minutes:
   - the read of Gmail, while the letters inbox or the policy inbox has a staff account and no Gmail connected, as when Google has disconnected one;
   - the Luma import, while Luma keeps failing to register someone a form signed up. It stops trying 3 days after they signed up (`RETRY_REGISTERING_FOR`). To clear it sooner, register them on Luma by hand.
 - **Email sending** leaves out an email refused for a blocked address, which was never tried.

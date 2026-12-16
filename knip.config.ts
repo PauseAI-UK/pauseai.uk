@@ -13,7 +13,7 @@ const config: KnipConfig = {
     ".": {
       // scripts/storyboard.mjs starts the first with spawn(), and scripts/serve-fixture.mjs loads the second
       // into the server with Node's --import, neither of which Knip can follow. The third is run by
-      // hand with node (docs/code-structure.md, "Adding a week's briefing"), and scripts/fresh-database.mjs
+      // hand with node (docs/briefings-and-marches.md, "Adding a week's briefing"), and scripts/fresh-database.mjs
       // runs the fourth with execFileSync.
       entry: [
         "scripts/serve-main.mjs",

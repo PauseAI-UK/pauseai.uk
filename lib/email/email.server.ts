@@ -417,7 +417,7 @@ export type EmailBlock = {
  * linked on, and named as the supporters list names them: the newest name
  * any of their records gives. Not from the identity view, a union of every
  * source, which Postgres prices too high for a lookup per blocked address
- * (docs/code-structure.md). Only on the lists of addresses that aren't
+ * (docs/database.md). Only on the lists of addresses that aren't
  * politicians', which only staff who may see supporters open.
  */
 const BLOCK_SUPPORTERS = `

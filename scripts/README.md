@@ -43,7 +43,7 @@ switches, and how it works.
 | `coverage-timing.mjs` | `npm run coverage:timing`                                         | Finds coverage that depends on timing: a branch reached in some runs of the tests and not others.                                                        |
 | `query-costs.mjs`     | `npm run query-costs -- --storyboard` or `-- --full-size <tests>` | Lists the queries the flows' pages run that Postgres prices over JIT's threshold, or the slow queries of the tests named on a database of a year's size. |
 
-`docs/code-structure.md`, "How fast a query has to be", covers `query-costs.mjs`.
+`docs/database.md`, "How fast a query has to be", covers `query-costs.mjs`.
 
 ## Storyboard
 
@@ -64,7 +64,7 @@ switches, and how it works.
 | `record-requests.mjs`        | loaded into the server by `serve-fixture.mjs` | Keeps the address of every request the fixture build's server gets from each flow, as what the flow opened.            |
 | `ci-parts.mjs`               | CI's Storyboard jobs                          | Deals CI's flows into its parts. On a pull request it deals only the flows the change can reach.                       |
 
-`docs/testing.md`, "The storyboard", covers them.
+`docs/storyboard.md`, "The storyboard", covers them.
 
 ## Worktrees and serving
 
@@ -87,7 +87,7 @@ switches, and how it works.
 | `hero-photos-avif.mjs`           | `npm run data:hero-photos`                        | Makes the AVIF copies and the blurred preview of each photo in the home page's hero. Run it after adding or changing a photo.                                  |
 | `treaty-photos.mjs`              | `npm run data:treaty-photos`                      | Makes the copies of AI Treaty Now's photos and logos that its page serves. Run it after adding or changing a photo.                                            |
 | `march-preview.mjs`              | `npm run march:preview`                           | Remakes the march page's link preview from the dev server. Run it after changing the march's date, time or route, or the hero.                                 |
-| `briefing-images.mjs`            | `node scripts/briefing-images.mjs <file.html>`    | Makes a week's briefing's pictures from its designer's HTML (`docs/code-structure.md`, "Adding a week's briefing").                                            |
+| `briefing-images.mjs`            | `node scripts/briefing-images.mjs <file.html>`    | Makes a week's briefing's pictures from its designer's HTML (`docs/briefings-and-marches.md`, "Adding a week's briefing").                                     |
 | `whatsapp-verify-token.mjs`      | `npm run whatsapp:verify-token`                   | Prints the verify token for WhatsApp's webhook, to paste into the App Dashboard.                                                                               |
 
 ## Investments

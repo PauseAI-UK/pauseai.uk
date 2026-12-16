@@ -1,4 +1,4 @@
-// Which of the storyboard's flows a change can reach (docs/testing.md, "Which
+// Which of the storyboard's flows a change can reach (docs/storyboard.md, "Which
 // flows a review runs"). Each flow records what it opened (the pages,
 // actions, API routes and public files of tests/storyboard/fixtures.ts's
 // `opened`); a page reaches the files its route renders and everything they

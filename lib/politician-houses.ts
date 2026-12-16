@@ -8,7 +8,7 @@
 // names, so a new house or body is refused by the types until each has its
 // entry.
 //
-// The houses and the bodies are each a category (docs/code-structure.md,
+// The houses and the bodies are each a category (docs/code-rules.md,
 // "Kinds of a thing"), so no code compares one with its name: it reads what
 // it needs from the entry (tests/checks/politician-houses.test.ts). This
 // file is below every feature, as letters reads a house's addresses and its

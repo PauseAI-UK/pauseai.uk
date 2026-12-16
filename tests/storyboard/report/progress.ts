@@ -4,7 +4,7 @@ import type { FullConfig, Reporter, Suite, TestCase, TestResult } from "@playwri
 
 // How far through its flows a run of the storyboard is, for anything
 // outside the run that wants to show it, such as a terminal's status line
-// (docs/testing.md, "The storyboard's progress"). Every run writes one file,
+// (docs/storyboard.md, "The storyboard's progress"). Every run writes one file,
 // always at the same place in its checkout, when it starts, after each flow
 // and when it ends: the review (`npm run storyboard`) and CI's run
 // (`npm run test:storyboard`) alike. A review that has to run main's flows

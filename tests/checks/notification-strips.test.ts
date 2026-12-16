@@ -8,7 +8,7 @@ import { partOf, type StaffPartId } from "@/lib/staff-sections";
 // page names its kinds (stripsOnPage, stripsOnRecord in
 // lib/email/notify.server.ts), and Page puts PageStrips under its head, in
 // the kind's own words. So no page can leave a kind out, nor show something
-// a notification covers in words of its own (docs/code-structure.md,
+// a notification covers in words of its own (docs/code-rules.md,
 // "Pages").
 const ROOT = join(__dirname, "..", "..");
 const PAGE_STRIPS = "app/(staff)/staff/_components/oversight/PageStrips.tsx";

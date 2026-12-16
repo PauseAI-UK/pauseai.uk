@@ -10,7 +10,7 @@ import { MARCHES } from "@/lib/marches";
 import { STOP_REASONS } from "@/lib/broadcasts/statuses";
 
 // No code outside a kind's module asks which member it has by the member's
-// name (docs/code-structure.md, "Kinds of a thing"): it asks the member's
+// name (docs/code-rules.md, "Kinds of a thing"): it asks the member's
 // entry, so a new member needs only its entry, and whatever it lacks is a
 // type error. This fails on code anywhere else that compares one of a kind's
 // names, written out, with something named as that kind: with ===, !==, ==

@@ -54,7 +54,7 @@ branch from `origin/main`, with its dependencies installed. Each checkout
 has its own databases, outboxes and ports for the storyboard
 (`tests/checkout.mjs`), so worktrees can run it at the same time. They
 share main's frames, in the main checkout's
-`test-results/storyboard-frames/` (`docs/testing.md`, "They're kept by
+`test-results/storyboard-frames/` (`docs/storyboard.md`, "They're kept by
 tree").
 
 The branch tracks nothing, so push it the first time with
@@ -203,7 +203,7 @@ npm run db:migrate -- --applied-up-to 0011
 1. Add a file to `netlify/database/migrations/`, numbered after the last:
    `0003_what_it_does.sql`. It must be backward compatible (expand, then
    contract), and work with or without a transaction around it
-   (`docs/code-structure.md`, "Migrations").
+   (`docs/code-rules.md`, "Migrations").
 2. `npm run db:schema` rewrites `netlify/database/schema.sql`, the whole
    schema as the migrations leave it, and `netlify/database/migrations.txt`
    ("The list of migrations", below). It needs `pg_dump` 18.
@@ -506,7 +506,7 @@ The first link it prints serves every organisation's public pages and
 PauseAI UK's staff pages, as a deploy preview does. Each other
 organisation has a link of its own, on a port of its own, printed as "As
 aitreaty.now, at …", which answers as that organisation's address
-(`docs/code-structure.md`, "Organisations"). So AI Treaty Now's link has
+(`docs/code-rules.md`, "Organisations"). So AI Treaty Now's link has
 the march as its home page, and its staff pages at `/staff`. The links
 share their cookies, as they differ only by port, so a login at one is a
 login at the other.
@@ -516,7 +516,7 @@ the one you're using. Both write `.next/dev`, each overwriting the other's
 Server Action IDs, and actions in the browser fail with "An unexpected
 response was received from the server". To try a page while one runs,
 serve the checkout as above, or use the storyboard's build
-(`docs/testing.md`, "The storyboard") or another worktree.
+(`docs/storyboard.md`, "The storyboard") or another worktree.
 
 ## Tests
 
@@ -528,7 +528,7 @@ What they need from your machine:
   ("Tell the site and the tests where it is", above).
 - **The storyboard** builds and starts the site itself on the checkout's
   own port, unless this checkout's build is already running there
-  (`docs/testing.md`, "Running it"). Your dev server, on 3000, is left
+  (`docs/storyboard.md`, "Running it"). Your dev server, on 3000, is left
   alone.
 
   To skip rebuilding each run, start the build's server yourself, as

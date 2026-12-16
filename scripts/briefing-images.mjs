@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Makes the pictures a week's briefing needs from its designer's HTML
-// (docs/code-structure.md, "Adding a week's briefing"):
+// (docs/briefings-and-marches.md, "Adding a week's briefing"):
 //
 // - each drawing, an inline <svg> in a <figure>, as a PNG three times its
 //   size, in public/pauseai-uk/images/briefings/<name>.png, drawn in Chromium with the

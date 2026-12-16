@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 // (https://docs.aws.amazon.com/lambda/latest/dg/lambda-nodejs.html#nodejs-experimental-features).
 // The bundle doesn't mind, but Next leaves some packages out of it, for
 // Node to load with require(), so each of ours among them must load with
-// the flag on (docs/code-structure.md, "Server code").
+// the flag on (docs/code-rules.md, "Server code").
 const LAMBDA_FLAG = "--no-experimental-require-module";
 
 /** The packages Next leaves out of the server's bundle: those on its own list, and any next.config.ts adds. */

@@ -104,7 +104,7 @@
 }
 
 /* The one just added: one pulse of the accent's tint, then plain
-   (docs/style-guide.md, "Drawing the eye"). */
+   (docs/staff-pages.md, "Drawing the eye"). */
 /* A band behind the row, out to the bubble's edges (its padding, --space-4),
    so the tint fills its width while the row and its rule stay put. */
 .addresses li[data-pulse]::before {

@@ -28,7 +28,7 @@ const PG_IMPORT = {
 const JSDOM_IMPORT = {
   name: "jsdom",
   message:
-    'jsdom can\'t load on Netlify. Parse HTML with linkedom, as lib/press/page.ts does (docs/code-structure.md, "Server code").',
+    'jsdom can\'t load on Netlify. Parse HTML with linkedom, as lib/press/page.ts does (docs/code-rules.md, "Server code").',
 };
 
 // A test runs on the schema the migrations make, so what it proves holds for
@@ -190,7 +190,7 @@ const ACTION_ANSWERS = "returnType.typeAnnotation.typeArguments.params.0";
 const ACTION_RULE = {
   selector: `${ACTION}:not([returnType.typeAnnotation.typeName.name='Promise']:matches([${ACTION_ANSWERS}.typeName.name='FormResult'], [${ACTION_ANSWERS}.type='TSNeverKeyword']))`,
   message:
-    'A Server Action declares what it answers: Promise<FormResult<…>> (lib/form-result.ts), or Promise<never> for one that always redirects (docs/code-structure.md, "Errors").',
+    'A Server Action declares what it answers: Promise<FormResult<…>> (lib/form-result.ts), or Promise<never> for one that always redirects (docs/code-rules.md, "Errors").',
 };
 
 // A staff form that sends a Server Action is the kit's ResultForm, which
@@ -202,7 +202,7 @@ const STAFF_FORM_RULES = [
     selector:
       "JSXOpeningElement[name.name=/^(form|FormStack|FilterForm)$/]:not(:has(JSXAttribute[name.name='method'])) > JSXAttribute[name.name='action'] > JSXExpressionContainer",
     message:
-      'A staff form that sends a Server Action is a ResultForm (ui/ResultForm), which says why it was refused, or that it failed (docs/code-structure.md, "Errors").',
+      'A staff form that sends a Server Action is a ResultForm (ui/ResultForm), which says why it was refused, or that it failed (docs/code-rules.md, "Errors").',
   },
   {
     selector: "JSXElement[openingElement.name.name='ResultForm']:not(:has(JSXOpeningElement[name.name='Refusal']))",
@@ -602,7 +602,7 @@ const STAFF_BUTTON_LINK_RULES = [
   },
 ];
 
-// Which folders may import which (docs/code-structure.md). lib/ is logic
+// Which folders may import which (docs/code-rules.md, "Imports"). lib/ is logic
 // and data, so it imports neither components nor routes; the site's
 // content in lib/content/ is written partly in JSX, so it may use
 // components. Code is shared between routes from components/ or lib/, or
@@ -626,7 +626,7 @@ const ROUTE_IMPORTS = [
 ];
 // What the organisations' sites share, the sections in app/(sites)/_components/,
 // has no organisation's content of its own: each site's page hands a section
-// its words and pictures (docs/code-structure.md, "Organisations"). A type
+// its words and pictures (docs/code-rules.md, "Organisations"). A type
 // from an organisation's content costs nothing at run time.
 const ORGANISATION_CONTENT = {
   regex: "^@/lib/content/[^/]+/",
@@ -823,7 +823,7 @@ const LAYERS: Layer[] = [
 ];
 
 // The rules for what goes wrong that need the types, which Oxlint's
-// type-aware mode gives from tsconfig (docs/code-structure.md, "Errors"). A
+// type-aware mode gives from tsconfig (docs/code-rules.md, "Errors"). A
 // promise used where its value was meant, as in `Boolean(promise)`, needs
 // TypeScript's own checker, so the type check finds it
 // (scripts/typecheck.mjs).

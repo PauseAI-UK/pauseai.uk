@@ -6,7 +6,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { BODIES, HOUSES } from "@/lib/politician-houses";
 
 // No code asks which house or which body it has by its name
-// (lib/politician-houses.ts; docs/code-structure.md, "Kinds of a thing"):
+// (lib/politician-houses.ts; docs/code-rules.md, "Kinds of a thing"):
 // it reads what it needs from the house's or the body's entry, so a new
 // one needs only its entries. This fails on the
 // site's code that compares a house or a body with its name written out:

@@ -9,4 +9,5 @@ A plan is written for the person who has to say yes to it, in plain full sentenc
 A plan for a change that touches personal data (a new field about a
 person, a new source, a new processor, a new use) says what it does to
 `docs/data-protection.md`, to the privacy policy and to erasure before
-anything is built (`docs/code-structure.md`).
+anything is built (`docs/code-rules.md`, "Personal data changes the
+privacy record").

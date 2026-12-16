@@ -6,7 +6,7 @@
 .page {
   /* The one width for things read line by line (a form, a short list),
      set by a page or a layout piece, never a component itself
-     (docs/style-guide.md, "Staff pages"). */
+     (docs/staff-pages.md, "Staff pages"). */
   --staff-measure: 40rem;
 
   display: grid;

@@ -102,7 +102,7 @@ function useHover(button: RefObject<HTMLButtonElement | null>, box: RefObject<HT
 
 /**
  * A bubble that a button opens, for a form or a few words on the thing
- * beside it (docs/style-guide.md, "Staff pages"): a popover, so a click
+ * beside it (docs/staff-pages.md, "Staff pages"): a popover, so a click
  * elsewhere, or Escape, closes it. Where the browser can anchor it, it
  * hangs under its button, centred on it but kept inside the window's
  * margins, with a pointer always up to the button's middle; elsewhere it

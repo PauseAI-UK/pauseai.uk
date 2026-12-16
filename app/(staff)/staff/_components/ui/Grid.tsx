@@ -3,7 +3,7 @@ import styles from "./Grid.module.css";
 
 /**
  * How many of the grid's columns something takes on a wide screen: a
- * sixth, a third, a half, two-thirds or all of it (docs/style-guide.md,
+ * sixth, a third, a half, two-thirds or all of it (docs/staff-pages.md,
  * "Staff pages").
  */
 export type Span = 1 | 2 | 3 | 4 | 6;
@@ -54,7 +54,7 @@ export default function Grid({
 }
 
 /**
- * What a card is for, which sets its look (docs/style-guide.md, "Staff
+ * What a card is for, which sets its look (docs/staff-pages.md, "Staff
  * pages"): every card has the same edge, and its fill says what it's
  * for. `record`, white, the thing a page is about or a thing to open;
  * `aside`, the page's second tint, what sits beside a record; `log`, the

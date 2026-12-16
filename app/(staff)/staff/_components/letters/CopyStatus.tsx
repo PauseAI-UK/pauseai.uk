@@ -1,6 +1,6 @@
 // How copies of something sent to many went, in their states
 // (lib/letters/copy-states.ts): each copy's one tag, and the counts of each state,
-// in the colours of their tags (docs/style-guide.md, "Status colours").
+// in the colours of their tags (docs/staff-pages.md, "Status colours").
 import Tag from "@/components/ui/Tag";
 import {
   DIDNT_GO,

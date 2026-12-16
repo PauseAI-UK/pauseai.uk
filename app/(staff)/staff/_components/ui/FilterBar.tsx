@@ -95,7 +95,7 @@ function PlaceForm({
 }
 
 /**
- * A staff list's filters (docs/style-guide.md, "Filters"): the search box,
+ * A staff list's filters (docs/staff-pages.md, "Filters"): the search box,
  * with its button and an × that empties it; then a filter that matters most
  * (`own`) as its own button, its chip first once it's on; a chip for each filter
  * that's on, which opens its choices and a way to remove it (one with a

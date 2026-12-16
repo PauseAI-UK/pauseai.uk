@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The storyboard review (docs/testing.md): runs the suite with screenshots,
+// The storyboard review (docs/storyboard.md): runs the suite with screenshots,
 // on both viewports, on this branch, and opens the page that pairs every
 // frame with main's. Main is where this branch started from: the merge base
 // of origin/main and HEAD, as a pull request compares. Nothing is fetched;
@@ -563,7 +563,7 @@ function runsSummary(chosen, pictured) {
 /**
  * The last review of every flow, or of the flows it chose itself, and the
  * tree and commit it pictured, for the gate and anything that shows whether
- * this code has had one (docs/testing.md, "The storyboard's progress").
+ * this code has had one (docs/storyboard.md, "The storyboard's progress").
  */
 function recordReview(result) {
   mkdirSync(dirname(REVIEW_RECORD), { recursive: true });
