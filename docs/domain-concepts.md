@@ -1037,7 +1037,9 @@ What stays is what exists to stop us mailing the address: `email_problems`,
 doesn't come back: the Luma user's (`luma_erased`), their CiviCRM
 contacts' (`civicrm_erased`), a one-off email's Gmail ID and hashed
 Message-ID (`one_off_erased`), and each number they gave, hashed
-(`whatsapp_erased`), so a WhatsApp group's next upload holds it back. A
+(`whatsapp_erased`), so a WhatsApp group's next upload holds it back, and
+each email they gave, hashed (`email_erased`), so a bulk upload holds it
+back, though a paper sign-up or a form takes them again. A
 new Luma account later is a new supporter. The audit log entry carries the
 supporter's ID and the reference, never a name or address.
 

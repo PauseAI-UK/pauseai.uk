@@ -210,3 +210,4 @@
 0211_campaign_kinds.sql
 0212_mailing_providers.sql
 0213_mailings_send_by_dropped.sql
+0214_email_erased.sql

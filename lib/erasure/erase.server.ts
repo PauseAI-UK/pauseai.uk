@@ -112,6 +112,12 @@ export async function eraseSupporter(id: number, reference: string, by: string):
           SELECT DISTINCT whatsapp_number_hash(number) FROM unnest(${numbers}) number ON CONFLICT DO NOTHING`,
       db,
     );
+    // Every email they gave, hashed, so that a bulk upload doesn't bring them back.
+    await query(
+      sql`INSERT INTO email_erased (email_hash)
+          SELECT DISTINCT email_hash(email) FROM unnest(${emails}) email ON CONFLICT DO NOTHING`,
+      db,
+    );
     // Their replies to broadcasts, and with them our answers, whose messages go after, a text's kept only here.
     // Before their copies lose their supporter, which finds the replies to them. A reply to a copy that a merge
     // of two supporters took from them (merge_supporters_by_phone()) is found by who it's from.

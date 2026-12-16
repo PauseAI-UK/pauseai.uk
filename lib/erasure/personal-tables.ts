@@ -219,6 +219,12 @@ export const PERSONAL_TABLES = {
     onErasure: { rows: "kept", why: "So that a WhatsApp group's next upload doesn't add them again" },
     except: null,
   },
+  email_erased: {
+    holds: "A hash of each email of someone erased",
+    found: { by: "nothing" },
+    onErasure: { rows: "kept", why: "So that a later bulk upload doesn't add them again" },
+    except: null,
+  },
 
   // What's kept under an address or a number of theirs.
   opt_outs: {

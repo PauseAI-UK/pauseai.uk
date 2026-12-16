@@ -102,6 +102,7 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
     rows: () => `t.number_hash IN (whatsapp_number_hash('${LUMA_NUMBER}'), whatsapp_number_hash('${FORM_NUMBER}'))`,
     except: null,
   },
+  email_erased: { rows: () => `t.email_hash = email_hash('${EMAIL}')`, except: null },
   opt_outs: { rows: () => `t.address IN ('${EMAIL}', '${FORM_NUMBER}')`, except: null },
   email_problems: { rows: () => `t.address = '${EMAIL}'`, except: null },
   email_blocks: { rows: () => `t.address = '${EMAIL}'`, except: null },

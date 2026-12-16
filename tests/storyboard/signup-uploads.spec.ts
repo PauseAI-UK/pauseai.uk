@@ -429,11 +429,17 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   await expect(page.getByText("Sign-ups from pauseai.info")).toBeVisible();
   await frame(page, "Dana's page");
 
-  story("Later the list is longer by one. Uploading the longer copy adds only the new person.");
+  story(
+    "Later the list is longer by two. One of them, Kim, was erased at her request, so she's held back. Uploading the longer copy adds only the new person.",
+  );
+  addRowTo(flowDatabase, "email_erased", { email_hash: sql("email_hash('kim.gone@example.com')"), org_id: treaty.id });
   await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
   await choose("treaty-list-longer.csv");
   await expect(page.getByRole("button", { name: copy.preview.importOnly(1) })).toBeVisible();
   await previewWorkedOut(page);
+  await expect(page.getByText(copy.preview.problems["erased-email"])).toBeVisible();
+  await inView(page.getByText(copy.preview.problems["erased-email"]));
+  await frame(page, "Kim held back, as she asked to be forgotten");
   await atFoot(page);
   await frame(page, "Four already imported, one new");
 });
