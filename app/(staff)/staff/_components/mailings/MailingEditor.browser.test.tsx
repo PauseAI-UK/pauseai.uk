@@ -410,12 +410,12 @@ describe("MailingEditor", () => {
     expect(dragged.getData("text/plain")).toBe("name");
   });
 
-  it("says when no recipient meets a condition, or answered an ask where they're all asks", async () => {
+  it("says when there's no condition, or that no recipient answered an ask where they're all asks", async () => {
     await renderEditor([paragraph(text("Dear"))], { conditions: [], conditionTitles: copy.askedTitles });
     await expect.element(page.getByText(copy.askedTitles.none)).toBeVisible();
   });
 
-  it("says when no recipient meets a condition, and types { when no field can be used", async () => {
+  it("says when there's no condition, and types { when no field can be used", async () => {
     const onChange = await renderEditor([paragraph(text("Dear"))], { fields: [fields[2]], conditions: [] });
     await expect.element(page.getByText(copy.noConditions)).toBeVisible();
     await toEnd();

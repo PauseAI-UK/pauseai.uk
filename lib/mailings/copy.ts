@@ -46,8 +46,8 @@ export const mailingsCopy = {
     },
     // After a group of choices, such as the campaigns: how many it opens.
     choiceCount: (n: number) => `${n} to choose from`,
-    // Instead of the menus, when no recipient meets any condition a part could be for, such as going to an event.
-    noConditions: "⁂ None available, as no recipient has done anything a part can be for, such as going to an event.",
+    // Instead of the menus, when there's nothing a part could be for, such as an event to be going to.
+    noConditions: "None available.",
     // After each: how many recipients gave that answer.
     covers: (n: number) => (n === 0 ? "no one yet" : count(n, "recipient", "recipients")),
     // On the box round such a part: who gets it.
