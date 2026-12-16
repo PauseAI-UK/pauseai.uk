@@ -9,14 +9,6 @@ import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 import type { NearTakes } from "@/lib/organisations";
 
-/** What puts someone on PauseAI UK's Updates, by email or by text. */
-const PAUSEAI_UK_UPDATES = [
-  "Joined PauseAI in the UK",
-  "Emailed their MP",
-  "Signed up on paper",
-  "Joined our WhatsApp (if imported)",
-];
-
 /** What puts someone on Volunteering, by any way. */
 const VOLUNTEERED = ["Offered to volunteer or lead when joining"];
 
@@ -217,7 +209,11 @@ export const supportersCopy = {
         details: {
           updates: {
             about: "Everyone who wants to hear from PauseAI UK.",
-            on: { email: PAUSEAI_UK_UPDATES, text: PAUSEAI_UK_UPDATES, call: [] },
+            on: {
+              email: ["Joined PauseAI in the UK", "Emailed their MP", "Signed up on paper"],
+              text: ["Joined PauseAI in the UK", "Signed up on paper", "Joined our WhatsApp (if imported)"],
+              call: [],
+            },
           },
           "updates-luma": {
             about: "Everyone on Updates, plus everyone on our Luma calendar.",
@@ -227,7 +223,7 @@ export const supportersCopy = {
             about: "Everyone who wants to hear from us.",
             on: {
               email: ["Signed up for the march", "In a bulk upload", "Follows our Luma calendar"],
-              text: ["⁂ Ticked the box for texts on the march sign-up"],
+              text: ["Signed up for the march"],
               call: [],
             },
           },
