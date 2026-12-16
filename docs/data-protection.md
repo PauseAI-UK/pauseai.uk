@@ -316,9 +316,10 @@ from GeoNames, and is about places, not people.
   "AI Treaty Now" <hello@aitreaty.now>, to those its yeses allow: anyone who
   gave it an email, till they unsubscribe. No text goes to them, as it has
   no text sender. Each copy's unsubscribe link and the link at its foot go
-  to its contact preferences page at aitreaty.now, which shows its Updates
-  alone, and its foot gives Nightingale Action's postal address, as US law
-  asks of a commercial email.
+  to its contact preferences page at aitreaty.now, which shows its Updates,
+  and, for someone on its Luma calendar, Luma's own messages, which they can
+  leave there. Its foot gives Nightingale Action's postal address, as US
+  law asks of a commercial email.
 - **The march's form sends no confirmation of its own.** The site
   registers each sign-up for the march's event on Luma, and Luma emails
   them its confirmation (`addLumaGuest()` in

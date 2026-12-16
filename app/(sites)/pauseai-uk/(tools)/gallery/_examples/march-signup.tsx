@@ -125,7 +125,7 @@ export const marchSignup: Group = {
             ),
         },
         {
-          label: "AI Treaty Now's contact preferences: its Updates alone",
+          label: "AI Treaty Now's contact preferences: its Updates, and Luma's messages from its calendar",
           render: () =>
             inTreaty(
               <TreatyProse>

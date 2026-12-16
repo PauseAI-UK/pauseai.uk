@@ -77,13 +77,13 @@ export function settingsCards(consent: ConsentSettings): Topic[] {
 
 /**
  * Whether the page has a card of Luma's own emails, for someone on its Luma
- * calendar: where the organisation emails about events, and no card's list
- * has them, as PauseAI UK's Updates hasn't. Where one has, as AI Treaty
- * Now's has, that card is them.
+ * calendar: where the organisation emails about events, as both do. It's
+ * Luma's messages from its calendar, which no list of ours stops, even one
+ * that has events, as AI Treaty Now's Updates has, so unticking it takes
+ * them off the calendar.
  */
 export function hasLumaCard(consent: ConsentSettings): boolean {
-  const carded = consent.lists.filter((list) => !isAddingList(list)).flatMap(listTopics);
-  return usesWay(consent, "events", "email") && !carded.includes("events");
+  return usesWay(consent, "events", "email");
 }
 
 /** The box for Luma's own emails, in a form: whether the address stays on our calendar. */

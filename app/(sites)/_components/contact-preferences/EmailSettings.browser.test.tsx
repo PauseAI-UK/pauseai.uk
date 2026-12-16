@@ -454,7 +454,7 @@ describe("EmailSettings at AI Treaty Now", () => {
   const treaty = (view: SettingsView | null, unsubscribe: "newsletter"[] | null = null) =>
     show(view, unsubscribe, actions(view), TREATY_ORGANISATION);
 
-  it("has its Updates alone, by its name, with no card of Luma's, PauseAI Global's emails or Stop everything", async () => {
+  it("has its Updates, by its name, and Luma's card for someone on its calendar, linked to its own, but no PauseAI Global's emails or Stop everything", async () => {
     await treaty(exampleSettings);
     await expect
       .element(page.getByRole("group", { name: copy.topics.newsletter("AI Treaty Now"), exact: false }))
@@ -462,7 +462,7 @@ describe("EmailSettings at AI Treaty Now", () => {
     await expect
       .element(page.getByRole("group", { name: copy.topics.volunteering(), exact: false }))
       .not.toBeInTheDocument();
-    await expect.element(page.getByRole("group", { name: copy.topics.events(), exact: false })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("group", { name: copy.topics.events(), exact: false })).toBeVisible();
     await expect.element(page.getByText(copy.global.title)).not.toBeInTheDocument();
     await expect.element(page.getByText(copy.stopAll.title)).not.toBeInTheDocument();
   });
