@@ -686,7 +686,7 @@ export const broadcastsCopy = {
         approval: "WhatsApp never approved the template",
         failing: "the broadcast stopped after its sending kept failing",
         // Held by WhatsApp, as they'd had enough marketing messages lately, until the broadcast stopped trying.
-        "whatsapp-limit": "⁂ WhatsApp held it back for its limit until the broadcast stopped trying",
+        "whatsapp-limit": "WhatsApp kept holding it back, since they'd had a lot of marketing texts lately",
       } satisfies Record<NeverWentWhy, string>,
       notYet: "The broadcast is still sending, so this hasn't gone yet.",
     },

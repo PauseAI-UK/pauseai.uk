@@ -119,7 +119,7 @@ export const lettersCopy = {
       sending: "Sending",
       sent: "Sent",
       // A mailing's letter refused by what sent it, which made it Not sent.
-      failed: "⁂ Refused, so not sent",
+      failed: "Refused, so not sent",
       // Left sending by a run that stopped: it may have gone, or not, so it isn't sent again; a person checks.
       uncertain: "Uncertain",
       not_sent: "Not sent",
@@ -364,7 +364,7 @@ export const lettersCopy = {
       "held:soft-bounce": "Delayed: soft bounce",
       "held:postmark-silent": "Delayed: Postmark silent",
       // A copy delayed, or not reaching them, always has a why, so its state's own words show only for a why not here.
-      held: "⁂ Delayed",
+      held: "Delayed",
       "to-go": "Queued",
       sent: "Sent",
       // A letter that only an automatic reply has come back to, such as an out-of-office.
@@ -400,7 +400,7 @@ export const lettersCopy = {
       "error:soft-bounce": "Error: soft bounce",
       "error:postmark-silent": "Error: Postmark silent",
       // As held, above.
-      unreached: "⁂ Didn't reach",
+      unreached: "Didn't reach",
       "unreached:bounced": "Didn't reach: bounced",
       "unreached:not-on-whatsapp": "Didn't reach: not on WhatsApp",
       "not-sent": "Not sent",
