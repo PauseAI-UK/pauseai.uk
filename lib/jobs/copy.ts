@@ -106,11 +106,18 @@ export const jobsCopy = {
       (s.waiting ? ` ${s.waiting} still to search.` : "") +
       (s.stopped ? " Stopped as its time ran out." : ""),
     title: importRunsCopy.jobTitles["read-gmail"],
+    // Where the organisation has Politicians, whose letters, inboxes and MPs it reads for.
     intro: {
       before: "Reads the replies to our letters, and their bounces, in each ",
       link: "connected Gmail account",
       after:
         ". From policy@ and Joseph's, it also imports any threads with politicians as one-off emails. In the letters inbox, it relays mail between supporters and their MPs' offices, both ways, and emails the policy inbox about anything it couldn't place.",
+    },
+    // Where it hasn't, so it reads for its broadcasts alone.
+    introBroadcasts: {
+      before: "Reads the replies to our broadcasts, and their bounces, in each ",
+      link: "connected Gmail account",
+      after: ".",
     },
     readNow: "Read Gmail now",
     // The run's totals, over every account, then a line for each.
@@ -129,20 +136,21 @@ export const jobsCopy = {
   // broadcasts due, by email or WhatsApp.
   sending: {
     title: importRunsCopy.jobTitles["send-mailings"],
+    // A list of the kinds it sends that the organisation has, each linked, then how the list is joined and ends.
     intro: {
       before: "Sends ",
       link: "campaign",
-      after: ", ",
+      after: "",
     },
-    // The intro goes on, with a second link, then a third.
     introThen: {
       link: "mailing",
-      after: " and ",
+      after: "",
     },
     introLast: {
       link: "broadcast",
-      after: " messages that are ready to send.",
+      after: "",
     },
+    list: { comma: ", ", and: " and ", end: " messages that are ready to send." },
     sendNow: "Send emails now",
     result: (r: {
       started: number[];
@@ -158,20 +166,22 @@ export const jobsCopy = {
   // The nightly tidying (/api/cron/tidy-logs): this log, the audit log, forgotten drafts and old errors.
   tidying: {
     title: importRunsCopy.jobTitles["tidy-logs"],
+    // A list of what it deletes, each linked, those of the places the organisation has, then how the list is joined
+    // and ends.
     intro: {
       before: "Deletes entries of the ",
       link: "audit log",
-      after: " over a month old (except politicians' history), empty ",
+      after: " over a month old (except politicians' history)",
     },
-    // The intro goes on, with a second link and a third.
     introThen: {
-      link: "mailing drafts",
-      after: " unopened for a day, and ",
+      link: "empty mailing drafts",
+      after: " unopened for a day",
     },
     introLast: {
       link: "errors",
-      after: " not seen for a month.",
+      after: " not seen for a month",
     },
+    list: { comma: ", ", and: ", and ", end: "." },
     tidyNow: "Tidy logs now",
     // A run kept from before errors were tidied counts none.
     result: (r: { importRuns: number; auditEntries: number; drafts: number; errors?: number }) =>
