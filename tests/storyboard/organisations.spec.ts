@@ -79,7 +79,7 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters })).toHaveCount(2);
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters }).first()).toBeChecked();
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.politicians })).toHaveCount(0);
-  await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
+  await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/campaigns"] })).toHaveCount(0);
   await frame(page, "A person's page, with its parts to tick");
 
   story("Its audit log is its own: what was done there, and nothing done at PauseAI UK.");
@@ -94,13 +94,13 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("table")).not.toContainText("sync politicians");
   await frame(page, "Its audit log");
 
-  story("A job that isn't its own, or a part it hasn't got, such as Broadcasts, is no page at its address.");
+  story("A job that isn't its own, or a part it hasn't got, such as Campaigns, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
   expect((await page.goto(`${BASE}${importPath("send-mailings")}`))?.status()).toBe(404);
-  expect((await page.goto(`${BASE}/staff/supporters/broadcasts`))?.status()).toBe(404);
+  expect((await page.goto(`${BASE}/staff/supporters/campaigns`))?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.notFound.title);
-  await frame(page, "Broadcasts, which it hasn't got");
+  await frame(page, "Campaigns, which it hasn't got");
 });
 
 test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
@@ -117,7 +117,7 @@ test("AI Treaty Now's sidebar", { tag: "@desktop-only" }, async ({ page, flowDat
     "admin/accounts",
   ] as const;
   for (const part of parts) await expect(nav.getByRole("link", { name: shellCopy.nav.parts[part] })).toBeVisible();
-  await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/campaigns"] })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })).toHaveCount(0);
   await frame(page, "Its supporters, with its sidebar");
 

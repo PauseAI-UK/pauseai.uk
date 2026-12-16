@@ -10,7 +10,7 @@ export const broadcastConsentGallery: Example[] = [
     variants: [
       {
         label:
-          "Said yes to: none chosen yet, then one with words of its own, so only by email, then those going to events",
+          "Said yes to: none chosen yet, then one with words of its own, so only by email, then those going to events, then at an organisation that can't send texts",
         render: () => (
           <StaffPage as="div">
             <BroadcastConsentExample />
