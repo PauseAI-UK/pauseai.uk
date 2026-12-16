@@ -1,0 +1,4 @@
+/* A plain page of AI Treaty Now's: a reading column wide, as PauseAI UK's prose pages are (ProsePage). */
+.column {
+  --container-width: 760px;
+}
