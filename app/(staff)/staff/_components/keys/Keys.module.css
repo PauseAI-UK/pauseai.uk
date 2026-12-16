@@ -52,10 +52,10 @@
   padding-inline-start: var(--space-5);
 }
 
-/* A key's buttons at the end of its row, side by side, wrapping where there's no room. */
+/* A key's buttons at the end of its row, one above the other, so the column every row shares (Rows) is one button wide. */
 .buttons {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-2);
 }
