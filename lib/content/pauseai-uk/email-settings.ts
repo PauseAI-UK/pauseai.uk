@@ -180,6 +180,7 @@ export const emailSettingsCopy = {
       subscribed: volunteered,
       following: () => "you follow our calendar on Luma.",
       "gave-number": (source: string) => `you gave your number for texts about events ${source}.`,
+      "gave-email": (source: string) => `⁂ you gave us your email address ${source}.`,
       volunteered,
       member: () => "you're a member of PauseAI UK.",
       unsubscribed: (source: string) => `you unsubscribed ${source}.`,

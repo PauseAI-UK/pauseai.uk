@@ -64,6 +64,7 @@ export const REASONS = [
   "subscribed",
   "following",
   "gave-number",
+  "gave-email",
   "volunteered",
   "blocked",
   "do-not-email",

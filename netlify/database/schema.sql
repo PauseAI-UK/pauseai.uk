@@ -1672,6 +1672,7 @@ CREATE TABLE public.forms (
     number_gives_event_texts boolean DEFAULT false NOT NULL,
     stop_always_wins boolean DEFAULT false NOT NULL,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    email_gives_newsletter boolean DEFAULT false NOT NULL,
     CONSTRAINT forms_form_check CHECK ((form <> ''::text))
 );
 
@@ -1967,7 +1968,19 @@ UNION ALL
     f.form AS source
    FROM (public.form_entries f
      JOIN public.forms m ON ((m.form = f.form)))
-  WHERE (m.number_gives_event_texts AND (f.phone IS NOT NULL));
+  WHERE (m.number_gives_event_texts AND (f.phone IS NOT NULL))
+UNION ALL
+ SELECT f.email_lower AS address,
+    'email'::text AS way,
+    'newsletter'::text AS topic,
+    'said'::text AS kind,
+    'yes'::text AS send,
+    'gave-email'::text AS reason,
+    f.created_at AS at,
+    f.form AS source
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (m.email_gives_newsletter AND (f.email IS NOT NULL));
 
 --
 -- Name: email_blocks; Type: TABLE; Schema: public; Owner: -

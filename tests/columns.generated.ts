@@ -321,6 +321,7 @@ export type Insert = {
     number_gives_event_texts?: boolean;
     stop_always_wins?: boolean;
     org_id?: number;
+    email_gives_newsletter?: boolean;
   };
   import_runs: {
     id?: number;

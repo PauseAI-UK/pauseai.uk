@@ -79,6 +79,7 @@ const HOLDS = {
   subscribed: null,
   following: null,
   "gave-number": null,
+  "gave-email": null,
   volunteered: null,
   "do-not-sms": null,
   "do-not-phone": null,

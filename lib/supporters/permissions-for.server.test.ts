@@ -13,6 +13,8 @@ import { query } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
 import { isInternational } from "@/lib/phone";
 import { PHONE_NUMBERS } from "@/tests/phone-numbers";
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 
 /**
  * Luma accounts, imported from the calendar: each by its email, a contact
@@ -426,6 +428,25 @@ describeWithDatabase("permissionsFor", () => {
       "2026-12-01T00:00:00.000Z",
       "march-2027-04",
     ]);
+  });
+
+  it("emails the newsletter to an address given on a form where giving it is the yes, ticked or not, till they unsubscribe", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await formEntry("jane@example.com", "march-2027-02", "+12025550101", false, "2026-12-01T00:00:00Z");
+      await formEntry("john@example.com", "march-2027-02", null, true, "2026-12-02T00:00:00Z");
+      expect(await answer("jane@example.com", "newsletter")).toEqual([
+        "yes",
+        "gave-email",
+        "2026-12-01T00:00:00.000Z",
+        "march-2027-02",
+      ]);
+      expect((await answer("john@example.com", "newsletter"))?.slice(0, 2)).toEqual(["yes", "gave-email"]);
+      await optOut("jane@example.com", "2026-12-03T00:00:00Z", { list: "newsletter", source: "link" });
+      expect((await answer("jane@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "unsubscribed"]);
+    });
+    // At PauseAI UK, the April march's address is a yes only with its box ticked.
+    await formEntry("ann@example.com", "march-2027-04", null, false, "2026-12-01T00:00:00Z");
+    expect((await answer("ann@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "declined"]);
   });
 
   it("texts the newsletter to a number given with a ticked box on a form whose box covers texts", async () => {

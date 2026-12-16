@@ -748,6 +748,10 @@ name no form:
   texts about events, whatever the entry said to Updates. April 2027's
   march asks for it "for text updates about events", and so does PauseCon
   London 2027's form, which requires it;
+- `email_gives_newsletter`: whether an email given on it is a yes to the
+  newsletter by email, whatever its box said, as AI Treaty Now's march
+  sign-up's is: in the US anyone who gives an email can be emailed until
+  they unsubscribe, and its box is for texts;
 - `stop_always_wins`: whether an opt-out of Updates beats its yes, by
   email or by text, however old the opt-out. The WhatsApp community's
   uploads and bulk uploads aren't dated when their people said yes, so
