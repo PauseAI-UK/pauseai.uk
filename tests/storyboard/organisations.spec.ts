@@ -46,10 +46,12 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("dialog", { name: "Cookie consent" })).toHaveCount(0);
   await frame(page, "Its dashboard");
 
-  story("Its scheduled jobs are its own: only the tidying runs for it, and none of PauseAI UK's imports or sending.");
+  story(
+    "Its scheduled jobs are its own: the tidying and the sending of its broadcasts, and none of PauseAI UK's imports.",
+  );
   await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] })).toBeVisible();
-  await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["send-mailings"] })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["send-mailings"] })).toBeVisible();
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toHaveCount(0);
   await frame(page, "Its scheduled jobs");
 
@@ -97,7 +99,7 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   story("A job that isn't its own, or a part it hasn't got, such as Campaigns, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
-  expect((await page.goto(`${BASE}${importPath("send-mailings")}`))?.status()).toBe(404);
+  expect((await page.goto(`${BASE}${importPath("import-civicrm")}`))?.status()).toBe(404);
   expect((await page.goto(`${BASE}/staff/supporters/campaigns`))?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.notFound.title);
   await frame(page, "Campaigns, which it hasn't got");

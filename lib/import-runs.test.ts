@@ -139,7 +139,8 @@ describe("the job that sweeps the notifications", () => {
 
   it("is the one of its jobs that can sweep that runs most often: the sending, and the tidying where that doesn't run", () => {
     expect(sweeperOf(PAUSEAI_UK_ORGANISATION)).toBe("send-mailings");
-    expect(sweeperOf(TREATY_ORGANISATION)).toBe("tidy-logs");
+    expect(sweeperOf(TREATY_ORGANISATION)).toBe("send-mailings");
+    expect(sweeperOf({ ...TREATY_ORGANISATION, jobs: ["tidy-logs", "import-luma"] })).toBe("tidy-logs");
     // At least nightly, for every organisation.
     for (const organisation of ORGANISATIONS.filter((each) => jobsOf(each).length > 0)) {
       const often = SCHEDULES.indexOf(jobSchedule(sweeperOf(organisation)!));
@@ -169,9 +170,9 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(organisationsRunning("import-luma", [some, most])).toEqual([]);
   expect(organisationsRunning("import-civicrm", [most])).toEqual([most]);
   expect(jobsOf(most)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-luma" && job !== "tidy-logs"));
-  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now the list, Luma and the tidying.
+  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now the list, Luma, the sending and the tidying.
   expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
-  expect(jobsOf(TREATY_ORGANISATION)).toEqual(["import-luma", "tidy-logs", "import-postal-codes"]);
+  expect(jobsOf(TREATY_ORGANISATION)).toEqual(["import-luma", "send-mailings", "tidy-logs", "import-postal-codes"]);
   expect(jobAt("civicrm", some)).toBe("import-civicrm");
   expect(jobAt("luma", some)).toBeUndefined();
   expect(jobAt("history", some)).toBeUndefined();

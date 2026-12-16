@@ -352,8 +352,8 @@ describeWithDatabase("the import log", () => {
     );
     await tidy();
     expect(swept).toEqual(["sent", "sending"]);
-    // AI Treaty Now doesn't run the sending, so its tidying sweeps.
-    await inOrganisation(TREATY_ORGANISATION, tidy);
+    // An organisation that doesn't run the sending has its tidying sweep.
+    await inOrganisation({ ...TREATY_ORGANISATION, jobs: ["tidy-logs"] }, tidy);
     expect(swept).toEqual(["sent", "sending", "tidying"]);
   });
 
