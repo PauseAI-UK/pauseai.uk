@@ -123,7 +123,8 @@ export const keysCopy = {
   source: {
     pasted: (who: string, when: string) => `Pasted by ${who}, ${when}`,
     made: (who: string, when: string) => `Made by the site when ${who} opened this page, ${when}`,
-    environment: (variable: string) => `From Netlify's ${variable}, until one is pasted here`,
+    // Where it's read from the environment, as on a developer's machine.
+    environment: (variable: string) => `From the environment variable ${variable}`,
     none: "No key yet",
   },
   /**
