@@ -319,7 +319,7 @@ jobs:
   # On main, every flow runs.
   # On a pull request, only those its change can reach, by what each opened
   # when main last ran it, and a few spot checks (scripts/ci-parts.mjs,
-  # reachedForCi; docs/testing.md, "Which flows CI runs").
+  # reachedForCi; docs/storyboard.md, "Which flows CI runs").
   storyboard-shard:
     name: Storyboard (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
