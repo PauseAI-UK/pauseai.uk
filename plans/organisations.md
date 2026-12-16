@@ -277,38 +277,9 @@ Built.
 
 ### Phase 6b. AI Treaty Now's mailbox
 
-hello@aitreaty.now connects its Gmail on AI Treaty Now's staff pages, as hello@pauseai.uk has at PauseAI UK. The site then reads replies to AI Treaty Now's broadcasts, and its broadcasts can be sent from that Gmail.
+Built.
 
-| What staff notice at AI Treaty Now | Today | New |
-| --- | --- | --- |
-| Logging in as hello@aitreaty.now | refused | allowed |
-| Your account, for hello@aitreaty.now | no page | Connect Gmail |
-| A reply to one of its broadcasts | unread by the site | on the broadcast, as at PauseAI UK |
-| A broadcast sent from | Postmark alone | Postmark, or hello@aitreaty.now's Gmail |
-
-Gmail connections move out of `staff_accounts` into a table of their own, `gmail_connections`, where a row is one mailbox connected at one organisation. Every connection today becomes PauseAI UK's.
-
-| org_id | email | token | connected_at | history_id | name |
-| --- | --- | --- | --- | --- | --- |
-| 1 | hello@pauseai.uk | (sealed) | 2026-11-02 | 48213 | PauseAI UK |
-| 1 | policy@pauseai.uk | (sealed) | 2026-10-14 | 51907 | PauseAI Policy Team |
-| 2 | hello@aitreaty.now | (sealed) | 2026-12-20 | 1207 | AI Treaty Now |
-
-- A mailbox connects only at the organisation whose domain it's at: @pauseai.uk at PauseAI UK, @aitreaty.now at AI Treaty Now. The code checks this, as each organisation's domain is in `lib/organisations.ts`. `email` is unique, so a mailbox is at one organisation.
-- A row refers to the person's place at the organisation, `staff_permissions (email, org_id)`, so removing them there disconnects their Gmail.
-- Disconnecting deletes the row.
-- How much a mailbox has sent today isn't stored. It's counted from `email_sends`, as now.
-
-Other changes:
-
-- Staff addresses can be at aitreaty.now. The check that every one is at pauseai.uk (`staff_accounts_email_pauseai`) goes, and AI Treaty Now's `staffDomains` gains aitreaty.now.
-- The job that reads Gmail (`read-gmail`) runs for AI Treaty Now too.
-- A "Gmail disconnected" notification refers to the person's place at the organisation, rather than to `staff_accounts`, so it outlasts the connection.
-- AI Treaty Now's broadcast writer stops saying no conditional parts are available "because no recipient has answered an ask", which is about MPs.
-
-The columns are read and written in `lib/email/` (`gmail-accounts`, `gmail-access`, `staff-address`, `notification-lookups`), `lib/accounts/staff-accounts.server.ts`, `lib/jobs/gmail-reading.server.ts` and `lib/mailings/` (`sending`, `replies`, `letter-thread`), and the fixtures in `scripts/fresh-database.mjs`, `tests/database.ts` and `tests/storyboard/`.
-
-Before it starts: nothing. hello@aitreaty.now is already a mailbox in the Workspace.
+After it's deployed: someone logs in to AI Treaty Now's staff pages as hello@aitreaty.now and connects its Gmail from Your account.
 
 ### Phase 7. Text providers
 
