@@ -286,4 +286,11 @@ export const exampleChanges: LoggedChange[] = [
     { linked: { id: 2, name: "PauseCon", who: { id: 3, name: "Jane Example" } } },
   ),
   change(55, "jo@pauseai.uk", "decide conference bed", { slug: "old-con", signup: 5, decision: "approved" }),
+  change(
+    56,
+    "jo@pauseai.uk",
+    "set second send",
+    { slug: "pm-letter", at: "2027-01-05T08:03:00.000Z", opening: "I wrote to you before." },
+    { linked: { id: "pm-letter", name: "Write to the Prime Minister" } },
+  ),
 ];

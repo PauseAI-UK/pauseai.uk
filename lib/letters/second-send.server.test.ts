@@ -180,6 +180,24 @@ describeWithDatabase("a campaign's second send", () => {
     expect(later).toEqual([]);
   });
 
+  it("puts it back when making it goes wrong before it's sent", async () => {
+    const id = await due();
+    await query(`UPDATE letters_from_supporters SET letter = '"not a letter"'`);
+    const sent = recordGmail();
+    expect(await sendSecondSend(id)).toBe(false);
+    expect(sent).toEqual([]);
+    expect(await state()).toEqual({ second: "wanted", copy: null });
+  });
+
+  it("sends a copy left queued by an earlier run", async () => {
+    await due();
+    await query("UPDATE letters_from_supporters SET second_send = 'sent', second_copy_state = 'queued'");
+    const sent = recordGmail();
+    expect(await run()).toEqual({ sent: 0, left: 0 });
+    expect(sent.map((s) => s.headers.get("to"))).toEqual([JANE_LINE]);
+    expect(await state()).toEqual({ second: "sent", copy: "sent" });
+  });
+
   it("counts it gone, without its copy, when marking it sent fails", async () => {
     const id = await due();
     const sent = recordGmail();

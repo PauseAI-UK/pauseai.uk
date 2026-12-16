@@ -325,7 +325,7 @@ const campaign: LeadOf<"add campaign" | "edit campaign" | "delete campaign"> = (
 });
 
 const secondSend: LeadOf<"set second send"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.slug, details.slug)],
+  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.slug)],
   fields: ["slug"],
 });
 

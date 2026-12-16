@@ -78,6 +78,13 @@ describe("campaigns", () => {
     ]);
   });
 
+  it("gives a campaign's second send as an ISO time, and none when it has none", () => {
+    const at = new Date("2027-01-05T08:00:00Z");
+    const row = { ...exampleCampaignRows[2], secondSendAt: at };
+    expect(campaignOf(row, exampleCampaignRows).secondSendAt).toBe("2027-01-05T08:00:00.000Z");
+    expect(campaignOf(exampleCampaignRows[2], exampleCampaignRows).secondSendAt).toBeUndefined();
+  });
+
   it("counts a campaign done only with the status it asks for", () => {
     expect(isDone(letterToPm, { [letterToPm.ask!]: "signed" })).toBe(true);
     expect(isDone(letterToPm, { [letterToPm.ask!]: "declined" })).toBe(false);

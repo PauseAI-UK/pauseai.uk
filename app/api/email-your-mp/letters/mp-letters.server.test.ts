@@ -127,6 +127,23 @@ describeWithDatabase("submitLetter", () => {
     await connectTestGmail(LETTERS_INBOX);
   });
 
+  it("keeps the second send a sender chose while their campaign offers it, and none once it doesn't", async () => {
+    const secondSends = async () =>
+      (await query<{ s: string | null }>("SELECT second_send AS s FROM letters_from_supporters ORDER BY id")).map(
+        (row) => row.s,
+      );
+    await query(
+      "UPDATE campaigns SET second_send_at = now() + interval '30 days', second_send_opening = 'Again.' WHERE slug = $1",
+      [FORM.campaign],
+    );
+    await submitLetter({ ...FORM, secondSend: true });
+    await submitLetter({ ...FORM, email: "sam@example.com", secondSend: false });
+    // Its day has come: no longer offered, whatever the form says.
+    await query("UPDATE campaigns SET second_send_at = now() WHERE slug = $1", [FORM.campaign]);
+    await submitLetter({ ...FORM, email: "kim@example.com", secondSend: true });
+    expect(await secondSends()).toEqual(["wanted", "declined", null]);
+  });
+
   it("sends the letter from the sender's proxy to the MP, then their copy from it to the MP's, Bcc'd to them", async () => {
     const sent = recordGmail();
     expect(await submitLetter({ ...FORM, draftHash: draftHash(await testDraft()) })).toEqual({

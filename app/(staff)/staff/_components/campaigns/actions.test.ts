@@ -15,6 +15,7 @@ import { sql } from "@/tests/build";
 import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import { secondSendOf } from "@/lib/campaigns/second-send.server";
+import { campaignsCopy } from "./copy";
 import {
   deleteCampaignNow,
   discardCampaignLetter,
@@ -394,6 +395,10 @@ describeWithDatabase("a campaign's second send, as staff set it", () => {
       expect(await secondSendOf(slug)).toBeUndefined();
     }
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("names the campaign over its form", () => {
+    expect(campaignsCopy.secondSend.formTitle("Pause superintelligence")).toContain("Pause superintelligence");
   });
 
   it("changes nothing without a session", async () => {
