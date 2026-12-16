@@ -7,7 +7,7 @@ import { importGraph } from "@/scripts/storyboard-reach.mjs";
 // they're gone once compiled; nor does code handed over to a module as
 // another loads (HANDED_OVER in scripts/storyboard-reach.mjs), as nothing
 // imports it. A cycle is broken by moving what the lower module needs from
-// the higher one down, or passing it in (docs/code-structure.md).
+// the higher one down, or passing it in (docs/code-rules.md).
 
 type Graph = Map<string, string[]>;
 

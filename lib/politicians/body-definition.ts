@@ -5,7 +5,7 @@ import { BODY_PHOTO_HOSTS } from "./photo-hosts";
 import type { TitlePlace } from "./salutation";
 
 // What a body is, beyond its name and its houses (lib/politician-houses.ts):
-// the bodies' contract (docs/code-structure.md, "Kinds of a thing"), a
+// the bodies' contract (docs/code-rules.md, "Kinds of a thing"), a
 // class each body extends in its own file, which has to say every part, as
 // none has a default. Its houses and its photo hosts are said elsewhere
 // for every body, and read here. ./bodies.ts holds the four, by name, and

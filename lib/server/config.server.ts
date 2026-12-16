@@ -17,7 +17,7 @@ function value(raw: string | undefined): string | undefined {
 
 /**
  * An email address: trimmed and lowercased, as every address we compare
- * against is (docs/code-structure.md, "SQL"), so `===` is enough.
+ * against is (docs/database.md, "SQL"), so `===` is enough.
  */
 function address(raw: string | undefined): string | undefined {
   return raw?.trim().toLowerCase() || undefined;

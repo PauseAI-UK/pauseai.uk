@@ -51,7 +51,7 @@ leaves out, and why. What follows for the code:
   report, as async server components can't render in Vitest, so
   `tests/checks/thin-pages.test.ts` fails on a choice in one. The choice
   goes in a component or a `lib/` helper, where the gate covers each way it
-  can go (`docs/code-structure.md`, "Pages are thin").
+  can go (`docs/code-rules.md`, "Pages are thin").
 
 While writing tests, `npm run test:changed` is quicker. It runs the tests
 for the files changed since `origin/main`, and lists what in those files
@@ -79,7 +79,7 @@ wants a test that reaches it on purpose.
 ## Mocking
 
 Mock only where the site calls an outside service. All such calls go
-through `outsideFetch` (`docs/code-structure.md`, "Outside services"), and
+through `outsideFetch` (`docs/code-rules.md`, "Outside services"), and
 the canned responses are each service's fake, in
 `lib/server/fixtures/fakes/`.
 
@@ -844,7 +844,7 @@ not a mock.
 - **A query the tests run is priced**, and the test fails if the planner
   prices it over the threshold at which CI's Postgres compiles a query
   before running it, which can take seconds there (`tests/query-costs.ts`;
-  `docs/code-structure.md`, "How fast a query has to be").
+  `docs/database.md`, "How fast a query has to be").
 
 ## CI's image
 
@@ -889,7 +889,7 @@ maintainer pushes the change.
   an entry in erasure's register, and a row in the register's test, or a
   line among the tables that hold no one, or
   `tests/checks/personal-tables.test.ts` fails
-  (`docs/code-structure.md`, "Naming and data").
+  (`docs/code-rules.md`, "Naming and data").
 - A new page needs nothing extra: the route list picks it up. A new dynamic
   route (`[slug]`) needs an example in `tests/routes.ts`.
 - Run `npm run storyboard` on any PR, and look over every changed frame on
@@ -898,16 +898,16 @@ maintainer pushes the change.
 The checks in `tests/checks/` hold the rest, and each says what it's for
 in its opening comment. The ones a new piece of code meets most:
 
-| Rule                                                                                                                                       | Check                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| A page has no branches                                                                                                                     | `thin-pages.test.ts`                                                      |
-| The site's header and footer are drawn only by `SiteFrame`                                                                                 | `site-frame.test.ts`                                                      |
-| A caught error is rethrown or reported with `problem()`, and every job runs as a run of the import log (`docs/code-structure.md`, "Rules") | `caught-errors.test.ts`, `problem-reporting.test.ts`, `cron-runs.test.ts` |
-| A module's name says where it runs (`docs/code-structure.md`, "Where code runs")                                                           | `runs-where.test.ts`                                                      |
-| A staff page, route handler or Server Action calls `requireStaff()` first, each exported action for itself                                 | `staff-auth.test.ts`                                                      |
-| A staff component sets no width of its own (`docs/style-guide.md`, "Staff pages")                                                          | `staff-widths.test.ts`                                                    |
-| A staff page says which kind of page it is, and where it is under the navigation (`docs/style-guide.md`, "Kinds of page")                  | `staff-page-kinds.test.ts`                                                |
-| A dynamic route has an example                                                                                                             | `tests/routes.test.ts`                                                    |
+| Rule                                                                                                                                   | Check                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A page has no branches                                                                                                                 | `thin-pages.test.ts`                                                      |
+| The site's header and footer are drawn only by `SiteFrame`                                                                             | `site-frame.test.ts`                                                      |
+| A caught error is rethrown or reported with `problem()`, and every job runs as a run of the import log (`docs/code-rules.md`, "Rules") | `caught-errors.test.ts`, `problem-reporting.test.ts`, `cron-runs.test.ts` |
+| A module's name says where it runs (`docs/code-structure.md`, "Where code runs")                                                       | `runs-where.test.ts`                                                      |
+| A staff page, route handler or Server Action calls `requireStaff()` first, each exported action for itself                             | `staff-auth.test.ts`                                                      |
+| A staff component sets no width of its own (`docs/style-guide.md`, "Staff pages")                                                      | `staff-widths.test.ts`                                                    |
+| A staff page says which kind of page it is, and where it is under the navigation (`docs/style-guide.md`, "Kinds of page")              | `staff-page-kinds.test.ts`                                                |
+| A dynamic route has an example                                                                                                         | `tests/routes.test.ts`                                                    |
 
 ### Rows a job writes
 

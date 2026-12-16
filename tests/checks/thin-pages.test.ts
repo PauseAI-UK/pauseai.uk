@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-// Pages and layouts have no branches (docs/code-structure.md, "Pages are
+// Pages and layouts have no branches (docs/code-rules.md, "Pages are
 // thin"). The coverage gate leaves them out, as they can't render in Vitest,
 // so a branch in one would go untested: it belongs in a component or a lib/
 // helper, where the gate reaches. lib/found.ts is the usual one: a page's

@@ -1,6 +1,6 @@
 import "server-only";
 
-// One error for every outside service (docs/code-structure.md, "Errors"):
+// One error for every outside service (docs/code-rules.md, "Errors"):
 // whatever a binding in this folder throws is an OutsideFailure, or its own
 // subclass of it, with the same fields whichever service it was. So a caller
 // asks what kind of failure it was (`error.kind === "rate-limited"`), the

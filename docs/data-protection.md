@@ -268,7 +268,7 @@ These aren't erased with the supporter:
 Nothing is done for the errors kept (`errors_seen`), or for the jobs' runs
 (`import_runs`). Neither is kept by person, so erasure can't find anyone
 there, and both go by themselves. A problem's details name nobody
-(`docs/code-structure.md`, "Errors"). Whatever an error's words held by
+(`docs/code-rules.md`, "Errors"). Whatever an error's words held by
 accident goes when the error next happens, or a month after it last did.
 The sender and subject of each message in the letters inbox that the read
 of Gmail couldn't account for go with its run, within a month, as does
@@ -285,7 +285,7 @@ AI Treaty Now (aitreaty.now) is a second organisation the site serves
 (`lib/organisations.ts`). It works in the US, where it's fiscally sponsored
 by Nightingale Action. Every row the site holds for it carries its own
 organisation, and no query for one organisation reads another's rows
-(`docs/code-structure.md`, "Each organisation's rows"). Someone who signs
+(`docs/database.md`, "Each organisation's rows"). Someone who signs
 up with both is a supporter of each, separately.
 
 Two things are kept for both organisations together. A staff member's

@@ -1,5 +1,5 @@
 // What a form's server code answers, for visitors' forms and staff's alike
-// (docs/code-structure.md, "Errors"): that it's done, with whatever the
+// (docs/code-rules.md, "Errors"): that it's done, with whatever the
 // form needs next, or that it's refused, with a reason. The reason is a
 // code, one of a fixed set, never a sentence: the component that shows the
 // form says it in words from its own feature's copy, so the wording isn't

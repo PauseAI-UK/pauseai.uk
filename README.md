@@ -9,7 +9,7 @@ The [pauseai.uk](https://pauseai.uk) website. It's built with Next.js 16 and Rea
 - **March sign-up:** `/march` redirects to the page of the next March Against AI Extinction, `/demonstrations/march-against-ai-extinction-apr-27`. Registering there adds the person to the march's Luma event, and the page shows how many have registered. The march before it keeps its page as a record, without the form.
 - **PauseCon UK 2027:** `/pausecon-uk-2027`, the conference's page and its sign-up, which registers a person on Luma for each day they choose and takes their request for a bed.
 - **AI Treaty Now:** the March for an AI Treaty's site, [aitreaty.now](https://aitreaty.now). This app serves it too, as a site of its own (`lib/site-hosts.ts`). Its form keeps each sign-up as one of AI Treaty Now's own supporters, apart from PauseAI UK's.
-- **Briefings:** `/campaigns/briefings`, from the Campaigns menu. Weekly AI news briefings, each a file in `lib/content/pauseai-uk/briefings/` and laid out as its designer's A4 briefing (`docs/code-structure.md`, "The weekly briefings"). They have an Atom feed of their own, `/campaigns/briefings/feed.xml`.
+- **Briefings:** `/campaigns/briefings`, from the Campaigns menu. Weekly AI news briefings, each a file in `lib/content/pauseai-uk/briefings/` and laid out as its designer's A4 briefing (`docs/briefings-and-marches.md`, "The weekly briefings"). They have an Atom feed of their own, `/campaigns/briefings/feed.xml`.
 - **Email your MP:** `/campaigns`. A person finds their MP by postcode, then edits and sends a campaign letter. The letter goes from the letters inbox, a Gmail account of ours, under a proxy address, so the MP never sees the sender's own address. The MP's replies are relayed to the sender, and the sender's answers are relayed back. Staff see the whole thread.
 - **Contact preferences:** `/contact-preferences`, where anyone sees and changes what we send them. Each copy of a broadcast links to it.
 - **WhatsApp community:** `/whatsapp`, where a person asks to join, in a chat with our WhatsApp number.
@@ -42,10 +42,13 @@ Try Email your MP with postcode ZZ99ZZ; the letter lands in `tmp/outbox/`. The r
 - [docs/domain-concepts.md](docs/domain-concepts.md): the concepts the features are built from, and how to extend them
 - [docs/development.md](docs/development.md): setting up local development in full
 - [docs/operations.md](docs/operations.md): deploying, what's set up outside the code, the scheduled jobs and the health checks
-- [docs/code-structure.md](docs/code-structure.md): how the code is laid out, where new code goes, and the rules for it
+- [docs/code-structure.md](docs/code-structure.md): how the code is laid out, and where new code goes
+- [docs/code-rules.md](docs/code-rules.md): the rules for writing code, each read before writing that kind of code: imports, pages, errors, organisations, kinds of a thing, comments and more
+- [docs/database.md](docs/database.md): the rules for SQL, each organisation's rows, and how fast a query has to be
+- [docs/briefings-and-marches.md](docs/briefings-and-marches.md): how the weekly briefings and the march sign-up are built, and their rules of their own
 - [docs/testing.md](docs/testing.md): how it's tested, the storyboard that pictures every flow, and the checks a change has to pass
 - [docs/data-protection.md](docs/data-protection.md): what personal data the site holds, why, and how it's erased
-- [docs/style-guide.md](docs/style-guide.md): design, and where to find every component
+- [docs/style-guide.md](docs/style-guide.md): design, where to find every component, and how styles are written
 - [docs/march-links.md](docs/march-links.md): the tracked links to the march sign-up, and its analytics events
 - [scripts/README.md](scripts/README.md): what each script does
 - [backup/README.md](backup/README.md): the nightly database backup to Cloudflare, and restoring one

@@ -197,7 +197,7 @@ An organisation lists what it has the way an admin ticks what a person can open.
 
 `requireStaff()` refuses a page in a part the organisation doesn't have, so that page is a 404 at its address.
 
-A part is generalised in the phase that first gives it to a second organisation, in its logic and in its words. Until then it can hold what is PauseAI UK's alone, such as MPs, the three topics and "written to their MP", because no other organisation's staff can open it (`docs/code-structure.md`, "Organisations").
+A part is generalised in the phase that first gives it to a second organisation, in its logic and in its words. Until then it can hold what is PauseAI UK's alone, such as MPs, the three topics and "written to their MP", because no other organisation's staff can open it (`docs/code-rules.md`, "Organisations").
 
 ### Design
 

@@ -1,4 +1,4 @@
-// Reads the staff interface's forms (docs/code-structure.md, "Errors"). A
+// Reads the staff interface's forms (docs/code-rules.md, "Errors"). A
 // field a form fills in itself is thrown on when it isn't what the form
 // sends; what staff typed that can't be taken is answered as a refusal. A
 // form whose reading needs a feature's own values is read in that feature's

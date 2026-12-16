@@ -203,7 +203,7 @@ npm run db:migrate -- --applied-up-to 0011
 1. Add a file to `netlify/database/migrations/`, numbered after the last:
    `0003_what_it_does.sql`. It must be backward compatible (expand, then
    contract), and work with or without a transaction around it
-   (`docs/code-structure.md`, "Migrations").
+   (`docs/code-rules.md`, "Migrations").
 2. `npm run db:schema` rewrites `netlify/database/schema.sql`, the whole
    schema as the migrations leave it, and `netlify/database/migrations.txt`
    ("The list of migrations", below). It needs `pg_dump` 18.
@@ -506,7 +506,7 @@ The first link it prints serves every organisation's public pages and
 PauseAI UK's staff pages, as a deploy preview does. Each other
 organisation has a link of its own, on a port of its own, printed as "As
 aitreaty.now, at …", which answers as that organisation's address
-(`docs/code-structure.md`, "Organisations"). So AI Treaty Now's link has
+(`docs/code-rules.md`, "Organisations"). So AI Treaty Now's link has
 the march as its home page, and its staff pages at `/staff`. The links
 share their cookies, as they differ only by port, so a login at one is a
 login at the other.

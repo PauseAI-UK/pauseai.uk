@@ -1,4 +1,4 @@
-// How a feature declares the problems it can report (docs/code-structure.md,
+// How a feature declares the problems it can report (docs/code-rules.md,
 // "Errors"): each by a name, with the sentence that says it, in the
 // feature's copy file. A problem is known by its code, the feature's name
 // and its own ("letters.copyNotSentYet"), which is how a run's alert tells

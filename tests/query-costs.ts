@@ -1,5 +1,5 @@
 // Every query the node tests run, priced by Postgres's planner: a test that
-// runs one priced over JIT's threshold fails (docs/code-structure.md, "How
+// runs one priced over JIT's threshold fails (docs/database.md, "How
 // fast a query has to be"). CI's Postgres compiles such a query before
 // running it, which can take seconds, so the test would time out there and
 // pass here, where Postgres has no JIT.
@@ -59,7 +59,7 @@ export function count(tally: Tally, priced: Priced): Tally {
 export function tooCostly(found: Priced[]): string {
   return [
     `Priced over ${JIT_ABOVE_COST.toLocaleString("en-GB")}, which CI's Postgres compiles first, sometimes for seconds`,
-    '(docs/code-structure.md, "How fast a query has to be"):',
+    '(docs/database.md, "How fast a query has to be"):',
     ...found.map(({ query, cost }) => `  ${Math.round(cost).toLocaleString("en-GB")}  ${query.slice(0, 300)}`),
   ].join("\n");
 }

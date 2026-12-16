@@ -6,7 +6,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 
 // A table written out, such as the words for each status, is checked with
 // `satisfies Record<Kind, …>`, which asks for every member, so a new one
-// without its entry is a type error (docs/code-structure.md, "Kinds of a
+// without its entry is a type error (docs/code-rules.md, "Kinds of a
 // thing"). `as Record<…>` asks for none, so a member left out draws as
 // "undefined". This fails on an object written out and cast to a Record.
 // A table that's partial by design is cast to `Partial<Record<…>>`, whose

@@ -27,9 +27,55 @@ The look is in the components, and this file says how to use them. Each
 one owns its styles in a CSS module beside it. The only global CSS is
 `styles/tokens.css`, which has every colour, space, type size and corner
 as a variable, and `styles/base.css`, the element defaults. The rules for
-writing styles are in `docs/code-structure.md` ("Styling"). Where this
+writing styles are in "Styling", below. Where this
 guide and the code differ, the code is what visitors see; fix whichever is
 wrong.
+
+## Styling
+
+The look itself (colours, type, buttons, cards) is in the rest of this
+guide. Look in the component gallery before writing a
+component or CSS, as the piece may exist, or need only a variant.
+
+- **Global CSS is two files**, which the root layout imports and nothing
+  else does: `styles/tokens.css` and `styles/base.css`.
+- **A component owns its styles**, in a `.module.css` beside it. A page has
+  no stylesheet.
+- **No reaching in.** A stylesheet never selects another component's
+  elements, by class, data attribute or tag. To make a component look
+  different in a context, give it a prop or a variant (`Button`'s `light`,
+  `Section`'s `tone`). Where a container sizes or spaces its children, the
+  child reads a custom property the container sets on itself, such as
+  `--container-width` or `--button-padding`. A `className` passed in is
+  for the component's place in a layout (margins, position), never a
+  property it sets itself. Two modules never set the same property on the
+  same element: which wins would depend on which stylesheet loaded last,
+  and Next doesn't promise an order.
+- **`.container` sets only its sides** (its width, side margins and side
+  padding), so a module class on the same element can set its top and
+  bottom.
+- **Every colour is a token.** No hex, `rgb()`/`hsl()` with numbers, or
+  named colour outside `styles/tokens.css`, which Stylelint refuses. An
+  alpha uses the `-rgb` channels: `rgb(var(--white-rgb) / 0.1)`.
+- **In `components/ui/`, sizes are tokens too**, and Stylelint refuses a
+  raw `px` or `rem` in a margin, padding, gap, font size or corner there
+  ("Using the spacing" and "When a value isn't a token", below). The kit's files not converted yet are listed in
+  `stylelint.config.mjs`, to be converted, not added to.
+- **Density is a container's.** A screen of tables and filters sets
+  `data-density="compact"` on itself, and the kit's pieces inside it are
+  tighter. Components take no density prop ("Density",
+  below).
+- **Fields are the kit's.** Every `<input>`, `<select>` and `<textarea>` is
+  one of those in `components/ui/Controls.tsx`
+  (`tests/checks/form-controls.test.ts`).
+- **Class names in a module are short and local** (`.hero`, `.title`), one
+  class deep where the markup allows. State a script or a test reads is an
+  attribute (`data-active`, `aria-pressed`, `aria-expanded`), not a class.
+- **Classes from content.** HTML that `lib/` writes as strings (press
+  logos, blog footnotes) keeps global class names, which the component
+  showing it selects with `:global()` inside its own root class. So search
+  the whole repo, not only `app/` and `components/`, before deleting a
+  class as unused.
 
 ## The look
 
@@ -125,7 +171,7 @@ other than the group is to what's around it.
   component sets its own padding, and the gaps between its own children,
   but not a margin round itself. Where it sits is its container's job,
   through `gap` or a `className` for its place in a layout
-  (`docs/code-structure.md`, "Styling"). The exceptions are the few that
+  ("Styling", above). The exceptions are the few that
   always come after something and bring the space above them: `Hint` and
   `FieldError` (a `--field-gap` under their field), `ButtonRow` and
   `SmallPrint`.
@@ -354,7 +400,7 @@ each one.
   field it's about, or under the button of a form with no field: its
   `Refusal` (`ui/ResultForm` in the staff kit). That its thing has gone
   since the page loaded is said at the top of the page, as a red `Alert`,
-  as the form has often gone too (`docs/code-structure.md`, "Errors").
+  as the form has often gone too (`docs/code-rules.md`, "Errors").
 
 ## Density
 
@@ -391,7 +437,7 @@ the card's corners and the slight shadow. A staff page's cards are a different c
 ## Parts with a look of their own
 
 Some parts of the site have a look of their own. How the first two's
-styles are organised is in `docs/code-structure.md` ("The weekly
+styles are organised is in `docs/briefings-and-marches.md` ("The weekly
 briefings", "The march sign-up").
 
 - **The weekly briefings** (`/campaigns/briefings`) follow their

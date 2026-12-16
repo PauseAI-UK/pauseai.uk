@@ -1,6 +1,6 @@
 # Agent notes
 
-Read `README.md` first. It links the docs in `docs/`, including where new code goes and the rules for it (`docs/code-structure.md`), test policy (`docs/testing.md`) and the style guide (`docs/style-guide.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`, and are deleted when the work is done, so nothing references them (`plans/README.md`).
+Read `README.md` first. It links the docs in `docs/`, including the code's structure and where new code goes (`docs/code-structure.md`), the rules for writing it (`docs/code-rules.md`), the database's (`docs/database.md`), test policy (`docs/testing.md`) and the style guide (`docs/style-guide.md`). These notes are the rules to keep in mind in every session, each with the doc that has the rest. Plans for work in progress are in `plans/`, and are deleted when the work is done, so nothing references them (`plans/README.md`).
 
 ## Log friction in `investments/`
 
@@ -14,7 +14,7 @@ When your work fixes part of an item, or finds its cause, always rewrite its fil
 
 ## Comments describe the code as it is
 
-A comment says what the code does and why, as it stands. It doesn't tell the code's history: not what it replaced, what changed or moved, what it used to do, or which plan or PR brought it. That belongs in the commit message. Write "Every field is the kit's", not "Fields now come from the kit instead of each form's own". The same goes for docs. The rest of the rules (no counts that go stale, explain once at the definition, what a test fixture's comment says) are in `docs/code-structure.md`, "Comments".
+A comment says what the code does and why, as it stands. It doesn't tell the code's history: not what it replaced, what changed or moved, what it used to do, or which plan or PR brought it. That belongs in the commit message. Write "Every field is the kit's", not "Fields now come from the kit instead of each form's own". The same goes for docs. The rest of the rules (no counts that go stale, explain once at the definition, what a test fixture's comment says) are in `docs/code-rules.md`, "Comments".
 
 ## Claude Code's settings
 
@@ -75,7 +75,7 @@ A title, then what the change does and why, in plain words, as short paragraphs.
 
 ## Errors
 
-`docs/code-structure.md`, "Errors", has the rules, and the helper to reach for in each case: read it before writing a `catch`, a call to an outside service, or a form's or a staff Server Action's answer to bad input. A caught error is rethrown, or reported with `problem()` as one of its feature's declared problems, never as a sentence written in place, and nothing kept with it names anyone.
+`docs/code-rules.md`, "Errors", has the rules, and the helper to reach for in each case: read it before writing a `catch`, a call to an outside service, or a form's or a staff Server Action's answer to bad input. A caught error is rethrown, or reported with `problem()` as one of its feature's declared problems, never as a sentence written in place, and nothing kept with it names anyone.
 
 The types, Oxlint and `tests/checks/` hold most of this, and each failure says what to use instead. What they can't check is judgement: which `kind` an outside service's failure is (`OutsideFailure`), whether an error should be caught at all, and whether an action's bad input is the form's own doing (throw) or staff's (a reason).
 
@@ -99,7 +99,7 @@ When you see one, in your own change or in the code you're adding to, stop and s
 
 ## A second of a kind gets a contract first
 
-A change that adds a second member of a category, or any further one, never adds branches for it beside the first. A category is a fixed set of kinds, such as the countries, the providers of email or texts, the parliaments, or the kinds of form or scheduled job. The change first writes the contract every member implements in full, then moves the existing member behind it, and only then adds the new one, so the new member's gaps are compile errors (`docs/code-structure.md`, "Kinds of a thing").
+A change that adds a second member of a category, or any further one, never adds branches for it beside the first. A category is a fixed set of kinds, such as the countries, the providers of email or texts, the parliaments, or the kinds of form or scheduled job. The change first writes the contract every member implements in full, then moves the existing member behind it, and only then adds the new one, so the new member's gaps are compile errors (`docs/code-rules.md`, "Kinds of a thing").
 
 These are signs of a category hacked in:
 

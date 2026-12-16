@@ -74,7 +74,7 @@ const insert = (name) => `INSERT INTO ${LEDGER} (name) VALUES ('${name}') ON CON
 // Analyses each table Postgres hasn't yet, before a migration, as autovacuum
 // has a live database's. Never analysed, a table is priced as if it had
 // rows, which put creating supporters_list (0045, 0047) over the JIT
-// threshold in a test's tiny database (docs/code-structure.md).
+// threshold in a test's tiny database (docs/database.md).
 const ANALYZE_NEW_TABLES = `DO $$
 DECLARE t regclass;
 BEGIN

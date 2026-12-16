@@ -6,7 +6,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { CHANNELS, PROVIDER_NAMES } from "@/lib/providers";
 
 // No code asks which provider sends a mailing or a broadcast, or which
-// channel it's on, by its name (lib/providers.ts; docs/code-structure.md,
+// channel it's on, by its name (lib/providers.ts; docs/code-rules.md,
 // "Kinds of a thing"): it asks the provider's entry, in PROVIDERS or
 // COPY_PROVIDERS (lib/broadcasts/providers.server.ts), or picks by channel
 // with byChannel() or byProvider(), each of which names every member. So a

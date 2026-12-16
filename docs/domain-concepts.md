@@ -1569,7 +1569,7 @@ import, the Gmail reading, the press survey, and a country's postal codes.
 Two more jobs don't import but run on a schedule all the same, the
 15-minute sending and the nightly tidying. `JOBS` in `lib/import-runs.ts`
 lists them all, each with its schedule. Whatever a scheduled job does, it
-goes here, despite the name (`docs/code-structure.md`, "Scheduled jobs").
+goes here, despite the name (`docs/code-rules.md`, "Scheduled jobs").
 
 Each job runs on a schedule or when staff press its button, and every run is
 recorded (`import_runs`): who started it, how it ended, the job's own
@@ -1897,7 +1897,7 @@ at the top of its part's list. A kind whose page lists them declares so,
 and shows no strip. A strip's button never goes to the page it's on. The
 page's frame draws the strips, from the kinds the page names, so no page
 can leave one out or say the same in words of its own
-(`docs/code-structure.md`, "Pages").
+(`docs/code-rules.md`, "Pages").
 
 **Whose it is.** A notification is someone's only while they can open its
 part, and then if one of these holds:

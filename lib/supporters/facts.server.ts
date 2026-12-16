@@ -20,7 +20,7 @@ export async function refreshSupporterFacts(db?: Queryable, only?: number[]): Pr
   // The view looks up each supporter's records one by one, which suits a few.
   // For everyone, every record is grouped once and joined: the same rows,
   // priced well under JIT's threshold on a never-analysed database, where the
-  // lookup per supporter is priced above it (docs/code-structure.md, "How
+  // lookup per supporter is priced above it (docs/database.md, "How
   // fast a query has to be").
   const firstSeen = only
     ? "supporter_first_seen"

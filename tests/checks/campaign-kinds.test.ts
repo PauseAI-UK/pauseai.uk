@@ -6,7 +6,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { CAMPAIGN_KINDS } from "@/lib/campaign-kinds";
 
 // No code asks which kind of campaign it has by the kind's name, or by what
-// stands for one (lib/campaign-kinds.ts; docs/code-structure.md, "Kinds of
+// stands for one (lib/campaign-kinds.ts; docs/code-rules.md, "Kinds of
 // a thing"): it asks the kind's entry, kindHas() or kindsWith(), so a new
 // kind needs only its entry. This fails on code anywhere else that compares
 // a campaign's kind with one written out, `kind === "staff"` or

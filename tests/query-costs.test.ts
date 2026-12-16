@@ -36,7 +36,7 @@ describe("count", () => {
 describe("tooCostly", () => {
   it("names each query and its price", () => {
     expect(tooCostly([{ query: "SELECT 1", cost: 123_456.7 }])).toBe(
-      'Priced over 100,000, which CI\'s Postgres compiles first, sometimes for seconds\n(docs/code-structure.md, "How fast a query has to be"):\n  123,457  SELECT 1',
+      'Priced over 100,000, which CI\'s Postgres compiles first, sometimes for seconds\n(docs/database.md, "How fast a query has to be"):\n  123,457  SELECT 1',
     );
   });
 });
