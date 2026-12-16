@@ -526,8 +526,8 @@ describe("BroadcastWriter, by email", () => {
     await vi.waitFor(() => expect(actions.save).toHaveBeenCalled(), WAIT);
     const saved = actions.save.mock.calls[0][2] as { subject: string; body: { content: unknown[] } };
     expect(saved.subject).toBe("Events");
-    // The greeting, a line to write on, and the signature a few lines down.
-    expect(saved.body.content).toHaveLength(4 + copy.signature.length);
+    // The greeting, a line to write on, and the sign-off and the organisation's name a few lines down.
+    expect(saved.body.content).toHaveLength(6);
     await expect.element(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
   });
 

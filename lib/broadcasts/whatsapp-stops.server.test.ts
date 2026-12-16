@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -24,6 +24,9 @@ const stops = () =>
 
 describeWithDatabase("stops given in WhatsApp", () => {
   useTestDatabase();
+  // The fake's WhatsApp keys, so texts can be written.
+  beforeEach(() => vi.stubEnv("DATA_FIXTURES", "1"));
+  afterEach(() => vi.unstubAllEnvs());
 
   it("stops every text to the number, once however often it's told, keeping it from CiviCRM", async () => {
     expect(await recordWhatsAppStop(NUMBER, "setting", "447700900123 1730000000", AT)).toBe(true);

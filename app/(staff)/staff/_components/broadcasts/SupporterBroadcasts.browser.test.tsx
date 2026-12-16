@@ -66,8 +66,8 @@ describe("SupporterBroadcasts", () => {
   });
 
   it("is nothing at an organisation without broadcasts", async () => {
-    // AI Treaty Now, as a build on fixture data has it.
-    const treaty = TREATY_ORGANISATION;
+    // AI Treaty Now, without its Broadcasts.
+    const treaty = { ...TREATY_ORGANISATION, parts: ["supporters/people" as const] };
     const { container } = await render(<SupporterBroadcasts organisation={treaty} broadcasts={[]} />);
     expect(container.textContent).toBe("");
   });

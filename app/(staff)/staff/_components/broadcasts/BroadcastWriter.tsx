@@ -59,12 +59,12 @@ import {
   problemPlaces,
   rejectionWords,
   bodyFor,
+  broadcastStart,
   fakeRecipient,
   HAS_MP,
   hasField,
   isMpStanding,
   hasWords,
-  BROADCAST_START,
   consentChoice,
   eventsOf,
   onlyWithMp,
@@ -648,7 +648,7 @@ export default function BroadcastWriter({
   const label = useId();
   const email = !isChat(draft.channel);
   const { id } = draft;
-  const start = BROADCAST_START;
+  const start = broadcastStart(organisation.name);
   const tell = useTellPage();
   // The channel whose Consents show: the draft's, or on New broadcast the one picked, if any.
   const [shown, setShown] = useState<Channel | "">(chosen ?? (email ? "email" : "phone"));
@@ -1304,6 +1304,7 @@ export default function BroadcastWriter({
             pick={pickConsent}
             shown={shown}
             show={show}
+            texts={data.textsSend}
             className={own.consent}
           />
           {consentBroke && <FieldError announce="alert">{staffVocabulary.notDone}</FieldError>}

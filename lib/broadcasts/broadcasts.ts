@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { anyListOf, contactStates, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
@@ -115,12 +115,11 @@ export function onlyWithMp(params: Params): boolean {
   return Boolean(filter.hasMp || filter.mp);
 }
 
-/** A new email's words: the greeting to their first name, a line to write on, and the signature. */
-export const BROADCAST_START: MailingDoc = greetingLetter(
-  broadcastsCopy.broadcastPages.greeting,
-  "firstName",
-  broadcastsCopy.broadcastPages.signature,
-);
+/** A new email's words at the organisation named `name`: the greeting to their first name, a line to write on, and its signature. */
+export function broadcastStart(name: string): MailingDoc {
+  const { greeting, signOff } = broadcastsCopy.broadcastPages;
+  return greetingLetter(greeting, "firstName", [signOff, name]);
+}
 
 /**
  * Whether a broadcast has words of its own: a subject, a template chosen, or
@@ -131,7 +130,8 @@ export function hasWords(broadcast: { subject: string; body: MailingDoc; templat
   return (
     Boolean(broadcast.subject.trim()) ||
     broadcast.templateId !== null ||
-    (!isBlankMailing(broadcast.body) && JSON.stringify(broadcast.body) !== JSON.stringify(BROADCAST_START))
+    (!isBlankMailing(broadcast.body) &&
+      ORGANISATIONS.every(({ name }) => JSON.stringify(broadcast.body) !== JSON.stringify(broadcastStart(name))))
   );
 }
 

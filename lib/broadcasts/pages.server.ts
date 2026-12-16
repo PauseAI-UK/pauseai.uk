@@ -31,7 +31,7 @@ import type { LinkCard } from "./link-card";
 import { afterChoices, type AfterWhat } from "./rolling";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
-import { providerSends, textSenderNumber } from "./providers.server";
+import { channelSends, providerSends, textSenderNumber } from "./providers.server";
 import { byChannel, FIRST_PROVIDER, type Provider } from "@/lib/providers";
 import { atOnce, broadcastSender } from "./drafts.server";
 import {
@@ -372,8 +372,8 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
     conditions: audience.conditions,
     sender,
     me,
-    sends: providerSends(draft.provider),
-    textsSend: providerSends(FIRST_PROVIDER.text),
+    sends: await providerSends(draft.provider),
+    textsSend: await channelSends("text"),
     templates,
     textNumber,
     realMaps: realMaps(),
@@ -443,8 +443,8 @@ export async function newBroadcastPageData(
       ...broadcastChoices([], parts, campaigns, await currentOrganisation()),
       sender,
       me,
-      sends: providerSends(start.provider),
-      textsSend: providerSends(FIRST_PROVIDER.text),
+      sends: await providerSends(start.provider),
+      textsSend: await channelSends("text"),
       templates,
       textNumber,
       realMaps: realMaps(),

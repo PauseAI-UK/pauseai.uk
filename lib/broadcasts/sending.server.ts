@@ -82,7 +82,8 @@ import { pictureAddress } from "./text-pictures.server";
 // adds those who have passed theirs since, till its end. Its copies go in batches, each checked
 // just before: anyone who has opted out since is skipped, and every address
 // or number is checked with CiviCRM's checkSuppression, which drops anyone
-// PauseAI mustn't bulk email, keeping that as an opt-out of ours, or text.
+// PauseAI mustn't bulk email, keeping that as an opt-out of ours, or text,
+// where the organisation's people's answers include Global's.
 // Each broadcast goes by its provider (COPY_PROVIDERS in providers.server.ts),
 // for which a run makes a sender (CopySender), and one loop sends by any. An
 // email goes one copy at a time at its provider's pace: Postmark's broadcast
@@ -138,8 +139,13 @@ const DUE_COLUMNS = `id::int AS id, state, channel, provider, ${TOPICS_OF} AS to
    FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id IN (t.default_variant_id, t.conditional_variant_id)
    WHERE t.id = template_id) AS "templateStatus"`;
 
-/** Whether a complete CiviCRM pull has finished in the last FRESH_HOURS. */
+/**
+ * Whether a complete CiviCRM pull has finished in the last FRESH_HOURS, at
+ * an organisation whose people's answers include PauseAI Global's
+ * (`withGlobal`); at any other, which has no pull to wait for, always.
+ */
 async function pullFresh(): Promise<boolean> {
+  if (!(await currentOrganisation()).consent.withGlobal) return true;
   const [row] = await query(
     `SELECT 1 FROM import_runs WHERE job = 'import-civicrm' AND status IN ('ok', 'unchanged')
        AND at > now() - make_interval(hours => $1) LIMIT 1`,
@@ -403,10 +409,24 @@ async function goingAnswers(broadcast: Due, copies: Copy[]): Promise<Map<number,
   );
 }
 
-/** What CiviCRM says of some addresses, or some numbers, SUPPRESSION_BATCH a call; throws if it doesn't answer. */
+/**
+ * What CiviCRM says of some addresses, or some numbers, SUPPRESSION_BATCH a
+ * call; throws if it doesn't answer. At an organisation whose people's
+ * answers aren't Global's too (`withGlobal`), asking nothing, that it
+ * hasn't checked any.
+ */
 async function suppressions(values: string[], of: "email" | "phone"): Promise<Suppressions> {
-  const key = await civicrmKey();
   const found: Suppressions = { emails: new Map(), phones: new Map() };
+  // Global's CiviCRM knows only the people of an organisation whose answers include its own: none of another's is
+  // checked, and our own records, which said yes, stand.
+  if (!(await currentOrganisation()).consent.withGlobal) {
+    for (const value of values) {
+      found.emails.set(value, "unchecked");
+      found.phones.set(value, { doNotPhone: false, doNotSms: false });
+    }
+    return found;
+  }
+  const key = await civicrmKey();
   for (let i = 0; i < values.length; i += SUPPRESSION_BATCH) {
     const batch = values.slice(i, i + SUPPRESSION_BATCH);
     const { emails, phones } = await checkSuppression(key, of === "email" ? batch : [], of === "phone" ? batch : []);

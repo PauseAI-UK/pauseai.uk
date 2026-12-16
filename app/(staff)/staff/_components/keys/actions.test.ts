@@ -43,11 +43,14 @@ describeWithDatabase("the Keys page's Server Action", () => {
     expect(revalidatePath).toHaveBeenCalled();
   });
 
-  it("refuses a key left blank, and throws for a service the page doesn't ask for", async () => {
+  it("refuses a key left blank, and throws for a service the page doesn't ask for, or a key the site makes", async () => {
     await addStaff("jo@pauseai.uk", ["admin"]);
     expect(await pasteKeyNow(form({ service: "luma", key: "  " }))).toEqual({ ok: false, reason: "blank" });
-    await expect(pasteKeyNow(form({ service: "postmark", key: "k" }))).rejects.toThrow(
-      "The Keys page asks for no key to postmark",
+    await expect(pasteKeyNow(form({ service: "civicrm", key: "k" }))).rejects.toThrow(
+      "The Keys page asks for no key to civicrm",
+    );
+    await expect(pasteKeyNow(form({ service: "postmark-webhook", key: "k" }))).rejects.toThrow(
+      "The Keys page asks for no key to postmark-webhook",
     );
     expect(await keys()).toEqual([]);
   });

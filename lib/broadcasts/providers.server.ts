@@ -1,5 +1,6 @@
 import "server-only";
-import { channelOf, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import { channelOf, FIRST_PROVIDER, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Purpose } from "@/lib/email/purposes";
 import { GMAIL_DAILY_LIMIT, gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { unsuppressAtPostmark } from "@/lib/email/email.server";
@@ -33,11 +34,15 @@ import { textSent } from "./whatsapp-texts.server";
 // them: set on the live site alone, and a fixture build's fake's.
 
 /**
- * WhatsApp's keys, where they're set. A fixture build without them uses the
- * fake's, as it needs no keys for any other service: its every call goes to
- * the fakes (outside-fetch.server.ts), so they can't reach Meta.
+ * WhatsApp's keys, where they're set, for the organisation in hand: the
+ * environment's, so only an organisation that reads its keys from there
+ * (`environmentKeys`) has them, and any other sends no texts. A fixture
+ * build without them uses the fake's, as it needs no keys for any other
+ * service: its every call goes to the fakes (outside-fetch.server.ts), so
+ * they can't reach Meta.
  */
-export function whatsAppKeys(): WhatsAppKeys | undefined {
+export async function whatsAppKeys(): Promise<WhatsAppKeys | undefined> {
+  if (!(await currentOrganisation()).environmentKeys) return undefined;
   const token = config.whatsappToken;
   const accountId = config.whatsappAccountId;
   if (token && accountId) return { token, accountId };
@@ -81,7 +86,7 @@ function numberFor(keys: WhatsAppKeys): Promise<BusinessNumber> {
  * doesn't answer, which is reported, and isn't kept, so the next asks again.
  */
 export async function textBackend(): Promise<TextBackend | undefined> {
-  const keys = whatsAppKeys();
+  const keys = await whatsAppKeys();
   if (!keys) return undefined;
   try {
     return { keys, number: await numberFor(keys) };
@@ -207,8 +212,8 @@ async function saidOf(id: number, said: Record<string, unknown>, at: Date): Prom
 
 /** What every provider does. */
 type ProviderBase = {
-  /** Whether broadcasts by it can be sent on this site at all: by WhatsApp only where its keys are set. */
-  sendsHere(): boolean;
+  /** Whether broadcasts by it can be sent for the organisation in hand at all: by WhatsApp only where it has its keys. */
+  sendsHere(): Promise<boolean>;
   /** Whether it can send from `from` now: a Gmail only while it's connected, WhatsApp while it answers. */
   ready(from: string): Promise<boolean>;
   /** How many it sends from one account in a day; null for no limit of ours. */
@@ -242,7 +247,7 @@ type ProviderOn = { email: EmailProvider; text: TextProvider };
  */
 export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]["channel"]] } = {
   postmark: {
-    sendsHere: () => true,
+    sendsHere: async () => true,
     ready: async () => true,
     dailyLimit: async () => null,
     remainingToday: async () => null,
@@ -256,7 +261,7 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     send: sendByPostmarkBroadcast,
   },
   gmail: {
-    sendsHere: () => true,
+    sendsHere: async () => true,
     ready: async (from) => Boolean(await gmailAccount(from)),
     dailyLimit: async () => GMAIL_DAILY_LIMIT,
     remainingToday: gmailLeftToday,
@@ -267,7 +272,7 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     send: sendByGmail,
   },
   whatsapp: {
-    sendsHere: () => Boolean(whatsAppKeys()),
+    sendsHere: async () => Boolean(await whatsAppKeys()),
     ready: async () => Boolean(await textBackend()),
     dailyLimit: async () => (await textBackend())?.number.dailyLimit ?? null,
     remainingToday: async () => textsLeftToday((await textBackend())?.number.dailyLimit ?? null),
@@ -299,9 +304,14 @@ export function byProvider<R>(provider: Provider, each: { [C in Channel]: (does:
   }
 }
 
-/** Whether a broadcast by `provider` can be sent on this site at all. */
-export function providerSends(provider: Provider): boolean {
+/** Whether a broadcast by `provider` can be sent on this site at all, for the organisation in hand. */
+export function providerSends(provider: Provider): Promise<boolean> {
   return COPY_PROVIDERS[provider].sendsHere();
+}
+
+/** Whether a broadcast on `channel` can be sent for the organisation in hand: by what a new one on it goes by. */
+export function channelSends(channel: Channel): Promise<boolean> {
+  return providerSends(FIRST_PROVIDER[channel]);
 }
 
 /** When a refusal came, for a copy refused at its send. */

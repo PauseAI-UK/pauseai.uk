@@ -20,3 +20,7 @@ it("tells the person of a yes on one of our forms as the form does, and of any o
   expect(copy.why.reasons.asked(where, "a-form-since-gone")).toContain(where);
   expect(copy.why.reasons.asked(where)).toContain(where);
 });
+
+it("names the organisation in the page's description", () => {
+  expect(copy.start.description("AI Treaty Now")).toContain("AI Treaty Now");
+});

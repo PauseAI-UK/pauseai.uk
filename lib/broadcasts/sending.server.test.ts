@@ -1,3 +1,5 @@
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -556,6 +558,21 @@ describeWithDatabase("sending broadcasts", () => {
       { backend: "postmark", copy: true },
     ]);
     expect((await stateOf(id)).state).toBe("sent");
+  });
+
+  it("sends AI Treaty Now's from its name and hello@, its postal address at the foot, waiting for no CiviCRM pull", async () => {
+    const sent = postmark();
+    const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+    await atTreaty(() => addFollower("usr-dana", "dana@example.com", "Dana Treaty"));
+    const id = await atTreaty(() => broadcast("email:events:yes", "postmark"));
+    await atTreaty(startDueBroadcasts);
+    const run = await atTreaty(() => sendDueBroadcasts(LATER));
+    expect(run).toMatchObject({ sent: 1, waiting: 0 });
+    expect(sent).toEqual([expect.objectContaining({ From: '"AI Treaty Now" <hello@aitreaty.now>' })]);
+    const address = emailSettingsCopy.postalAddress("AI Treaty Now", TREATY_ORGANISATION.email.postalAddress!);
+    expect(sent[0].TextBody).toContain(address);
+    expect(sent[0].HtmlBody).toContain(address);
+    expect((await atTreaty(() => stateOf(id))).state).toBe("sent");
   });
 
   it("starts none not due, and one due overnight in the night", async () => {

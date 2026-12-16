@@ -302,7 +302,7 @@ export default function MessageCopyView({
           one.place,
         ]}
       >
-        {copy.copyTitle(one.channel, name)}
+        {copy.copyTitle(one.channel, name, organisation.name)}
       </PageHead>
       <Grid>
         <Column span={3}>

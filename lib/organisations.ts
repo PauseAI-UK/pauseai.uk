@@ -221,15 +221,16 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     otherHosts: ["www.aitreaty.now"],
     country: "US",
     timeZone: "America/Los_Angeles",
-    // Its own, so hello@aitreaty.now can log in to connect its Gmail, for replies to its emails.
-    staffDomains: ["pauseai.uk", "aitreaty.now"],
+    staffDomains: ["pauseai.uk"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
+      "supporters/broadcasts",
       "outreach/events",
       "admin/scheduled-jobs",
       "admin/audit-log",
       "admin/errors",
+      "admin/sent-emails",
       "admin/accounts",
       "admin/keys",
     ],

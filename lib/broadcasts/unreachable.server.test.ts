@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -23,6 +23,9 @@ async function copyTo(supporter: number, title: string, due: string, status = "s
 
 describeWithDatabase("numbers WhatsApp can't reach", () => {
   useTestDatabase();
+  // The fake's WhatsApp keys, so texts can be written.
+  beforeEach(() => vi.stubEnv("DATA_FIXTURES", "1"));
+  afterEach(() => vi.unstubAllEnvs());
 
   it("marks a number once, by the newest copy WhatsApp refused, and stops texts to it for two months", async () => {
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: NUMBER });

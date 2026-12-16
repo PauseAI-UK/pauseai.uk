@@ -1,3 +1,5 @@
+import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -13,6 +15,7 @@ import {
   byProvider,
   COPY_PROVIDERS,
   NUMBER_KEPT_MS,
+  channelSends,
   providerSends,
   textBackend,
   textSenderNumber,
@@ -36,24 +39,32 @@ it("sends no text where WhatsApp's keys aren't set, as on a deploy preview", asy
   vi.stubEnv("DATA_FIXTURES", "");
   vi.stubEnv("WHATSAPP_TOKEN", "");
   vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
-  expect(whatsAppKeys()).toBeUndefined();
-  expect(providerSends("whatsapp")).toBe(false);
+  expect(await whatsAppKeys()).toBeUndefined();
+  expect(await providerSends("whatsapp")).toBe(false);
   expect(await COPY_PROVIDERS.whatsapp.ready("")).toBe(false);
   expect(await textBackend()).toBeUndefined();
   expect(await textSenderNumber()).toBeNull();
 });
 
-it("uses the fake's keys in a fixture build where none are set, as the dev server", () => {
+it("uses the fake's keys in a fixture build where none are set, as the dev server", async () => {
   vi.stubEnv("DATA_FIXTURES", "1");
   vi.stubEnv("WHATSAPP_TOKEN", "");
   vi.stubEnv("WHATSAPP_ACCOUNT_ID", "");
-  expect(whatsAppKeys()).toEqual({ token: "fixture", accountId: "fixture-account" });
-  expect(providerSends("whatsapp")).toBe(true);
+  expect(await whatsAppKeys()).toEqual({ token: "fixture", accountId: "fixture-account" });
+  expect(await providerSends("whatsapp")).toBe(true);
+});
+
+it("has no WhatsApp keys at an organisation that doesn't read its keys from the environment", async () => {
+  keysSet();
+  const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+  expect(await atTreaty(() => whatsAppKeys())).toBeUndefined();
+  expect(await atTreaty(() => channelSends("text"))).toBe(false);
+  expect(await atTreaty(() => channelSends("email"))).toBe(true);
 });
 
 it("sends texts by WhatsApp from our number there, where its keys are set", async () => {
   keysSet();
-  expect(providerSends("whatsapp")).toBe(true);
+  expect(await providerSends("whatsapp")).toBe(true);
   expect(await textBackend()).toEqual({
     keys: { token: "token", accountId: "fixture-account" },
     number: { id: "fixture-phone", number: "+447700900000", dailyLimit: 250 },
@@ -102,9 +113,9 @@ it("asks Meta for our number once in a while, those asking at once sharing the q
   expect(asked).toBe(3);
 });
 
-it("sends an email by Postmark or Gmail anywhere", () => {
-  expect(providerSends("postmark")).toBe(true);
-  expect(providerSends("gmail")).toBe(true);
+it("sends an email by Postmark or Gmail anywhere", async () => {
+  expect(await providerSends("postmark")).toBe(true);
+  expect(await providerSends("gmail")).toBe(true);
 });
 
 it("hands each provider to what's done on its channel", () => {
@@ -177,6 +188,7 @@ describeWithDatabase("a refusal of a copy", () => {
 
   /** A copy of a text to Jane's number, taken to go; its ID. */
   async function copy(): Promise<number> {
+    keysSet();
     const jane = await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
     const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
     const { id } = await addRow("broadcast_messages", {

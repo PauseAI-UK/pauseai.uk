@@ -277,7 +277,9 @@ describeWithDatabase("mailing drafts", () => {
     const attached = (await createDraft(STAFF, POLITICIANS, {})).id;
     await addAttachment(attached, 1, { filename: "a.pdf", contentType: "application/pdf", content: Buffer.from("x") });
     const opened = (await createDraft(STAFF, POLITICIANS, {})).id;
-    // A WhatsApp broadcast's words are its template's, so its own body is blank: one on a template has words.
+    // A WhatsApp broadcast's words are its template's, so its own body is blank: one on a template has words. The
+    // fake's WhatsApp keys, so a text can be written.
+    vi.stubEnv("DATA_FIXTURES", "1");
     const onTemplate = (await createBroadcastDraft(STAFF, { contact: "text:events:yes" }))!;
     await query("UPDATE mailings SET template_id = $2 WHERE id = $1", [onTemplate, await addTemplate("March day")]);
     await query("UPDATE mailings SET opened_at = now() - interval '25 hours' WHERE body IS NOT NULL");

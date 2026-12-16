@@ -26,7 +26,6 @@ const ITS_OWN: Record<string, string> = {
   "lib/mailings/copy.ts": "who a test of a mailing to UK politicians is from",
   "app/(staff)/staff/_components/press/PressFinds.tsx": "which PauseAI a piece of UK press coverage is about",
   // Who an organisation's messages are from, and what they say, become its own with its emails and texts.
-  "lib/broadcasts/copy.ts": "a new broadcast's signature, and who a copy of one is from",
   "lib/broadcasts/waiting-room-copy.ts": "the WhatsApp waiting room's texts to people",
   "lib/conferences/sent-copy.ts": "the emails to people who signed up for a conference",
   "lib/email/copy.ts": "the name the policy inbox goes by on emails to it",

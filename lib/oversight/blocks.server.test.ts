@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
@@ -12,6 +12,8 @@ import { listBlocks } from "./blocks.server";
 const NUMBER = "+447700900001";
 
 /** A bounce of an email we sent for `purpose` to `address`, `at`, by the send log's ID `messageId`. */
+
+afterEach(() => vi.unstubAllEnvs());
 async function bounced(address: string, purpose: string, at: string, more: Partial<DeliveryProblem> = {}) {
   const messageId = `msg-${address}`;
   await addRow("email_sends", { at, purpose, address, message_id: messageId });
@@ -21,6 +23,8 @@ async function bounced(address: string, purpose: string, at: string, more: Parti
 
 /** A text broadcast with a copy to NUMBER that WhatsApp refused, `at`; returns the copy's and broadcast's IDs. */
 async function refusedText(supporter: number, at: string) {
+  // The fake's WhatsApp keys, so a text can be written.
+  vi.stubEnv("DATA_FIXTURES", "1");
   const broadcast = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
   await query("UPDATE mailings SET title = 'Join us', due_at = $2 WHERE id = $1", [broadcast, at]);
   const { id } = await addRow("broadcast_messages", {

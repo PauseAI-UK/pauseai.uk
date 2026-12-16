@@ -348,7 +348,7 @@ describe("replies to broadcasts", () => {
     const editor = page.getByRole("textbox", { name: copy.replies.answerLabel });
     await expect.element(editor).toHaveFocus();
     const lines = () => [...editor.element().querySelectorAll("p")].map((p) => p.textContent);
-    const [signOff] = copy.signature;
+    const { signOff } = copy;
     // To them by their first name.
     expect(lines()).toEqual([`${copy.greeting} Jane,`, "", "", signOff, "Francis"]);
     const send = page.getByRole("button", { name: copy.replies.send });

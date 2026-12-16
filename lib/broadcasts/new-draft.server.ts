@@ -15,7 +15,7 @@ import { storedFilter } from "@/lib/stored-filters";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { broadcastTerms, TEXT_SENDER_NAME, toGoing, type BroadcastChannel, type BroadcastTerms } from "./broadcasts";
-import { textSenderNumber } from "./providers.server";
+import { channelSends, textSenderNumber } from "./providers.server";
 import { getWrittenBroadcast } from "./written.server";
 
 /** A broadcast's topics, as `mailings` keeps them: its first, and the others; an event message has none. */
@@ -45,7 +45,8 @@ const withoutConsent = (params: Params): Params => ({ ...params, contact: consen
  * channel and topics from their Consent filter; or, with `going` a channel,
  * an event message by it, to those of them going to their Event filter's
  * events. Returns its ID; undefined with no Consent filter answered yes
- * and no `going`.
+ * and no `going`, or on a channel the organisation can't send by, as texts
+ * where it has no text sender (channelSends()).
  */
 export async function createBroadcastDraft(
   by: string,
@@ -54,7 +55,7 @@ export async function createBroadcastDraft(
 ): Promise<number | undefined> {
   const filter = storedFilter(SUPPORTERS_LIST, going ? withoutConsent(params) : params);
   const terms = going ? { channel: going, topics: [] } : broadcastTerms(filter.params.contact);
-  if (!terms) return undefined;
+  if (!terms || !(await channelSends(terms.channel))) return undefined;
   const { sentFrom, fromName } = await senderOf(terms.channel);
   const provider = FIRST_PROVIDER[terms.channel];
   return transaction(async (db) => {
