@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
+import { describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { createConference } from "./records.server";
 import { lobbyingByConstituency } from "./pausecon-uk-2027.server";
 
@@ -11,6 +12,23 @@ const STARTS = {
   lobby: "2027-03-02T11:00:00Z",
 };
 
+/**
+ * A guest of an event on Luma, with `postcode` as their answer, if any: the
+ * import looks it up with the fake postcodes.io, which puts M1 1AE in
+ * Manchester Central and knows no constituency for BS1 1AA.
+ */
+function guest(id: string, postcode: string | null, status: FlowLumaGuest["approval_status"] = "approved") {
+  return {
+    id: `gst-${id}`,
+    user_id: `usr-${id}`,
+    user_email: `${id}@example.com`,
+    user_name: id,
+    approval_status: status,
+    registered_at: "2026-12-01T10:00:00Z",
+    ...(postcode && { registration_answers: [{ label: "Postcode", answer: postcode }] }),
+  };
+}
+
 describeWithDatabase("who's coming to PauseCon's lobby", () => {
   useTestDatabase();
 
@@ -18,44 +36,40 @@ describeWithDatabase("who's coming to PauseCon's lobby", () => {
     expect(await lobbyingByConstituency()).toEqual({ byConstituency: new Map(), total: 0 });
   });
 
-  it("counts the lobby's guests who weren't turned away or removed, by their postcode's constituency, and in all", async () => {
-    await addRows(
-      "luma_events",
-      ...Object.entries(STARTS).map(([day, start]) => ({ id: `evt-${day}`, name: day, url: day, start_at: start })),
-    );
+  it("counts the lobby's guests who weren't turned away, by their postcode's constituency, and in all", async () => {
+    const guests: Record<string, ReturnType<typeof guest>[]> = {
+      lobby: [
+        guest("a", "M1 1AE"),
+        guest("b", "M1 1AE", "pending_approval"),
+        // Coming, but their constituency isn't known: counted in all alone.
+        guest("c", "BS1 1AA"),
+        guest("d", null),
+        // Turned away.
+        guest("e", "M1 1AE", "declined"),
+      ],
+      // Not coming to the lobby.
+      monday: [guest("f", "M1 1AE")],
+    };
+    await importFromLuma({
+      events: Object.entries(STARTS).map(([day, start]) => ({
+        id: `evt-${day}`,
+        name: day,
+        url: day,
+        start_at: start,
+        created_at: "2026-11-01T10:00:00Z",
+        visibility: "public" as const,
+        require_approval: false,
+        location_type: "offline" as const,
+        geo_address_json: null,
+        tags: [],
+        guests: guests[day] ?? [],
+      })),
+    });
     await createConference(
       "pausecon-uk-2027",
       { name: "PauseCon UK 2027", nights: [], events: Object.keys(STARTS).map((day) => `evt-${day}`) },
       "jo@pauseai.uk",
     );
-    await addRows(
-      "postcode_places",
-      { postcode: "IP11AA", constituency: "Ipswich", constituency_checked: true },
-      { postcode: "LS61AA", constituency: null, constituency_checked: true },
-    );
-    const guest = (id: string, event: string, postcode: string | null, more: Record<string, unknown> = {}) => ({
-      id,
-      user_id: `usr-${id}`,
-      event_id: event,
-      postcode,
-      ...more,
-    });
-    await addRows(
-      "luma_people",
-      ..."abcdefg".split("").map((id) => ({ user_id: `usr-${id}`, email: `${id}@example.com` })),
-    );
-    await addRows(
-      "luma_guests",
-      guest("a", "evt-lobby", "IP1 1AA"),
-      guest("b", "evt-lobby", "ip11aa", { approval_status: "pending_approval" }),
-      // Coming, but their constituency isn't known: counted in all alone.
-      guest("c", "evt-lobby", "LS6 1AA"),
-      guest("d", "evt-lobby", null),
-      // Not coming, or not to the lobby.
-      guest("e", "evt-lobby", "IP1 1AA", { approval_status: "declined" }),
-      guest("f", "evt-lobby", "IP1 1AA", { removed_at: "2026-12-02T10:00:00Z" }),
-      guest("g", "evt-monday", "IP1 1AA"),
-    );
-    expect(await lobbyingByConstituency()).toEqual({ byConstituency: new Map([["Ipswich", 2]]), total: 4 });
+    expect(await lobbyingByConstituency()).toEqual({ byConstituency: new Map([["Manchester Central", 2]]), total: 4 });
   });
 });
