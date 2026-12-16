@@ -234,8 +234,8 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/keys",
     ],
     // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
-    // calendar, and registers again anyone its march's form couldn't.
-    jobs: ["tidy-logs", "import-postal-codes", "import-luma"],
+    // calendar, and registers again anyone its march's form couldn't. The sending sends its broadcasts.
+    jobs: ["tidy-logs", "import-postal-codes", "import-luma", "send-mailings"],
     lumaCalendar: "https://luma.com/aitreaty.now",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.

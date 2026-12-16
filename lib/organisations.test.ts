@@ -65,7 +65,7 @@ describe("the organisations", () => {
     expect(hasStaffPages(TREATY_ORGANISATION)).toBe(true);
     expect(hasStaffPages({ ...TREATY_ORGANISATION, parts: [] })).toBe(false);
     // AI Treaty Now's jobs are listed one by one, and not the import from CiviCRM.
-    expect(TREATY_ORGANISATION.jobs).toEqual(["tidy-logs", "import-postal-codes", "import-luma"]);
+    expect(TREATY_ORGANISATION.jobs).toEqual(["tidy-logs", "import-postal-codes", "import-luma", "send-mailings"]);
     expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
   });
 
