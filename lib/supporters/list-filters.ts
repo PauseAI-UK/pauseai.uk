@@ -39,8 +39,8 @@ export type SupporterBarChoices = SupporterChoices & {
   organisation: Organisation;
   found?: SupportersPage["near"];
   channelIcon?: (way: Way) => ReactNode;
-  /** What a Consent filter's list means, after it in a menu. */
-  listHelp?: (list: List) => ReactNode;
+  /** What a Consent filter's list means by its way, after it in a menu. */
+  listHelp?: (list: List, way: Way) => ReactNode;
 };
 
 /**
@@ -76,7 +76,7 @@ export const SUPPORTER_FILTERS = listFilters(
         options: listOrder(organisation.consent).map(({ list, way }) => ({
           value: listValue(list, way),
           label: copy.lists[list],
-          help: listHelp?.(list),
+          help: listHelp?.(list, way),
           group: { label: copy.ways[way], icon: channelIcon?.(way), chip: copy.wayChips[way] },
         })),
       },

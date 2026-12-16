@@ -72,7 +72,7 @@ export const permissionTilesGallery: Example[] = [
         label: "The ? beside a list in the Consent menu and a broadcast's",
         render: () => (
           <StaffPage as="div">
-            <ListHelp list="updates-luma" />
+            <ListHelp list="updates-luma" way="email" />
           </StaffPage>
         ),
       },

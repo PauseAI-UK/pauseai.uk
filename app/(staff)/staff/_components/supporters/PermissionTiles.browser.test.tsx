@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -54,7 +54,9 @@ describe("PermissionTiles", () => {
     await expect.element(page.getByText(copy.adding["updates-luma"].about)).toBeVisible();
     // Updates' own says what puts someone on it.
     await page.getByRole("button", { name: copy.why }).first().click();
-    expect([...updates.querySelectorAll("[popover] li")].map((li) => li.textContent)).toEqual(copy.details.updates.on);
+    expect([...updates.querySelectorAll("[popover] li")].map((li) => li.textContent)).toEqual(
+      copy.details.updates.on.email,
+    );
   });
 
   it("gives Luma's own messages a row as a list's, and shows events' yes as Luma alone where Updates says no", async () => {
@@ -112,15 +114,45 @@ describe("PermissionTiles", () => {
   });
 
   it("opens what one list means from its own ?, as beside each list in the Consent menu and a broadcast's", async () => {
-    await render(<ListHelp list="updates-luma" />);
+    await render(<ListHelp list="updates-luma" way="email" />);
     await page.getByRole("button", { name: copy.listHelp(lists["updates-luma"]) }).click();
     expect(document.querySelector("[popover] strong")!.textContent).toBe(copy.topicTitle(lists["updates-luma"]));
     // Updates' bubble lists what puts someone on it.
-    await render(<ListHelp list="updates" />);
+    await render(<ListHelp list="updates" way="email" />);
     await page.getByRole("button", { name: copy.listHelp(lists.updates) }).click();
     expect([...document.querySelectorAll("[popover]:popover-open li")].map((li) => li.textContent)).toEqual(
-      copy.details.updates.on,
+      copy.details.updates.on.email,
     );
+  });
+
+  it("says who's on a list by the way it's chosen by, and on a person's row by each of its ways where they differ", async () => {
+    const open = () => [...document.querySelectorAll("[popover]:popover-open :is(p, li)")].map((el) => el.textContent);
+    const { on } = copy.details["updates-events"];
+    await render(<ListHelp list="updates-events" way="text" />);
+    await page.getByRole("button", { name: copy.listHelp(lists["updates-events"]) }).click();
+    expect(open()).toEqual([copy.details["updates-events"].about, copy.whoIsOn, ...on.text]);
+    document.body.replaceChildren();
+    const answer = (way: "email" | "text") => ({
+      topic: "newsletter" as const,
+      way,
+      channel: way === "email" ? ("email" as const) : ("phone" as const),
+      address: way === "email" ? "jane@example.com" : "+12025550101",
+      send: "yes" as const,
+      reason: way === "email" ? ("gave-email" as const) : ("asked" as const),
+      at: null,
+      source: "march-2027-02",
+    });
+    await render(
+      <PermissionTiles organisation={TREATY_ORGANISATION} permissions={[answer("email"), answer("text")]} />,
+    );
+    await page.getByRole("button", { name: copy.why }).click();
+    expect(open()).toEqual([
+      copy.details["updates-events"].about,
+      copy.whoIsOnBy.email,
+      ...on.email,
+      copy.whoIsOnBy.text,
+      ...on.text,
+    ]);
   });
 
   it("names where each answer came from, or the newest form for a source it has no name for", async () => {

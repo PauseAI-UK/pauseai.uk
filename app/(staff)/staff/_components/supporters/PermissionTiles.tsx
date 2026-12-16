@@ -43,8 +43,12 @@ export function personListName(list: List): string {
   return isAddingList(list) ? copy.adding[list].name : supportersCopy.supporters.filters.lists[list];
 }
 
-/** What a list is, behind its "?": who it's for, and what put them on it, for a list that says. */
-type Details = { about: string; on: string[] };
+/**
+ * What a list is, behind its "?": who it's for, and what put them on it, in
+ * groups: one, under "Who's on it", or one a way, each under its way's
+ * heading; a group with nothing in it isn't shown.
+ */
+type Details = { about: string; on: { heading: string; on: string[] }[] };
 
 /** What's behind a list's "?": its `name`, who it's for, then what put them on it. */
 function ListDetails({ name, details }: { name: string; details: Details }) {
@@ -52,25 +56,41 @@ function ListDetails({ name, details }: { name: string; details: Details }) {
     <>
       <strong className={styles.topicTitle}>{copy.topicTitle(name)}</strong>
       <p>{details.about}</p>
-      {details.on.length > 0 && (
-        <>
-          <p className={styles.whoIsOn}>{copy.whoIsOn}</p>
-          <ul className={styles.on}>
-            {details.on.map((one) => (
-              <li key={one}>{one}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      {details.on
+        .filter((group) => group.on.length > 0)
+        .map((group) => (
+          <div key={group.heading}>
+            <p className={styles.whoIsOn}>{group.heading}</p>
+            <ul className={styles.on}>
+              {group.on.map((one) => (
+                <li key={one}>{one}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
     </>
   );
 }
 
-/** A list's name and details: on a person's page (`person`), for one that adds to another, what it adds. */
-function listDetails(list: List, person = false): { name: string; details: Details } {
+/**
+ * A list's name and details by `ways`: what put them on it by the one way,
+ * as where the list is chosen by a way; by several, as a person's row shows
+ * it, once if each way's is the same, else under each way's heading. On a
+ * person's page (`person`), for one that adds to another, what it adds.
+ */
+function listDetails(list: List, ways: readonly Way[], person = false): { name: string; details: Details } {
+  const words = person && isAddingList(list) ? copy.adding[list] : copy.details[list];
+  const byWay = ways.map((way) => words.on[way]);
+  const same = new Set(byWay.map((on) => on.join("\n"))).size === 1;
   return {
     name: person ? personListName(list) : supportersCopy.supporters.filters.lists[list],
-    details: person && isAddingList(list) ? copy.adding[list] : copy.details[list],
+    details: {
+      about: words.about,
+      // Each way's the same, so all of them together are any one of them.
+      on: same
+        ? [{ heading: copy.whoIsOn, on: [...new Set(byWay.flat())] }]
+        : ways.map((way) => ({ heading: copy.whoIsOnBy[way], on: words.on[way] })),
+    },
   };
 }
 
@@ -90,17 +110,18 @@ function DetailsHelp({ name, details }: { name: string; details: Details }) {
 }
 
 /**
- * A "?" that opens what one list means, as its row's "?" says it, beside
- * where it's chosen: a broadcast's list, and each in the Consent filter's
+ * A "?" that opens what one list means by one way, beside where it's
+ * chosen by that way: a broadcast's list, and each in the Consent filter's
  * menus. Each has its own bubble, as one list can be in several menus at once.
  */
-export function ListHelp({ list }: { list: List }) {
-  return <DetailsHelp {...listDetails(list)} />;
+export function ListHelp({ list, way }: { list: List; way: Way }) {
+  return <DetailsHelp {...listDetails(list, [way])} />;
 }
 
 /** The same "?" for those going to events, a broadcast's list that's under no consent. */
 export function GoingHelp() {
-  return <DetailsHelp name={copy.going.name} details={copy.going} />;
+  const { about, on } = copy.going;
+  return <DetailsHelp name={copy.going.name} details={{ about, on: [{ heading: copy.whoIsOn, on }] }} />;
 }
 
 /**
@@ -237,7 +258,13 @@ function ListRow({
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
-        <ListDetails {...listDetails(list, true)} />
+        <ListDetails
+          {...listDetails(
+            list,
+            WAYS.filter((way) => permissions.some((p) => p.way === way)),
+            true,
+          )}
+        />
       </BubbleBox>
     </li>
   );

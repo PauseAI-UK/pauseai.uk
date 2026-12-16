@@ -58,7 +58,7 @@ export default function BroadcastConsent({
     ...listsBy(way, consent).map((list) => ({
       value: consentChoice({ channel: way, topics: [...listTopics(list)] }),
       label: supportersCopy.supporters.filters.lists[list],
-      help: <ListHelp list={list} />,
+      help: <ListHelp list={list} way={way} />,
     })),
     {
       value: goingChoice(way),
