@@ -16,42 +16,23 @@
   align-items: center;
 }
 
-/* The mark and the name at the top: a touch bigger than the links, in the text's colour. */
+/* The mark and the name at the top: a touch bigger than the links, in the
+   text's colour. A long name wraps, within the sidebar. */
 .title {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
   font-weight: 700;
   font-size: 1.05rem;
-  white-space: nowrap;
   color: inherit;
   text-decoration: none;
 }
 
-/* The mark, the height of a line of the name. */
+/* The mark, the height of a line of the name, keeping its size beside a name that wraps. */
 .mark {
+  flex: none;
   width: 1.75rem;
   height: 1.75rem;
-}
-
-/* A picture of the organisation's name, in place of its mark and name:
-   taller than the mark, as its letters are its height. */
-.wordmark {
-  width: auto;
-  height: 2.5rem;
-}
-
-/* "Staff" beside it, quieter, on the picture's last line. */
-.beside {
-  align-self: flex-end;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text-secondary);
-}
-
-/* The mark that stands for the picture of the name on a folded sidebar, and nowhere else. */
-.folded {
-  display: none;
 }
 
 /* The groups: a small heading each, and its pages under it. */
@@ -257,13 +238,8 @@ button.page:hover {
    showing a short rule instead of its words. Each page's name is still read out, and shows beside its icon on
    hover or focus. */
 @media (min-width: 721px) {
-  :global(:root:has([data-staff-nav="folded"])) .name,
-  :global(:root:has([data-staff-nav="folded"])) .wordmark {
+  :global(:root:has([data-staff-nav="folded"])) .name {
     display: none;
-  }
-
-  :global(:root:has([data-staff-nav="folded"])) .folded {
-    display: block;
   }
 
   :global(:root:has([data-staff-nav="folded"])) .group h2 {

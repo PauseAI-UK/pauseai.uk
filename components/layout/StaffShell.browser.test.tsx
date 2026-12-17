@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { useOrganisation } from "./Organisation";
 import StaffShell, { OrganisationPages } from "./StaffShell";
 
@@ -16,14 +16,14 @@ afterEach(() => document.body.removeAttribute("data-no-analytics"));
 describe("OrganisationPages", () => {
   it("names the organisation around its pages, for its accent, and says whether the sidebar is folded", async () => {
     await render(
-      <OrganisationPages organisation={TREATY_ORGANISATION} fold="folded">
+      <OrganisationPages organisation={ALLIANCE_ORGANISATION} fold="folded">
         <Name />
       </OrganisationPages>,
     );
-    const link = page.getByRole("link", { name: "AI Treaty Now" });
+    const link = page.getByRole("link", { name: "Safe AI Alliance US" });
     await expect.element(link).toBeVisible();
     const box = link.element().parentElement!;
-    expect(box.dataset).toMatchObject({ organisation: "ai-treaty-now", staffNav: "folded" });
+    expect(box.dataset).toMatchObject({ organisation: "safeai-us", staffNav: "folded" });
     // Its accent, the blue of its logo, where PauseAI UK's pages keep the site's.
     const accent = (el: Element) => getComputedStyle(el).getPropertyValue("--accent").trim();
     expect(accent(link.element())).toBe("#2119ff");
@@ -45,11 +45,11 @@ describe("StaffShell", () => {
 
   it("puts nothing of PauseAI UK's around the pages of an organisation whose country asks no consent", async () => {
     await render(
-      <StaffShell organisation={TREATY_ORGANISATION} analytics={false}>
+      <StaffShell organisation={ALLIANCE_ORGANISATION} analytics={false}>
         <Name />
       </StaffShell>,
     );
-    await expect.element(page.getByRole("link", { name: "AI Treaty Now" })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Safe AI Alliance US" })).toBeVisible();
     expect(document.body.hasAttribute("data-no-analytics")).toBe(true);
     expect(jsonLd()).toBeNull();
   });

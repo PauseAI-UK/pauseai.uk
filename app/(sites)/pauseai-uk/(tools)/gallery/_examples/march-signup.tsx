@@ -22,29 +22,29 @@ import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { treatyHeroPhotos, treatyLaw, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
-import HeroPhotos from "@/app/(sites)/ai-treaty-now/_components/HeroPhotos";
-import TreatyHeader from "@/app/(sites)/ai-treaty-now/_components/TreatyHeader";
-import TreatyHero from "@/app/(sites)/ai-treaty-now/_components/TreatyHero";
-import TreatyMarching from "@/app/(sites)/ai-treaty-now/_components/TreatyMarching";
-import TreatyProse from "@/app/(sites)/ai-treaty-now/_components/TreatyProse";
+import { freezeHeroPhotos, freezeLaw, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
+import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
+import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
+import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
+import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
+import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
 import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
-import treaty from "@/app/(sites)/ai-treaty-now/treaty.module.css";
+import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { Group } from "../_components/types";
 import SignupDone from "@/app/(sites)/_components/SignupDone";
 import {
   ShareCardExample,
   SignupFormExample,
   SignupRegisterExample,
-  TreatyRegisterFormExample,
+  FreezeRegisterFormExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
 
-/** In the March for an AI Treaty's site, its red in place of the orange. */
-const inTreaty = (children: ReactNode) => <div className={treaty.colours}>{inFrame(children)}</div>;
+/** In the March to Freeze AI's site, its red in place of the orange. */
+const inAlliance = (children: ReactNode) => <div className={freeze.colours}>{inFrame(children)}</div>;
 
 export const marchSignup: Group = {
   id: "march-signup",
@@ -77,71 +77,71 @@ export const marchSignup: Group = {
       ],
     },
     {
-      name: "TreatyHero",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyHero.tsx",
+      name: "FreezeHero",
+      file: "app/(sites)/safeai-us/_components/FreezeHero.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's first screen, in its red and blue, with its photos",
-          render: () => inTreaty(<TreatyHero />),
+          label: "The March to Freeze AI's first screen, in its red and blue, with its photos",
+          render: () => inAlliance(<FreezeHero />),
         },
       ],
     },
     {
       name: "HeroPhotos",
-      file: "app/(sites)/ai-treaty-now/_components/HeroPhotos.tsx",
+      file: "app/(sites)/safeai-us/_components/HeroPhotos.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's hero's photos in quarters, the line down the middle slanting",
+          label: "The March to Freeze AI's hero's photos in quarters, the line down the middle slanting",
           render: () =>
-            inTreaty(
+            inAlliance(
               <section className={m("hero")}>
-                <HeroPhotos photos={treatyHeroPhotos} />
+                <HeroPhotos photos={freezeHeroPhotos} />
               </section>,
             ),
         },
       ],
     },
     {
-      name: "TreatyHeader",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyHeader.tsx",
+      name: "FreezeHeader",
+      file: "app/(sites)/safeai-us/_components/FreezeHeader.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's bar across the top, with its wide logo",
-          render: () => inTreaty(<TreatyHeader />),
+          label: "The March to Freeze AI's bar across the top, with its wide logo",
+          render: () => inAlliance(<FreezeHeader />),
         },
       ],
     },
     {
-      name: "TreatyProse",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyProse.tsx",
+      name: "FreezeProse",
+      file: "app/(sites)/safeai-us/_components/FreezeProse.tsx",
       variants: [
         {
-          label: "AI Treaty Now's contact preferences, asking for a link, in its own look",
+          label: "Safe AI Alliance US's contact preferences, asking for a link, in its own look",
           render: () =>
-            inTreaty(
-              <TreatyProse>
-                <SettingsStartExample organisation={TREATY_ORGANISATION} />
-              </TreatyProse>,
+            inAlliance(
+              <FreezeProse>
+                <SettingsStartExample organisation={ALLIANCE_ORGANISATION} />
+              </FreezeProse>,
             ),
         },
         {
-          label: "AI Treaty Now's contact preferences: its Updates, and Luma's messages from its calendar",
+          label: "Safe AI Alliance US's contact preferences: its Updates, and Luma's messages from its calendar",
           render: () =>
-            inTreaty(
-              <TreatyProse>
-                <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
-              </TreatyProse>,
+            inAlliance(
+              <FreezeProse>
+                <EmailSettingsExample view={exampleSettings} organisation={ALLIANCE_ORGANISATION} />
+              </FreezeProse>,
             ),
         },
       ],
     },
     {
-      name: "TreatyMarching",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyMarching.tsx",
+      name: "FreezeMarching",
+      file: "app/(sites)/safeai-us/_components/FreezeMarching.tsx",
       variants: [
         {
-          label: "The groups marching, each by its logo on a black band, AI Treaty Now's in the middle",
-          render: () => inTreaty(<TreatyMarching />),
+          label: "The groups marching, each by its logo on a black band, Safe AI Alliance US's in the middle",
+          render: () => inAlliance(<FreezeMarching />),
         },
       ],
     },
@@ -293,11 +293,11 @@ export const marchSignup: Group = {
       variants: [
         { label: "What we want", render: () => inFrame(<SignupDemand {...DEMAND} />) },
         {
-          label: "The March for an AI Treaty's law and call, on its blue",
+          label: "The March to Freeze AI's law and call, on its blue",
           render: () =>
-            inTreaty(
-              <div className={treaty["blue-band"]}>
-                <SignupDemand law={treatyLaw} call={null} proposal={false} />
+            inAlliance(
+              <div className={freeze["blue-band"]}>
+                <SignupDemand law={freezeLaw} call={null} proposal={false} />
               </div>,
             ),
         },
@@ -317,8 +317,8 @@ export const marchSignup: Group = {
       variants: [
         { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos {...PHOTOS} />) },
         {
-          label: "The March for an AI Treaty's, in its red",
-          render: () => inTreaty(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />),
+          label: "The March to Freeze AI's, in its red",
+          render: () => inAlliance(<SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />),
         },
       ],
     },
@@ -381,13 +381,13 @@ export const marchSignup: Group = {
       variants: [{ label: "A past march's last band, where the form was", render: () => inFrame(<MarchOver />) }],
     },
     {
-      name: "TreatyRegisterForm",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyRegisterForm.tsx",
+      name: "FreezeRegisterForm",
+      file: "app/(sites)/safeai-us/_components/FreezeRegisterForm.tsx",
       variants: [
         {
           label:
-            "The March for an AI Treaty's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
-          render: () => <TreatyRegisterFormExample />,
+            "The March to Freeze AI's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
+          render: () => <FreezeRegisterFormExample />,
         },
       ],
     },
@@ -397,7 +397,7 @@ export const marchSignup: Group = {
       variants: [
         {
           label: "A march's form, then what comes after it, swapped in its place once someone registers",
-          render: () => <TreatyRegisterFormExample />,
+          render: () => <FreezeRegisterFormExample />,
         },
       ],
     },
@@ -406,9 +406,9 @@ export const marchSignup: Group = {
       file: "app/(sites)/_components/SignupDone.tsx",
       variants: [
         {
-          label: "That someone is registered, alone in a card, as after the March for an AI Treaty's form",
+          label: "That someone is registered, alone in a card, as after the March to Freeze AI's form",
           render: () =>
-            inTreaty(
+            inAlliance(
               <div style={{ maxWidth: 560, padding: 24 }}>
                 <div className={m("share-panel")}>
                   <SignupDone title="You’re registered">We’ll write to testy@example.org.</SignupDone>
@@ -419,7 +419,7 @@ export const marchSignup: Group = {
         {
           label: "Large, where it's all its card says",
           render: () =>
-            inTreaty(
+            inAlliance(
               <div style={{ maxWidth: 560, padding: 24 }}>
                 <div className={m("share-panel")}>
                   <SignupDone title="You’re registered" large>

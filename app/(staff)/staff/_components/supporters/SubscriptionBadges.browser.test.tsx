@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import SubscriptionBadges from "./SubscriptionBadges";
 import { exampleBlockedPermissions, exampleSupporterRows } from "./SupportersTable.examples";
 import { supportersCopy } from "./copy";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 
 const uk = PAUSEAI_UK_ORGANISATION.consent;
 
@@ -33,9 +33,9 @@ describe("SubscriptionBadges", () => {
     expect(document.body.textContent!.trim()).toBe("");
   });
 
-  it("shows only the organisation's lists, by the ways it uses: at AI Treaty Now, Updates by email", async () => {
+  it("shows only the organisation's lists, by the ways it uses: at Safe AI Alliance US, Updates by email", async () => {
     await render(
-      <SubscriptionBadges permissions={exampleSupporterRows[1].permissions} consent={TREATY_ORGANISATION.consent} />,
+      <SubscriptionBadges permissions={exampleSupporterRows[1].permissions} consent={ALLIANCE_ORGANISATION.consent} />,
     );
     expect(badges()).toEqual([[[ways.email], lists["updates-events"]]]);
   });

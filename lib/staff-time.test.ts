@@ -18,7 +18,7 @@ import {
   staffWhen,
   staffWhenShort,
 } from "./staff-time";
-import { PAUSEAI_UK_ORGANISATION as UK, TREATY_ORGANISATION as US } from "./organisations";
+import { PAUSEAI_UK_ORGANISATION as UK, ALLIANCE_ORGANISATION as US } from "./organisations";
 import { staffVocabulary } from "./staff-vocabulary";
 
 it("names the day, in the organisation's zone, as its country writes it", () => {

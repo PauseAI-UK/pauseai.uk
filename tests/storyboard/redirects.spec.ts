@@ -73,12 +73,7 @@ const REDIRECTS = [
     to: "/pauseai-uk/images/favicon/favicon.svg",
   },
   {
-    name: "one of AI Treaty Now's pictures, from before each organisation had one folder",
-    from: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg",
-    to: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg",
-  },
-  {
-    name: "one of the staff pages' pictures, likewise",
+    name: "one of the staff pages' pictures, from before each organisation had one folder",
     from: "/images/staff/luma.png",
     to: "/shared/images/luma.png",
   },

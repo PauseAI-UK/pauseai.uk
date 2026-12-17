@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo } from "@/tests/database";
 import { defineStaffList } from "@/lib/staff-lists";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { query } from "./db.server";
 import { checkStoredFilter, unknownValues } from "./stored-filters.server";
 
@@ -104,7 +104,7 @@ describe("unknownValues", () => {
       "house=moon",
     ]);
     // A value of the organisation's own is another's to have.
-    expect(check({ flag: "pauseai-uk" }, TREATY_ORGANISATION)).toEqual(["flag=pauseai-uk"]);
+    expect(check({ flag: "pauseai-uk" }, ALLIANCE_ORGANISATION)).toEqual(["flag=pauseai-uk"]);
     // Only what chooses who is looked at.
     expect(check({ sort: "sideways", page: "x" })).toEqual([]);
   });

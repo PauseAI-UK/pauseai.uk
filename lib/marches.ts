@@ -3,15 +3,15 @@
 // while it's to come, or its record, once it's over. Its date is written
 // once, as when it starts and ends, and every way the pages say it is
 // worked out from that, in its organisation's country's way (marchDates).
-// The marches' pages (app/(sites)/pauseai-uk/(march)/, app/(sites)/ai-treaty-now/),
+// The marches' pages (app/(sites)/pauseai-uk/(march)/, app/(sites)/safeai-us/),
 // their forms' specs (lib/events/march-register.server.ts) and their counts
 // (lib/events/march.server.ts) all read it. A sign-up's link preview shows
 // the date and time: after changing them, run `npm run march:preview`.
 import { marchFormAsks } from "./content/march-form";
 import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
 import type { MarchFormAsks } from "./march-registration";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Country, type Organisation } from "./organisations";
-import { TREATY_IMAGES } from "./site-hosts";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Country, type Organisation } from "./organisations";
+import { ALLIANCE_IMAGES } from "./site-hosts";
 import type { EmailBoxForm, FormName } from "./supporters/forms";
 
 /** Where a march starts or ends. */
@@ -163,8 +163,8 @@ const dated = <Entry extends MarchEntry>(entry: Entry): Entry & MarchDates => ({
 
 /**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI
- * Extinction, and the March for an AI Treaty in San Francisco, at the root
- * of AI Treaty Now's site.
+ * Extinction, and the March to Freeze AI in San Francisco, at the root
+ * of Safe AI Alliance US's site.
  */
 export const MARCHES = {
   "uk-2026-11": dated({
@@ -223,9 +223,9 @@ export const MARCHES = {
     },
     record: null,
   }),
-  "treaty-2027-02": dated({
-    organisation: TREATY_ORGANISATION,
-    name: "March for an AI Treaty",
+  "freeze-2027-02": dated({
+    organisation: ALLIANCE_ORGANISATION,
+    name: "March to Freeze AI",
     path: "/",
     lumaEventId: "evt-bIbpR6iCtyjwORE",
     lumaUrl: null,
@@ -235,7 +235,7 @@ export const MARCHES = {
     timeZone: "America/Los_Angeles",
     route: null,
     city: "San Francisco",
-    image: `${TREATY_IMAGES}/hero/hero-march.jpg`,
+    image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
     signup: {
       // A ZIP code, which it has to have and which has to be a real one, no
       // city, as a ZIP code says the town and state, and one tick under the

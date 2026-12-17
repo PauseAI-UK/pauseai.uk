@@ -13,7 +13,7 @@ import {
 } from "@/tests/database";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import {
   accountOf,
   accountOnLogin,
@@ -39,8 +39,8 @@ const log = () =>
     "SELECT actor, action, details FROM audit_log ORDER BY id",
   );
 
-/** Does `work` as AI Treaty Now. */
-const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+/** Does `work` as Safe AI Alliance US. */
+const atAlliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
 
 describeWithDatabase("staff accounts", () => {
   useTestDatabase();
@@ -256,19 +256,23 @@ describeWithDatabase("staff accounts at two organisations", () => {
   it("lists, ticks and counts admins for each organisation apart, while the account is one", async () => {
     await account("jo@pauseai.uk", ["admin"]);
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
-    expect(await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
-    // Samuel is AI Treaty Now's only admin, and Jo isn't there at all.
-    expect(await atTreaty(() => setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk"))).toBe(
+    expect(await atAlliance(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
+    // Samuel is Safe AI Alliance US's only admin, and Jo isn't there at all.
+    expect(await atAlliance(() => setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk"))).toBe(
       "changed",
     );
-    expect(await atTreaty(() => listStaffAccounts())).toMatchObject([
+    expect(await atAlliance(() => listStaffAccounts())).toMatchObject([
       { email: "samuel.whitlock@pauseai.uk", permissions: ["admin"], addedBy: "x" },
     ]);
-    expect(await atTreaty(() => admins())).toEqual(["samuel.whitlock@pauseai.uk"]);
-    expect(await atTreaty(() => accountOf("jo@pauseai.uk"))).toBeUndefined();
-    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toBeUndefined();
-    expect(await atTreaty(() => setPermissions("jo@pauseai.uk", ["admin"], "samuel.whitlock@pauseai.uk"))).toBe("gone");
-    expect(await atTreaty(() => setPermissions("samuel.whitlock@pauseai.uk", [], "jo@pauseai.uk"))).toBe("last-admin");
+    expect(await atAlliance(() => admins())).toEqual(["samuel.whitlock@pauseai.uk"]);
+    expect(await atAlliance(() => accountOf("jo@pauseai.uk"))).toBeUndefined();
+    expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toBeUndefined();
+    expect(await atAlliance(() => setPermissions("jo@pauseai.uk", ["admin"], "samuel.whitlock@pauseai.uk"))).toBe(
+      "gone",
+    );
+    expect(await atAlliance(() => setPermissions("samuel.whitlock@pauseai.uk", [], "jo@pauseai.uk"))).toBe(
+      "last-admin",
+    );
     // At PauseAI UK nothing has changed.
     expect((await listStaffAccounts()).map((one) => [one.email, one.permissions])).toEqual([
       ["jo@pauseai.uk", ["admin"]],
@@ -276,24 +280,24 @@ describeWithDatabase("staff accounts at two organisations", () => {
     ]);
     expect(await admins()).toEqual(["jo@pauseai.uk"]);
     // Each change is in its own organisation's log.
-    expect((await atTreaty(log)).map(({ action }) => action)).toEqual(["add staff account", "set staff permissions"]);
+    expect((await atAlliance(log)).map(({ action }) => action)).toEqual(["add staff account", "set staff permissions"]);
   });
 
   it("keeps each organisation's sessions, logins and last seen apart, and ends them there alone", async () => {
     await account("jo@pauseai.uk", ["admin"]);
-    await atTreaty(() => account("jo@pauseai.uk", ["admin"]));
+    await atAlliance(() => account("jo@pauseai.uk", ["admin"]));
     const atPauseAI = await createSession("jo@pauseai.uk");
     await createSession("jo@pauseai.uk");
     await query(
       "UPDATE staff_permissions SET last_login_at = '2026-01-01T00:00:00Z', last_seen_at = '2026-01-02T00:00:00Z'",
     );
-    const atTreatyNow = await atTreaty(() => createSession("jo@pauseai.uk"));
+    const allianceSession = await atAlliance(() => createSession("jo@pauseai.uk"));
 
     // A session is found only at its own organisation's address.
-    expect(await sessionEmail(atTreatyNow)).toBeUndefined();
-    expect(await atTreaty(() => sessionEmail(atPauseAI))).toBeUndefined();
-    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 1 });
-    // Logging in at AI Treaty Now left PauseAI UK's times alone; being seen there moves its last seen.
+    expect(await sessionEmail(allianceSession)).toBeUndefined();
+    expect(await atAlliance(() => sessionEmail(atPauseAI))).toBeUndefined();
+    expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 1 });
+    // Logging in at Safe AI Alliance US left PauseAI UK's times alone; being seen there moves its last seen.
     expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
       sessions: 2,
       lastLoginAt: new Date("2026-01-01T00:00:00Z"),
@@ -302,27 +306,27 @@ describeWithDatabase("staff accounts at two organisations", () => {
     await sessionEmail(atPauseAI);
     expect(Date.now() - (await staffAccount("jo@pauseai.uk"))!.lastSeenAt!.getTime()).toBeLessThan(60_000);
 
-    // Logging Jo out everywhere at AI Treaty Now leaves her logged in at PauseAI UK.
-    expect(await atTreaty(() => endStaffSessions("jo@pauseai.uk", "jo@pauseai.uk"))).toBe(1);
+    // Logging Jo out everywhere at Safe AI Alliance US leaves her logged in at PauseAI UK.
+    expect(await atAlliance(() => endStaffSessions("jo@pauseai.uk", "jo@pauseai.uk"))).toBe(1);
     expect(await sessionEmail(atPauseAI)).toBe("jo@pauseai.uk");
-    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 0 });
+    expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 0 });
   });
 
   it("removes someone from this organisation alone, and the account once they're at none", async () => {
     await account("jo@pauseai.uk", ["admin", "supporters"]);
     await setDealsWith("jo@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
-    await atTreaty(() => account("jo@pauseai.uk", ["admin"]));
+    await atAlliance(() => account("jo@pauseai.uk", ["admin"]));
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
-    await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
+    await atAlliance(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
     const token = await createSession("samuel.whitlock@pauseai.uk");
-    const treatyToken = await atTreaty(() => createSession("samuel.whitlock@pauseai.uk"));
+    const allianceToken = await atAlliance(() => createSession("samuel.whitlock@pauseai.uk"));
     await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
 
-    // Off AI Treaty Now, and logged out there: still at PauseAI UK, with what they chose there, and still logged in.
-    expect(await atTreaty(() => removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
-    expect((await atTreaty(() => listStaffAccounts())).map((one) => one.email)).toEqual(["jo@pauseai.uk"]);
-    expect(await atTreaty(() => query("SELECT email FROM staff_sessions"))).toEqual([]);
-    expect(await atTreaty(() => sessionEmail(treatyToken))).toBeUndefined();
+    // Off Safe AI Alliance US, and logged out there: still at PauseAI UK, with what they chose there, and still logged in.
+    expect(await atAlliance(() => removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
+    expect((await atAlliance(() => listStaffAccounts())).map((one) => one.email)).toEqual(["jo@pauseai.uk"]);
+    expect(await atAlliance(() => query("SELECT email FROM staff_sessions"))).toEqual([]);
+    expect(await atAlliance(() => sessionEmail(allianceToken))).toBeUndefined();
     expect(await accountOf("samuel.whitlock@pauseai.uk")).toEqual({ permissions: ["supporters"] });
     expect(await query("SELECT part FROM deals_with WHERE email = 'samuel.whitlock@pauseai.uk'")).toEqual([
       { part: "supporters/broadcasts" },
@@ -339,7 +343,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
   it("disconnects the Gmail of someone removed from the organisation it's connected at, though they're at another", async () => {
     await account("jo@pauseai.uk", ["admin"]);
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
-    await atTreaty(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
+    await atAlliance(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"));
     await connectTestGmail("samuel.whitlock@pauseai.uk");
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("changed");
     expect(await query("SELECT email FROM staff_accounts WHERE email = 'samuel.whitlock@pauseai.uk'")).toHaveLength(1);
@@ -359,14 +363,14 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
     await query(
       "INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{}'), ('sam@pauseai.uk', '{}')",
     );
-    await atTreaty(() => query("INSERT INTO staff_permissions (email, permissions) VALUES ('kim@pauseai.uk', '{}')"));
-    // Sam's Gmail disconnected at PauseAI UK, and at AI Treaty Now, where Sam isn't, so nothing would end it.
+    await atAlliance(() => query("INSERT INTO staff_permissions (email, permissions) VALUES ('kim@pauseai.uk', '{}')"));
+    // Sam's Gmail disconnected at PauseAI UK, and at Safe AI Alliance US, where Sam isn't, so nothing would end it.
     const disconnected =
       "INSERT INTO notifications (kind, gmail_account) VALUES ('gmail-disconnected', 'sam@pauseai.uk')";
     await query(disconnected);
-    await atTreaty(() => query(disconnected));
+    await atAlliance(() => query(disconnected));
     expect(migrate(db.url, { appliedUpTo: "0215" })).toContain("0216_gmail_connections");
-    // Kim, at AI Treaty Now alone, isn't PauseAI UK's to read, so theirs goes.
+    // Kim, at Safe AI Alliance US alone, isn't PauseAI UK's to read, so theirs goes.
     expect(
       await query("SELECT email, token::text, connected_at, history_id, name, org_id FROM gmail_connections"),
     ).toEqual([
@@ -379,17 +383,17 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
         org_id: 1,
       },
     ]);
-    expect(await atTreaty(() => query("SELECT email FROM gmail_connections"))).toEqual([]);
+    expect(await atAlliance(() => query("SELECT email FROM gmail_connections"))).toEqual([]);
     expect(await query("SELECT gmail_account FROM notifications")).toEqual([{ gmail_account: "sam@pauseai.uk" }]);
-    expect(await atTreaty(() => query("SELECT gmail_account FROM notifications"))).toEqual([]);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('hello@aitreaty.now', 'x')");
+    expect(await atAlliance(() => query("SELECT gmail_account FROM notifications"))).toEqual([]);
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('hello@safeaialliance.us', 'x')");
   });
 });
 
 describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => {
   const db = useDatabaseUpTo("0198");
 
-  it("gives what each account could open to PauseAI UK, and leaves AI Treaty Now with nobody", async () => {
+  it("gives what each account could open to PauseAI UK, and leaves Safe AI Alliance US with nobody", async () => {
     await query(
       `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'x'),
         ('samuel.whitlock@pauseai.uk', '{}', 'x')`,
@@ -400,8 +404,8 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
       ["jo@pauseai.uk", ["supporters"]],
       ["samuel.whitlock@pauseai.uk", []],
     ]);
-    // 0201 gives AI Treaty Now its first staff (below).
-    expect((await atTreaty(() => listStaffAccounts())).map((one) => one.email)).toEqual([
+    // 0201 gives Safe AI Alliance US its first staff (below).
+    expect((await atAlliance(() => listStaffAccounts())).map((one) => one.email)).toEqual([
       "admin@pauseai.uk",
       "jo@pauseai.uk",
     ]);
@@ -416,8 +420,8 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
 describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => {
   const db = useDatabaseUpTo("0200");
 
-  it("gives AI Treaty Now whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
-    await atTreaty(() =>
+  it("gives Safe AI Alliance US whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
+    await atAlliance(() =>
       query(
         `INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('march-2027-02', 'Jane Smith', 'jane@example.com', false)`,
       ),
@@ -432,18 +436,18 @@ describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => 
         ('kim@pauseai.uk', '{outreach}', 1)`,
     );
     expect(migrate(db.url, { appliedUpTo: "0200" })).toContain("0201_organisation_keys");
-    expect((await atTreaty(() => listStaffAccounts())).map((one) => [one.email, one.permissions])).toEqual([
+    expect((await atAlliance(() => listStaffAccounts())).map((one) => [one.email, one.permissions])).toEqual([
       ["admin@pauseai.uk", ["admin", "supporters/people"]],
       ["ali@pauseai.uk", ["admin"]],
       ["jo@pauseai.uk", ["supporters/people"]],
       ["sam@pauseai.uk", ["supporters/people"]],
     ]);
-    expect(await atTreaty(() => query("SELECT email, part FROM deals_with ORDER BY email"))).toEqual([
+    expect(await atAlliance(() => query("SELECT email, part FROM deals_with ORDER BY email"))).toEqual([
       { email: "admin@pauseai.uk", part: "admin/scheduled-jobs" },
       { email: "ali@pauseai.uk", part: "admin/scheduled-jobs" },
     ]);
-    // Not yet sent to the march's event, so the Luma import sends it once AI Treaty Now has a key.
-    expect(await atTreaty(() => query("SELECT event_id, status FROM form_entry_luma"))).toEqual([
+    // Not yet sent to the march's event, so the Luma import sends it once Safe AI Alliance US has a key.
+    expect(await atAlliance(() => query("SELECT event_id, status FROM form_entry_luma"))).toEqual([
       { event_id: "evt-bIbpR6iCtyjwORE", status: "not-configured" },
     ]);
   });
@@ -458,7 +462,7 @@ describeWithDatabase("migration 0202_staff_sessions_within_organisations", MAKES
        VALUES ('jo@pauseai.uk', 'x', '2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z')`,
     );
     await query("INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{supporters}')");
-    await atTreaty(() =>
+    await atAlliance(() =>
       query("INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{supporters/people}')"),
     );
     await query(
@@ -470,7 +474,7 @@ describeWithDatabase("migration 0202_staff_sessions_within_organisations", MAKES
       lastLoginAt: new Date("2026-01-01T00:00:00Z"),
       lastSeenAt: new Date("2026-01-02T00:00:00Z"),
     });
-    expect(await atTreaty(() => staffAccount("jo@pauseai.uk"))).toMatchObject({
+    expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toMatchObject({
       sessions: 0,
       lastLoginAt: null,
       lastSeenAt: null,

@@ -28,9 +28,9 @@ export type MimeEmail = {
   Headers?: { Name: string; Value: string }[];
 };
 
-/** A Message-ID for an email we send for `organisation`, without its angle brackets: at its address's domain. */
+/** A Message-ID for an email we send for `organisation`, without its angle brackets: at its email's domain. */
 export function newMessageId(organisation: Organisation): string {
-  return `${randomUUID()}@${new URL(organisation.origin).host}`;
+  return `${randomUUID()}@${organisation.email.domain}`;
 }
 
 /** Text for a header, as an RFC 2047 encoded word if it isn't plain ASCII. */

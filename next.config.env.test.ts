@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
+import { ALLIANCE_HOST_PATTERN } from "@/lib/site-hosts";
 
-const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
+const ON_ALLIANCE = [{ type: "host", value: ALLIANCE_HOST_PATTERN }];
 
 // next.config.ts reads the environment once, when it's loaded, to decide
 // where CSP reports go. Each test loads a fresh copy under a given environment.
@@ -15,11 +15,11 @@ async function loadConfig(env: { URL?: string; NODE_ENV?: string; DATA_FIXTURES?
   return (await import("./next.config")).default;
 }
 
-/** PauseAI UK's headers on every page, or with `treaty` AI Treaty Now's. */
-async function headersFor(env: { URL?: string; NODE_ENV?: string }, treaty = false) {
+/** PauseAI UK's headers on every page, or with `alliance` Safe AI Alliance US's. */
+async function headersFor(env: { URL?: string; NODE_ENV?: string }, alliance = false) {
   const config = await loadConfig(env);
-  const [siteWide, treatyWide] = await config.headers!();
-  return Object.fromEntries((treaty ? treatyWide : siteWide).headers.map((h) => [h.key, h.value]));
+  const [siteWide, freezeWide] = await config.headers!();
+  return Object.fromEntries((alliance ? freezeWide : siteWide).headers.map((h) => [h.key, h.value]));
 }
 
 afterEach(() => {
@@ -48,15 +48,15 @@ describe("CSP reporting endpoint", () => {
   });
 });
 
-describe("AI Treaty Now's headers", () => {
+describe("Safe AI Alliance US's headers", () => {
   it("are on its addresses only, as PauseAI UK's and its pages' own are on every other", async () => {
     const config = await loadConfig({});
     const rules = await config.headers!();
-    expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_TREATY });
-    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_ALLIANCE });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
     const pages = ["/tools/qr", "/pauseai-uk/tools/qr", "/", "/pauseai-uk"];
     expect(rules.filter((rule) => pages.includes(rule.source))).toEqual(
-      pages.map((source) => expect.objectContaining({ source, missing: ON_TREATY })),
+      pages.map((source) => expect.objectContaining({ source, missing: ON_ALLIANCE })),
     );
   });
 
@@ -69,12 +69,12 @@ describe("AI Treaty Now's headers", () => {
   });
 
   it("are on a request a header names as its address too, in a build on fixture data alone", async () => {
-    const AS_TREATY = [{ type: "header", key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
+    const AS_ALLIANCE = [{ type: "header", key: FIXTURE_HOST_HEADER, value: ALLIANCE_HOST_PATTERN }];
     const config = await loadConfig({ DATA_FIXTURES: "1" });
     const rules = await config.headers!();
-    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_TREATY, ...AS_TREATY] });
-    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
-    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_TREATY });
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_ALLIANCE, ...AS_ALLIANCE] });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
+    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_ALLIANCE });
     expect(rules[2].headers).toEqual(rules[1].headers);
     expect(config.env).toMatchObject({ FIXTURE_BUILD: "1" });
     expect((await loadConfig({})).env).toMatchObject({ FIXTURE_BUILD: "" });
@@ -82,7 +82,7 @@ describe("AI Treaty Now's headers", () => {
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
     const headers = await headersFor({ URL: "https://pauseai.uk" }, true);
-    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://aitreaty.now/api/csp-report"');
+    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://marchtofreezeai.org/api/csp-report"');
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
     // Nothing from elsewhere but Turnstile, its form's spam check.

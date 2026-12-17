@@ -20,7 +20,7 @@ import { addRowsTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 import { oversightCopy } from "@/lib/oversight/copy";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 
 export const section: Section = { name: "Errors", part: "Staff pages", order: 135 };
 
@@ -31,7 +31,7 @@ export const section: Section = { name: "Errors", part: "Staff pages", order: 13
 // know its email has gone.
 
 const errors = oversightCopy.errorsSeen;
-const treaty = TREATY_ORGANISATION;
+const alliance = ALLIANCE_ORGANISATION;
 
 /**
  * The email with this subject to `to`, once it's there: to the admin unless
@@ -99,14 +99,14 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await expect(page.getByText(/^\w+: relation "notes" does not exist\n\s+at /)).toBeVisible();
 });
 
-test("A staff page breaks at AI Treaty Now", async ({ page, flowDatabase }) => {
+test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }) => {
   story(
-    "Someone who works at AI Treaty Now, and is on All for its Errors, opens Dana's page there. A bug stops it from loading: here, a table it reads has gone. They see a page saying so in its place.",
+    "Someone who works at Safe AI Alliance US, and is on All for its Errors, opens Dana's page there. A bug stops it from loading: here, a table it reads has gone. They see a page saying so in its place.",
   );
-  addSupportersAt(flowDatabase, treaty, [{ first: "Dana", last: "Treaty", email: "dana.treaty@example.com" }]);
-  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters", "admin"]);
-  putOnAllAt(flowDatabase, treaty, staffEmail(), ["admin/errors"]);
-  await visitAs(page, treaty);
+  addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: "dana.alliance@example.com" }]);
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
+  putOnAllAt(flowDatabase, alliance, staffEmail(), ["admin/errors"]);
+  await visitAs(page, alliance);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   const dana = await page.getByRole("link", { name: "Dana Treaty" }).getAttribute("href");
   runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
@@ -117,19 +117,21 @@ test("A staff page breaks at AI Treaty Now", async ({ page, flowDatabase }) => {
   await settled(page);
   await frame(page, "The page in place of Dana's");
 
-  story("They're emailed, as the error is AI Treaty Now's. The email names its address, and links to the error there.");
+  story(
+    "They're emailed, as the error is Safe AI Alliance US's. The email names its address, and links to the error there.",
+  );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.notification.server.title("aitreaty.now", words), staffEmail());
+  const email = await notified(errors.notification.server.title("marchtofreezeai.org", words), staffEmail());
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
   await emailFrame(page, email, "The email to them");
 
-  story("They open AI Treaty Now's Errors, and it's there.");
+  story("They open Safe AI Alliance US's Errors, and it's there.");
   // Counted twice, as the page's title and the page itself each read the table.
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
   await page.goto(`${BASE}/staff/admin/errors`);
   await expect(page.getByRole("row").filter({ hasText: words })).toBeVisible();
   await settled(page);
-  await frame(page, "AI Treaty Now's errors");
+  await frame(page, "Safe AI Alliance US's errors");
 
   story("They work at PauseAI UK too. Its Errors hasn't got it, and its admin wasn't emailed.");
   addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);

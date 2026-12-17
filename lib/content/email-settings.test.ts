@@ -22,5 +22,5 @@ it("tells the person of a yes on one of our forms as the form does, and of any o
 });
 
 it("names the organisation in the page's description", () => {
-  expect(copy.start.description("AI Treaty Now")).toContain("AI Treaty Now");
+  expect(copy.start.description("Safe AI Alliance US")).toContain("Safe AI Alliance US");
 });

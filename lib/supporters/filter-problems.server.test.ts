@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { supportersFilterProblems } from "./filter-problems.server";
 
@@ -53,7 +53,7 @@ describeWithDatabase("supportersFilterProblems", () => {
   it("checks a filter's regions against the organisation's country's", async () => {
     expect(await supportersFilterProblems({ params: { nation: ["scotland", "!wales"] } })).toEqual([]);
     expect(await supportersFilterProblems({ params: { nation: "CA" } })).toEqual(["nation=CA"]);
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       expect(await supportersFilterProblems({ params: { nation: ["CA", "!NY"] } })).toEqual([]);
       expect(await supportersFilterProblems({ params: { nation: "scotland" } })).toEqual(["nation=scotland"]);
     });
@@ -61,7 +61,7 @@ describeWithDatabase("supportersFilterProblems", () => {
 
   it("checks a filter's activities against those the organisation's supporters can have", async () => {
     expect(await supportersFilterProblems({ params: { activity: ["member", "paper", "march"] } })).toEqual([]);
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       expect(await supportersFilterProblems({ params: { activity: ["march", "paper", "!lumaContact"] } })).toEqual([]);
       expect(await supportersFilterProblems({ params: { activity: ["member", "!letter", "whatsapp"] } })).toEqual([
         "activity=member",

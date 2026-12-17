@@ -8,11 +8,11 @@ import { fixtureUuid } from "../fixture-uuid";
 const tokenOf = (init: RequestInit | undefined) => new Headers(init?.headers).get("X-Postmark-Server-Token") ?? "";
 
 /**
- * Whether a request is for AI Treaty Now's server: one with a token with
- * "treaty" in it, as its flows paste. Any other is PauseAI UK's, the
+ * Whether a request is for Safe AI Alliance US's server: one with a token with
+ * "alliance" in it, as its flows paste. Any other is PauseAI UK's, the
  * fixtures' POSTMARK_SERVER_TOKEN's (lib/server/fixtures/fixture-env.mjs).
  */
-const treatyServer = (init: RequestInit | undefined) => /treaty/i.test(tokenOf(init));
+const allianceServer = (init: RequestInit | undefined) => /alliance/i.test(tokenOf(init));
 
 /** A webhook as Postmark lists it, to PauseAI UK's address with the fixtures' user and password, sending `records`. */
 const fixtureWebhook = (stream: string, records: string[]) => ({
@@ -30,14 +30,14 @@ const fixtureWebhook = (stream: string, records: string[]) => ({
 
 /**
  * Each server's setup: both have their streams as the site needs them;
- * PauseAI UK's has its webhooks, and AI Treaty Now's has none yet, as a
+ * PauseAI UK's has its webhooks, and Safe AI Alliance US's has none yet, as a
  * new server hasn't.
  */
 function setup(pathname: string, searchParams: URLSearchParams, init: RequestInit | undefined): Response | undefined {
-  const treaty = treatyServer(init);
+  const alliance = allianceServer(init);
   if (pathname === "/server") {
-    const name = treaty ? "aitreaty.now website" : "pauseai.uk website";
-    const id = treaty ? 2 : 1;
+    const name = alliance ? "marchtofreezeai.org website" : "pauseai.uk website";
+    const id = alliance ? 2 : 1;
     return json({ ID: id, Name: name, ServerLink: `https://account.postmarkapp.com/servers/${id}/streams` });
   }
   if (pathname === "/message-streams") {
@@ -54,7 +54,7 @@ function setup(pathname: string, searchParams: URLSearchParams, init: RequestIni
   if (pathname === "/webhooks") {
     const stream = searchParams.get("MessageStream") ?? "";
     const records = stream === "broadcast" ? ["Bounce", "SpamComplaint", "Delivery"] : ["Bounce", "SpamComplaint"];
-    return json({ Webhooks: treaty ? [] : [fixtureWebhook(stream, records)] });
+    return json({ Webhooks: alliance ? [] : [fixtureWebhook(stream, records)] });
   }
   return undefined;
 }

@@ -121,10 +121,10 @@ describe("towardsNext", () => {
   });
 
   it("asks it to answer as an organisation's address, on that organisation's own port", () => {
-    const as = { header: "x-fixture-host", host: "aitreaty.now" };
+    const as = { header: "x-fixture-host", host: "marchtofreezeai.org" };
     expect(towardsNext({ host: "192.168.215.3:7200" }, "localhost:5201", as)).toEqual({
       host: "localhost:5201",
-      "x-fixture-host": "aitreaty.now",
+      "x-fixture-host": "marchtofreezeai.org",
     });
     expect(organisationPort(5200, 0)).toBe(7200);
     expect(organisationPort(5200, 1)).toBe(9200);

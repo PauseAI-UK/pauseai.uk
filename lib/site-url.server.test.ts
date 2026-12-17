@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { requestHeaders } from "@/tests/next-headers";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { actionRequest, apiAddressIfKnown, siteUrl } from "./site-url.server";
 
@@ -18,17 +18,19 @@ it("builds URLs on the deploy's own origin, not the request's, which on Netlify 
 it("builds a link at the organisation's address: the one the work is for, else the one the request was made to", async () => {
   vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
   vi.stubEnv("DEPLOY_CONTEXT", "production");
-  const atTreaty = new Request("https://aitreaty.now/staff/api/logout", { headers: { host: "aitreaty.now" } });
-  expect(siteUrl("/staff/login", atTreaty).href).toBe("https://aitreaty.now/staff/login");
+  const atAlliance = new Request("https://marchtofreezeai.org/staff/api/logout", {
+    headers: { host: "marchtofreezeai.org" },
+  });
+  expect(siteUrl("/staff/login", atAlliance).href).toBe("https://marchtofreezeai.org/staff/login");
   expect(siteUrl("/staff/login", undefined).href).toBe("https://pauseai.uk/staff/login");
   // A job's run, which is given its organisation, whatever request started it.
-  expect(await inOrganisation(TREATY_ORGANISATION, async () => siteUrl("/staff", request).href)).toBe(
-    "https://aitreaty.now/staff",
+  expect(await inOrganisation(ALLIANCE_ORGANISATION, async () => siteUrl("/staff", request).href)).toBe(
+    "https://marchtofreezeai.org/staff",
   );
   // Any other build serves every organisation's pages at its own address.
   vi.stubEnv("DEPLOY_CONTEXT", "deploy-preview");
   vi.stubEnv("SITE_ORIGIN", "https://deploy-preview-1--pauseaiuk.netlify.app");
-  expect(await inOrganisation(TREATY_ORGANISATION, async () => siteUrl("/staff", undefined).href)).toBe(
+  expect(await inOrganisation(ALLIANCE_ORGANISATION, async () => siteUrl("/staff", undefined).href)).toBe(
     "https://deploy-preview-1--pauseaiuk.netlify.app/staff",
   );
 });
@@ -37,10 +39,10 @@ it("knows the deploy's address that serves the API, whichever organisation the w
   vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
   vi.stubEnv("DEPLOY_CONTEXT", "production");
   expect(apiAddressIfKnown()).toBe("https://pauseai.uk");
-  expect(await inOrganisation(TREATY_ORGANISATION, async () => apiAddressIfKnown())).toBe("https://pauseai.uk");
+  expect(await inOrganisation(ALLIANCE_ORGANISATION, async () => apiAddressIfKnown())).toBe("https://pauseai.uk");
   vi.stubEnv("DEPLOY_CONTEXT", "deploy-preview");
   vi.stubEnv("SITE_ORIGIN", "https://deploy-preview-1--pauseaiuk.netlify.app");
-  expect(await inOrganisation(TREATY_ORGANISATION, async () => apiAddressIfKnown())).toBe(
+  expect(await inOrganisation(ALLIANCE_ORGANISATION, async () => apiAddressIfKnown())).toBe(
     "https://deploy-preview-1--pauseaiuk.netlify.app",
   );
   vi.stubEnv("SITE_ORIGIN", "");

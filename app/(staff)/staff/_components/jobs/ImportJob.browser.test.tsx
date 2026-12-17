@@ -2,7 +2,7 @@ import {
   hasPart,
   PAUSEAI_UK_ORGANISATION,
   postalCodeNameOf,
-  TREATY_ORGANISATION,
+  ALLIANCE_ORGANISATION,
   type Organisation,
 } from "@/lib/organisations";
 import { staffPartAt } from "@/lib/staff-sections";
@@ -60,7 +60,7 @@ describe("ImportOverview", () => {
     const { unmount } = await render(
       <ImportOverview
         waiting={["import-luma"]}
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         newest={[]}
         running={[]}
         now={NOW}
@@ -71,7 +71,7 @@ describe("ImportOverview", () => {
     await render(
       <ImportJobPage
         waiting
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         job="import-luma"
         runs={[]}
         run={vi.fn()}
@@ -90,7 +90,7 @@ describe("ImportOverview", () => {
       <ImportJobPage
         waiting
         running={press}
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         job="import-luma"
         runs={[]}
         run={vi.fn()}
@@ -362,7 +362,7 @@ describe("ImportJobPage", () => {
   });
 
   it("links a job's description only to the parts the organisation has, leaving out of a list what it hasn't", async () => {
-    for (const organisation of [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION]) {
+    for (const organisation of [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION]) {
       for (const job of jobsOf(organisation)) {
         const { container, unmount } = await render(
           <ImportJobPage
@@ -385,11 +385,11 @@ describe("ImportJobPage", () => {
         await unmount();
       }
     }
-    // AI Treaty Now runs the tidying, and has no mailings, so its list leaves their drafts out.
+    // Safe AI Alliance US runs the tidying, and has no mailings, so its list leaves their drafts out.
     const { container } = await render(
       <ImportJobPage
         waiting={false}
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         job="tidy-logs"
         runs={[]}
         run={vi.fn()}
@@ -415,7 +415,7 @@ describe("ImportJobPage", () => {
     );
   });
 
-  it("says AI Treaty Now's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
+  it("says Safe AI Alliance US's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
     const intro = async (job: ImportJob, organisation: Organisation) => {
       const { container, unmount } = await render(
         <ImportJobPage
@@ -432,25 +432,25 @@ describe("ImportJobPage", () => {
       await unmount();
       return text;
     };
-    expect(await intro("send-mailings", TREATY_ORGANISATION)).toBe(
+    expect(await intro("send-mailings", ALLIANCE_ORGANISATION)).toBe(
       [jobsCopy.sending.intro.before, jobsCopy.sending.introLast.link, jobsCopy.sending.list.end].join(""),
     );
-    expect(await intro("read-gmail", TREATY_ORGANISATION)).toBe(
+    expect(await intro("read-gmail", ALLIANCE_ORGANISATION)).toBe(
       Object.values(jobsCopy.gmailReading.introBroadcasts).join(""),
     );
     expect(await intro("read-gmail", PAUSEAI_UK_ORGANISATION)).toBe(
       Object.values(jobsCopy.gmailReading.intro).join(""),
     );
     // A job that isn't a list keeps the words of a place the organisation hasn't, unlinked.
-    expect(await intro("import-edm", TREATY_ORGANISATION)).toContain(jobsCopy.edm.introThen.link);
+    expect(await intro("import-edm", ALLIANCE_ORGANISATION)).toContain(jobsCopy.edm.introThen.link);
   });
 
   it("links each job's description to the places its declaration says, in order", async () => {
-    // PauseAI UK has every part, so every link shows. AI Treaty Now runs the one job it doesn't.
+    // PauseAI UK has every part, so every link shows. Safe AI Alliance US runs the one job it doesn't.
     for (const job of IMPORT_JOBS) {
       const organisation = jobsOf(PAUSEAI_UK_ORGANISATION).includes(job)
         ? PAUSEAI_UK_ORGANISATION
-        : { ...TREATY_ORGANISATION, parts: "all" as const };
+        : { ...ALLIANCE_ORGANISATION, parts: "all" as const };
       const { container, unmount } = await render(
         <ImportJobPage
           waiting={false}
@@ -491,9 +491,9 @@ describe("ImportJobPage", () => {
     const uk = await intro(PAUSEAI_UK_ORGANISATION);
     expect(uk.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/pauseai.uk");
     expect(uk.textContent).toContain(jobsCopy.luma.tags.trim());
-    const treaty = await intro(WITHOUT_EVENTS);
-    expect(treaty.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/aitreaty.now");
-    expect(treaty.textContent).not.toContain(jobsCopy.luma.tags.trim());
+    const alliance = await intro(WITHOUT_EVENTS);
+    expect(alliance.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/safeaialliance");
+    expect(alliance.textContent).not.toContain(jobsCopy.luma.tags.trim());
   });
 
   it("names the job with its icon, says how it stands and when it runs, runs it, and lists every run by day", async () => {

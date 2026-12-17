@@ -14,7 +14,7 @@ const SOURCE_DIRS = ["app", "components", "lib"];
 const PUBLIC_DIR = "public";
 // Everything served straight from public/ that source code links to by path: each organisation's folder, and the
 // one for what every organisation's staff pages show.
-const ASSET_PREFIXES = ["pauseai-uk", "ai-treaty-now", "shared"];
+const ASSET_PREFIXES = ["pauseai-uk", "safeai-us", "shared"];
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

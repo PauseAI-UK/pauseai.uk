@@ -1121,7 +1121,7 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZH'))) WHERE action = 'set status' AND details->>'note' = 'Confirmed by their office';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'))) WHERE action = 'set status' AND actor = 'airtable';
 
--- -------------------------------------------------------- AI Treaty Now
+-- -------------------------------------------------------- Safe AI Alliance US
 
 -- The second organisation (lib/organisations.ts), whose rows name it, as
 -- every row above is PauseAI UK's. The admin opens every part it has, and
@@ -1156,7 +1156,7 @@ INSERT INTO audit_log (at, actor, action, details, org_id) VALUES
 -- whose times say so.
 INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at,
   guests_synced_at, location_type, time_zone, org_id) VALUES
-  ('evt-bIbpR6iCtyjwORE', 'March for an AI Treaty', 'march-for-an-ai-treaty',
+  ('evt-bIbpR6iCtyjwORE', 'March to Freeze AI', 'march-to-freeze-ai',
    (date_trunc('day', now() AT TIME ZONE 'America/Los_Angeles') + interval '60 days 12 hours') AT TIME ZONE 'America/Los_Angeles',
    'manage', '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
    37.7793, -122.4193, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',

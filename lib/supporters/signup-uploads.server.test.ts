@@ -19,7 +19,7 @@ import {
   signupEventChoices,
   signupKinds,
 } from "./signup-uploads.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
@@ -305,7 +305,7 @@ Bad,bad,,,,,Y`,
   });
 
   it("dates an entry midday in the organisation's zone, and finds one of that day however its time was kept", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await imported(input("Email\njo@example.com"));
       const [entry] = await query<{ at: Date }>(
         "SELECT created_at AS at FROM form_entries WHERE email = 'jo@example.com'",
@@ -468,9 +468,9 @@ describeWithDatabase("a bulk upload", () => {
   const bulk = (csv: string, more: Partial<SignupUploadInput> = {}) =>
     input(csv, { kind: "bulk", filename: "list.csv", note: "Sign-ups from pauseai.info", ...more });
 
-  it("is offered beside the others at PauseAI UK, and beside paper forms at AI Treaty Now, which is refused a WhatsApp group", async () => {
+  it("is offered beside the others at PauseAI UK, and beside paper forms at Safe AI Alliance US, which is refused a WhatsApp group", async () => {
     expect(await signupKinds()).toEqual(["paper", "whatsapp", "bulk"]);
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       expect(await signupKinds()).toEqual(["paper", "bulk"]);
       const group = input("Phone\n+14155550142", { kind: "whatsapp", filename: "group.csv", note: "A group" });
       expect(await planSignupUpload(group)).toEqual({ ok: false, reason: "bad-choice" });
@@ -479,8 +479,8 @@ describeWithDatabase("a bulk upload", () => {
     });
   });
 
-  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at AI Treaty Now", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at Safe AI Alliance US", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const id = await imported(
         bulk("Email,Name,Phone,ZIP,Place,State\nsam@example.com,Sam Jones,(415) 555-0123,02139,Lexington,Kentucky"),
       );

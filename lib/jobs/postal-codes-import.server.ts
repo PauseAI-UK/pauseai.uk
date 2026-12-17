@@ -13,8 +13,8 @@ import { storePostalCodes } from "@/lib/supporters/postal-codes.server";
 // postcode_places, monthly (/api/cron/import-postal-codes) or when staff
 // ask: each new code added, and each whose place or position has changed
 // updated. For an organisation whose forms check a postal code against the
-// list (lib/supporters/postal-codes.server.ts), as the March for an AI
-// Treaty's does a ZIP code. An organisation in the UK doesn't run it, as a
+// list (lib/supporters/postal-codes.server.ts), as the March to Freeze
+// AI's does a ZIP code. An organisation in the UK doesn't run it, as a
 // postcode is looked up at postcodes.io when someone gives it.
 
 const JOB = "import-postal-codes";

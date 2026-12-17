@@ -321,21 +321,21 @@
      the site's. Text on it is dark; orange text goes only on the dark hero. */
   --march-orange: #ff9416;
 
-  /* The March for an AI Treaty's site (app/(sites)/ai-treaty-now/): its red in place of
+  /* The March to Freeze AI's site (app/(sites)/safeai-us/): its red in place of
      the march's orange, and the site's oranges turned the same way: the
      accent and the light accent keep their hue, saturation and lightness
      against it, as they have against the orange. */
-  --treaty-red: #ff0831;
-  --treaty-red-accent: #e21b58;
-  --treaty-red-light: #edb1bf;
+  --freeze-red: #ff0831;
+  --freeze-red-accent: #e21b58;
+  --freeze-red-light: #edb1bf;
   /* Its blue, the globe in its logo, as prominent as the red. Dark text
      doesn't read on it; white does. */
-  --treaty-blue: #2119ff;
-  --treaty-blue-rgb: 33 25 255;
+  --freeze-blue: #2119ff;
+  --freeze-blue-rgb: 33 25 255;
   /* The blue as a light accent, as the light accent is the orange's. */
-  --treaty-blue-light: #cfcdff;
+  --freeze-blue-light: #cfcdff;
   /* A softer blue, for a band behind words: white reads on it. */
-  --treaty-blue-soft: #4964ff;
+  --freeze-blue-soft: #4964ff;
 
   /* PauseFest's flyer: a lighter, yellower orange, shading lighter still. */
   --fest-orange: #f99a26;
@@ -348,11 +348,11 @@
    (app/(staff)/layout.tsx), and each one's accent is here, but PauseAI UK's,
    which is the accent above. The focus ring is said again, as a token
    made from the accent keeps the accent of where it was made. */
-[data-organisation="ai-treaty-now"] {
-  --accent: var(--treaty-blue);
-  --accent-strong: var(--treaty-blue);
-  --accent-rgb: var(--treaty-blue-rgb);
-  --accent-light: var(--treaty-blue-light);
+[data-organisation="safeai-us"] {
+  --accent: var(--freeze-blue);
+  --accent-strong: var(--freeze-blue);
+  --accent-rgb: var(--freeze-blue-rgb);
+  --accent-light: var(--freeze-blue-light);
   --focus-ring: 2px solid var(--accent);
 }
 

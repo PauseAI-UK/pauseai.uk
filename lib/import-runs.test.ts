@@ -22,7 +22,7 @@ import {
   SCHEDULES,
   sweeperOf,
 } from "./import-runs";
-import { ORGANISATIONS, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "./organisations";
+import { ORGANISATIONS, PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "./organisations";
 import { STAFF_PARTS } from "./staff-sections";
 import {
   exampleFailedRun,
@@ -142,15 +142,15 @@ describe("the job that sweeps the notifications", () => {
 
   it("is the one of its jobs that can sweep that runs most often: the sending, and the tidying where that doesn't run", () => {
     expect(sweeperOf(PAUSEAI_UK_ORGANISATION)).toBe("send-mailings");
-    expect(sweeperOf(TREATY_ORGANISATION)).toBe("send-mailings");
-    expect(sweeperOf({ ...TREATY_ORGANISATION, parts: ["outreach/events"] })).toBe("tidy-logs");
+    expect(sweeperOf(ALLIANCE_ORGANISATION)).toBe("send-mailings");
+    expect(sweeperOf({ ...ALLIANCE_ORGANISATION, parts: ["outreach/events"] })).toBe("tidy-logs");
     // At least nightly, for every organisation.
     for (const organisation of ORGANISATIONS.filter((each) => jobsOf(each).length > 0)) {
       const often = SCHEDULES.indexOf(jobSchedule(sweeperOf(organisation)!));
       expect(often, organisation.name).toBeLessThanOrEqual(SCHEDULES.indexOf("nightly"));
     }
     // The list of postal codes alone, with no staff pages to tidy.
-    expect(sweeperOf({ ...TREATY_ORGANISATION, parts: [] })).toBeUndefined();
+    expect(sweeperOf({ ...ALLIANCE_ORGANISATION, parts: [] })).toBeUndefined();
   });
 });
 
@@ -166,13 +166,13 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   // An organisation has the jobs that run for it, in the jobs' order, and only their pages: a chapter of PauseAI
   // Global with staff pages and no Luma calendar has CiviCRM's import and the tidying.
   const some: Organisation = { ...PAUSEAI_UK_ORGANISATION, parts: ["admin/scheduled-jobs"], lumaCalendar: null };
-  expect(organisationsRunning("import-civicrm", [some, TREATY_ORGANISATION])).toEqual([some]);
+  expect(organisationsRunning("import-civicrm", [some, ALLIANCE_ORGANISATION])).toEqual([some]);
   expect(organisationsRunning("import-luma", [some, PAUSEAI_UK_ORGANISATION])).toEqual([PAUSEAI_UK_ORGANISATION]);
   expect(jobsOf(some)).toEqual(["import-civicrm", "tidy-logs"]);
-  // PauseAI UK has every job but the list of postal codes, and AI Treaty Now the list, Luma, Gmail, the sending and
+  // PauseAI UK has every job but the list of postal codes, and Safe AI Alliance US the list, Luma, Gmail, the sending and
   // the tidying.
   expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
-  expect(jobsOf(TREATY_ORGANISATION)).toEqual([
+  expect(jobsOf(ALLIANCE_ORGANISATION)).toEqual([
     "import-luma",
     "read-gmail",
     "send-mailings",
@@ -186,7 +186,7 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
 
 it("runs each job by what the organisation has, never by which it is", () => {
   const at = (organisation: Partial<Organisation>) =>
-    jobsOf({ ...TREATY_ORGANISATION, lumaCalendar: null, ...organisation });
+    jobsOf({ ...ALLIANCE_ORGANISATION, lumaCalendar: null, ...organisation });
   // Politicians in the UK imports its four parliaments' members; in the US, which has none of them, nothing.
   expect(at({ country: "GB", parts: ["politicians/people"] })).toEqual([
     "import-parliament",

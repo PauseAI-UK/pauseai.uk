@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
   daysSpanned,
@@ -44,9 +44,9 @@ describe("a night", () => {
   it("is said with its weekday, and dated in the middle of its day", () => {
     expect(nightWords("2027-02-26", PAUSEAI_UK_ORGANISATION)).toBe("Fri 26 Feb");
     // The other country's way, and its weekday and day of the month each alone, either way.
-    expect(nightWords("2027-02-26", TREATY_ORGANISATION)).toBe("Fri, Feb 26");
+    expect(nightWords("2027-02-26", ALLIANCE_ORGANISATION)).toBe("Fri, Feb 26");
     expect(nightParts("2027-02-26", PAUSEAI_UK_ORGANISATION)).toEqual({ weekday: "Fri", day: "26" });
-    expect(nightParts("2027-02-26", TREATY_ORGANISATION)).toEqual({ weekday: "Fri", day: "26" });
+    expect(nightParts("2027-02-26", ALLIANCE_ORGANISATION)).toEqual({ weekday: "Fri", day: "26" });
     expect(nightDate("2027-02-26").toISOString()).toBe("2027-02-26T12:00:00.000Z");
   });
 });
@@ -90,8 +90,8 @@ describe("eventSlot", () => {
     // Summer time: an hour ahead of UTC, and past midnight into the next day.
     expect(eventSlot(new Date("2027-06-05T23:30:00Z"), PAUSEAI_UK_ORGANISATION)).toBe("Sun 00:30");
     // In the organisation's zone, its time as its country writes one, and each part alone.
-    expect(eventSlot(new Date("2027-06-05T23:30:00Z"), TREATY_ORGANISATION)).toBe("Sat 4:30 PM PT");
-    expect(eventSlotParts(new Date("2027-06-05T23:30:00Z"), TREATY_ORGANISATION)).toEqual({
+    expect(eventSlot(new Date("2027-06-05T23:30:00Z"), ALLIANCE_ORGANISATION)).toBe("Sat 4:30 PM PT");
+    expect(eventSlotParts(new Date("2027-06-05T23:30:00Z"), ALLIANCE_ORGANISATION)).toEqual({
       weekday: "Sat",
       time: "4:30 PM PT",
     });

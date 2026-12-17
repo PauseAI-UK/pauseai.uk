@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import {
   checksOf,
@@ -51,15 +51,15 @@ describe("the health checks' groups", () => {
   });
 
   it("runs only the checks of what an organisation has: the database, its jobs and its email, its Luma sign-ups and replies to its broadcasts", () => {
-    expect(groupsOf(TREATY_ORGANISATION)).toEqual([
+    expect(groupsOf(ALLIANCE_ORGANISATION)).toEqual([
       "technical/database-and-jobs",
       "technical/sending",
       "product/sign-ups",
       "product/replies",
     ]);
-    expect(checksOf("technical/sending", TREATY_ORGANISATION)).toEqual(["email-sending", "whatsapp-sending"]);
-    expect(checksOf("product/sign-ups", TREATY_ORGANISATION)).toEqual(["new-luma-sign-ups"]);
-    expect(checksOf("product/replies", TREATY_ORGANISATION)).toEqual(["broadcast-replies"]);
+    expect(checksOf("technical/sending", ALLIANCE_ORGANISATION)).toEqual(["email-sending", "whatsapp-sending"]);
+    expect(checksOf("product/sign-ups", ALLIANCE_ORGANISATION)).toEqual(["new-luma-sign-ups"]);
+    expect(checksOf("product/replies", ALLIANCE_ORGANISATION)).toEqual(["broadcast-replies"]);
   });
 });
 

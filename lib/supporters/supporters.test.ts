@@ -13,7 +13,7 @@ import {
   type SupporterDetails,
 } from "./supporters";
 import { supportersCopy } from "./copy";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 
 it("counts a sign-up for any march as signing up for a march", () => {
   expect(signedUpForMarch(["luma", "march-2026-11"])).toBe(true);
@@ -57,20 +57,20 @@ it("gives the supporter at their own ID, and redirects a merged one's old ID to 
 
 it("shows of an organisation's other parts only those it has", () => {
   expect(supporterShows(PAUSEAI_UK_ORGANISATION)).toEqual({ events: true, letters: true, mps: true, broadcasts: true });
-  // AI Treaty Now has Events and Broadcasts of them.
-  const treaty = TREATY_ORGANISATION;
-  expect(supporterShows(treaty)).toEqual({ events: true, letters: false, mps: false, broadcasts: true });
-  const some: Organisation = { ...treaty, parts: ["supporters", "outreach/events"] };
+  // Safe AI Alliance US has Events and Broadcasts of them.
+  const alliance = ALLIANCE_ORGANISATION;
+  expect(supporterShows(alliance)).toEqual({ events: true, letters: false, mps: false, broadcasts: true });
+  const some: Organisation = { ...alliance, parts: ["supporters", "outreach/events"] };
   expect(supporterShows(some)).toEqual({ events: true, letters: true, mps: false, broadcasts: true });
 });
 
 it("gives an organisation's supporters the activities whose job it runs, whose part it has, or one of whose forms it has", () => {
-  expect(supporterBadgesOf(TREATY_ORGANISATION, [])).toEqual(["lumaContact", "registered"]);
-  expect(supporterBadgesOf(TREATY_ORGANISATION, ["march-2027-02", "bulk-upload"])).toEqual([
+  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, [])).toEqual(["lumaContact", "registered"]);
+  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, ["march-2027-02", "bulk-upload"])).toEqual([
     "lumaContact",
     "registered",
     "march",
   ]);
-  const more: Organisation = { ...TREATY_ORGANISATION, globalChapter: true, parts: ["supporters"], lumaCalendar: null };
+  const more: Organisation = { ...ALLIANCE_ORGANISATION, globalChapter: true, parts: ["supporters"], lumaCalendar: null };
   expect(supporterBadgesOf(more, ["paper-signup", "whatsapp-join"])).toEqual(["member", "letter", "paper", "whatsapp"]);
 });

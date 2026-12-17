@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { partOf } from "@/lib/staff-sections";
 import {
   BY_CAMPAIGN,
@@ -61,7 +61,7 @@ describe("tilesFor", () => {
       "lettersReplied",
       "politiciansAgreed",
     ]);
-    const few = { ...TREATY_ORGANISATION, parts: ["supporters/people", "politicians/people"] as const };
+    const few = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "politicians/people"] as const };
     expect(tilesFor("politicians", { ...few, parts: [...few.parts] })).toEqual(["politiciansAgreed"]);
     // Registrations are counted in outreach, and listed among the supporters.
     expect(tilesFor("outreach", { ...few, parts: [...few.parts] })).toEqual(["eventRegistrations"]);

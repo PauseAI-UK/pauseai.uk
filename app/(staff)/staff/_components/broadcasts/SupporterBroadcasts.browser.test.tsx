@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -66,9 +66,9 @@ describe("SupporterBroadcasts", () => {
   });
 
   it("is nothing at an organisation without broadcasts", async () => {
-    // AI Treaty Now, without its Broadcasts.
-    const treaty = { ...TREATY_ORGANISATION, parts: ["supporters/people" as const] };
-    const { container } = await render(<SupporterBroadcasts organisation={treaty} broadcasts={[]} />);
+    // Safe AI Alliance US, without its Broadcasts.
+    const alliance = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people" as const] };
+    const { container } = await render(<SupporterBroadcasts organisation={alliance} broadcasts={[]} />);
     expect(container.textContent).toBe("");
   });
 });

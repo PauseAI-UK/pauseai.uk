@@ -2,8 +2,8 @@ import { BLOG, posts } from "../../lib/content/pauseai-uk/blog";
 import { BRIEFINGS, briefings } from "../../lib/content/pauseai-uk/briefings";
 import { CODE_CAMPAIGNS, campaignPath } from "../../lib/content/pauseai-uk/campaigns";
 import { feedPath } from "../../lib/content/pauseai-uk/posts";
-import { treatyMarch } from "../../lib/content/ai-treaty-now/march";
-import { TREATY_ORGANISATION } from "../../lib/organisations";
+import { freezeMarch } from "../../lib/content/safeai-us/march";
+import { ALLIANCE_ORGANISATION } from "../../lib/organisations";
 import { DYNAMIC_EXAMPLES, isStaffRoute, ROUTES } from "../routes";
 import { visitAs } from "./organisation-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -36,8 +36,8 @@ const EMPTY_STEP = /^\/campaigns\/[^/]+\/(write|preview)$/;
 // its index and every group's page.
 const GALLERY = /^\/gallery(\/|$)/;
 // Someone's contact preferences open only from a link made for them: email-settings.spec.ts pictures them, and
-// treaty-emails.spec.ts AI Treaty Now's.
-const SETTINGS_LINK = /^(\/ai-treaty-now)?\/contact-preferences\/./;
+// alliance-emails.spec.ts Safe AI Alliance US's.
+const SETTINGS_LINK = /^(\/safeai-us)?\/contact-preferences\/./;
 // A campaign staff made has pages once they've made it, which this section's database never has:
 // staff-campaigns.spec.ts's "Staff make a campaign" pictures them.
 const MADE_CAMPAIGN = new Set(
@@ -45,8 +45,8 @@ const MADE_CAMPAIGN = new Set(
     .filter(([pattern]) => pattern.startsWith("/campaigns/[slug]"))
     .map(([, route]) => route),
 );
-// AI Treaty Now's 404 answers 404: "AI Treaty Now's missing page", below, pictures it.
-const TREATY_MISSING = DYNAMIC_EXAMPLES["/ai-treaty-now/[...missing]"];
+// Safe AI Alliance US's 404 answers 404: "Safe AI Alliance US's missing page", below, pictures it.
+const ALLIANCE_MISSING = DYNAMIC_EXAMPLES["/safeai-us/[...missing]"];
 // Each of the code's campaigns has its sent page at [slug], whose one example is a campaign staff made, so
 // they're added here, each under its own address.
 const CODE_SENT = CODE_CAMPAIGNS.map((slug) => `${campaignPath({ slug })}/sent`);
@@ -58,7 +58,7 @@ const PUBLIC_ROUTES = [
       !GALLERY.test(route) &&
       !SETTINGS_LINK.test(route) &&
       !MADE_CAMPAIGN.has(route) &&
-      route !== TREATY_MISSING,
+      route !== ALLIANCE_MISSING,
   ),
   ...CODE_SENT,
 ];
@@ -91,31 +91,31 @@ for (const route of PUBLIC_ROUTES) {
   });
 }
 
-test("AI Treaty Now's missing page", async ({ page }) => {
+test("Safe AI Alliance US's missing page", async ({ page }) => {
   story(
-    "An address AI Treaty Now hasn't got shows its own page saying so, under its header, with a way back to the march.",
+    "An address Safe AI Alliance US hasn't got shows its own page saying so, under its header, with a way back to the march.",
   );
   // The browser logs the page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
-  const response = await page.goto(`${BASE}${TREATY_MISSING}`, { waitUntil: "domcontentloaded" });
+  const response = await page.goto(`${BASE}${ALLIANCE_MISSING}`, { waitUntil: "domcontentloaded" });
   expect(response?.status(), "status").toBe(404);
   await hydrated(page);
   await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
   await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
-  await frame(page, "AI Treaty Now's page for an address it hasn't got");
+  await frame(page, "Safe AI Alliance US's page for an address it hasn't got");
 });
 
-test("AI Treaty Now at its own address", async ({ page }) => {
+test("Safe AI Alliance US at its own address", async ({ page }) => {
   story(
-    "At aitreaty.now, the home page is the March for an AI Treaty's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address AI Treaty Now hasn't got.",
+    "At marchtofreezeai.org, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address Safe AI Alliance US hasn't got.",
   );
   // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
   await fakeTurnstile(page);
-  await visitAs(page, TREATY_ORGANISATION);
+  await visitAs(page, ALLIANCE_ORGANISATION);
   const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   expect(home?.status(), "status").toBe(200);
   await hydrated(page);
-  await expect(page).toHaveTitle(new RegExp(treatyMarch.name));
+  await expect(page).toHaveTitle(new RegExp(freezeMarch.name));
   await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
   await expect(page.getByRole("dialog", { name: "Cookie consent" })).toHaveCount(0);
   await frame(page, "Its home page");

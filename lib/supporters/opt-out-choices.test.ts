@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { CONSENTS, type Send } from "./contact-permissions";
 import { choiceValue, chosen, optOutChoices } from "./opt-out-choices";
 
 const uk = PAUSEAI_UK_ORGANISATION.consent;
 
-it("offers only what the organisation asks about: at AI Treaty Now, the newsletter and events by email, and the newsletter by text", () => {
+it("offers only what the organisation asks about: at Safe AI Alliance US, the newsletter and events by email, and the newsletter by text", () => {
   const permissions = [...answers("jane@example.com", "email"), ...answers("+12025550101", "phone")];
-  expect(optOutChoices(permissions, TREATY_ORGANISATION.consent).map(choiceValue)).toEqual([
+  expect(optOutChoices(permissions, ALLIANCE_ORGANISATION.consent).map(choiceValue)).toEqual([
     "email|newsletter|jane@example.com",
     "email|events|jane@example.com",
     "email|bulk|jane@example.com",

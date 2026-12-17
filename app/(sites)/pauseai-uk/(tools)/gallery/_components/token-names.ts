@@ -77,12 +77,12 @@ export const COLOUR_TOKENS = [
   "--march-orange",
   "--fest-orange",
   "--fest-orange-light",
-  "--treaty-red",
-  "--treaty-red-accent",
-  "--treaty-red-light",
-  "--treaty-blue",
-  "--treaty-blue-light",
-  "--treaty-blue-soft",
+  "--freeze-red",
+  "--freeze-red-accent",
+  "--freeze-red-light",
+  "--freeze-blue",
+  "--freeze-blue-light",
+  "--freeze-blue-soft",
 ];
 
 export const SPACE_TOKENS = [

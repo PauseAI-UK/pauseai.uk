@@ -69,7 +69,7 @@ export type SettingsChoice = { topic: Topic; way: Way; on: boolean };
  * The topics the page has a card of, each with its boxes: one for each of
  * the organisation's lists but one that's another list and more, by the
  * list's first topic: at PauseAI UK, Updates, the newsletter, and
- * Volunteering; at AI Treaty Now, its Updates.
+ * Volunteering; at Safe AI Alliance US, its Updates.
  */
 export function settingsCards(consent: ConsentSettings): Topic[] {
   return consent.lists.filter((list) => !isAddingList(list)).map((list) => listTopics(list)[0]);
@@ -79,7 +79,7 @@ export function settingsCards(consent: ConsentSettings): Topic[] {
  * Whether the page has a card of Luma's own emails, for someone on its Luma
  * calendar: where the organisation emails about events, as both do. It's
  * Luma's messages from its calendar, which no list of ours stops, even one
- * that has events, as AI Treaty Now's Updates has, so unticking it takes
+ * that has events, as Safe AI Alliance US's Updates has, so unticking it takes
  * them off the calendar.
  */
 export function hasLumaCard(consent: ConsentSettings): boolean {

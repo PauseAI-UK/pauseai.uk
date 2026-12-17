@@ -6,7 +6,7 @@ import { describeWithDatabase, MAKES_DATABASES, useTestDatabase, withDatabaseDow
 import { requestCookies } from "@/tests/next-headers";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "./organisation.server";
 
 // A copy of the stand-in, so one test can make cookies() throw as it does
@@ -64,12 +64,12 @@ describeWithDatabase("the database", () => {
     const add = (actor: string) => query("INSERT INTO audit_log (actor, action) VALUES ($1, 'kept')", [actor]);
     const seen = () => query<{ actor: string }>("SELECT actor FROM audit_log ORDER BY id");
     await add("jo@pauseai.uk");
-    await inOrganisation(TREATY_ORGANISATION, () => add("sam@pauseai.uk"));
+    await inOrganisation(ALLIANCE_ORGANISATION, () => add("sam@pauseai.uk"));
     expect(await seen()).toEqual([{ actor: "jo@pauseai.uk" }]);
-    expect(await inOrganisation(TREATY_ORGANISATION, seen)).toEqual([{ actor: "sam@pauseai.uk" }]);
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, seen)).toEqual([{ actor: "sam@pauseai.uk" }]);
     expect(await queryAsOwner("SELECT actor, org_id AS org FROM audit_log ORDER BY id")).toEqual([
       { actor: "jo@pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
-      { actor: "sam@pauseai.uk", org: TREATY_ORGANISATION.id },
+      { actor: "sam@pauseai.uk", org: ALLIANCE_ORGANISATION.id },
     ]);
   });
 
@@ -77,7 +77,7 @@ describeWithDatabase("the database", () => {
     await queryAsOwner("INSERT INTO audit_log (actor, action, org_id) VALUES ('jo@pauseai.uk', 'kept', $1)", [
       PAUSEAI_UK_ORGANISATION.id,
     ]);
-    const counted = await inOrganisation(TREATY_ORGANISATION, () =>
+    const counted = await inOrganisation(ALLIANCE_ORGANISATION, () =>
       transaction(async (db) => {
         const first = await query<{ n: number }>("SELECT count(*)::int AS n FROM audit_log", [], db);
         await query("INSERT INTO audit_log (actor, action) VALUES ('sam@pauseai.uk', 'kept')", [], db);
@@ -97,10 +97,10 @@ describeWithDatabase("the database", () => {
 
   it("refuses to file a row under another organisation, or to move one there", async () => {
     await expect(
-      query("INSERT INTO audit_log (actor, action, org_id) VALUES ('a', 'kept', $1)", [TREATY_ORGANISATION.id]),
+      query("INSERT INTO audit_log (actor, action, org_id) VALUES ('a', 'kept', $1)", [ALLIANCE_ORGANISATION.id]),
     ).rejects.toThrow("row-level security");
     await query("INSERT INTO audit_log (actor, action) VALUES ('a', 'kept')");
-    await expect(query("UPDATE audit_log SET org_id = $1", [TREATY_ORGANISATION.id])).rejects.toThrow(
+    await expect(query("UPDATE audit_log SET org_id = $1", [ALLIANCE_ORGANISATION.id])).rejects.toThrow(
       "row-level security",
     );
   });

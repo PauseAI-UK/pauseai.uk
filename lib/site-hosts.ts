@@ -8,7 +8,7 @@ import {
   ORGANISATIONS,
   PAUSEAI_UK_ORGANISATION,
   servesApi,
-  TREATY_ORGANISATION,
+  ALLIANCE_ORGANISATION,
   type Organisation,
 } from "./organisations";
 
@@ -19,14 +19,14 @@ import {
 // proxy (proxy.ts) puts a request to an organisation's address into its
 // folder, and next.config.ts gives each address its own headers.
 
-/** AI Treaty Now's addresses. */
-export const TREATY_HOSTS = hostsOf(TREATY_ORGANISATION);
+/** Safe AI Alliance US's addresses. */
+export const ALLIANCE_HOSTS = hostsOf(ALLIANCE_ORGANISATION);
 
 /** The same, as a pattern for next.config.ts's `has` and `missing` conditions, which match a request's host against it. */
-export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
+export const ALLIANCE_HOST_PATTERN = `(${ALLIANCE_HOSTS.map((host) => host.replaceAll(".", "\\.")).join("|")})`;
 
-/** AI Treaty Now's own address, for its links and where its browsers report. */
-export const TREATY_ORIGIN = TREATY_ORGANISATION.origin;
+/** Safe AI Alliance US's own address, for its links and where its browsers report. */
+export const ALLIANCE_ORIGIN = ALLIANCE_ORGANISATION.origin;
 
 /**
  * Where an organisation's pages are in the app, and its files: the path of
@@ -39,11 +39,11 @@ export const folderOf = (organisation: Organisation) => `/${organisation.slug}`;
 /** PauseAI UK's folder. */
 export const PAUSEAI_UK_FILES = folderOf(PAUSEAI_UK_ORGANISATION);
 
-/** AI Treaty Now's folder. */
-export const TREATY_FILES = folderOf(TREATY_ORGANISATION);
+/** Safe AI Alliance US's folder. */
+export const ALLIANCE_FILES = folderOf(ALLIANCE_ORGANISATION);
 
-/** The folder of every picture and icon AI Treaty Now's page loads. */
-export const TREATY_IMAGES = `${TREATY_FILES}/images`;
+/** The folder of every picture and icon Safe AI Alliance US's page loads. */
+export const ALLIANCE_IMAGES = `${ALLIANCE_FILES}/images`;
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
 export const STAFF_IMAGES = "/shared/images";
@@ -51,7 +51,7 @@ export const STAFF_IMAGES = "/shared/images";
 /**
  * The address a request was made to, without its port: its Host, which the
  * CDN routes and caches by. Never a header such as X-Forwarded-Host, which
- * anyone can send: a pauseai.uk address answered as the treaty's could be
+ * anyone can send: a pauseai.uk address answered as the march's could be
  * cached as that address's page. Only a build on fixture data (`fixtures`),
  * which has one address of its own and no real organisation's, goes by
  * FIXTURE_HOST_HEADER where a request has it, so the storyboard and a

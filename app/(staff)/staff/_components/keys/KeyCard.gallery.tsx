@@ -2,7 +2,7 @@
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import type { KeyCardData, KeyView, SetupLine } from "@/lib/keys/checks.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import StaffPage from "../ui/StaffPage";
 import { KeyCardExample } from "./KeyCard.gallery.client";
 
@@ -42,7 +42,7 @@ const SET_UP: SetupLine[] = [
   { check: "broadcast-webhook", problem: null, records: [] },
 ];
 
-/** Postmark's card at AI Treaty Now, its server token as `token` says, and its setup as `setup`. */
+/** Postmark's card at Safe AI Alliance US, its server token as `token` says, and its setup as `setup`. */
 function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
   const card: KeyCardData = {
     outside: "postmark",
@@ -56,7 +56,7 @@ function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
   return function PostmarkCard() {
     return (
       <StaffPage as="div">
-        <KeyCardExample card={card} organisation={TREATY_ORGANISATION} />
+        <KeyCardExample card={card} organisation={ALLIANCE_ORGANISATION} />
       </StaffPage>
     );
   };
@@ -65,7 +65,7 @@ function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
 /** Postmark's server, as it names itself, with its page there. */
 const SERVER = {
   works: true,
-  said: "aitreaty.now website",
+  said: "marchtofreezeai.org website",
   link: "https://account.postmarkapp.com/servers/2/streams",
 } as const;
 
@@ -81,8 +81,8 @@ export const keyCardGallery: Example[] = [
             source: PASTED,
             check: {
               works: true,
-              said: "AI Treaty Now",
-              link: "https://luma.com/aitreaty.now",
+              said: "Safe AI Alliance",
+              link: "https://luma.com/safeaialliance",
             },
           },
           { source: PASTED },

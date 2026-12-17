@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
@@ -803,7 +803,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect((await supporterChoices()).events).toEqual([
       { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
     ]);
-    // The activities its supporters can have, which AI Treaty Now's are fewer of: no members, letters or WhatsApp
+    // The activities its supporters can have, which Safe AI Alliance US's are fewer of: no members, letters or WhatsApp
     // community.
     expect((await supporterChoices()).badges).toEqual([
       "member",
@@ -814,7 +814,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "paper",
       "whatsapp",
     ]);
-    expect((await inOrganisation(TREATY_ORGANISATION, supporterChoices)).badges).toEqual([
+    expect((await inOrganisation(ALLIANCE_ORGANISATION, supporterChoices)).badges).toEqual([
       "lumaContact",
       "registered",
       "march",
@@ -876,7 +876,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   });
 
   it("finds a place for the Near filter in the organisation's list of postal codes where its places aren't looked up", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addRow("postcode_places", {
         postcode: "94103",
         place: "San Francisco",

@@ -60,7 +60,7 @@ const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
  * `forms` table it is: Email your MP, pauseai.info's old letter form, each
  * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
  * an admin exports it, its waiting room, which is joining the community
- * too, as the person sees it, a conference's sign-up, AI Treaty Now's
+ * too, as the person sees it, a conference's sign-up, Safe AI Alliance US's
  * march's sign-up, and a bulk upload, which every organisation that offers
  * it has a row for. The dashboard's chart stacks them in this order and
  * colours each by its place, so a new form goes last.
@@ -127,8 +127,8 @@ export const FORMS = {
     when: "when you signed up for PauseCon UK 2027",
     where: "the PauseCon UK 2027 sign-up",
   },
-  // AI Treaty Now's, the March for an AI Treaty's, whose box is for texts alone.
-  "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March for an AI Treaty") },
+  // Safe AI Alliance US's, the March to Freeze AI's, whose box is for texts alone.
+  "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
     name: "Bulk upload",

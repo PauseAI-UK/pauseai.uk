@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
-import { treatyFormCopy, treatyMarch } from "@/lib/content/ai-treaty-now/march";
+import { freezeFormCopy, freezeMarch } from "@/lib/content/safeai-us/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { march } from "@/lib/content/pauseai-uk/march";
@@ -22,13 +22,13 @@ const formProps = {
   asks: marchFormAsks,
 };
 
-/** The form as the March for an AI Treaty has it: a ZIP code it must have, no city, and a tick for texts. */
-const treatyProps = {
+/** The form as the March to Freeze AI has it: a ZIP code it must have, no city, and a tick for texts. */
+const freezeProps = {
   ...formProps,
-  copy: treatyFormCopy,
+  copy: freezeFormCopy,
   lumaUrl: "",
   privacyHref: null,
-  asks: treatyMarch.signup.asks,
+  asks: freezeMarch.signup.asks,
 };
 
 /** How many times the stand-in for Turnstile has handed over a token. */
@@ -215,7 +215,7 @@ describe("SignupForm", () => {
     const sent: unknown[] = [];
     await render(
       <SignupForm
-        {...treatyProps}
+        {...freezeProps}
         register={async (input) => {
           sent.push(input);
           return { ok: true };
@@ -229,7 +229,7 @@ describe("SignupForm", () => {
     const zip = page.getByLabelText("ZIP code");
     expect(zip.element()).toBeRequired();
     await expect.element(zip).toHaveAccessibleName("ZIP code");
-    const box = page.getByRole("checkbox", { name: treatyFormCopy.consent });
+    const box = page.getByRole("checkbox", { name: freezeFormCopy.consent });
     await expect.element(box).not.toBeChecked();
     // Between the phone number and the ZIP code.
     expect(page.getByLabelText(/Phone/).element().compareDocumentPosition(box.element())).toBe(
@@ -246,14 +246,14 @@ describe("SignupForm", () => {
   it("says what to fix in the postal code, in the form's own words", async () => {
     await render(
       <SignupForm
-        {...treatyProps}
+        {...freezeProps}
         register={async () => ({ ok: false, reason: "invalid", fields: { postcode: "unknown" } })}
       />,
     );
     await fillIn();
     await page.getByLabelText("ZIP code").fill("00000");
     await page.getByRole("button", { name: "Register" }).click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent(treatyFormCopy.wrong.postcode.unknown);
+    await expect.element(page.getByRole("alert")).toHaveTextContent(freezeFormCopy.wrong.postcode.unknown);
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
   });
 

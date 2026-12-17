@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -51,7 +51,7 @@ describe("MyGmail", () => {
   it("shows nothing to someone not at the organisation's own domain, as their mailbox can't connect there", async () => {
     const { container } = await render(
       <MyGmail
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         me="jo@pauseai.uk"
         account={undefined}
         outcome=""
@@ -137,7 +137,7 @@ describe("MyGmail, on what's kept from your Gmail", () => {
 
   it("at an organisation with no mailings, says only hello@'s broadcasts' replies are kept, and nothing of another's", async () => {
     const account = {
-      email: "hello@aitreaty.now",
+      email: "hello@safeaialliance.us",
       name: "",
       connectedAt: new Date(NOW),
       sentToday: 0,
@@ -145,14 +145,14 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     };
     const props = { account, outcome: "", disconnect: vi.fn() };
     const { rerender } = await render(
-      <MyGmail organisation={TREATY_ORGANISATION} {...props} me="hello@aitreaty.now" sendsBroadcasts />,
+      <MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="hello@safeaialliance.us" sendsBroadcasts />,
     );
     await says(emailCopy.gmail.notKeptBroadcastsAlone.before);
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
-    await rerender(<MyGmail organisation={TREATY_ORGANISATION} {...props} me="jo@aitreaty.now" />);
+    await rerender(<MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="jo@safeaialliance.us" />);
     expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();
     expect(document.querySelector("em")).toBeNull();
   });

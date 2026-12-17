@@ -38,8 +38,8 @@ describe("marchSignupCount", () => {
     expect(await marchSignupCount("uk-2026-11")).toBe(1113);
     expect(asked).toEqual({ event: "evt-1HKCXSHaJqGO3Bg", key: "key-for-pauseai-uk" });
     countOf(310, asked);
-    expect(await marchSignupCount("treaty-2027-02")).toBe(310);
-    expect(asked).toEqual({ event: "evt-bIbpR6iCtyjwORE", key: "key-for-ai-treaty-now" });
+    expect(await marchSignupCount("freeze-2027-02")).toBe(310);
+    expect(asked).toEqual({ event: "evt-bIbpR6iCtyjwORE", key: "key-for-safeai-us" });
   });
 });
 
@@ -47,7 +47,7 @@ describe("marchGuests", () => {
   it.each([
     ["uk-2027-04", "evt-KUmBRhl5Kha9DKj"],
     ["uk-2026-11", "evt-1HKCXSHaJqGO3Bg"],
-    ["treaty-2027-02", "evt-bIbpR6iCtyjwORE"],
+    ["freeze-2027-02", "evt-bIbpR6iCtyjwORE"],
   ] as const)("gives the guests Luma features for %s's own event", async (id, event) => {
     let asked: string | null = null;
     server.use(

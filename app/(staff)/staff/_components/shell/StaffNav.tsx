@@ -87,22 +87,15 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
   const path = usePathname();
   const current = shown ?? staffPageAt(path);
   const organisation = useOrganisation();
-  const { name, staffTitle } = organisation;
   const label = staffVocabulary.siteTitle(staffNameOf(organisation));
-  // The organisation's mark and its name, or a picture of its name, then "Staff": the way home, except at home.
-  const mark =
-    "wordmark" in staffTitle ? (
-      <>
-        <Image {...staffTitle.wordmark} alt={name} className={styles.wordmark} priority />
-        <Image {...staffTitle.mark} alt={name} className={`${styles.mark} ${styles.folded}`} priority />
-        <span className={`${styles.name} ${styles.beside}`}>{staffVocabulary.staff}</span>
-      </>
-    ) : (
-      <>
-        <Image {...staffTitle.mark} alt="" className={styles.mark} priority />
-        <span className={styles.name}>{label}</span>
-      </>
-    );
+  // The organisation's mark, where it has one, and its name, then "Staff": the way home, except at home.
+  const { mark: picture } = organisation.staffTitle;
+  const mark = (
+    <>
+      {picture && <Image {...picture} alt="" className={styles.mark} priority />}
+      <span className={styles.name}>{label}</span>
+    </>
+  );
   const title =
     current === "home" ? (
       <span className={styles.title}>{mark}</span>

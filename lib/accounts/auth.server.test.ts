@@ -3,7 +3,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectForbidden, expectNotFound, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
 import { query } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import {
   createSession,
   deleteSession,
@@ -105,25 +105,25 @@ describeWithDatabase("staff sessions", () => {
     await setPermissions("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
-    // A session is PauseAI UK's, so at AI Treaty Now it goes to the login page, which gives Jo a row there.
-    const atTreaty = () => inOrganisation(TREATY_ORGANISATION, () => requireStaff("dashboard"));
-    expect(await expectRedirect(atTreaty)).toBe("/staff/login");
+    // A session is PauseAI UK's, so at Safe AI Alliance US it goes to the login page, which gives Jo a row there.
+    const atAlliance = () => inOrganisation(ALLIANCE_ORGANISATION, () => requireStaff("dashboard"));
+    expect(await expectRedirect(atAlliance)).toBe("/staff/login");
     requestCookies.set(
       "staff_session",
-      await inOrganisation(TREATY_ORGANISATION, () => createSession("jo@pauseai.uk")),
+      await inOrganisation(ALLIANCE_ORGANISATION, () => createSession("jo@pauseai.uk")),
     );
-    expect(await atTreaty()).toMatchObject({ email: "jo@pauseai.uk", permissions: TREATY_ORGANISATION.newStaff });
+    expect(await atAlliance()).toMatchObject({ email: "jo@pauseai.uk", permissions: ALLIANCE_ORGANISATION.newStaff });
     requestCookies.set("staff_session", token);
     expect(await requireStaff("supporters/people")).toMatchObject({ permissions: ["supporters"] });
     expect(
-      await inOrganisation(TREATY_ORGANISATION, () =>
+      await inOrganisation(ALLIANCE_ORGANISATION, () =>
         query("SELECT actor, action, details FROM audit_log WHERE action = 'add staff account'"),
       ),
     ).toEqual([{ actor: "jo@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } }]);
   });
 
   it("requireStaff opens only the parts an organisation has: a section's tick opens its parts of it, and a part it hasn't is no page", async () => {
-    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin/accounts"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "admin/accounts"] };
     const token = await inOrganisation(some, () => createSession("jo@pauseai.uk"));
     requestCookies.set("staff_session", token);
     await inOrganisation(some, async () => {

@@ -3,7 +3,7 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { OrganisationProvider } from "@/components/layout/Organisation";
-import { TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { type StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import StaffAccountsTable, { AddStaff } from "./StaffAccountsTable";
 import { AddStaffExample } from "./StaffAccountsTable.gallery.client";
@@ -112,14 +112,14 @@ describe("StaffAccountsTable", () => {
   });
 
   it("names each of an organisation's staff domains in the last row", async () => {
-    const some: Organisation = { ...TREATY_ORGANISATION, staffDomains: ["pauseai.uk", "aitreaty.now"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, staffDomains: ["pauseai.uk", "safeaialliance.us"] };
     await render(
       <OrganisationProvider organisation={some}>
         <StaffAccountsTable accounts={[]} sort={{ key: "email", dir: "asc" }} />
       </OrganisationProvider>,
     );
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual(["*@pauseai.uk, *@aitreaty.now", copy.everyoneNote(["pauseai.uk", "aitreaty.now"])]);
+    expect(last).toEqual(["*@pauseai.uk, *@safeaialliance.us", copy.everyoneNote(["pauseai.uk", "safeaialliance.us"])]);
   });
 });
 

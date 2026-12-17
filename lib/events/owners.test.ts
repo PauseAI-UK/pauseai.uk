@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { ruleOwner } from "./owners";
 
 const uk = PAUSEAI_UK_ORGANISATION.events;
@@ -12,9 +12,9 @@ describe("ruleOwner", () => {
     expect(ruleOwner({ city: null, tags: [] }, uk)).toBe("joseph@pauseai.uk");
   });
 
-  it("follows the organisation's own rules: AI Treaty Now has none, so an event in Oxford is its default owner's", () => {
-    expect(ruleOwner({ city: "Oxford", tags: [] }, TREATY_ORGANISATION.events)).toBe(
-      TREATY_ORGANISATION.events.owners.default,
+  it("follows the organisation's own rules: Safe AI Alliance US has none, so an event in Oxford is its default owner's", () => {
+    expect(ruleOwner({ city: "Oxford", tags: [] }, ALLIANCE_ORGANISATION.events)).toBe(
+      ALLIANCE_ORGANISATION.events.owners.default,
     );
   });
 });

@@ -2,7 +2,7 @@
 // group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { OrganisationPages } from "@/components/layout/StaffShell";
-import { permissionsAt, TREATY_ORGANISATION } from "@/lib/organisations";
+import { permissionsAt, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import StaffPage from "../ui/StaffPage";
 import StaffNav, { type StaffPage as StaffPageName } from "./StaffNav";
 
@@ -66,13 +66,13 @@ export const staffNavGallery: Example[] = [
         ),
       },
       {
-        label: "An organisation with a picture of its name and few parts: AI Treaty Now's, in its accent",
+        label: "An organisation with a picture of its name and few parts: Safe AI Alliance US's, in its accent",
         render: () => (
-          <OrganisationPages organisation={TREATY_ORGANISATION}>
+          <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
             <StaffPage as="div">
               <StaffNav
                 email="jo@pauseai.uk"
-                permissions={permissionsAt(TREATY_ORGANISATION, ["supporters", "admin"])}
+                permissions={permissionsAt(ALLIANCE_ORGANISATION, ["supporters", "admin"])}
                 current="supporters/people"
                 waiting={{ "admin/scheduled-jobs": { yours: 2, others: 0 } }}
               />
@@ -83,7 +83,7 @@ export const staffNavGallery: Example[] = [
       {
         label: "Its login page: the picture of its name, then Staff",
         render: () => (
-          <OrganisationPages organisation={TREATY_ORGANISATION}>
+          <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
             <StaffPage as="div">
               <StaffNav />
             </StaffPage>

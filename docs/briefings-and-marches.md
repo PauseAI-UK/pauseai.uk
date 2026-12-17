@@ -105,8 +105,8 @@ The marches' pages (`app/(sites)/pauseai-uk/(march)/demonstrations/`) are a
 sub-site in the site's style, with a few looks of its own
 (`docs/style-guide.md`, "Parts with a look of their own"). The sections both
 sites' marches use are in `app/(sites)/_components/`. PauseAI UK's pages
-are in `pauseai-uk/(march)/`, and the March for an AI Treaty's in
-`ai-treaty-now/`.
+are in `pauseai-uk/(march)/`, and the March to Freeze AI's in
+`safeai-us/`.
 
 A shared section has no organisation's words or pictures of its own: the
 page that draws it hands them in (`ORGANISATION_CONTENT` in
@@ -139,10 +139,10 @@ exceptions to those rules:
   bands, the type, the orange button and the hero. What only they have is
   in a stylesheet of their own beside their components, and the form's
   fields are the kit's.
-- **The March for an AI Treaty.** AI Treaty Now's site is in its own
-  folder (`app/(sites)/ai-treaty-now/`), with a layout that has none of
+- **The March to Freeze AI.** Safe AI Alliance US's site is in its own
+  folder (`app/(sites)/safeai-us/`), with a layout that has none of
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
-  `treaty.module.css`, turns the orange and the accent to its red and the
+  `freeze.module.css`, turns the orange and the accent to its red and the
   buttons to its blue. Its form is the marches', sent to a route beside
   its page, `/register` (`docs/domain-concepts.md`, "Form entries").
