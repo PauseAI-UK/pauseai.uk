@@ -286,7 +286,10 @@ imports it makes those reviews shorter. With `--branch` it lists the files
 the branch changes, with `--doors <file>` the pages and routes by which
 flows reach a file, and with `--path <from> <to>` the chain of imports
 between two files, to see which import to cut (the header of
-`scripts/reach.mjs`).
+`scripts/reach.mjs`). `--without <file> <from>:<to> …` says how many flows
+would still reach the file with those imports gone, before a split is
+made: a flow that reaches it another way still counts, so a split that
+looks right can save nothing.
 
 ### Which flows CI runs
 
