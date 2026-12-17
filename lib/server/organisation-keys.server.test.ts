@@ -106,7 +106,7 @@ describeWithDatabase("organisations' keys", () => {
   });
 
   it("are kept as the first made, when one is made after this server last read that there was none", async () => {
-    await atTreaty(async () => {
+    await atAlliance(async () => {
       // The row another server makes, sealed as a pasted key is.
       await pasteKey("postmark-webhook", "postmark:theirs", "a@pauseai.uk");
       const [row] = await query<{ secret: Buffer }>("SELECT secret FROM organisation_keys");
