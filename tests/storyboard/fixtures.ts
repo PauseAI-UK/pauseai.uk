@@ -21,6 +21,8 @@ import { organisationOfHost, type Organisation } from "@/lib/organisations";
 import { isStaffPath, organisationFor, pathInApp } from "@/lib/site-hosts";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
+import { emailsSince } from "./outbox-steps";
+import { strayLinks } from "./emailed-links";
 import { flowDatabaseName } from "./flow-database-name";
 import { OPENING_BUBBLE, OPENING_GROUP } from "./settle";
 
@@ -468,6 +470,7 @@ function recordCalls(api: APIRequestContext, opened: Set<string>) {
 
 export const test = base.extend<{
   consoleProblems: string[];
+  emailedLinks: void;
   networkLog: string[];
   flowDatabase: string;
   opened: Set<string>;
@@ -484,6 +487,22 @@ export const test = base.extend<{
       if (!NETWORK_LOG) return;
       mkdirSync(NETWORK_LOG_DIR, { recursive: true });
       writeFileSync(networkLogFile(testInfo.title, testInfo.project.name), `${lines.join("\n")}\n`);
+    },
+    { auto: true },
+  ],
+  // Every link to the build in an email the flow had it send goes to the
+  // address of the organisation the email is from (strayLinks()), as only
+  // a flow that follows a link would otherwise find. Checked once the flow
+  // has passed, as its console is.
+  emailedLinks: [
+    async ({}, provide, testInfo) => {
+      const since = Date.now();
+      await provide();
+      if (testInfo.status !== "passed") return;
+      const stray = emailsSince(since, flowDatabaseName(testInfo)).flatMap((email) =>
+        strayLinks(email, addressOf).map((link) => `${email.Subject}, from ${email.From}: ${link}`),
+      );
+      expect(stray, "links in emails to another organisation's address").toEqual([]);
     },
     { auto: true },
   ],

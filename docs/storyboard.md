@@ -388,9 +388,13 @@ others. What makes that so, and what a flow uses for it:
 marchtofreezeai.org, and gets that organisation's site, its staff pages at
 `/staff` among them. Nothing but the address says whose pages they are,
 and each address keeps its own cookies, so a flow follows a link from an
-email as it was sent, address and all, never by its path alone. The
-build's own address, `BASE`, serves every organisation's public pages and
-PauseAI UK's staff pages. The addresses are loopback ones, `127.0.0.2` for
+email as it was sent, address and all, never by its path alone. Once a
+flow has passed, every link to the build in each email it had the build
+send is checked to go to the address of the organisation the email is
+from (`tests/storyboard/emailed-links.ts`), so a flow that only pictures
+an email fails on a link to the wrong site too. The build's own address,
+`BASE`, serves every organisation's public pages and PauseAI UK's staff
+pages. The addresses are loopback ones, `127.0.0.2` for
 the second organisation, which Linux answers at with nothing set up; a Mac
 needs each added once (`sudo ifconfig lo0 alias 127.0.0.2`).
 
