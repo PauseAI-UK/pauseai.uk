@@ -79,17 +79,26 @@ describe("KeyCard", () => {
     await expect.element(page.getByText(keysCopy.outside.luma.stands.other)).toBeVisible();
   });
 
-  it("says the calendar's webhook is set up, or what's wrong with it, with the types it doesn't send as Luma names them", async () => {
-    const lines = keysCopy.setup.lines["luma-webhook"];
+  it("says the calendar's webhook is set up on the line naming the calendar", async () => {
     await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: null, records: [] }]);
-    await expect.element(page.getByText(keysCopy.outside.luma.allSet)).toBeVisible();
+    await expect
+      .element(page.getByText(`${keysCopy.outside.luma.stands.works.before}PauseAI UK${keysCopy.outside.luma.allSet}`))
+      .toBeVisible();
+  });
+
+  it("says what's wrong with the calendar's webhook on a line of its own, and not that it's set up", async () => {
     await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: "secret", records: [] }]);
-    await expect.element(page.getByText(unmarked(lines.secret))).toBeVisible();
+    await expect.element(page.getByText(unmarked(keysCopy.setup.lines["luma-webhook"].secret))).toBeVisible();
     await expect.element(page.getByText(keysCopy.outside.luma.allSet)).not.toBeInTheDocument();
+  });
+
+  it("names the types the calendar's webhook doesn't send as Luma does", async () => {
     await card({ source: PASTED, check: CALENDAR }, [
       { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] },
     ]);
-    await expect.element(page.getByText(`${lines.records} Calendar Person Unsubscribed`)).toBeVisible();
+    await expect
+      .element(page.getByText(`${keysCopy.setup.lines["luma-webhook"].records} Calendar Person Unsubscribed`))
+      .toBeVisible();
   });
 
   it("draws on its own, as the page has it", async () => {
@@ -121,12 +130,15 @@ describe("KeyCard's help", () => {
 });
 
 describe("Postmark's card", () => {
-  it("says in one line that a server is set up as the site needs, where every part is", async () => {
+  it("says on the line naming the server that it's set up as the site needs, where every part is", async () => {
     await postmark([
       { check: "outbound", problem: null, records: [] },
       { check: "broadcast-webhook", problem: null, records: [] },
     ]);
-    await expect.element(page.getByText(keysCopy.outside.postmark.allSet)).toBeVisible();
+    const { postmark: words } = keysCopy.outside;
+    await expect
+      .element(page.getByText(`${words.stands.works.before}marchtofreezeai.org website${words.allSet}`))
+      .toBeVisible();
   });
 
   const MADE = "postmark:made-password";

@@ -16,8 +16,8 @@ type Stands = Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "no
  * its keys for, under the title, around a link to the job that does where
  * one does (`job`); where to go on the service to get its keys, in the
  * bubble the "i" beside a key's name opens, around a link there; how it
- * stands; and, in place of the lines on its setup, where every part is as
- * the site needs it, that it's set up.
+ * stands; and, where every part of its setup is as the site needs it, that
+ * it's set up, after what the service named, in place of `stands.works.after`.
  */
 type OutsideWords = {
   name: string;
@@ -51,7 +51,7 @@ export const keysCopy = {
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
         other: "Luma couldn't be reached to check the key",
       },
-      allSet: "Webhook set up",
+      allSet: ", and its webhook is set up",
     },
     postmark: {
       name: "Postmark",
@@ -73,7 +73,7 @@ export const keysCopy = {
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
         other: "Postmark couldn't be reached to check the token",
       },
-      allSet: "Streams and webhooks set up",
+      allSet: ", and its streams and webhooks are set up",
     },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
