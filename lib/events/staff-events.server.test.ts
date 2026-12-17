@@ -1,3 +1,5 @@
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { onLiveSiteAt } from "@/tests/site";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -231,6 +233,17 @@ describeWithDatabase("staff events", () => {
     expect(JSON.stringify(page)).not.toContain("@example.com");
     expect((await eventsPage(eventsSearch({ q: "nameless@" }).filter)).events.map((e) => e.id)).toEqual(["evt-1"]);
     expect((await eventsPage(eventsSearch({ q: "Al Adams" }).filter)).events.map((e) => e.id)).toEqual(["evt-1"]);
+  });
+
+  it("links a new owner to the events page of the organisation they were chosen at", async () => {
+    // Choosing is a Server Action, here at Safe AI Alliance US's address.
+    onLiveSiteAt(ALLIANCE_ORGANISATION);
+    const sent = postmark();
+    await addStaff("jo@pauseai.uk", "sean@pauseai.uk");
+    await addEvent("evt-1", "2026-11-10T18:00:00Z");
+    await setEventOwner("evt-1", "sean@pauseai.uk", "jo@pauseai.uk");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].TextBody).toContain("https://marchtofreezeai.org/staff/outreach/events?q=Event+evt-1");
   });
 
   it("changes an event's owner, logs it, and emails the new owner, whoever chose them, copied to the one before", async () => {

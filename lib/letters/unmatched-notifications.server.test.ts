@@ -86,7 +86,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     const [{ id }] = await open();
     expect(await open()).toEqual([{ id, messages: 2 }]);
     // News, which the sweep leaves open, and its mail's senders with it.
-    await sweepNotifications([unmatchedMail], undefined);
+    await sweepNotifications([unmatchedMail]);
     expect(await open()).toHaveLength(1);
     expect(await query("SELECT count(*)::int AS n FROM unmatched_mail WHERE sender IS NOT NULL")).toEqual([{ n: 2 }]);
     expect(await dismiss(id, POLICY, () => true)).toBe(true);
@@ -96,7 +96,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     expect(sent).toHaveLength(2);
     expect(sent[1].TextBody).toContain('c@example.org: "Three"');
     expect(sent[1].TextBody).not.toContain("One");
-    await sweepNotifications([unmatchedMail], undefined);
+    await sweepNotifications([unmatchedMail]);
     expect(
       await query("SELECT gmail_message_id AS id, sender, subject FROM unmatched_mail ORDER BY gmail_message_id"),
     ).toEqual([
@@ -134,7 +134,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     await query("UPDATE unmatched_mail SET reported_at = now() WHERE reported_at IS NULL");
     await query("DELETE FROM gmail_connections");
     const problems = await inRun(async (run) => {
-      await sweepNotifications([unmatchedMail], undefined);
+      await sweepNotifications([unmatchedMail]);
       return run.problems.map((p) => p.code);
     });
     expect(problems).toEqual([letterProblems.unreadable({ message: outsideId("r2") }).code]);

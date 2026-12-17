@@ -33,8 +33,8 @@ export async function campaignReplyWaiting(letterId: number): Promise<number | n
  * answer set to an ask both share deals with both.
  */
 export async function countLetterReplies(): Promise<void> {
-  await countCampaignReplies(undefined);
-  await countMailingReplies(undefined);
+  await countCampaignReplies();
+  await countMailingReplies();
 }
 
 /**
@@ -45,6 +45,6 @@ export async function countLetterReplies(): Promise<void> {
  */
 export async function markCampaignReplyDone(replyId: number, by: string): Promise<boolean> {
   const marked = await markNeedsNothing(replyId, by, "supporter");
-  if (marked) await countCampaignReplies(undefined);
+  if (marked) await countCampaignReplies();
   return marked;
 }

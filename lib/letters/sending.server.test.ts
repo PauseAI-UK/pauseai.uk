@@ -44,7 +44,6 @@ const ofMailings = vi.fn(async (letters: number[]) => void letters);
 const JANE = "jane@example.com";
 /** Jane as every email to her is addressed: her name and her own address. */
 const JANE_LINE = `"Jane Smith" <${JANE}>`;
-const REQUEST = new Request("https://pauseai.uk/api/cron/read-gmail", { method: "POST" });
 const MP = "test-mp@parliament.example";
 
 const FORM: LetterForm = {
@@ -700,7 +699,7 @@ describeWithDatabase("the letters inbox's queue", () => {
         )
       )[0].id;
     const bounce = (messageId: string, address: string, kind: "hard" | "soft" | "complaint" = "hard") =>
-      handleDeliveryProblem({ address, messageId, kind, reason: "No such user", canReset: true }, REQUEST);
+      handleDeliveryProblem({ address, messageId, kind, reason: "No such user", canReset: true });
 
     it("a relay to the MP that bounces: marked so, the supporter told, staff alerted; once unblocked, sent again", async () => {
       await replied();

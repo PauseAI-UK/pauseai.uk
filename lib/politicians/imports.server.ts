@@ -336,7 +336,7 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
     return outcome;
   });
   // Once the run is kept, so its email can say what it holds.
-  if (newlyHeld) await notify(importHeld, { job }, {}, undefined);
+  if (newlyHeld) await notify(importHeld, { job }, {});
   return done;
 }
 

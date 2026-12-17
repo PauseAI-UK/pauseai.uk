@@ -613,7 +613,7 @@ describeWithDatabase("staff in the waiting room", () => {
   });
 
   it("are told by one notification when someone first waits, counting them, again every REMIND_HOURS while anyone does, ended once nobody does", async () => {
-    await countWaitingRoom(undefined);
+    await countWaitingRoom();
     expect(await open()).toEqual([]);
     await asksAndReplies("hi");
     expect(await open()).toEqual([{ people: 1 }]);
@@ -625,10 +625,10 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(sent).toHaveLength(1);
     // Once REMIND_HOURS have passed since it was emailed, the sweep emails it again.
     await query(`UPDATE notification_sends SET sent_at = sent_at - interval '${REMIND_HOURS - 1} hours'`);
-    await sweepNotifications([waitingRoomWaits], undefined);
+    await sweepNotifications([waitingRoomWaits]);
     expect(sent).toHaveLength(1);
     await query("UPDATE notification_sends SET sent_at = sent_at - interval '1 hour'");
-    await sweepNotifications([waitingRoomWaits], undefined);
+    await sweepNotifications([waitingRoomWaits]);
     expect(sent.map((message) => message.Subject)).toEqual([
       emailCopy.notificationCount(notified.title, 1),
       emailCopy.notificationCount(notified.title, 2),

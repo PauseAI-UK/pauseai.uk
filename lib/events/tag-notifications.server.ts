@@ -42,5 +42,5 @@ export const eventUntagged = defineKind({
 
 /** Opens a notification for each event the import couldn't tell how to tag. */
 export async function notifyUntagged(events: UnclearEvent[]): Promise<void> {
-  for (const { id } of events) await notify(eventUntagged, { lumaEvent: id }, {}, undefined);
+  for (const { id } of events) await notify(eventUntagged, { lumaEvent: id }, {});
 }

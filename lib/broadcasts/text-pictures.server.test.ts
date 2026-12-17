@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { testSite } from "@/tests/site";
 import { keepPicture, pictureAddress, pictureOf } from "./text-pictures.server";
 import { MOST_PICTURE_BYTES } from "./text-parts";
 
@@ -9,9 +10,8 @@ const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("gives a picture's address on the site, for WhatsApp to fetch it from", () => {
-  vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-  expect(pictureAddress("00000000-0000-4000-8000-000000000001")).toBe(
+it("gives a picture's address on the site, for WhatsApp to fetch it from", async () => {
+  expect(pictureAddress(await testSite(), "00000000-0000-4000-8000-000000000001")).toBe(
     "https://pauseai.uk/api/text-pictures/00000000-0000-4000-8000-000000000001",
   );
 });

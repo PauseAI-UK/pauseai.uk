@@ -1,6 +1,6 @@
 import "server-only";
 import { broadcastSenderOf, type Organisation } from "@/lib/organisations";
-import { currentOrganisation } from "@/lib/server/organisation.server";
+import { currentSite } from "@/lib/site-url.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import {
   sweepBroadcastNotifications,
@@ -1068,7 +1068,7 @@ export async function submitTemplate(id: number, by: string): Promise<TemplateSu
     await logChange(by, "submit broadcast template", { id, name: named });
   }
   await watch({ mailing: id }, by, "submitted");
-  await notifyAfresh(templateSubmitted, { template: result.template }, {}, undefined);
+  await notifyAfresh(templateSubmitted, { template: result.template }, {});
   return "submitted";
 }
 
@@ -1227,7 +1227,6 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
       review.approved ? templateApproved : templateRejected,
       { template: id },
       review.approved ? { variant: variantId } : { variant: variantId, texts: unscheduled },
-      undefined,
     );
   }
   await sweepBroadcastNotifications();
@@ -1249,19 +1248,20 @@ export async function sendBroadcastTest(
   recipient: FakeRecipient,
   to: string,
 ): Promise<ChannelResult | undefined> {
-  const filled = withWriteLinks(recipient, EXAMPLE_LINK_CODE, writtenFields(broadcast));
+  const site = await currentSite();
+  const filled = withWriteLinks(site, recipient, EXAMPLE_LINK_CODE, writtenFields(broadcast));
   // An event message's foot names its events: with none chosen yet, there's no copy to test.
   const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
   if (events?.length === 0) return undefined;
   return byProvider(broadcast.provider, {
     email: async (provider) => {
-      const from = broadcastSenderOf(await currentOrganisation());
+      const from = broadcastSenderOf(site.organisation);
       const sender = { sentFrom: from.email, fromName: from.name };
       const message = broadcastEmail(
-        await currentOrganisation(),
+        site.organisation,
         { ...broadcast, ...sender },
         { address: to, values: filled },
-        testLinks(),
+        testLinks(site),
         await attachmentsOf(broadcast.id),
         // An event message's test names all its events, as someone going to each would see.
         events,
@@ -1281,7 +1281,7 @@ export async function sendBroadcastTest(
           name: template.metaName ?? template.name!,
           params: templateParams(template.body, filled),
           ...(theirs.header === "location" && theirs.place && { place: theirs.place }),
-          ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(theirs.pictureId) }),
+          ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(site, theirs.pictureId) }),
         },
         "mailing-test",
       );

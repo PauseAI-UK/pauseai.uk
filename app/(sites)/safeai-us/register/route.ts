@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const organisation = organisationFor(requestHost(request.headers), ALLIANCE_FILES);
   const result = await inOrganisation(organisation, async () => {
     if (body === undefined) problem(serverProblems.badBody({ from: "The march form" }));
-    return answerSignupForm(marchSignupForm("freeze-2027-02"), body, request);
+    return answerSignupForm(marchSignupForm("freeze-2027-02"), body);
   });
   return NextResponse.json(result);
 }

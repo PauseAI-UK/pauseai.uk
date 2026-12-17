@@ -27,8 +27,8 @@ import { runOnce, type RunJob } from "./job-run.server";
 const RUNS: Record<ImportJob, RunJob> = {
   "import-luma": (by) => importLuma(by),
   "import-civicrm": (by) => importCivicrm(by),
-  "read-gmail": (by, request) => readGmail(by, request),
-  "send-mailings": (by, request) => runSending(by, request),
+  "read-gmail": (by) => readGmail(by),
+  "send-mailings": (by) => runSending(by),
   "import-parliament": (by) => importBodyCounts("parliament", by),
   "import-scottish-parliament": (by) => importBodyCounts("scottish-parliament", by),
   "import-senedd": (by) => importBodyCounts("senedd", by),
@@ -36,17 +36,12 @@ const RUNS: Record<ImportJob, RunJob> = {
   "import-controlai": (by) => importControlAiLetter(by),
   "import-controlai-statement": (by) => importControlAiStatement(by),
   "import-edm": (by) => importEdm(by),
-  "import-press": (by, request) => runPressSurvey(by, request),
-  "tidy-logs": (by, request) => runTidying(by, request),
+  "import-press": (by) => runPressSurvey(by),
+  "tidy-logs": (by) => runTidying(by),
   "import-postal-codes": (by) => importPostalCodes(by),
 };
 
 /** Runs a job by its name, as runOnce() does (./job-run.server.ts). */
-export function runJob(
-  job: ImportJob,
-  startedBy: string,
-  request: Request | undefined,
-  options: { marked?: boolean } = {},
-): Promise<unknown> {
-  return runOnce(job, RUNS[job], startedBy, request, options);
+export function runJob(job: ImportJob, startedBy: string, options: { marked?: boolean } = {}): Promise<unknown> {
+  return runOnce(job, RUNS[job], startedBy, options);
 }

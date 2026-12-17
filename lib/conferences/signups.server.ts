@@ -173,13 +173,8 @@ export function conferenceTaking<Kept extends ConferenceKept>(form: EmailBoxForm
  * Signs someone up for `conference`, from its form `form`, once their
  * sign-up is checked, as the form does (conferenceTaking).
  */
-export function signUp(
-  conference: SignupConference,
-  form: EmailBoxForm,
-  signup: NewSignup,
-  request?: Request,
-): Promise<SignupResult> {
-  return takeSignup<ConferenceKept, SignupResult>(conferenceTaking(form), { conference, signup }, request);
+export function signUp(conference: SignupConference, form: EmailBoxForm, signup: NewSignup): Promise<SignupResult> {
+  return takeSignup<ConferenceKept, SignupResult>(conferenceTaking(form), { conference, signup });
 }
 
 /** A sign-up as the query gives it: `luma` is where Luma has them for each event, `asked` what the form asked of Luma. */

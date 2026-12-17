@@ -44,13 +44,13 @@ describeWithDatabase("a notification whose email failed", () => {
             },
           ),
         );
-        await expect(runJob("import-luma", NIGHTLY, undefined)).rejects.toThrow();
+        await expect(runJob("import-luma", NIGHTLY)).rejects.toThrow();
         expect(sent).toEqual([]);
         expect(await unsent()).toBe(1);
         // Every job of the organisation's runs, each at its time. Only the Luma import fails.
         const failed: string[] = [];
         for (const job of jobsOf(organisation)) {
-          await runJob(job, NIGHTLY, undefined).catch(() => failed.push(job));
+          await runJob(job, NIGHTLY).catch(() => failed.push(job));
         }
         expect(failed).toEqual(["import-luma"]);
         expect(await unsent()).toBe(0);

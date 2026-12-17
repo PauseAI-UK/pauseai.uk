@@ -24,20 +24,19 @@ export const broadcastReplies = defineKind({
     action: words.action,
     href: `/staff/supporters/broadcasts/${mailing.id}?tab=look`,
   }),
-  sweep: (_open, request) => countBroadcastReplies(request),
+  sweep: () => countBroadcastReplies(),
 });
 
 /**
  * Counts each broadcast's copies with a reply waiting for staff, the
  * automatic ones left out (TO_LOOK_AT, the first of a copy's states, so
- * those its tab counts): opening a notification for one with any, emailed with links to
- * the site `request` came to; updating how many for one open; and ending
- * those of broadcasts with none left.
+ * those its tab counts): opening a notification for one with any; updating
+ * how many for one open; and ending those of broadcasts with none left.
  */
-export async function countBroadcastReplies(request: Request | undefined): Promise<void> {
+export async function countBroadcastReplies(): Promise<void> {
   const waiting = await query<{ mailingId: number; replies: number }>(
     `SELECT c.mailing_id::int AS "mailingId", count(*)::int AS replies
      FROM broadcast_messages c WHERE ${TO_LOOK_AT} GROUP BY c.mailing_id ORDER BY c.mailing_id`,
   );
-  await countedReplies(broadcastReplies, waiting, request);
+  await countedReplies(broadcastReplies, waiting);
 }

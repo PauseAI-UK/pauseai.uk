@@ -61,7 +61,7 @@ export async function applyTemplateStatus(
       [template.id],
     );
     for (const { id } of templates) {
-      await notifyAfresh(templateStopped, { template: id }, { variant: template.id, texts: stopped }, undefined);
+      await notifyAfresh(templateStopped, { template: id }, { variant: template.id, texts: stopped });
     }
     // Its quality's warning, if it had one, gives way to the stop.
     await sweepBroadcastNotifications();
@@ -90,7 +90,7 @@ export async function applyTemplateQuality(name: string, score: string): Promise
   );
   for (const { id } of templates) {
     if (score === "GREEN") await ended("template-quality", { template: id });
-    else await notifyAfresh(templateQuality, { template: id }, { variant: variant.id, quality: score }, undefined);
+    else await notifyAfresh(templateQuality, { template: id }, { variant: variant.id, quality: score });
   }
   return true;
 }

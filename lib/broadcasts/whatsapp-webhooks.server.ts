@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { SITE_ACTOR } from "./broadcasts";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { Topic } from "@/lib/supporters/contact-permissions";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 import { stopAnswer } from "./whatsapp-template";
 import { COPY_PROVIDERS, textBackend } from "./providers.server";
 import { query, transaction } from "@/lib/server/db.server";
@@ -215,7 +215,7 @@ async function answerStop(number: string, topics: Topic[], replyId?: number): Pr
   try {
     const backend = await textBackend();
     if (!backend) return;
-    const link = siteUrl(await newNumberLink(number), undefined).toString();
+    const link = (await currentSite()).url(await newNumberLink(number)).toString();
     const words = stopAnswer((await currentOrganisation()).name, topics, link);
     const sent = await sendText(backend.keys, backend.number.id, number, words);
     if (!sent.sent) throw new Error(sent.reason);
@@ -332,7 +332,7 @@ export const WHATSAPP_FIELDS = [
 /** Tells staff of a change in `field`, to our number's quality or limit or to our account, each time it's sent. */
 function alertStaff(field: (typeof WHATSAPP_FIELDS)[number]): (value: Change) => Promise<number> {
   return async (value) => {
-    await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } }, undefined);
+    await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } });
     return 1;
   };
 }
@@ -377,6 +377,6 @@ export const whatsAppHandlers: Record<(typeof WHATSAPP_FIELDS)[number], (value: 
  */
 export async function whatsAppApplied(each: number[]): Promise<{ applied: number }> {
   const applied = each.reduce((sum, count) => sum + count, 0);
-  if (applied) await countBroadcastReplies(undefined);
+  if (applied) await countBroadcastReplies();
   return { applied };
 }

@@ -15,7 +15,7 @@ import { GOOGLE_API_PATH, GOOGLE_CALLBACK_PATH, GOOGLE_HANDOFF_PATH, LOGIN_PATH 
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { googleLoginAccount } from "@/lib/server/outside-services/gmail.server";
 import { problem } from "@/lib/server/problems.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite, type Site } from "@/lib/site-url.server";
 
 /**
  * The account chosen at Google; undefined if they went back without
@@ -25,12 +25,13 @@ import { siteUrl } from "@/lib/site-url.server";
 async function chosen(
   request: NextRequest,
   started: Started | undefined,
+  here: Site,
 ): Promise<GoogleAccount | "failed" | undefined> {
   const params = request.nextUrl.searchParams;
   if (started?.state === undefined || params.get("state") !== started.state) return "failed";
   const code = params.get("code");
   if (!code) return undefined;
-  const callback = siteUrl(GOOGLE_CALLBACK_PATH, request).href;
+  const callback = here.url(GOOGLE_CALLBACK_PATH).href;
   // Google failing is reported, and they try again. Anything else thrown is a bug of ours, and is thrown on.
   return (
     (await orFallback(accountProblems.googleLoginFailed(), undefined, () => googleLoginAccount(code, callback))) ??
@@ -68,17 +69,18 @@ function onTo(to: URL): NextResponse {
 // back from Google's page without choosing. A cookie naming an address
 // that isn't a preview's fails on the live site, as the start would have.
 export async function GET(request: NextRequest) {
+  const here = await currentSite();
   const started = readStarted(request.cookies.get(GOOGLE_LOGIN_COOKIE)?.value);
   if (started?.preview !== undefined && !isPreviewOrigin(started.preview)) {
-    return onTo(siteUrl(`${LOGIN_PATH}?failed=1`, request));
+    return onTo(here.url(`${LOGIN_PATH}?failed=1`));
   }
-  const site = (path: string) => (started?.preview ? new URL(path, started.preview) : siteUrl(path, request));
-  const account = await chosen(request, started);
+  const site = (path: string) => (started?.preview ? new URL(path, started.preview) : here.url(path));
+  const account = await chosen(request, started, here);
   if (account === "failed") return onTo(site(`${LOGIN_PATH}?failed=1`));
   if (!account) return onTo(site(LOGIN_PATH));
   const { staffDomains } = await currentOrganisation();
   if (!isStaffEmail(account.email, staffDomains)) return onTo(site(`${LOGIN_PATH}?other=1`));
   const { preview } = started!;
   if (preview) return onTo(passedOn(account, { ...started!, preview }));
-  return loggedIn(request, account, started!, siteUrl(started!.next, request));
+  return loggedIn(request, account, started!, here.url(started!.next));
 }

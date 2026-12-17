@@ -19,7 +19,7 @@ async function seen(kind: string, route: string, errorWords: string): Promise<nu
     latest_words: errorWords,
     count: 3,
   });
-  await notify(errorSeenKind, { error: id }, {}, undefined, { quiet: true });
+  await notify(errorSeenKind, { error: id }, {}, { quiet: true });
   return id;
 }
 
@@ -37,7 +37,7 @@ describeWithDatabase("an error seen, as a notification", () => {
   it("says a server's error by its words and a browser's by its page alone, new or how often since", async () => {
     const server = await seen("route", "/api/thing", "It broke");
     const browser = await seen("browser-page", "/staff/<n>", "Secret words");
-    await notify(errorSeenKind, { error: browser }, { happenings: 2 }, undefined);
+    await notify(errorSeenKind, { error: browser }, { happenings: 2 });
     const strips = await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk");
     expect(strips.map(({ title, detail, action, href }) => ({ title, detail, action, href }))).toEqual([
       {
@@ -59,7 +59,7 @@ describeWithDatabase("an error seen, as a notification", () => {
   it("names the address of the organisation whose staff it tells, each time it's told of the error", async () => {
     const titles = async () => {
       const id = await seen("route", "/api/thing", "It broke");
-      await notify(errorSeenKind, { error: id }, { happenings: 1 }, undefined);
+      await notify(errorSeenKind, { error: id }, { happenings: 1 });
       await seen("browser-page", "/march", "Words");
       const strips = await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk");
       return strips.map(({ title, detail }) => ({ title, detail }));
@@ -81,7 +81,7 @@ describeWithDatabase("an error seen, as a notification", () => {
     const going = await seen("route", "/api/b", "Still going");
     await query("UPDATE errors_seen SET done_at = now(), done_by = 'jo@pauseai.uk' WHERE id = $1", [done]);
     expect(await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk")).toHaveLength(1);
-    await sweepNotifications([errorSeenKind], undefined);
+    await sweepNotifications([errorSeenKind]);
     expect(await open()).toEqual([going]);
     await query("DELETE FROM errors_seen WHERE id = $1", [going]);
     expect(await open()).toEqual([]);

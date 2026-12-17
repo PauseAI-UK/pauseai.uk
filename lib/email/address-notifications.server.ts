@@ -41,11 +41,11 @@ export const addressBlocked = defineKind({
 
 /**
  * Opens a notification for `address`, just blocked, if it's a politician's
- * in office, linking to the site `request` came to.
+ * in office.
  */
-export async function notifyIfPoliticianBlocked(address: string, request: Request | undefined): Promise<void> {
+export async function notifyIfPoliticianBlocked(address: string): Promise<void> {
   const [politician] = await query(`SELECT 1 FROM email_blocks b ${POLITICIAN_AT} WHERE b.address = $1`, [address]);
-  if (politician) await notify(addressBlocked, { blockedAddress: address }, {}, request);
+  if (politician) await notify(addressBlocked, { blockedAddress: address }, {});
 }
 
 /**
@@ -54,5 +54,5 @@ export async function notifyIfPoliticianBlocked(address: string, request: Reques
  * send() (sending.server.ts).
  */
 export const sendHooks: SendHooks = {
-  blocked: (address) => notifyIfPoliticianBlocked(address, undefined),
+  blocked: (address) => notifyIfPoliticianBlocked(address),
 };

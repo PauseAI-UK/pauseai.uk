@@ -59,11 +59,11 @@ describeWithDatabase("campaign replies", () => {
     // One we answered waits no more.
     await reply(regulate, "r1", "3 hours");
     await reply(regulate, "r2", "2 hours", true);
-    await countCampaignReplies(undefined);
+    await countCampaignReplies();
     expect(await open()).toEqual([]);
     await reply(regulate, "r3", "1 hour");
     await reply(sobel, "s1", "2 hours");
-    await countCampaignReplies(undefined);
+    await countCampaignReplies();
     expect(await open()).toEqual([
       { campaign: "regulate-letter-pm", replies: 1 },
       { campaign: "support-sobel-bill", replies: 1 },
@@ -82,13 +82,13 @@ describeWithDatabase("campaign replies", () => {
     // A second reply on the same letter is still one letter to check, as its tab counts; another letter makes two,
     // with no second email. The sidebar counts each letter.
     await reply(sobel, "s2", "1 hour");
-    await countCampaignReplies(undefined);
+    await countCampaignReplies();
     expect(await open()).toEqual([
       { campaign: "regulate-letter-pm", replies: 1 },
       { campaign: "support-sobel-bill", replies: 1 },
     ]);
     await reply(await letterIn("support-sobel-bill", "Cat Cole MP"), "c1", "1 hour");
-    await countCampaignReplies(undefined);
+    await countCampaignReplies();
     expect(await open()).toEqual([
       { campaign: "regulate-letter-pm", replies: 1 },
       { campaign: "support-sobel-bill", replies: 2 },
@@ -113,11 +113,11 @@ describeWithDatabase("campaign replies", () => {
       ],
     ]);
     // Counting a mailing's replies leaves a campaign's alone.
-    await countMailingReplies(undefined);
+    await countMailingReplies();
     expect(await open()).toHaveLength(2);
     // Answering the regulation campaign's ends it, at the sweep.
     await reply(regulate, "r4", "0 hours", true);
-    await sweepNotifications([campaignReplies], undefined);
+    await sweepNotifications([campaignReplies]);
     expect(await open()).toEqual([{ campaign: "support-sobel-bill", replies: 2 }]);
   });
 });

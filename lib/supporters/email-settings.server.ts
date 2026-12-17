@@ -26,7 +26,7 @@ import {
   type SettingsView,
 } from "./settings-view";
 import { now } from "@/lib/now";
-import { siteUrl, siteUrlIfKnown } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 import { queueBulkLift, queueResubscribe } from "./civicrm-updates.server";
 import { config } from "@/lib/server/config.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -197,7 +197,7 @@ async function known(address: string): Promise<boolean> {
  * Says nothing either way, so the page can't be used to learn whose
  * addresses we hold.
  */
-export async function emailSettingsLink(address: string, request?: Request): Promise<void> {
+export async function emailSettingsLink(address: string): Promise<void> {
   const to = normaliseAddress(address);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !(await known(to))) return;
   const [{ recent, today }] = await query<{ recent: boolean; today: number }>(
@@ -206,8 +206,9 @@ export async function emailSettingsLink(address: string, request?: Request): Pro
     [to, RESEND_MINUTES],
   );
   if (recent || today >= LINKS_A_DAY) return;
-  const link = siteUrl(await newSettingsLink(to), request).toString();
-  const organisation = await currentOrganisation();
+  const site = await currentSite();
+  const link = site.url(await newSettingsLink(to)).toString();
+  const { organisation } = site;
   await send(
     {
       From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,
@@ -583,9 +584,9 @@ export async function openAddress(kind: SettingsKind, token: string): Promise<st
 }
 
 /** Emails a fresh link to the address a page's link was for, however long ago, as emailSettingsLink does. */
-export async function resendLink(kind: SettingsKind, token: string, request?: Request): Promise<void> {
+export async function resendLink(kind: SettingsKind, token: string): Promise<void> {
   const address = kind === "link" ? (await settingsLink(token))?.address : (await copyLink(token))?.address;
-  if (address) await emailSettingsLink(address, request);
+  if (address) await emailSettingsLink(address);
 }
 
 /** How long after one notice of "No bulk emails" the same address can be sent another. */
@@ -599,19 +600,18 @@ export const NOTICE_DAYS = 30;
  * it, nor anyone with no hold. Says whether it sent. A failure is reported,
  * not thrown, so the sign-up it follows goes on.
  */
-export async function sendBulkNotice(entryId: number, where: string, request?: Request): Promise<boolean> {
+export async function sendBulkNotice(entryId: number, where: string): Promise<boolean> {
   try {
-    return await bulkNotice(entryId, where, request);
+    return await bulkNotice(entryId, where);
   } catch (error) {
     problem(emailProblems.sendFailed({ purpose: "bulk-notice" }), error);
     return false;
   }
 }
 
-async function bulkNotice(entryId: number, where: string, request?: Request): Promise<boolean> {
-  // A build that doesn't know its own address, as a local one may not, can't link to the page.
-  const site = siteUrlIfKnown("/", request);
-  if (!site) return false;
+async function bulkNotice(entryId: number, where: string): Promise<boolean> {
+  // Asked first: a build that can't say its own address can't link to the page, and marks no entry as told.
+  const site = await currentSite();
   const [entry] = await query<{ email: string }>(
     `UPDATE form_entries f SET bulk_notice_at = now()
      WHERE f.id = $1 AND f.contact_consent AND f.bulk_notice_at IS NULL
@@ -623,8 +623,8 @@ async function bulkNotice(entryId: number, where: string, request?: Request): Pr
     [entryId, NOTICE_DAYS],
   );
   if (!entry) return false;
-  const link = new URL(await newSettingsLink(entry.email), site).toString();
-  const organisation = await currentOrganisation();
+  const link = site.url(await newSettingsLink(entry.email)).toString();
+  const { organisation } = site;
   const sent = await send(
     {
       From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,

@@ -7,7 +7,7 @@ import {
   readStarted,
 } from "@/lib/accounts/google-login.server";
 import { GOOGLE_API_PATH, LOGIN_PATH } from "@/lib/accounts/session";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 
 // Step three of logging in, on a deploy preview: where the live site passes
 // on a login, with a note it signed saying who logged in
@@ -19,14 +19,14 @@ import { siteUrl } from "@/lib/site-url.server";
 // goes to Google itself, the live site above all, takes no note, so the
 // signing key logs nobody in there.
 export async function GET(request: NextRequest) {
+  const here = await currentSite();
   const started = readStarted(request.cookies.get(GOOGLE_LOGIN_COOKIE)?.value);
   const note = request.nextUrl.searchParams.get("login") ?? "";
-  const account =
-    !goesToGoogle() && started?.nonce ? readLogin(note, siteUrl("/", request).origin, started.nonce) : undefined;
+  const account = !goesToGoogle() && started?.nonce ? readLogin(note, here.url("/").origin, started.nonce) : undefined;
   if (!account) {
-    const response = NextResponse.redirect(siteUrl(`${LOGIN_PATH}?failed=1`, request), 303);
+    const response = NextResponse.redirect(here.url(`${LOGIN_PATH}?failed=1`), 303);
     response.cookies.delete({ name: GOOGLE_LOGIN_COOKIE, path: GOOGLE_API_PATH });
     return response;
   }
-  return loggedIn(request, account, started!, siteUrl(started!.next, request));
+  return loggedIn(request, account, started!, here.url(started!.next));
 }

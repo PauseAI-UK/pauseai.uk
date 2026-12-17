@@ -25,10 +25,9 @@ const JOB = "send-mailings";
  * gives a function, so a slow last send still finishes; then, as the job that sweeps the notifications
  * where it runs, the sweep (./notification-sweep.server.ts). The background
  * function that runs every job (netlify/functions/run-job-background) runs it again until
- * it's done. `request` is the job's call, for links in alerts; a staff
- * member's run has none.
+ * it's done.
  */
-export async function runSending(startedBy: string, request?: Request): Promise<SendingResult> {
+export async function runSending(startedBy: string): Promise<SendingResult> {
   const { result } = await asRun(
     JOB,
     startedBy,
@@ -47,7 +46,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         started.length + result.sent + result.failed + queue.sent + broadcasts.started.length + broadcasts.sent > 0;
       return { status: anything ? "ok" : "unchanged", result } as const;
     },
-    sweepEveryKind(request),
+    sweepEveryKind(),
   );
   return result;
 }

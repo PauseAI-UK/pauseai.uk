@@ -109,6 +109,6 @@ export async function reportUnmatchedMail(): Promise<number> {
     `SELECT count(*)::int AS messages FROM unmatched_mail
      WHERE reported_at > coalesce((SELECT max(ended_at) FROM notifications WHERE kind = 'unmatched-mail'), '-infinity')`,
   );
-  await notify(unmatchedMail, { nothing: true }, { messages }, undefined);
+  await notify(unmatchedMail, { nothing: true }, { messages });
   return added.length;
 }

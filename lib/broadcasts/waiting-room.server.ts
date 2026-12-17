@@ -315,7 +315,7 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
     case "dismissed":
       break;
   }
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return true;
 }
 
@@ -350,7 +350,7 @@ export async function keepStray(incoming: Incoming): Promise<boolean> {
     [number, profileName],
   );
   const added = await keepTheirs(id, messageId, at, kept);
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return added;
 }
 
@@ -372,7 +372,7 @@ export async function letInByStaff(id: number, by: string): Promise<FormResult<D
   const checked = reply ? await checkReply(reply) : null;
   await letIn(person, by, { postcode: checked?.postcode ?? null, email: checked?.email ?? null });
   await logChange(by, "let in from waiting room", { personId: id });
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return { ok: true };
 }
 
@@ -386,7 +386,7 @@ export async function dismiss(id: number, by: string): Promise<FormResult<"gone"
     [id, by, now()],
   );
   if (dismissed) await logChange(by, "dismiss from waiting room", { personId: id });
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return { ok: true };
 }
 
@@ -405,7 +405,7 @@ export async function answerWaiting(id: number, body: unknown, by: string): Prom
   if (messageId === undefined) return { sent: false, reason: "failed" };
   await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);
   await logChange(by, "answer in waiting room", { personId: id, messageId });
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return { sent: true };
 }
 
@@ -417,7 +417,7 @@ export async function nothingToDo(id: number, by: string): Promise<FormResult<"g
   );
   if (!done) return refused("gone");
   await logChange(by, "nothing to do in waiting room", { personId: id });
-  await countWaitingRoom(undefined);
+  await countWaitingRoom();
   return { ok: true };
 }
 
