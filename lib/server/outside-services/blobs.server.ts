@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { getStore } from "@netlify/blobs";
 import { blobsFake } from "@/lib/server/fixtures/fakes/blobs";
-import { OutsideBinding } from "./outside-binding.server";
+import { methodOf, OutsideBinding } from "./outside-binding.server";
 
 class Blobs extends OutsideBinding {
   readonly service = "blobs";
@@ -32,7 +32,9 @@ function store() {
   return getStore({
     name: LETTER_REPLIES,
     // The client always asks with the URL as a string.
-    fetch: (url, init) => blobs.ask(String(url), { ...init, answers: [404] }),
+    // Writing or deleting a key again leaves it the same.
+    fetch: (url, { method, ...init } = {}) =>
+      blobs.ask(String(url), { ...init, ...methodOf(method, "same-result"), answers: [404] }),
     ...(fixtures && { siteID: "fixture", token: "fixture", edgeURL: FIXTURE_BLOBS_URL }),
   });
 }

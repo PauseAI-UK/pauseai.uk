@@ -107,6 +107,15 @@ type JobDeclaration<Result> = {
    */
   carriesOn: ((said: Partial<Result>) => boolean) | null;
   /**
+   * Whether a run that went wrong only in ways that pass by themselves, such
+   * as a service that didn't answer in time, is followed a little later by
+   * another, by the background function that runs every job, before staff
+   * are emailed (docs/operations.md, "When a service fails for a while").
+   * False for a job whose next run picks up what this one missed, and whose
+   * run is too long or costly to repeat.
+   */
+  triesAgain: boolean;
+  /**
    * Whether a run that ended left work for a later one, so its line says
    * "Incomplete" in place of done or unchanged. Null for a job whose runs
    * never say so.
@@ -177,6 +186,7 @@ export const JOBS = {
     cron: "2-59/5 * * * *",
     budgetMs: 20_000,
     carriesOn: null,
+    triesAgain: true,
     // Cut short by its time, by Luma's rate limit, or by another run.
     leftWork: (result) => result.stoppedBy !== undefined,
     routine: () => true,
@@ -191,6 +201,7 @@ export const JOBS = {
     cron: "49 * * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: (organisation) => organisation.globalChapter,
@@ -204,6 +215,7 @@ export const JOBS = {
     cron: "*/5 * * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     // One that searched a mailbox again, as Gmail had forgotten its place, has a row of its own.
     routine: (result) => !result.accounts.some((account) => account.restarted),
@@ -218,6 +230,7 @@ export const JOBS = {
     cron: "3,18,33,48 * * * *",
     budgetMs: 8_000,
     carriesOn: moreToSend,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: sendsEmail,
@@ -231,6 +244,7 @@ export const JOBS = {
     cron: "21 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: keepsMembersOf("parliament"),
@@ -244,6 +258,7 @@ export const JOBS = {
     cron: "22 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: keepsMembersOf("scottish-parliament"),
@@ -257,6 +272,7 @@ export const JOBS = {
     cron: "23 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: keepsMembersOf("senedd"),
@@ -270,6 +286,7 @@ export const JOBS = {
     cron: "24 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: keepsMembersOf("ni-assembly"),
@@ -283,6 +300,7 @@ export const JOBS = {
     cron: "25 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: asksAtParliament,
@@ -296,6 +314,7 @@ export const JOBS = {
     cron: "26 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: asksAtParliament,
@@ -309,6 +328,7 @@ export const JOBS = {
     cron: "28 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: asksAtParliament,
@@ -322,6 +342,8 @@ export const JOBS = {
     cron: "29 6 * * *",
     budgetMs: 22_000,
     carriesOn: moreToRead,
+    // Long, and asks Claude of each find: a find it couldn't read is tried again the next night.
+    triesAgain: false,
     leftWork: null,
     routine: null,
     runsFor: (organisation) => hasPart(organisation, "outreach/press"),
@@ -335,6 +357,7 @@ export const JOBS = {
     cron: "27 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: hasStaffPages,
@@ -349,6 +372,7 @@ export const JOBS = {
     cron: "30 6 1 * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
     runsFor: loadsPostalCodes,
@@ -409,6 +433,30 @@ export function carriesOn<Job extends ImportJob>(job: Job, said: Partial<JobResu
   const more = declared(job).carriesOn;
   return more !== null && more(said);
 }
+
+/** Whether a run of `job` that went wrong only in ways that pass by themselves is followed by another. */
+export function triesAgain(job: ImportJob): boolean {
+  return JOBS[job].triesAgain;
+}
+
+/**
+ * What a job's route answers for a run kept as tried again
+ * (lib/jobs/job-route.server.ts), which the background function that runs
+ * every job runs again, after a wait (AGAIN_AFTER_MS).
+ */
+export const TRY_AGAIN = { tryAgain: true } as const;
+
+/** Whether a job's route answered TRY_AGAIN. */
+export function askedToTryAgain(said: object): boolean {
+  return "tryAgain" in said && said.tryAgain === true;
+}
+
+/**
+ * How long the background function waits before each try again of a run
+ * that went wrong only in ways that pass by themselves, in milliseconds:
+ * past a service down for a moment, and well within its 12 minutes.
+ */
+export const AGAIN_AFTER_MS = [30_000, 60_000, 120_000, 240_000];
 
 /** When a job next runs on its own, after `now`. */
 export function nextRun(job: ImportJob, now: Date): Date {

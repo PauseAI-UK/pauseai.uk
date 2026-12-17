@@ -26,7 +26,7 @@ it("gives the fallback when the service fails, reporting the failure", async () 
   }));
   expect(outcome).toEqual({
     events: [],
-    problems: [{ ...problems.lumaDown(), said: "Luma answered 503" }],
+    problems: [{ ...problems.lumaDown(), said: "Luma answered 503", kind: "refused" }],
   });
 });
 

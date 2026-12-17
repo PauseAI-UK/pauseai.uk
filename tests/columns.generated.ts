@@ -344,6 +344,7 @@ export type Insert = {
     problems?: unknown;
     failure?: unknown | null;
     org_id?: number;
+    tried_again?: boolean;
   };
   job_presses: {
     job: string;

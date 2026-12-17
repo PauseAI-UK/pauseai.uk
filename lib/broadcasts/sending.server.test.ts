@@ -738,7 +738,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await failure()).toEqual({
       said: "CiviCRM request failed with status 503: Down",
       service: "civicrm",
-      kind: "refused",
+      kind: "server-error",
       status: 503,
     });
     expect(sent.map((email) => email.Subject)).toEqual([

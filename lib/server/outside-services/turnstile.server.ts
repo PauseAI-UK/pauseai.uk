@@ -54,6 +54,8 @@ async function verifyTurnstile(token: string | undefined): Promise<SpamReason | 
     // An answer that isn't ok is Turnstile failing, whatever its body says, never the visitor failing the check.
     const res = await turnstile.ask(VERIFY_URL, {
       method: "POST",
+      // A token can be checked once: asked again, Turnstile says it's been used, and the visitor fails the check.
+      repeat: "once",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
     });

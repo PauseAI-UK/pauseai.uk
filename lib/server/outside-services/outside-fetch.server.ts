@@ -1,7 +1,7 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import type { Fake } from "@/lib/server/fixtures/fake";
-import { OutsideFailure, type OutsideService, retryAfterOf } from "./outside-failure.server";
+import { OutsideFailure, type OutsideService } from "./outside-failure.server";
 
 /**
  * How long a service has to answer, unless the call sets its own limit: well
@@ -10,32 +10,14 @@ import { OutsideFailure, type OutsideService, retryAfterOf } from "./outside-fai
  */
 export const OUTSIDE_TIMEOUT_MS = 20_000;
 
-/** The answers worth asking again after: asked too much, or not there for now. */
-const ASKED_AGAIN = [429, 503];
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** A service, and its fake, which answers in its place in a fixture build (lib/server/fixtures/fakes/). */
 export type Outside = { service: OutsideService; fake: Fake };
 
 export type OutsideInit = RequestInit & {
   /**
-   * How many more times to ask after an answer of 429 or 503, waiting as its
-   * Retry-After says, or else a second, then two, then four. Only for a
-   * request that's safe to repeat: one that reads, or that the service
-   * takes once however often it's sent.
-   */
-  retries?: number;
-  /**
-   * The longest it waits to ask again, in seconds: told to wait longer, it
-   * gives the answer it has, for the caller to carry on without the service,
-   * as a page someone is waiting on can't wait long.
-   */
-  mostWait?: number;
-  /**
    * For a URL someone typed: one whose host is or resolves to an internal
    * address, such as a loopback, private or link-local one, throws an
-   * OutsideFailure of kind `unreachable`, and nothing is sent
+   * OutsideFailure of kind `refused`, and nothing is sent
    * (public-address.server.ts). It checks this URL only, so a caller that
    * sets it also asks for `redirect: "manual"` and checks each redirect's.
    */
@@ -59,7 +41,7 @@ export type OutsideInit = RequestInit & {
  * refusal it is.
  */
 export async function outsideFetch({ service, fake }: Outside, url: string, init: OutsideInit = {}): Promise<Response> {
-  const { retries = 0, mostWait = Infinity, publicOnly = false, largeHeaders = false, ...request } = init;
+  const { publicOnly = false, largeHeaders = false, ...request } = init;
   if (config.fixtures && !config.realServices.includes(service)) {
     // The storyboard flow's database, for the fakes that keep what they're sent, one set each flow, and the
     // services it has made fail or holds. Imported here, as they read Node's files, so a component that renders on
@@ -79,15 +61,10 @@ export async function outsideFetch({ service, fake }: Outside, url: string, init
   // Imported here, as it reads Node's DNS, so a component that renders on fixture data in the browser doesn't load it.
   const { isPublicHost } = await import("./public-address.server");
   if (publicOnly && !(await isPublicHost(new URL(url).hostname))) {
-    throw new OutsideFailure(service, "unreachable", { asked: url, message: `${url} isn't on the public internet` });
+    // It is never asked, so asking again would only refuse it again.
+    throw new OutsideFailure(service, "refused", { asked: url, message: `${url} isn't on the public internet` });
   }
-  for (let attempt = 0; ; attempt++) {
-    const res = await answer(service, url, request, largeHeaders);
-    if (!ASKED_AGAIN.includes(res.status) || attempt === retries) return res;
-    const seconds = retryAfterOf(res) ?? 2 ** attempt;
-    if (seconds > mostWait) return res;
-    await wait(seconds * 1000);
-  }
+  return answer(service, url, request, largeHeaders);
 }
 
 /** The statuses whose answer has no body, which a Response can't be made with one. */

@@ -1,6 +1,6 @@
 import "server-only";
 import { wikidataFake } from "@/lib/server/fixtures/fakes/wikidata";
-import { OutsideBinding } from "./outside-binding.server";
+import { type Ask, OutsideBinding } from "./outside-binding.server";
 
 class Wikidata extends OutsideBinding {
   readonly service = "wikidata";
@@ -20,7 +20,7 @@ const wikidata = new Wikidata();
  * service, asked as `init` says, saying who we are, as Wikidata asks of
  * every client (https://meta.wikimedia.org/wiki/User-Agent_policy).
  */
-export async function wikidataJson(url: string, init: RequestInit = {}): Promise<unknown> {
+export async function wikidataJson(url: string, init: Ask = {}): Promise<unknown> {
   const res = await wikidata.ask(url, {
     ...init,
     asked: url,
@@ -38,6 +38,8 @@ export async function wikidataJson(url: string, init: RequestInit = {}): Promise
 export async function wikidataAnswer(url: string, sparql: string): Promise<unknown> {
   return wikidataJson(url, {
     method: "POST",
+    // A query, sent as a POST as it's too long for an address.
+    repeat: "reads",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ query: sparql }).toString(),
   });

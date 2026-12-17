@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
 import { civicrmFake } from "@/lib/server/fixtures/fakes/civicrm";
-import { OutsideBinding, REDIRECTS } from "./outside-binding.server";
+import { OutsideBinding, REDIRECTS, type Repeat } from "./outside-binding.server";
 
 // The only file that talks to Global's CRM, CiviCRM, through its chapter
 // contacts API, with our UK chapter's key, CIVICRM_CHAPTER_KEY, and our
@@ -206,11 +206,12 @@ async function call(
   key: string,
   action: string,
   params: object,
-  method: "GET" | "POST",
+  how: { method: "GET" } | { method: "POST"; repeat: Repeat },
 ): Promise<Record<string, unknown>[]> {
+  const { method } = how;
   const encoded = new URLSearchParams({ params: JSON.stringify(params) });
   const res = await civicrm.ask(method === "GET" ? `${API}/${action}?${encoded}` : `${API}/${action}`, {
-    method,
+    ...how,
     headers: {
       ...accessHeaders(),
       "X-Civi-Auth": `Bearer ${key}`,
@@ -233,7 +234,7 @@ async function call(
 
 /** A page of the UK chapter's contacts: up to PAGE_SIZE, in order of contact ID, after `after`. */
 export async function fetchContactsPage(key: string, after: number): Promise<CivicrmContact[]> {
-  return (await call(key, "get", { limit: PAGE_SIZE, after_contact_id: after }, "GET")).map(readContact);
+  return (await call(key, "get", { limit: PAGE_SIZE, after_contact_id: after }, { method: "GET" })).map(readContact);
 }
 
 /** The most addresses `checkSuppression` takes a call, and events `updateSubscriptions` does. */
@@ -270,7 +271,16 @@ export type Suppressions = { emails: Map<string, Block>; phones: Map<string, Num
  * isn't one we know.
  */
 export async function checkSuppression(key: string, emails: string[], phones: string[] = []): Promise<Suppressions> {
-  const rows = await call(key, "checkSuppression", { email: emails, phone: phones }, "POST");
+  const rows = await call(
+    key,
+    "checkSuppression",
+    { email: emails, phone: phones },
+    {
+      method: "POST",
+      // It only checks, though it's a POST, which keeps the addresses out of the URL.
+      repeat: "reads",
+    },
+  );
   const found: Suppressions = { emails: new Map(), phones: new Map() };
   const answered = new Map<string, Block>();
   for (const row of rows) {
@@ -342,7 +352,8 @@ export async function updateSubscriptions(
         ...(event.wording && { wording: event.wording }),
       })),
     },
-    "POST",
+    // Sent twice, a change of subscription might be recorded twice.
+    { method: "POST", repeat: "once" },
   );
   const results = new Map<string, SubscriptionResult>();
   for (const row of rows) {

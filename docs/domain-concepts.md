@@ -1594,8 +1594,12 @@ its code ("Notifications", below). So a job that keeps going wrong the same
 way says so once, whichever letter or event it's about each time, until a
 run goes right (`lib/server/import-runs.server.ts`). A problem with an
 alert of its own, such as a Gmail account Google disconnected, is marked
-told, so the run's notification leaves it out. A run can be held for staff
-to decide on, as a body's import that would change too much is.
+told, so the run's notification leaves it out. A run that went wrong only
+because a service was slow or down for a moment is tried again a few minutes
+later, and staff are told only if the last try goes wrong too
+(`docs/operations.md`, "When a service fails for a while"). A run can be
+held for staff to decide on, as a body's import that would change too much
+is.
 
 `/staff/admin/scheduled-jobs` shows each job's newest run on a card, and
 each job's own page (`/staff/admin/scheduled-jobs/<slug>`) has its button

@@ -15,17 +15,12 @@ class Parliament extends OutsideBinding {
 
 const parliament = new Parliament();
 
-// The Members API answers 429 when asked too much at once: each request is
-// asked again, as outsideFetch does, up to this many times in all.
-const ATTEMPTS = 5;
-
 /** What one of Parliament's APIs answers at `url`, as JSON, past the byte-order mark the Members Data Platform starts with. */
 export async function parliamentJson(url: string): Promise<unknown> {
   const res = await parliament.ask(url, {
     asked: url,
     headers: { Accept: "application/json" },
     cache: "no-store",
-    retries: ATTEMPTS - 1,
   });
   return parliament.json(res);
 }

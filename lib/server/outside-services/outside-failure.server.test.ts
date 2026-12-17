@@ -9,8 +9,8 @@ it("says what kind of failure a status is, by itself", () => {
     "unauthorised",
     "not-found",
     "refused",
-    "refused",
-    "refused",
+    "server-error",
+    "server-error",
   ]);
 });
 

@@ -65,6 +65,16 @@ it("keeps a declared problem on the run by its code, values, sentence and colour
   ]);
 });
 
+it("keeps the kind of an outside service's failure with its problem, so a run can tell one that passes by itself", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const kept = await inRun(async (run) => {
+    problem(letters.notSent({ letter: 1 }), new OutsideFailure("luma", "timeout"));
+    problem(letters.notSent({ letter: 2 }), new Error("a bug"));
+    return run.problems;
+  });
+  expect(kept.map((p) => p.kind)).toEqual(["timeout", undefined]);
+});
+
 it("describes an error with what caused it, a few deep, and anything else as it is", () => {
   const refused = new Error("connect ECONNREFUSED");
   const failed = new Error("fetch failed", { cause: refused });

@@ -5,7 +5,7 @@ import { orFallback } from "./fallback.server";
 import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
 import { GRAPH_VERSION } from "./graph-api";
 import { whatsAppFake } from "@/lib/server/fixtures/fakes/whatsapp";
-import { OutsideBinding } from "./outside-binding.server";
+import { OutsideBinding, type Repeat } from "./outside-binding.server";
 import { whatsAppProblems } from "@/lib/server/outside-services/whatsapp-copy";
 
 // The only file that talks to WhatsApp, through Meta's Cloud API, with our
@@ -81,22 +81,24 @@ const whatsApp = new WhatsApp();
 async function graph(
   keys: WhatsAppKeys,
   path: string,
-  init: {
-    method?: "GET" | "POST" | "DELETE";
-    body?: object;
-    bytes?: Uint8Array;
-    headers?: Record<string, string>;
-  } = {},
+  {
+    body,
+    bytes,
+    headers,
+    ...sent
+  }: { body?: object; bytes?: Uint8Array; headers?: Record<string, string> } & (
+    { method?: "GET"; repeat?: undefined } | { method: "POST" | "DELETE"; repeat: Repeat }
+  ) = {},
 ): Promise<Record<string, unknown>> {
   const res = await whatsApp.ask(`${GRAPH}/${path}`, {
-    method: init.method ?? "GET",
+    ...sent,
     headers: {
       Authorization: `Bearer ${keys.token}`,
-      ...(init.body && { "Content-Type": "application/json" }),
-      ...init.headers,
+      ...(body && { "Content-Type": "application/json" }),
+      ...headers,
     },
-    ...(init.body && { body: JSON.stringify(init.body) }),
-    ...(init.bytes && { body: init.bytes as BodyInit }),
+    ...(body && { body: JSON.stringify(body) }),
+    ...(bytes && { body: bytes as BodyInit }),
     cache: "no-store",
   });
   return (await whatsApp.json(res)) as Record<string, unknown>;
@@ -160,6 +162,7 @@ async function send(keys: WhatsAppKeys, from: string, to: string, message: objec
   try {
     const data = await graph(keys, `${from}/messages`, {
       method: "POST",
+      repeat: "once",
       body: { messaging_product: "whatsapp", recipient_type: "individual", to: to.replace(/^\+/, ""), ...message },
     });
     const [sent] = (data.messages ?? []) as { id: string }[];
@@ -291,9 +294,10 @@ export async function uploadExample(
     file_length: String(file.content.length),
     file_type: file.type,
   });
-  const session = await graph(keys, `${appId}/uploads?${query}`, { method: "POST" });
+  const session = await graph(keys, `${appId}/uploads?${query}`, { method: "POST", repeat: "once" });
   const uploaded = await graph(keys, String(session.id), {
     method: "POST",
+    repeat: "once",
     bytes: file.content,
     headers: { Authorization: `OAuth ${keys.token}`, file_offset: "0" },
   });
@@ -307,6 +311,8 @@ export async function createTemplate(
 ): Promise<{ id: string; status: string; category: string }> {
   const data = await graph(keys, `${keys.accountId}/message_templates`, {
     method: "POST",
+    // A second of the same name is refused.
+    repeat: "once",
     body: {
       name: template.name,
       language: "en_GB",
@@ -350,7 +356,11 @@ export async function createTemplate(
 
 /** Deletes template `name`, taking back words still waiting for approval. */
 export async function deleteTemplate(keys: WhatsAppKeys, name: string): Promise<void> {
-  await graph(keys, `${keys.accountId}/message_templates?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+  await graph(keys, `${keys.accountId}/message_templates?name=${encodeURIComponent(name)}`, {
+    method: "DELETE",
+    // Asked again, a template already deleted is a refusal, though the first did it.
+    repeat: "once",
+  });
 }
 
 /** A template as WhatsApp has it. */

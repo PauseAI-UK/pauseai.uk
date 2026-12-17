@@ -62,17 +62,13 @@ function addressOf(p: Properties): string {
 
 /**
  * Photon's features, from its answer, or a failure for one that isn't ok.
- * Its public server is often busy for a moment, so a 503 is asked again,
- * twice, a little later each time; but not when it asks for longer than a
- * few seconds, as someone is waiting on the page, and Netlify cuts a request
- * off at 30, so the caller carries on without it.
+ * Its public server is often busy for a moment, which the binding asks
+ * again after, as long as someone waiting on the page can wait.
  */
 async function features(url: string): Promise<Feature[]> {
   const res = await photon.ask(url, {
     asked: new URL(url).pathname,
     headers: { accept: "application/json" },
-    retries: 2,
-    mostWait: 4,
   });
   return ((await photon.json(res))?.features ?? []) as Feature[];
 }

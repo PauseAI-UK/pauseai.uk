@@ -85,11 +85,11 @@ describe("newsPage", () => {
     );
     await expect(newsPage("http://intranet.example.org/")).rejects.toMatchObject({
       service: "news-page",
-      kind: "unreachable",
+      kind: "refused",
     });
     await expect(newsPage("https://example.org/inside")).rejects.toMatchObject({
       service: "news-page",
-      kind: "unreachable",
+      kind: "refused",
     });
     expect(asked).toBe(0);
   });

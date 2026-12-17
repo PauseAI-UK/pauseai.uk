@@ -243,6 +243,22 @@ named `site/…`, as in a comment that turns one off for a line
     failing. Its `json()` fails as the service's for a body that isn't
     JSON, as a page of HTML served with a 200 is. Oxlint refuses `if
 (!res.ok) return` in a binding (`NOT_OK_RULES` in `oxlint.config.mts`).
+  - **A binding asks again after a failure that passes by itself.** Each
+    kind of failure says whether it does (`FAILURE_KINDS`): no answer, too
+    many requests and the service's own error (500 and up) do; a key
+    refused, something not there and any other refusal don't. `ask()`
+    asks again after 1, 2, 4 and 8 seconds, or as long as the service
+    says, but never past the deadline of the work it's part of: a job's
+    call sets one (`within()`, `lib/server/outside-services/deadlines.server.ts`),
+    and anything else, such as a page someone is waiting on, has a few
+    seconds. No binding has a retry of its own.
+  - **A request that sends something says what happens if it's sent
+    twice** (`Repeat`), or it doesn't compile, as asking again after no
+    answer can send it twice: `reads` for one that only reads though it
+    isn't a GET, such as a Wikidata query; `same-result` for one done once
+    however often it's sent, such as a label added in Gmail; `once` for one
+    done twice, such as an email, which is asked again only after "too
+    many requests", when the service did nothing. A GET is a read.
   - **Code that carries on without a service** uses `orFallback()`
     (`lib/server/outside-services/fallback.server.ts`), which reports the
     failure as a problem and gives a fallback. It catches only an

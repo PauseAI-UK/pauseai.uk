@@ -166,10 +166,10 @@ describe("callSite", () => {
     expect(JSON.parse(await callSite({ job: "tidy-logs", org: UK, startedBy: NIGHTLY, site }))).toEqual({
       importRuns: 0,
     });
-    await callSite({ job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true, site });
+    await callSite({ job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true, again: true, site });
     expect(asked).toEqual([
-      { org: UK, startedBy: NIGHTLY, marked: false },
-      { org: 2, startedBy: "jo@pauseai.uk", marked: true },
+      { org: UK, startedBy: NIGHTLY, marked: false, again: false },
+      { org: 2, startedBy: "jo@pauseai.uk", marked: true, again: true },
     ]);
   });
 
