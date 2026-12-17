@@ -3,6 +3,13 @@ import { query } from "@/lib/server/db.server";
 import { tellOfficesOfHeldReplies } from "./held-replies.server";
 import { cannotSend, noticeToSender, RESEND_DAYS, sendCopy, sendLetter } from "./sending.server";
 import { resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
+import {
+  COPIES_DUE as SECOND_COPIES_DUE,
+  DUE as SECOND_SENDS_DUE,
+  sendSecondCopy,
+  sendSecondSend,
+  uncertainSecondSends,
+} from "./second-send.server";
 import { SENDABLE } from "./sendable";
 
 // The letters inbox's hourly run through what waits to go: relays, letters
@@ -121,7 +128,9 @@ export type LetterQueueRun = { sent: number; left: number };
  * Works through the letters inbox's queue, until it's `until` (a time in
  * ms): first marking relays a stopped run left sending as uncertain; then
  * relays waiting to be tried again, so an MP's reply is never held up
- * behind new letters; then letters, oldest first; then copies. A letter
+ * behind new letters; then letters, oldest first; then copies; then
+ * campaigns' second sends that are due (./second-send.server.ts), and
+ * their copies. A letter
  * whose MP's address is still blocked is passed over. Stops when the
  * letters inbox can't send; letters waiting too long turn the
  * "letters-queue" health check red. Then tells senders of a bounce they
@@ -132,6 +141,7 @@ export type LetterQueueRun = { sent: number; left: number };
  */
 export async function sendLetterQueue(until: number): Promise<LetterQueueRun> {
   await uncertainRelays();
+  await uncertainSecondSends();
   await resendToChangedAddresses();
   const ids = async (sql: string) => (await query<{ id: number }>(sql)).map((row) => row.id);
   const relays = await ids("SELECT id::int AS id FROM letter_relays WHERE status = 'queued' ORDER BY created_at, id");
@@ -142,10 +152,16 @@ export async function sendLetterQueue(until: number): Promise<LetterQueueRun> {
     "SELECT s.id::int AS id FROM letters_from_supporters s JOIN letters l USING (id) WHERE s.copy_state = 'queued' AND l.status = 'sent' ORDER BY s.id",
   );
   await drain(copies, until, 1, async (id) => (await sendCopy(id), false));
+  const seconds = await ids(`${SECOND_SENDS_DUE} ORDER BY s.id`);
+  sent += await drain(seconds, until, 2, sendSecondSend);
+  const secondCopies = await ids(`${SECOND_COPIES_DUE} ORDER BY s.id`);
+  await drain(secondCopies, until, 1, async (id) => (await sendSecondCopy(id), false));
   const [{ left }] = await query<{ left: number }>(
     `SELECT (SELECT count(*) FROM letter_relays WHERE status = 'queued')
        + (SELECT count(*) FROM letters WHERE status = 'queued')
-       + (SELECT count(*) FROM letters_from_supporters s JOIN letters l USING (id) WHERE s.copy_state = 'queued' AND l.status = 'sent') AS left`,
+       + (SELECT count(*) FROM letters_from_supporters s JOIN letters l USING (id) WHERE s.copy_state = 'queued' AND l.status = 'sent')
+       + (SELECT count(*) FROM (${SECOND_SENDS_DUE}) AS due)
+       + (SELECT count(*) FROM (${SECOND_COPIES_DUE}) AS due) AS left`,
   );
   await tellOfBounces();
   await tellOfNotResent();

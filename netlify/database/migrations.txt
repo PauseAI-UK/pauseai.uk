@@ -213,3 +213,4 @@
 0214_email_erased.sql
 0215_email_gives_newsletter.sql
 0216_gmail_connections.sql
+0217_pause_superintelligence.sql

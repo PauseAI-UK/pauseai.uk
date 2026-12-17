@@ -68,6 +68,7 @@ const FORM: LetterForm = {
   ),
   draftHash: "",
   consent: true,
+  secondSend: false,
   nickname: "",
   turnstileToken: "token",
 };
@@ -126,9 +127,29 @@ describeWithDatabase("submitLetter", () => {
     await connectTestGmail(LETTERS_INBOX);
   });
 
+  it("keeps the second send a sender chose while their campaign offers it, and none once it doesn't", async () => {
+    const secondSends = async () =>
+      (await query<{ s: string | null }>("SELECT second_send AS s FROM letters_from_supporters ORDER BY id")).map(
+        (row) => row.s,
+      );
+    await query(
+      "UPDATE campaigns SET second_send_at = now() + interval '30 days', second_send_opening = 'Again.' WHERE slug = $1",
+      [FORM.campaign],
+    );
+    await submitLetter({ ...FORM, secondSend: true });
+    await submitLetter({ ...FORM, email: "sam@example.com", secondSend: false });
+    // Its day has come: no longer offered, whatever the form says.
+    await query("UPDATE campaigns SET second_send_at = now() WHERE slug = $1", [FORM.campaign]);
+    await submitLetter({ ...FORM, email: "kim@example.com", secondSend: true });
+    expect(await secondSends()).toEqual(["wanted", "declined", null]);
+  });
+
   it("sends the letter from the sender's proxy to the MP, then their copy from it to the MP's, Bcc'd to them", async () => {
     const sent = recordGmail();
-    expect(await submitLetter({ ...FORM, draftHash: draftHash(await testDraft()) })).toEqual({ ok: true });
+    expect(await submitLetter({ ...FORM, draftHash: draftHash(await testDraft()) })).toEqual({
+      ok: true,
+      writerKey: expect.any(String),
+    });
 
     expect(sent).toHaveLength(2);
     const [letter, copied] = sent;
@@ -291,7 +312,7 @@ describeWithDatabase("submitLetter", () => {
     expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: false, reason: "unknown-campaign" });
     await publishCampaignDraft(draft.id, 2, "jo@pauseai.uk");
     const sent = recordGmail();
-    expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: true });
+    expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: true, writerKey: expect.any(String) });
     expect(sent[0].mime.parts).toHaveLength(2);
     expect(await query("SELECT campaign FROM letters_from_supporters")).toEqual([{ campaign: slug }]);
     // pauseai.info's old campaigns, with no letter published, take none.
@@ -346,7 +367,10 @@ describeWithDatabase("submitLetter", () => {
 
   it("takes any address but the letters inbox's where there's no policy inbox", async () => {
     vi.stubEnv("POLICY_INBOX", "");
-    expect(await submitLetter({ ...FORM, email: "policy@example.org" })).toEqual({ ok: true });
+    expect(await submitLetter({ ...FORM, email: "policy@example.org" })).toEqual({
+      ok: true,
+      writerKey: expect.any(String),
+    });
   });
 
   it("refuses a postcode with no MP, or an MP with no email", async () => {
@@ -364,28 +388,34 @@ describeWithDatabase("submitLetter", () => {
     });
     expect(sent).toEqual([]);
     vi.stubEnv("DEPLOY_CONTEXT", "production");
-    expect(await submitLetter({ ...FORM, postcode: "SW1A 1AA" })).toEqual({ ok: true });
+    expect(await submitLetter({ ...FORM, postcode: "SW1A 1AA" })).toEqual({ ok: true, writerKey: expect.any(String) });
     expect(sent).toHaveLength(2);
   });
 
   it("sends one letter per sender email per campaign, except to the test MPs", async () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     const real = { ...FORM, postcode: "SW1A 1AA" };
-    expect(await submitLetter(real)).toEqual({ ok: true });
+    expect(await submitLetter(real)).toEqual({ ok: true, writerKey: expect.any(String) });
     expect(await submitLetter({ ...real, email: "JANE@example.com" })).toEqual({
       ok: false,
       reason: "already-sent",
     });
-    expect(await submitLetter({ ...real, campaign: "support-sobel-bill" })).toEqual({ ok: true });
-    expect(await submitLetter({ ...real, email: "sam@example.com" })).toEqual({ ok: true });
-    expect(await submitLetter(FORM)).toEqual({ ok: true });
-    expect(await submitLetter(FORM)).toEqual({ ok: true });
+    expect(await submitLetter({ ...real, campaign: "support-sobel-bill" })).toEqual({
+      ok: true,
+      writerKey: expect.any(String),
+    });
+    expect(await submitLetter({ ...real, email: "sam@example.com" })).toEqual({
+      ok: true,
+      writerKey: expect.any(String),
+    });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String) });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String) });
     expect(await query("SELECT count(*)::int AS n FROM letters WHERE status = 'sent'")).toEqual([{ n: 5 }]);
   });
 
   it("keeps a letter it can't send at once, queued with why, and the sender is told it's on its way", async () => {
     recordGmail(() => HttpResponse.json({ error: { code: 503 } }, { status: 503 }));
-    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "failed" });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String), queued: "failed" });
     expect(await query("SELECT status FROM letters")).toEqual([{ status: "queued" }]);
     expect(await query("SELECT status, details FROM letter_events")).toEqual([
       { status: "queued", details: { reason: "failed" } },
@@ -395,7 +425,7 @@ describeWithDatabase("submitLetter", () => {
   it("says of a letter whose send broke off that it may have gone, which doesn't wait, and leaves it for staff to check", async () => {
     // Gmail had the letter when the connection broke, so the MP may have it.
     const broken = recordGmail(() => HttpResponse.error());
-    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "may-have-gone" });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String), queued: "may-have-gone" });
     expect(broken).toHaveLength(1);
     // Not queued, so no run sends it again, and nothing in its history says it waits.
     expect(await query("SELECT status FROM letters")).toEqual([{ status: "sending" }]);
@@ -404,7 +434,7 @@ describeWithDatabase("submitLetter", () => {
 
   it("queues every letter while the letters inbox isn't connected, or is at its daily limit", async () => {
     await query("DELETE FROM gmail_connections");
-    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "not_connected" });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String), queued: "not_connected" });
     await connectTestGmail(LETTERS_INBOX);
     await query(
       `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
@@ -412,7 +442,7 @@ describeWithDatabase("submitLetter", () => {
       [LETTERS_INBOX, LETTERS_DAILY_LIMIT - 1],
     );
     // Room for the letter, but not its copy as well.
-    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "daily_limit" });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String), queued: "daily_limit" });
   });
 
   it("queues a letter to an MP whose address is blocked, until it works", async () => {
@@ -424,7 +454,7 @@ describeWithDatabase("submitLetter", () => {
       reason: "",
       canReset: true,
     });
-    expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "blocked" });
+    expect(await submitLetter(FORM)).toEqual({ ok: true, writerKey: expect.any(String), queued: "blocked" });
     expect(sent).toEqual([]);
     expect(await statuses()).toEqual(["queued"]);
   });

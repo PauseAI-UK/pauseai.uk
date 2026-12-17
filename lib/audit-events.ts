@@ -95,6 +95,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   /** A campaign staff made on the staff site: its slug, title and the ask it puts. */
   "add campaign": { slug: string; title: string; ask: string | null };
   "edit campaign": { slug: string; title: string; ask: string | null };
+  /** A campaign's second send: when, as an ISO time, and its opening line; both null for none. */
+  "set second send": { slug: string; at: string | null; opening: string | null };
   "delete campaign": { slug: string; title: string; ask: string | null };
   /** A conference: its slug, name, the nights it offers beds for and its events, by Luma's IDs. */
   "add conference": { slug: string; name: string; nights: string[]; events: string[] };

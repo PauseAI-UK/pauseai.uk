@@ -38,7 +38,11 @@ export type LetterSubmitted = FormResult<
   | "test-mp-only"
   | "already-sent"
   | "failed",
-  { queued?: NotSent["reason"] }
+  {
+    queued?: NotSent["reason"];
+    /** What the thank-you page asks about the letter by (letters_from_supporters.writer_key); none for one dropped as spam. */
+    writerKey?: string;
+  }
 >;
 
 /** What the code says of one of its campaigns, by its slug: thrown for none, a mistake in the code. */
@@ -55,6 +59,7 @@ export type CampaignRow = {
   ask: string | null;
   askKind: AskKind | null;
   kind: CampaignKind;
+  secondSendAt: Date | null;
 };
 
 /**
@@ -70,6 +75,7 @@ export function campaignOf(row: CampaignRow, order: readonly CampaignRow[]): Cam
     title: row.title,
     ...(row.ask && { ask: row.ask }),
     attachments: kindHas(row.kind, "attachments") ? codeCampaign(row.slug).attachments : [],
+    ...(row.secondSendAt && { secondSendAt: row.secondSendAt.toISOString() }),
   };
   const done = doneBy(row);
   if (!done) return campaign;

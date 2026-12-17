@@ -9,7 +9,7 @@
  * (app/(sites)/pauseai-uk/(site)/campaigns/<slug>/page.tsx) and its row is
  * keyed by.
  */
-export const CODE_CAMPAIGNS = ["regulate-letter-pm", "support-sobel-bill"] as const;
+export const CODE_CAMPAIGNS = ["regulate-letter-pm", "support-sobel-bill", "pause-superintelligence"] as const;
 
 /** The first campaign in priority order, where plain /campaigns goes. */
 export const FIRST_CAMPAIGN_SLUG = CODE_CAMPAIGNS[0];

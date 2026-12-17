@@ -148,7 +148,16 @@ export const lettersCopy = {
       not_relayed: "Not relayed",
       notice: "Supporter told",
       office_told: "MP's office told",
+      // Its campaign's second send (lib/letters/second-send.server.ts), and the supporter's copy of it.
+      second_sent: "⁂ Second send sent",
+      second_uncertain: "⁂ Second send uncertain",
+      second_bounced: "⁂ Second send bounced",
+      second_copy_sent: "⁂ Copy of second send sent to supporter",
+      second_copy_held: "⁂ Copy of second send held",
+      second_copy_uncertain: "⁂ Copy of second send uncertain",
+      second_copy_bounced: "⁂ Copy of second send bounced",
     } satisfies Record<LetterStatus | RecordedLetterEvent, string>,
+
     columns: {
       created: "Written",
       sent: "Sent",
@@ -441,6 +450,18 @@ export const letterProblems = defineProblems(
     relayNotSentYet: (p: { relay: number }) => emailCopy.sends.notSentYet(`Relay ${p.relay}`),
     relaySentUnrecorded: (p: { relay: number }) => emailCopy.sends.sentUnrecorded(`Relay ${p.relay}`),
     relayMayHaveGone: (p: { relay: number }) => emailCopy.sends.mayHaveGone(`Relay ${p.relay}`),
+    // A letter's second send (second-send.server.ts), and the supporter's copy of it, as the first's and its copy's.
+    secondNotSentYet: (p: { letter: number }) => emailCopy.sends.notSentYet(`⁂ The second send of letter ${p.letter}`),
+    secondSentUnrecorded: (p: { letter: number }) =>
+      emailCopy.sends.sentUnrecorded(`⁂ The second send of letter ${p.letter}`),
+    secondMayHaveGone: (p: { letter: number }) =>
+      emailCopy.sends.mayHaveGone(`⁂ The second send of letter ${p.letter}`),
+    secondCopyNotSentYet: (p: { letter: number }) =>
+      emailCopy.sends.notSentYet(`⁂ The supporter's copy of the second send of letter ${p.letter}`),
+    secondCopySentUnrecorded: (p: { letter: number }) =>
+      emailCopy.sends.sentUnrecorded(`⁂ The supporter's copy of the second send of letter ${p.letter}`),
+    secondCopyMayHaveGone: (p: { letter: number }) =>
+      emailCopy.sends.mayHaveGone(`⁂ The supporter's copy of the second send of letter ${p.letter}`),
     // On a job's run, so on its page and in the email: something the job carried on past. The Gmail read, for a
     // one-off thread's other messages, where they're tried with each new one: a message Gmail wouldn't give, by ID.
     unreadable: (p: { message: SafeText }) => `Messages that Gmail has but refused to give us: ${p.message}`,
@@ -451,6 +472,9 @@ export const letterProblems = defineProblems(
       emailCopy.sends.lettersUncertain(p.letters, "the letters inbox"),
     copyUncertain: (p: { letter: number }) => emailCopy.sends.uncertain(`The supporter's copy of letter ${p.letter}`),
     relayUncertain: (p: { relay: number }) => emailCopy.sends.uncertain(`Relay ${p.relay}`),
+    secondUncertain: (p: { letter: number }) => emailCopy.sends.uncertain(`⁂ The second send of letter ${p.letter}`),
+    secondCopyUncertain: (p: { letter: number }) =>
+      emailCopy.sends.uncertain(`⁂ The supporter's copy of the second send of letter ${p.letter}`),
   },
-  { amber: ["lettersUncertain", "copyUncertain", "relayUncertain"] },
+  { amber: ["lettersUncertain", "copyUncertain", "relayUncertain", "secondUncertain", "secondCopyUncertain"] },
 );

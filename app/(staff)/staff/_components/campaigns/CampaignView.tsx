@@ -11,6 +11,8 @@ import type { LetterSummary } from "@/lib/letters/records.server";
 import { LETTER_TABS, type LettersSearch } from "@/lib/letters/list-search";
 import { among, filtersPath, pageParam } from "@/lib/list-params";
 import { staffDate } from "@/lib/staff-time";
+import SecondSendCard from "./SecondSendCard";
+import type { SecondSend } from "@/lib/campaigns/second-send.server";
 import CampaignLetter from "./CampaignLetter";
 import { DeleteDraft } from "../mailings/MailingButtons";
 import type { UnpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
@@ -19,7 +21,7 @@ import { CampaignAsk, campaignCounts } from "./CampaignsOverview";
 import Band, { BandFact } from "../ui/Band";
 import { CountGroups } from "../mailings/CopyCounts";
 import { wentAndGone } from "../letters/CopyStatus";
-import Grid, { Card } from "../ui/Grid";
+import Grid, { Card, Column } from "../ui/Grid";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import Progress from "../ui/Progress";
 import StaffLink from "../ui/StaffLink";
@@ -119,6 +121,8 @@ export type CampaignPageProps = {
   /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
   organisation: Organisation;
+  /** Its second send, for a campaign whose letter staff write (lib/campaigns/second-send.server.ts). */
+  secondSend?: SecondSend;
 };
 
 /**
@@ -148,6 +152,7 @@ export default function CampaignView({
   search,
   watch,
   organisation,
+  secondSend,
 }: CampaignPageProps) {
   const path = `/staff/supporters/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
@@ -212,33 +217,35 @@ export default function CampaignView({
         </Grid>
       )}
       <Grid>
-        <Card
-          span={3}
-          look="aside"
-          title={copy.theLetter}
-          id="campaign-letter"
-          action={
-            draft === undefined ? undefined : draft ? (
-              <div className={styles.letterActions}>
+        <Column span={3}>
+          <Card
+            look="aside"
+            title={copy.theLetter}
+            id="campaign-letter"
+            action={
+              draft === undefined ? undefined : draft ? (
+                <div className={styles.letterActions}>
+                  <ButtonLink variant="ghost" size="small" href={`${path}/letter`}>
+                    {copy.carryOn}
+                  </ButtonLink>
+                  <DeleteDraft id={draft.id} action={discard!} says={{}} />
+                </div>
+              ) : (
                 <ButtonLink variant="ghost" size="small" href={`${path}/letter`}>
-                  {copy.carryOn}
+                  {copy.editLetter}
                 </ButtonLink>
-                <DeleteDraft id={draft.id} action={discard!} says={{}} />
-              </div>
-            ) : (
-              <ButtonLink variant="ghost" size="small" href={`${path}/letter`}>
-                {copy.editLetter}
-              </ButtonLink>
-            )
-          }
-        >
-          <CampaignLetter
-            versions={versions}
-            conditions={conditions}
-            unpublished={draft ?? undefined}
-            staffWrite={draft !== undefined}
-          />
-        </Card>
+              )
+            }
+          >
+            <CampaignLetter
+              versions={versions}
+              conditions={conditions}
+              unpublished={draft ?? undefined}
+              staffWrite={draft !== undefined}
+            />
+          </Card>
+          {secondSend && <SecondSendCard secondSend={secondSend} path={path} organisation={organisation} />}
+        </Column>
         <Card span={3} as="div">
           <div className={styles.recipientsHead}>
             <h2>

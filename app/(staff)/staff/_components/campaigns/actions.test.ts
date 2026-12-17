@@ -14,12 +14,15 @@ import {
 import { sql } from "@/tests/build";
 import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
+import { secondSendOf } from "@/lib/campaigns/second-send.server";
+import { campaignsCopy } from "./copy";
 import {
   deleteCampaignNow,
   discardCampaignLetter,
   newCampaign,
   nothingToDoOnCampaign,
   publishCampaignLetter,
+  saveSecondSend,
   saveCampaign,
   saveCampaignLetter,
   setAnswerAndCount,
@@ -328,5 +331,78 @@ describeWithDatabase("a campaign's replies to check", () => {
     expect(await setAnswerAndCount(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
     expect(await open()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+  });
+});
+
+describeWithDatabase("a campaign's second send, as staff set it", () => {
+  useTestDatabase();
+  const SLUG = "pause-superintelligence";
+  const TIME = { day: "2099-01-05", hour: "8", minute: "3" };
+  const OPENING = "I wrote to you before Christmas and am writing again.";
+
+  beforeEach(async () => {
+    requestCookies.clear();
+    revalidatePath.mockClear();
+    requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO, ["supporters"]);
+  });
+
+  it("sets it, in London's hours, and goes back to the campaign, logging it; then takes it away", async () => {
+    expect(await expectRedirect(() => saveSecondSend(SLUG, form({ ...TIME, opening: OPENING })))).toBe(
+      `/staff/supporters/campaigns/${SLUG}`,
+    );
+    expect(await secondSendOf(SLUG)).toEqual({ at: new Date("2099-01-05T08:03:00Z"), opening: OPENING, counts: {} });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await expectRedirect(() => saveSecondSend(SLUG, form({ none: "true" })))).toBe(
+      `/staff/supporters/campaigns/${SLUG}`,
+    );
+    expect(await secondSendOf(SLUG)).toEqual({ at: null, opening: null, counts: {} });
+    expect(await query("SELECT details FROM audit_log WHERE action = 'set second send' ORDER BY id")).toEqual([
+      { details: { slug: SLUG, at: "2099-01-05T08:03:00.000Z", opening: OPENING } },
+      { details: { slug: SLUG, at: null, opening: null } },
+    ]);
+  });
+
+  it("counts its letters by what became of their second send", async () => {
+    const politicianId = await addTestPolitician();
+    for (const [email, state] of [
+      ["a@example.com", "wanted"],
+      ["b@example.com", "wanted"],
+      ["c@example.com", "declined"],
+      ["d@example.com", null],
+    ] as const) {
+      await addTestLetter({ politicianId, campaign: SLUG, senderEmail: email });
+      await query("UPDATE letters_from_supporters SET second_send = $1 WHERE id = (SELECT max(id) FROM letters)", [
+        state,
+      ]);
+    }
+    expect((await secondSendOf(SLUG))!.counts).toEqual({ wanted: 2, declined: 1 });
+  });
+
+  it("refuses one with no opening line, a time that has passed, and a campaign with none; throws on a time it didn't offer", async () => {
+    expect(await saveSecondSend(SLUG, form({ ...TIME, opening: "  " }))).toEqual({ ok: false, reason: "no-opening" });
+    expect(await saveSecondSend(SLUG, form({ ...TIME, day: "2020-01-05", opening: OPENING }))).toEqual({
+      ok: false,
+      reason: "too-soon",
+    });
+    await expect(saveSecondSend(SLUG, form({ ...TIME, hour: "24", opening: OPENING }))).rejects.toThrow(
+      /none the form offers/,
+    );
+    await addRow("campaigns", { slug: "old-form", title: "An old form", kind: "pauseai-info" });
+    for (const slug of ["old-form", "no-such-campaign"]) {
+      expect(await saveSecondSend(slug, form({ ...TIME, opening: OPENING }))).toEqual({ ok: false, reason: "gone" });
+      expect(await saveSecondSend(slug, form({ none: "true" }))).toEqual({ ok: false, reason: "gone" });
+      expect(await secondSendOf(slug)).toBeUndefined();
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("names the campaign over its form", () => {
+    expect(campaignsCopy.secondSend.formTitle("Pause superintelligence")).toContain("Pause superintelligence");
+  });
+
+  it("changes nothing without a session", async () => {
+    requestCookies.clear();
+    expect(await expectRedirect(() => saveSecondSend(SLUG, form({ none: "true" })))).toBe("/staff/login");
   });
 });

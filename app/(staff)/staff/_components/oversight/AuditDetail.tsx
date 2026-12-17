@@ -324,6 +324,11 @@ const campaign: LeadOf<"add campaign" | "edit campaign" | "delete campaign"> = (
   fields: ["slug", "title"],
 });
 
+const secondSend: LeadOf<"set second send"> = (details, change) => ({
+  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.slug)],
+  fields: ["slug"],
+});
+
 const conferenceHref = (linked: Linked) => `/staff/outreach/conferences/${linked.id}`;
 
 const conference: LeadOf<"add conference" | "edit conference"> = (details, change) => ({
@@ -483,6 +488,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "add campaign": campaign,
   "edit campaign": campaign,
   "delete campaign": campaign,
+  "set second send": secondSend,
   "add conference": conference,
   "edit conference": conference,
   "decide conference place": conferenceDecision,

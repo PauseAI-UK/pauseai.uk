@@ -100,6 +100,13 @@ export const LETTER_EVENTS = [
   "relay_bounced",
   "notice",
   "office_told",
+  "second_sent",
+  "second_uncertain",
+  "second_bounced",
+  "second_copy_sent",
+  "second_copy_held",
+  "second_copy_uncertain",
+  "second_copy_bounced",
 ] as const;
 export type LetterEvent = (typeof LETTER_EVENTS)[number];
 

@@ -295,11 +295,19 @@ CREATE TABLE public.letters_from_supporters (
     copy_taken_at timestamp with time zone,
     campaign_letter_id bigint,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    second_send text,
+    second_send_taken_at timestamp with time zone,
+    second_copy_state text,
+    second_copy_taken_at timestamp with time zone,
+    writer_key uuid DEFAULT gen_random_uuid() NOT NULL,
     CONSTRAINT letters_from_supporters_copy_state_check CHECK ((copy_state = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'held'::text, 'uncertain'::text]))),
     CONSTRAINT letters_from_supporters_draft CHECK ((((draft IS NULL) = (draft_approximate IS NULL)) AND ((draft IS NULL) = (own_words IS NULL)))),
     CONSTRAINT letters_from_supporters_kind_check CHECK ((kind = 'supporter'::text)),
     CONSTRAINT letters_from_supporters_letter CHECK ((((proxy_id IS NULL) OR (letter IS NOT NULL)) AND ((proxy_id IS NULL) = (copy_state IS NULL)))),
     CONSTRAINT letters_from_supporters_own_words_check CHECK (((own_words >= (0)::double precision) AND (own_words <= (1)::double precision))),
+    CONSTRAINT letters_from_supporters_second_copy CHECK (((second_copy_state IS NULL) OR (second_send = 'sent'::text))),
+    CONSTRAINT letters_from_supporters_second_copy_state_check CHECK ((second_copy_state = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'held'::text, 'uncertain'::text]))),
+    CONSTRAINT letters_from_supporters_second_send_check CHECK ((second_send = ANY (ARRAY['declined'::text, 'wanted'::text, 'cancelled'::text, 'sending'::text, 'sent'::text, 'uncertain'::text]))),
     CONSTRAINT letters_from_supporters_sent_by CHECK ((num_nonnulls(postmark_mailbox, airtable_id, proxy_id) = 1))
 );
 
@@ -1496,9 +1504,13 @@ CREATE TABLE public.campaigns (
     created_at timestamp with time zone,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     kind text DEFAULT 'staff'::text NOT NULL,
+    second_send_at timestamp with time zone,
+    second_send_opening text,
     CONSTRAINT campaigns_check CHECK (((created_by IS NULL) = (created_at IS NULL))),
     CONSTRAINT campaigns_kind_check CHECK ((kind = ANY (ARRAY['pauseai-info'::text, 'code'::text, 'staff'::text]))),
     CONSTRAINT campaigns_kind_made_check CHECK (((kind = 'staff'::text) = (created_by IS NOT NULL))),
+    CONSTRAINT campaigns_second_send CHECK (((second_send_at IS NULL) = (second_send_opening IS NULL))),
+    CONSTRAINT campaigns_second_send_opening_check CHECK ((second_send_opening <> ''::text)),
     CONSTRAINT campaigns_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)),
     CONSTRAINT campaigns_url_check CHECK ((url ~ '^https://'::text))
 );
@@ -2270,7 +2282,7 @@ CREATE TABLE public.email_sends (
     CONSTRAINT email_sends_from_address_check CHECK ((from_address = lower(from_address))),
     CONSTRAINT email_sends_gmail_sender CHECK (((backend = 'postmark'::text) OR (sender IS NOT NULL))),
     CONSTRAINT email_sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
-    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text]))),
+    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'second-send'::text, 'second-send-copy'::text]))),
     CONSTRAINT email_sends_sender_check CHECK ((sender = lower(sender)))
 );
 
@@ -2484,7 +2496,7 @@ CREATE TABLE public.letter_events (
     status text NOT NULL,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
-    CONSTRAINT letter_events_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sent'::text, 'uncertain'::text, 'failed'::text, 'skipped'::text, 'bounced'::text, 'spam_complaint'::text, 'copy_sent'::text, 'copy_held'::text, 'copy_uncertain'::text, 'copy_delayed'::text, 'copy_bounced'::text, 'replied'::text, 'auto_reply'::text, 'not_relayed'::text, 'relay_queued'::text, 'relay_held'::text, 'relayed'::text, 'relay_uncertain'::text, 'relay_delayed'::text, 'relay_bounced'::text, 'notice'::text, 'office_told'::text, 'sending'::text])))
+    CONSTRAINT letter_events_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sent'::text, 'uncertain'::text, 'failed'::text, 'skipped'::text, 'bounced'::text, 'spam_complaint'::text, 'copy_sent'::text, 'copy_held'::text, 'copy_uncertain'::text, 'copy_delayed'::text, 'copy_bounced'::text, 'replied'::text, 'auto_reply'::text, 'not_relayed'::text, 'relay_queued'::text, 'relay_held'::text, 'relayed'::text, 'relay_uncertain'::text, 'relay_delayed'::text, 'relay_bounced'::text, 'notice'::text, 'office_told'::text, 'sending'::text, 'second_sent'::text, 'second_uncertain'::text, 'second_bounced'::text, 'second_copy_sent'::text, 'second_copy_held'::text, 'second_copy_uncertain'::text, 'second_copy_bounced'::text])))
 );
 
 ALTER TABLE ONLY public.letter_events FORCE ROW LEVEL SECURITY;
@@ -4373,6 +4385,13 @@ ALTER TABLE ONLY public.letters_from_supporters
 
 ALTER TABLE ONLY public.letters_from_supporters
     ADD CONSTRAINT letters_from_supporters_postmark_mailbox_key UNIQUE (postmark_mailbox);
+
+--
+-- Name: letters_from_supporters letters_from_supporters_writer_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters_from_supporters
+    ADD CONSTRAINT letters_from_supporters_writer_key_key UNIQUE (writer_key);
 
 --
 -- Name: letters letters_id_kind_key; Type: CONSTRAINT; Schema: public; Owner: -

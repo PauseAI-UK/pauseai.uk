@@ -132,6 +132,8 @@ export type Insert = {
     created_at?: string | Date | null;
     org_id?: number;
     kind?: string;
+    second_send_at?: string | Date | null;
+    second_send_opening?: string | null;
   };
   civicrm_contacts: {
     contact_id: number;
@@ -438,6 +440,11 @@ export type Insert = {
     copy_taken_at?: string | Date | null;
     campaign_letter_id?: number | null;
     org_id?: number;
+    second_send?: string | null;
+    second_send_taken_at?: string | Date | null;
+    second_copy_state?: string | null;
+    second_copy_taken_at?: string | Date | null;
+    writer_key?: string;
   };
   luma_erased: {
     user_id: string;

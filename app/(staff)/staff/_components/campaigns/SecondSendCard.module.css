@@ -1,0 +1,21 @@
+/* A campaign's second send: each fact's name, then what it is, a row each. */
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* Its paragraphs as staff typed them. */
+.opening {
+  white-space: pre-line;
+}

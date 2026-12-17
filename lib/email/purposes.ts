@@ -48,6 +48,9 @@ export const PURPOSES = {
   // An answer to what the person wrote to us.
   "broadcast-answer": { transactional: true, foundBy: "broadcast", erasedByAddress: true },
   "mailing-answer": { transactional: true, foundBy: "mailing", erasedByAddress: false },
+  // A campaign's second send of a supporter's letter, and their copy of it (lib/letters/second-send.server.ts).
+  "second-send": { transactional: true, foundBy: "letter", erasedByAddress: false },
+  "second-send-copy": { transactional: true, foundBy: "letter", erasedByAddress: false },
 } as const satisfies Record<string, Facts>;
 
 /** What an email is for. Each has its own way of handling a bounce (delivery-problems.server.ts). */

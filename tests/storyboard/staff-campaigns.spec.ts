@@ -296,6 +296,36 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
   await frame(page, "The letter a supporter starts from");
 });
 
+test("Staff set a campaign's second send", async ({ page, flowDatabase }) => {
+  const words = campaignsCopy.secondSend;
+  const path = `${BASE}/staff/supporters/campaigns/pause-superintelligence`;
+  story("A campaign's page has a Second send box under its letter. Pause superintelligence has none yet.");
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
+  await page.goto(path);
+  const box = page.getByRole("region", { name: words.title });
+  await expect(box).toContainText(words.none);
+  await inView(box);
+  await frame(page, "No second send");
+
+  story("Set up asks when it goes, and the line the MP reads above the letter quoted.");
+  await box.getByRole("link", { name: words.set }).click();
+  await expect(page).toHaveURL(`${path}/second-send`);
+  await frame(page, "The second send's form");
+
+  story("It can't be saved without the opening line.");
+  await page.getByRole("button", { name: words.save }).click();
+  await expect(page.getByText(words.refusals["no-opening"])).toBeVisible();
+  await frame(page, "Refused, with no opening line");
+
+  story("With the line written, Save goes back to the campaign, whose box says when the letters go again.");
+  await page.getByLabel(words.opening).fill("I wrote to you before Christmas and am writing again.");
+  await page.getByRole("button", { name: words.save }).click();
+  await expect(page).toHaveURL(path);
+  await expect(box).toContainText("I wrote to you before Christmas and am writing again.");
+  await inView(box);
+  await frame(page, "The second send, set");
+});
+
 test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   const form = campaignsCopy.campaignForm;
   story(

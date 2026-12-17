@@ -110,6 +110,32 @@ export function Radio({
 }
 
 /**
+ * A radio button in a label of its own, its words beside it, in a box lit
+ * while it's chosen, as a boxed Checkbox is: one of a few choices stacked,
+ * such as when to send a letter.
+ */
+export function RadioChoice({
+  name,
+  value,
+  checked,
+  onChange,
+  children,
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`${styles.checkboxLabel} ${styles.boxed}`}>
+      <input type="radio" name={name} value={value} className={styles.checkbox} checked={checked} onChange={onChange} />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+/**
  * A row of buttons any of which can be on, as Segmented's look, with a
  * lighter `joiner` ("or") between each if given, e.g. the topics a broadcast goes
  * under. Each says whether it's pressed. `values` are those on; one change

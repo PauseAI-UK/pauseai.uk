@@ -50,6 +50,8 @@ export type Campaign = {
   /** What it asks the MP to do, if anything. */
   ask?: string;
   attachments: Attachment[];
+  /** When each letter whose writer kept it goes again (lib/campaigns/second-send.ts), if staff set one: an ISO time. */
+  secondSendAt?: string;
 } & (
   | (Doable & DoneWords & { order: MoveStep[] })
   | { done?: undefined; alreadyDone?: undefined; movedOn?: undefined; order?: undefined }
@@ -111,6 +113,15 @@ export const campaigns: CodeCampaign[] = [
     alreadyDone: null,
     movedOn: null,
     // The bill's PDFs aren't written yet.
+    attachments: [],
+  },
+  {
+    slug: CODE_CAMPAIGNS[2],
+    // No ask: it's offered for every MP, even one who has signed the letter to the PM. Last, so plain /campaigns
+    // doesn't go to it, and nobody is moved on to it, until it goes live.
+    alreadyDone: null,
+    movedOn: null,
+    // The letter to the PM and the policy briefing aren't written yet.
     attachments: [],
   },
 ];
@@ -188,6 +199,21 @@ export const copy = {
     // When the browser won't keep the draft, so there's no preview to go to.
     storageFailed: "Sorry! Something went wrong with your browser, the message wasn't saved.",
   },
+  // The map on a campaign's page (CampaignMap): every constituency, coloured by the letters its MP has had.
+  map: {
+    // Above it, each after its big number.
+    letters: "⁂ letters sent to MPs",
+    lobbying: "⁂ coming to lobby Parliament on 2 March",
+    label: "⁂ Map of the UK's constituencies, coloured by how many letters each MP has had",
+    // A constituency, hovered or tapped.
+    mp: (name: string, party: string | null) => `⁂ MP: ${name}${party ? `, ${party}` : ""}`,
+    noMp: "⁂ No MP at the moment",
+    seatLetters: (n: number) =>
+      n === 0 ? "⁂ No letters sent yet" : n === 1 ? "⁂ 1 letter sent" : `⁂ ${n.toLocaleString("en-GB")} letters sent`,
+    seatLobbying: (n: number) => (n === 0 ? "⁂ No one coming to the lobby yet" : `⁂ ${n} coming to the lobby`),
+    // The legend's bins of letters.
+    legend: { none: "None yet", one: "1", few: "2–4", some: "5–9", many: "10+" },
+  },
   // The page for writing the letter, after finding the MP.
   write: {
     title: "Write your letter",
@@ -210,6 +236,15 @@ export const copy = {
     // Opened with no letter in this browser: straight from a link, say.
     none: "You haven't written a letter yet.",
     backToForm: "Go back to campaign",
+    // For a campaign with a second send (lib/campaigns/second-send.ts), until the day it goes: when to send the letter.
+    secondSend: {
+      legend: "⁂ When should we send it?",
+      twice: (day: string, time: string) => `⁂ Now, and again at ${time} on ${day}`,
+      once: "⁂ Just now",
+      // Under the choices: why twice.
+      why: (day: string, time: string) =>
+        `⁂ MPs are about to leave for the Christmas holidays. We'll send your letter to your MP's office again at ${time} on ${day}, when they're back.`,
+    },
   },
   // The page after sending, in place of the form.
   sent: {
@@ -227,10 +262,29 @@ export const copy = {
     more: "Please do ask your friends to write to their MPs too, or come along to a PauseAI event.",
     // Opened without having just sent one.
     none: "No letter has been sent recently.",
+    // The second send, for a letter whose writer kept it: they can cancel it, and ask for it again, until it goes.
+    secondSend: {
+      scheduled: (day: string, time: string) => `⁂ Your second email is scheduled for ${time} on ${day}.`,
+      cancel: "⁂ Cancel the second email",
+      cancelled: "⁂ Your second email is cancelled.",
+      again: (day: string, time: string) => `⁂ Schedule it again for ${time} on ${day}`,
+      failed: "⁂ Something went wrong. Please try again.",
+    },
+    // Before PauseCon's lobby day, under the rest: come and lobby their MP in person (PauseConLobby).
+    lobby: {
+      heading: "⁂ Meet your MP in Parliament",
+      line: "⁂ On Tuesday 2 March, come to PauseCon's lobby day and ask your MP, face to face, to back a pause.",
+      signUp: "⁂ Sign up for the lobby day",
+    },
   },
   // The line above the sender's copy of their letter, from the letters inbox, to their MP's proxy.
   letterCopy: (mpName: string) =>
     `This is a copy of your letter to ${mpName}. If you don't hear from them, you can follow up by replying to this email.`,
+  // A campaign's second send of a letter (lib/letters/second-send.server.ts). Under staff's opening line, before the
+  // letter quoted: when it was first sent, and by whom.
+  secondSendQuote: (date: string, senderName: string) => `⁂ On ${date}, ${senderName} wrote:`,
+  // The line above the sender's copy of the second send.
+  secondSendCopy: (mpName: string) => `⁂ This is a copy of the second email of your letter to ${mpName}.`,
   // Our own short emails to the sender, in the thread of their copy, from the letters inbox as "PauseAI".
   notices: {
     // The letter, or a message they sent through their MP's proxy, bounced.

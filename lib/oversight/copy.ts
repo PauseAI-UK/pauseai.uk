@@ -24,6 +24,8 @@ export const oversightCopy = {
     purposes: {
       letter: "Letter",
       "letter-copy": "Supporter's copy",
+      "second-send": "⁂ Second send",
+      "second-send-copy": "⁂ Supporter's copy of second send",
       relay: "Message relayed",
       "supporter-notice": "Notice to supporter",
       "office-notice": "Notice to MP's office",

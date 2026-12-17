@@ -26,7 +26,10 @@ import {
 } from "@/lib/campaigns/made-campaigns.server";
 import { countLetterReplies, markCampaignReplyDone } from "@/lib/campaigns/replies.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { ownId, ownNumber, ownText, ownWatch, typedText } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownNumber, ownText, ownWatch, typedText } from "@/lib/staff-forms";
+import { setSecondSend } from "@/lib/campaigns/second-send.server";
+import { sendsAt } from "@/lib/staff-time";
+import { now } from "@/lib/now";
 import { isCampaignSlug } from "@/lib/campaigns/campaign-slug";
 import { setAskStatus } from "../politicians/actions";
 
@@ -178,4 +181,32 @@ export async function setAnswerAndCount(form: FormData): Promise<FormResult<"bla
 export async function setAskStatusOnCampaign(form: FormData): Promise<FormResult<"blank">> {
   await requireStaff("supporters/campaigns");
   return setAnswerAndCount(form);
+}
+
+/**
+ * Saves campaign `slug`'s second send, from its form: the day, hour and
+ * minutes the form's own controls choose, thrown on when they're not a time,
+ * and the opening line; or, with `none`, takes it away. Goes back to the
+ * campaign's page. Refused without an opening line, for a time that has
+ * passed, and for a campaign whose letter staff don't write.
+ */
+export async function saveSecondSend(
+  slug: string,
+  form: FormData,
+): Promise<FormResult<"no-opening" | "too-soon" | "gone">> {
+  const { email, organisation } = await requireStaff("supporters/campaigns");
+  if (form.get("none") === "true") {
+    const result = await setSecondSend(slug, null, null, email);
+    if (!result.saved) return refused(result.reason);
+  } else {
+    const at = dueAtFrom(form, organisation);
+    if (!at) throw new Error("A second send's time came as none the form offers");
+    const opening = typedText(form, "opening");
+    if (!opening) return refused("no-opening");
+    if (sendsAt(at) <= now()) return refused("too-soon");
+    const result = await setSecondSend(slug, at, opening, email);
+    if (!result.saved) return refused(result.reason);
+  }
+  refreshStaff();
+  redirect(`/staff/supporters/campaigns/${slug}`);
 }

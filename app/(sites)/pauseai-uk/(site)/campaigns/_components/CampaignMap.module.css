@@ -1,0 +1,118 @@
+/* A campaign's map: the totals, the hexagons with a card over them, then the legend. */
+
+.map {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 32rem;
+  margin-top: var(--space-6);
+}
+
+/* The totals side by side: each a big orange number, then what it counts, on its baseline. */
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.total {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.number {
+  margin-right: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.plot {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-height: 80vh;
+  touch-action: manipulation;
+}
+
+/* Each bin's colour, which its hexagons and its legend's swatch both take: none, the page with a rule round it. */
+.none {
+  --bin: var(--surface);
+  --bin-line: var(--border-strong);
+}
+
+.one {
+  --bin: var(--map-step-1);
+}
+
+.few {
+  --bin: var(--map-step-2);
+}
+
+.some {
+  --bin: var(--map-step-3);
+}
+
+.many {
+  --bin: var(--map-step-4);
+}
+
+.hex {
+  fill: var(--bin);
+  stroke: var(--bin-line, var(--bin));
+  stroke-width: 0.08;
+  cursor: pointer;
+}
+
+/* The constituency the card is about, outlined in the accent. */
+.hex.shown {
+  stroke: var(--accent);
+  stroke-width: 0.2;
+}
+
+.card {
+  position: absolute;
+  display: grid;
+  gap: var(--space-1);
+  width: 16rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(var(--text-rgb) / 12%);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+.cardName {
+  font-size: var(--text-md);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.legend li {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.swatch {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--bin-line, var(--bin));
+  border-radius: 3px;
+  background: var(--bin);
+}

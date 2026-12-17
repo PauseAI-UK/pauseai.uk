@@ -18,6 +18,7 @@ import Densities from "../_components/Densities";
 import type { Group } from "../_components/types";
 import {
   CheckboxExample,
+  RadioChoiceExample,
   RadioExample,
   LinkBarExample,
   LinkPeekExample,
@@ -268,6 +269,16 @@ export const forms: Group = {
         {
           label: "In a label, as the staff writer's templates are",
           render: () => <Densities>{() => <RadioExample />}</Densities>,
+        },
+      ],
+    },
+    {
+      name: "RadioChoice",
+      file: "components/ui/Controls.tsx",
+      variants: [
+        {
+          label: "Two choices stacked, boxed, the chosen one outlined",
+          render: () => <Densities>{() => <RadioChoiceExample />}</Densities>,
         },
       ],
     },

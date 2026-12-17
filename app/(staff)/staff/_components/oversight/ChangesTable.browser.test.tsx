@@ -247,6 +247,7 @@ describe("ChangesTable", () => {
       "PauseCon · Guest gst-1 · Event evt-2 · Decision declined",
       "PauseCon · Jane Example · Decision declined",
       "old-con · Signup #5 · Decision approved",
+      "Write to the Prime Minister · At 2027-01-05T08:03:00.000Z · Opening I wrote to you before.",
     ]);
     // Every link in an entry, in order.
     const hrefs = (i: number) =>

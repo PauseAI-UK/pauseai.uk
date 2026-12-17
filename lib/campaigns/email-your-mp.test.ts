@@ -47,7 +47,11 @@ describe("campaigns", () => {
       alreadyDone: campaigns[0].alreadyDone,
       movedOn: campaigns[0].movedOn,
       attachments: campaigns[0].attachments,
-      order: [{ slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" }, { slug: bill.slug }],
+      order: [
+        { slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" },
+        { slug: bill.slug },
+        { slug: "pause-superintelligence" },
+      ],
     });
     // The bill asks nothing, so nobody has done it.
     expect(bill).toEqual({ slug: bill.slug, title: "Support the Artificial Superintelligence Bill", attachments: [] });
@@ -72,6 +76,13 @@ describe("campaigns", () => {
       { slug: letterToPm.slug, ask: "frontier-ai-letter", done: "signed" },
       { slug: bill.slug },
     ]);
+  });
+
+  it("gives a campaign's second send as an ISO time, and none when it has none", () => {
+    const at = new Date("2027-01-05T08:00:00Z");
+    const row = { ...exampleCampaignRows[2], secondSendAt: at };
+    expect(campaignOf(row, exampleCampaignRows).secondSendAt).toBe("2027-01-05T08:00:00.000Z");
+    expect(campaignOf(exampleCampaignRows[2], exampleCampaignRows).secondSendAt).toBeUndefined();
   });
 
   it("counts a campaign done only with the status it asks for", () => {

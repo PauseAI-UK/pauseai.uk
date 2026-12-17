@@ -175,7 +175,7 @@ export async function eraseSupporter(id: number, reference: string, by: string):
     const oneOffs = await eraseOneOffs(person.emails, db);
     const formLetterReplies = await eraseRepliesToFormLetters(person.entries, db);
     await query(
-      sql`DELETE FROM email_sends WHERE purpose IN ('letter-copy', 'relay', 'supporter-notice')
+      sql`DELETE FROM email_sends WHERE purpose IN ('letter-copy', 'second-send-copy', 'relay', 'supporter-notice')
           AND letter_id IN ${lettersOfTheirs}`,
       db,
     );

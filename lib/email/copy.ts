@@ -76,6 +76,8 @@ export const emailCopy = {
       "conference-notice": "Notice about a conference sign-up",
       "broadcast-answer": "Answer to a reply to a broadcast",
       "mailing-answer": "Answer to a reply to a mailing",
+      "second-send": "⁂ Second send of a letter",
+      "second-send-copy": "⁂ Supporter's copy of the second send of their letter",
     } satisfies Record<Purpose, string>,
     // The filter of what was being sent when it was blocked (FOUND_BY in lib/email/block-filters.ts), named as its
     // column is: each type of email folded into one of four, a broadcast's texts too; then, for nothing the site

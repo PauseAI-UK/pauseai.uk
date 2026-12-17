@@ -24,6 +24,8 @@ import { mailingsOverviewGallery } from "@/app/(staff)/staff/_components/mailing
 import { mailingWriterGallery } from "@/app/(staff)/staff/_components/mailings/MailingWriter.gallery";
 import { campaignLetterWriterGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignLetterWriter.gallery";
 import { campaignFormGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignForm.gallery";
+import { secondSendCardGallery } from "@/app/(staff)/staff/_components/campaigns/SecondSendCard.gallery";
+import { secondSendFormGallery } from "@/app/(staff)/staff/_components/campaigns/SecondSendForm.gallery";
 import { recipientChoiceGallery } from "@/app/(staff)/staff/_components/mailings/RecipientChoice.gallery";
 import { mailingViewGallery } from "@/app/(staff)/staff/_components/mailings/MailingView.gallery";
 import { copyCountsGallery } from "@/app/(staff)/staff/_components/mailings/CopyCounts.gallery";
@@ -88,6 +90,8 @@ export const staffMailingsEvents: Group = {
     ...mailingWriterGallery,
     ...campaignLetterWriterGallery,
     ...campaignFormGallery,
+    ...secondSendCardGallery,
+    ...secondSendFormGallery,
     ...recipientChoiceGallery,
     ...mailingViewGallery,
     ...copyCountsGallery,

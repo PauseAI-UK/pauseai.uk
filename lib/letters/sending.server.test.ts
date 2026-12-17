@@ -57,6 +57,7 @@ const FORM: LetterForm = {
   letter: docFromMarkup("Dear Mr McTestface,\n\nPlease back a pause.\n\nJane Smith"),
   draftHash: "",
   consent: false,
+  secondSend: false,
   nickname: "",
   turnstileToken: "",
 };

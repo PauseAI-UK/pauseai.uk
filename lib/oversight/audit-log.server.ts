@@ -73,7 +73,7 @@ const LINKED = `CASE
       WHERE l.id = (a.details->>'letterId')::bigint)
   WHEN a.action IN (${auditActions("add ask", "edit ask", "delete ask")})
     THEN (SELECT json_build_object('id', s.slug, 'name', s.title) FROM asks s WHERE s.slug = a.details->>'slug')
-  WHEN a.action IN (${auditActions("add campaign", "edit campaign", "delete campaign")})
+  WHEN a.action IN (${auditActions("add campaign", "edit campaign", "delete campaign", "set second send")})
     THEN (SELECT json_build_object('id', c.slug, 'name', c.title) FROM campaigns c WHERE c.slug = a.details->>'slug')
   WHEN a.action IN (${auditActions("add conference", "edit conference", "decide conference place")})
     THEN (SELECT json_build_object('id', c.id, 'name', c.name) FROM conferences c WHERE c.slug = a.details->>'slug')

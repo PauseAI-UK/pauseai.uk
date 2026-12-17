@@ -17,7 +17,7 @@ import { query, transaction, type Queryable } from "@/lib/server/db.server";
 // deleted is logged.
 
 /** A campaign's row, with its ask's kind, as campaignOf() takes it. */
-const CAMPAIGN_ROWS = `SELECT c.slug, c.title, c.ask, a.kind AS "askKind", c.kind
+const CAMPAIGN_ROWS = `SELECT c.slug, c.title, c.ask, a.kind AS "askKind", c.kind, c.second_send_at AS "secondSendAt"
   FROM campaigns c LEFT JOIN asks a ON a.slug = c.ask`;
 
 /** The campaigns in the order the site moves people on in, the code's order (lib/content/pauseai-uk/email-your-mp.ts). */

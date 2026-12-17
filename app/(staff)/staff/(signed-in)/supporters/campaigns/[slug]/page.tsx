@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.server";
+import { secondSendOf } from "@/lib/campaigns/second-send.server";
 import { listLetters } from "@/lib/letters/records.server";
 import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { discardCampaignLetter, watchCampaignNow } from "../../../../_components/campaigns/actions";
@@ -32,12 +33,13 @@ export default async function CampaignPage({ params, searchParams }: Params) {
   const { slug } = await params;
   const campaign = found(await getCampaignSummary(slug));
   const { filter, ...search } = lettersSearch({ ...(await searchParams), campaign: slug });
-  const [letters, { versions, changed }, asks, draft, watchers] = await Promise.all([
+  const [letters, { versions, changed }, asks, draft, watchers, secondSend] = await Promise.all([
     listLetters(filter),
     campaignVersions(slug),
     listAsks(),
     unpublishedDraft(slug),
     watchersOf({ campaign: slug }),
+    secondSendOf(slug),
   ]);
   return (
     <Page kind="record" under="supporters/campaigns" here={campaign.title}>
@@ -52,6 +54,7 @@ export default async function CampaignPage({ params, searchParams }: Params) {
         discard={discardCampaignLetter.bind(null, slug)}
         letters={letters}
         search={search}
+        secondSend={secondSend}
       />
     </Page>
   );

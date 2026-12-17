@@ -69,6 +69,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       { id: "mpConstituency", lacking: 2, fallback: undefined },
       // No campaign has letters: the one staff made first, then the code's, which were made by no one.
       { id: "mpLink:back-the-pause", lacking: 2, fallback: undefined },
+      { id: "mpLink:pause-superintelligence", lacking: 2, fallback: undefined },
       { id: "mpLink:regulate-letter-pm", lacking: 2, fallback: undefined },
       { id: "mpLink:support-sobel-bill", lacking: 2, fallback: undefined },
     ]);
@@ -194,6 +195,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(await siteCampaigns()).toEqual([
       { slug: "back-the-pause", title: "Back the pause", lastLetterAt: null, onSite: true },
       { slug: "stop-the-race", title: "Stop the race", lastLetterAt: null, onSite: true },
+      { slug: "pause-superintelligence", title: exampleCampaigns[2].title, lastLetterAt: null, onSite: true },
       { slug: "support-sobel-bill", title: exampleCampaigns[1].title, lastLetterAt: null, onSite: true },
       {
         slug: "regulate-letter-pm",
@@ -254,7 +256,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     );
     // Those with no letters come first, then the one Jane wrote in.
     expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.covers)).toEqual([
-      0, 0, 0, 0, 1,
+      0, 0, 0, 0, 0, 1,
     ]);
   });
 

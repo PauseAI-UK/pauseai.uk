@@ -4,7 +4,7 @@
 // components with no props, so the server-rendered gallery can place them.
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useState } from "react";
-import { Checkbox, Radio, Segmented, Toggles } from "@/components/ui/Controls";
+import { Checkbox, Radio, RadioChoice, Segmented, Toggles } from "@/components/ui/Controls";
 import { Label } from "@/components/ui/Field";
 import LinkBar from "@/components/ui/LinkBar";
 import LinkPeek from "@/components/ui/LinkPeek";
@@ -161,6 +161,21 @@ export function LinkPeekExample() {
         </div>
       )}
     </Logged>
+  );
+}
+
+/** Two boxed choices, one chosen. */
+export function RadioChoiceExample() {
+  const [twice, setTwice] = useState(true);
+  return (
+    <>
+      <RadioChoice name="radio-choice-example" value="twice" checked={twice} onChange={() => setTwice(true)}>
+        An example choice, chosen to start with
+      </RadioChoice>
+      <RadioChoice name="radio-choice-example" value="once" checked={!twice} onChange={() => setTwice(false)}>
+        Another example choice
+      </RadioChoice>
+    </>
   );
 }
 

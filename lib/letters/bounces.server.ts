@@ -73,6 +73,13 @@ const copyProblem: PurposeHook = async ({ letterId }, problem) => {
   });
 };
 
+/** The second send, or the supporter's copy of it, bounced: the address is blocked (recordProblem), and the history says so. */
+const secondSendProblem =
+  (event: "second_bounced" | "second_copy_bounced"): PurposeHook =>
+  async ({ letterId }, problem) => {
+    await letterEvent(letterId!, event, { email: problem.address, reason: problem.reason, kind: problem.kind });
+  };
+
 /** A mailing's letter's bounce: the letter says so, and its mailing's page counts it. */
 const mailingProblem: PurposeHook = async ({ letterId }, problem) => {
   await markLetter(letterId!, problem);
@@ -82,6 +89,8 @@ const mailingProblem: PurposeHook = async ({ letterId }, problem) => {
 export const letterBounces = {
   letter: letterProblem,
   "letter-copy": copyProblem,
+  "second-send": secondSendProblem("second_bounced"),
+  "second-send-copy": secondSendProblem("second_copy_bounced"),
   relay: relayProblem,
   mailing: mailingProblem,
 } satisfies Partial<Record<Purpose, PurposeHook>>;
