@@ -4,8 +4,7 @@ import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import { now } from "@/lib/now";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
-import { conferenceOf } from "@/lib/email/notification-lookups.server";
+import { defineKind, ended, notify, type OpenNotification } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -31,6 +30,15 @@ import {
 // itself (./beds.server.ts). A notification for each conference with any
 // waiting counts them, for those watching it, counted again after each
 // decision and in each sweep, which finds those the Luma import brought.
+
+/** A conference's slug and name. */
+async function conferenceOf({ conferenceId }: OpenNotification) {
+  const [conference] = await query<{ id: number; slug: string; name: string }>(
+    "SELECT id::int, slug, name FROM conferences WHERE id = $1",
+    [conferenceId],
+  );
+  return conference;
+}
 
 /** A registration waiting, as the query gives it: when its form was sent, null for a Luma user. */
 type WaitingRow = Pick<WaitingPerson, "key" | "supporter" | "signup" | "name" | "email" | "bed" | "answers"> & {

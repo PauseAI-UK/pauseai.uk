@@ -1,13 +1,44 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import type { SendHooks } from "./email.server";
-import { blockedPolitician, POLITICIAN_AT } from "./notification-lookups.server";
-import { defineKind, ended, notify } from "./notify.server";
+import { gmailMessageLink } from "./gmail-links";
+import { defineKind, ended, notify, type OpenNotification } from "./notify.server";
 import { emailCopy } from "./copy";
 
 // A politician in office whose address is blocked, as a notification: open
 // while the address is blocked and still theirs, so it ends when staff
 // unblock it, which deletes the block, or change the politician's address.
+
+/** A politician in office at the blocked address `b`. */
+const POLITICIAN_AT = "JOIN notable_people p ON p.email_lower = b.address AND p.status = 'in_office'";
+
+/**
+ * A blocked address's politician in office, the first if several share it,
+ * by their ID and name, what the mail server said, and for a bounce read from a Gmail mailbox, a
+ * link to it there. Null once it's unblocked or no politician's in office.
+ */
+async function blockedPolitician({ blockedAddress }: OpenNotification) {
+  const [blocked] = await query<{
+    id: number;
+    name: string;
+    reason: string;
+    account: string | null;
+    gmailId: string | null;
+  }>(
+    `SELECT p.id::int, p.name, pr.reason, pr.details->>'account' AS account, pr.gmail_message_id AS "gmailId"
+     FROM email_blocks b JOIN email_problems pr ON pr.id = b.problem_id ${POLITICIAN_AT}
+     WHERE b.address = $1 ORDER BY p.id LIMIT 1`,
+    [blockedAddress],
+  );
+  if (!blocked) return null;
+  return {
+    id: blocked.id,
+    name: blocked.name,
+    address: blockedAddress!,
+    reason: blocked.reason,
+    bounce: blocked.account && blocked.gmailId ? gmailMessageLink(blocked.account, blocked.gmailId) : null,
+  };
+}
 
 const words = emailCopy.addressBlocked;
 

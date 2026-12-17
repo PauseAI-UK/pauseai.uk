@@ -1,7 +1,7 @@
 import "server-only";
 import { staffStart } from "@/lib/staff-time";
-import { lumaEvent } from "@/lib/email/notification-lookups.server";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
+import { query } from "@/lib/server/db.server";
+import { defineKind, ended, notify, type OpenNotification } from "@/lib/email/notify.server";
 import type { UnclearEvent } from "./tagging.server";
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";
@@ -9,6 +9,24 @@ import { eventEmailsCopy } from "./sent-copy";
 // An event of ours the Luma import couldn't tell how to tag, as a
 // notification about it, for someone to tag on Luma. Open until it has
 // tags, has passed, or is gone from the calendar.
+
+/** An event on Luma: its name, when, where, address and tags. Null once it's passed or gone from the calendar. */
+async function lumaEvent({ lumaEventId }: OpenNotification) {
+  const [event] = await query<{
+    id: string;
+    name: string;
+    startAt: Date;
+    timeZone: string | null;
+    city: string | null;
+    url: string;
+    tags: string[];
+  }>(
+    `SELECT id, name, start_at AS "startAt", time_zone AS "timeZone", city, 'https://luma.com/' || url AS url, tags FROM luma_events
+     WHERE id = $1 AND start_at > now() AND removed_at IS NULL`,
+    [lumaEventId],
+  );
+  return event;
+}
 
 const words = eventEmailsCopy.untagged;
 
