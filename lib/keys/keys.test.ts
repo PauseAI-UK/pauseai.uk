@@ -17,7 +17,7 @@ describe("the keys an organisation keeps", () => {
       ["luma", ["luma", "luma-webhook"]],
       ["postmark", ["postmark", "postmark-webhook"]],
     ]);
-    expect(servicesOf({ ...TREATY_ORGANISATION, jobs: ["tidy-logs"] })).toEqual(["postmark", "postmark-webhook"]);
+    expect(servicesOf({ ...TREATY_ORGANISATION, lumaCalendar: null })).toEqual(["postmark", "postmark-webhook"]);
   });
 
   it("each fall back on a variable, and are used by a job, or by every organisation, which no one job is", () => {

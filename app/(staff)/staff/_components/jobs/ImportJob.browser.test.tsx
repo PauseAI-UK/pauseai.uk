@@ -41,16 +41,65 @@ const failed = exampleFailedRun;
 /** The time the overview is shown at. */
 const NOW = new Date("2026-10-21T11:50:00Z");
 
-/** An organisation whose entry lists two of the jobs. */
-const FEW_JOBS: Organisation = { ...TREATY_ORGANISATION, jobs: ["import-civicrm", "tidy-logs"] };
+/**
+ * An organisation that runs two of the jobs: a chapter of PauseAI Global,
+ * so CiviCRM's, with staff pages, so the tidying, and no Luma calendar.
+ */
+const FEW_JOBS: Organisation = { ...PAUSEAI_UK_ORGANISATION, parts: ["admin/scheduled-jobs"], lumaCalendar: null };
 
 describe("ImportOverview", () => {
   it("shows only the jobs that run for the organisation, under the headings they have", async () => {
-    await render(<ImportOverview organisation={FEW_JOBS} newest={[]} running={[]} now={NOW} />);
+    await render(<ImportOverview waiting={[]} organisation={FEW_JOBS} newest={[]} running={[]} now={NOW} />);
     const headings = page.getByRole("heading", { level: 2 }).all();
     expect(headings.map((h) => h.element().textContent)).toEqual([jobsCopy.import.hourly, jobsCopy.import.nightly]);
     expect(page.getByRole("link").all()).toHaveLength(2);
     await expect.element(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toBeVisible();
+  });
+
+  it("says on a job's card, in place of when it runs again, that it waits for its key, and on its page how it stands", async () => {
+    const { unmount } = await render(
+      <ImportOverview
+        waiting={["import-luma"]}
+        organisation={TREATY_ORGANISATION}
+        newest={[]}
+        running={[]}
+        now={NOW}
+      />,
+    );
+    expect(page.getByText(jobsCopy.import.waitingForKey).all()).toHaveLength(1);
+    await unmount();
+    await render(
+      <ImportJobPage
+        waiting
+        organisation={TREATY_ORGANISATION}
+        job="import-luma"
+        runs={[]}
+        run={vi.fn()}
+        decide={vi.fn()}
+        now={NOW}
+      />,
+    );
+    // How it stands, in amber, whatever its last run did, and when it runs next.
+    const state = page.getByText(jobsCopy.import.waitingForKey).element().closest("[data-tone]");
+    expect(state?.getAttribute("data-tone")).toBe("amber");
+    await expect.element(page.getByText(jobsCopy.import.nextRunWithKey)).toBeVisible();
+  });
+
+  it("says a job waiting for its key is running, while a staff member's run of it is going", async () => {
+    await render(
+      <ImportJobPage
+        waiting
+        running={press}
+        organisation={TREATY_ORGANISATION}
+        job="import-luma"
+        runs={[]}
+        run={vi.fn()}
+        decide={vi.fn()}
+        now={NOW}
+      />,
+    );
+    await expect.element(page.getByText(jobsCopy.runs.status.running).first()).toBeVisible();
+    expect(page.getByText(jobsCopy.import.waitingForKey).all()).toHaveLength(0);
   });
 
   it("is a card per job, each a link to its page, with how its newest run ended, or that it never ran", async () => {
@@ -71,7 +120,9 @@ describe("ImportOverview", () => {
       undefined,
       undefined,
     ];
-    await render(<ImportOverview organisation={PAUSEAI_UK_ORGANISATION} newest={newest} running={[]} now={NOW} />);
+    await render(
+      <ImportOverview waiting={[]} organisation={PAUSEAI_UK_ORGANISATION} newest={newest} running={[]} now={NOW} />,
+    );
     // A heading for each schedule, its jobs' cards under it.
     expect(
       page
@@ -146,6 +197,7 @@ describe("ImportOverview", () => {
     const unchanged = ran("import-luma", exampleLumaResult, { status: "unchanged" });
     const { rerender } = await render(
       <ImportOverview
+        waiting={[]}
         organisation={PAUSEAI_UK_ORGANISATION}
         running={[]}
         newest={[unchanged, undefined, undefined, undefined, applied]}
@@ -158,6 +210,7 @@ describe("ImportOverview", () => {
     expect(tone(4)).toBe("green");
     await rerender(
       <ImportOverview
+        waiting={[]}
         organisation={PAUSEAI_UK_ORGANISATION}
         running={[]}
         newest={[undefined, undefined, undefined, undefined, discarded]}
@@ -167,6 +220,7 @@ describe("ImportOverview", () => {
     expect(tone(4)).toBeNull();
     await rerender(
       <ImportOverview
+        waiting={[]}
         organisation={PAUSEAI_UK_ORGANISATION}
         now={NOW}
         newest={[undefined, undefined, undefined, undefined, applied]}
@@ -183,16 +237,21 @@ describe("ImportJobPage", () => {
   it("says when a run of it is going, a press or one of its schedule's", async () => {
     const props = { job: "import-parliament" as const, runs: [], run: vi.fn(), decide: vi.fn(), now: NOW };
     const { rerender } = await render(
-      <ImportJobPage organisation={PAUSEAI_UK_ORGANISATION} {...props} running={{ ...press, startedBy: NIGHTLY }} />,
+      <ImportJobPage
+        waiting={false}
+        organisation={PAUSEAI_UK_ORGANISATION}
+        {...props}
+        running={{ ...press, startedBy: NIGHTLY }}
+      />,
     );
     expect(document.body.textContent).toContain(
       jobsCopy.import.runningScheduled(staffTime(press.startedAt, PAUSEAI_UK_ORGANISATION)),
     );
-    await rerender(<ImportJobPage organisation={PAUSEAI_UK_ORGANISATION} {...props} running={press} />);
+    await rerender(<ImportJobPage waiting={false} organisation={PAUSEAI_UK_ORGANISATION} {...props} running={press} />);
     expect(document.body.textContent).toContain(
       jobsCopy.import.running(press.startedBy, staffTime(press.startedAt, PAUSEAI_UK_ORGANISATION)),
     );
-    await rerender(<ImportJobPage organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
+    await rerender(<ImportJobPage waiting={false} organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
     expect(document.body.textContent).not.toContain(press.startedBy);
   });
 
@@ -200,10 +259,10 @@ describe("ImportJobPage", () => {
     const props = { job: "import-parliament" as const, runs: [], run: vi.fn(), decide: vi.fn(), now: NOW };
     const button = page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] });
     const { rerender } = await render(
-      <ImportJobPage organisation={PAUSEAI_UK_ORGANISATION} {...props} running={press} />,
+      <ImportJobPage waiting={false} organisation={PAUSEAI_UK_ORGANISATION} {...props} running={press} />,
     );
     await expect.element(button).toBeDisabled();
-    await rerender(<ImportJobPage organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
+    await rerender(<ImportJobPage waiting={false} organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
     await expect.element(button).toBeEnabled();
   });
 
@@ -212,6 +271,7 @@ describe("ImportJobPage", () => {
     const about = async (job: ImportJob) => {
       const { container } = await render(
         <ImportJobPage
+          waiting={false}
           organisation={PAUSEAI_UK_ORGANISATION}
           job={job}
           runs={[]}
@@ -305,7 +365,15 @@ describe("ImportJobPage", () => {
     for (const organisation of [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION]) {
       for (const job of jobsOf(organisation)) {
         const { container, unmount } = await render(
-          <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+          <ImportJobPage
+            waiting={false}
+            organisation={organisation}
+            job={job}
+            runs={[]}
+            run={vi.fn()}
+            decide={vi.fn()}
+            now={NOW}
+          />,
         );
         const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
         const staffLinks = [...intro.querySelectorAll("a")]
@@ -320,6 +388,7 @@ describe("ImportJobPage", () => {
     // AI Treaty Now runs the tidying, and has no mailings, so its list leaves their drafts out.
     const { container } = await render(
       <ImportJobPage
+        waiting={false}
         organisation={TREATY_ORGANISATION}
         job="tidy-logs"
         runs={[]}
@@ -349,7 +418,15 @@ describe("ImportJobPage", () => {
   it("says AI Treaty Now's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
     const intro = async (job: ImportJob, organisation: Organisation) => {
       const { container, unmount } = await render(
-        <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+        <ImportJobPage
+          waiting={false}
+          organisation={organisation}
+          job={job}
+          runs={[]}
+          run={vi.fn()}
+          decide={vi.fn()}
+          now={NOW}
+        />,
       );
       const text = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!.textContent;
       await unmount();
@@ -375,7 +452,15 @@ describe("ImportJobPage", () => {
         ? PAUSEAI_UK_ORGANISATION
         : { ...TREATY_ORGANISATION, parts: "all" as const };
       const { container, unmount } = await render(
-        <ImportJobPage organisation={organisation} job={job} runs={[]} run={vi.fn()} decide={vi.fn()} now={NOW} />,
+        <ImportJobPage
+          waiting={false}
+          organisation={organisation}
+          job={job}
+          runs={[]}
+          run={vi.fn()}
+          decide={vi.fn()}
+          now={NOW}
+        />,
       );
       const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
       const places = [...intro.querySelectorAll("a")].map((a) => {
@@ -392,6 +477,7 @@ describe("ImportJobPage", () => {
     const intro = async (organisation: Organisation) => {
       const { container } = await render(
         <ImportJobPage
+          waiting={false}
           organisation={organisation}
           job="import-luma"
           runs={[]}
@@ -423,6 +509,7 @@ describe("ImportJobPage", () => {
     ];
     const { rerender } = await render(
       <ImportJobPage
+        waiting={false}
         organisation={PAUSEAI_UK_ORGANISATION}
         job="import-parliament"
         runs={runs}
@@ -471,6 +558,7 @@ describe("ImportJobPage", () => {
 
     await rerender(
       <ImportJobPage
+        waiting={false}
         organisation={PAUSEAI_UK_ORGANISATION}
         job="import-controlai-statement"
         runs={[]}

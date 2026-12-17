@@ -1,4 +1,4 @@
-import { regionsOf, TREATY_ORGANISATION } from "@/lib/organisations";
+import { lumaCalendarOf, regionsOf, TREATY_ORGANISATION } from "@/lib/organisations";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { eventHref } from "@/lib/staff-sections";
 import { importPath } from "@/lib/import-runs";
@@ -268,7 +268,7 @@ test("AI Treaty Now's events", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("link", { name: "March for an AI Treaty" })).toBeVisible();
   await expect(page.getByRole("link", { name: eventsCopy.events.intro.link })).toHaveAttribute(
     "href",
-    treaty.lumaCalendar,
+    lumaCalendarOf(treaty),
   );
   await frame(page, "Its events");
 
