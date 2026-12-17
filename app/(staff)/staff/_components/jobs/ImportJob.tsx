@@ -178,7 +178,6 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
     before: jobsCopy.tidying.intro.before,
     links: [
       opening(jobsCopy.tidying.intro, "/staff/admin/audit-log").first,
-      { ...jobsCopy.tidying.introThen, href: "/staff/politicians/mailings" },
       { ...jobsCopy.tidying.introLast, href: ERRORS_LIST.path },
     ],
     also: null,

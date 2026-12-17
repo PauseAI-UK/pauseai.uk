@@ -167,15 +167,11 @@ export const jobsCopy = {
   tidying: {
     title: importRunsCopy.jobTitles["tidy-logs"],
     // A list of what it deletes, each linked, those of the places the organisation has, then how the list is joined
-    // and ends.
+    // and ends. Drafts are any kind's, so they're named with the audit log, unlinked.
     intro: {
       before: "Deletes entries of the ",
       link: "audit log",
-      after: " over a month old (except politicians' history)",
-    },
-    introThen: {
-      link: "empty mailing drafts",
-      after: " unopened for a day",
+      after: " over a month old (except politicians' history), empty drafts unopened for a day",
     },
     introLast: {
       link: "errors",

@@ -55,17 +55,14 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toHaveCount(0);
   await frame(page, "Its scheduled jobs");
 
-  story(
-    "The tidying's page says what it deletes. Its audit log and its errors are linked. AI Treaty Now has no mailings page, so there that word links nowhere.",
-  );
+  story("The tidying's page says what it deletes, with its audit log and its errors linked.");
   await page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] }).click();
   await expect(page).toHaveURL(`${BASE}${importPath("tidy-logs")}`);
   await expect(page.getByText(jobsCopy.tidying.introLast.after)).toBeVisible();
   for (const words of [jobsCopy.tidying.intro, jobsCopy.tidying.introLast]) {
     await expect(page.getByRole("link", { name: words.link, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole("link", { name: jobsCopy.tidying.introThen.link, exact: true })).toHaveCount(0);
-  await frame(page, "The tidying's page, with no link to mailings");
+  await frame(page, "The tidying's page");
 
   story("Its staff accounts are its own: who works there, and who else can log in.");
   await page.goto(`${BASE}/staff/admin/accounts`);
