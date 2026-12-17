@@ -51,7 +51,7 @@ export const keysCopy = {
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
         other: "Luma couldn't be reached to check the key",
       },
-      allSet: "⁂ Webhook set up",
+      allSet: "Webhook set up",
     },
     postmark: {
       name: "Postmark",
@@ -138,11 +138,11 @@ export const keysCopy = {
   setup: {
     lines: {
       "luma-webhook": {
-        none: "⁂ The calendar has no webhook to this site yet",
-        secret: "⁂ The calendar's webhook signs with another secret. Copy its **Signing secret** and set it here again",
-        paused: "⁂ The calendar's webhook is paused. Turn it back on under **Webhooks**",
+        none: "The calendar has no webhook to this site yet",
+        secret: "The calendar's webhook signs with another secret. Copy its **Signing secret** and set it here again",
+        paused: "The calendar's webhook is paused. Turn it back on under **Webhooks**",
         // Before the types it doesn't send, in a list.
-        records: "⁂ On the calendar's webhook, tick",
+        records: "On the calendar's webhook, tick",
       },
       outbound: {
         none: "No transactional stream with the ID `outbound`. Every Postmark server has one, so check the token is this organisation's",
