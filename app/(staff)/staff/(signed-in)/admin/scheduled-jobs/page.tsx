@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { latestRuns, runningJobs } from "@/lib/server/import-run-lists.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { jobsOf } from "@/lib/import-runs";
+import { waitingForKeys } from "@/lib/jobs/job-keys.server";
 import { jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { inboxDisconnected } from "@/lib/email/gmail-notifications.server";
 import { stripsOnPage } from "@/lib/email/notify.server";
@@ -22,7 +24,11 @@ export const metadata: Metadata = { title: jobsCopy.import.pageTitle };
  */
 export default async function ImportPage() {
   const { organisation } = await requireStaff("admin/scheduled-jobs");
-  const [newest, running] = await Promise.all([latestRuns(), runningJobs()]);
+  const [newest, running, waiting] = await Promise.all([
+    latestRuns(),
+    runningJobs(),
+    waitingForKeys(jobsOf(organisation)),
+  ]);
   return (
     <Page
       kind="board"
@@ -33,7 +39,7 @@ export default async function ImportPage() {
         />
       }
     >
-      <ImportOverview organisation={organisation} newest={newest} running={running} now={now()} />
+      <ImportOverview organisation={organisation} newest={newest} running={running} waiting={waiting} now={now()} />
     </Page>
   );
 }

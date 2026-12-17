@@ -353,7 +353,7 @@ describeWithDatabase("the import log", () => {
     await tidy();
     expect(swept).toEqual(["sent", "sending"]);
     // An organisation that doesn't run the sending has its tidying sweep.
-    await inOrganisation({ ...TREATY_ORGANISATION, jobs: ["tidy-logs"] }, tidy);
+    await inOrganisation({ ...TREATY_ORGANISATION, parts: ["admin/scheduled-jobs"] }, tidy);
     expect(swept).toEqual(["sent", "sending", "tidying"]);
   });
 

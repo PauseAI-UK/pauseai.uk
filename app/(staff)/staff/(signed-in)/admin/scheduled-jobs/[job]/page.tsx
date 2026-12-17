@@ -3,6 +3,7 @@ import { found } from "@/lib/found";
 import { jobAt } from "@/lib/import-runs";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { waitingForKeys } from "@/lib/jobs/job-keys.server";
 import { now } from "@/lib/now";
 import { decideImport, runJobNow } from "../../../../_components/jobs/actions";
 import { ImportJobPage } from "../../../../_components/jobs/ImportJob";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ImportJobRoute({ params }: Params) {
   const { organisation } = await requireStaff("admin/scheduled-jobs");
   const job = found(jobAt((await params).job, organisation));
-  const [runs, running] = await Promise.all([listRuns(job), runningNow(job)]);
+  const [runs, running, waiting] = await Promise.all([listRuns(job), runningNow(job), waitingForKeys([job])]);
   return (
     <Page kind="record" under="admin/scheduled-jobs" here={jobTitle(job, organisation)}>
       <ImportJobPage
@@ -28,6 +29,7 @@ export default async function ImportJobRoute({ params }: Params) {
         job={job}
         runs={runs}
         running={running}
+        waiting={waiting.length > 0}
         run={runJobNow.bind(null, job)}
         decide={decideImport}
         now={now()}

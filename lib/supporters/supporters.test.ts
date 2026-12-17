@@ -71,6 +71,6 @@ it("gives an organisation's supporters the activities whose job it runs, whose p
     "registered",
     "march",
   ]);
-  const more: Organisation = { ...TREATY_ORGANISATION, jobs: ["import-civicrm"], parts: ["supporters"] };
+  const more: Organisation = { ...TREATY_ORGANISATION, globalChapter: true, parts: ["supporters"], lumaCalendar: null };
   expect(supporterBadgesOf(more, ["paper-signup", "whatsapp-join"])).toEqual(["member", "letter", "paper", "whatsapp"]);
 });

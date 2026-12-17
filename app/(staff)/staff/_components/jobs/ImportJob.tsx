@@ -1,4 +1,4 @@
-import { hasPart, hasPlace, postalCodeNameOf, type Organisation } from "@/lib/organisations";
+import { hasPart, hasPlace, lumaCalendarOf, postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
@@ -189,7 +189,7 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
 /** What a job does at `organisation`, and its button. */
 function about(job: ImportJob, organisation: Organisation): About<ImportJob> {
   const postalCodes = jobsCopy.postalCodes(postalCodeNameOf(organisation));
-  const luma = opening(jobsCopy.luma.intro, organisation.lumaCalendar);
+  const luma = opening(jobsCopy.luma.intro, lumaCalendarOf(organisation));
   const gmail = jobsCopy.gmailReading;
   // Its letters to politicians, whose replies it reads, as it does their threads and the letters inbox.
   const gmailIntro = hasPart(organisation, "politicians/mailings") ? gmail.intro : gmail.introBroadcasts;
@@ -323,6 +323,7 @@ function untilNext(job: ImportJob, now: Date, organisation: Organisation): strin
 export function ImportOverview({
   newest,
   running,
+  waiting,
   now,
   organisation,
 }: {
@@ -330,6 +331,8 @@ export function ImportOverview({
   newest: (AnyImportRun | undefined)[];
   /** Each job's run going now, in the same order. */
   running: (RunningJob | undefined)[];
+  /** The jobs waiting for a key, which don't run on their own till it's set: their cards say so for when. */
+  waiting: readonly ImportJob[];
   /** The time the page shows, which each job's next run is after. */
   now: Date;
   organisation: Organisation;
@@ -348,7 +351,7 @@ export function ImportOverview({
                   title={jobTitle(job, organisation)}
                   href={importPath(job)}
                   icon={<ImportIcon source={SOURCES[job]} />}
-                  next={untilNext(job, now, organisation)}
+                  next={waiting.includes(job) ? words.waitingForKey : untilNext(job, now, organisation)}
                 >
                   <NewestRun organisation={organisation} run={newest[i]} running={running[i]} />
                 </ImportCard>
@@ -370,6 +373,7 @@ export function ImportJobPage({
   job,
   runs,
   running,
+  waiting,
   run,
   decide,
   now,
@@ -379,6 +383,8 @@ export function ImportJobPage({
   runs: AnyImportRun[];
   /** Its run going now, which a press won't add to. */
   running?: RunningJob;
+  /** Whether it waits for a key, so it doesn't run on its own: its next run says so. */
+  waiting: boolean;
   /** The Server Action that runs the job now. */
   run: RunJob;
   /** Applies or discards a held import. */
@@ -400,7 +406,7 @@ export function ImportJobPage({
         <BandFact label={words.facts.now}>{jobState(runs[0], running)}</BandFact>
         <BandFact label={words.facts.lastRun}>{runs[0] && staffTime(runs[0].at, organisation)}</BandFact>
         <BandFact label={words.facts.nextRun}>
-          {words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
+          {waiting ? words.waitingForKey : words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
         </BandFact>
         <BandFact label={words.facts.runs}>{words[jobSchedule(job)]}</BandFact>
       </Band>

@@ -1,4 +1,4 @@
-import type { ImportJob } from "./import-runs";
+import type { Body } from "./politician-houses";
 import { UK_NATIONS, US_STATES } from "./content/regions";
 import { PLACE_WORDS } from "./content/pauseai-uk/place-words";
 import type { ConsentSettings } from "./supporters/contact-permissions";
@@ -37,11 +37,13 @@ import {
  * - `postal-code-list`: the organisation's list of its country's postal
  *   codes, loaded whole by the postal codes job, in which a town is found
  *   with its region.
+ *
+ * And whether the postal codes job loads its list (`loaded`).
  */
 const PLACE_SOURCES = {
-  "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town" },
-  "postal-code-list": { townsNeedRegion: true, nearTakes: "code" },
-} as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes }>;
+  "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town", loaded: false },
+  "postal-code-list": { townsNeedRegion: true, nearTakes: "code", loaded: true },
+} as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes; loaded: boolean }>;
 
 /** Where a country's places are found (PLACE_SOURCES). */
 export type PlaceSource = keyof typeof PLACE_SOURCES;
@@ -55,8 +57,9 @@ export type NearTakes = "code" | "code or town";
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with
- * each one's name by its code (lib/content/regions.ts), and where its
- * supporters' places are found (PLACE_SOURCES).
+ * each one's name by its code (lib/content/regions.ts), where its
+ * supporters' places are found (PLACE_SOURCES), and its parliaments, whose
+ * members an organisation with Politicians keeps (lib/politician-houses.ts).
  */
 const COUNTRIES = {
   GB: {
@@ -66,6 +69,7 @@ const COUNTRIES = {
     postalCode: { one: "postcode", many: "postcodes" },
     region: { label: "Nation", names: UK_NATIONS },
     places: "postcodes-io",
+    parliaments: ["parliament", "scottish-parliament", "senedd", "ni-assembly"],
   },
   US: {
     locale: "en-US",
@@ -74,6 +78,7 @@ const COUNTRIES = {
     postalCode: { one: "ZIP code", many: "ZIP codes" },
     region: { label: "State", names: US_STATES },
     places: "postal-code-list",
+    parliaments: [],
   },
 } as const satisfies Record<
   string,
@@ -84,6 +89,7 @@ const COUNTRIES = {
     postalCode: { one: string; many: string };
     region: { label: string; names: Readonly<Record<string, string>> };
     places: PlaceSource;
+    parliaments: readonly Body[];
   }
 >;
 
@@ -111,14 +117,16 @@ export type Organisation = {
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
   /**
-   * The scheduled jobs that run for it (lib/import-runs.ts): a list, or
-   * every job but those in `allBut`. Named one by one, as a job reads an
-   * outside service with the organisation's own account there, which a
-   * part of the staff pages doesn't say it has.
+   * Whether it's a chapter of PauseAI Global, whose contacts for it the
+   * CiviCRM import reads, so Global's answers count for its people.
    */
-  jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
-  /** Its calendar's page on Luma, which its Luma import reads. */
-  lumaCalendar: string;
+  globalChapter: boolean;
+  /**
+   * Its calendar's page on Luma, which its Luma import reads, so where it
+   * has one the import runs; none for an organisation that doesn't use
+   * Luma. One with Events has one (lib/organisations.test.ts).
+   */
+  lumaCalendar: string | null;
   /** What it asks people about, by which ways, and the lists staff send to (lib/supporters/contact-permissions.ts). */
   consent: ConsentSettings;
   /**
@@ -190,8 +198,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     timeZone: "Europe/London",
     staffDomains: ["pauseai.uk"],
     parts: "all",
-    // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
-    jobs: { allBut: ["import-postal-codes"] },
+    globalChapter: true,
     lumaCalendar: "https://luma.com/pauseai.uk",
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
@@ -234,10 +241,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/accounts",
       "admin/keys",
     ],
-    // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
-    // calendar, and registers again anyone its march's form couldn't. The sending sends its broadcasts, and reading
-    // Gmail reads their replies.
-    jobs: ["tidy-logs", "import-postal-codes", "import-luma", "send-mailings", "read-gmail"],
+    globalChapter: false,
     lumaCalendar: "https://luma.com/aitreaty.now",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.
@@ -405,6 +409,27 @@ export function nearTakes(organisation: Organisation): NearTakes {
  */
 export function townsHaveRegions(country: Country): boolean {
   return PLACE_SOURCES[COUNTRIES[country].places].townsNeedRegion;
+}
+
+/** Whether the postal codes job loads an organisation's list of its country's postal codes (PLACE_SOURCES). */
+export function loadsPostalCodes(organisation: Organisation): boolean {
+  return PLACE_SOURCES[placeSourceOf(organisation)].loaded;
+}
+
+/** Whether `body` is one of the parliaments of an organisation's country, whose members it can keep. */
+export function hasParliament(organisation: Organisation, body: Body): boolean {
+  const parliaments: readonly Body[] = COUNTRIES[organisation.country].parliaments;
+  return parliaments.includes(body);
+}
+
+/**
+ * An organisation's Luma calendar, where only one that has it can be: its
+ * Events, its Luma import, and the Luma card of its contact preferences
+ * page, for someone on the calendar. Throws for one with none.
+ */
+export function lumaCalendarOf(organisation: Organisation): string {
+  if (organisation.lumaCalendar === null) throw new Error(`${organisation.name} has no Luma calendar`);
+  return organisation.lumaCalendar;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

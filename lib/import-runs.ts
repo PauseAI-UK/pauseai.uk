@@ -3,7 +3,15 @@
 // each job's declaration, and how a run's ending reads. The runs' types are
 // in ./import-run-types.ts.
 import { nextCronRun } from "./cron";
-import { ORGANISATIONS, type Organisation } from "./organisations";
+import {
+  hasParliament,
+  hasPart,
+  hasStaffPages,
+  loadsPostalCodes,
+  ORGANISATIONS,
+  type Organisation,
+} from "./organisations";
+import type { Body } from "./politician-houses";
 import type { AnyImportRun, ImportRunStatus, JobResults } from "./import-run-types";
 import type { KeyService } from "./keys/keys";
 import { problemTone } from "./problems";
@@ -111,8 +119,19 @@ type JobDeclaration<Result> = {
    * run has a row of its own.
    */
   routine: ((result: Result) => boolean) | null;
-  /** The organisation's own keys to outside services it needs (lib/keys/keys.ts), which its Keys page then asks for. */
-  keys: readonly KeyService[];
+  /**
+   * Whether it runs for an organisation, by what the organisation has: a
+   * part of the staff pages, its country's sources, or a line of its entry.
+   * No job names an organisation.
+   */
+  runsFor: (organisation: Organisation) => boolean;
+  /**
+   * The organisation's own keys to outside services it needs (lib/keys/keys.ts),
+   * which its Keys page then asks for: those its `runs` read, which it waits
+   * for (lib/jobs/job-keys.server.ts), and those only the service's
+   * `webhooks` calling the site read, which don't hold its runs up.
+   */
+  keys: { runs: readonly KeyService[]; webhooks: readonly KeyService[] };
   /**
    * Whether a run of it can sweep the notifications: end those no longer
    * true and send again the emails that failed (sweeperOf(), below). The
@@ -127,6 +146,20 @@ type JobDeclaration<Result> = {
    */
   links: readonly LinkPlace[];
 };
+
+/** Whether an organisation sends email of the kinds the sending sends and reading Gmail reads the replies to. */
+const sendsEmail = (organisation: Organisation) =>
+  (["politicians/mailings", "supporters/broadcasts", "supporters/campaigns"] as const).some((part) =>
+    hasPart(organisation, part),
+  );
+
+/** Whether an organisation keeps politicians, and `body` is one of its country's parliaments, whose members it imports. */
+const keepsMembersOf = (body: Body) => (organisation: Organisation) =>
+  hasPart(organisation, "politicians/people") && hasParliament(organisation, body);
+
+/** Whether an organisation has asks, and its country's is the parliament whose campaigns ControlAI's and the EDM's are. */
+const asksAtParliament = (organisation: Organisation) =>
+  hasPart(organisation, "politicians/asks") && hasParliament(organisation, "parliament");
 
 /**
  * Every job, by its name in the import log (`import_runs.job`), with its
@@ -147,7 +180,8 @@ export const JOBS = {
     // Cut short by its time, by Luma's rate limit, or by another run.
     leftWork: (result) => result.stoppedBy !== undefined,
     routine: () => true,
-    keys: ["luma", "luma-webhook"],
+    runsFor: (organisation) => organisation.lumaCalendar !== null,
+    keys: { runs: ["luma"], webhooks: ["luma-webhook"] },
     sweeps: false,
     links: ["outside"],
   },
@@ -159,7 +193,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: (organisation) => organisation.globalChapter,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -172,7 +207,8 @@ export const JOBS = {
     leftWork: null,
     // One that searched a mailbox again, as Gmail had forgotten its place, has a row of its own.
     routine: (result) => !result.accounts.some((account) => account.restarted),
-    keys: [],
+    runsFor: sendsEmail,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["me"],
   },
@@ -184,7 +220,8 @@ export const JOBS = {
     carriesOn: moreToSend,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: sendsEmail,
+    keys: { runs: [], webhooks: [] },
     sweeps: true,
     links: ["supporters/campaigns", "politicians/mailings", "supporters/broadcasts"],
   },
@@ -196,7 +233,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("parliament"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -208,7 +246,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("scottish-parliament"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -220,7 +259,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("senedd"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -232,7 +272,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("ni-assembly"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -244,7 +285,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside", "politicians/asks"],
   },
@@ -256,7 +298,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside", "politicians/asks"],
   },
@@ -268,7 +311,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside", "politicians/asks"],
   },
@@ -280,7 +324,8 @@ export const JOBS = {
     carriesOn: moreToRead,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: (organisation) => hasPart(organisation, "outreach/press"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outreach/press"],
   },
@@ -292,7 +337,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: hasStaffPages,
+    keys: { runs: [], webhooks: [] },
     // So an organisation that doesn't run the sending has a job that sweeps.
     sweeps: true,
     links: ["admin/audit-log", "admin/errors"],
@@ -305,7 +351,8 @@ export const JOBS = {
     carriesOn: null,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: loadsPostalCodes,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
     links: ["outside"],
   },
@@ -340,7 +387,13 @@ export function minutesAcross(job: ImportJob, times: number): number {
 
 /** The organisation's own keys a job needs. */
 export function keysOf(job: ImportJob): readonly KeyService[] {
-  return JOBS[job].keys;
+  const { runs, webhooks } = declared(job).keys;
+  return [...runs, ...webhooks];
+}
+
+/** The keys `job`'s runs read, which it waits for before its schedule runs it. */
+export function runKeysOf(job: ImportJob): readonly KeyService[] {
+  return declared(job).keys.runs;
 }
 
 /** Where each link in a job's description leads, in order. */
@@ -435,9 +488,9 @@ export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red
   return run.status === "discarded" ? undefined : "green";
 }
 
-/** The organisations a job runs for: those whose entry lists it, or doesn't leave it out (their `jobs`, lib/organisations.ts), of `among`. */
+/** The organisations a job runs for, of `among`: those it says it runs for (`runsFor`). */
 export function organisationsRunning(job: ImportJob, among: readonly Organisation[] = ORGANISATIONS): Organisation[] {
-  return among.filter(({ jobs }) => ("allBut" in jobs ? !jobs.allBut.includes(job) : jobs.includes(job)));
+  return among.filter((organisation) => declared(job).runsFor(organisation));
 }
 
 /** The jobs that run for `organisation`, in IMPORT_JOBS order. */

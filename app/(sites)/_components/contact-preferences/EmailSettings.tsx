@@ -11,7 +11,7 @@ import Bubble from "@/components/ui/Bubble";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import { iconButtonClass } from "@/components/ui/IconButton";
 import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
-import { siteMailbox, type Organisation } from "@/lib/organisations";
+import { lumaCalendarOf, siteMailbox, type Organisation } from "@/lib/organisations";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
 import {
   choiceKey,
@@ -572,7 +572,7 @@ export default function EmailSettings({
                 held={view.hold !== null}
                 off={!view.onLuma && view.hold === null}
                 saving={saving?.topic === "events" ? saving.state : null}
-                calendar={organisation.lumaCalendar}
+                calendar={lumaCalendarOf(organisation)}
               />
             )}
           </FormStack>

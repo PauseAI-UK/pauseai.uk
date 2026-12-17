@@ -405,9 +405,11 @@ organisation's rows", is how its data is kept apart.
   answers 404 for a part the organisation hasn't, and a person's ticks
   open only the parts it has. Code that reads `staff_permissions` itself
   passes the ticks through `permissionsAt()` first.
-- **Its jobs are listed in its entry** (`jobs`), one by one, as a job reads
-  an outside service with the organisation's own account there, which
-  having a part of the staff pages doesn't say.
+- **Its jobs come from what it has.** Each job in `lib/import-runs.ts`
+  says what turns it on (`runsFor`): a part of the staff pages, its
+  country's sources, such as its parliaments, or a line of its entry,
+  such as being a chapter of PauseAI Global. No job names an
+  organisation, so giving one a part gives it the jobs the part needs.
 - **Its look on the staff pages is its accent and its logo**
   (`styles/tokens.css`, and `staffTitle` in its entry). The staff pages'
   design is otherwise the same for every organisation. A picture every

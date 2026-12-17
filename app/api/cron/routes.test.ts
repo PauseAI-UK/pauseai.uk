@@ -105,6 +105,14 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     });
   });
 
+  it("waits for Luma's key on the schedule's run, rather than failing, though a staff member's runs all the same", async () => {
+    vi.stubEnv("LUMA_API_KEY", "");
+    expect(await answer("import-luma")).toEqual({ waitingForKey: true });
+    expect(await queryAsOwner("SELECT 1 FROM import_runs")).toEqual([]);
+    await expect(call("import-luma", undefined, JSON.stringify({ startedBy: "jo@pauseai.uk" }))).rejects.toThrow();
+    expect(await query("SELECT job, status FROM import_runs")).toEqual([{ job: "import-luma", status: "failed" }]);
+  });
+
   it("copies the fixture's UK chapter contacts from CiviCRM and says what it did", async () => {
     // Kit's unsubscribe, and Casey's hold; with no members here, each contact is a new supporter.
     expect(await answer("import-civicrm")).toEqual({

@@ -170,6 +170,12 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await expect(apiKey.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
   await frame(page, "Its keys, before Luma's");
 
+  story("On Scheduled jobs, Luma's import says it waits for its key, rather than when it runs again.");
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
+  await expect(page.getByText(jobsCopy.import.waitingForKey)).toBeVisible();
+  await frame(page, "Luma's import, waiting for its key");
+  await page.goto(`${BASE}/staff/admin/keys`);
+
   story(
     "The webhook's secret says how to get it, and a button beside it copies AI Treaty Now's own address for Luma to send the webhook to.",
   );

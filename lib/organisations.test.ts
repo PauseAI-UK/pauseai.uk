@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   addressOn,
   broadcastSenderOf,
+  hasParliament,
   isOwnAddress,
+  loadsPostalCodes,
+  lumaCalendarOf,
   isSiteNoreply,
   siteMailbox,
   asksCookieConsent,
@@ -66,15 +69,23 @@ describe("the organisations", () => {
     expect(hasStaffPages(PAUSEAI_UK_ORGANISATION)).toBe(true);
     expect(hasStaffPages(TREATY_ORGANISATION)).toBe(true);
     expect(hasStaffPages({ ...TREATY_ORGANISATION, parts: [] })).toBe(false);
-    // AI Treaty Now's jobs are listed one by one, and not the import from CiviCRM.
-    expect(TREATY_ORGANISATION.jobs).toEqual([
-      "tidy-logs",
-      "import-postal-codes",
-      "import-luma",
-      "send-mailings",
-      "read-gmail",
-    ]);
-    expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
+  });
+
+  it("say whether each is a chapter of PauseAI Global, its country's parliaments, and whether it loads postal codes", () => {
+    expect(PAUSEAI_UK_ORGANISATION.globalChapter).toBe(true);
+    expect(TREATY_ORGANISATION.globalChapter).toBe(false);
+    expect(hasParliament(PAUSEAI_UK_ORGANISATION, "senedd")).toBe(true);
+    expect(hasParliament(TREATY_ORGANISATION, "parliament")).toBe(false);
+    // A UK postcode is looked up at postcodes.io as it's given; the US's ZIP codes are a list the job loads.
+    expect(loadsPostalCodes(PAUSEAI_UK_ORGANISATION)).toBe(false);
+    expect(loadsPostalCodes(TREATY_ORGANISATION)).toBe(true);
+  });
+
+  it("each have a Luma calendar where they have Events, which its pages read, and none read where there isn't", () => {
+    for (const organisation of ORGANISATIONS.filter((each) => hasPart(each, "outreach/events"))) {
+      expect(lumaCalendarOf(organisation), organisation.name).toMatch(/^https:\/\/luma\.com\//);
+    }
+    expect(() => lumaCalendarOf({ ...TREATY_ORGANISATION, lumaCalendar: null })).toThrow("has no Luma calendar");
   });
 
   it("open for a person what they've ticked of the parts it has", () => {
