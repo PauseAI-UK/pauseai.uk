@@ -835,7 +835,7 @@ for someone who has just signed a form.
 
 Each organisation has its own `forms` row for it, and the page offers an
 organisation the kinds of upload whose form it has a row for: PauseAI UK
-all three, and AI Treaty Now the bulk upload alone.
+all three, and AI Treaty Now paper forms and the bulk upload.
 
 ### The waiting room
 

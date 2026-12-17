@@ -191,7 +191,7 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
   await frame(page, "Its supporters in California");
 
   story(
-    "Its Activities filter offers only what its supporters can have: Luma's, and its march's sign-up. None of PauseAI UK's members, letters to MPs, paper forms or WhatsApp group.",
+    "Its Activities filter offers only what its supporters can have: Luma's, its march's sign-up and paper forms. None of PauseAI UK's members, letters to MPs or WhatsApp group.",
   );
   const filters = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
   const activities = filters
@@ -199,7 +199,12 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.columns.badges}$`) }) });
   await openGroup(activities.locator("summary"));
   const { badges } = supportersWords.supporters;
-  await expect(activities.getByRole("link")).toHaveText([badges.lumaContact, badges.registered, badges.march]);
+  await expect(activities.getByRole("link")).toHaveText([
+    badges.lumaContact,
+    badges.registered,
+    badges.march,
+    badges.paper,
+  ]);
   await frame(page, "Its Activities filter's choices");
   await page.keyboard.press("Escape");
   await expect(filters).toHaveCount(0);
