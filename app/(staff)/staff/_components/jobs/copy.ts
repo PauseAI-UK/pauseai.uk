@@ -54,9 +54,10 @@ export const jobsCopy = {
     never: "It hasn't run yet.",
     // At the foot of each job's card: how long till it next runs on its own (staffVocabulary.dueIn), and the time.
     runsAgain: (inWords: string, at: string) => `Runs again ${inWords} · ${at}`,
-    // In place of that, and of its page's next run, for a job whose key to an outside service isn't set yet, so it
-    // doesn't run on its own.
-    waitingForKey: "⁂ Waits for its key on the Keys page",
+    // In place of that, and in amber as how its page says it stands, for a job whose key to an outside service isn't
+    // set yet, so it doesn't run on its own; then when its page says it runs next.
+    waitingForKey: "Waiting for its key",
+    nextRunWithKey: "When its key is set",
     // On a job's page, the facts in its band: how it stands now; when it last ran; when it
     // runs again, how long till then (staffVocabulary.dueIn) and the time; and how often (frequent, nightly and so on).
     facts: {

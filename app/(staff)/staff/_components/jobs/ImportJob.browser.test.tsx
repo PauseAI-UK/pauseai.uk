@@ -56,7 +56,7 @@ describe("ImportOverview", () => {
     await expect.element(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toBeVisible();
   });
 
-  it("says on a job's card, in place of when it runs again, that it waits for its key, and on its page", async () => {
+  it("says on a job's card, in place of when it runs again, that it waits for its key, and on its page how it stands", async () => {
     const { unmount } = await render(
       <ImportOverview
         waiting={["import-luma"]}
@@ -79,7 +79,27 @@ describe("ImportOverview", () => {
         now={NOW}
       />,
     );
-    await expect.element(page.getByText(jobsCopy.import.waitingForKey)).toBeVisible();
+    // How it stands, in amber, whatever its last run did, and when it runs next.
+    const state = page.getByText(jobsCopy.import.waitingForKey).element().closest("[data-tone]");
+    expect(state?.getAttribute("data-tone")).toBe("amber");
+    await expect.element(page.getByText(jobsCopy.import.nextRunWithKey)).toBeVisible();
+  });
+
+  it("says a job waiting for its key is running, while a staff member's run of it is going", async () => {
+    await render(
+      <ImportJobPage
+        waiting
+        running={press}
+        organisation={TREATY_ORGANISATION}
+        job="import-luma"
+        runs={[]}
+        run={vi.fn()}
+        decide={vi.fn()}
+        now={NOW}
+      />,
+    );
+    await expect.element(page.getByText(jobsCopy.runs.status.running).first()).toBeVisible();
+    expect(page.getByText(jobsCopy.import.waitingForKey).all()).toHaveLength(0);
   });
 
   it("is a card per job, each a link to its page, with how its newest run ended, or that it never ran", async () => {

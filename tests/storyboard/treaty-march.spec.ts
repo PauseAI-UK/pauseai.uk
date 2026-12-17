@@ -6,6 +6,7 @@ import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, TREATY_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { FORMS } from "@/lib/supporters/forms";
+import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -174,6 +175,11 @@ test("AI Treaty Now's Luma key, and a sign-up kept till it has one", async ({ pa
   await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   await expect(page.getByText(jobsCopy.import.waitingForKey)).toBeVisible();
   await frame(page, "Luma's import, waiting for its key");
+
+  story("Its page says so in amber, and that it runs next when its key is set.");
+  await page.getByRole("link", { name: importRunsCopy.jobTitles["import-luma"] }).click();
+  await expect(page.getByText(jobsCopy.import.nextRunWithKey)).toBeVisible();
+  await frame(page, "Luma's import's page, waiting for its key");
   await page.goto(`${BASE}/staff/admin/keys`);
 
   story(

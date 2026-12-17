@@ -383,7 +383,7 @@ export function ImportJobPage({
   runs: AnyImportRun[];
   /** Its run going now, which a press won't add to. */
   running?: RunningJob;
-  /** Whether it waits for a key, so it doesn't run on its own: its next run says so. */
+  /** Whether it waits for a key, so it doesn't run on its own: how it stands, and its next run, say so. */
   waiting: boolean;
   /** The Server Action that runs the job now. */
   run: RunJob;
@@ -403,10 +403,12 @@ export function ImportJobPage({
         aside={<JobActions action={run} label={about(job, organisation).button} disabled={Boolean(running)} />}
       >
         {/* One never run has neither: the list under it says so. */}
-        <BandFact label={words.facts.now}>{jobState(runs[0], running)}</BandFact>
+        <BandFact label={words.facts.now}>
+          {waiting && !running ? <RunState tone="amber">{words.waitingForKey}</RunState> : jobState(runs[0], running)}
+        </BandFact>
         <BandFact label={words.facts.lastRun}>{runs[0] && staffTime(runs[0].at, organisation)}</BandFact>
         <BandFact label={words.facts.nextRun}>
-          {waiting ? words.waitingForKey : words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
+          {waiting ? words.nextRunWithKey : words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
         </BandFact>
         <BandFact label={words.facts.runs}>{words[jobSchedule(job)]}</BandFact>
       </Band>
