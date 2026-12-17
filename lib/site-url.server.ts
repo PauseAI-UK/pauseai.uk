@@ -13,9 +13,10 @@ import { organisationFor, requestHost } from "@/lib/site-hosts";
 
 /**
  * An organisation's site as this deploy serves it: whose it is, and the
- * whole address of each of its pages. Built from the deploy's own address,
- * fixed at build time (SITE_ORIGIN in next.config.ts): pauseai.uk in
- * production, where another organisation's is its own origin (addressOn()).
+ * whole address of each of its pages (addressOn()). On the live site that's
+ * the organisation's own origin. On any other build it's the deploy's own
+ * address, fixed at build time (SITE_ORIGIN in next.config.ts), or the one
+ * a build on fixture data serves the organisation at.
  * Never from a request's URL or Host on a build Netlify made: its URL has
  * the main--pauseaiuk.netlify.app host, where none of the pauseai.uk cookies
  * are, and whoever sends it can set its Host, so a login link built from it

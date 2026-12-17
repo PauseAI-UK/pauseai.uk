@@ -313,11 +313,12 @@ export function hostsOf(organisation: Organisation): string[] {
 
 /**
  * Where an organisation's pages are on a build whose own address is
- * `build`, its origin (SITE_ORIGIN, next.config.ts). The organisation any
- * address works as is at the build's own. Another is at its own origin on
- * the live site (`live`); at the address a build on fixture data serves it
- * (`served`, FIXTURE_ORIGINS); and on any other build, such as a deploy
- * preview, at the build's own, which serves every organisation's pages.
+ * `build`, its origin (SITE_ORIGIN, next.config.ts). On the live site
+ * (`live`) each organisation is at its own origin. A build on fixture data
+ * serves each it was told of at an address of its own (`served`,
+ * FIXTURE_ORIGINS). Any other, and any other build, such as a deploy
+ * preview, has it at the build's own address, which serves every
+ * organisation's pages.
  */
 export function addressOn(
   organisation: Organisation,
@@ -325,7 +326,6 @@ export function addressOn(
   live: boolean,
   served: Readonly<Record<string, string>> = FIXTURE_ORIGINS,
 ): string {
-  if (organisation === DEFAULT_ORGANISATION) return build;
   return live ? organisation.origin : (served[new URL(organisation.origin).host] ?? build);
 }
 
