@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query, queryAsOwner } from "@/lib/server/db.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -42,14 +42,14 @@ describeWithDatabase("POST /api/cron/<job>", () => {
 
   it("runs a job for the organisation the call names, or its address's when it names none, and refuses one there isn't, or one the job doesn't run for", async () => {
     expect((await tidy(JSON.stringify({ org: 99 }))).status).toBe(400);
-    const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
+    const forAlliance = JSON.stringify({ org: ALLIANCE_ORGANISATION.id });
     // The Senedd's members are PauseAI UK's alone.
-    expect((await call("import-senedd", undefined, forTreaty)).status).toBe(400);
+    expect((await call("import-senedd", undefined, forAlliance)).status).toBe(400);
     expect(await queryAsOwner("SELECT 1 FROM import_runs")).toEqual([]);
-    expect((await tidy(forTreaty)).status).toBe(200);
+    expect((await tidy(forAlliance)).status).toBe(200);
     expect((await tidy("")).status).toBe(200);
     expect(await queryAsOwner("SELECT org_id AS org, job FROM import_runs ORDER BY id")).toEqual([
-      { org: TREATY_ORGANISATION.id, job: "tidy-logs" },
+      { org: ALLIANCE_ORGANISATION.id, job: "tidy-logs" },
       { org: PAUSEAI_UK_ORGANISATION.id, job: "tidy-logs" },
     ]);
   });
@@ -196,12 +196,12 @@ describeWithDatabase("POST /api/cron/<job>", () => {
   });
 
   it("loads the postal codes of the country of an organisation that keeps a list, and not PauseAI UK's", async () => {
-    const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
-    const res = await call("import-postal-codes", undefined, forTreaty);
+    const forAlliance = JSON.stringify({ org: ALLIANCE_ORGANISATION.id });
+    const res = await call("import-postal-codes", undefined, forAlliance);
     // The fixture's file of the US's: five ZIP codes, one of them twice.
     expect(await res.json()).toEqual({ codes: 8, added: 8, changed: 0 });
     expect(await queryAsOwner("SELECT DISTINCT org_id AS org FROM postcode_places")).toEqual([
-      { org: TREATY_ORGANISATION.id },
+      { org: ALLIANCE_ORGANISATION.id },
     ]);
     // PauseAI UK looks its postcodes up one at a time, so the job doesn't run for it.
     expect((await call("import-postal-codes")).status).toBe(400);

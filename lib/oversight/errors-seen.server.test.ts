@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, footed, notifications } from "@/tests/notifications";
 import { query, queryAsOwner } from "@/lib/server/db.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import {
@@ -355,41 +355,49 @@ describeWithDatabase("whose an error is", () => {
 
   it("is the organisation's whose address it happened at, when it has an errors page", async () => {
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "www.pauseai.uk" } }, PAGE);
-    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    await keepRequestError(
+      new Error("At marchtofreezeai.org"),
+      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      PAGE,
+    );
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
-    // An address that serves both sites, as a deploy preview's does: the treaty's page is AI Treaty Now's.
+    // An address that serves both sites, as a deploy preview's does: the march's page is Safe AI Alliance US's.
     request.host = "deploy-preview-1--pauseai-uk.netlify.app";
-    await keepBrowserError(browser("/ai-treaty-now"), null);
+    await keepBrowserError(browser("/safeai-us"), null);
     expect(await filed()).toEqual([
       { words: "At pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
-      { words: "At aitreaty.now", org: TREATY_ORGANISATION.id },
+      { words: "At marchtofreezeai.org", org: ALLIANCE_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
-      { words: "On /ai-treaty-now", org: TREATY_ORGANISATION.id },
+      { words: "On /safeai-us", org: ALLIANCE_ORGANISATION.id },
     ]);
   });
 
   it("is the organisation's whose address a build on fixture data was asked as", async () => {
     build.onFixtures = true;
-    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "aitreaty.now" };
-    await keepRequestError(new Error("Asked as aitreaty.now"), { ...REQUEST, headers }, PAGE);
-    expect(await filed()).toEqual([{ words: "Asked as aitreaty.now", org: TREATY_ORGANISATION.id }]);
+    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "marchtofreezeai.org" };
+    await keepRequestError(new Error("Asked as marchtofreezeai.org"), { ...REQUEST, headers }, PAGE);
+    expect(await filed()).toEqual([{ words: "Asked as marchtofreezeai.org", org: ALLIANCE_ORGANISATION.id }]);
   });
 
   it("is no organisation's when its own has no errors page, and each organisation with one is told", async () => {
-    noErrorsPage.at.add(TREATY_ORGANISATION);
+    noErrorsPage.at.add(ALLIANCE_ORGANISATION);
     const sent = await notifications();
-    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    await keepRequestError(
+      new Error("At marchtofreezeai.org"),
+      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      PAGE,
+    );
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
     expect(await filed()).toEqual([
-      { words: "At aitreaty.now", org: null },
+      { words: "At marchtofreezeai.org", org: null },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
     // PauseAI UK has an errors page, so its staff are told of each.
     expect(sent).toHaveLength(2);
     expect(await told()).toEqual([
-      { words: "At aitreaty.now", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "At marchtofreezeai.org", org: PAUSEAI_UK_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
   });
@@ -402,22 +410,26 @@ describeWithDatabase("whose an error is", () => {
     expect(await filed()).toEqual([{ words: "Turnstile couldn't be reached", org: null }]);
     expect(await told()).toEqual([
       { words: "Turnstile couldn't be reached", org: PAUSEAI_UK_ORGANISATION.id },
-      { words: "Turnstile couldn't be reached", org: TREATY_ORGANISATION.id },
+      { words: "Turnstile couldn't be reached", org: ALLIANCE_ORGANISATION.id },
     ]);
     // The admin is PauseAI UK's alone, so one email goes.
     expect(sent).toHaveLength(1);
   });
 
   it("is seen by its own organisation's staff alone, and one that's no organisation's by every organisation's", async () => {
-    await keepRequestError(new Error("At aitreaty.now"), { ...REQUEST, headers: { host: "aitreaty.now" } }, PAGE);
+    await keepRequestError(
+      new Error("At marchtofreezeai.org"),
+      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      PAGE,
+    );
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "pauseai.uk" } }, PAGE);
     held.outside = true;
     keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached" });
     await problemsKept();
     const seen = () => query<{ words: string }>("SELECT words FROM errors_seen ORDER BY id");
     expect(await seen()).toEqual([{ words: "At pauseai.uk" }, { words: "Turnstile couldn't be reached" }]);
-    expect(await inOrganisation(TREATY_ORGANISATION, seen)).toEqual([
-      { words: "At aitreaty.now" },
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, seen)).toEqual([
+      { words: "At marchtofreezeai.org" },
       { words: "Turnstile couldn't be reached" },
     ]);
   });

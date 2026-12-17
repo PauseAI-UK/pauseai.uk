@@ -11,7 +11,7 @@ import { asRun, runWentWrong, recordFailure, recordRun, startRunning, stopRunnin
 import { latestRun, latestRuns, listRuns, runningJobs, runningNow } from "./import-run-lists.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "./organisation.server";
 import { withAnotherTry } from "./another-try.server";
 import {
@@ -405,7 +405,7 @@ describeWithDatabase("the import log", () => {
     await tidy();
     expect(swept).toEqual(["sent", "sending"]);
     // An organisation that doesn't run the sending has its tidying sweep.
-    await inOrganisation({ ...TREATY_ORGANISATION, parts: ["admin/scheduled-jobs"] }, tidy);
+    await inOrganisation({ ...ALLIANCE_ORGANISATION, parts: ["admin/scheduled-jobs"] }, tidy);
     expect(swept).toEqual(["sent", "sending", "tidying"]);
   });
 

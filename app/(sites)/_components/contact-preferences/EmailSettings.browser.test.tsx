@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { spamCheckCopy, type SpamReason } from "@/lib/content/spam-check";
 import { refused } from "@/lib/form-result";
@@ -450,14 +450,14 @@ describe("exampleSaved, the tests' and the gallery's save", () => {
   });
 });
 
-describe("EmailSettings at AI Treaty Now", () => {
-  const treaty = (view: SettingsView | null, unsubscribe: "newsletter"[] | null = null) =>
-    show(view, unsubscribe, actions(view), TREATY_ORGANISATION);
+describe("EmailSettings at Safe AI Alliance US", () => {
+  const alliance = (view: SettingsView | null, unsubscribe: "newsletter"[] | null = null) =>
+    show(view, unsubscribe, actions(view), ALLIANCE_ORGANISATION);
 
   it("has its Updates, by its name, and Luma's card for someone on its calendar, linked to its own, but no PauseAI Global's emails or Stop everything", async () => {
-    await treaty(exampleSettings);
+    await alliance(exampleSettings);
     await expect
-      .element(page.getByRole("group", { name: copy.topics.newsletter("AI Treaty Now"), exact: false }))
+      .element(page.getByRole("group", { name: copy.topics.newsletter("Safe AI Alliance US"), exact: false }))
       .toBeVisible();
     await expect
       .element(page.getByRole("group", { name: copy.topics.volunteering(), exact: false }))
@@ -468,13 +468,13 @@ describe("EmailSettings at AI Treaty Now", () => {
   });
 
   it("names its Updates in the unsubscribe box, and its own address to write to when emails bounce", async () => {
-    await treaty(exampleSettings, ["newsletter"]);
+    await alliance(exampleSettings, ["newsletter"]);
     await expect
-      .element(page.getByText(copy.unsubscribe.title(copy.inSentence.newsletter("AI Treaty Now"))))
+      .element(page.getByText(copy.unsubscribe.title(copy.inSentence.newsletter("Safe AI Alliance US"))))
       .toBeVisible();
-    await treaty(exampleBlocked);
+    await alliance(exampleBlocked);
     await expect
-      .element(page.getByRole("link", { name: "hello@aitreaty.now" }))
-      .toHaveAttribute("href", "mailto:hello@aitreaty.now");
+      .element(page.getByRole("link", { name: "hello@safeaialliance.us" }))
+      .toHaveAttribute("href", "mailto:hello@safeaialliance.us");
   });
 });

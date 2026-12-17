@@ -64,12 +64,12 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // (tests/fixtures/staff-data.sql).
   "/contact-preferences/[token]": "/contact-preferences/seed-settings-jane",
   "/contact-preferences/m/[token]": "/contact-preferences/m/seed-unsubscribe-jane",
-  // Dana's contact preferences at AI Treaty Now, by a link she asked for, and by her copy of its email's unsubscribe
+  // Dana's contact preferences at Safe AI Alliance US, by a link she asked for, and by her copy of its email's unsubscribe
   // link (tests/fixtures/staff-data-linked.sql).
-  "/ai-treaty-now/contact-preferences/[token]": "/ai-treaty-now/contact-preferences/seed-settings-treaty",
-  "/ai-treaty-now/contact-preferences/m/[token]": "/ai-treaty-now/contact-preferences/m/seed-unsubscribe-treaty",
-  // An address AI Treaty Now hasn't got: its own 404, under its header, which the proxy shows at aitreaty.now.
-  "/ai-treaty-now/[...missing]": "/ai-treaty-now/missing",
+  "/safeai-us/contact-preferences/[token]": "/safeai-us/contact-preferences/seed-settings-treaty",
+  "/safeai-us/contact-preferences/m/[token]": "/safeai-us/contact-preferences/m/seed-unsubscribe-treaty",
+  // An address Safe AI Alliance US hasn't got: its own 404, under its header, which the proxy shows at marchtofreezeai.org.
+  "/safeai-us/[...missing]": "/safeai-us/missing",
   // A group of the component gallery (fixture builds only).
   "/gallery/[group]": "/gallery/ui",
 };

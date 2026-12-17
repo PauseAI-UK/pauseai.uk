@@ -20,7 +20,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 const SITE = ["app", "components", "lib", "netlify"];
 
 /** The organisations lib/organisations.ts names, which only it may compare with. */
-const NAMED = /\b(PAUSEAI_UK_ORGANISATION|TREATY_ORGANISATION|DEFAULT_ORGANISATION)\b/;
+const NAMED = /\b(PAUSEAI_UK_ORGANISATION|ALLIANCE_ORGANISATION|DEFAULT_ORGANISATION)\b/;
 
 /** An organisation's id or name, read off something named as one. */
 const ID_OR_NAME = /(organi[sz]ation|\borg)\w*\??\.(id|name)$/i;
@@ -90,10 +90,10 @@ describe("comparing organisations", () => {
 
   it("would spot each way of asking which organisation it is", () => {
     const code = [
-      "if (organisation === TREATY_ORGANISATION) a();",
+      "if (organisation === ALLIANCE_ORGANISATION) a();",
       "if (current.id !== PAUSEAI_UK_ORGANISATION.id) a();",
       "if (organisation.id === 2) a();",
-      'if (org.name == "AI Treaty Now") a();',
+      'if (org.name == "Safe AI Alliance US") a();',
       'if (name === "PauseAI UK") a();',
       "switch (organisation) { case DEFAULT_ORGANISATION: a(); }",
       'query("SELECT 1 FROM supporters WHERE org_id = 1");',
@@ -110,7 +110,7 @@ describe("comparing organisations", () => {
       "const found = ORGANISATIONS.find(({ id }) => id === org);",
       "if (person.name === 'Jane') a();",
       'query("SELECT 1 FROM supporters WHERE org_id = $1", [id]);',
-      "return TREATY_ORGANISATION;",
+      "return ALLIANCE_ORGANISATION;",
     ];
     expect(comparisons("a.ts", code.join("\n"))).toEqual([]);
   });

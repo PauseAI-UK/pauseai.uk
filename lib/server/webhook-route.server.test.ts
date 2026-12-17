@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { serverProblems } from "./copy";
 import { currentOrganisation } from "./organisation.server";
 import { oneEvent, webhookRoute, WHOSE_ADDRESS } from "./webhook-route.server";
@@ -133,10 +133,10 @@ describe("webhookRoute", () => {
   });
 
   describe("with an ID for each call, signed for an organisation", () => {
-    /** A service that signs for AI Treaty Now, whatever address the call came to, and gives each call an ID. */
+    /** A service that signs for Safe AI Alliance US, whatever address the call came to, and gives each call an ID. */
     const signed = webhookRoute({
       from: "Example",
-      verify: () => ({ organisation: TREATY_ORGANISATION, at: 5 }),
+      verify: () => ({ organisation: ALLIANCE_ORGANISATION, at: 5 }),
       id: (request: Request) => request.headers.get("call-id"),
       body: "json",
       events: oneEvent<{ type?: string; n?: number }>((event) => event.type),
@@ -152,10 +152,10 @@ describe("webhookRoute", () => {
 
     it("does the work for the organisation that signed it, and hands the handler the ID and who signed", async () => {
       const res = await signed(call({ type: "made" }, { "call-id": "call_1" }));
-      expect(await res.json()).toEqual({ did: [5], organisation: TREATY_ORGANISATION.id });
-      expect(handled).toEqual([{ type: "made", event: { n: 5 }, id: "call_1", organisation: TREATY_ORGANISATION }]);
+      expect(await res.json()).toEqual({ did: [5], organisation: ALLIANCE_ORGANISATION.id });
+      expect(handled).toEqual([{ type: "made", event: { n: 5 }, id: "call_1", organisation: ALLIANCE_ORGANISATION }]);
       expect(console.info).toHaveBeenLastCalledWith(
-        `Example webhook call_1, made: {"did":[5],"organisation":${TREATY_ORGANISATION.id}}`,
+        `Example webhook call_1, made: {"did":[5],"organisation":${ALLIANCE_ORGANISATION.id}}`,
       );
     });
 

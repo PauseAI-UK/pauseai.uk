@@ -6,7 +6,7 @@ import { startRunning } from "@/lib/server/import-runs.server";
 import { runningNow } from "@/lib/server/import-run-lists.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { startJob } from "./start-job.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 
 // Next's after() only works inside a request. Here it keeps what it's given, for each test to run when it says.
@@ -49,10 +49,10 @@ describeWithDatabase("starting a staff member's run of a job", () => {
     expect(started).toEqual([{ ...start, org: PAUSEAI_UK_ORGANISATION.id }]);
     expect(await runningNow("tidy-logs")).toMatchObject({ startedBy: "jo@pauseai.uk" });
     expect(later).toEqual([]);
-    // From AI Treaty Now's staff pages, the function is started at the same address, which serves the jobs'
+    // From Safe AI Alliance US's staff pages, the function is started at the same address, which serves the jobs'
     // routes, and told to call the site there: the run's organisation travels in the start.
-    await inOrganisation(TREATY_ORGANISATION, () => startJob("tidy-logs", "jo@pauseai.uk", undefined));
-    expect(started[1]).toEqual({ ...start, org: TREATY_ORGANISATION.id });
+    await inOrganisation(ALLIANCE_ORGANISATION, () => startJob("tidy-logs", "jo@pauseai.uk", undefined));
+    expect(started[1]).toEqual({ ...start, org: ALLIANCE_ORGANISATION.id });
   });
 
   it("throws if the background function won't start, leaving the job free to run", async () => {

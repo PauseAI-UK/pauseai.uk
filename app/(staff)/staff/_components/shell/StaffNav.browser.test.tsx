@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { OrganisationProvider } from "@/components/layout/Organisation";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import StaffNav, { staffPageAt } from "./StaffNav";
 import StaffPage from "../ui/StaffPage";
 import { navigation } from "@/tests/browser/navigation";
@@ -19,22 +19,18 @@ describe("StaffNav", () => {
     await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("shows a picture of the organisation's name where it has one, then Staff, the mark standing by for a folded sidebar", async () => {
+  it("shows the organisation's name, then Staff, with no mark where it has none", async () => {
     await render(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <StaffNav email="jo@pauseai.uk" permissions={["supporters/people"]} current="supporters/people" />
       </OrganisationProvider>,
     );
     await expect
-      .element(page.getByRole("navigation", { name: staffVocabulary.siteTitle("AI Treaty Now") }))
+      .element(page.getByRole("navigation", { name: staffVocabulary.siteTitle("Safe AI Alliance US") }))
       .toBeVisible();
-    const home = page.getByRole("link", { name: `AI Treaty Now ${staffVocabulary.staff}` });
+    const home = page.getByRole("link", { name: `Safe AI Alliance US ${staffVocabulary.staff}` });
     await expect.element(home).toHaveAttribute("href", "/staff");
-    const [wordmark, mark] = [...home.element().querySelectorAll("img")];
-    expect(wordmark.getAttribute("src")).toContain("AI-Treaty-Now-Wordmark.svg");
-    expect(getComputedStyle(wordmark).display).not.toBe("none");
-    expect(mark.getAttribute("src")).toContain("AI-Treaty-Now-Mark.svg");
-    expect(getComputedStyle(mark).display).toBe("none");
+    expect(home.element().querySelector("img")).toBeNull();
   });
 
   it("groups the parts by section, marks the current one but keeps it a link, says who's logged in, and logs out with a POST", async () => {

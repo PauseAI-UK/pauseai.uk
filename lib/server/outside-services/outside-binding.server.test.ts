@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { noFake } from "@/lib/server/fixtures/fakes/none";
 import type { Fake } from "@/lib/server/fixtures/fake";
@@ -364,8 +364,8 @@ describe("redirect", () => {
 describe("introduction", () => {
   it("names the organisation in hand, and its address", async () => {
     expect(await bare.introduction()).toBe("PauseAI UK (https://pauseai.uk)");
-    expect(await inOrganisation(TREATY_ORGANISATION, () => bare.introduction())).toBe(
-      "AI Treaty Now (https://aitreaty.now)",
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, () => bare.introduction())).toBe(
+      "Safe AI Alliance US (https://marchtofreezeai.org)",
     );
   });
 });

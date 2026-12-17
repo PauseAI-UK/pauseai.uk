@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { treatyLaw, treatyMarch, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
+import { freezeLaw, freezeMarch, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../pauseai-uk/(march)/_components/march-words";
 import { m } from "./classes";
 import MarchSignupFrame from "./MarchSignupFrame";
@@ -112,10 +112,10 @@ describe("the sign-up's sections", () => {
   });
 
   it("shows a march's own ready-made photos as they are, AVIF first, each fetched as it nears the window", async () => {
-    const { container } = await render(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />);
+    const { container } = await render(<SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />);
     const pictures = [...container.querySelectorAll(`.${m("staircase-photo")} picture`)];
     expect(pictures).toHaveLength(8);
-    const [first] = treatyStaircasePhotos.flat();
+    const [first] = freezeStaircasePhotos.flat();
     expect(pictures[0].querySelector("source")!.getAttribute("srcset")).toBe(first.avif);
     const image = pictures[0].querySelector("img")!;
     expect([image.getAttribute("src"), image.getAttribute("srcset"), image.getAttribute("loading")]).toEqual([
@@ -154,15 +154,15 @@ describe("the sign-up's sections", () => {
 
 describe("the sections with another site's march's words", () => {
   it("names the march in the hero, in two parts, the second marked", async () => {
-    await render(<SignupHero march={treatyMarch} {...HERO} title={["March for an", "AI Treaty"]} />);
-    await expect.element(page.getByRole("heading", { level: 1, name: "March for an AI Treaty" })).toBeVisible();
-    expect(page.getByText("AI Treaty").element().className).toBe(m("hero-title-hit"));
+    await render(<SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} />);
+    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
+    expect(page.getByText("Freeze AI").element().className).toBe(m("hero-title-hit"));
     await expect.element(page.getByText("San Francisco")).toBeVisible();
   });
 
   it("puts its own photos behind the hero, in place of the London march's", async () => {
     const shown = await render(
-      <SignupHero march={treatyMarch} {...HERO} title={["March for an", "AI Treaty"]} photo={<i data-photos />} />,
+      <SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} photo={<i data-photos />} />,
     );
     expect(shown.container.querySelector("[data-photos]")).not.toBeNull();
     expect(shown.container.querySelector(`.${m("hero-photo")}`)).toBeNull();
@@ -174,15 +174,15 @@ describe("the sections with another site's march's words", () => {
   });
 
   it("asks for its own law beside the treaty, without the proposal's link or a call", async () => {
-    await render(<SignupDemand law={treatyLaw} call={null} proposal={false} />);
-    await expect.element(page.getByRole("heading", { name: treatyLaw.heading })).toBeVisible();
+    await render(<SignupDemand law={freezeLaw} call={null} proposal={false} />);
+    await expect.element(page.getByRole("heading", { name: freezeLaw.heading })).toBeVisible();
     expect(page.getByRole("heading", { name: "Frontier AI legislation" }).query()).toBeNull();
     expect(page.getByText(/Prime Minister/).query()).toBeNull();
     expect(page.getByText("See the full proposal").query()).toBeNull();
   });
 
   it("says its own way to get involved", async () => {
-    await render(<SignupDay march={treatyMarch} involved={<p>Email the organisers.</p>} />);
+    await render(<SignupDay march={freezeMarch} involved={<p>Email the organisers.</p>} />);
     await expect.element(page.getByText("Email the organisers.")).toBeVisible();
     expect(page.getByText(/tabling and flyering/).query()).toBeNull();
   });

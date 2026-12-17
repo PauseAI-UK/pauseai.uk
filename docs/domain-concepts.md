@@ -749,7 +749,7 @@ name no form:
   march asks for it "for text updates about events", and so does PauseCon
   London 2027's form, which requires it;
 - `email_gives_newsletter`: whether an email given on it is a yes to the
-  newsletter by email, whatever its box said, as AI Treaty Now's march
+  newsletter by email, whatever its box said, as Safe AI Alliance US's march
   sign-up's is: in the US anyone who gives an email can be emailed until
   they unsubscribe, and its box is for texts;
 - `stop_always_wins`: whether an opt-out of Updates beats its yes, by
@@ -826,7 +826,7 @@ the newsletter by text, and to nothing else. It's older than any opt-out,
 whenever it was uploaded: a stop of newsletter texts in force always wins.
 
 **Bulk uploads** (`bulk-upload`) come from a CSV of people from anywhere
-else who agreed to hear from the organisation, such as AI Treaty Now's
+else who agreed to hear from the organisation, such as Safe AI Alliance US's
 list from pauseai.info. It's read and imported as a file of paper forms
 is, but signs nobody up for an event. Its `forms` row is a yes to email
 alone, and its file's phone column is ignored, as a number we hold is one
@@ -836,7 +836,7 @@ for someone who has just signed a form.
 
 Each organisation has its own `forms` row for it, and the page offers an
 organisation the kinds of upload whose form it has a row for: PauseAI UK
-all three, and AI Treaty Now paper forms and the bulk upload.
+all three, and Safe AI Alliance US paper forms and the bulk upload.
 
 ### The waiting room
 
@@ -1023,7 +1023,7 @@ An organisation outside the UK has its country's postal codes as a list,
 loaded whole into its own `postcode_places` by the monthly job "Import
 postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
 file for the country. A form that must have a real postal code, as the
-March for an AI Treaty's must a ZIP code, refuses one that isn't in the
+March to Freeze AI's must a ZIP code, refuses one that isn't in the
 list (`inPostalCodeList()` in `lib/supporters/postal-codes.server.ts`).
 While the list is empty, before the job's first run, it takes any code of
 the right shape. A town is found in the list only when it was given with
@@ -1898,7 +1898,7 @@ are no longer true and tries again the emails that failed
 (`sweepNotifications`). It's the one of the organisation's jobs that can
 sweep and runs most often (`sweeperOf()` in `lib/import-runs.ts`): the
 sending, every quarter hour, for PauseAI UK, and the nightly tidying for
-AI Treaty Now, which doesn't run the sending.
+Safe AI Alliance US, which doesn't run the sending.
 
 **Where it shows.** The sidebar counts what waits beside each part: orange
 for the staff member's own, grey for others'. Each notification is a strip

@@ -4,7 +4,7 @@
 // log, and the form and the register band, whose register is a stand-in
 // that logs what it's sent and fails as if the site couldn't be reached, so
 // the form stays put. The
-// March for an AI Treaty's form's stand-in takes the sign-up, so its note
+// March to Freeze AI's form's stand-in takes the sign-up, so its note
 // that they're registered takes the form's place.
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
@@ -16,8 +16,8 @@ import ShareCard from "@/app/(sites)/pauseai-uk/(march)/_components/ShareCard";
 import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
-import TreatyRegisterForm from "@/app/(sites)/ai-treaty-now/_components/TreatyRegisterForm";
-import treaty from "@/app/(sites)/ai-treaty-now/treaty.module.css";
+import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
+import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { ReactNode } from "react";
 import { Logged } from "../_components/wiring";
 
@@ -92,14 +92,14 @@ export function ShareCardExample() {
   );
 }
 
-/** The March for an AI Treaty's form, in its site's red and blue, sent to a stand-in that takes every sign-up. */
-export function TreatyRegisterFormExample() {
+/** The March to Freeze AI's form, in its site's red and blue, sent to a stand-in that takes every sign-up. */
+export function FreezeRegisterFormExample() {
   return (
     <Logged>
       {(log) => (
-        <div className={treaty.colours}>
+        <div className={freeze.colours}>
           {card(
-            <TreatyRegisterForm
+            <FreezeRegisterForm
               register={async (input) => {
                 log("register")(input);
                 return { ok: true };

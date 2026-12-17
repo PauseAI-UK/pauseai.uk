@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -184,7 +184,7 @@ describe("EventsTable", () => {
     const untagged = { ...soon, tags: [], taggedOnline: false, calendarTagged: false };
     await render(
       <EventsTable
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         found={{ events: [untagged], total: 1, pages: 1, removed: 0 }}
         search={exampleEventsTab().search}
         staff={exampleStaff}
@@ -458,7 +458,7 @@ describe("EventColumns", () => {
     const [soon] = exampleEvents;
     await render(
       <EventColumns
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         events={[{ ...soon, tags: [], taggedOnline: false, calendarTagged: false }]}
         grouping="owner"
         staff={exampleStaff}
@@ -678,11 +678,11 @@ describe("EventFilters", () => {
 
 describe("EventsIntro", () => {
   it("says what the page lists, and links to the organisation's calendar on Luma, where the events come from", async () => {
-    const { container } = await render(<EventsIntro organisation={TREATY_ORGANISATION} />);
+    const { container } = await render(<EventsIntro organisation={ALLIANCE_ORGANISATION} />);
     expect(container.textContent).toBe(`${copy.intro.before}${copy.intro.link}`);
     await expect
       .element(page.getByRole("link", { name: copy.intro.link }))
-      .toHaveAttribute("href", TREATY_ORGANISATION.lumaCalendar);
+      .toHaveAttribute("href", ALLIANCE_ORGANISATION.lumaCalendar);
   });
 });
 

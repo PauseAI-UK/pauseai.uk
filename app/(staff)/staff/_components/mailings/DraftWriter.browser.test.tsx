@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { OrganisationProvider } from "@/components/layout/Organisation";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { DraftTitle, TestSent } from "./DraftWriter";
 import { DraftFootExample, DraftTitleExample } from "./DraftWriter.gallery.client";
 
@@ -33,11 +33,11 @@ describe("DraftTitle", () => {
     expect(document.title).toBe("Our March in London - PauseAI Staff");
     // On another organisation's staff pages, its name.
     await rerender(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <DraftTitle title="Our March" />
       </OrganisationProvider>,
     );
-    expect(document.title).toBe("Our March - AI Treaty Now Staff");
+    expect(document.title).toBe("Our March - Safe AI Alliance US Staff");
   });
 
   it("shows the bar once the title has scrolled off the top, not while it's still below the window", async () => {

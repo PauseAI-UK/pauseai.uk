@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { OutsideFailure } from "./outside-failure.server";
 import { mapTile } from "./map-tiles.server";
@@ -30,9 +30,9 @@ describe("mapTile", () => {
         return undefined;
       }),
     );
-    await inOrganisation(TREATY_ORGANISATION, () => mapTile(1, 0, 0));
-    expect(asked!.headers.get("user-agent")).toBe("AI Treaty Now (https://aitreaty.now)");
-    expect(asked!.headers.get("referer")).toBe("https://aitreaty.now/");
+    await inOrganisation(ALLIANCE_ORGANISATION, () => mapTile(1, 0, 0));
+    expect(asked!.headers.get("user-agent")).toBe("Safe AI Alliance US (https://marchtofreezeai.org)");
+    expect(asked!.headers.get("referer")).toBe("https://marchtofreezeai.org/");
   });
 
   it("gives the fake's plain square in a fixture build's tests", async () => {

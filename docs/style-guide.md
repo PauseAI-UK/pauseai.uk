@@ -458,9 +458,9 @@ briefings", "The march sign-up").
     heading, or a hand-drawn underline or loop round a line that matters.
 - **PauseCon's pages** share the march's frame, bands, type, orange
   button and hero.
-- **The March for an AI Treaty's site** is the march's sections with the
-  orange and the accent turned to its red (`--treaty-red`), beside its
-  blue (`--treaty-blue`).
+- **The March to Freeze AI's site** is the march's sections with the
+  orange and the accent turned to its red (`--freeze-red`), beside its
+  blue (`--freeze-blue`).
 - **PauseFest's page** has its flyer's orange (`--fest-orange`) and its
   title in Montserrat.
 - **Each organisation's staff pages** take its accent and its logo, and

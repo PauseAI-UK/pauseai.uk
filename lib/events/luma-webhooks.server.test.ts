@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { LUMA_WEBHOOK_SECRET, lumaPersonWebhook, lumaSignature } from "@/tests/luma-webhooks";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { type LumaWebhook, lumaWebhookHandlers, signedByLuma } from "./luma-webhooks.server";
 
-// PauseAI UK's webhook secret is the environment's; AI Treaty Now's, pasted into its Keys page, another.
-const TREATY_SECRET = "treaty-webhook-secret";
+// PauseAI UK's webhook secret is the environment's; Safe AI Alliance US's, pasted into its Keys page, another.
+const ALLIANCE_SECRET = "alliance-webhook-secret";
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();
   const { currentOrganisation } = await import("@/lib/server/organisation.server");
@@ -14,7 +14,7 @@ vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   return {
     ...keys,
     organisationKey: async () =>
-      (await currentOrganisation()).environmentKeys ? config.lumaWebhookSecret : TREATY_SECRET,
+      (await currentOrganisation()).environmentKeys ? config.lumaWebhookSecret : ALLIANCE_SECRET,
   };
 });
 
@@ -40,8 +40,8 @@ describe("signedByLuma", () => {
 
   it("accepts a signature over the timestamp and the body, and says whose secret signed it, and when", async () => {
     expect(await signer(lumaSignature(BODY, NOW))).toEqual({ organisation: PAUSEAI_UK_ORGANISATION, at: NOW });
-    expect(await signer(lumaSignature(BODY, NOW, TREATY_SECRET))).toEqual({
-      organisation: TREATY_ORGANISATION,
+    expect(await signer(lumaSignature(BODY, NOW, ALLIANCE_SECRET))).toEqual({
+      organisation: ALLIANCE_ORGANISATION,
       at: NOW,
     });
     // Up to five minutes old, or ahead, for a clock that differs from Luma's.

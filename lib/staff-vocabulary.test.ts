@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PERSON_STATUSES } from "@/lib/politicians/filters";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "./organisations";
 import { staffTabTitles, staffVocabulary } from "./staff-vocabulary";
 
 describe("staff vocabulary", () => {
@@ -13,9 +13,9 @@ describe("staff vocabulary", () => {
       default: "PauseAI Staff",
       template: "%s - PauseAI Staff",
     });
-    expect(staffTabTitles(TREATY_ORGANISATION)).toEqual({
-      default: "AI Treaty Now Staff",
-      template: "%s - AI Treaty Now Staff",
+    expect(staffTabTitles(ALLIANCE_ORGANISATION)).toEqual({
+      default: "Safe AI Alliance US Staff",
+      template: "%s - Safe AI Alliance US Staff",
     });
     expect(staffVocabulary.tabTitle("Supporters", "PauseAI")).toBe("Supporters - PauseAI Staff");
   });

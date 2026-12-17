@@ -13,7 +13,7 @@ import {
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
 import { query } from "@/lib/server/db.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { HEALTH_GROUP_NAMES, type HealthCheck, type HealthGroup } from "./health";
 import { checkAllHealth, checkHealth } from "./health.server";
@@ -143,7 +143,7 @@ describeWithDatabase("the health checks", () => {
   });
 
   it("answers, for an organisation with only some parts, only the groups and checks of what it has", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const groups = await checkAllHealth(NOW);
       expect(groups.map((group) => group.group)).toEqual([
         "technical/database-and-jobs",

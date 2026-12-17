@@ -892,12 +892,12 @@ describe("SupporterDetails, a WhatsApp member", () => {
   });
 
   it("has no card of events or letters at an organisation without them, and writes a number and a postal code its country's way", async () => {
-    const treaty = WITHOUT_EVENTS;
+    const alliance = WITHOUT_EVENTS;
     const copy = supportersCopy.supporters;
     const [contact] = exampleSupporterDetails.contacts;
     await render(
       <SupporterDetails
-        organisation={treaty}
+        organisation={alliance}
         supporter={{
           ...exampleSupporterDetails,
           contacts: [{ ...contact, phone: "+14155550100", postcode: "94103" }],

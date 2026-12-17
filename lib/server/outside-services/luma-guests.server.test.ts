@@ -14,7 +14,7 @@ import {
 } from "./luma-guests.server";
 import { inRun } from "../run-store.server";
 import { inOrganisation } from "../organisation.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { lumaProblems } from "./luma-copy";
 import { WAITS } from "./outside-binding.server";
 
@@ -254,11 +254,11 @@ describe("listEventGuests", () => {
       );
     const postcode = async () => (await listEventGuests("evt-x", "approved")).entries[0].postcode;
     answering("What's your ZIP code?", "94103-1234");
-    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBe("94103");
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, postcode)).toBe("94103");
     expect(await postcode()).toBeNull();
     answering("Your postcode", " sw1a 1aa ");
     expect(await postcode()).toBe("SW1A 1AA");
-    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBeNull();
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, postcode)).toBeNull();
     // An answer that can't be one of the country's codes isn't kept.
     answering("Your postcode", "London");
     expect(await postcode()).toBeNull();
@@ -468,7 +468,7 @@ describe("addLumaGuest", () => {
       }),
     );
     const jane = { ...guest("jane.smith@example.com"), postcode: "94103" };
-    await inOrganisation(TREATY_ORGANISATION, () => addLumaGuest("evt-test", jane));
+    await inOrganisation(ALLIANCE_ORGANISATION, () => addLumaGuest("evt-test", jane));
     expect(sent).toMatchObject({ guests: [{ registration_answers: [{ question_id: "q-zip", value: "94103" }] }] });
   });
 

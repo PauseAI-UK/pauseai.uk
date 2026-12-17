@@ -2,21 +2,21 @@ import type { NextConfig } from "next";
 import { EVENT_IMAGE_HOSTS } from "@/lib/event-image-hosts";
 import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { PAUSEAI_UK_FILES, TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
+import { PAUSEAI_UK_FILES, ALLIANCE_HOST_PATTERN, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 
-// AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers.
-const ON_TREATY = [{ type: "host" as const, value: TREATY_HOST_PATTERN }];
+// Safe AI Alliance US's addresses (lib/site-hosts.ts), which get their own headers.
+const ON_ALLIANCE = [{ type: "host" as const, value: ALLIANCE_HOST_PATTERN }];
 
 // A build on fixture data answers as an organisation's address when a
 // request's header names it (FIXTURE_HOST_HEADER, requestHost() in
 // lib/site-hosts.ts): the same headers there. No other build
 // reads the header.
 const FIXTURES = process.env.DATA_FIXTURES === "1";
-const AS_TREATY = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
-/** The ways a request can be to AI Treaty Now's address: each a condition on its own. */
-const TREATY_REQUESTS = FIXTURES ? [ON_TREATY, AS_TREATY] : [ON_TREATY];
+const AS_ALLIANCE = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: ALLIANCE_HOST_PATTERN }];
+/** The ways a request can be to Safe AI Alliance US's address: each a condition on its own. */
+const ALLIANCE_REQUESTS = FIXTURES ? [ON_ALLIANCE, AS_ALLIANCE] : [ON_ALLIANCE];
 /** A request that's to none of them. */
-const NOT_TREATY = TREATY_REQUESTS.flat();
+const NOT_ALLIANCE = ALLIANCE_REQUESTS.flat();
 
 /**
  * A Permissions-Policy of one of PauseAI UK's pages, `path` as its address
@@ -29,7 +29,7 @@ function ukPage(path: string, policy: string) {
   const inApp = `${PAUSEAI_UK_FILES}${path === "/" ? "" : path}`;
   return [path, inApp].map((source) => ({
     source,
-    missing: NOT_TREATY,
+    missing: NOT_ALLIANCE,
     headers: [{ key: "Permissions-Policy", value: policy }],
   }));
 }
@@ -100,9 +100,9 @@ const contentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-// AI Treaty Now's page loads nothing from anywhere but its own address,
+// Safe AI Alliance US's page loads nothing from anywhere but its own address,
 // but for Turnstile, its form's anti-spam check.
-const treatyContentSecurityPolicy = [
+const allianceContentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
   "style-src 'self' 'unsafe-inline'",
@@ -118,8 +118,8 @@ const treatyContentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-/** PauseAI UK's headers, or with `treaty` AI Treaty Now's: its own policy, reported to its own address. */
-function securityHeaders(treaty = false) {
+/** PauseAI UK's headers, or with `alliance` Safe AI Alliance US's: its own policy, reported to its own address. */
+function securityHeaders(alliance = false) {
   return [
     // Enforced. X-Frame-Options is what actually blocks framing today, since
     // frame-ancestors above is only being reported on.
@@ -130,7 +130,7 @@ function securityHeaders(treaty = false) {
     // Report-only for now — see the note above contentSecurityPolicy.
     {
       key: "Content-Security-Policy-Report-Only",
-      value: treaty ? treatyContentSecurityPolicy : contentSecurityPolicy,
+      value: alliance ? allianceContentSecurityPolicy : contentSecurityPolicy,
     },
     // Defines the group the report-to directive above refers to. Omitted when
     // we can't build an absolute URL, in which case report-uri carries it.
@@ -138,7 +138,7 @@ function securityHeaders(treaty = false) {
       ? [
           {
             key: "Reporting-Endpoints",
-            value: `csp-endpoint="${treaty ? TREATY_ORIGIN : REPORT_ORIGIN}${REPORT_PATH}"`,
+            value: `csp-endpoint="${alliance ? ALLIANCE_ORIGIN : REPORT_ORIGIN}${REPORT_PATH}"`,
           },
         ]
       : []),
@@ -175,7 +175,7 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     // An address no page has gets app/global-not-found.tsx, PauseAI UK's 404,
     // which Next doesn't send with every page as it would a root
-    // not-found.tsx, so AI Treaty Now's pages carry none of it.
+    // not-found.tsx, so Safe AI Alliance US's pages carry none of it.
     globalNotFound: true,
     // A file attached to a mailing comes in a Server Action's request, up to
     // MAX_ATTACHMENT_BYTES (lib/mailings/attachments.ts) and the form around it.
@@ -196,8 +196,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", missing: NOT_TREATY, headers: securityHeaders() },
-      ...TREATY_REQUESTS.map((has) => ({ source: "/:path*", has, headers: securityHeaders(true) })),
+      { source: "/:path*", missing: NOT_ALLIANCE, headers: securityHeaders() },
+      ...ALLIANCE_REQUESTS.map((has) => ({ source: "/:path*", has, headers: securityHeaders(true) })),
       // The QR tool reads existing codes with the camera. Listed after the
       // site-wide headers so it overrides their camera=() for this page only.
       ...ukPage("/tools/qr", "camera=(self), microphone=(), geolocation=(), payment=()"),

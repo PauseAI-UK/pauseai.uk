@@ -20,13 +20,13 @@ describe("checking a key", () => {
     server.use(
       http.get(CALENDAR, ({ request }) => {
         key = request.headers.get("x-luma-api-key");
-        return HttpResponse.json({ calendar: { name: "AI Treaty Now", url: "https://luma.com/aitreaty.now" } });
+        return HttpResponse.json({ calendar: { name: "Safe AI Alliance", url: "https://luma.com/safeaialliance" } });
       }),
     );
     expect(await checkKey("luma")).toEqual({
       works: true,
-      said: "AI Treaty Now",
-      link: "https://luma.com/aitreaty.now",
+      said: "Safe AI Alliance",
+      link: "https://luma.com/safeaialliance",
     });
     expect(key).toBe("k");
   });
@@ -75,7 +75,7 @@ function postmarkServes({
   }
   server.use(
     http.get(`${POSTMARK}/server`, () =>
-      HttpResponse.json({ Name: "aitreaty.now website", ServerLink: "https://pm/s/2" }),
+      HttpResponse.json({ Name: "marchtofreezeai.org website", ServerLink: "https://pm/s/2" }),
     ),
     http.get(`${POSTMARK}/message-streams`, () => HttpResponse.json({ MessageStreams: streams })),
     http.get(`${POSTMARK}/webhooks`, ({ request }) =>
@@ -91,7 +91,11 @@ describe("checking Postmark's server", () => {
   it("names the server the token is for, with its page", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     postmarkServes({ webhooks: {} });
-    expect(await checkKey("postmark")).toEqual({ works: true, said: "aitreaty.now website", link: "https://pm/s/2" });
+    expect(await checkKey("postmark")).toEqual({
+      works: true,
+      said: "marchtofreezeai.org website",
+      link: "https://pm/s/2",
+    });
   });
 
   it("takes a server with no name or page as one with neither", async () => {
@@ -162,7 +166,7 @@ describeWithDatabase("the Keys page's cards", () => {
           {
             service: "postmark",
             source: { from: "environment" },
-            check: { works: true, said: "aitreaty.now website", link: "https://pm/s/2" },
+            check: { works: true, said: "marchtofreezeai.org website", link: "https://pm/s/2" },
           },
           { service: "postmark-webhook", source: { from: "environment" } },
         ],

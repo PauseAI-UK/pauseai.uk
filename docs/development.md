@@ -405,11 +405,11 @@ To try it end to end, register with a real address. Luma drops addresses
 at throwaway mail services without saying so: it answers that none were
 skipped, but never adds them.
 
-The March for an AI Treaty's form, AI Treaty Now's, registers people for
+The March to Freeze AI's form, Safe AI Alliance US's, registers people for
 an event of its own, its entry's in `MARCHES`, with the
-key from AI Treaty Now's Keys page alone. A sign-up it couldn't send is
+key from Safe AI Alliance US's Keys page alone. A sign-up it couldn't send is
 kept, and the Luma import sends it once the key is there. Locally the page
-is at `/ai-treaty-now`.
+is at `/safeai-us`.
 
 ## Things that run on a schedule, or from outside
 
@@ -505,8 +505,8 @@ proxy sits in front of `next dev`.
 The first link it prints serves every organisation's public pages and
 PauseAI UK's staff pages, as a deploy preview does. Each other
 organisation has a link of its own, on a port of its own, printed as "As
-aitreaty.now, at …", which answers as that organisation's address
-(`docs/code-rules.md`, "Organisations"). So AI Treaty Now's link has
+marchtofreezeai.org, at …", which answers as that organisation's address
+(`docs/code-rules.md`, "Organisations"). So Safe AI Alliance US's link has
 the march as its home page, and its staff pages at `/staff`. The links
 share their cookies, as they differ only by port, so a login at one is a
 login at the other.

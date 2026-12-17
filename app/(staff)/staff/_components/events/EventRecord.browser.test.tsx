@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -70,7 +70,7 @@ describe("EventRecord", () => {
     const untagged = { ...protest, tags: [], taggedOnline: false };
     const { rerender } = await render(record(untagged));
     await expect.element(page.getByText(copy.noTag)).toHaveClass(/missing/);
-    await rerender(record({ ...untagged, calendarTagged: false }, TREATY_ORGANISATION));
+    await rerender(record({ ...untagged, calendarTagged: false }, ALLIANCE_ORGANISATION));
     await expect.element(page.getByText(copy.noTag)).not.toHaveClass(/missing/);
   });
 
@@ -203,7 +203,7 @@ describe("EventRecord", () => {
   it("calls a postal code what the organisation's country calls one, in its column and beside its question", async () => {
     await render(
       <EventRecord
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         event={protest}
         questions={[{ label: "What's your ZIP code?", kept: "postcode" }]}
         guests={[{ ...exampleGuests[0], postcode: "94103" }]}

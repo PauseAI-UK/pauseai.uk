@@ -21,7 +21,7 @@ describe("the marches", () => {
       // In British Summer Time.
       time: "12:00 PM - 3:00 PM",
     });
-    expect(MARCHES["treaty-2027-02"]).toMatchObject({
+    expect(MARCHES["freeze-2027-02"]).toMatchObject({
       dateLong: "Saturday, February 13, 2027",
       dateShort: "Sat, Feb 13, 2027",
       dateWritten: "February 13, 2027",

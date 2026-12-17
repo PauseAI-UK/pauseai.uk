@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { OrganisationProvider } from "@/components/layout/Organisation";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { emailCopy } from "./copy";
 import { GmailConnect, GmailOutcome, SentToday } from "./GmailConnect";
 
@@ -64,13 +64,13 @@ describe("GmailConnect, SentToday and GmailOutcome", () => {
         "That Google account does not have the same email jo@pauseai.uk as your PauseAI UK staff account. Either pick a different Google account, or log in here with the same email.",
       );
     await rerender(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <GmailOutcome outcome="other-account" me="jo@pauseai.uk" />
       </OrganisationProvider>,
     );
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(gmail.otherAccount("jo@pauseai.uk", "AI Treaty Now"));
+      .toHaveTextContent(gmail.otherAccount("jo@pauseai.uk", "Safe AI Alliance US"));
     await rerender(<GmailOutcome outcome="" me="jo@pauseai.uk" />);
     expect(page.getByRole("status").query()).toBeNull();
   });

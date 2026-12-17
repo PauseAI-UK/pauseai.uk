@@ -444,7 +444,7 @@ organisation's rows", is how its data is kept apart.
   are at every address (`EVERY_ADDRESS` in `lib/site-hosts.ts`), and the
   rest at PauseAI UK's. An address that is no organisation's, such as a
   deploy preview's or a local server's, serves PauseAI UK's pages at the
-  top, each other organisation's under its folder (`/ai-treaty-now`), and
+  top, each other organisation's under its folder (`/safeai-us`), and
   PauseAI UK's staff pages.
 - **A build on fixture data** has one address, so a request says which
   organisation's address to answer it as in a header (`FIXTURE_HOST_HEADER`
@@ -482,7 +482,7 @@ organisation's rows", is how its data is kept apart.
   the key isn't set or can't be read, rather than failing the build.
 - **Its name is what the site calls itself to a service** that asks each
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
-  do: "AI Treaty Now (https://aitreaty.now)" (`introduction()` on
+  do: "Safe AI Alliance US (https://marchtofreezeai.org)" (`introduction()` on
   `OutsideBinding`).
 - **Its places are found by its country's place source**
   (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in

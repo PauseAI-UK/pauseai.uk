@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import type { KeyView, SetupLine } from "@/lib/keys/checks.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { keysCopy } from "./copy";
 import KeyCard from "./KeyCard";
 import { KeyCardExample, PasteKeyExample } from "./KeyCard.gallery.client";
@@ -34,16 +34,16 @@ describe("KeyCard", () => {
       source: PASTED,
       check: {
         works: true,
-        said: "AI Treaty Now",
-        link: "https://luma.com/aitreaty.now",
+        said: "Safe AI Alliance",
+        link: "https://luma.com/safeaialliance",
       },
     });
     await expect
       .element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma.name}$`) }))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: "AI Treaty Now" }))
-      .toHaveAttribute("href", "https://luma.com/aitreaty.now");
+      .element(page.getByRole("link", { name: "Safe AI Alliance" }))
+      .toHaveAttribute("href", "https://luma.com/safeaialliance");
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }))
       .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
@@ -115,18 +115,18 @@ describe("Postmark's card", () => {
 
   const MADE = "postmark:made-password";
 
-  /** Postmark's card at AI Treaty Now, its token pasted and its setup as `setup` says. */
+  /** Postmark's card at Safe AI Alliance US, its token pasted and its setup as `setup` says. */
   async function postmark(setup: SetupLine[]) {
     await render(
       <KeyCardExample
-        organisation={TREATY_ORGANISATION}
+        organisation={ALLIANCE_ORGANISATION}
         card={{
           outside: "postmark",
           views: [
             {
               service: "postmark",
               source: PASTED,
-              check: { works: true, said: "aitreaty.now website", link: "https://pm/2" },
+              check: { works: true, said: "marchtofreezeai.org website", link: "https://pm/2" },
             },
             { service: "postmark-webhook", source: PASTED },
           ],
@@ -146,7 +146,7 @@ describe("Postmark's card", () => {
       { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
     ]);
     await expect
-      .element(page.getByRole("link", { name: "aitreaty.now website" }))
+      .element(page.getByRole("link", { name: "marchtofreezeai.org website" }))
       .toHaveAttribute("href", "https://pm/2");
     await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
     await expect.element(page.getByText(keysCopy.setup.allSet)).not.toBeInTheDocument();

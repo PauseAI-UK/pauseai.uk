@@ -6,12 +6,12 @@ import type { Page } from "@playwright/test";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import type { Organisation } from "@/lib/organisations";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { treatyMarch } from "@/lib/content/ai-treaty-now/march";
+import { freezeMarch } from "@/lib/content/safeai-us/march";
 import { databaseUrl, runSql } from "@/scripts/fresh-database.mjs";
 
 /**
  * From now on, everything `page` and its context ask the build for is
- * answered as `organisation`'s address, as a visitor at aitreaty.now gets
+ * answered as `organisation`'s address, as a visitor at marchtofreezeai.org gets
  * (FIXTURE_HOST_HEADER, lib/server/fixtures/fixture-env.mjs); with none,
  * as the build's own again, which is every organisation's site at once and
  * PauseAI UK's staff pages.
@@ -47,12 +47,12 @@ export function putOnAllAt(database: string, organisation: Organisation, email: 
   runSql(database, `INSERT INTO deals_with (email, part, org_id) VALUES ${rows.join(", ")} ON CONFLICT DO NOTHING`);
 }
 
-/** The march's event on AI Treaty Now's Luma calendar. */
-const MARCH_EVENT = treatyMarch.lumaEventId;
+/** The march's event on Safe AI Alliance US's Luma calendar. */
+const MARCH_EVENT = freezeMarch.lumaEventId;
 
 /**
  * Gives `organisation` supporters of its own in a flow's database: each of
- * `people` a sign-up on its march's form (treatyMarch.form), with the
+ * `people` a sign-up on its march's form (freezeMarch.form), with the
  * postal code given if any, sent to the march's event on Luma, linked to a
  * supporter by the site's own linking (scripts/link-supporters.mjs), as
  * the form would leave them.
@@ -70,7 +70,7 @@ export function addSupportersAt(
     database,
     `WITH entries AS (
        INSERT INTO form_entries (form, created_at, name, email, postcode, contact_consent, org_id)
-       SELECT '${treatyMarch.form}', fixture.now(), e.name, e.email, e.postcode, false, ${organisation.id}
+       SELECT '${freezeMarch.form}', fixture.now(), e.name, e.email, e.postcode, false, ${organisation.id}
        FROM (VALUES ${rows.join(", ")}) AS e(name, email, postcode)
        RETURNING id
      )
@@ -104,11 +104,11 @@ export function addPostalCodesAt(
 }
 
 /**
- * Gives `organisation` a Luma key, "key-for-the-treaty", in a flow's
+ * Gives `organisation` a Luma key, "key-for-the-alliance", in a flow's
  * database, as an admin pasting it into its Keys page would: sealed with
  * the fixtures' ORG_KEYS_KEY (lib/server/fixtures/fixture-env.mjs), as
  * lib/server/sealed.server.ts seals one, with a fixed IV. The fixture
- * Luma lists AI Treaty Now's calendar for it (treatyKey() in
+ * Luma lists Safe AI Alliance US's calendar for it (allianceKey() in
  * lib/server/fixtures/fakes/luma.ts).
  */
 export function addLumaKeyAt(database: string, organisation: Organisation) {

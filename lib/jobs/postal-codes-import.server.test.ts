@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -10,12 +10,12 @@ import { importPostalCodes } from "./postal-codes-import.server";
 
 const US = "https://download.geonames.org/export/zip/US.zip";
 
-/** The import run as AI Treaty Now's, whose country is the US. */
-const run = () => inOrganisation(TREATY_ORGANISATION, () => importPostalCodes("jo@pauseai.uk"));
+/** The import run as Safe AI Alliance US's, whose country is the US. */
+const run = () => inOrganisation(ALLIANCE_ORGANISATION, () => importPostalCodes("jo@pauseai.uk"));
 
-/** What the import log and the list hold, as AI Treaty Now sees them. */
+/** What the import log and the list hold, as Safe AI Alliance US sees them. */
 const kept = () =>
-  inOrganisation(TREATY_ORGANISATION, async () => ({
+  inOrganisation(ALLIANCE_ORGANISATION, async () => ({
     runs: await query("SELECT job, status, started_by AS by FROM import_runs ORDER BY id"),
     codes: (await query<{ code: string }>("SELECT postcode AS code FROM postcode_places ORDER BY 1")).map(
       (row) => row.code,

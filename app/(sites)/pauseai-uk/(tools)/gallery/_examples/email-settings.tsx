@@ -10,7 +10,7 @@ import {
   exampleStopped,
   exampleUnsubscribed,
 } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { Group } from "../_components/types";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
 
@@ -45,21 +45,21 @@ export const emailSettings: Group = {
           ),
         },
         {
-          label: "At AI Treaty Now, its Updates, by email and text, and Luma's messages from its calendar",
+          label: "At Safe AI Alliance US, its Updates, by email and text, and Luma's messages from its calendar",
           render: () => (
             <ProsePage>
-              <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
+              <EmailSettingsExample view={exampleSettings} organisation={ALLIANCE_ORGANISATION} />
             </ProsePage>
           ),
         },
         {
-          label: "At AI Treaty Now, from its Updates' unsubscribe link",
+          label: "At Safe AI Alliance US, from its Updates' unsubscribe link",
           render: () => (
             <ProsePage>
               <EmailSettingsExample
                 view={exampleUnsubscribed}
                 unsubscribe={["newsletter"]}
-                organisation={TREATY_ORGANISATION}
+                organisation={ALLIANCE_ORGANISATION}
               />
             </ProsePage>
           ),

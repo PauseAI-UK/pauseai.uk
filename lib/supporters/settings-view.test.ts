@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { expect, it } from "vitest";
 import type { ContactPermission } from "./contact-permissions";
 import {
@@ -147,13 +147,13 @@ it("finds the ways PauseAI Global stops to every number, and locks their boxes",
   ]);
 });
 
-it("gives AI Treaty Now its Updates alone, which has its events too, by email and text, and Luma's card, as PauseAI UK has", () => {
-  const treaty = TREATY_ORGANISATION.consent;
-  expect(settingsCards(treaty)).toEqual(["newsletter"]);
+it("gives Safe AI Alliance US its Updates alone, which has its events too, by email and text, and Luma's card, as PauseAI UK has", () => {
+  const alliance = ALLIANCE_ORGANISATION.consent;
+  expect(settingsCards(alliance)).toEqual(["newsletter"]);
   expect(settingsCards(UK)).toEqual(["newsletter", "volunteering"]);
   expect(hasLumaCard(UK)).toBe(true);
-  expect(hasLumaCard(treaty)).toBe(true);
-  expect(hasLumaCard({ ...treaty, ways: { ...treaty.ways, events: [] } })).toBe(false);
-  const topics = settingsTopics(view([answer({}), answer({ topic: "volunteering" })], [PHONE]), treaty);
+  expect(hasLumaCard(alliance)).toBe(true);
+  expect(hasLumaCard({ ...alliance, ways: { ...alliance.ways, events: [] } })).toBe(false);
+  const topics = settingsTopics(view([answer({}), answer({ topic: "volunteering" })], [PHONE]), alliance);
   expect(topics.map((t) => [t.topic, t.boxes.map((b) => b.way)])).toEqual([["newsletter", ["email", "text"]]]);
 });

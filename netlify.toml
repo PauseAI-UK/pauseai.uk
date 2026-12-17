@@ -30,11 +30,11 @@
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
 
-# AI Treaty Now's photos, logos and icons, which its page serves as they are
-# (lib/content/ai-treaty-now/photos.ts), kept for a week likewise. A changed file
+# Safe AI Alliance US's photos, logos and icons, which its page serves as they are
+# (lib/content/safeai-us/photos.ts), kept for a week likewise. A changed file
 # keeps its old look for up to a week, so a new one takes a new name.
 [[headers]]
-  for = "/ai-treaty-now/images/*"
+  for = "/safeai-us/images/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
 

@@ -1,5 +1,5 @@
 import { OrganisationProvider } from "@/components/layout/Organisation";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -699,7 +699,7 @@ describe("a WhatsApp group's upload", () => {
       [copy.help.fields.town.label, false],
     ]);
     // Where a town is found with its state, the file can have a column for it, named as the country names it.
-    await rerender(<SignupColumnNames kind="whatsapp" organisation={TREATY_ORGANISATION} />);
+    await rerender(<SignupColumnNames kind="whatsapp" organisation={ALLIANCE_ORGANISATION} />);
     const state = page.getByRole("row", { name: /^State/ });
     await expect.element(state).toBeVisible();
     expect(state.element().lastElementChild!.textContent).toBe(copy.help.stateValues);
@@ -757,10 +757,10 @@ describe("a bulk upload", () => {
       .map((heading) => heading.element().textContent);
   const bulkPlan: SignupPlan = { ...exampleSignupPlan, input: { ...exampleSignupPlan.input, kind: "bulk" } };
 
-  it("with only bulk uploads to offer, has it chosen already, in its own words, at AI Treaty Now", async () => {
+  it("with only bulk uploads to offer, has it chosen already, in its own words, at Safe AI Alliance US", async () => {
     const preview = vi.fn(async (input: SignupUploadInput) => planned({ ...bulkPlan, input }));
     await render(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <SignupUploadForm kinds={["bulk"]} events={EVENTS} today="2026-12-14" actions={{ preview, finish: vi.fn() }} />
       </OrganisationProvider>,
     );
@@ -790,7 +790,7 @@ describe("a bulk upload", () => {
   });
 
   it("names the postal code as the country does in what the file needs", async () => {
-    await render(<SignupUploadHelpExample kind="bulk" treaty />);
+    await render(<SignupUploadHelpExample kind="bulk" alliance />);
     await expect.element(page.getByText("Name, ZIP code, Town and State columns (optional)")).toBeVisible();
     await page.getByRole("button", { name: copy.help.more }).click();
     await expect.element(page.getByRole("row", { name: /^ZIP code/ })).toBeVisible();
@@ -800,7 +800,7 @@ describe("a bulk upload", () => {
 
   it("previews each person with email updates, with no phone column and a ZIP code's named as such", async () => {
     await render(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <SignupPlanView plan={bulkPlan} />
       </OrganisationProvider>,
     );
@@ -823,7 +823,7 @@ describe("a bulk upload", () => {
       i === ben ? { ...row, warnings: [{ kind: "bad-postcode" as const }], given: { postcode: "12" } } : row,
     );
     await render(
-      <OrganisationProvider organisation={TREATY_ORGANISATION}>
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
         <SignupPlanView plan={{ ...bulkPlan, rows }} />
       </OrganisationProvider>,
     );

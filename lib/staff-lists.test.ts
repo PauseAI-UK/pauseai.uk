@@ -35,7 +35,7 @@ describe("a staff list's definition", () => {
     expect(list.valuesAt("q", PAUSEAI_UK_ORGANISATION)).toBe("typed");
     expect(list.valuesAt("tag", PAUSEAI_UK_ORGANISATION)).toEqual(["pauseai-uk", "shared"]);
     expect(list.listedAt("tag", PAUSEAI_UK_ORGANISATION)).toEqual(["pauseai-uk", "shared"]);
-    expect(list.valuesAnywhere("tag")).toEqual(["pauseai-uk", "shared", "ai-treaty-now"]);
+    expect(list.valuesAnywhere("tag")).toEqual(["pauseai-uk", "shared", "safeai-us"]);
     // Only one of a list of values has values anywhere, which the types hold to.
     expect(() => list.valuesAnywhere("q" as "tag")).toThrow("The list's q has no list of values");
   });

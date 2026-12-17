@@ -1,6 +1,6 @@
 // StaffDashboard in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin and accounts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
 import { OrganisationPages } from "@/components/layout/StaffShell";
-import { DEFAULT_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { DEFAULT_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffDashboard from "./StaffDashboard";
 import { exampleDashboard, exampleManyCampaigns, exampleQuietDashboard } from "./StaffDashboard.examples";
@@ -43,11 +43,11 @@ export const staffDashboardGallery: Example[] = [
         ),
       },
       {
-        label: "AI Treaty Now's: the tiles of the parts it has, in its accent",
+        label: "Safe AI Alliance US's: the tiles of the parts it has, in its accent",
         render: () => (
-          <OrganisationPages organisation={TREATY_ORGANISATION}>
+          <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
             <StaffPage as="div">
-              <StaffDashboard organisation={TREATY_ORGANISATION} dashboard={exampleDashboard} />
+              <StaffDashboard organisation={ALLIANCE_ORGANISATION} dashboard={exampleDashboard} />
             </StaffPage>
           </OrganisationPages>
         ),

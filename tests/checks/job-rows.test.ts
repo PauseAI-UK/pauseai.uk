@@ -73,8 +73,8 @@ const EXCEPTIONS = new Map<string, string>([
     "a copy sent two months ago, older than a flow's fixed clock reaches",
   ],
   [
-    "tests/storyboard/treaty-emails.spec.ts  broadcast_messages",
-    "Dana's copy of AI Treaty Now's email, so its unsubscribe link opens its contact preferences without a broadcast scheduled and sent first",
+    "tests/storyboard/alliance-emails.spec.ts  broadcast_messages",
+    "Dana's copy of Safe AI Alliance US's email, so its unsubscribe link opens its contact preferences without a broadcast scheduled and sent first",
   ],
   [
     "tests/storyboard/politicians.spec.ts  letter_replies",

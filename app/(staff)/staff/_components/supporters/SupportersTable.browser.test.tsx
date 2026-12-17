@@ -408,13 +408,13 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 });
 
 describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
-  const treaty = WITHOUT_EVENTS;
+  const alliance = WITHOUT_EVENTS;
 
   it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
-    const keys = supporterColumns(supportersSearch({}), treaty).map((c) => c.key);
+    const keys = supporterColumns(supportersSearch({}), alliance).map((c) => c.key);
     expect(keys).toEqual(["name", "place", "badges", "subscriptions", "notes", "first", "active"]);
     const [jane] = exampleSupporterRows;
-    const { note } = supporterContact({ contact: [] }, treaty)(jane);
+    const { note } = supporterContact({ contact: [] }, alliance)(jane);
     const { note: ukNote } = supporterContact({ contact: [] }, PAUSEAI_UK_ORGANISATION)(jane);
     const counted = [supportersCopy.supporters.columns.events, supportersCopy.supporters.columns.letters];
     expect(ukNote!.filter((line) => counted.some((label) => line.startsWith(`${label}:`)))).toHaveLength(2);
@@ -423,7 +423,7 @@ describe("the supporters list at an organisation without events, letters to MPs,
     const [, , text] = sam.permissions;
     await render(
       <SupportersTable
-        organisation={treaty}
+        organisation={alliance}
         search={supportersSearch({ contact: ["text:volunteering"] })}
         page={{ supporters: [{ ...sam, permissions: [{ ...text, address: "+14155550100" }] }], total: 1, pages: 1 }}
       />,
@@ -434,14 +434,14 @@ describe("the supporters list at an organisation without events, letters to MPs,
   });
 
   it("offers no filter by an event, a campaign or an MP", () => {
-    const words = (organisation: typeof treaty) =>
+    const words = (organisation: typeof alliance) =>
       supporterWords(
         supportersSearch({ event: "evt-1", campaign: "a-campaign", mp: "any", registered: "7", first: "7" }),
         { badges: SUPPORTER_BADGES, events: [], campaigns: [], mps: [] },
         organisation,
       );
     // The filters it hasn't got say nothing, where PauseAI UK's each have a chip.
-    expect(words(treaty)).toHaveLength(1);
+    expect(words(alliance)).toHaveLength(1);
     expect(words(PAUSEAI_UK_ORGANISATION)).toHaveLength(5);
   });
 });

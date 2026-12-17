@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { server } from "@/tests/fixtures/msw";
 import { addRow, addTestContact, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
@@ -71,7 +71,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("finds a town in the list of postal codes, by its name and its state, for an organisation whose places aren't looked up", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const entry = (email: string, city: string) =>
         addRow("form_entries", { form: "march-2027-02", email, name: email, city });
       await entry("jane@example.com", "Lexington, Kentucky");
@@ -105,7 +105,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   });
 
   it("finds a town written another way than the list writes it: its state twice, St. for Saint, punctuation, a nickname", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const towns = {
         "a@example.com": "Lexington, KY, Kentucky",
         "b@example.com": "St. Louis, Missouri",
@@ -142,7 +142,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   });
 
   it("looks up nothing for an organisation whose country's places it doesn't, keeping its own list's", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addRow("form_entries", {
         form: "march-2027-02",
         email: "jane@example.com",

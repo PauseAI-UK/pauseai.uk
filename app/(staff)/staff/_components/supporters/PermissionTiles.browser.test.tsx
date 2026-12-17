@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -143,7 +143,7 @@ describe("PermissionTiles", () => {
       source: "march-2027-02",
     });
     await render(
-      <PermissionTiles organisation={TREATY_ORGANISATION} permissions={[answer("email"), answer("text")]} />,
+      <PermissionTiles organisation={ALLIANCE_ORGANISATION} permissions={[answer("email"), answer("text")]} />,
     );
     await page.getByRole("button", { name: copy.why }).click();
     expect(open()).toEqual([

@@ -130,14 +130,15 @@ export type Organisation = {
   /** What it asks people about, by which ways, and the lists staff send to (lib/supporters/contact-permissions.ts). */
   consent: ConsentSettings;
   /**
-   * Its email: the Gmail a new mailing is sent from where it's connected,
-   * its staff's shared account (`defaultSender`); and the postal address
-   * every email to its supporters gives, where its country's law asks for
-   * one, as the US's does of a commercial email (15 U.S.C. § 7704(a)(5)),
-   * or null where none is given. Who the site's own email is from is its
-   * address's domain's (siteMailbox()).
+   * Its email: the domain its mailboxes are at (`domain`), which the site's
+   * own email is from (siteMailbox()), and which may not be its website's;
+   * the Gmail a new mailing is sent from where it's connected, its staff's
+   * shared account (`defaultSender`); and the postal address every email to
+   * its supporters gives, where its country's law asks for one, as the US's
+   * does of a commercial email (15 U.S.C. § 7704(a)(5)), or null where none
+   * is given.
    */
-  email: { defaultSender: string; postalAddress: string | null };
+  email: { domain: string; defaultSender: string; postalAddress: string | null };
   /** Who owns its events, and what its calendar's tags mean, for its Events part. */
   events: EventSettings;
   /**
@@ -152,11 +153,10 @@ export type Organisation = {
   accentName: string;
   /**
    * What's at the top of its staff pages: its `mark`, a small square
-   * picture, which a folded sidebar shows alone, and either its `name`
-   * beside the mark, in words, or its `wordmark`, a picture of its name,
-   * in place of both.
+   * picture, which a folded sidebar shows alone, or null for none, and its
+   * `name` beside the mark, in words.
    */
-  staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
+  staffTitle: { mark: Picture | null; name: string };
 };
 
 /**
@@ -204,7 +204,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
       lists: ["updates", "updates-luma", "volunteering"],
     },
-    email: { defaultSender: "policy@pauseai.uk", postalAddress: null },
+    email: { domain: "pauseai.uk", defaultSender: "policy@pauseai.uk", postalAddress: null },
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
@@ -221,13 +221,22 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
   },
   {
     id: 2,
-    name: "AI Treaty Now",
-    slug: "ai-treaty-now",
-    origin: "https://aitreaty.now",
-    otherHosts: ["www.aitreaty.now"],
+    name: "Safe AI Alliance US",
+    slug: "safeai-us",
+    origin: "https://marchtofreezeai.org",
+    // The alliance's own domain, and those of the names it had before, each redirecting to the march's.
+    otherHosts: [
+      "www.marchtofreezeai.org",
+      "marchtofreezeai.com",
+      "www.marchtofreezeai.com",
+      "safeaialliance.us",
+      "www.safeaialliance.us",
+      "aitreaty.now",
+      "www.aitreaty.now",
+    ],
     country: "US",
     timeZone: "America/Los_Angeles",
-    staffDomains: ["pauseai.uk", "aitreaty.now"],
+    staffDomains: ["pauseai.uk", "safeaialliance.us"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
@@ -242,17 +251,18 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/keys",
     ],
     globalChapter: false,
-    lumaCalendar: "https://luma.com/aitreaty.now",
+    lumaCalendar: "https://luma.com/safeaialliance",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
     },
-    // Its fiscal sponsor's address.
+    // Its email is at the alliance's domain, not the march's. The postal address is its fiscal sponsor's.
     email: {
-      defaultSender: "hello@aitreaty.now",
-      postalAddress: "Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816",
+      domain: "safeaialliance.us",
+      defaultSender: "hello@safeaialliance.us",
+      postalAddress: "Ban RSI, 2108 N St, Ste N, Sacramento CA 95816",
     },
     // Its calendar has no tags, so its events aren't tagged.
     events: {
@@ -265,8 +275,8 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     newStaff: [],
     accentName: "blue",
     staffTitle: {
-      mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
-      wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+      mark: null,
+      name: "Safe AI Alliance US",
     },
   },
 ];
@@ -276,9 +286,9 @@ export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 
 /**
  * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
- * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
+ * Safe AI Alliance US, whose page is the March to Freeze AI's (lib/site-hosts.ts).
  */
-export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
+export const [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION] = ORGANISATIONS;
 
 /**
  * The organisation an address that's no organisation's own works as, such
@@ -304,14 +314,14 @@ export function addressOn(organisation: Organisation, build: string, live: boole
 }
 
 /**
- * The site's own mailboxes at an organisation, at its address's domain:
+ * The site's own mailboxes at an organisation, at its email's domain:
  * `noreply`, which the site's alerts to staff and the replies it forwards
  * come from, and which nobody reads; and `hello`, its staff's shared
  * mailbox, which its broadcasts and the contact preferences page's emails
  * come from, so replies reach a person.
  */
 export function siteMailbox(organisation: Organisation, mailbox: "noreply" | "hello"): string {
-  return `${mailbox}@${new URL(organisation.origin).host}`;
+  return `${mailbox}@${organisation.email.domain}`;
 }
 
 /**
@@ -324,12 +334,12 @@ export function isSiteNoreply(address: string): boolean {
 }
 
 /**
- * Whether `address` is at the organisation's own domain, its address's, as
+ * Whether `address` is at the organisation's own domain, its email's, as
  * a mailbox must be to connect its Gmail there: @pauseai.uk at PauseAI UK,
- * @aitreaty.now at AI Treaty Now.
+ * @safeaialliance.us at Safe AI Alliance US.
  */
 export function isOwnAddress(organisation: Organisation, address: string): boolean {
-  return address.trim().toLowerCase().split("@")[1] === new URL(organisation.origin).host;
+  return address.trim().toLowerCase().split("@")[1] === organisation.email.domain;
 }
 
 /** Who an email to an organisation's supporters is from, where its replies come back: its name, at its `hello` mailbox. */
