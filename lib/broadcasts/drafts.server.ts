@@ -1,6 +1,6 @@
 import "server-only";
 import { broadcastSenderOf, type Organisation } from "@/lib/organisations";
-import { currentOrganisation } from "@/lib/server/organisation.server";
+import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import {
   sweepBroadcastNotifications,
@@ -1245,6 +1245,17 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
  * chosen.
  */
 export async function sendBroadcastTest(
+  broadcast: WrittenBroadcast,
+  recipient: FakeRecipient,
+  to: string,
+): Promise<ChannelResult | undefined> {
+  // A Server Action sends it, where the links' address (siteUrl()) knows the organisation only when given it: React's
+  // cache, which a page remembers its organisation in, does nothing in an action.
+  return inOrganisation(await currentOrganisation(), () => testCopy(broadcast, recipient, to));
+}
+
+/** sendBroadcastTest() for the organisation it's given. */
+async function testCopy(
   broadcast: WrittenBroadcast,
   recipient: FakeRecipient,
   to: string,

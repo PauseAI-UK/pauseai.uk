@@ -1,5 +1,5 @@
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
-import { inOrganisation } from "@/lib/server/organisation.server";
+import { inOrganisation, setOrganisationOutsideRequests } from "@/lib/server/organisation.server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
@@ -2083,6 +2083,21 @@ describeWithDatabase("broadcasts to supporters", () => {
     vi.stubEnv("DATA_FIXTURES", "");
     vi.stubEnv("WHATSAPP_TOKEN", "");
     expect(await sendBroadcastTest(approved, textTo, "+447700900002")).toBeUndefined();
+  });
+
+  it("links a test copy to its own organisation's site, though the action sending it has only asked which that is", async () => {
+    // On the live site, where each organisation has its own address, in a Server Action at Safe AI Alliance US's.
+    vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    setOrganisationOutsideRequests(ALLIANCE_ORGANISATION);
+    onTestFinished(() => setOrganisationOutsideRequests(PAUSEAI_UK_ORGANISATION));
+    const sent = outbox();
+    const draft = (await getWrittenBroadcast(await draftOf(EMAIL_FILTER)))!;
+    const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
+    await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@example.com")).resolves.toMatchObject({
+      sent: true,
+    });
+    expect(sent()[0].TextBody).toContain(" https://marchtofreezeai.org/contact-preferences\n");
   });
 
   it("tests an email by what the broadcast goes by, with an unsubscribe link and headers that change nothing", async () => {
