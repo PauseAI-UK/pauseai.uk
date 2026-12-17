@@ -16,8 +16,8 @@ import {
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
 import { LETTERS_INBOX_DIR, LOCAL_URL, LUMA_DIR, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
 import { giveLuma } from "@/lib/server/fixtures/flow-luma";
-import { FIXTURE_HOST_HEADER, FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
-import { organisationOfHost } from "@/lib/organisations";
+import { FIXTURE_NOW, FLOW_DATABASE_COOKIE, loopbackOrigins } from "@/lib/server/fixtures/fixture-env.mjs";
+import { organisationOfHost, type Organisation } from "@/lib/organisations";
 import { isStaffPath, organisationFor, pathInApp } from "@/lib/site-hosts";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
@@ -27,15 +27,40 @@ import { OPENING_BUBBLE, OPENING_GROUP } from "./settle";
 export { expect } from "@playwright/test";
 export { frame, story } from "./frame";
 
-/** The build under test. */
+/** The build under test, at its own address: PauseAI UK's site, and every organisation's public pages under its folder. */
 export const BASE = LOCAL_URL;
+
+/** Where the build serves each other organisation, by the organisation's own host (scripts/serve-fixture.mjs). */
+const ADDRESSES = loopbackOrigins(BASE);
+
+/** Every address of the build's: its own, then each other organisation's. */
+const EVERY_ADDRESS = [BASE, ...Object.values(ADDRESSES)];
+
+/**
+ * The address the build serves `organisation`'s site at, as the live site
+ * has an address for each: PauseAI UK's is the build's own. Nothing but the
+ * address says whose pages a request is for, so a link followed to another
+ * organisation's address gets that organisation's page.
+ */
+export function addressOf(organisation: Organisation): string {
+  return ADDRESSES[new URL(organisation.origin).host] ?? BASE;
+}
+
+/**
+ * The organisation's host that `origin`, an address of the build's, is: ""
+ * for the build's own, and undefined for an address that isn't the build's.
+ */
+function hostAt(origin: string): string | undefined {
+  if (origin === new URL(BASE).origin) return "";
+  return Object.keys(ADDRESSES).find((host) => ADDRESSES[host] === origin);
+}
 
 /** Where the site keeps someone's cookie choice (components/layout/CookieConsent.tsx). */
 export const CONSENT_KEY = "pauseai-cookie-consent-v2";
 
 /**
  * The storage state a context needs to be on `database`: the database cookie,
- * and a cookie choice already made, `consent`, so the cookie banner covers no
+ * at each of the build's addresses, and a cookie choice already made, `consent`, so the cookie banner covers no
  * flow but those about it (consent.spec.ts), which pass `null` for a first visit.
  */
 export function flowStorageState(
@@ -43,18 +68,16 @@ export function flowStorageState(
   consent: "accepted" | "declined" | null = "accepted",
 ): Exclude<BrowserContextOptions["storageState"], string | undefined> {
   return {
-    cookies: [
-      {
-        name: FLOW_DATABASE_COOKIE,
-        value: database,
-        domain: new URL(BASE).hostname,
-        path: "/",
-        expires: -1,
-        httpOnly: false,
-        secure: false,
-        sameSite: "Lax",
-      },
-    ],
+    cookies: EVERY_ADDRESS.map((address) => ({
+      name: FLOW_DATABASE_COOKIE,
+      value: database,
+      domain: new URL(address).hostname,
+      path: "/",
+      expires: -1,
+      httpOnly: false,
+      secure: false,
+      sameSite: "Lax" as const,
+    })),
     origins: consent ? [{ origin: new URL(BASE).origin, localStorage: [{ name: CONSENT_KEY, value: consent }] }] : [],
   };
 }
@@ -92,9 +115,9 @@ const TALLY_STAND_IN = "window.Tally = { loadEmbeds: () => {} };";
  * page's, an action's or an API route's own, and a picture the build resized
  * by the picture's. The build's scripts and styles, and other sites, aren't.
  */
-function openedPath(url: string, base: string): string | undefined {
+function openedPath(url: string): string | undefined {
   const u = new URL(url);
-  if (u.origin !== new URL(base).origin || u.pathname.startsWith("/_next/static/")) return undefined;
+  if (hostAt(u.origin) === undefined || u.pathname.startsWith("/_next/static/")) return undefined;
   const src = u.pathname === "/_next/image" ? u.searchParams.get("url")?.split("?")[0] : u.pathname;
   if (!src?.startsWith("/")) return undefined;
   try {
@@ -106,14 +129,17 @@ function openedPath(url: string, base: string): string | undefined {
 }
 
 /**
- * The path in the app that answers a request for `path` at the address
- * `host` names (FIXTURE_HOST_HEADER), or at the build's own with none: what
- * a flow's reach (scripts/storyboard-reach.mjs) finds among the app's
- * folders. A file of public/ is served as it is at any address, and the
- * staff pages at /staff wherever the fixture build has them.
+ * The path in the app that answers the request for `url`'s path at the
+ * address it was made to, one of the build's: what a flow's reach
+ * (scripts/storyboard-reach.mjs) finds among the app's folders. A file of
+ * public/ is served as it is at any address, and the staff pages at /staff
+ * wherever the fixture build has them. None for what openedPath() leaves out.
  */
-function inApp(path: string, host: string): string {
+function inApp(url: string): string | undefined {
+  const path = openedPath(url);
+  if (path === undefined) return undefined;
   if (isStaffPath(path) || existsSync(join("public", path))) return path;
+  const host = hostAt(new URL(url).origin)!;
   return pathInApp(organisationFor(host, path), path, organisationOfHost(host) !== undefined);
 }
 
@@ -133,18 +159,15 @@ const recorded = new WeakSet<BrowserContext>();
 function recordContext(context: BrowserContext, opened: Set<string>) {
   if (recorded.has(context)) return;
   recorded.add(context);
-  // The address the context's requests are answered as: each request says, and a page it comes to is at the last's.
-  let host = "";
   context.on("request", (request) => {
-    host = request.headers()[FIXTURE_HOST_HEADER] ?? "";
     if (request.headers()["next-router-prefetch"]) return;
-    const path = openedPath(request.url(), BASE);
-    if (path) opened.add(inApp(path, host));
+    const path = inApp(request.url());
+    if (path) opened.add(path);
   });
   const watch = (page: Page) =>
     page.on("framenavigated", (frame) => {
-      const path = frame === page.mainFrame() ? openedPath(frame.url(), BASE) : undefined;
-      if (path) opened.add(inApp(path, host));
+      const path = frame === page.mainFrame() ? inApp(frame.url()) : undefined;
+      if (path) opened.add(path);
     });
   context.pages().forEach(watch);
   context.on("page", watch);
@@ -335,7 +358,7 @@ async function watchConsole(context: BrowserContext, problems: string[]) {
   const watch = (page: Page) => {
     page.on("console", (message) => {
       const origin = message.location().url;
-      if (origin && !origin.startsWith(BASE)) return;
+      if (origin && !EVERY_ADDRESS.some((address) => origin.startsWith(address))) return;
       const text = message.text();
       if (NOT_OURS.some((pattern) => pattern.test(text))) return;
       if (message.type() === "error" || HYDRATION.test(text)) {
@@ -436,8 +459,8 @@ function recordCalls(api: APIRequestContext, opened: Set<string>) {
       url: string | Request,
       options?: { headers?: Record<string, string> },
     ) => {
-      const path = openedPath(typeof url === "string" ? new URL(url, BASE).href : url.url(), BASE);
-      if (path) opened.add(inApp(path, options?.headers?.[FIXTURE_HOST_HEADER] ?? ""));
+      const path = inApp(typeof url === "string" ? new URL(url, BASE).href : url.url());
+      if (path) opened.add(path);
       return call(url, { ...options, headers: { ...options?.headers, connection: "close" } });
     };
   }
@@ -515,7 +538,7 @@ export const test = base.extend<{
       const kept = existsSync(requests);
       if (kept) {
         for (const line of readFileSync(requests, "utf8").split("\n")) {
-          const path = line && openedPath(new URL(line, BASE).href, BASE);
+          const path = line && openedPath(new URL(line, BASE).href);
           if (path) opened.add(path);
         }
         rmSync(requests);

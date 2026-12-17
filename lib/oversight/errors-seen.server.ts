@@ -11,8 +11,7 @@ import { query } from "@/lib/server/db.server";
 import { inFlowDatabase } from "@/lib/server/flow-database.server";
 import { DEFAULT_ORGANISATION, hasPart, ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { givenOrganisation, inOrganisation, requestOrganisation } from "@/lib/server/organisation.server";
-import { organisationFor, requestHost } from "@/lib/site-hosts";
-import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
+import { ADDRESS_HEADERS, organisationFor, requestHost } from "@/lib/site-hosts";
 import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
@@ -196,8 +195,6 @@ async function tell(id: number, happening: Happening, told: readonly Organisatio
   }
 }
 
-const HOST_HEADER = "host";
-
 /**
  * Keeps a happening and tells staff, never throwing: what goes wrong on the
  * way is logged, and not kept in turn. Nothing is kept in development, where
@@ -234,9 +231,7 @@ type ErrorRequest = { headers: NodeJS.Dict<string | string[]>; path: string };
 
 /** The headers of `request` that say which address it was made to, as requestHost() reads them. */
 function addressHeaders(request: ErrorRequest): Headers {
-  return new Headers(
-    [HOST_HEADER, FIXTURE_HOST_HEADER].map((name): [string, string] => [name, String(request.headers[name] ?? "")]),
-  );
+  return new Headers(ADDRESS_HEADERS.map((name): [string, string] => [name, String(request.headers[name] ?? "")]));
 }
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */

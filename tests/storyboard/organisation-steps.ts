@@ -1,26 +1,11 @@
-// A second organisation in a flow: asking the build to answer as its
-// address, and its own staff accounts, supporters, postal codes and Luma
-// key in the flow's database.
+// A second organisation in a flow: its own staff accounts, supporters,
+// postal codes and Luma key in the flow's database. A flow visits it at its
+// own address on the build (addressOf(), ./fixtures.ts).
 import { execFileSync } from "node:child_process";
-import type { Page } from "@playwright/test";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import type { Organisation } from "@/lib/organisations";
-import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { freezeMarch } from "@/lib/content/safeai-us/march";
 import { databaseUrl, runSql } from "@/scripts/fresh-database.mjs";
-
-/**
- * From now on, everything `page` and its context ask the build for is
- * answered as `organisation`'s address, as a visitor at marchtofreezeai.org gets
- * (FIXTURE_HOST_HEADER, lib/server/fixtures/fixture-env.mjs); with none,
- * as the build's own again, which is every organisation's site at once and
- * PauseAI UK's staff pages.
- */
-export async function visitAs(page: Page, organisation?: Organisation) {
-  await page
-    .context()
-    .setExtraHTTPHeaders(organisation ? { [FIXTURE_HOST_HEADER]: new URL(organisation.origin).host } : {});
-}
 
 /**
  * Gives `email` what `permissions` tick at `organisation`, in a flow's

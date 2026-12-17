@@ -312,7 +312,10 @@ async function main(args) {
     FIXTURE_HOSTS: others = [],
     FIXTURE_HOST_HEADER: header,
   } = await import(join(dir, "lib", "server", "fixtures", "fixture-env.mjs"));
-  const env = servedEnv({ ...process.env, ...fixtureEnv({ outboxDir: outbox, origin: link.slice(0, -1) }) });
+  // Each other organisation at a port of its own, which the build is told, so its links and redirects go there.
+  const as = others.map((host, nth) => ({ host, link: `http://${networkAddress()}:${organisationPort(proxy, nth)}/` }));
+  const origins = Object.fromEntries(as.map(({ host, link: its }) => [host, its.slice(0, -1)]));
+  const env = servedEnv({ ...process.env, ...fixtureEnv({ outboxDir: outbox, origin: link.slice(0, -1), origins }) });
   // The services asked for for real, with any key of theirs from this shell rather than the fixture's.
   if (asked.real) {
     env.REAL_SERVICES = asked.real.join(",");
@@ -354,7 +357,6 @@ async function main(args) {
   writeFileSync(pidFile(dir), JSON.stringify({ pid: process.pid, link }));
 
   startProxy(proxy, next);
-  const as = others.map((host, nth) => ({ host, link: `http://${networkAddress()}:${organisationPort(proxy, nth)}/` }));
   for (const [nth, { host, link: its }] of as.entries()) {
     startProxy(organisationPort(proxy, nth), next, { header, host, build: link.slice(0, -1), own: its.slice(0, -1) });
   }

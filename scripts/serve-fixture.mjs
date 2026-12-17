@@ -24,7 +24,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { CHECKOUT_DIR, OUTBOX_DIR, OWN_URL, REQUESTS_DIR, SERVER_DATABASE } from "../tests/checkout.mjs";
-import { fixtureEnv, TEST_MP_EMAIL } from "../lib/server/fixtures/fixture-env.mjs";
+import { fixtureEnv, loopbackOrigins, TEST_MP_EMAIL } from "../lib/server/fixtures/fixture-env.mjs";
 import { workingTree } from "./fixture-server.mjs";
 import { staleTypesHint } from "./gate.mjs";
 
@@ -68,7 +68,12 @@ if (parent) {
 
 const env = {
   ...process.env,
-  ...fixtureEnv({ outboxDir: OUTBOX_DIR, origin: `http://localhost:${port}` }),
+  // Each organisation but the first at a loopback address of its own, on the same port.
+  ...fixtureEnv({
+    outboxDir: OUTBOX_DIR,
+    origin: `http://localhost:${port}`,
+    origins: loopbackOrigins(`http://localhost:${port}`),
+  }),
   FIXTURE_CHECKOUT: CHECKOUT_DIR,
   FIXTURE_TREE: workingTree(),
 };

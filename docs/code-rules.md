@@ -459,12 +459,18 @@ organisation's rows", is how its data is kept apart.
   deploy preview's or a local server's, serves PauseAI UK's pages at the
   top, each other organisation's under its folder (`/safeai-us`), and
   PauseAI UK's staff pages.
-- **A build on fixture data** has one address, so a request says which
-  organisation's address to answer it as in a header (`FIXTURE_HOST_HEADER`
-  in `lib/server/fixtures/fixture-env.mjs`). No other build reads it. The
-  storyboard's flows set it with `visitAs()`
-  (`tests/storyboard/organisation-steps.ts`), and `npm run serve` gives each
-  organisation a link of its own that adds it.
+- **A build on fixture data** serves each organisation at an address of
+  its own, as the live site does, which whoever starts it tells it
+  (`FIXTURE_ORIGINS` in `lib/server/fixtures/fixture-env.mjs`). Its links
+  and redirects go to the organisation's address (`addressOn()`), and a
+  request to one is that organisation's (`requestHost()` in
+  `lib/site-hosts.ts`), so a link to the wrong organisation opens the wrong
+  site, as it would live. The storyboard's server has each at a loopback
+  address on its one port, `127.0.0.2` for Safe AI Alliance US, which a
+  flow visits with `addressOf()` (`tests/storyboard/fixtures.ts`). `npm run
+serve` has each at a port, whose proxy names the organisation's address
+  in a header (`FIXTURE_HOST_HEADER`), as `next dev` behind it has to be
+  asked as localhost. No other build reads either.
 - **Its country decides how what people type is read**: a phone number
   with no country code (`lib/phone.ts`) and a postal code
   (`lib/postal-codes.ts`), and how the staff pages write each. The caller

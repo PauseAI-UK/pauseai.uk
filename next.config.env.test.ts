@@ -130,6 +130,21 @@ describe("SITE_ORIGIN, for staff login links", () => {
   });
 });
 
+describe("FIXTURE_ORIGINS, each other organisation's address on a build on fixture data", () => {
+  async function fixtureOrigins(told: string | undefined) {
+    vi.resetModules();
+    vi.stubEnv("FIXTURE_ORIGINS", told ?? "");
+    if (told === undefined) delete process.env.FIXTURE_ORIGINS;
+    return (await import("./next.config")).default.env!.FIXTURE_ORIGINS;
+  }
+
+  it("is what the build was told, and nothing for one that wasn't", async () => {
+    const told = JSON.stringify({ "marchtofreezeai.org": "http://127.0.0.2:4278" });
+    expect(await fixtureOrigins(told)).toBe(told);
+    expect(await fixtureOrigins(undefined)).toBe("");
+  });
+});
+
 describe("the checkout and tree a storyboard build names", () => {
   it("are on every response of a build from serve-fixture.mjs, and on no other build's", async () => {
     vi.stubEnv("FIXTURE_CHECKOUT", "/home/jane/pauseai.uk");

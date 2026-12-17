@@ -9,12 +9,12 @@ import { FAILING_DIR } from "../checkout.mjs";
 import { fillLetter, lookUpTestMp } from "./letter-steps";
 import { settled } from "./loading-steps";
 import { addStaffAccount, EVERYTHING, logIn, logInAsStaff, staffEmail } from "./login-steps";
-import { addStaffAccountAt, addSupportersAt, putOnAllAt, visitAs } from "./organisation-steps";
+import { addStaffAccountAt, addSupportersAt, putOnAllAt } from "./organisation-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
-import { BASE, expect, expectConsole, frame, madeUpAddress, story, test } from "./fixtures";
+import { addressOf, BASE, expect, expectConsole, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowsTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -106,13 +106,12 @@ test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }
   addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: "dana.alliance@example.com" }]);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
   putOnAllAt(flowDatabase, alliance, staffEmail(), ["admin/errors"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const dana = await page.getByRole("link", { name: "Dana Treaty" }).getAttribute("href");
   runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
   // The page's 500, and React saying a Server Component threw (#441).
   expectConsole(/500 \(Internal Server Error\)|Minified React error #441/);
-  await page.goto(`${BASE}${dana}`);
+  await page.goto(`${addressOf(alliance)}${dana}`);
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.error.title })).toBeVisible();
   await settled(page);
   await frame(page, "The page in place of Dana's");
@@ -128,14 +127,13 @@ test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }
   story("They open Safe AI Alliance US's Errors, and it's there.");
   // Counted twice, as the page's title and the page itself each read the table.
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/errors`);
   await expect(page.getByRole("row").filter({ hasText: words })).toBeVisible();
   await settled(page);
   await frame(page, "Safe AI Alliance US's errors");
 
   story("They work at PauseAI UK too. Its Errors hasn't got it, and its admin wasn't emailed.");
   addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
-  await visitAs(page);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/errors");
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/errors"] })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: words })).toHaveCount(0);

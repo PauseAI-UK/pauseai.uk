@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   folderOf,
   organisationFor,
@@ -10,7 +10,7 @@ import {
   ALLIANCE_HOSTS,
 } from "./site-hosts";
 import { DEFAULT_ORGANISATION, ORGANISATIONS, PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "./organisations";
-import { FIXTURE_HOSTS } from "./server/fixtures/fixture-env.mjs";
+import { FIXTURE_HOSTS, loopbackOrigins } from "./server/fixtures/fixture-env.mjs";
 
 const at = (host?: string) => new Headers(host === undefined ? {} : { host });
 
@@ -38,6 +38,39 @@ describe("requestHost", () => {
     expect(requestHost(asked, true)).toBe("marchtofreezeai.org");
     expect(requestHost(asked)).toBe("localhost");
     expect(requestHost(at("localhost:4278"), true)).toBe("localhost");
+  });
+
+  it("takes a request to the address a fixture build serves an organisation at as one to that organisation's", () => {
+    // As the storyboard's server is told: Safe AI Alliance US at a loopback address of its own, on the build's port.
+    const served = loopbackOrigins("http://localhost:4278");
+    expect(served).toEqual({ "marchtofreezeai.org": "http://127.0.0.2:4278" });
+    expect(requestHost(at("127.0.0.2:4278"), true, served)).toBe("marchtofreezeai.org");
+    // The build's own address is no organisation's, nor the same address at another port, nor any on another build.
+    expect(requestHost(at("localhost:4278"), true, served)).toBe("localhost");
+    expect(requestHost(at("127.0.0.2:9999"), true, served)).toBe("127.0.0.2");
+    expect(requestHost(at("127.0.0.2:4278"), false, served)).toBe("127.0.0.2");
+    // Next asking itself, at localhost, for the page an action redirects to, passes on the address the browser asked.
+    const forwarded = new Headers({ host: "localhost:4278", "x-forwarded-host": "127.0.0.2:4278" });
+    expect(requestHost(forwarded, true, served)).toBe("marchtofreezeai.org");
+    expect(requestHost(forwarded, false, served)).toBe("localhost");
+    // The header, where `npm run serve`'s proxy sends it, says whatever the Host.
+    const proxied = new Headers({ host: "localhost:4278", "x-fixture-host": "marchtofreezeai.org" });
+    expect(requestHost(proxied, true, served)).toBe("marchtofreezeai.org");
+  });
+
+  it("has a fixture build that was told Safe AI Alliance US's address give it the same headers there", async () => {
+    vi.stubEnv("FIXTURE_BUILD", "1");
+    vi.stubEnv("FIXTURE_ORIGINS", JSON.stringify(loopbackOrigins("http://localhost:4278")));
+    vi.resetModules();
+    const fresh = await import("./site-hosts");
+    vi.unstubAllEnvs();
+    const pattern = new RegExp(`^${fresh.ALLIANCE_HOST_PATTERN}$`);
+    // Next matches a host without its port.
+    expect(pattern.test("127.0.0.2")).toBe(true);
+    expect(pattern.test("marchtofreezeai.org")).toBe(true);
+    expect(pattern.test("127.0.0.1")).toBe(false);
+    // Any other build has no such address.
+    expect(new RegExp(`^${ALLIANCE_HOST_PATTERN}$`).test("127.0.0.2")).toBe(false);
   });
 
   it("gives next.config.ts a pattern that matches each of Safe AI Alliance US's hosts and nothing around them", () => {

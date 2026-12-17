@@ -5,11 +5,11 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { logIn, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
-import { addStaffAccountAt, visitAs } from "./organisation-steps";
+import { addStaffAccountAt } from "./organisation-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { addressOf, BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -377,11 +377,10 @@ test("Changing where they signed up", async ({ page, flowDatabase }) => {
 test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowDatabase }) => {
   const alliance = ALLIANCE_ORGANISATION;
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await visitAs(page, alliance);
   story(
     "Safe AI Alliance US has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, which offers paper forms and a bulk upload, and choose a bulk upload. The file's columns are named as the US names them.",
   );
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/import-sign-ups");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
   await expect(page.getByRole("radio", { name: copy.kind.whatsapp })).toHaveCount(0);
   await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await frame(page, "A bulk upload chosen, of paper forms and a bulk upload");
@@ -437,7 +436,7 @@ test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowD
     email_hash: sql("email_hash('kim.gone@example.com')"),
     org_id: alliance.id,
   });
-  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
+  await page.goto(`${addressOf(alliance)}/staff/supporters/import-sign-ups`);
   await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await choose("treaty-list-longer.csv");
   await expect(page.getByRole("button", { name: copy.preview.importOnly(1) })).toBeVisible();
@@ -452,11 +451,10 @@ test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowD
 test("Safe AI Alliance US's paper forms", async ({ page, flowDatabase }) => {
   const alliance = ALLIANCE_ORGANISATION;
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await visitAs(page, alliance);
   story(
     "Safe AI Alliance US's volunteers collected sign-ups on paper at a stall in San Francisco. Its staff choose paper forms, and the page asks for a ZIP code and a state, as the US names them.",
   );
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/import-sign-ups");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
   await page.getByRole("radio", { name: copy.kind.paper }).click();
   await page.getByRole("button", { name: copy.help.more }).click();
   await frame(page, "Paper forms: every column name, as the US names them");
