@@ -139,6 +139,8 @@ const STAYS: Record<string, string[]> = {
     // Each staff request's time and its queries', which db.server.ts counts.
     "request-timing",
     "run-store",
+    // Whether a job's run in hand is tried again, which the import log decides and the job's route tells.
+    "another-try",
     "sql",
     // The audit log, which every feature writes to, the sending layer and accounts included; its page reads it
     // in lib/oversight/.

@@ -141,6 +141,15 @@ The database sleeps after five minutes without a query, and is billed while it's
 
 To run a job on your own machine, see `docs/development.md`, "Things that run on a schedule, or from outside".
 
+### When a service fails for a while
+
+An outside service is often slow or down for a few minutes, and a job that asks it works again soon after. So the site tries again in two places before staff are emailed:
+
+- **Within a run**, a request that fails in a way that passes by itself is asked again after 1, 2, 4 and 8 seconds, while the run's 25 seconds allow (`docs/code-rules.md`, "Errors"). A service that takes 20 seconds to fail leaves no time for this.
+- **Between runs**, a run that went wrong only in ways that pass by themselves (no answer, too many requests, or the service's own error) is kept as tried again, and the job is run again after 30 seconds, then 1, 2 and 4 minutes (`AGAIN_AFTER_MS` in `lib/import-runs.ts`). Staff are emailed only if the last of these goes wrong too, about 8 minutes after the first. A job whose entry in `JOBS` says `triesAgain: false`, the press survey, isn't run again: a find it couldn't read is tried again the next night.
+
+A run tried again shows on its job's page as any run does. Anything else that goes wrong, such as a key refused or a badly formatted phone number, emails staff at once.
+
 ## The health checks
 
 UptimeRobot asks the site whether it's doing its work, and posts in Discord when it isn't. Each monitor asks one address, which answers 200 when every check in its group is good and 503 when any is bad (`lib/oversight/health.ts`, `app/api/health/`). Anyone can load an address, and its page says what each check found: job names, times and limits, never an error's words, a name or an email address. `/api/health` alone lists every group.
@@ -160,7 +169,7 @@ A check only reads the database, so a monitor costs a few small queries. With th
 The rules in full, each with its numbers as constants in `lib/oversight/health.ts`:
 
 - **A job is late** when its next run was due and hasn't happened, after 15 minutes for a job that runs every 5, 45 minutes for `send-mailings`, 2 hours for `import-civicrm` and 3 hours for a nightly or a monthly one. A job that has never run isn't late. The check is of the jobs that run for the organisation whose address it's asked at, so at pauseai.uk it leaves out `import-postal-codes`, which runs for AI Treaty Now alone.
-- **A job has gone wrong** when it failed or recorded a red problem at three scheduled times in a row: a run that says "Failed" or "Not working" on its job's page. A red problem means the job isn't doing its work; an amber one, such as a contact's badly formatted phone number, is left for staff to tidy and never turns this red (`docs/code-rules.md`, "Errors"). One bad run is routine, and staff get its email. Runs within a minute of each other count once. Two jobs record a red problem on every run while something stays wrong, so each turns this red after 15 minutes:
+- **A job has gone wrong** when it failed or recorded a red problem at three scheduled times in a row: a run that says "Failed" or "Not working" on its job's page. A red problem means the job isn't doing its work; an amber one, such as a contact's badly formatted phone number, is left for staff to tidy and never turns this red (`docs/code-rules.md`, "Errors"). One bad run is routine, and staff get its email. Runs within a minute of each other count once, and a run tried again ("When a service fails for a while", above) counts with the tries after it, as the last of them went. Two jobs record a red problem on every run while something stays wrong, so each turns this red after 15 minutes:
   - the read of Gmail, while the letters inbox or the policy inbox has a staff account and no Gmail connected, as when Google has disconnected one;
   - the Luma import, while Luma keeps failing to register someone a form signed up. It stops trying 3 days after they signed up (`RETRY_REGISTERING_FOR`). To clear it sooner, register them on Luma by hand.
 - **Email sending** leaves out an email refused for a blocked address, which was never tried.

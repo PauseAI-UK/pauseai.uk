@@ -53,7 +53,8 @@ async function database(): Promise<Found> {
  * Every scheduled job that runs for the organisation has run when it was due (lateJob), and hasn't gone
  * wrong at its last few times (goingWrong), from each job's newest runs. A
  * run has gone wrong when it failed or recorded a red problem, one kept
- * without a colour among them (problemTone in lib/problems.ts).
+ * without a colour among them (problemTone in lib/problems.ts). A run tried
+ * again is left out, so its tries are one time, which went as the last did.
  */
 async function jobs(now: Date): Promise<Found> {
   const own = jobsOf(await currentOrganisation());
@@ -63,7 +64,7 @@ async function jobs(now: Date): Promise<Found> {
        SELECT at, id, (status = 'failed' OR EXISTS (
          SELECT 1 FROM jsonb_array_elements(problems) AS p WHERE coalesce(p->>'tone', 'red') = 'red'
        )) AS wrong FROM import_runs
-       WHERE job = j.job ORDER BY at DESC, id DESC LIMIT $2) r
+       WHERE job = j.job AND NOT tried_again ORDER BY at DESC, id DESC LIMIT $2) r
      ORDER BY j.job, r.at DESC, r.id DESC`,
     [own, RUNS_READ],
   );

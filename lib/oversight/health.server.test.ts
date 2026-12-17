@@ -39,7 +39,7 @@ const PROBLEMS = {
 };
 
 /** A run of `job` at `at`: one that went right, failed, or recorded a problem. */
-async function ran(job: ImportJob, at: string, how: keyof typeof PROBLEMS = "ok") {
+async function ran(job: ImportJob, at: string, how: keyof typeof PROBLEMS = "ok", triedAgain = false) {
   await addRow("import_runs", {
     job,
     at,
@@ -47,6 +47,7 @@ async function ran(job: ImportJob, at: string, how: keyof typeof PROBLEMS = "ok"
     status: how === "failed" ? "failed" : "ok",
     failure: how === "failed" ? { said: "It broke" } : null,
     problems: PROBLEMS[how],
+    tried_again: triedAgain,
   });
 }
 
@@ -223,6 +224,25 @@ describeWithDatabase("the health checks", () => {
     await ran("import-civicrm", "2026-11-26T11:49:12Z", "failed");
     await ran("import-civicrm", "2026-11-26T11:49:14Z", "failed");
     expect(await found("technical/database-and-jobs", "jobs")).toMatchObject({ status: "ok", goingWrong: [] });
+  });
+
+  it("counts a run tried again a few minutes later as one time with its tries, which went as the last did", async () => {
+    await allRanOnTime();
+    await query("DELETE FROM import_runs WHERE job = 'import-civicrm'");
+    for (const hour of ["11", "10", "09"]) {
+      await ran("import-civicrm", `2026-11-26T${hour}:49:10Z`, "failed", true);
+      await ran("import-civicrm", `2026-11-26T${hour}:51:10Z`, "failed", true);
+      await ran("import-civicrm", `2026-11-26T${hour}:55:10Z`, "ok");
+    }
+    expect(await found("technical/database-and-jobs", "jobs")).toMatchObject({ status: "ok", goingWrong: [] });
+    await query("DELETE FROM import_runs WHERE job = 'import-civicrm' AND status = 'ok'");
+    await ran("import-civicrm", "2026-11-26T11:55:10Z", "failed");
+    await ran("import-civicrm", "2026-11-26T10:55:10Z", "failed");
+    await ran("import-civicrm", "2026-11-26T09:55:10Z", "failed");
+    expect(await found("technical/database-and-jobs", "jobs")).toMatchObject({
+      status: "bad",
+      goingWrong: [{ job: "import-civicrm", runs: 3 }],
+    });
   });
 
   it("finds email sending good until the three newest tries all failed", async () => {

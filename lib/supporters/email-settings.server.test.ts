@@ -385,7 +385,11 @@ describeWithDatabase("the contact preferences page", () => {
       return run.problems;
     });
     expect(problems).toEqual([
-      { ...supporterProblems.lumaRemoveFailed(), said: "Luma answered 500 for /v1/calendars/contacts/remove: Down" },
+      {
+        ...supporterProblems.lumaRemoveFailed(),
+        said: "Luma answered 500 for /v1/calendars/contacts/remove: Down",
+        kind: "server-error",
+      },
     ]);
     error.mockRestore();
   });

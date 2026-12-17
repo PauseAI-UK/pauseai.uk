@@ -9,6 +9,8 @@
 // (lib/server/problems.server.ts), on the server; this module is the
 // declaring, which a copy file that the browser loads can do too.
 
+import type { FailureKind } from "@/lib/server/outside-services/outside-failure.server";
+
 declare const SAFE: unique symbol;
 
 /**
@@ -104,7 +106,8 @@ export type Reported = {
 /**
  * A problem as it's kept on a run (import_runs.problems): the code it's
  * known by, its values, its sentence and its colour; `said` is the error's
- * own words, if it came from one; `told` when an alert of its own has gone,
+ * own words, if it came from one, and `kind` its kind, if it was an outside
+ * service failing (OutsideFailure); `told` when an alert of its own has gone,
  * so the run's alert leaves it out. One kept before problems had codes has
  * its sentence alone, and the error's words as `error`; one kept before
  * problems had colours has none, and is red (problemTone).
@@ -115,6 +118,7 @@ export type Problem = {
   what: string;
   tone?: ProblemTone;
   said?: string;
+  kind?: FailureKind;
   error?: string;
   told?: true;
 };

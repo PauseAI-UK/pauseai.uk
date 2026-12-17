@@ -13,6 +13,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "./organisation.server";
+import { withAnotherTry } from "./another-try.server";
 import {
   exampleImportResult,
   exampleLumaResult,
@@ -120,6 +121,55 @@ describeWithDatabase("the import log", () => {
       [words.title(luma), problemsBody(["- An event wouldn't load 503", "- A host wouldn't load 503"], link)],
       [words.title(luma), problemsBody(["- An event wouldn't load 503"], link)],
     ]);
+  });
+
+  it("tries a run that went wrong only in ways that pass by themselves again, emailing only once its last try goes wrong", async () => {
+    const sent = await notifications();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const slow = () => new OutsideFailure("luma", "timeout");
+    /** A run of `job` with another try to come if `comes`, failing with `error`: whether it was kept as tried again. */
+    const failing = async (comes: boolean, error: unknown, job: "import-luma" | "import-press" = "import-luma") =>
+      (
+        await withAnotherTry(comes, () =>
+          asRun(job, "nightly", alertStaffOfRun, async () => {
+            throw error;
+          }),
+        )
+      ).triedAgain;
+    /** A run of the Luma import with another try to come if `comes`, reporting each of `problems` with its error. */
+    const reporting = async (comes: boolean, ...problems: [Said, unknown?][]) =>
+      (
+        await withAnotherTry(comes, () =>
+          asRun("import-luma", "nightly", alertStaffOfRun, async () => {
+            for (const [what, error] of problems) problem(what, error);
+            return ended(exampleLumaResult);
+          }),
+        )
+      ).triedAgain;
+    const triedAgain = async () =>
+      (await query<{ tried: boolean }>("SELECT tried_again AS tried FROM import_runs ORDER BY id")).map((r) => r.tried);
+
+    // Luma slow, twice, then a last try: one email, about the last.
+    expect(await failing(true, slow())).toBe(true);
+    expect(await failing(true, slow())).toBe(true);
+    expect(await runWentWrong("import-luma")).toBeNull();
+    expect(sent).toEqual([]);
+    expect(await failing(false, slow())).toBe(false);
+    expect(sent).toHaveLength(1);
+    // A run that went right after its tries: no email, and the one about the failure ends.
+    expect(await failing(true, slow())).toBe(true);
+    expect(await reporting(true)).toBe(false);
+    // Problems that pass by themselves are tried again; one that doesn't, or has no failure behind it, isn't.
+    expect(await reporting(true, [said.slow(), slow()])).toBe(true);
+    expect(
+      await reporting(true, [said.slow(), slow()], [said.down(), new OutsideFailure("luma", "unauthorised")]),
+    ).toBe(false);
+    expect(await reporting(true, [said.unmatched({ count: 2 })])).toBe(false);
+    // A failure that isn't a service's, or a job that isn't tried again, emails at once.
+    expect(await failing(true, new Error("a bug"))).toBe(false);
+    expect(await failing(true, slow(), "import-press")).toBe(false);
+    expect(await triedAgain()).toEqual([true, true, false, true, false, true, false, false, false, false]);
+    expect(sent.map((email) => email.Subject)).toHaveLength(5);
   });
 
   it("doesn't email again about a problem with the same code, whatever it's about this time", async () => {

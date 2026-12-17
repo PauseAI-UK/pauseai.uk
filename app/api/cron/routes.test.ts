@@ -7,7 +7,7 @@ import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { JOBS } from "@/lib/import-runs";
+import { JOBS, TRY_AGAIN } from "@/lib/import-runs";
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "s3cret");
@@ -62,6 +62,26 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     ]);
     // It's no longer going, so the next run goes.
     expect(await runningNow("import-senedd")).toBeUndefined();
+  });
+
+  it("asks to be tried again when a run with another try to come fails only as a service down would, keeping it as tried again", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    server.use(http.get("https://business.senedd.wales/*", () => new HttpResponse(null, { status: 500 })));
+    const again = JSON.stringify({ again: true });
+    const res = await call("import-senedd", undefined, again);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(TRY_AGAIN);
+    // With no try to come, it fails, as any run does.
+    await expect(call("import-senedd")).rejects.toThrow();
+    expect(await query("SELECT status, tried_again AS tried FROM import_runs ORDER BY id")).toEqual([
+      { status: "failed", tried: true },
+      { status: "failed", tried: false },
+    ]);
+  });
+
+  it("answers as the run did when it went right, whether or not another try comes", async () => {
+    expect(await (await tidy(JSON.stringify({ again: true }))).json()).not.toEqual(TRY_AGAIN);
+    expect(await query("SELECT tried_again AS tried FROM import_runs")).toEqual([{ tried: false }]);
   });
 
   it("doesn't run a job while a staff member's run of it is going, and says so", async () => {
@@ -210,6 +230,7 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     expect((await tidy("7")).status).toBe(400);
     expect((await tidy(JSON.stringify({ startedBy: 7 }))).status).toBe(400);
     expect((await tidy(JSON.stringify({ marked: "yes" }))).status).toBe(400);
+    expect((await tidy(JSON.stringify({ again: "yes" }))).status).toBe(400);
     expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
   });
 

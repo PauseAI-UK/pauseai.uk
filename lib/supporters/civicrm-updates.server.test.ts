@@ -348,7 +348,11 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
     }));
     expect(counts).toEqual({ sent: 100, refused: 0, unanswered: 50 });
     expect(problems).toEqual([
-      { ...supporterProblems.civicrmUpdatesFailed(), said: "CiviCRM request failed with status 503: Down" },
+      {
+        ...supporterProblems.civicrmUpdatesFailed(),
+        said: "CiviCRM request failed with status 503: Down",
+        kind: "server-error",
+      },
     ]);
     expect(await query("SELECT count(*)::int AS n FROM civicrm_updates WHERE status IS NULL AND tries = 0")).toEqual([
       { n: 50 },
