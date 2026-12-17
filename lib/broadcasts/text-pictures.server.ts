@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { siteUrl } from "@/lib/site-url.server";
+import type { Site } from "@/lib/site-url.server";
 import { MOST_PICTURE_BYTES } from "./text-parts";
 
 // The pictures staff upload for the top of a text (text_pictures): kept
@@ -37,7 +37,7 @@ export async function pictureOf(id: string): Promise<{ content: Buffer; type: st
   return picture;
 }
 
-/** Where WhatsApp fetches a picture from: the site's own address, as WhatsApp needs one it can reach. */
-export function pictureAddress(id: string): string {
-  return siteUrl(`/api/text-pictures/${id}`, undefined).toString();
+/** Where WhatsApp fetches a picture from: its organisation's `site`, as WhatsApp needs an address it can reach. */
+export function pictureAddress(site: Site, id: string): string {
+  return site.url(`/api/text-pictures/${id}`).toString();
 }

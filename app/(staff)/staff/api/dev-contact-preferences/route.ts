@@ -3,7 +3,7 @@ import { TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { config } from "@/lib/server/config.server";
 import { newSettingsLink, newTopicLink } from "@/lib/supporters/email-settings.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 
 // Development only (DevPreferences): in a fixture build, a supporter's page
 // links here for each of their addresses, and for each topic they get by
@@ -14,6 +14,7 @@ import { siteUrl } from "@/lib/site-url.server";
 // can open in a new tab. Anywhere else it doesn't exist: a 404.
 export async function GET(request: NextRequest) {
   await requireStaff("supporters/people");
+  const here = await currentSite();
   const params = request.nextUrl.searchParams;
   const address = params.get("address");
   const topic = params.get("topic");
@@ -21,5 +22,5 @@ export async function GET(request: NextRequest) {
   if (topic !== null && !TOPICS.includes(topic as Topic)) return new NextResponse(null, { status: 404 });
   const old = params.get("old") === "1";
   const path = topic ? await newTopicLink(address, topic as Topic, old) : await newSettingsLink(address);
-  return path ? NextResponse.redirect(siteUrl(path, request), 303) : new NextResponse(null, { status: 404 });
+  return path ? NextResponse.redirect(here.url(path), 303) : new NextResponse(null, { status: 404 });
 }

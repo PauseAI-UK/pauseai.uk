@@ -193,21 +193,20 @@ export const conferenceWaiting = defineKind({
     action: conferenceCopy.waitingNotification.action,
     href: reviewHref(conference.id),
   }),
-  sweep: (_open, request) => countConferenceWaiting(request),
+  sweep: () => countConferenceWaiting(),
 });
 
 /**
  * Counts each conference's registrations waiting for a place or a bed
- * (waitingCountAt): opening a notification for one with any, emailed with
- * links to the site `request` came to; updating how many for one open; and
- * ending those of conferences with none left.
+ * (waitingCountAt): opening a notification for one with any; updating how
+ * many for one open; and ending those of conferences with none left.
  */
-export async function countConferenceWaiting(request: Request | undefined): Promise<void> {
+export async function countConferenceWaiting(): Promise<void> {
   // There are only ever a few conferences, so each is counted alone.
   const conferences = await query<{ id: number }>("SELECT id::int AS id FROM conferences ORDER BY id");
   for (const { id } of conferences) {
     const [{ people }] = await query<{ people: number }>(`SELECT ${waitingCountAt("$1")} AS people`, [id]);
-    if (people > 0) await notify(conferenceWaiting, { conference: id }, { people }, request);
+    if (people > 0) await notify(conferenceWaiting, { conference: id }, { people });
     else await ended("conference-waiting", { conference: id });
   }
 }
@@ -242,6 +241,6 @@ export async function decidePlace(
   await query("UPDATE luma_guests SET approval_status = $2, changed_at = now() WHERE id = $1", [guest, decision]);
   await logChange(by, "decide conference place", { slug, guest, event, decision });
   await watch({ conference: waiting.conference }, by, "decided");
-  await countConferenceWaiting(undefined);
+  await countConferenceWaiting();
   return { ok: true };
 }

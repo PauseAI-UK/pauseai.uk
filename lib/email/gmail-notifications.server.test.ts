@@ -54,7 +54,7 @@ describeWithDatabase("a Gmail disconnected", () => {
       "INSERT INTO gmail_connections (email, token, history_id) VALUES ('al@pauseai.uk', 'x', '1'), ('letters@pauseai.uk', 'x', '1')",
     );
     expect((await stripsOf({ kinds: [inboxDisconnected] }, "jo@pauseai.uk")).length).toBe(1);
-    await sweepNotifications([gmailDisconnected, inboxDisconnected], undefined);
+    await sweepNotifications([gmailDisconnected, inboxDisconnected]);
     expect(await open()).toEqual([{ kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" }]);
   });
 });

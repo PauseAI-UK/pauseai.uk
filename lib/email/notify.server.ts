@@ -16,7 +16,8 @@ import {
 import { emailCopy } from "./copy";
 import { gmailMessageLink } from "./gmail-links";
 import { escapeHtml, plainAsHtml } from "./plain-email-html";
-import { emailNotification, staffLink } from "./notifications.server";
+import { emailNotification } from "./notifications.server";
+import { currentSite, type Site } from "@/lib/site-url.server";
 import type { WatchReason, Watched } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
@@ -109,9 +110,11 @@ export type NotificationMessage = { words: string; account: string; gmailMessage
  * which no page lists, so its strip lists them as its email does, and
  * `more` after them when there are more than it lists. `extra`
  * is lines only the email carries, as the button's page shows them anyway:
- * an error's text, a list of finds, a second link on a line of its own.
+ * an error's text, a list of finds. `links` are more staff pages, by their
+ * paths, which the email links to after those lines, each on a line of its
+ * own.
  */
-export type NotificationWords = { title: string; detail: string; extra?: string[] } & (
+export type NotificationWords = { title: string; detail: string; extra?: string[]; links?: string[] } & (
   | { action: string; href: string; messages?: never; more?: never }
   | { messages: NotificationMessage[]; more?: string; action?: never; href?: never }
 );
@@ -128,7 +131,7 @@ export type OpenKind<Thing = unknown, Name extends NotificationKindName = Notifi
   /** Its words, or null for one no longer true, its dates and times as `organisation`, whose notification it is, writes them. */
   words(thing: Thing, facts: Facts, organisation: Organisation): NotificationWords | null;
   /** Ends those of `open` no longer true, and may open or update others. */
-  sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
+  sweep: (open: OpenNotification[]) => Promise<void>;
 };
 
 /** A kind, with what its lookup finds as what its words take, known by its name. */
@@ -159,8 +162,7 @@ async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<
  * A notification's email: its title as the subject, with how many things
  * it counts after it for a kind that counts them, as a strip's pill says;
  * then its detail, any extra lines, a line for each email it's about with
- * its link in Gmail, and its button's link, to the site `request` came to,
- * if it has one; and at its foot, under a signature's "-- ", a link to where you change
+ * its link in Gmail, and its button's link, on `site`, if it has one; and at its foot, under a signature's "-- ", a link to where you change
  * what you're emailed about. In the text, each link follows its words; in
  * the HTML, the words are the link, and the foot is small and grey, under a
  * line.
@@ -168,12 +170,13 @@ async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<
 function emailOf(
   words: NotificationWords,
   count: number | undefined,
-  request: Request | undefined,
+  site: Site,
 ): { subject: string; text: string; html: string } {
-  const link = words.href && (words.href.startsWith("/") ? staffLink(words.href, request) : words.href);
-  const settings = staffLink("/staff/me#notifications", request);
+  const link = words.href && (words.href.startsWith("/") ? site.url(words.href).href : words.href);
+  const settings = site.url("/staff/me#notifications").href;
   const lines = [
     ...(words.extra ?? []),
+    ...(words.links ?? []).map((path) => site.url(path).href),
     ...(words.messages ?? []).map((m) =>
       emailCopy.notificationMessage(m.words, gmailMessageLink(m.account, m.gmailMessageId)),
     ),
@@ -300,17 +303,10 @@ type Sending = { quiet?: boolean; again?: boolean };
 
 /**
  * Opens a notification of `open`'s kind about `about`, with `facts`, and
- * emails it to those it goes to (EMAIL_TO), linking to the site `request`
- * came to. One open already takes the new
+ * emails it to those it goes to (EMAIL_TO). One open already takes the new
  * `facts`, and isn't sent again unless `sending` says so.
  */
-export async function notify(
-  open: OpenKind,
-  about: About,
-  facts: Facts,
-  request: Request | undefined,
-  sending: Sending = {},
-): Promise<void> {
+export async function notify(open: OpenKind, about: About, facts: Facts, sending: Sending = {}): Promise<void> {
   // After the kind, columns()'s values, the job's last; then the facts, and whether it's quiet.
   const job = `$${2 + ABOUT_COUNT}`;
   const factsAt = `$${3 + ABOUT_COUNT}`;
@@ -332,7 +328,7 @@ export async function notify(
      ON CONFLICT (notification_id, channel, recipient) DO UPDATE SET sent_at = NULL`,
     [notification.id, recipients],
   );
-  await send(open, notification, request);
+  await send(open, notification);
 }
 
 /** Ends the notification of `kind` open about `about`, if there is one, as done. */
@@ -351,14 +347,9 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
  * open, so each time it happens is emailed: a template's new decision, a
  * broadcast giving up again, a new alert from WhatsApp.
  */
-export async function notifyAfresh(
-  open: OpenKind,
-  about: About,
-  facts: Facts,
-  request: Request | undefined,
-): Promise<void> {
+export async function notifyAfresh(open: OpenKind, about: About, facts: Facts): Promise<void> {
   await ended(open.kind, about);
-  await notify(open, about, facts, request);
+  await notify(open, about, facts);
 }
 
 /**
@@ -371,11 +362,10 @@ export async function notifyAfresh(
 export async function countedReplies(
   open: OpenKind,
   counted: ({ mailingId: number; replies: number } | { campaignSlug: string; replies: number })[],
-  request: Request | undefined,
 ): Promise<void> {
   const aboutOf = (one: { mailingId: number } | { campaignSlug: string }): About =>
     "mailingId" in one ? { mailing: one.mailingId } : { campaign: one.campaignSlug };
-  for (const one of counted) await notify(open, aboutOf(one), { replies: one.replies }, request);
+  for (const one of counted) await notify(open, aboutOf(one), { replies: one.replies });
   const gone = await query<{ mailingId: number | null; campaignSlug: string | null }>(
     `SELECT mailing_id::int AS "mailingId", campaign_slug AS "campaignSlug" FROM notifications
      WHERE kind = $1 AND ended_at IS NULL
@@ -397,7 +387,7 @@ export async function countedReplies(
  * Emails an open notification to the staff it hasn't reached yet, in one
  * email. Each is marked sent once it's gone.
  */
-async function send(open: OpenKind, notification: OpenNotification, request: Request | undefined): Promise<void> {
+async function send(open: OpenKind, notification: OpenNotification): Promise<void> {
   const rows = await query<{ recipient: string }>(
     `SELECT recipient FROM notification_sends WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL
      ORDER BY recipient`,
@@ -406,7 +396,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
   if (!rows.length) return;
   const words = await wordsOf(open, notification);
   if (!words) return;
-  const message = emailOf(words, countOf(open.kind, notification.facts), request);
+  const message = emailOf(words, countOf(open.kind, notification.facts), await currentSite());
   const to = rows.map((row) => row.recipient);
   if (!(await emailNotification(message, to))) return;
   await query(
@@ -420,20 +410,20 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
  * For each of `kinds`, has it end the notifications open that are no
  * longer true, then sends again those left whose email failed.
  */
-export async function sweepNotifications(kinds: readonly OpenKind[], request: Request | undefined): Promise<void> {
+export async function sweepNotifications(kinds: readonly OpenKind[]): Promise<void> {
   for (const open of kinds) {
     const all = await query<OpenNotification>(
       `SELECT ${SELECT_OPEN} FROM notifications n WHERE n.kind = $1 AND n.ended_at IS NULL ORDER BY n.id`,
       [open.kind],
     );
-    await open.sweep(all, request);
+    await open.sweep(all);
     const unsent = await query<OpenNotification>(
       `SELECT ${SELECT_OPEN} FROM notifications n WHERE n.kind = $1 AND n.ended_at IS NULL
          AND EXISTS (SELECT 1 FROM notification_sends s WHERE s.notification_id = n.id AND s.sent_at IS NULL)
        ORDER BY n.id`,
       [open.kind],
     );
-    for (const notification of unsent) await send(open, notification, request);
+    for (const notification of unsent) await send(open, notification);
   }
 }
 

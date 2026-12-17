@@ -7,7 +7,7 @@ import { refused, type FormResult } from "@/lib/form-result";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { randomId } from "@/lib/server/random-id.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { now } from "@/lib/now";
 import { hasNightsForm } from "./conference-code";
@@ -91,7 +91,7 @@ export async function decideBed(
             TextBody: emails.bedApproved.body({
               name: decided.name,
               conference: decided.title,
-              link: siteUrl(nightsPath(slug, token), undefined).toString(),
+              link: (await currentSite()).url(nightsPath(slug, token)).toString(),
             }),
           }
         : {
@@ -103,7 +103,7 @@ export async function decideBed(
   );
   await logChange(by, "decide conference bed", { slug, signup, decision });
   await watch({ conference: decided.conference }, by, "decided");
-  await countConferenceWaiting(undefined);
+  await countConferenceWaiting();
   return { ok: true };
 }
 

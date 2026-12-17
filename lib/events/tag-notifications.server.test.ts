@@ -54,11 +54,11 @@ describeWithDatabase("events to tag", () => {
     expect((await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).map((strip) => strip.title)).toEqual([
       copy.title("A mystery"),
     ]);
-    await sweepNotifications([eventUntagged], undefined);
+    await sweepNotifications([eventUntagged]);
     expect(await open()).toEqual(["mystery"]);
     await query("UPDATE luma_events SET removed_at = now() WHERE id = 'mystery'");
     expect(await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).toEqual([]);
-    await sweepNotifications([eventUntagged], undefined);
+    await sweepNotifications([eventUntagged]);
     expect(await open()).toEqual([]);
   });
 });

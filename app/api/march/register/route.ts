@@ -14,5 +14,5 @@ import { problem } from "@/lib/server/problems.server";
 export async function POST(request: Request) {
   const body = await readJsonIfAny(request);
   if (body === undefined) problem(serverProblems.badBody({ from: "The march form" }));
-  return NextResponse.json(await answerSignupForm(marchSignupForm("uk-2027-04"), body, request));
+  return NextResponse.json(await answerSignupForm(marchSignupForm("uk-2027-04"), body));
 }

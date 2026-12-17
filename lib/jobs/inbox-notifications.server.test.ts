@@ -44,8 +44,8 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     const sent = await notifications();
     await addStaff(JO);
     await read(2);
-    await notifyNotUnderstood(undefined);
-    await notifyNotUnderstood(undefined);
+    await notifyNotUnderstood();
+    await notifyNotUnderstood();
     const words = lettersCopy.lettersInbox;
     expect(sent).toEqual([expect.objectContaining({ Subject: `${words.alert.title(LETTERS)} (2)` })]);
     expect(sent[0].TextBody).toContain(
@@ -71,7 +71,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     ]);
     expect(strips[0]).not.toHaveProperty("href");
     // The sweep leaves news open: only Dismiss ends it, once, for everyone.
-    await sweepNotifications([lettersNotUnderstood], undefined);
+    await sweepNotifications([lettersNotUnderstood]);
     // Only someone who can open its part dismisses it.
     expect(await dismiss(strips[0].id, JO, () => false)).toBe(false);
     expect(await dismiss(strips[0].id, "Jo@PauseAI.uk", () => true)).toBe(true);
@@ -91,10 +91,10 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
       }),
     );
     await read(1);
-    await notifyNotUnderstood(undefined);
+    await notifyNotUnderstood();
     await query("DELETE FROM import_runs");
     const sent = await notifications();
-    await sweepNotifications([lettersNotUnderstood], undefined);
+    await sweepNotifications([lettersNotUnderstood]);
     expect(sent).toEqual([]);
     expect(await stripsOf({ kinds: [lettersNotUnderstood] }, JO)).toEqual([]);
   });

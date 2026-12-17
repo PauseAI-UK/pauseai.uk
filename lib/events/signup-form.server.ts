@@ -75,7 +75,7 @@ export type SignupTaking<Kept, Answer> = {
    */
   bulkNotice: string | null;
   /** What they're told once it's done, from what Luma said of each event; where what Luma failed says is decided. */
-  answer(kept: Kept, luma: EntryLuma[], request?: Request): Promise<Answer>;
+  answer(kept: Kept, luma: EntryLuma[]): Promise<Answer>;
 };
 
 /** A public form that signs someone up for Luma events: how it's guarded against spam, how what it sent is checked, and what it does then. */
@@ -133,7 +133,6 @@ async function spamCheck<Answer>(
 export async function answerSignupForm<Kept, Answer>(
   spec: SignupForm<Kept, Answer>,
   input: unknown,
-  request?: Request,
 ): Promise<Answer | { ok: false; reason: SpamReason }> {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const spam = await spamCheck(spec.guard, raw);
@@ -145,7 +144,7 @@ export async function answerSignupForm<Kept, Answer>(
 
   const checked = await spec.check(raw, (await currentOrganisation()).country);
   if (!checked.ok) return checked.answer;
-  return takeSignup(spec, checked.kept, request);
+  return takeSignup(spec, checked.kept);
 }
 
 /**
@@ -153,11 +152,7 @@ export async function answerSignupForm<Kept, Answer>(
  * another form that signs someone up for this one's events too, as
  * PauseCon's does for the march.
  */
-export async function takeSignup<Kept, Answer>(
-  spec: SignupTaking<Kept, Answer>,
-  kept: Kept,
-  request?: Request,
-): Promise<Answer> {
+export async function takeSignup<Kept, Answer>(spec: SignupTaking<Kept, Answer>, kept: Kept): Promise<Answer> {
   const { onceEach } = spec;
   if (onceEach && (await onceEach.sentBefore(kept))) return onceEach.answer;
 
@@ -171,9 +166,9 @@ export async function takeSignup<Kept, Answer>(
   if (stored && "already" in stored) return stored.already;
   if (stored) {
     note(`[${spec.called}] Kept sign-up ${stored.entry}: Luma ${luma.map((event) => event.status).join(", ")}.`);
-    if (spec.bulkNotice !== null) await sendBulkNotice(stored.entry, spec.bulkNotice, request);
+    if (spec.bulkNotice !== null) await sendBulkNotice(stored.entry, spec.bulkNotice);
   }
-  return spec.answer(kept, luma, request);
+  return spec.answer(kept, luma);
 }
 
 /**

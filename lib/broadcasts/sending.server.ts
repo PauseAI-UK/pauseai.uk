@@ -1,7 +1,7 @@
 import { withGlobal } from "@/lib/import-runs";
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import type { Organisation } from "@/lib/organisations";
+import { currentSite, type Site } from "@/lib/site-url.server";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -187,7 +187,7 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
   );
   await logChange(JOB, "stop broadcast", { id: broadcast.id, was: broadcast.state });
   await ended("broadcast-waiting", { mailing: broadcast.id });
-  await notifyAfresh(broadcastGaveUp, { mailing: broadcast.id }, { people: notReached }, undefined);
+  await notifyAfresh(broadcastGaveUp, { mailing: broadcast.id }, { people: notReached });
 }
 
 /**
@@ -226,7 +226,7 @@ async function wait(broadcast: Due, reason: WaitReason, failure?: KeptError): Pr
     [broadcast.id, reason, began, failure ? JSON.stringify(failure) : null],
   );
   if (broadcast.waitingSince) return;
-  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, {}, undefined);
+  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, {});
 }
 
 /** A broadcast's terms, as its row keeps them. */
@@ -444,7 +444,7 @@ async function suppressions(values: string[], of: "email" | "phone"): Promise<Su
  * names its `events` they're going to, in the link's place.
  */
 function copyMessage(
-  organisation: Organisation,
+  site: Site,
   broadcast: Sending,
   copy: Copy,
   linkToken: string,
@@ -454,10 +454,10 @@ function copyMessage(
   const fields = fieldsIn(checkMailingDoc(broadcast.body)!);
   return {
     ...broadcastEmail(
-      organisation,
+      site.organisation,
       broadcast,
-      { address: copy.address, values: withWriteLinks(copy.mergeValues, linkToken, fields) },
-      copyLinks(linkToken),
+      { address: copy.address, values: withWriteLinks(site, copy.mergeValues, linkToken, fields) },
+      copyLinks(site, linkToken),
       attachments,
       // Those of an event message's events they were going to when it started, which its foot names.
       events?.filter((event) => copy.mergeValues.meets.includes(registeredFor(event.id))),
@@ -508,7 +508,7 @@ async function heldBack(broadcast: Sending, said: string): Promise<void> {
     [broadcast.id],
   );
   if (telling.length === 0) return;
-  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, { said }, undefined);
+  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, { said });
 }
 
 /** Notes that a broadcast held back (heldBack) has sent a copy, so it isn't any more. */
@@ -899,10 +899,7 @@ async function emailSender(broadcast: Sending, provider: EmailProvider, gapOverr
       ),
     blocked: blockedEmails,
     send: async (copy) =>
-      send(
-        copyMessage(await currentOrganisation(), broadcast, copy, await newToken(copy), attachments, events),
-        "broadcast",
-      ),
+      send(copyMessage(await currentSite(), broadcast, copy, await newToken(copy), attachments, events), "broadcast"),
   };
 }
 
@@ -963,9 +960,10 @@ async function textSender(broadcast: Sending, provider: TextProvider): Promise<C
       const body = bodies.get(version)!;
       const fields = fieldsIn(body);
       const linked = mpLinksAmong(fields).length > 0;
+      const site = await currentSite();
       const params = templateParams(
         body,
-        linked ? withWriteLinks(copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
+        linked ? withWriteLinks(site, copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
       );
       // One whose send breaks off may have gone (textSent): failed, as an email is, never sent twice.
       return provider.send(
@@ -974,7 +972,7 @@ async function textSender(broadcast: Sending, provider: TextProvider): Promise<C
           name: version.name!,
           params,
           ...(version.header === "location" && version.place && { place: version.place }),
-          ...(version.header === "image" && version.pictureId && { picture: pictureAddress(version.pictureId) }),
+          ...(version.header === "image" && version.pictureId && { picture: pictureAddress(site, version.pictureId) }),
         },
         "broadcast",
       );

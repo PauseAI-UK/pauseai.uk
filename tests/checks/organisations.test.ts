@@ -116,6 +116,31 @@ describe("comparing organisations", () => {
   });
 });
 
+// The organisation any address works as is never stood in for one nobody
+// named: work that isn't told whose it is asks currentOrganisation(), which
+// throws. So DEFAULT_ORGANISATION is named only where an address that's no
+// organisation's is what's being decided, each file here with why.
+const NAMES_DEFAULT: Record<string, string> = {
+  "lib/organisations.ts": "defines it, and where each organisation's pages and the API are on a build",
+  "lib/site-hosts.ts": "an address that's no organisation's, such as a deploy preview's, works as it",
+  "lib/oversight/errors-seen.server.ts":
+    "an error that's no organisation's is written in its transaction, with no org_id",
+  "components/layout/Organisation.tsx":
+    "a component drawn outside any organisation's pages, as an example in the gallery is",
+};
+
+/** An example for the component gallery, which is drawn as whichever organisation it shows. */
+const EXAMPLE = /\.(examples|gallery)(\.client)?\.tsx?$|\/gallery\//;
+
+describe("standing in the default organisation", () => {
+  it("happens only where an address that's no organisation's is decided", () => {
+    const naming = SITE.flatMap(siteFiles).filter(
+      (file) => !EXAMPLE.test(file) && /\bDEFAULT_ORGANISATION\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(naming.sort()).toEqual(Object.keys(NAMES_DEFAULT).sort());
+  });
+});
+
 describeWithDatabase("the organisations table", () => {
   useTestDatabase();
 

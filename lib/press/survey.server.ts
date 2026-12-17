@@ -388,11 +388,11 @@ function decide({
  * counts those waiting into their notification (countPressFinds), which
  * tells them; how many it marked.
  */
-async function tellStaff(request: Request | undefined): Promise<number> {
+async function tellStaff(): Promise<number> {
   const finds = await query(
     "UPDATE press_finds SET notified_at = now() WHERE state = 'waiting' AND notified_at IS NULL RETURNING 1",
   );
-  await countPressFinds(request);
+  await countPressFinds();
   return finds.length;
 }
 
@@ -401,11 +401,10 @@ const gap = (): number => (config.fixtures && !config.realServices.includes("goo
 
 /**
  * One call of the press survey, kept as a run: search, read for the call's
- * budget, then, once nothing is left unread, tell staff. `request` is the
- * job's call, for the email's link; a staff member's run has none. `gapMs`
- * is the pause between requests to Google, which tests shorten.
+ * budget, then, once nothing is left unread, tell staff. `gapMs` is the
+ * pause between requests to Google, which tests shorten.
  */
-export async function runPressSurvey(startedBy: string, request?: Request, gapMs = gap()): Promise<PressSurveyResult> {
+export async function runPressSurvey(startedBy: string, gapMs = gap()): Promise<PressSurveyResult> {
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
     const searched = await search(until, gapMs);
@@ -413,7 +412,7 @@ export async function runPressSurvey(startedBy: string, request?: Request, gapMs
     const [{ left }] = await query<{ left: number }>(
       "SELECT count(*)::int AS left FROM press_finds WHERE state = 'unread'",
     );
-    const told = left === 0 ? await tellStaff(request) : 0;
+    const told = left === 0 ? await tellStaff() : 0;
     const result: PressSurveyResult = { ...searched, ...counts, left, told };
     return { status: "ok", result } as const;
   });

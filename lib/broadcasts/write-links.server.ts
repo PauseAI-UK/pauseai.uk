@@ -6,7 +6,7 @@ import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
 import { displayPostcode } from "@/lib/postcodes";
 import { query } from "@/lib/server/db.server";
-import { siteUrl } from "@/lib/site-url.server";
+import type { Site } from "@/lib/site-url.server";
 import { hashOf, PAGE_DAYS } from "@/lib/supporters/email-settings.server";
 import { HAS_MP, mpLinkCampaign, mpLinksAmong } from "./broadcasts";
 
@@ -16,24 +16,25 @@ import { HAS_MP, mpLinkCampaign, mpLinksAmong } from "./broadcasts";
 // finds the copy, and the copy its supporter, whose name, postcode and first
 // line of their address the campaign's form is opened with.
 
-/** The address of a copy's link to write to their MP in campaign `slug`, by the copy's link token. */
-function writeLink(token: string, slug: string): string {
-  return siteUrl(`/write/${token}/${slug}`, undefined).toString();
+/** The address, on `site`, of a copy's link to write to their MP in campaign `slug`, by the copy's link token. */
+function writeLink(site: Site, token: string, slug: string): string {
+  return site.url(`/write/${token}/${slug}`).toString();
 }
 
 /**
- * A copy's merge values with its links to write to their MP, one for each
+ * A copy's merge values with its links to write to their MP on `site`, one for each
  * of `fields`, its words' (fieldsIn), that's such a link, for someone with
  * an MP; as they are for anyone else, who's never sent a field about their
  * MP (mpFieldSeenWithoutMp).
  */
 export function withWriteLinks<Merge extends MailingRecipientValues>(
+  site: Site,
   merge: Merge,
   token: string,
   fields: string[],
 ): Merge {
   if (!merge.meets.includes(HAS_MP)) return merge;
-  const links = mpLinksAmong(fields).map((field) => [field, writeLink(token, mpLinkCampaign(field)!)]);
+  const links = mpLinksAmong(fields).map((field) => [field, writeLink(site, token, mpLinkCampaign(field)!)]);
   return { ...merge, values: { ...merge.values, ...Object.fromEntries(links) } };
 }
 

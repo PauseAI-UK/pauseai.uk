@@ -134,7 +134,7 @@ export async function dealWithReplyNow(form: FormData): Promise<FormResult<"gone
   const decision = DECISIONS.find((one) => one === form.get("decision"));
   if (!decision) throw new Error("A reply's form came without what to record it as");
   const dealt = await dealWithReply(replyId, decision, email);
-  if (dealt) await countBroadcastReplies(undefined);
+  if (dealt) await countBroadcastReplies();
   refreshStaff();
   return dealt ? { ok: true } : refused("gone");
 }
@@ -157,7 +157,7 @@ export async function answerReplyNow(
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer came without its draft's ID");
   const result = await answerReply(replyId, draftId, body, email);
   if (!result.sent) return refused(result.reason);
-  await countBroadcastReplies(undefined);
+  await countBroadcastReplies();
   refreshStaff();
   return { ok: true };
 }
@@ -178,7 +178,7 @@ export async function reactToReplyNow(
   }
   const result = await reactToReply(replyId, emoji, email);
   if (!result.sent) return refused(result.reason);
-  await countBroadcastReplies(undefined);
+  await countBroadcastReplies();
   refreshStaff();
   return { ok: true };
 }

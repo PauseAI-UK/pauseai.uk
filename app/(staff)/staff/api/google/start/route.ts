@@ -15,8 +15,7 @@ import {
   NEXT_PARAM,
 } from "@/lib/accounts/session";
 import { googleLoginUrl } from "@/lib/server/outside-services/gmail.server";
-import { currentOrganisation } from "@/lib/server/organisation.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 
 // Step one of logging in, from the login page's button, with "Keep me
 // signed in" (`remember`) and the page to go to (`next`). Open to anyone, so
@@ -27,13 +26,14 @@ import { siteUrl } from "@/lib/site-url.server";
 // pass the login back to (lib/accounts/google-login.server.ts). The live
 // site goes to Google for a preview only, and only with a nonce.
 export async function GET(request: NextRequest) {
+  const here = await currentSite();
   const params = request.nextUrl.searchParams;
   const remember = params.get("remember") === "on";
   const next = afterLogin(params.get(NEXT_PARAM));
   if (!goesToGoogle()) {
     const nonce = newSecret();
     const live = new URL(GOOGLE_START_PATH, LIVE_ORIGIN);
-    live.search = new URLSearchParams({ preview: siteUrl("/", request).origin, nonce }).toString();
+    live.search = new URLSearchParams({ preview: here.url("/").origin, nonce }).toString();
     const response = NextResponse.redirect(live, 303);
     response.cookies.set(startedCookie({ nonce, remember, next }));
     return response;
@@ -41,14 +41,14 @@ export async function GET(request: NextRequest) {
   const preview = params.get("preview") ?? undefined;
   const nonce = params.get("nonce") ?? undefined;
   if (preview !== undefined && !(isPreviewOrigin(preview) && nonce)) {
-    return NextResponse.redirect(siteUrl(`${LOGIN_PATH}?failed=1`, request), 303);
+    return NextResponse.redirect(here.url(`${LOGIN_PATH}?failed=1`), 303);
   }
   const state = newSecret();
   const response = NextResponse.redirect(
     googleLoginUrl(
-      siteUrl(GOOGLE_CALLBACK_PATH, request).href,
+      here.url(GOOGLE_CALLBACK_PATH).href,
       state,
-      (await currentOrganisation()).staffDomains,
+      here.organisation.staffDomains,
       request.cookies.get(FIXTURE_GOOGLE_ACCOUNT_COOKIE)?.value,
     ),
     303,

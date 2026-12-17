@@ -114,8 +114,19 @@ const PROCESS_ENV_RULE = {
     "Read settings from config (lib/server/config.server.ts), which reads and normalises each environment variable.",
 };
 
+// React's cache() remembers only while React draws a page. In a Server
+// Action or a route handler it does nothing, and each call is the first
+// (https://react.dev/reference/react/cache). So it wraps a read that's safe
+// to ask again, an async function, and never holds what later code depends
+// on, which would be there in a page and missing in an action.
+const REQUEST_STATE_RULE = {
+  selector: "CallExpression[callee.name='cache'] > :matches(ArrowFunctionExpression, FunctionExpression)[async!=true]",
+  message:
+    "React's cache() remembers nothing in a Server Action or a route handler, so nothing kept in it can be depended on: hand the value to what needs it. It's for an async read that's safe to repeat.",
+};
+
 // The site's own address: every absolute URL on it, in an email or a
-// redirect, comes from siteUrl() in lib/site-url.server.ts, which uses the deploy's
+// redirect, comes from a Site (lib/site-url.server.ts), which uses the deploy's
 // address. A request's own URL or Host is the wrong one on Netlify
 // (main--pauseaiuk.netlify.app), and whoever sends the request can set it.
 const SITE_URL_RULE = {
@@ -126,7 +137,7 @@ const SITE_URL_RULE = {
     "CallExpression[callee.property.name='get'][arguments.0.value=/^(host|origin|x-forwarded-host)$/i]",
   ].join(", "),
   message:
-    "Build URLs on this site with siteUrl() from lib/site-url.server.ts. The request's own URL and Host are netlify.app on Netlify, and can be forged.",
+    "Build URLs on this site with a Site, from currentSite() in lib/site-url.server.ts. The request's own URL and Host are netlify.app on Netlify, and can be forged.",
 };
 
 // Outside services are called only from their bindings in
@@ -403,6 +414,7 @@ function siteCodeRules({
   fakes = false,
   env = false,
   siteUrl = false,
+  requestState = false,
   database = false,
   fetch = false,
   outsideFetch = false,
@@ -420,6 +432,7 @@ function siteCodeRules({
       ...(database ? [] : [DATABASE_URL_RULE]),
       ...(env ? [] : [PROCESS_ENV_RULE]),
       ...(siteUrl ? [] : [SITE_URL_RULE]),
+      ...(requestState ? [] : [REQUEST_STATE_RULE]),
       ...(fakes ? [] : SERVICES.filter((other) => other !== service).map(hostRule)),
       ...(fetch ? [] : [FETCH_RULE]),
       ...(console ? [] : [CONSOLE_RULE]),
@@ -454,6 +467,7 @@ type Allowances = {
   fakes?: boolean;
   env?: boolean;
   siteUrl?: boolean;
+  requestState?: boolean;
   database?: boolean;
   fetch?: boolean;
   outsideFetch?: boolean;
@@ -986,6 +1000,8 @@ const SITE_CODE = [
   // The Errors page's record of an error, and why a mailbox couldn't be read, in the run's own account of it.
   { files: ["lib/oversight/errors-seen.server.ts", "lib/jobs/gmail-reading.server.ts"], describeError: true },
   { files: ["lib/site-url.server.ts"], siteUrl: true },
+  // A page's timing, which says nothing where React's cache() remembers nothing: logTiming() checks that it does.
+  { files: ["lib/server/request-timing.server.ts"], requestState: true },
   // Which site a request is for, by its Host, which only chooses between the two sites' pages and is never a
   // URL: one the CDN routes and caches by, so a forged one gets only the page that address would.
   { files: ["lib/site-hosts.ts"], siteUrl: true },

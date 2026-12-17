@@ -32,9 +32,8 @@ export const POST = webhookRoute({
       await recordDelivery(record);
       return true;
     },
-    Bounce: async (record, { request }) =>
-      (await recordAutoResponder(record)) || handleIfDeliveryProblem(bounceProblem(record), request),
-    SpamComplaint: (record, { request }) => handleIfDeliveryProblem(complaintProblem(record), request),
+    Bounce: async (record) => (await recordAutoResponder(record)) || handleIfDeliveryProblem(bounceProblem(record)),
+    SpamComplaint: (record) => handleIfDeliveryProblem(complaintProblem(record)),
   },
   problems: { unreadable: serverProblems.badBody({ from: "Postmark" }) },
   answer: (recorded: boolean[]) => ({ recorded: recorded.some(Boolean) }),

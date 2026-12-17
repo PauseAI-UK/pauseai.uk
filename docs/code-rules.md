@@ -333,11 +333,15 @@ named `site/…`, as in a comment that turns one off for a line
 - **Settings** come from `config` (`lib/server/config.server.ts`). Nothing
   else reads `process.env` (`PROCESS_ENV_RULE` in `oxlint.config.mts`),
   but the few files the config allows it.
-- **Links to the site** in emails and redirects are built with
-  `siteUrl(path, request)` (`lib/site-url.server.ts`) on the deploy's own
-  address, never from a request's URL or Host, which on Netlify are
-  another host or anyone's to set (Oxlint). The link is at the address of
-  the organisation the work is for. Links in pages are relative.
+- **Links to the site** in emails and redirects are built by a `Site`
+  (`lib/site-url.server.ts`), an organisation's site as this deploy serves
+  it: `(await currentSite()).url(path)`. It's on the deploy's own address,
+  never a request's URL or Host, which on Netlify are another host or
+  anyone's to set (Oxlint), and at the address of the organisation the work
+  is for (`currentOrganisation()`). Only that module makes one, so code
+  that builds a link without waiting, such as an email's words, takes the
+  `Site` as an argument from what called it, and can't be written without
+  one. Links in pages are relative.
 - **Scheduled jobs** all run in one Netlify background function,
   `netlify/functions/run-job-background/`, which POSTs to `/api/cron/<job>`
   with `CRON_SECRET`, and again while the job has more to do, for up to 12
@@ -416,7 +420,16 @@ organisation's rows", is how its data is kept apart.
   webhook's call was given with `inOrganisation()`. A `"use client"`
   component asks `useOrganisation()` (`components/layout/Organisation.tsx`).
   Pure code, such as a copy file or a formatter of dates, takes the
-  organisation, or the setting it needs, as an argument.
+  organisation, or the setting it needs, as an argument. Nothing keeps the
+  organisation aside for later code to find, and nothing stands in
+  PauseAI UK where it wasn't told: `currentOrganisation()` throws instead,
+  and `tests/checks/organisations.test.ts` keeps `DEFAULT_ORGANISATION` to
+  the few files that say what an address that's no organisation's is.
+- **React's `cache()` holds nothing that code depends on.** It remembers
+  only while React draws a page: in a Server Action or a route handler
+  each call is the first (https://react.dev/reference/react/cache). It
+  wraps an async read that's safe to repeat, and Oxlint refuses it around
+  anything else (`REQUEST_STATE_RULE`).
 - **Its parts decide what its staff pages have.** `requireStaff(part)`
   answers 404 for a part the organisation hasn't, and a person's ticks
   open only the parts it has. Code that reads `staff_permissions` itself

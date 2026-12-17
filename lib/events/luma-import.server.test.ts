@@ -1053,7 +1053,7 @@ describeWithDatabase("importLuma", () => {
     });
     // The run that goes waits at Luma until the other two have been turned away.
     const { held, start } = heldAtOnce(
-      () => runJob("import-luma", "nightly", undefined),
+      () => runJob("import-luma", "nightly"),
       (run) => run === ANOTHER_RUNNING,
     );
     server.use(
@@ -1078,7 +1078,7 @@ describeWithDatabase("importLuma", () => {
   it("doesn't go, keeping nothing, while a staff member's run is going", async () => {
     const luma = fakeLuma({ events: [event("evt-1", days(1))] });
     await startRunning("import-luma", "jo@pauseai.uk");
-    expect(await runJob("import-luma", "nightly", undefined)).toBe(ANOTHER_RUNNING);
+    expect(await runJob("import-luma", "nightly")).toBe(ANOTHER_RUNNING);
     expect(luma.requests).toEqual([]);
     expect(await runs()).toEqual([]);
   });

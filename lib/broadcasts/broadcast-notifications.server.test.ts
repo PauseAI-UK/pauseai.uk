@@ -155,8 +155,8 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const waits = await broadcast({ waiting_since: SINCE, wait_reason: "pull" });
     for (const id of [going, stopped]) expect(await broadcastWaiting.look(open({ mailingId: id }))).toBeNull();
     expect(await broadcastWaiting.look(open({ mailingId: 0 }))).toBeNull();
-    for (const id of [going, waits]) await notify(broadcastWaiting, { mailing: id }, {}, undefined);
-    await sweepNotifications([broadcastWaiting], undefined);
+    for (const id of [going, waits]) await notify(broadcastWaiting, { mailing: id }, {});
+    await sweepNotifications([broadcastWaiting]);
     expect(await opened()).toEqual([{ kind: "broadcast-waiting", mailing: waits, template: null }]);
   });
 
@@ -177,14 +177,14 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(broadcastGaveUp.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([
       words.broadcastGaveUp.notReached(0),
     ]);
-    await notify(broadcastGaveUp, { mailing: id }, { people: 3 }, undefined);
-    await sweepNotifications([broadcastGaveUp], undefined);
+    await notify(broadcastGaveUp, { mailing: id }, { people: 3 });
+    await sweepNotifications([broadcastGaveUp]);
     expect(await opened()).toHaveLength(1);
     // Resumed, it's no longer given up.
     await query("UPDATE mailings SET gave_up = false, state = 'sending' WHERE id = $1", [id]);
     expect(await broadcastGaveUp.look(open({ mailingId: id }))).toBeNull();
     expect(await broadcastGaveUp.look(open({ mailingId: 0 }))).toBeNull();
-    await sweepNotifications([broadcastGaveUp], undefined);
+    await sweepNotifications([broadcastGaveUp]);
     expect(await opened()).toEqual([]);
   });
 
@@ -221,12 +221,12 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateSubmitted.words(unsent, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
       words.templateSubmitted.detail(""),
     );
-    await notify(templateSubmitted, { template }, {}, undefined);
-    await sweepNotifications([templateSubmitted], undefined);
+    await notify(templateSubmitted, { template }, {});
+    await sweepNotifications([templateSubmitted]);
     expect(await opened()).toHaveLength(1);
     await query("UPDATE whatsapp_template_variants SET status = 'approved', approved_at = now(), stopped_at = NULL");
     expect(await templateSubmitted.look(open({ templateId: template }))).toBeNull();
-    await sweepNotifications([templateSubmitted], undefined);
+    await sweepNotifications([templateSubmitted]);
     expect(await opened()).toEqual([]);
   });
 
@@ -251,15 +251,16 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       detail: words.templateApproved.detail,
       action: words.templateApproved.action,
       href: `/staff/supporters/broadcasts/${draft}`,
-      extra: [SAID, `https://pauseai.uk/staff/supporters/broadcasts/${draft}`],
+      extra: [SAID],
+      links: [`/staff/supporters/broadcasts/${draft}`],
     });
-    await notify(templateApproved, { template }, { variant: first }, undefined);
-    await sweepNotifications([templateApproved], undefined);
+    await notify(templateApproved, { template }, { variant: first });
+    await sweepNotifications([templateApproved]);
     expect(await opened()).toHaveLength(1);
     // Scheduled, none on it is a draft.
     await query("UPDATE mailings SET state = 'scheduled' WHERE id = $1", [draft]);
     expect(await templateApproved.look(open({ templateId: template }, { variant: first }))).toBeNull();
-    await sweepNotifications([templateApproved], undefined);
+    await sweepNotifications([templateApproved]);
     expect(await opened()).toEqual([]);
   });
 
@@ -270,20 +271,20 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const { first } = await variantsOf(template);
     const text = await textOn(template);
     const found = (await templateRejected.look(open({ templateId: template }, { variant: first })))!;
-    const link = `https://pauseai.uk/staff/supporters/broadcasts/${text}`;
     expect(templateRejected.words(found, { texts: 2 }, PAUSEAI_UK_ORGANISATION)).toEqual({
       title: words.templateRejected.title("march"),
       detail: words.templateRejected.detail(rejectionWords("SCAM")),
       action: words.updateTemplate,
       href: `/staff/supporters/broadcasts/${text}`,
-      extra: [words.templateRejected.unscheduled(2), SAID, link],
+      extra: [words.templateRejected.unscheduled(2), SAID],
+      links: [`/staff/supporters/broadcasts/${text}`],
     });
-    expect(templateRejected.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([SAID, link]);
+    expect(templateRejected.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([SAID]);
     // A variant it isn't asked about, or one in another state, isn't it.
     expect(await templateRejected.look(open({ templateId: template }, {}))).toBeNull();
     expect(await templateApproved.look(open({ templateId: template }, { variant: first }))).toBeNull();
-    await notify(templateRejected, { template }, { variant: first }, undefined);
-    await sweepNotifications([templateRejected], undefined);
+    await notify(templateRejected, { template }, { variant: first });
+    await sweepNotifications([templateRejected]);
     expect(await opened()).toHaveLength(1);
     // Sent again, a new variant takes its place.
     const { id: again } = await addRow("whatsapp_template_variants", {
@@ -293,7 +294,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     });
     await query("UPDATE whatsapp_templates SET default_variant_id = $2 WHERE id = $1", [template, again]);
     expect(await templateRejected.look(open({ templateId: template }, { variant: first }))).toBeNull();
-    await sweepNotifications([templateRejected], undefined);
+    await sweepNotifications([templateRejected]);
     expect(await opened()).toEqual([]);
   });
 
@@ -312,11 +313,11 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateStopped.words(found, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
       words.templatePaused.detail("march", 0),
     );
-    await notify(templateStopped, { template }, { variant: first }, undefined);
-    await sweepNotifications([templateStopped], undefined);
+    await notify(templateStopped, { template }, { variant: first });
+    await sweepNotifications([templateStopped]);
     expect(await opened()).toHaveLength(1);
     await query("UPDATE whatsapp_template_variants SET status = 'approved', approved_at = now(), stopped_at = NULL");
-    await sweepNotifications([templateStopped], undefined);
+    await sweepNotifications([templateStopped]);
     expect(await opened()).toEqual([]);
   });
 
@@ -335,11 +336,11 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateQuality.words(found, { quality: "YELLOW" }, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
       words.templateQuality.detail(false),
     );
-    await notify(templateQuality, { template }, { variant: first, quality: "YELLOW" }, undefined);
-    await sweepNotifications([templateQuality], undefined);
+    await notify(templateQuality, { template }, { variant: first, quality: "YELLOW" });
+    await sweepNotifications([templateQuality]);
     expect(await opened()).toHaveLength(1);
     await query("UPDATE whatsapp_template_variants SET status = 'paused', stopped_at = now()");
-    await sweepNotifications([templateQuality], undefined);
+    await sweepNotifications([templateQuality]);
     expect(await opened()).toEqual([]);
   });
 
@@ -355,8 +356,8 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       href: "https://business.facebook.com/wa/manage/home/?waba_id=1234",
       extra: [JSON.stringify(alert.value, null, 2)],
     });
-    await notify(whatsAppAlert, { nothing: true }, { alert }, undefined);
-    await sweepNotifications([whatsAppAlert], undefined);
+    await notify(whatsAppAlert, { nothing: true }, { alert });
+    await sweepNotifications([whatsAppAlert]);
     expect(await opened()).toEqual([{ kind: "whatsapp-alert", mailing: null, template: null }]);
   });
 });

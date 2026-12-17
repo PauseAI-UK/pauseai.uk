@@ -1,21 +1,10 @@
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import { siteUrlIfKnown } from "@/lib/site-url.server";
 import { sendWith } from "./email.server";
 import { siteMailbox } from "@/lib/organisations";
 import { staffAddressLine } from "./staff-address.server";
 
-// A notification's email (notify.server.ts) to the staff it goes to; and
-// the links in it.
-
-/**
- * The address of `path` on the site, for a link in a notification: from
- * siteUrl(), or where this build can't say, as a Server Action on a local
- * build can't, the path alone.
- */
-export function staffLink(path: string, request: Request | undefined): string {
-  return siteUrlIfKnown(path, request)?.href ?? path;
-}
+// A notification's email (notify.server.ts) to the staff it goes to.
 
 /**
  * The Reply-To of a staff email from noreply: everyone it went to, `lines`

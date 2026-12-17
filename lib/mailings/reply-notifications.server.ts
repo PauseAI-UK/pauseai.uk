@@ -24,21 +24,20 @@ export const mailingReplies = defineKind({
     action: words.action,
     href: `/staff/politicians/mailings/${mailing.id}?tab=look`,
   }),
-  sweep: (_open, request) => countMailingReplies(request),
+  sweep: () => countMailingReplies(),
 });
 
 /**
  * Counts each mailing's letters with a reply waiting for staff, by the
  * state its tab counts them by (MAILING_LETTER_STATE): opening a notification
- * for one with any that has none open, emailed with links to the site
- * `request` came to; updating how many for one open; and ending those of
- * mailings with none left.
+ * for one with any that has none open; updating how many for one open; and
+ * ending those of mailings with none left.
  */
-export async function countMailingReplies(request: Request | undefined): Promise<void> {
+export async function countMailingReplies(): Promise<void> {
   const waiting = await query<{ mailingId: number; replies: number }>(
     `SELECT m.id::int AS "mailingId", count(*)::int AS replies
      FROM letters_from_pauseai p JOIN letters l ON l.id = p.id JOIN mailings m ON m.id = p.mailing_id
      WHERE (${MAILING_LETTER_STATE}) = 'look' GROUP BY m.id ORDER BY m.id`,
   );
-  await countedReplies(mailingReplies, waiting, request);
+  await countedReplies(mailingReplies, waiting);
 }

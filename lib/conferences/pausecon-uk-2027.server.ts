@@ -58,10 +58,10 @@ export const pauseConSignup: SignupForm<PauseConKept, PauseConSignupResult> = {
     if (!check.ok) return { ok: false, answer: check };
     return { ok: true, kept: { ...open, signup: check.signup, march: check.march } };
   },
-  async answer(kept, luma, request) {
+  async answer(kept, luma) {
     const { signup, events } = kept;
     const result = await taking.answer(kept, luma);
-    const march = kept.march && ((await onMarch(signup.email)) || (await toMarch(kept, request)));
+    const march = kept.march && ((await onMarch(signup.email)) || (await toMarch(kept)));
     const days = PAUSECON_DAYS.flatMap((day) => {
       const { id, url } = events[day];
       const said = result.days.find(({ event }) => event === id);
@@ -72,8 +72,8 @@ export const pauseConSignup: SignupForm<PauseConKept, PauseConSignupResult> = {
 };
 
 /** Signs someone up for the march from their PauseCon sign-up; whether Luma took them. */
-async function toMarch({ signup }: PauseConKept, request?: Request): Promise<boolean> {
+async function toMarch({ signup }: PauseConKept): Promise<boolean> {
   const { name, email, phone, postcode, consent, utmSource } = signup;
   const registration = { name, email, phone, city: null, postcode, consent, utmSource };
-  return (await takeSignup(pauseConMarchSignup, registration, request)).ok;
+  return (await takeSignup(pauseConMarchSignup, registration)).ok;
 }

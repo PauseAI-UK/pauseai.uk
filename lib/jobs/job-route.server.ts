@@ -69,7 +69,7 @@ export function jobRoute(job: ImportJob, run: RunJob): (request: Request) => Pro
         inOrganisation(start.organisation, async () =>
           start.startedBy === NIGHTLY && (await waitingForKeys([job])).length > 0
             ? { waitingForKey: true }
-            : runOnce(job, run, start.startedBy, request, start),
+            : runOnce(job, run, start.startedBy, start),
         ),
       ),
     );

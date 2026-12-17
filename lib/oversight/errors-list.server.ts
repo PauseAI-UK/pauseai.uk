@@ -70,7 +70,7 @@ export async function setErrorDone(id: number, by: string | null): Promise<void>
     [id, by],
   );
   if (by) await ended("error-seen", { error: id });
-  else await notify(errorSeenKind, { error: id }, {}, undefined, { quiet: true });
+  else await notify(errorSeenKind, { error: id }, {}, { quiet: true });
 }
 
 /** Deletes the errors not seen for a month. Returns how many went. */

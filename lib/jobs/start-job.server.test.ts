@@ -44,20 +44,20 @@ describeWithDatabase("starting a staff member's run of a job", () => {
         return new HttpResponse(null, { status: 202 });
       }),
     );
-    expect(await startJob("tidy-logs", "jo@pauseai.uk", undefined)).toBe(true);
+    expect(await startJob("tidy-logs", "jo@pauseai.uk")).toBe(true);
     const start = { job: "tidy-logs", startedBy: "jo@pauseai.uk", marked: true, site: "https://pauseai.uk" };
     expect(started).toEqual([{ ...start, org: PAUSEAI_UK_ORGANISATION.id }]);
     expect(await runningNow("tidy-logs")).toMatchObject({ startedBy: "jo@pauseai.uk" });
     expect(later).toEqual([]);
     // From Safe AI Alliance US's staff pages, the function is started at the same address, which serves the jobs'
     // routes, and told to call the site there: the run's organisation travels in the start.
-    await inOrganisation(ALLIANCE_ORGANISATION, () => startJob("tidy-logs", "jo@pauseai.uk", undefined));
+    await inOrganisation(ALLIANCE_ORGANISATION, () => startJob("tidy-logs", "jo@pauseai.uk"));
     expect(started[1]).toEqual({ ...start, org: ALLIANCE_ORGANISATION.id });
   });
 
   it("throws if the background function won't start, leaving the job free to run", async () => {
     server.use(http.post(BACKGROUND, () => new HttpResponse(null, { status: 500 })));
-    await expect(startJob("tidy-logs", "jo@pauseai.uk", undefined)).rejects.toThrow("Netlify answered 500");
+    await expect(startJob("tidy-logs", "jo@pauseai.uk")).rejects.toThrow("Netlify answered 500");
     expect(await runningNow("tidy-logs")).toBeUndefined();
   });
 
@@ -70,7 +70,7 @@ describeWithDatabase("starting a staff member's run of a job", () => {
       }),
     );
     await startRunning("tidy-logs", "nightly");
-    expect(await startJob("tidy-logs", "jo@pauseai.uk", undefined)).toBe(false);
+    expect(await startJob("tidy-logs", "jo@pauseai.uk")).toBe(false);
     expect(started).toEqual([]);
     expect(later).toEqual([]);
     expect(await runningNow("tidy-logs")).toMatchObject({ startedBy: "nightly" });
@@ -78,12 +78,12 @@ describeWithDatabase("starting a staff member's run of a job", () => {
 
   it("runs it itself once it has answered, on a build without Netlify's functions or without their secret", async () => {
     vi.stubEnv("DEPLOY_CONTEXT", "local");
-    expect(await startJob("tidy-logs", "jo@pauseai.uk", undefined)).toBe(true);
+    expect(await startJob("tidy-logs", "jo@pauseai.uk")).toBe(true);
     expect(await runs()).toEqual([]);
     await afterwards();
     vi.stubEnv("DEPLOY_CONTEXT", "deploy-preview");
     vi.stubEnv("CRON_SECRET", "");
-    expect(await startJob("tidy-logs", "sam@pauseai.uk", undefined)).toBe(true);
+    expect(await startJob("tidy-logs", "sam@pauseai.uk")).toBe(true);
     await afterwards();
     expect(await runs()).toEqual([
       { job: "tidy-logs", status: "unchanged", startedBy: "jo@pauseai.uk" },
@@ -96,7 +96,7 @@ describeWithDatabase("starting a staff member's run of a job", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "local");
     vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get("https://business.senedd.wales/*", () => new HttpResponse(null, { status: 500 })));
-    await startJob("import-senedd", "jo@pauseai.uk", undefined);
+    await startJob("import-senedd", "jo@pauseai.uk");
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-senedd", status: "failed", startedBy: "jo@pauseai.uk" }]);
     expect(await query("SELECT kind, route FROM errors_seen")).toEqual([

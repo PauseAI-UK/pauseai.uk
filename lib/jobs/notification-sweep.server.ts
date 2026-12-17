@@ -73,6 +73,6 @@ export const OPEN_KINDS: { [Name in NotificationKindName]: OpenKind<unknown, Nam
  * is the job's call, for links in the emails; a staff member's run has
  * none.
  */
-export function sweepEveryKind(request: Request | undefined): Sweep {
-  return () => sweepNotifications(Object.values(OPEN_KINDS), request);
+export function sweepEveryKind(): Sweep {
+  return () => sweepNotifications(Object.values(OPEN_KINDS));
 }

@@ -79,7 +79,7 @@ export async function replyWaiting(
  */
 export async function markNothingToDo(replyId: number, by: string): Promise<boolean> {
   const marked = await markNeedsNothing(replyId, by, "pauseai");
-  if (marked) await countMailingReplies(undefined);
+  if (marked) await countMailingReplies();
   return marked;
 }
 
@@ -197,7 +197,7 @@ export async function answerLetterReply(
         [answer.id, reply.account, sent.id],
       );
       // Kept, it deals with the reply.
-      await countMailingReplies(undefined);
+      await countMailingReplies();
     },
     // Nothing went: gone, so it can be sent again.
     putBack: async () => {

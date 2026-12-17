@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { testSite } from "@/tests/site";
 import { localLogin, printLoginLink, redeemLoginLink } from "./local-login.server";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
-const REQUEST = new Request("http://localhost:3000/staff/api/local-login");
+/** The local build the links are printed on. */
+const HERE = await testSite("http://localhost:3000");
 
 /** Prints a link for `email` and returns its token, from what was printed. */
 function printed(email: string, now = NOW): string | undefined {
@@ -10,7 +12,7 @@ function printed(email: string, now = NOW): string | undefined {
   printLoginLink(
     email,
     { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
-    REQUEST,
+    HERE,
     now,
   );
   const line = String(info.mock.calls.at(-1)?.[0] ?? "");
@@ -40,7 +42,7 @@ describe("logging in on a local build", () => {
     printLoginLink(
       "jo@pauseai.uk",
       { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
-      REQUEST,
+      HERE,
       NOW,
     );
     expect(info.mock.calls[0][0]).toMatch(
@@ -66,7 +68,7 @@ describe("logging in on a local build", () => {
   it("prints none for an address outside pauseai.uk, and knows no other token", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "local");
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    printLoginLink("sam@gmail.com", { remember: false, next: "/staff", domains: ["pauseai.uk"] }, REQUEST, NOW);
+    printLoginLink("sam@gmail.com", { remember: false, next: "/staff", domains: ["pauseai.uk"] }, HERE, NOW);
     expect(info).toHaveBeenCalledWith("No login link: sam@gmail.com isn't at pauseai.uk");
     info.mockRestore();
     expect(redeemLoginLink("made-up")).toBeUndefined();

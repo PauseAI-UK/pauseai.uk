@@ -1,3 +1,5 @@
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { onLiveSiteAt } from "@/tests/site";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -109,8 +111,8 @@ describeWithDatabase("notifications", () => {
     await watch({ mailing: await mailingTo(mp, "bounced") }, SAM, "created");
     await watch({ mailing: await mailingTo(mp, "sent", KIM) }, KIM, "created");
     await block(ADDRESS, { account: JO, id: "g1" });
-    await notifyIfPoliticianBlocked(ADDRESS, undefined);
-    await notifyIfPoliticianBlocked(ADDRESS, undefined);
+    await notifyIfPoliticianBlocked(ADDRESS);
+    await notifyIfPoliticianBlocked(ADDRESS);
     const words = emailCopy.addressBlocked;
     const BOUNCE = "https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1";
     expect(sent).toEqual([
@@ -169,9 +171,9 @@ describeWithDatabase("notifications", () => {
   it("opens none for an address that isn't blocked, or isn't a politician's in office", async () => {
     const sent = await notifications();
     await addTestMp();
-    await notifyIfPoliticianBlocked(ADDRESS, undefined);
+    await notifyIfPoliticianBlocked(ADDRESS);
     await block("someone@example.org");
-    await notifyIfPoliticianBlocked("someone@example.org", undefined);
+    await notifyIfPoliticianBlocked("someone@example.org");
     expect(sent).toEqual([]);
     expect(await query("SELECT 1 FROM notifications")).toEqual([]);
   });
@@ -188,14 +190,14 @@ describeWithDatabase("notifications", () => {
         once: true,
       }),
     );
-    await notifyIfPoliticianBlocked(ADDRESS, undefined);
-    await notifyIfPoliticianBlocked("other-mp@parliament.example", undefined);
+    await notifyIfPoliticianBlocked(ADDRESS);
+    await notifyIfPoliticianBlocked("other-mp@parliament.example");
     expect(sent).toHaveLength(1);
     expect(await sends()).toEqual([
       { recipient: ADMIN, sent: false },
       { recipient: ADMIN, sent: true },
     ]);
-    await sweepNotifications([addressBlocked], undefined);
+    await sweepNotifications([addressBlocked]);
     expect(sent.map((email) => email.Subject)).toEqual([
       emailCopy.addressBlocked.title("Other MP"),
       emailCopy.addressBlocked.title("Testy McTestface MP"),
@@ -207,13 +209,13 @@ describeWithDatabase("notifications", () => {
     // The MP's address changes, and the other's is unblocked, which deletes its notification with the block.
     await query("UPDATE notable_people SET email = 'new@parliament.example' WHERE email = $1", [ADDRESS]);
     await query("DELETE FROM email_blocks WHERE address = 'other-mp@parliament.example'");
-    await sweepNotifications([addressBlocked], undefined);
+    await sweepNotifications([addressBlocked]);
     expect(await query("SELECT blocked_address, ended_how FROM notifications")).toEqual([
       { blocked_address: ADDRESS, ended_how: "done" },
     ]);
     expect(await waitingByPart(JO)).toEqual({});
     // Sent again, nothing more goes.
-    await sweepNotifications([addressBlocked], undefined);
+    await sweepNotifications([addressBlocked]);
     expect(sent).toHaveLength(2);
   });
 
@@ -228,7 +230,7 @@ describeWithDatabase("notifications", () => {
     });
     const told = async () => {
       sent.length = 0;
-      await notifyAfresh(kind, { nothing: true }, { messages: 1 }, undefined);
+      await notifyAfresh(kind, { nothing: true }, { messages: 1 });
       return sent.map((email) => email.To);
     };
     const notEmailed = (email: string) => addRow("not_emailed", { email, part: "politicians/correspondence" });
@@ -257,6 +259,22 @@ describeWithDatabase("notifications", () => {
     expect(await query("SELECT 1 FROM notification_sends WHERE sent_at IS NULL")).toEqual([]);
   });
 
+  it("links to the staff pages of the organisation whose staff member's action opened it", async () => {
+    // Opened in a Server Action, here at Safe AI Alliance US's address.
+    onLiveSiteAt(ALLIANCE_ORGANISATION);
+    const sent = await notifications();
+    const errors = defineKind({
+      kind: "error-seen",
+      look: async () => "found",
+      words: () => ({ title: "Error", detail: "", action: "See", href: "/staff/admin/errors" }),
+      sweep: async () => undefined,
+    });
+    await notify(errors, { nothing: true }, {});
+    expect(sent).toHaveLength(1);
+    expect(sent[0].TextBody).toContain("See: https://marchtofreezeai.org/staff/admin/errors");
+    expect(sent[0].TextBody).toContain("https://marchtofreezeai.org/staff/me#notifications");
+  });
+
   it("is theirs only who can open its part, and a Gmail's only its owner's", async () => {
     const sent = await notifications();
     for (const email of [SAM, KIM]) await addStaff(email);
@@ -268,10 +286,10 @@ describeWithDatabase("notifications", () => {
       words: () => ({ title: "Error", detail: "", action: "See", href: "/staff/admin/errors" }),
       sweep: async () => undefined,
     });
-    await notify(errors, { nothing: true }, {}, undefined);
+    await notify(errors, { nothing: true }, {});
     const gmail = defineKind({ ...errors, kind: "gmail-disconnected" });
     // Nor anyone else's own page, so a Gmail's is Sam's alone, though the admin is on All for Errors.
-    await notify(gmail, { gmailAccount: SAM }, {}, undefined);
+    await notify(gmail, { gmailAccount: SAM }, {});
     expect(sent.map((email) => email.To)).toEqual([ADMIN, SAM]);
     expect((await stripsOf({ kinds: [errors] }, KIM)).map((strip) => [strip.yours, strip.people])).toEqual([
       [false, [{ email: ADMIN, why: "deals with", part: "admin/errors" }]],
@@ -288,7 +306,7 @@ describeWithDatabase("notifications", () => {
     await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
     await addRow("not_emailed", { email: SAM, part: "politicians/addresses-to-fix" });
     await block();
-    await notifyIfPoliticianBlocked(ADDRESS, undefined);
+    await notifyIfPoliticianBlocked(ADDRESS);
     expect(sent.map((email) => email.To)).toEqual([ADMIN]);
     expect((await stripsOf({ kinds: [addressBlocked] }, SAM)).map((strip) => strip.yours)).toEqual([true]);
   });
@@ -307,7 +325,7 @@ describeWithDatabase("notifications", () => {
     const mp = await addTestMp();
     await block();
     await addTestLetter({ politicianId: mp, status: "queued", campaign: "regulate-letter-pm" });
-    await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {}, undefined);
+    await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {});
     const [strip] = await stripsOf({ kinds: [addressBlocked] }, JO);
     expect([sent.map((email) => email.To), strip.people.map(({ email }) => email)]).toEqual([[SAM], [SAM]]);
   });
@@ -326,8 +344,8 @@ describeWithDatabase("notifications", () => {
       words: (id) => ({ title: `Mailing ${id}`, detail: "", action: "", href: "" }),
       sweep: async () => undefined,
     });
-    await notify(kind, { mailing: other }, { replies: 2 }, undefined);
-    await notify(kind, { mailing: watched }, { replies: 1 }, undefined);
+    await notify(kind, { mailing: other }, { replies: 2 });
+    await notify(kind, { mailing: watched }, { replies: 1 });
     expect((await stripsOf({ kinds: [kind] }, SAM)).map((strip) => [strip.title, strip.yours, strip.count])).toEqual([
       [`Mailing ${watched}`, true, 1],
       [`Mailing ${other}`, false, 2],
@@ -344,7 +362,7 @@ describeWithDatabase("notifications", () => {
       words: (slug) => ({ title: `Campaign ${slug}`, detail: "", action: "", href: "" }),
       sweep: async () => undefined,
     });
-    await notify(campaigns, { campaign: "regulate-letter-pm" }, { replies: 1 }, undefined);
+    await notify(campaigns, { campaign: "regulate-letter-pm" }, { replies: 1 });
     expect((await stripsOf({ kinds: [campaigns] }, SAM)).map((strip) => strip.watch)).toEqual([
       { about: { campaign: "regulate-letter-pm" }, watching: false },
     ]);
@@ -386,7 +404,7 @@ describeWithDatabase("notifications", () => {
       }),
       sweep: async () => undefined,
     });
-    await notify(kind, { template }, {}, undefined);
+    await notify(kind, { template }, {});
     expect(sent.map((email) => [email.Subject, email.To])).toEqual([
       [`Template ${template}`, toStaff(ADMIN, ALEX, SAM)],
     ]);
@@ -417,16 +435,16 @@ describeWithDatabase("notifications", () => {
       sweep: async () => undefined,
     });
     const facts = async () => (await query<{ facts: object }>("SELECT facts FROM notifications"))[0].facts;
-    await notify(kind, { error: 7 }, { happenings: 1 }, undefined, { quiet: true });
+    await notify(kind, { error: 7 }, { happenings: 1 }, { quiet: true });
     expect(sent).toEqual([]);
     expect(await sends()).toEqual([]);
-    await notify(kind, { error: 7 }, { happenings: 5 }, undefined, { quiet: true });
+    await notify(kind, { error: 7 }, { happenings: 5 }, { quiet: true });
     expect(await facts()).toEqual({ happenings: 1 });
     // Not quiet: the new facts, and with `again`, an email though it was open.
-    await notify(kind, { error: 7 }, { happenings: 2 }, undefined);
+    await notify(kind, { error: 7 }, { happenings: 2 });
     expect(sent).toEqual([]);
-    await notify(kind, { error: 7 }, { happenings: 3 }, undefined, { again: true });
-    await notify(kind, { error: 7 }, { happenings: 4 }, undefined, { again: true });
+    await notify(kind, { error: 7 }, { happenings: 3 }, { again: true });
+    await notify(kind, { error: 7 }, { happenings: 4 }, { again: true });
     expect(sent.map((email) => email.TextBody.split("\n")[0])).toEqual(["Since: 3", "Since: 4"]);
     expect(await sends()).toEqual([{ recipient: ADMIN, sent: true }]);
     expect(await query("SELECT 1 FROM notifications")).toHaveLength(1);
@@ -441,8 +459,8 @@ describeWithDatabase("notifications", () => {
       words: (alert) => ({ title: alert.field, detail: "", action: "See", href: "https://example.org" }),
       sweep: endWhenGone("whatsapp-alert", look, () => ({ nothing: true })),
     });
-    await notifyAfresh(kind, { nothing: true }, { alert: { field: "first", value: {} } }, undefined);
-    await notifyAfresh(kind, { nothing: true }, { alert: { field: "second", value: {} } }, undefined);
+    await notifyAfresh(kind, { nothing: true }, { alert: { field: "first", value: {} } });
+    await notifyAfresh(kind, { nothing: true }, { alert: { field: "second", value: {} } });
     expect(sent.map((email) => email.Subject)).toEqual(["first", "second"]);
     expect(
       await query("SELECT facts->'alert'->>'field' AS field, ended_how AS how FROM notifications ORDER BY id"),
@@ -451,10 +469,10 @@ describeWithDatabase("notifications", () => {
       { field: "second", how: null },
     ]);
     // Still found, the sweep leaves it; once not, it ends it.
-    await sweepNotifications([kind], undefined);
+    await sweepNotifications([kind]);
     expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toHaveLength(1);
     await query("UPDATE notifications SET facts = '{}'");
-    await sweepNotifications([kind], undefined);
+    await sweepNotifications([kind]);
     expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toEqual([]);
     // Ending one that isn't open changes nothing.
     await ended("whatsapp-alert", { nothing: true });
@@ -469,7 +487,7 @@ describeWithDatabase("notifications", () => {
       words: () => ({ title: "Mail", detail: "Detail", extra: ["Extra"], messages: [message], more: "And 1 more." }),
       sweep: async () => undefined,
     });
-    await notify(kind, { nothing: true }, { messages: 2 }, undefined);
+    await notify(kind, { nothing: true }, { messages: 2 });
     expect(sent.map((email) => email.TextBody)).toEqual([
       footed(
         [

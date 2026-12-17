@@ -28,6 +28,10 @@ process.env.__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS = "true";
 // with inOrganisation(); the storyboard is what tests that the site's own
 // work outside a request is given its organisation.
 setOrganisationOutsideRequests(DEFAULT_ORGANISATION);
+// On a build whose own address is PauseAI UK's, as the live site's is, so a
+// link in an email can be built (lib/site-url.server.ts); a test of another
+// build stubs its own (SITE_ORIGIN).
+process.env.SITE_ORIGIN = "https://pauseai.uk";
 // A binding asks a failing service again without waiting the seconds it
 // would, so a test of what a run does when a service is down doesn't wait
 // them. The bindings' own tests wait, on fake timers.

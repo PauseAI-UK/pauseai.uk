@@ -65,5 +65,5 @@ export const alertStaffOfRun: RunAlert = async ({ job, wrong, isNew }) => {
   for (const open of [jobFailed, jobProblems]) {
     if (!wrong || open !== opening || isNew) await ended(open.kind, { job });
   }
-  if (wrong && isNew) await notify(opening, { job }, {}, undefined);
+  if (wrong && isNew) await notify(opening, { job }, {});
 };

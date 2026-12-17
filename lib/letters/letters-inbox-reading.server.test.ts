@@ -43,7 +43,6 @@ import { lettersNotUnderstood, notifyNotUnderstood, readAgain } from "@/lib/jobs
 import { stripsOf } from "@/lib/email/notify.server";
 import { recordRun } from "@/lib/server/import-runs.server";
 
-const REQUEST = new Request("https://pauseai.uk/api/cron/read-gmail", { method: "POST" });
 const MP = '"Testy McTestface MP" <test-mp@parliament.example>';
 const JANE = "jane@example.com";
 /** Jane as every email to her is addressed: her name and her own address. */
@@ -221,7 +220,7 @@ describeWithDatabase("reading the letters inbox", () => {
   const deliver = (mail: TestMail, spam = false) => deliverToLettersInbox(testMail(mail), { spam });
 
   /** Reads Gmail as the scheduled job does; gives the letters inbox's line of the run. */
-  const read = async () => (await readGmail(NIGHTLY, REQUEST)).accounts.find((a) => a.account === LETTERS_INBOX)!;
+  const read = async () => (await readGmail(NIGHTLY)).accounts.find((a) => a.account === LETTERS_INBOX)!;
 
   /** The labels, by name, of the newest message in the letters inbox but those it sent elsewhere, which are only in Sent. */
   const labelsOfNewest = () =>
@@ -792,7 +791,7 @@ describeWithDatabase("reading the letters inbox", () => {
           },
         ],
       });
-      await notifyNotUnderstood(undefined);
+      await notifyNotUnderstood();
       expect(await readAgain(ours)).toBe("noted");
       expect(await readAgain(spam)).toBe("spam");
       expect(await readAgain(bounced)).toBe("noted");

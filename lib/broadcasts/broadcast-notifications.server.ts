@@ -2,7 +2,6 @@ import "server-only";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
-import { staffLink } from "@/lib/email/notifications.server";
 import { defineKind, endWhenGone, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
@@ -158,9 +157,6 @@ async function templateOf({ templateId, facts }: Pick<OpenNotification, "templat
   } satisfies Template;
 }
 
-/** A link to each broadcast of `ids`, for the email. */
-const links = (ids: number[]) => ids.map((id) => staffLink(broadcastPath(id), undefined));
-
 /** A template's variants WhatsApp is still to decide on, or null once it's decided on them all. */
 async function submitted(open: Pick<OpenNotification, "templateId" | "facts">) {
   const template = await templateOf(open);
@@ -208,7 +204,8 @@ export const templateApproved = defineKind({
     detail: words.templateApproved.detail,
     action: words.templateApproved.action,
     href: broadcastPath(template.drafts[0]),
-    extra: [templateWords(variant.body, template.fields), ...links(template.drafts)],
+    extra: [templateWords(variant.body, template.fields)],
+    links: template.drafts.map(broadcastPath),
   }),
   sweep: endWhenGone("template-approved", approved, ({ templateId }) => ({ template: templateId! })),
 });
@@ -228,8 +225,8 @@ export const templateRejected = defineKind({
     extra: [
       ...(texts ? [words.templateRejected.unscheduled(texts)] : []),
       templateWords(variant.body, template.fields),
-      ...links(template.texts),
     ],
+    links: template.texts.map(broadcastPath),
   }),
   sweep: endWhenGone("template-rejected", rejected, ({ templateId }) => ({ template: templateId! })),
 });
@@ -302,4 +299,4 @@ export const BROADCAST_KINDS = [
  * is scheduled, so the sidebar's count goes with the strip rather than at
  * the next sweep.
  */
-export const sweepBroadcastNotifications = () => sweepNotifications(BROADCAST_KINDS, undefined);
+export const sweepBroadcastNotifications = () => sweepNotifications(BROADCAST_KINDS);

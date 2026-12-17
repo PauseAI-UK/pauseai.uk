@@ -13,7 +13,7 @@ import { bareAddress } from "@/lib/email-parsing/addresses";
 export type Sent = { purpose: Purpose; letterId: number | null; rfcMessageId: string | null };
 
 /** What a purpose does about its email's problem. */
-export type PurposeHook = (sent: Sent, problem: DeliveryProblem, request: Request | undefined) => Promise<void>;
+export type PurposeHook = (sent: Sent, problem: DeliveryProblem) => Promise<void>;
 
 /**
  * What the features that send do about a problem: each purpose's own hook,
@@ -25,21 +25,15 @@ export type DeliveryHooks = { purposes: Record<Purpose, PurposeHook | null>; com
  * Records a bounce or complaint, then hands it to the purpose of the email
  * it was about, if we sent it. A politician's address it blocks, from any
  * email or none we can place, opens a notification, once the purpose has
- * marked its letter. `request` is the call that brought it,
- * Postmark's webhook or the job that reads Gmail, for staffLink(); none when
- * staff read Gmail from its page.
+ * marked its letter.
  */
-export async function handleDeliveryProblemWith(
-  hooks: DeliveryHooks,
-  problem: DeliveryProblem,
-  request?: Request,
-): Promise<void> {
+export async function handleDeliveryProblemWith(hooks: DeliveryHooks, problem: DeliveryProblem): Promise<void> {
   const blocked = await recordProblem(problem, hooks.complained);
   const [sent] = await query<Sent>(
     `SELECT purpose, letter_id::int AS "letterId", rfc_message_id AS "rfcMessageId" FROM email_sends WHERE message_id = $1`,
     [problem.messageId],
   );
   const hook = sent && hooks.purposes[sent.purpose];
-  if (hook) await hook(sent, problem, request);
-  if (blocked) await notifyIfPoliticianBlocked(bareAddress(problem.address), request);
+  if (hook) await hook(sent, problem);
+  if (blocked) await notifyIfPoliticianBlocked(bareAddress(problem.address));
 }

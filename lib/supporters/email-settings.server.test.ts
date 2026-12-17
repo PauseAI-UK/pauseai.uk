@@ -1,4 +1,5 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { onLiveSiteAt } from "@/tests/site";
 import { createHash } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -143,6 +144,25 @@ describeWithDatabase("the contact preferences page", () => {
     expect(await query("SELECT purpose FROM email_sends")).toEqual([{ purpose: "preferences-link" }]);
     expect(await linkPage(link)).toMatchObject({ kind: "link", unsubscribe: null, view: { address: JANE } });
     expect(await openAddress("link", link)).toBe(JANE);
+  });
+
+  it("emails a link to the site of the organisation it was asked for at", async () => {
+    // Asking is a Server Action, here at Safe AI Alliance US's address.
+    onLiveSiteAt(ALLIANCE_ORGANISATION);
+    const sent = await notifications();
+    // Its own march's sign-up, as PauseAI UK's forms aren't its.
+    await addFormEntry("march-2027-02", {
+      name: "Jane Smith",
+      email: JANE,
+      phone: null,
+      city: null,
+      postcode: "94103",
+      consent: true,
+      utmSource: null,
+    });
+    await emailSettingsLink(JANE);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].TextBody).toMatch(/https:\/\/marchtofreezeai\.org\/contact-preferences\/[\w-]+/);
   });
 
   it("emails an address no more than five links a day, however they're asked for", async () => {

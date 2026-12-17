@@ -2,22 +2,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { addStaff, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
-import { emailNotification, staffLink } from "./notifications.server";
+import { emailNotification } from "./notifications.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { recordProblem } from "./email.server";
 
 afterEach(() => vi.unstubAllEnvs());
-
-it("links to the site where the build knows its address, and gives the path where it can't", () => {
-  vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-  expect(staffLink("/staff/supporters/campaigns/letters", undefined)).toBe(
-    "https://pauseai.uk/staff/supporters/campaigns/letters",
-  );
-  vi.stubEnv("SITE_ORIGIN", "");
-  vi.stubEnv("DEPLOY_CONTEXT", "local");
-  expect(staffLink("/staff/supporters/campaigns/letters", undefined)).toBe("/staff/supporters/campaigns/letters");
-});
 
 describeWithDatabase("emailNotification", () => {
   useTestDatabase();

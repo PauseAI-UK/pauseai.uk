@@ -227,7 +227,7 @@ export async function addFind(id: number, by: string): Promise<boolean> {
     await logChange(by, "add press find", { findId: id, coverageId, title: find.title, article: find.url }, db);
     return true;
   });
-  if (added) await countPressFinds(undefined);
+  if (added) await countPressFinds();
   return added;
 }
 
@@ -272,7 +272,7 @@ export async function turnDownFind(id: number, by: string): Promise<boolean> {
     await logChange(by, "remove press find", { findId: id, title: find.title }, db);
     return true;
   });
-  if (turnedDown) await countPressFinds(undefined);
+  if (turnedDown) await countPressFinds();
   return turnedDown;
 }
 

@@ -46,5 +46,5 @@ export const inboxDisconnected = defineKind({
 /** Opens the notification of `account`'s Gmail, just disconnected: an inbox the site depends on, or a person's. */
 export async function notifyDisconnected(account: string): Promise<void> {
   const inbox = account === config.lettersInbox || account === config.policyInbox;
-  await notify(inbox ? inboxDisconnected : gmailDisconnected, { gmailAccount: account }, {}, undefined);
+  await notify(inbox ? inboxDisconnected : gmailDisconnected, { gmailAccount: account }, {});
 }

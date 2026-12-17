@@ -188,7 +188,7 @@ async function tell(id: number, happening: Happening, told: readonly Organisatio
   const email = taken !== undefined && taken.hour < limit;
   for (const organisation of told) {
     await inOrganisation(organisation, () =>
-      notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, undefined, {
+      notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, {
         quiet: !email,
         again: email,
       }),
