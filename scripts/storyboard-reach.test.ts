@@ -492,7 +492,7 @@ describe("changedOrganisations", () => {
 
   it("names each organisation whose entry changed, and none for a change between them", () => {
     expect(changedOrganisations(ORGANISATIONS, ORGANISATIONS)).toEqual(new Set());
-    const moreParts = given(alliance, alliance.replace(`]`, `, "admin/errors"]`));
+    const moreParts = given(`["supporters/people"]`, `["supporters/people", "admin/errors"]`);
     expect(changedOrganisations(ORGANISATIONS, moreParts)).toEqual(new Set(["safeai-us"]));
     const both = given(uk, uk.replace("all", "none")).replace(`"supporters/people"`, `"admin/errors"`);
     expect(changedOrganisations(ORGANISATIONS, both)).toEqual(new Set(["pauseai-uk", "safeai-us"]));
