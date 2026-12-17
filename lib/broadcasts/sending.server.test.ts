@@ -162,8 +162,10 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("starts one that's due, a copy each, and sends them by hello@'s Gmail with their unsubscribe links and its files", async () => {
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+    ]);
     await pulled();
     const id = await broadcast();
     await addRow("mailing_attachments", {
@@ -238,8 +240,10 @@ describeWithDatabase("sending broadcasts", () => {
         return HttpResponse.json({ values: [] });
       }),
     );
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+    ]);
     await recordOptOut({
       address: "sam@example.com",
       list: "all",
@@ -290,9 +294,11 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("skips an event message's copy to someone who has cancelled since, or whose address is blocked since", async () => {
     recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
-    await addFollower("usr-ann", "ann@example.com", "Ann Lee");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+      { id: "usr-ann", email: "ann@example.com", name: "Ann Lee" },
+    ]);
     await eventMessage();
     await startDueBroadcasts();
     await query("UPDATE luma_guests SET approval_status = 'declined' WHERE user_id = 'usr-sam'");
@@ -325,9 +331,11 @@ describeWithDatabase("sending broadcasts", () => {
     it("goes at once to those past their days, then to each as they pass theirs, once each, and is sent at its end", async () => {
       const sent = await notifications();
       recordGmail();
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
-      await addFollower("usr-ann", "ann@example.com", "Ann Lee");
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+        { id: "usr-ann", email: "ann@example.com", name: "Ann Lee" },
+      ]);
       // Jane signed up weeks ago, Sam an hour ago; Ann a day ago, but she has cancelled, so the filter doesn't find her.
       await signedUp("usr-sam", "2026-11-02T09:18:00Z");
       await signedUp("usr-ann", "2026-11-01T09:00:00Z");
@@ -376,8 +384,10 @@ describeWithDatabase("sending broadcasts", () => {
 
     it("adds people to one under a list only with a CiviCRM pull in the last day, counting from when we first saw them", async () => {
       recordGmail();
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+      ]);
       await query("UPDATE supporters SET first_seen_at = '2026-09-01T00:00:00Z'");
       await query(
         `UPDATE supporters SET first_seen_at = '2026-11-02T10:00:00Z'
@@ -415,8 +425,10 @@ describeWithDatabase("sending broadcasts", () => {
 
     it("counts those past their days as those it didn't reach, when it never started by its end", async () => {
       const sent = await notifications();
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+      ]);
       await signedUp("usr-sam", "2026-11-02T09:18:00Z");
       const id = await eventMessage();
       await scheduledBySam(id);
@@ -439,8 +451,10 @@ describeWithDatabase("sending broadcasts", () => {
     });
     await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", postcode: "M1 1AE" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+    ]);
     await pulled();
     const id = await broadcast();
     const field = (name: string) => ({ type: "field", attrs: { field: name } });
@@ -483,8 +497,10 @@ describeWithDatabase("sending broadcasts", () => {
     });
     await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", postcode: "M1 1AE" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones" },
+    ]);
     await pulled();
     const id = await broadcast();
     // Lucy was never asked to sign ControlAI's letter, and hasn't signed ours.
@@ -755,8 +771,10 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("stops one that started but CiviCRM hasn't answered for three days, telling who it didn't reach", async () => {
     const sent = await notifications();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     server.use(http.post(CHECK, () => new HttpResponse("Down", { status: 503 })));
     await pulled();
     const id = await broadcast();
@@ -772,8 +790,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("goes on waiting, not stopping, when CiviCRM first fails days into sending: its three days run from then", async () => {
     const sent = await notifications();
     recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -799,8 +819,10 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("blocks an address Postmark says it suppressed, and fails a copy Postmark or Gmail won't take", async () => {
     postmark((email) => email.To.includes("gone@"));
-    await addFollower("usr-gone", "gone@example.com", "Gone");
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+    await addFollowers([
+      { id: "usr-gone", email: "gone@example.com", name: "Gone" },
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+    ]);
     await pulled();
     await broadcast("email:events:yes", "postmark");
     await startDueBroadcasts();
@@ -866,9 +888,11 @@ describeWithDatabase("sending broadcasts", () => {
   it("fails a copy Gmail refuses for itself and goes on with the rest, as one address's trouble is its own", async () => {
     let tries = 0;
     const gmail = recordGmail(() => (++tries === 1 ? new HttpResponse("Bad", { status: 400 }) : undefined));
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
-    await addFollower("usr-pat", "pat@example.com", "Pat");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+      { id: "usr-pat", email: "pat@example.com", name: "Pat" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1100,9 +1124,13 @@ describeWithDatabase("sending broadcasts", () => {
     let tries = 0;
     // Every other try fails, so none fail in a row.
     const gmail = recordGmail(() => (++tries % 2 ? new HttpResponse("Bad", { status: 400 }) : undefined));
-    for (const name of ["jane", "sam", "pat", "ann", "bo", "cy", "di", "ed", "fi", "gus", "hal", "ivy"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["jane", "sam", "pat", "ann", "bo", "cy", "di", "ed", "fi", "gus", "hal", "ivy"].map((name) => ({
+        id: `usr-${name}`,
+        email: `${name}@example.com`,
+        name,
+      })),
+    );
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1113,8 +1141,10 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("sends to an address CiviCRM says it hasn't checked, as it may not look everyone up yet: our own records stand", async () => {
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     server.use(
       http.post(CHECK, () =>
         HttpResponse.json({
@@ -1137,8 +1167,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("waits, failing none, when CiviCRM's answer leaves an address out, which it says it never does", async () => {
     await notifications();
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     server.use(http.post(CHECK, () => HttpResponse.json({ values: [{ email: "jane@example.com", block: "none" }] })));
     await pulled();
     const id = await broadcast();
@@ -1167,8 +1199,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("puts back copies whose email can't be made, so they go next run, reporting it, failing none", async () => {
     const gmail = recordGmail();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     await broadcast();
     await startDueBroadcasts();
@@ -1212,8 +1246,10 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("sends by Gmail no more than hello@ can today, and the rest the next day", async () => {
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1242,8 +1278,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("stops one that hasn't all gone seven days after its time, not before, telling who it didn't reach and why", async () => {
     const sent = await notifications();
     recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1263,8 +1301,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("stops one at its own finish, sooner than seven days, and one never started by then", async () => {
     const sent = await notifications();
     recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await query("UPDATE mailings SET finish_minutes = 24 * 60 WHERE id = $1", [id]);
@@ -1293,8 +1333,10 @@ describeWithDatabase("sending broadcasts", () => {
   it("stops one whose seven days run out while CiviCRM is down, saying CiviCRM is why, not its size", async () => {
     const sent = await notifications();
     recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1324,8 +1366,10 @@ describeWithDatabase("sending broadcasts", () => {
       vi.setSystemTime(new Date(until));
       return undefined;
     });
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1347,9 +1391,11 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("fails, not sends again, a copy a run handed to its channel and stopped before keeping the answer; one it only took goes", async () => {
     const gmail = recordGmail();
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await addFollower("usr-sam", "sam@example.com", "Sam");
-    await addFollower("usr-pat", "pat@example.com", "Pat");
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam" },
+      { id: "usr-pat", email: "pat@example.com", name: "Pat" },
+    ]);
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1496,8 +1542,10 @@ describeWithDatabase("sending texts", () => {
   });
 
   it("text an event message to the numbers given by those going, but for one not on WhatsApp, asking CiviCRM nothing", async () => {
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    await addFollower("usr-bo", "bo@example.com", "Bo Kim", { phone: "+447700900126" });
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+      { id: "usr-bo", email: "bo@example.com", name: "Bo Kim", phone: "+447700900126" },
+    ]);
     // Stopped every text, which an event message goes past.
     await recordOptOut({
       address: "+447700900123",
@@ -1524,10 +1572,12 @@ describeWithDatabase("sending texts", () => {
   });
 
   it("checks each number just before it goes: an opt-out since, CiviCRM's Do not SMS, or not on WhatsApp skips it", async () => {
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
-    await addFollower("usr-ann", "ann@example.com", "Ann Lee", { phone: "+447700900125" });
-    await addFollower("usr-bo", "bo@example.com", "Bo Kim", { phone: "+447700900126" });
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones", phone: "+447700900124" },
+      { id: "usr-ann", email: "ann@example.com", name: "Ann Lee", phone: "+447700900125" },
+      { id: "usr-bo", email: "bo@example.com", name: "Bo Kim", phone: "+447700900126" },
+    ]);
     let asked: unknown;
     server.use(
       http.post(CHECK, async ({ request }) => {
@@ -1785,8 +1835,10 @@ describeWithDatabase("sending texts", () => {
   });
 
   it("fails, not sends again, one a run handed to WhatsApp and stopped before keeping the answer; one it only took goes", async () => {
-    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
+    await addFollowers([
+      { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+      { id: "usr-sam", email: "sam@example.com", name: "Sam Jones", phone: "+447700900124" },
+    ]);
     const sent = whatsApp();
     await pulled();
     await text();
@@ -1809,8 +1861,10 @@ describeWithDatabase("sending texts", () => {
 
     /** Jane, registered for evt-1, and Sam, registered for evt-2 as well, who meets the second version's condition. */
     async function janeAndSam(): Promise<void> {
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones", phone: "+447700900124" },
+      ]);
       await importFromLuma({
         events: [
           lumaEvent(
@@ -1903,8 +1957,10 @@ describeWithDatabase("sending texts", () => {
       });
       // Lucy was never asked to sign ControlAI's letter; Jane has no MP.
       await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124", postcode: "M1 1AE" });
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones", phone: "+447700900124", postcode: "M1 1AE" },
+      ]);
       const sent = whatsApp();
       await pulled();
       const id = await text();
@@ -1939,8 +1995,10 @@ describeWithDatabase("sending texts", () => {
         constituency_checked: true,
       });
       await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
-      await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-      await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124", postcode: "M1 1AE" });
+      await addFollowers([
+        { id: "usr-jane", email: "jane@example.com", name: "Jane Smith", phone: "+447700900123" },
+        { id: "usr-sam", email: "sam@example.com", name: "Sam Jones", phone: "+447700900124", postcode: "M1 1AE" },
+      ]);
       const sent = whatsApp();
       await pulled();
       const id = await text();

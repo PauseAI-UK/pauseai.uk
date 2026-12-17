@@ -21,6 +21,7 @@ import { recordGmail } from "@/tests/gmail-sends";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
   addFollower,
+  addFollowers,
   addTemplate,
   addVariant,
   EVENT_WORDS,
@@ -1831,8 +1832,10 @@ describeWithDatabase("broadcasts to supporters", () => {
   });
 
   it("sets going again one that stopped as it hadn't all gone in time, to those it didn't reach, and no other", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane");
-    await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+    ]);
     const id = await draftOf(EMAIL_FILTER);
     await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS }), JO);
     // One that isn't stopped, or that staff stopped, has nothing to resume.
