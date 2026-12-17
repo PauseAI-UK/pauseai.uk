@@ -6,15 +6,13 @@ import { CIVICRM_HOME } from "@/lib/supporters/civicrm-links";
 import { pressCopy } from "@/lib/press/copy";
 import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
+import type { StaffPartId } from "@/lib/staff-sections";
 import {
   IMPORT_JOBS,
-  type JOBS,
   jobSchedule,
   jobsOf,
   type ImportJob,
   importPath,
-  type LinkPlace,
-  linksOf,
   nextRun,
   type PoliticianImportJob,
   NIGHTLY,
@@ -77,38 +75,42 @@ const API_DOCS: Record<PoliticianImportJob, string> = {
   "import-ni-assembly": "https://data.niassembly.gov.uk/members.asmx",
 };
 
-/** One link of a job's description: its words, where it goes, and the words that follow it. */
-type Linked = { link: string; href: string; after: string };
-
-/** A link for each place in `Places`, in their order. */
-type LinkedTo<Places extends readonly LinkPlace[]> = { readonly [Index in keyof Places]: Linked };
+/** Where a link in a job's description leads: a part of the staff pages, Your account, or out of the site. */
+type LinkPlace = StaffPartId | "me" | "outside";
 
 /**
- * A job's description and its button: the words it starts with, a link for
- * each place its declaration says it links to (`links` in JOBS), each with
- * the words after it, and for some a sentence more. A description that's a
- * list of things (`list`) leaves out those at a place the organisation
- * hasn't, and joins the rest with its commas and its "and", then its end.
+ * One link of a job's description: its words, where it goes and the place
+ * that is, and the words that follow it. One to a part shows as a link only
+ * where the organisation has the part.
  */
-type About<Job extends ImportJob> = {
+type Linked = { link: string; href: string; place: LinkPlace; after: string };
+
+/**
+ * A job's description and its button: the words it starts with, its links,
+ * each with the words after it, and for some a sentence more. A description
+ * that's a list of things (`list`) leaves out those at a place the
+ * organisation hasn't, and joins the rest with its commas and its "and",
+ * then its end.
+ */
+type About = {
   before: string;
-  links: LinkedTo<(typeof JOBS)[Job]["links"]>;
+  links: readonly Linked[];
   also: string | null;
   list: { comma: string; and: string; end: string } | null;
   button: string;
 };
 
 /** A description's first link, from its words, and the words before it. */
-const opening = (intro: { before: string; link: string; after: string }, href: string) => ({
+const opening = (intro: { before: string; link: string; after: string }, href: string, place: LinkPlace) => ({
   before: intro.before,
-  first: { link: intro.link, after: intro.after, href },
+  first: { link: intro.link, after: intro.after, href, place },
 });
 
 /** A body's import's description and button, with its API's documentation linked. */
-function politicianImport<Job extends PoliticianImportJob>(job: Job) {
+function politicianImport(job: PoliticianImportJob): About {
   const words = politiciansCopy.politicianImports;
-  const { before, first } = opening(words.intros[job], API_DOCS[job]);
-  return { before, links: [first], also: words.held, list: null, button: words.importNow[job] } as const;
+  const { before, first } = opening(words.intros[job], API_DOCS[job], "outside");
+  return { before, links: [first], also: words.held, list: null, button: words.importNow[job] };
 }
 
 /**
@@ -117,7 +119,7 @@ function politicianImport<Job extends PoliticianImportJob>(job: Job) {
  * calendar, and reading Gmail, which reads for letters to politicians only
  * where the organisation sends them (about()).
  */
-const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" | "read-gmail">]: About<Job> } = {
+const ABOUT: Record<Exclude<ImportJob, "import-postal-codes" | "import-luma" | "read-gmail">, About> = {
   "import-parliament": politicianImport("import-parliament"),
   "import-scottish-parliament": politicianImport("import-scottish-parliament"),
   "import-senedd": politicianImport("import-senedd"),
@@ -125,8 +127,8 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
   "import-controlai": {
     before: jobsCopy.controlAi.intro.before,
     links: [
-      opening(jobsCopy.controlAi.intro, CONTROLAI_LETTER_PAGE).first,
-      { ...jobsCopy.controlAi.introThen, href: askHref(CONTROLAI_LETTER_ASK) },
+      opening(jobsCopy.controlAi.intro, CONTROLAI_LETTER_PAGE, "outside").first,
+      { ...jobsCopy.controlAi.introThen, href: askHref(CONTROLAI_LETTER_ASK), place: "politicians/asks" },
     ],
     also: null,
     list: null,
@@ -135,8 +137,8 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
   "import-controlai-statement": {
     before: jobsCopy.controlAiStatement.intro.before,
     links: [
-      opening(jobsCopy.controlAiStatement.intro, CONTROLAI_STATEMENT_PAGE).first,
-      { ...jobsCopy.controlAiStatement.introThen, href: askHref(CONTROLAI_STATEMENT_ASK) },
+      opening(jobsCopy.controlAiStatement.intro, CONTROLAI_STATEMENT_PAGE, "outside").first,
+      { ...jobsCopy.controlAiStatement.introThen, href: askHref(CONTROLAI_STATEMENT_ASK), place: "politicians/asks" },
     ],
     also: null,
     list: null,
@@ -144,21 +146,24 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
   },
   "import-edm": {
     before: jobsCopy.edm.intro.before,
-    links: [opening(jobsCopy.edm.intro, EDM_PAGE).first, { ...jobsCopy.edm.introThen, href: askHref(EDM_ASK) }],
+    links: [
+      opening(jobsCopy.edm.intro, EDM_PAGE, "outside").first,
+      { ...jobsCopy.edm.introThen, href: askHref(EDM_ASK), place: "politicians/asks" },
+    ],
     also: null,
     list: null,
     button: jobsCopy.edm.importNow,
   },
   "import-press": {
     before: pressCopy.job.intro.before,
-    links: [opening(pressCopy.job.intro, "/staff/outreach/press").first],
+    links: [opening(pressCopy.job.intro, "/staff/outreach/press", "outreach/press").first],
     also: null,
     list: null,
     button: pressCopy.job.importNow,
   },
   "import-civicrm": {
     before: jobsCopy.civicrm.intro.before,
-    links: [opening(jobsCopy.civicrm.intro, CIVICRM_HOME).first],
+    links: [opening(jobsCopy.civicrm.intro, CIVICRM_HOME, "outside").first],
     also: null,
     list: null,
     button: jobsCopy.civicrm.importNow,
@@ -166,9 +171,9 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
   "send-mailings": {
     before: jobsCopy.sending.intro.before,
     links: [
-      opening(jobsCopy.sending.intro, "/staff/supporters/campaigns").first,
-      { ...jobsCopy.sending.introThen, href: "/staff/politicians/mailings" },
-      { ...jobsCopy.sending.introLast, href: "/staff/supporters/broadcasts" },
+      opening(jobsCopy.sending.intro, "/staff/supporters/campaigns", "supporters/campaigns").first,
+      { ...jobsCopy.sending.introThen, href: "/staff/politicians/mailings", place: "politicians/mailings" },
+      { ...jobsCopy.sending.introLast, href: "/staff/supporters/broadcasts", place: "supporters/broadcasts" },
     ],
     also: null,
     list: jobsCopy.sending.list,
@@ -177,8 +182,8 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
   "tidy-logs": {
     before: jobsCopy.tidying.intro.before,
     links: [
-      opening(jobsCopy.tidying.intro, "/staff/admin/audit-log").first,
-      { ...jobsCopy.tidying.introLast, href: ERRORS_LIST.path },
+      opening(jobsCopy.tidying.intro, "/staff/admin/audit-log", "admin/audit-log").first,
+      { ...jobsCopy.tidying.introLast, href: ERRORS_LIST.path, place: "admin/errors" },
     ],
     also: null,
     list: jobsCopy.tidying.list,
@@ -187,17 +192,17 @@ const ABOUT: { [Job in Exclude<ImportJob, "import-postal-codes" | "import-luma" 
 };
 
 /** What a job does at `organisation`, and its button. */
-function about(job: ImportJob, organisation: Organisation): About<ImportJob> {
+export function about(job: ImportJob, organisation: Organisation): About {
   const postalCodes = jobsCopy.postalCodes(postalCodeNameOf(organisation));
-  const luma = opening(jobsCopy.luma.intro, lumaCalendarOf(organisation));
+  const luma = opening(jobsCopy.luma.intro, lumaCalendarOf(organisation), "outside");
   const gmail = jobsCopy.gmailReading;
   // Its letters to politicians, whose replies it reads, as it does their threads and the letters inbox.
   const gmailIntro = hasPart(organisation, "politicians/mailings") ? gmail.intro : gmail.introBroadcasts;
-  const all: { [Job in ImportJob]: About<Job> } = {
+  const all: Record<ImportJob, About> = {
     ...ABOUT,
     "import-postal-codes": {
       before: postalCodes.intro.before,
-      links: [opening(postalCodes.intro, GEONAMES).first],
+      links: [opening(postalCodes.intro, GEONAMES, "outside").first],
       also: null,
       list: null,
       button: postalCodes.importNow,
@@ -216,7 +221,7 @@ function about(job: ImportJob, organisation: Organisation): About<ImportJob> {
     },
     "read-gmail": {
       before: gmailIntro.before,
-      links: [opening(gmailIntro, "/staff/me").first],
+      links: [opening(gmailIntro, "/staff/me", "me").first],
       also: null,
       list: null,
       button: gmail.readNow,
@@ -259,9 +264,7 @@ function IntroLink({
  */
 function Intro({ job, organisation }: { job: ImportJob; organisation: Organisation }) {
   const { before, links, also, list } = about(job, organisation);
-  const places = linksOf(job);
-  const all = (links as readonly Linked[]).map((part, i) => ({ ...part, place: places[i] }));
-  const parts = list ? all.filter((part) => leadsAt(organisation, part.place)) : all;
+  const parts = list ? links.filter((part) => leadsAt(organisation, part.place)) : links;
   /** The words after the `i`th's own: in a list, what joins it to the next, or the list's end. */
   const joined = (i: number) =>
     !list ? "" : i === parts.length - 1 ? list.end : i === parts.length - 2 ? list.and : list.comma;
