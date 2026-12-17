@@ -105,6 +105,24 @@ describeWithDatabase("organisations' keys", () => {
     expect(await atTreaty(() => query("SELECT actor FROM audit_log"))).toHaveLength(1);
   });
 
+  it("are kept as the first made, when one is made after this server last read that there was none", async () => {
+    await atTreaty(async () => {
+      // The row another server makes, sealed as a pasted key is.
+      await pasteKey("postmark-webhook", "postmark:theirs", "a@pauseai.uk");
+      const [row] = await query<{ secret: Buffer }>("SELECT secret FROM organisation_keys");
+      await query("DELETE FROM organisation_keys");
+      await query("DELETE FROM audit_log");
+      // This server reads that there's none, and then the other keeps its key.
+      expect(await organisationKey("postmark-webhook")).toBeUndefined();
+      await query(
+        "INSERT INTO organisation_keys (service, secret, set_by) VALUES ('postmark-webhook', $1, 'a@pauseai.uk')",
+        [row.secret],
+      );
+      expect(await madeKey("postmark-webhook", "b@pauseai.uk")).toBe("postmark:theirs");
+      expect(await query("SELECT actor FROM audit_log")).toEqual([]);
+    });
+  });
+
   it("are the environment's, where an organisation reads that and it has one, rather than made", async () => {
     vi.stubEnv("POSTMARK_WEBHOOK_USER", "user");
     vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "pw");

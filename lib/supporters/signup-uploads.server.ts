@@ -1,5 +1,6 @@
 import "server-only";
-import type { Country } from "@/lib/organisations";
+import type { Country, Organisation } from "@/lib/organisations";
+import { staffMoment } from "@/lib/staff-time";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
 import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
@@ -58,9 +59,12 @@ export async function signupKinds(): Promise<SignupKind[]> {
   return SIGNUP_KINDS.filter((kind) => forms.has(SIGNUP_KIND[kind].form));
 }
 
-/** The time a paper or bulk entry is dated: midday on the date on the forms or the list, which says the day and no more. */
-function entryTime(signedOn: string): string {
-  return `${signedOn}T12:00:00Z`;
+/**
+ * The time a paper or bulk entry is dated: midday in the organisation's zone
+ * on the date on the forms or the list, which says the day and no more.
+ */
+function entryTime(signedOn: string, organisation: Organisation): string {
+  return staffMoment(signedOn, 12, 0, organisation).toISOString();
 }
 
 /** Why a file can't be previewed: it can't be read, or what the form chose doesn't fit it. */
@@ -68,20 +72,34 @@ export type SignupUploadRefused = Extract<SignupFileRead, { ok: false }> | { ok:
 
 /**
  * The entries an upload would repeat, as an SQL condition on `form_entries`
- * with its form as `$form` and date as `$at`: a paper upload's, of the same
- * date collected; a bulk upload's, of any, so a longer copy of a list adds
- * only its new people.
+ * whose three values start at `$first`: a paper upload's, of the same date
+ * collected, in the organisation's zone, whatever time of it they're kept
+ * at; a bulk upload's, of any, so a longer copy of a list adds only its new
+ * people.
  */
-function repeated(input: SignupUploadInput, form: string, at: string): { sql: string; values: unknown[] } {
+function repeated(
+  input: SignupUploadInput,
+  first: number,
+  organisation: Organisation,
+): { sql: string; values: unknown[] } {
+  const [form, from, to] = [first, first + 1, first + 2].map((n) => `$${n}`);
+  const day = (signedOn: string) => staffMoment(signedOn, 0, 0, organisation).toISOString();
+  const next = new Date(`${input.signedOn}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const ever = SIGNUP_KIND[input.kind].onceEver;
   return {
-    sql: `form = ${form} AND (${at}::timestamptz IS NULL OR created_at = ${at})`,
-    values: [SIGNUP_KIND[input.kind].form, SIGNUP_KIND[input.kind].onceEver ? null : entryTime(input.signedOn)],
+    sql: `form = ${form} AND (${from}::timestamptz IS NULL OR (created_at >= ${from} AND created_at < ${to}::timestamptz))`,
+    values: [
+      SIGNUP_KIND[input.kind].form,
+      ever ? null : day(input.signedOn),
+      ever ? null : day(next.toISOString().slice(0, 10)),
+    ],
   };
 }
 
 /** What's held of the people in a file, by email and by mobile, with whose email was erased, for a kind that holds them back. */
-async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
-  const again = repeated(input, "$2", "$3");
+async function whatWeHold(rows: SignupRow[], input: SignupUploadInput, organisation: Organisation) {
+  const again = repeated(input, 2, organisation);
   const emails = rows.map((row) => row.email);
   const phones = rows.flatMap((row) => (row.phone ? [row.phone] : []));
   const lower = async (sql: string, values: unknown[]) =>
@@ -136,7 +154,8 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput) {
  * so a later row on the same one is known by it, as is any on a number we hold.
  */
 export async function planSignupUpload(input: SignupUploadInput): Promise<SignupPlan | SignupUploadRefused> {
-  const { country } = await currentOrganisation();
+  const organisation = await currentOrganisation();
+  const { country } = organisation;
   // A kind the organisation doesn't offer, sent by hand, is no kind at all.
   if (!(await signupKinds()).includes(input.kind)) return { ok: false, reason: "bad-choice" };
   const file = readSignupFile(input.csv, input.kind, country);
@@ -153,7 +172,7 @@ export async function planSignupUpload(input: SignupUploadInput): Promise<Signup
   if (!fits || (input.eventId && !event)) return { ok: false, reason: "bad-choice" };
 
   const read = signupRows(file, input.eventId ? input.eventColumn : null, country);
-  const held = await whatWeHold(read, input);
+  const held = await whatWeHold(read, input, organisation);
   const seen = new Set(held.numbers.filter((n) => n.held).map((n) => n.number));
   const rows = read.map((row): SignupPlanRow => {
     const problem =
@@ -328,6 +347,7 @@ export async function finishSignupUpload(
   const registering = plan.rows.filter((row) => row.pile === "register");
   const heldBack = plan.rows.filter((row) => row.pile === "held").length;
   const form = SIGNUP_KIND[input.kind].form;
+  const organisation = await currentOrganisation();
   const { uploadId, entries } = await transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO signup_uploads (kind, filename, signed_on, note, event_id, imported, held_back, uploaded_by, uploaded_at)
@@ -340,7 +360,7 @@ export async function finishSignupUpload(
        SELECT $7, $1, *, true FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
        RETURNING id::int AS id, email`,
       [
-        entryTime(input.signedOn),
+        entryTime(input.signedOn, organisation),
         fresh.map((row) => row.name),
         fresh.map((row) => row.email),
         fresh.map((row) => row.phone),
@@ -350,7 +370,7 @@ export async function finishSignupUpload(
       ],
       db,
     );
-    const again = repeated(input, "$3", "$4");
+    const again = repeated(input, 3, organisation);
     const earlier = await query<{ id: number; email: string }>(
       `SELECT id::int AS id, email FROM form_entries
        WHERE email = ANY($1::text[]) AND NOT id = ANY($2::bigint[]) AND ${again.sql}`,
@@ -409,7 +429,7 @@ export async function finishSignupUpload(
   // Signing the form is joining the list, so each new entry with "No bulk emails" is told how to lift it.
   const where = emailSettingsCopy.bulkNotice.paper(
     input.note.trim(),
-    settingsDate(new Date(entryTime(input.signedOn))),
+    settingsDate(new Date(entryTime(input.signedOn, organisation))),
   );
   const noticed = new Set(plan.rows.filter((row) => row.notice === "bulk").map((row) => row.email));
   for (const entry of entries) {
