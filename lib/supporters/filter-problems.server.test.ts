@@ -62,10 +62,12 @@ describeWithDatabase("supportersFilterProblems", () => {
   it("checks a filter's activities against those the organisation's supporters can have", async () => {
     expect(await supportersFilterProblems({ params: { activity: ["member", "paper", "march"] } })).toEqual([]);
     await inOrganisation(TREATY_ORGANISATION, async () => {
-      expect(await supportersFilterProblems({ params: { activity: ["march", "!lumaContact"] } })).toEqual([]);
-      expect(
-        await supportersFilterProblems({ params: { activity: ["member", "!letter", "paper", "whatsapp"] } }),
-      ).toEqual(["activity=member", "activity=!letter", "activity=paper", "activity=whatsapp"]);
+      expect(await supportersFilterProblems({ params: { activity: ["march", "paper", "!lumaContact"] } })).toEqual([]);
+      expect(await supportersFilterProblems({ params: { activity: ["member", "!letter", "whatsapp"] } })).toEqual([
+        "activity=member",
+        "activity=!letter",
+        "activity=whatsapp",
+      ]);
     });
   });
 
