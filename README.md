@@ -42,6 +42,7 @@ Try Email your MP with postcode ZZ99ZZ; the letter lands in `tmp/outbox/`. The r
 - [docs/domain-concepts.md](docs/domain-concepts.md): the concepts the features are built from, and how to extend them
 - [docs/development.md](docs/development.md): setting up local development in full
 - [docs/operations.md](docs/operations.md): deploying, what's set up outside the code, the scheduled jobs and the health checks
+- [docs/global-kpi-report.md](docs/global-kpi-report.md): answering PauseAI Global's quarterly KPI form, with the queries for its numbers
 - [docs/code-structure.md](docs/code-structure.md): how the code is laid out, and where new code goes
 - [docs/code-rules.md](docs/code-rules.md): the rules for writing code, each read before writing that kind of code: imports, pages, errors, organisations, kinds of a thing, comments and more
 - [docs/database.md](docs/database.md): the rules for SQL, each organisation's rows, and how fast a query has to be
