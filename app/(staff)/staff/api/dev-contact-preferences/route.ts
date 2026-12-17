@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { config } from "@/lib/server/config.server";
-import { newSettingsLink, newTopicLink } from "@/lib/supporters/email-settings.server";
+import { newTopicLink } from "@/lib/supporters/email-settings.server";
+import { newSettingsLink } from "@/lib/supporters/preference-links.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { currentSite } from "@/lib/site-url.server";
 

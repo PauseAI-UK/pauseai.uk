@@ -6,7 +6,7 @@ import type { LumaImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
-import { offCalendar } from "@/lib/supporters/email-settings.server";
+import { offCalendar } from "@/lib/supporters/off-calendar.server";
 import { recordContactsPass, stillOnCalendar } from "@/lib/supporters/opt-outs.server";
 import { refreshSupporterFacts, refreshSupportersList } from "@/lib/supporters/facts.server";
 import { lookUpPlaces } from "@/lib/supporters/places.server";

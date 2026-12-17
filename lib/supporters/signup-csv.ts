@@ -140,8 +140,6 @@ const MAX_EMAIL_LENGTH = 254;
 const MAX_OPTIONAL_LENGTH = 100;
 /** Loose: one @, something either side, a dot in the domain, nothing that would separate two addresses. */
 const EMAIL_PATTERN = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
-/** The first half of a UK postcode alone: "SE15", "M1", "EC1A". */
-const OUTCODE_PATTERN = /^[A-Z]{1,2}\d[A-Z\d]?$/;
 
 /** A heading as compared: lower case, no accents, no spaces or punctuation. */
 export function signupHeading(heading: string): string {
@@ -154,11 +152,6 @@ export function signupHeading(heading: string): string {
 const FIELD_OF_HEADING = new Map(
   SIGNUP_FIELDS.flatMap((field) => SIGNUP_FIELD_NAMES[field].map((name) => [signupHeading(name), field] as const)),
 );
-
-/** Whether a postcode, without its spaces, is only its first half. */
-export function isOutcode(postcode: string): boolean {
-  return OUTCODE_PATTERN.test(postcode.replace(/\s/g, "").toUpperCase());
-}
 
 /**
  * A file's text, whichever way a spreadsheet saved it: UTF-16 where its first

@@ -9,7 +9,7 @@ import { currentSite } from "@/lib/site-url.server";
 import { stopAnswer } from "./whatsapp-template";
 import { COPY_PROVIDERS, textBackend } from "./providers.server";
 import { query, transaction } from "@/lib/server/db.server";
-import { newNumberLink } from "@/lib/supporters/email-settings.server";
+import { newNumberLink } from "@/lib/supporters/preference-links.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import { whatsAppAlert } from "./broadcast-notifications.server";
 import { config } from "@/lib/server/config.server";

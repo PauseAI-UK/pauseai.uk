@@ -2,7 +2,7 @@ import { found } from "@/lib/found";
 import { config } from "@/lib/server/config.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { copyPage, linkPage } from "@/lib/supporters/email-settings.server";
-import { LINK_DAYS } from "@/lib/supporters/settings-view";
+import { LINK_DAYS } from "@/lib/supporters/preference-links.server";
 import {
   askForLinkNow,
   liftNoBulkNow,

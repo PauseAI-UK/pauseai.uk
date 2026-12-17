@@ -1281,8 +1281,9 @@ pages can change; the yes stays ours either way.
 
 `/contact-preferences` (`lib/supporters/email-settings.server.ts`) is where anyone sees and
 changes what PauseAI UK sends them, and why. It opens only from a link
-emailed to the address or texted to the number. There are three kinds of
-link:
+emailed to the address or texted to the number, which other features make
+through `lib/supporters/preference-links.server.ts`. There are three kinds
+of link:
 
 - **One they ask for**, by their address, past Turnstile. A link goes only
   to an address we have, after the page has answered, and the page says

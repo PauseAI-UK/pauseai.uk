@@ -4,7 +4,7 @@ import { placeSourceOf, regionsOf, type Country, type Organisation, type PlaceSo
 import { query, type Queryable } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { officialConstituency } from "@/lib/politicians/constituencies";
-import { isOutcode } from "./signup-csv";
+import { isOutcode } from "@/lib/postcodes";
 import {
   placeFor,
   placeForOutcode,

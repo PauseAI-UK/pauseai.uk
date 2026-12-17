@@ -1,7 +1,7 @@
 import { withGlobal } from "@/lib/import-runs";
 import "server-only";
 import { onChannel } from "@/lib/providers";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import {
   CONSENTS,
@@ -16,7 +16,6 @@ import {
   choiceKey,
   hold,
   isNumber,
-  LINK_DAYS,
   LUMA_CHOICE,
   LUMA_OFFERED,
   settingsCards,
@@ -28,7 +27,6 @@ import {
 import { now } from "@/lib/now";
 import { currentSite } from "@/lib/site-url.server";
 import { queueBulkLift, queueResubscribe } from "./civicrm-updates.server";
-import { config } from "@/lib/server/config.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
 import {
@@ -38,21 +36,16 @@ import {
   recordOptOut,
   recordResubscribe,
   normaliseAddress,
-  offCalendarFor,
   optedOutOfLuma,
   STOP_ALL,
   stopAllGroup,
-  type CalendarOptOut,
   type OptOutSource,
 } from "./opt-outs.server";
-import { orFallback } from "@/lib/server/outside-services/fallback.server";
-import { removeCalendarContact } from "@/lib/server/outside-services/luma-calendar.server";
 import { randomId } from "@/lib/server/random-id.server";
 import { siteMailbox } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import { note, problem } from "@/lib/server/problems.server";
-import { supporterProblems } from "./copy";
-import { emailProblems } from "@/lib/email/copy";
+import { offCalendarAfter } from "./off-calendar.server";
+import { hashOf, LINK_DAYS, newSettingsLink, PAGE_DAYS } from "./preference-links.server";
 
 // The contact preferences page (/contact-preferences), where anyone sees and changes
 // what PauseAI UK sends an address, and why. It opens only from a link
@@ -64,52 +57,15 @@ import { emailProblems } from "@/lib/email/copy";
 // is the address's or number's owner saying yes: a yes from the page
 // (preference_choices), with the words beside it. An untick is an opt-out from the page. Turning off events
 // by email, or every bulk email, takes the address off our Luma calendar
-// too, on the live site.
+// too, on the live site (./off-calendar.server.ts). The links to it, which
+// other features make, are in ./preference-links.server.ts.
 
-/** How long the page works from a copy's unsubscribe link, after the copy went. */
-export const PAGE_DAYS = 30;
-/** How long a link for a number works, as no fresh one can be emailed to it. */
-const NUMBER_LINK_DAYS = 30;
 /** How soon after one link the same address can be sent another. */
 const RESEND_MINUTES = 2;
 /** How many links an address can be sent in a day, however they're asked for. */
 const LINKS_A_DAY = 5;
 
 const copy = emailSettingsCopy;
-
-/** What's kept of a link's token: its hash, so the database alone can't open anyone's page. */
-export const hashOf = (token: string): string => createHash("sha256").update(token).digest("hex");
-
-/**
- * A new link to the page for a number alone, its texts and calls, working
- * for NUMBER_LINK_DAYS: its path. Sent only to the number, in answer to a
- * stop, so it proves the number is theirs.
- */
-export function newNumberLink(number: string): Promise<string> {
-  return newSettingsLink(number, undefined, NUMBER_LINK_DAYS);
-}
-
-/** A new link to the page for `address`, working for LINK_DAYS, or `days`: its path. */
-export async function newSettingsLink(address: string, db?: Queryable, days = LINK_DAYS): Promise<string> {
-  const to = normaliseAddress(address);
-  // The address and how many it's had: a different seed for each link.
-  const token = (
-    await randomId(24, async () => {
-      const [{ count }] = await query<{ count: number }>(
-        "SELECT count(*)::int AS count FROM preference_links WHERE address = $1",
-        [to],
-        db,
-      );
-      return `settings ${to} ${count}`;
-    })
-  ).toString("base64url");
-  await query(
-    `INSERT INTO preference_links (token_hash, address, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
-    [hashOf(token), to, days],
-    db,
-  );
-  return `/contact-preferences/${token}`;
-}
 
 /**
  * The title of the broadcast a fixture build makes a copy under, for an
@@ -309,48 +265,6 @@ async function onLuma(address: string): Promise<boolean> {
     [address],
   );
   return on;
-}
-
-/** The live calendar, which only the live site changes; a fixture build's is fake. */
-const mayChangeLuma = (): boolean => config.production || config.fixtures;
-
-/**
- * Takes the address off our Luma calendar, if this build may, for the full
- * pass over the calendar's contacts, which still lists it (stillOnCalendar).
- * Luma failing is reported, not thrown: on the pass's run, as the person is
- * still on the calendar, and where they opted out with us, Luma failed to
- * take them off then too.
- */
-export async function offCalendar(address: string): Promise<void> {
-  if (!mayChangeLuma()) return;
-  await orFallback(supporterProblems.lumaRemoveFailed(), undefined, () => removeCalendarContact(address));
-}
-
-/**
- * Takes the address off our Luma calendar, if this build may, as an opt-out
- * is kept. A failure is only logged: the next full pass over the calendar's
- * contacts, within the hour, tries again and reports it if that fails too
- * (offCalendar), so a short outage at Luma tells no one.
- */
-async function offCalendarNow(address: string): Promise<void> {
-  if (!mayChangeLuma()) return;
-  try {
-    await removeCalendarContact(address);
-  } catch (error) {
-    note(supporterProblems.lumaRemoveFailed().what, error);
-  }
-}
-
-/**
- * Takes off our Luma calendar each address of `optOuts`, just recorded,
- * whose opt-out does (offCalendarFor), once each. Every path that records
- * one a person or staff made calls it, once it's kept. What CiviCRM stops,
- * by its flags or its check before a broadcast, waits for the next pass
- * over the calendar's contacts (stillOnCalendar).
- */
-export async function offCalendarAfter(optOuts: CalendarOptOut[]): Promise<void> {
-  const addresses = new Set(optOuts.filter(offCalendarFor).map((optOut) => normaliseAddress(optOut.address)));
-  for (const address of addresses) await offCalendarNow(address);
 }
 
 /**
@@ -587,60 +501,4 @@ export async function openAddress(kind: SettingsKind, token: string): Promise<st
 export async function resendLink(kind: SettingsKind, token: string): Promise<void> {
   const address = kind === "link" ? (await settingsLink(token))?.address : (await copyLink(token))?.address;
   if (address) await emailSettingsLink(address);
-}
-
-/** How long after one notice of "No bulk emails" the same address can be sent another. */
-export const NOTICE_DAYS = 30;
-
-/**
- * Emails the person on a form entry who ticked its box to hear from us but
- * has "No bulk emails", once a sign-up, and once in NOTICE_DAYS however many
- * they make: what happened, where (`where`, in the person's words), and a
- * link to lift it. Nobody with "Do not email", nor a blocked address, gets
- * it, nor anyone with no hold. Says whether it sent. A failure is reported,
- * not thrown, so the sign-up it follows goes on.
- */
-export async function sendBulkNotice(entryId: number, where: string): Promise<boolean> {
-  try {
-    return await bulkNotice(entryId, where);
-  } catch (error) {
-    problem(emailProblems.sendFailed({ purpose: "bulk-notice" }), error);
-    return false;
-  }
-}
-
-async function bulkNotice(entryId: number, where: string): Promise<boolean> {
-  // Asked first: a build that can't say its own address can't link to the page, and marks no entry as told.
-  const site = await currentSite();
-  const [entry] = await query<{ email: string }>(
-    `UPDATE form_entries f SET bulk_notice_at = now()
-     WHERE f.id = $1 AND f.contact_consent AND f.bulk_notice_at IS NULL
-       AND EXISTS (SELECT 1 FROM contact_permission('newsletter', 'email', f.email_lower) d
-                   WHERE d.reason = 'no-bulk-email')
-       AND NOT EXISTS (SELECT 1 FROM email_sends s WHERE s.purpose = 'bulk-notice' AND s.address = f.email_lower
-                       AND s.at > now() - make_interval(days => $2))
-     RETURNING f.email_lower AS email`,
-    [entryId, NOTICE_DAYS],
-  );
-  if (!entry) return false;
-  const link = site.url(await newSettingsLink(entry.email)).toString();
-  const { organisation } = site;
-  const sent = await send(
-    {
-      From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,
-      To: entry.email,
-      Subject: copy.bulkNotice.subject(organisation.name),
-      TextBody: copy.bulkNotice.body(organisation.name, where, link, LINK_DAYS),
-    },
-    "bulk-notice",
-  );
-  if (sent.sent) return true;
-  switch (sent.why) {
-    // The try is logged, whatever became of it, so none follows for NOTICE_DAYS: one that may have gone isn't sent twice.
-    case "blocked":
-    case "refused":
-    case "later":
-    case "may-have-gone":
-      return false;
-  }
 }
