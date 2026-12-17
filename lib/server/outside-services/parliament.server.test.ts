@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { memberUrl, parliamentMembersUrl } from "@/lib/politicians/parliament";
@@ -24,19 +24,6 @@ it("waits and tries again when Parliament is busy", async () => {
   expect(await parliamentJson(parliamentMembersUrl("Commons"))).toHaveProperty("Members");
   expect(await parliamentJson(memberUrl(7))).toHaveProperty("value");
   expect(calls).toBe(4);
-});
-
-it("gives up after five busy answers, waiting longer each time without Retry-After, and at once on another failure", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout"] });
-  let calls = 0;
-  server.use(http.get(memberUrl(8), () => (calls++, new HttpResponse(null, { status: 429 }))));
-  const failed = expect(parliamentJson(memberUrl(8))).rejects.toThrow("Parliament answered 429");
-  await vi.runAllTimersAsync();
-  await failed;
-  vi.useRealTimers();
-  expect(calls).toBe(5);
-  server.use(http.get(LISTS, () => new HttpResponse(null, { status: 500 })));
-  await expect(parliamentJson(parliamentMembersUrl("Commons"))).rejects.toThrow("Parliament answered 500");
 });
 
 it("fails as Parliament's for a page of HTML in place of its JSON, even with a 200", async () => {

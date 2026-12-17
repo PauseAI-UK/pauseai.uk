@@ -377,7 +377,7 @@ describeWithDatabase("runPressSurvey", () => {
       // The fake Claude finds nothing of us in a headline alone, but the headline names us.
       state: "waiting",
       reads: MOST_READS,
-      failure: expect.objectContaining({ service: "google-news", kind: "refused" }),
+      failure: expect.objectContaining({ service: "google-news", kind: "server-error" }),
     });
     // With no outlet or address of its own, the email names its Google link's site.
     expect(sent[0].TextBody).toContain("news.google.com: PauseAI protesters march on Whitehall");

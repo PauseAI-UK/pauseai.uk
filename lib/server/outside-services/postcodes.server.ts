@@ -127,6 +127,8 @@ export const POSTCODES_AT_ONCE = 100;
 export async function placesForPostcodes(codes: string[]): Promise<Map<string, FoundPlace | null>> {
   const { data } = await postcodes.answer("postcodes", {
     method: "POST",
+    // It only looks the postcodes up, though it's a POST, as they're too many for an address.
+    repeat: "reads",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ postcodes: codes }),
   });

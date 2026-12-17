@@ -224,10 +224,12 @@ export async function listEventTags(): Promise<string[]> {
  * event isn't on the calendar.
  */
 export async function applyEventTag(tag: string, eventId: string): Promise<void> {
-  const { skipped_count } = await lumaPost<{ skipped_count?: number }>("/v1/calendars/event-tags/apply", {
-    tag,
-    event_ids: [eventId],
-  });
+  const { skipped_count } = await lumaPost<{ skipped_count?: number }>(
+    "/v1/calendars/event-tags/apply",
+    { tag, event_ids: [eventId] },
+    // A tag applied again does nothing.
+    "same-result",
+  );
   if (skipped_count) {
     throw new OutsideFailure("luma", "not-found", {
       message: `Luma skipped event ${eventId}: it isn't on the calendar`,
@@ -270,7 +272,7 @@ export async function listCalendarContacts(cursor?: string): Promise<LumaPage<Ca
  */
 export async function removeCalendarContact(email: string): Promise<void> {
   try {
-    await lumaPost("/v1/calendars/contacts/remove", { email });
+    await lumaPost("/v1/calendars/contacts/remove", { email }, "same-result");
   } catch (error) {
     if (!(error instanceof OutsideFailure && error.serviceCode === LUMA_NOT_A_CONTACT)) throw error;
   }

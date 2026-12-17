@@ -16,6 +16,7 @@ import { inRun } from "../run-store.server";
 import { inOrganisation } from "../organisation.server";
 import { TREATY_ORGANISATION } from "@/lib/organisations";
 import { lumaProblems } from "./luma-copy";
+import { WAITS } from "./outside-binding.server";
 
 const { organisationKey } = vi.hoisted(() => ({ organisationKey: vi.fn() }));
 // The key as a test gives it, else the environment's, as every other test reads it.
@@ -298,7 +299,7 @@ describe("getEventGuest", () => {
     );
     expect(await getEventGuest("evt-1", "gst-gone")).toEqual({ entries: [], remaining: 48 });
     server.use(http.get(GUEST, () => new HttpResponse(null, { status: 500 })));
-    await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "refused", status: 500 });
+    await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "server-error", status: 500 });
   });
 });
 
@@ -540,7 +541,8 @@ describe("addLumaGuest", () => {
       }),
     );
     expect((await addingReports(guest("testy@example.org"))).result).toEqual({ status: "failed" });
-    expect(posts).toBe(4);
+    // Once, and again after each of the binding's waits.
+    expect(posts).toBe(WAITS.length + 1);
 
     posts = 0;
     server.use(
@@ -691,7 +693,7 @@ describe("addLumaGuests", () => {
       http.post(ADD, async ({ request }) => {
         const { guests: batch } = (await request.json()) as { guests: unknown[] };
         sizes.push(batch.length);
-        return sizes.length === 1 ? new HttpResponse("down", { status: 500 }) : HttpResponse.json({ skipped: [] });
+        return sizes.length === 1 ? new HttpResponse("refused", { status: 400 }) : HttpResponse.json({ skipped: [] });
       }),
     );
     const emails = Array.from({ length: 101 }, (_, i) => `g${i}@example.org`);
@@ -703,8 +705,15 @@ describe("addLumaGuests", () => {
 
   it("says a call that doesn't arrive failed", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post(ADD, () => HttpResponse.error()));
-    expect((await addLumaGuests("evt-test", guests("a@example.org"))).get("a@example.org")).toBe("failed");
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let posts = 0;
+    server.use(http.post(ADD, () => (posts++, HttpResponse.error())));
+    const adding = addLumaGuests("evt-test", guests("a@example.org"));
+    await vi.runAllTimersAsync();
+    expect((await adding).get("a@example.org")).toBe("failed");
+    // Asked again, as many times as there was time for.
+    expect(posts).toBeGreaterThan(1);
+    vi.useRealTimers();
   });
 
   it("says the key isn't set, without calling Luma", async () => {

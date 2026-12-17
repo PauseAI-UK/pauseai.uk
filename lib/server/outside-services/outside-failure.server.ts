@@ -39,16 +39,33 @@ export const OUTSIDE_SERVICES = {
 export type OutsideService = keyof typeof OUTSIDE_SERVICES;
 
 /**
- * What kind of failure it was:
- *
- * - `unreachable`: no answer, as the connection failed;
- * - `timeout`: no answer in the time it was given;
- * - `rate-limited`: asked too much, so worth trying again later, after `retryAfter` where the service says;
- * - `unauthorised`: our key or token is missing, wrong or no longer accepted;
- * - `not-found`: what was asked for isn't there;
- * - `refused`: any other answer that isn't what was asked for.
+ * Each kind of failure, and whether it passes by itself, so that asking
+ * again, a little later, may well work. One that doesn't needs someone to
+ * do something first, so asking again only asks for the same answer.
  */
-export type FailureKind = "unreachable" | "timeout" | "refused" | "rate-limited" | "unauthorised" | "not-found";
+export const FAILURE_KINDS = {
+  /** No answer, as the connection failed. */
+  unreachable: { passes: true },
+  /** No answer in the time it was given. */
+  timeout: { passes: true },
+  /** Asked too much: after `retryAfter`, where the service says. */
+  "rate-limited": { passes: true },
+  /** The service's own error (500 and up): it failed, not what we asked. */
+  "server-error": { passes: true },
+  /** Our key or token is missing, wrong or no longer accepted. */
+  unauthorised: { passes: false },
+  /** What was asked for isn't there. */
+  "not-found": { passes: false },
+  /** Any other answer that isn't what was asked for, such as a 400, or a body that isn't what the service sends. */
+  refused: { passes: false },
+} as const satisfies Record<string, { passes: boolean }>;
+
+export type FailureKind = keyof typeof FAILURE_KINDS;
+
+/** Whether a failure of `kind` passes by itself (FAILURE_KINDS). */
+export function passes(kind: FailureKind): boolean {
+  return FAILURE_KINDS[kind].passes;
+}
 
 /**
  * Whose fault a failure to send a message is, as the binding that sends it
@@ -87,6 +104,7 @@ export function kindOfStatus(status: number): FailureKind {
   if (status === 429) return "rate-limited";
   if (status === 401 || status === 403) return "unauthorised";
   if (status === 404) return "not-found";
+  if (status >= 500) return "server-error";
   return "refused";
 }
 

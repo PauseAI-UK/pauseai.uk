@@ -33,7 +33,11 @@ describe("searchNews", () => {
 
   it("fails as the status says when Google refuses", async () => {
     server.use(http.get(SEARCH, () => new HttpResponse("Oops", { status: 500 })));
-    await expect(searchNews("PauseAI")).rejects.toMatchObject({ service: "google-news", kind: "refused", status: 500 });
+    await expect(searchNews("PauseAI")).rejects.toMatchObject({
+      service: "google-news",
+      kind: "server-error",
+      status: 500,
+    });
   });
 });
 

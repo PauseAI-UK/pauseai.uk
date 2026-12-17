@@ -104,13 +104,13 @@ it("asks Meta for our number once in a while, those asking at once sharing the q
   vi.advanceTimersByTime(NUMBER_KEPT_MS - 1);
   expect(await textSenderNumber()).toBe("+447700900000");
   expect(asked).toBe(1);
-  // Then asked again, and Meta doesn't answer: none kept, so the next asks once more.
+  // Then asked again, and Meta fails each time the binding asks, here at once: none kept, so the next asks once more.
   vi.advanceTimersByTime(1);
   down = true;
   expect(await textSenderNumber()).toBeNull();
   down = false;
   expect(await textSenderNumber()).toBe("+447700900000");
-  expect(asked).toBe(3);
+  expect(asked).toBe(5);
 });
 
 it("sends an email by Postmark or Gmail anywhere", async () => {

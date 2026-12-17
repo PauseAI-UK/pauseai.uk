@@ -487,7 +487,7 @@ describeWithDatabase("importLuma", () => {
       guests_failure: {
         said: "Luma answered 500 for /v1/events/guests/list",
         service: "luma",
-        kind: "refused",
+        kind: "server-error",
         status: 500,
       },
     });
@@ -669,7 +669,12 @@ describeWithDatabase("importLuma", () => {
     await importLuma("jo@pauseai.uk");
     expect(await query("SELECT hosts_failure FROM luma_events WHERE id = 'evt-failed'")).toEqual([
       {
-        hosts_failure: { said: "Luma answered 500 for /v1/events/get", service: "luma", kind: "refused", status: 500 },
+        hosts_failure: {
+          said: "Luma answered 500 for /v1/events/get",
+          service: "luma",
+          kind: "server-error",
+          status: 500,
+        },
       },
     ]);
     const hostsRead = (interval: string | null, ids: string[]) =>
@@ -981,7 +986,9 @@ describeWithDatabase("importLuma", () => {
     const jane = await signedUp("jane.smith@example.com", "evt-1");
 
     expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
-    expect(luma.added).toEqual(["evt-1:jane.smith@example.com"]);
+    // Asked again, as Luma's failure passes by itself, but to no avail.
+    expect(new Set(luma.added)).toEqual(new Set(["evt-1:jane.smith@example.com"]));
+    expect(luma.added.length).toBeGreaterThan(1);
     expect(await registering()).toEqual([{ entry_id: jane, event_id: "evt-1", status: "failed" }]);
     const [{ problems }] = await query<{ problems: { code: string }[] }>(
       "SELECT problems FROM import_runs ORDER BY id DESC LIMIT 1",

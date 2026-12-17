@@ -286,7 +286,8 @@ describeWithDatabase("the waiting room", () => {
 
   it("holds someone held whose replies are only a postcode and email, without asking why", async () => {
     server.use(
-      http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 500 }), { once: true }),
+      // Refused, as a failure that passes by itself would be asked again.
+      http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 400 }), { once: true }),
     );
     await asksAndReplies("E15");
     expect(await jane()).toMatchObject({ state: "held", heldWhy: null });

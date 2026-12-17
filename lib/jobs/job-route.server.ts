@@ -5,6 +5,7 @@ import { NIGHTLY, organisationsRunning, type ImportJob } from "@/lib/import-runs
 import { parseJsonIfAny } from "@/lib/server/json.server";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
+import { within } from "@/lib/server/outside-services/deadlines.server";
 import { waitingForKeys } from "./job-keys.server";
 import { runOnce, type RunJob } from "./job-run.server";
 
@@ -14,6 +15,13 @@ import { runOnce, type RunJob } from "./job-run.server";
  * schedule's, and one that names no organisation is for its address's.
  */
 type Start = { organisation: Organisation; startedBy: string; marked: boolean };
+
+/**
+ * How long a job's call has to do its work in: what a binding asks again
+ * within (OutsideBinding.ask()). Netlify stops the call at 30 seconds, which
+ * leaves the last few to keep the run.
+ */
+const CALL_MS = 25_000;
 
 /** What the call's body says, or undefined if it isn't that. */
 async function startOf(request: Request): Promise<Start | undefined> {
@@ -32,7 +40,7 @@ async function startOf(request: Request): Promise<Start | undefined> {
  * (netlify/functions/run-job-background) calls it, with who started the
  * run, the schedule or a staff member (lib/jobs/start-job.server.ts), and
  * for which organisation, which has to be one the job runs for (its
- * `runsFor`, lib/import-runs.ts). It answers with what the run did. A run
+ * `runsFor`, lib/import-runs.ts), within CALL_MS. It answers with what the run did. A run
  * the schedule starts for a job waiting for a key (./job-keys.server.ts)
  * doesn't run, and answers that it's waiting, so the job doesn't fail
  * each time before its key is pasted; one staff start runs all the same.
@@ -50,10 +58,12 @@ export function jobRoute(job: ImportJob, run: RunJob): (request: Request) => Pro
     if (organisationsRunning(job, [start.organisation]).length === 0)
       return NextResponse.json({ error: "Not a job that runs for this organisation" }, { status: 400 });
     return NextResponse.json(
-      await inOrganisation(start.organisation, async () =>
-        start.startedBy === NIGHTLY && (await waitingForKeys([job])).length > 0
-          ? { waitingForKey: true }
-          : runOnce(job, run, start.startedBy, request, start),
+      await within(CALL_MS, () =>
+        inOrganisation(start.organisation, async () =>
+          start.startedBy === NIGHTLY && (await waitingForKeys([job])).length > 0
+            ? { waitingForKey: true }
+            : runOnce(job, run, start.startedBy, request, start),
+        ),
       ),
     );
   };

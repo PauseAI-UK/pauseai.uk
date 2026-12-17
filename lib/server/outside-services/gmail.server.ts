@@ -223,6 +223,8 @@ async function tokenRequest(params: Record<string, string>): Promise<Record<stri
   const id = clientId();
   const res = await google.ask(TOKEN_URL, {
     method: "POST",
+    // Asked again, Google gives another token, which does no harm.
+    repeat: "reads",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...params, client_id: id, client_secret: await google.key() }).toString(),
   });
@@ -244,10 +246,15 @@ export async function gmailAccessToken(refreshToken: string): Promise<{ token: s
 
 /** Tells Google the site no longer wants the token. A token Google had already dropped is no matter. */
 export async function revokeGmail(refreshToken: string): Promise<void> {
-  await google.ask(`${REVOKE_URL}?${new URLSearchParams({ token: refreshToken })}`, { method: "POST", answers: [400] });
+  await google.ask(`${REVOKE_URL}?${new URLSearchParams({ token: refreshToken })}`, {
+    method: "POST",
+    // A token revoked again is still revoked.
+    repeat: "same-result",
+    answers: [400],
+  });
 }
 
-async function api<T>(accessToken: string, path: string, init: RequestInit = {}): Promise<T> {
+async function api<T>(accessToken: string, path: string, init: Ask = {}): Promise<T> {
   const res = await google.ask(`${API}${path}`, {
     ...init,
     asked: path.split("?")[0],
@@ -301,6 +308,7 @@ export async function sendGmail(
   if (config.fixtures && outbox) saveToOutbox(outbox, { ...email, Tag: "gmail" }, await flowDatabase());
   return api(accessToken, "/messages/send", {
     method: "POST",
+    repeat: "once",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ raw: Buffer.from(toMime(email), "utf8").toString("base64url"), threadId }),
   });
@@ -316,6 +324,7 @@ export async function sendRawGmail(accessToken: string, raw: Buffer): Promise<{ 
   if (config.fixtures && outbox) saveRawToOutbox(outbox, raw, await flowDatabase());
   return api(accessToken, "/messages/send", {
     method: "POST",
+    repeat: "once",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ raw: raw.toString("base64url") }),
   });
@@ -333,6 +342,8 @@ export async function gmailLabel(accessToken: string, name: string): Promise<str
   if (existing) return existing;
   const made = await api<{ id: string }>(accessToken, "/labels", {
     method: "POST",
+    // A second label of the same name is refused.
+    repeat: "once",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, labelListVisibility: "labelShow", messageListVisibility: "show" }),
   });
@@ -348,6 +359,7 @@ export async function labelGmailMessage(
 ): Promise<void> {
   await api(accessToken, `/messages/${id}/modify`, {
     method: "POST",
+    repeat: "same-result",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ addLabelIds: add, removeLabelIds: remove }),
   });
@@ -366,7 +378,7 @@ export function unlessGone(error: unknown): undefined {
 /** Moves a message to Trash, which Gmail empties after 30 days. One already gone is no matter. */
 export async function trashGmailMessage(accessToken: string, id: string): Promise<void> {
   try {
-    await api(accessToken, `/messages/${id}/trash`, { method: "POST" });
+    await api(accessToken, `/messages/${id}/trash`, { method: "POST", repeat: "same-result" });
   } catch (error) {
     if (!(error instanceof GmailError && error.status === 404)) throw error;
   }

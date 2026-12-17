@@ -99,7 +99,7 @@ describe("searchPhoton", () => {
     server.use(http.get(SEARCH, () => new HttpResponse("Bad gateway", { status: 502 })));
     const failure = await searchPhoton("x").catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(OutsideFailure);
-    expect(failure).toMatchObject({ service: "photon", kind: "refused", status: 502 });
+    expect(failure).toMatchObject({ service: "photon", kind: "server-error", status: 502 });
     expect(String(failure)).toContain("Photon answered 502 for /api/");
   });
 });

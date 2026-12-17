@@ -276,6 +276,7 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
   if (!token && !fixtures) throw postmark.notSet();
   const res = await postmark.ask(SEND_URL, {
     method: "POST",
+    repeat: "once",
     // The fixture Postmark (DATA_FIXTURES=1) doesn't check the token.
     headers: {
       Accept: "application/json",
@@ -318,6 +319,8 @@ export async function unsuppress(address: string): Promise<void> {
       // A broadcast stream the server doesn't have is read below (noSuchStream).
       answers: stream === STREAMS.broadcast ? [404, 422] : [],
       method: "POST",
+      // An address taken off the list again stays off it.
+      repeat: "same-result",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",

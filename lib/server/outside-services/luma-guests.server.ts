@@ -3,7 +3,6 @@ import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers
 import type { GuestStatus } from "@/lib/events/guests";
 import { LUMA_PAGE_SIZE, luma, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
-import { retryAfterOf } from "./outside-failure.server";
 import { problem } from "../problems.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 import type { Country } from "@/lib/organisations";
@@ -334,27 +333,26 @@ async function addGuests(eventId: string, guests: NewGuest[], key: string, timeo
   const deadline = Date.now() + timeoutMs;
   const event = await eventForGuests(eventId, key, deadline);
   const country = await countryNow();
-  const res = await lumaRetrying(ADD_GUESTS_URL, deadline, (signal) =>
-    luma.ask(ADD_GUESTS_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
-      body: JSON.stringify({
-        event_id: eventId,
-        guests: guests.map((guest) => {
-          const answers = answersFor(event.questions, guest, country);
-          // Luma takes a guest with no name, which an upload's row can be.
-          return {
-            email: guest.email,
-            ...(guest.name && { name: guest.name }),
-            ...(answers.length > 0 && { registration_answers: answers }),
-          };
-        }),
-        ...(event.requireApproval && { approval_status: "pending_approval" }),
+  const res = await luma.ask(ADD_GUESTS_URL, {
+    method: "POST",
+    // Luma keeps one guest for an address added twice.
+    repeat: "same-result",
+    headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
+    body: JSON.stringify({
+      event_id: eventId,
+      guests: guests.map((guest) => {
+        const answers = answersFor(event.questions, guest, country);
+        // Luma takes a guest with no name, which an upload's row can be.
+        return {
+          email: guest.email,
+          ...(guest.name && { name: guest.name }),
+          ...(answers.length > 0 && { registration_answers: answers }),
+        };
       }),
-      signal,
-      answers: [429],
+      ...(event.requireApproval && { approval_status: "pending_approval" }),
     }),
-  );
+    until: deadline,
+  });
   const data = (await luma.json(res)) as { skipped?: { email?: unknown }[] } | null;
   return new Set((data?.skipped ?? []).flatMap((s) => (typeof s.email === "string" ? [s.email.toLowerCase()] : [])));
 }
@@ -368,14 +366,11 @@ const EVENT_REVALIDATE = 60;
 /** The event's details for adding guests, from Get Event (https://docs.luma.com/reference/get_v1-events-get). Throws as addGuests does. */
 async function eventForGuests(eventId: string, key: string, deadline: number): Promise<EventForGuests> {
   const url = `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`;
-  const res = await lumaRetrying(url, deadline, (signal) =>
-    luma.ask(url, {
-      headers: { "x-luma-api-key": key, accept: "application/json" },
-      next: { revalidate: EVENT_REVALIDATE },
-      signal,
-      answers: [429],
-    }),
-  );
+  const res = await luma.ask(url, {
+    headers: { "x-luma-api-key": key, accept: "application/json" },
+    next: { revalidate: EVENT_REVALIDATE },
+    until: deadline,
+  });
   const data = (await luma.json(res)) as {
     require_approval?: unknown;
     registration_questions?: { id?: unknown; label?: unknown }[] | null;
@@ -401,32 +396,6 @@ function answersFor(questions: EventForGuests["questions"], guest: NewGuest, cou
   });
 }
 
-/** How many times a request Luma refused for its rate limit is sent again. */
-const RATE_LIMIT_RETRIES = 3;
-
-/**
- * Sends a request to `url` until Luma doesn't refuse it for its rate limit:
- * again after the wait its Retry-After asks, a few times, if that wait ends
- * before `deadline`; else Luma's refusal is thrown. `send` takes a 429 as an
- * answer, and throws for any other refusal. Each try is given what time is
- * left.
- */
-async function lumaRetrying(
-  url: string,
-  deadline: number,
-  send: (signal: AbortSignal) => Promise<Response>,
-): Promise<Response> {
-  for (let tries = 0; ; tries++) {
-    const res = await send(AbortSignal.timeout(Math.max(0, deadline - Date.now())));
-    if (res.status !== 429) return res;
-    const wait = retryAfterOf(res);
-    if (wait === undefined || tries === RATE_LIMIT_RETRIES || Date.now() + wait * 1000 >= deadline) {
-      throw await luma.refusal(res, url, {});
-    }
-    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
-  }
-}
-
 /**
  * Approves or declines guest `guestId`'s place at event `eventId`, through
  * Luma's Update Guest Status call
@@ -439,5 +408,6 @@ export async function decideLumaGuest(
   guestId: string,
   status: "approved" | "declined",
 ): Promise<void> {
-  await lumaPost("/v1/events/guests/update-status", { event_id: eventId, guest_id: guestId, status });
+  // Luma emails the guest each change of status, so a second may email them again.
+  await lumaPost("/v1/events/guests/update-status", { event_id: eventId, guest_id: guestId, status }, "once");
 }

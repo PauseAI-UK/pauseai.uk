@@ -65,7 +65,8 @@ export async function askClaude({
       output_config: { effort: "low", format: { type: "json_schema", schema } },
     }),
     cache: "no-store",
-    retries: 2,
+    // Asking again asks again, and changes nothing.
+    repeat: "reads",
   });
   const message = (await anthropic.json(res)) as {
     stop_reason?: string;

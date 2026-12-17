@@ -2,7 +2,7 @@ import "server-only";
 import { parseJsonIfAny } from "@/lib/server/json.server";
 import { type OutsideFailure, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
-import { type Ask, OutsideBinding } from "./outside-binding.server";
+import { type Ask, OutsideBinding, type Repeat } from "./outside-binding.server";
 
 // Luma's binding: its official API, with the organisation's key, scoped to
 // its calendar, and the data an event's page on luma.com loads, which needs
@@ -50,7 +50,7 @@ class Luma extends OutsideBinding {
    */
   override async refusal(res: Response, _url: string, { asked }: Ask): Promise<OutsideFailure> {
     if (res.status === 429) {
-      const retryAfter = retryAfterOf(res) || 60;
+      const retryAfter = retryAfterOf(res) ?? 60;
       return refusal("luma", res, { retryAfter, message: `Luma's rate limit reached: retry after ${retryAfter}s` });
     }
     const text = await res.text();
@@ -126,13 +126,15 @@ export async function lumaList<T>(path: string, params: URLSearchParams, revalid
 }
 
 /**
- * Posts `body` to `path`: Luma's JSON answer. Throws as lumaGet does, for a
- * missing key, a 429 or any other answer that isn't ok.
+ * Posts `body` to `path`, which does what `repeat` says when it's sent
+ * twice: Luma's JSON answer. Throws as lumaGet does, for a missing key, a
+ * 429 or any other answer that isn't ok.
  */
-export async function lumaPost<T>(path: string, body: unknown): Promise<T> {
+export async function lumaPost<T>(path: string, body: unknown, repeat: Repeat): Promise<T> {
   const res = await luma.api(path, {
     asked: path,
     method: "POST",
+    repeat,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
