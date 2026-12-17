@@ -73,3 +73,4 @@ export function flowsToRun<R extends CarriedRun>(args: {
   changed: string[];
 };
 export function spotCheckKeys(keys: Iterable<string>, seed: string): string[];
+export function changedOrganisations(before: string, after: string): Set<string> | undefined;

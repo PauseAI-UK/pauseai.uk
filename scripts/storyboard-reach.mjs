@@ -23,6 +23,7 @@ import ts from "typescript";
 // Coverage's reports among them, which a test run writes and deletes while another test, such as the import-cycle
 // check, may be reading the repo.
 import { SKIP_DIRS } from "./skip-dirs.mjs";
+import { organisationOf } from "./storyboard-opened.mjs";
 
 /**
  * Which way of recording what a flow opened its record was made by
@@ -31,7 +32,7 @@ import { SKIP_DIRS } from "./skip-dirs.mjs";
  * reads it, changes what a record holds: a flow recorded another way is run
  * again, never carried on a record that may leave something out.
  */
-export const RECORDING = 1;
+export const RECORDING = 2;
 
 /**
  * Site code no import leads to that runs on every page: a change to one
@@ -562,7 +563,8 @@ const answersByRun = new WeakMap();
  * counts as itself. An entry of `opened` that isn't a path names a file of
  * the repo whose code ran in the flow some other way
  * (tests/storyboard/fixtures.ts: `instrumentation.ts`, when the server kept
- * an error).
+ * an error), or an organisation a request was answered as, which reaches
+ * no file (reachedFlows reads it).
  *
  * `whole` takes the imports as they are, for a plain stylesheet. `cut`, for
  * a gallery group's flow, takes those files out of its group's imports
@@ -613,6 +615,7 @@ export function flowDoors(run, { graph, routes, root }) {
       .map((path) => ({ door: path, entries: [path] })),
   ];
   for (const path of run.opened ?? []) {
+    if (organisationOf(path) !== undefined) continue;
     if (!path.startsWith("/")) doors.push({ door: path, entries: [path] });
     else if (existsSync(join(root, "public", path)) && statSync(join(root, "public", path)).isFile())
       doors.push({ door: `public${path}`, entries: [], public: true });
@@ -746,6 +749,52 @@ export function changedFlows(before, after) {
   return new Set([...titles].filter((title) => was.flows.get(title) !== now.flows.get(title)));
 }
 
+/** The file that holds each organisation's entry, in ORGANISATIONS. */
+const ORGANISATIONS_FILE = "lib/organisations.ts";
+
+/** ORGANISATIONS' entries in `text`, lib/organisations.ts, each with its slug, and the rest of the file; undefined without them. */
+function organisationEntries(text) {
+  const source = ts.createSourceFile(ORGANISATIONS_FILE, text, ts.ScriptTarget.Latest, true);
+  let list;
+  const visit = (node) => {
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === "ORGANISATIONS") list = node.initializer;
+    else ts.forEachChild(node, visit);
+  };
+  visit(source);
+  if (!list || !ts.isArrayLiteralExpression(list)) return undefined;
+  const entries = list.elements.map((element) => {
+    const slug =
+      ts.isObjectLiteralExpression(element) &&
+      element.properties.find(
+        (property) => ts.isPropertyAssignment(property) && property.name.getText(source) === "slug",
+      );
+    return {
+      text: element.getText(source),
+      slug: slug && ts.isStringLiteral(slug.initializer) ? slug.initializer.text : undefined,
+    };
+  });
+  return { entries, rest: text.slice(0, list.getStart(source)) + text.slice(list.getEnd()) };
+}
+
+/**
+ * The organisations whose entries changed from `before` to `after`, texts
+ * of lib/organisations.ts, by their slugs. Or undefined when anything else
+ * in the file changed, an entry came or went, or one's slug changed, which
+ * can change what any flow runs.
+ */
+export function changedOrganisations(before, after) {
+  const was = organisationEntries(before);
+  const now = organisationEntries(after);
+  if (!was || !now || was.rest !== now.rest || was.entries.length !== now.entries.length) return undefined;
+  const slugs = new Set();
+  for (const [at, entry] of now.entries.entries()) {
+    if (entry.text === was.entries[at].text) continue;
+    if (!entry.slug || entry.slug !== was.entries[at].slug) return undefined;
+    slugs.add(entry.slug);
+  }
+  return slugs;
+}
+
 /** What working out reach needs of the checkout at `root`, built once for every call of reachedFlows. */
 export function reachContext(root) {
   return { root, graph: importGraph(root), routes: appRoutes(root), reaches: new Map() };
@@ -764,7 +813,12 @@ export function reachContext(root) {
  *
  * With `before`, a file's text before the change (undefined for one that
  * wasn't there), a changed spec file reaches only its flows whose own
- * `test(…)` changed, when nothing else in it did (changedFlows).
+ * `test(…)` changed, when nothing else in it did (changedFlows). And
+ * lib/organisations.ts, which every flow runs, reaches only the flows that
+ * made a request answered as an organisation whose entry changed, when
+ * nothing else in it did (changedOrganisations). Code that reads every
+ * organisation's entry, such as a webhook finding whose a call is, isn't
+ * counted: on main, CI runs every flow.
  */
 export function reachedFlows({ files, addedOrDeleted = [], before, runs, context }) {
   const { graph } = context;
@@ -784,6 +838,13 @@ export function reachedFlows({ files, addedOrDeleted = [], before, runs, context
     const flows = was && changedFlows(was, readFileSync(join(context.root, path), "utf8"));
     if (flows) {
       add(runs.filter((run) => run.section === section && flows.has(run.flow)).map((run) => run.key));
+      continue;
+    }
+    // Only some organisations' entries changed: the flows that made a request answered as one of them.
+    const entriesWere = path === ORGANISATIONS_FILE && !addedOrDeleted.includes(path) && before?.(path);
+    const slugs = entriesWere && changedOrganisations(entriesWere, readFileSync(join(context.root, path), "utf8"));
+    if (slugs) {
+      add(flowsThatOpened((opened) => slugs.has(organisationOf(opened))));
       continue;
     }
     // Set-up reaches no flow, though a spec imports it, as one imports the database's helpers.

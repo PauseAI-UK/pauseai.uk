@@ -14,6 +14,7 @@ import {
   type Request,
 } from "@playwright/test";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
+import { asOrganisation } from "@/scripts/storyboard-opened.mjs";
 import { LETTERS_INBOX_DIR, LOCAL_URL, LUMA_DIR, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
 import { giveLuma } from "@/lib/server/fixtures/flow-luma";
 import { FIXTURE_HOST_HEADER, FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
@@ -117,6 +118,17 @@ function inApp(path: string, host: string): string {
   return pathInApp(organisationFor(host, path), path, organisationOfHost(host) !== undefined);
 }
 
+/**
+ * Adds to `opened` a request for `path` at the address `host` names: the
+ * path in the app that answers it (inApp), and the organisation it was
+ * answered as (asOrganisation), so a change to that organisation's entry
+ * reaches the flow.
+ */
+function record(opened: Set<string>, path: string, host: string) {
+  opened.add(inApp(path, host));
+  opened.add(asOrganisation(organisationFor(host, path).slug));
+}
+
 /** How many errors the server has kept, and how many times it has seen them. */
 const ERRORS_KEPT = "SELECT count(*) || ' ' || coalesce(sum(count), 0) FROM errors_seen";
 
@@ -139,12 +151,12 @@ function recordContext(context: BrowserContext, opened: Set<string>) {
     host = request.headers()[FIXTURE_HOST_HEADER] ?? "";
     if (request.headers()["next-router-prefetch"]) return;
     const path = openedPath(request.url(), BASE);
-    if (path) opened.add(inApp(path, host));
+    if (path) record(opened, path, host);
   });
   const watch = (page: Page) =>
     page.on("framenavigated", (frame) => {
       const path = frame === page.mainFrame() ? openedPath(frame.url(), BASE) : undefined;
-      if (path) opened.add(inApp(path, host));
+      if (path) record(opened, path, host);
     });
   context.pages().forEach(watch);
   context.on("page", watch);
@@ -437,7 +449,7 @@ function recordCalls(api: APIRequestContext, opened: Set<string>) {
       options?: { headers?: Record<string, string> },
     ) => {
       const path = openedPath(typeof url === "string" ? new URL(url, BASE).href : url.url(), BASE);
-      if (path) opened.add(inApp(path, options?.headers?.[FIXTURE_HOST_HEADER] ?? ""));
+      if (path) record(opened, path, options?.headers?.[FIXTURE_HOST_HEADER] ?? "");
       return call(url, { ...options, headers: { ...options?.headers, connection: "close" } });
     };
   }
@@ -487,9 +499,10 @@ export const test = base.extend<{
   // A change to what's recorded here needs RECORDING (scripts/storyboard-reach.mjs) moved on, so flows
   // recorded before it aren't carried.
   //
-  // One entry isn't a path. When the server kept an error during the flow (a row of errors_seen added,
-  // or seen again), the flow ran what instrumentation.ts hands errors to, which no page imports: it's
-  // recorded as having opened that file.
+  // Two kinds of entry aren't paths. Each organisation a request was answered as is one (asOrganisation),
+  // so a change to only its entry in lib/organisations.ts reaches the flow. And when the server kept an error
+  // during the flow (a row of errors_seen added, or seen again), the flow ran what instrumentation.ts hands
+  // errors to, which no page imports: it's recorded as having opened that file.
   opened: [
     async ({ flowDatabase, browser, smoothScroll, consoleProblems, networkLog }, provide, testInfo) => {
       const opened = new Set<string>();
@@ -511,12 +524,15 @@ export const test = base.extend<{
       await provide(opened);
       browser.newContext = newContext;
       // Every request the server got from the flow: each step of a redirect that a request of its own
-      // followed, too, which nothing here sees.
+      // followed, too, which nothing here sees. Each line is its address and the host it was answered as.
       const kept = existsSync(requests);
       if (kept) {
         for (const line of readFileSync(requests, "utf8").split("\n")) {
-          const path = line && openedPath(new URL(line, BASE).href, BASE);
-          if (path) opened.add(path);
+          const [address, host = ""] = line.split(" ");
+          const path = address && openedPath(new URL(address, BASE).href, BASE);
+          if (!path) continue;
+          opened.add(path);
+          opened.add(asOrganisation(organisationFor(host, path).slug));
         }
         rmSync(requests);
       }

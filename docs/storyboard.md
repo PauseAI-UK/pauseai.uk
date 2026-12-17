@@ -213,6 +213,12 @@ changed file reaches the flows whose reach has it. The map is
 `scripts/storyboard-reach.mjs`, whose header and tests say how each kind of
 file is placed.
 
+Every flow runs `lib/organisations.ts`, so a change to it reaches every
+flow, but for one inside an organisation's entry alone. A flow records
+each organisation its requests were answered as, and a change to only
+some entries reaches the flows that made a request as one of them. So
+giving Safe AI Alliance US one more part runs its flows, not PauseAI UK's.
+
 Of the flows it pictures, the review runs those with nothing to carry:
 never run here, failed last time, or reached by a file changed since they
 last ran. It carries the rest from the latest run here, so a second review
@@ -244,6 +250,10 @@ What the map can't know:
   whichever run of it is found first, main's or the latest here. If a
   merge since changed which pages a flow opens, a review can leave that
   flow out until one records it again.
+- **Code that reads every organisation's entry**, such as a webhook
+  finding whose a call is, in a flow that made no request as the
+  organisation whose entry changed. CI's run of every flow on main
+  catches what that breaks.
 - **A file it can't place**, such as a file at the top of the repo that
   nothing imports, or data that no file names. It reaches no flow but the
   spot checks, and the review says which file, at its start and its end.

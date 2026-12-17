@@ -15,6 +15,7 @@ import {
   importsOf,
   NAMED,
   changedFlows,
+  changedOrganisations,
   reachContext,
   RECORDING,
   readByNoFlow,
@@ -24,6 +25,7 @@ import {
   sqlWithoutComments,
   unresolvedImports,
 } from "./storyboard-reach.mjs";
+import { asOrganisation } from "./storyboard-opened.mjs";
 
 const COPY = [
   `const shared = "Staff";`,
@@ -45,6 +47,15 @@ const COPY = [
 
 // A checkout of a few files: public pages, staff pages behind a layout, the gallery with two groups, the
 // specs that open them, and what the build and the server run whatever is opened.
+// The organisations' entries, as lib/organisations.ts holds them, which a post's page reads.
+const ORGANISATIONS = [
+  `const shared = "Staff";`,
+  `export const ORGANISATIONS = [`,
+  `  { id: 1, slug: "pauseai-uk", parts: "all" },`,
+  `  { id: 2, slug: "safeai-us", parts: ["supporters/people"] },`,
+  `];`,
+].join("\n");
+
 const FILES: Record<string, string> = {
   "app/layout.tsx": `import "@/styles/globals.css";\nimport "@/lib/font";\nexport default function Root() {}`,
   "app/global-not-found.tsx": `export default function NotFound() {}`,
@@ -80,7 +91,8 @@ const FILES: Record<string, string> = {
   "components/Letters.tsx": `import { type Letter, sortLetters } from "@/lib/letters";\nexport const Letters = sortLetters;`,
   "lib/letters.ts": `export type Letter = string;\nexport const sortLetters = () => require("./sort");`,
   "lib/sort.ts": `export default 1;`,
-  "lib/posts.ts": `import "@/lib/server/problems.server";\nexport default 1;`,
+  "lib/posts.ts": `import "@/lib/server/problems.server";\nimport "@/lib/organisations";\nexport default 1;`,
+  "lib/organisations.ts": ORGANISATIONS,
   "lib/feed.ts": `export default 1;`,
   "lib/redirects.ts": `export default [];`,
   "lib/session.ts": `export default 1;`,
@@ -473,6 +485,38 @@ describe("changedFlows", () => {
   });
 });
 
+describe("changedOrganisations", () => {
+  const alliance = `{ id: 2, slug: "safeai-us", parts: ["supporters/people"] }`;
+  const uk = `{ id: 1, slug: "pauseai-uk", parts: "all" }`;
+  const given = (from: string, to: string) => ORGANISATIONS.replace(from, to);
+
+  it("names each organisation whose entry changed, and none for a change between them", () => {
+    expect(changedOrganisations(ORGANISATIONS, ORGANISATIONS)).toEqual(new Set());
+    const moreParts = given(alliance, alliance.replace(`]`, `, "admin/errors"]`));
+    expect(changedOrganisations(ORGANISATIONS, moreParts)).toEqual(new Set(["safeai-us"]));
+    const both = given(uk, uk.replace("all", "none")).replace(`"supporters/people"`, `"admin/errors"`);
+    expect(changedOrganisations(ORGANISATIONS, both)).toEqual(new Set(["pauseai-uk", "safeai-us"]));
+    expect(changedOrganisations(ORGANISATIONS, given("},\n  {", "},\n  // Ours.\n  {"))).toEqual(new Set());
+  });
+
+  it("is undefined for any other change: outside the entries, an entry come or gone, or a slug changed", () => {
+    expect(changedOrganisations(ORGANISATIONS, given(`"Staff"`, `"Team"`))).toBe(undefined);
+    expect(changedOrganisations(ORGANISATIONS, given(`${alliance},\n`, ""))).toBe(undefined);
+    expect(changedOrganisations(ORGANISATIONS, given("safeai-us", "alliance"))).toBe(undefined);
+  });
+
+  it("is undefined for entries it can't read a slug of, and a file without them as a list", () => {
+    const named = (slug: string) => ORGANISATIONS.replace(alliance, `{ ...BASE, slug: ${slug} }`);
+    expect(changedOrganisations(named("SLUG"), named("OTHER_SLUG"))).toBe(undefined);
+    const held = (name: string) => ORGANISATIONS.replace(alliance, name);
+    expect(changedOrganisations(held("ALLIANCE"), held("ALLIANCE_US"))).toBe(undefined);
+    expect(changedOrganisations(held("ALLIANCE"), held("ALLIANCE"))).toEqual(new Set());
+    const made = `export const ORGANISATIONS = make();`;
+    expect(changedOrganisations(made, made)).toBe(undefined);
+    expect(changedOrganisations(`export const NONE = [];`, ORGANISATIONS)).toBe(undefined);
+  });
+});
+
 describe("reachedFlows", () => {
   const reached = (files: string[]) => reachedFlows({ files, runs, context: reachContext(root) });
 
@@ -512,6 +556,27 @@ describe("reachedFlows", () => {
     expect(reachedFrom(`${now}\ntest("A post", async () => {});`, ["tests/storyboard/home.spec.ts"])).toEqual(
       keysOf(home, post, sitemap),
     );
+  });
+
+  it("reruns, for a change to only some organisations' entries, the flows that made a request as one of them", () => {
+    const asAlliance = run("desktop|staff|Safe AI Alliance US's jobs", ["/staff/jobs", asOrganisation("safeai-us")]);
+    const asUk = { ...post, opened: [...post.opened, asOrganisation("pauseai-uk")] };
+    const reachedFrom = (before: string | undefined, addedOrDeleted: string[] = []) =>
+      reachedFlows({
+        files: ["lib/organisations.ts"],
+        addedOrDeleted,
+        before: () => before,
+        runs: [...runs, asAlliance, asUk],
+        context: reachContext(root),
+      }).keys;
+    const allianceWas = ORGANISATIONS.replace(`["supporters/people"]`, `[]`);
+    expect(reachedFrom(allianceWas)).toEqual(keysOf(asAlliance));
+    // Anything else in the file changed, or nothing known of it before, or it's new: the flows whose reach has it.
+    expect(reachedFrom(allianceWas.replace(`"Staff"`, `"Team"`))).toEqual(keysOf(post, asUk));
+    expect(reachedFrom(undefined)).toEqual(keysOf(post, asUk));
+    expect(reachedFrom(allianceWas, ["lib/organisations.ts"])).toEqual(keysOf(post, asUk));
+    // An organisation a flow made requests as is no door into the code.
+    expect(flowReach(asAlliance, reachContext(root))).not.toContain(asOrganisation("safeai-us"));
   });
 
   it("reruns every flow for what the proxy imports, and none for what only the build's settings import", () => {
