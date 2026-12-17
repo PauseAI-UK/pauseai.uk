@@ -448,11 +448,13 @@ describeWithDatabase("a bulk upload", () => {
   const bulk = (csv: string, more: Partial<SignupUploadInput> = {}) =>
     input(csv, { kind: "bulk", filename: "list.csv", note: "Sign-ups from pauseai.info", ...more });
 
-  it("is offered beside the others at PauseAI UK, and alone at AI Treaty Now, which is refused any other", async () => {
+  it("is offered beside the others at PauseAI UK, and beside paper forms at AI Treaty Now, which is refused a WhatsApp group", async () => {
     expect(await signupKinds()).toEqual(["paper", "whatsapp", "bulk"]);
     await inOrganisation(TREATY_ORGANISATION, async () => {
-      expect(await signupKinds()).toEqual(["bulk"]);
-      expect(await planSignupUpload(input("Email\njo@example.com"))).toEqual({ ok: false, reason: "bad-choice" });
+      expect(await signupKinds()).toEqual(["paper", "bulk"]);
+      const group = input("Phone\n+14155550142", { kind: "whatsapp", filename: "group.csv", note: "A group" });
+      expect(await planSignupUpload(group)).toEqual({ ok: false, reason: "bad-choice" });
+      expect((await planOf(input("Email\njo@example.com"))).rows).toHaveLength(1);
       expect((await planOf(bulk("Email\njo@example.com"))).rows).toHaveLength(1);
     });
   });
