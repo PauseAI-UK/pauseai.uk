@@ -9,8 +9,11 @@ import { KeyCardExample } from "./KeyCard.gallery.client";
 const AT = new Date("2026-12-09T14:30:00Z");
 const PASTED = { from: "pasted", by: "jo@pauseai.uk", at: AT } as const;
 
-/** Luma's card with its API key's `luma` and its webhook secret's `webhook`, for a variant to render. */
-function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">) {
+/**
+ * Luma's card with its API key's `luma`, its webhook secret's `webhook`,
+ * and its webhook's setup, `setup`, for a variant to render.
+ */
+function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">, setup: SetupLine[] = []) {
   return function LumaCard() {
     return (
       <StaffPage as="div">
@@ -21,7 +24,7 @@ function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">)
               { service: "luma", ...luma },
               { service: "luma-webhook", ...webhook },
             ],
-            setup: [],
+            setup,
             made: [],
           }}
         />
@@ -29,6 +32,9 @@ function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">)
     );
   };
 }
+
+/** Luma naming the key's calendar. */
+const CALENDAR = { works: true, said: "Safe AI Alliance", link: "https://luma.com/safeaialliance" } as const;
 
 /** A made webhook password, as the site makes one. */
 const MADE = "postmark:Xq3v9LrT2pWz8sKd4mNb6hJc";
@@ -75,18 +81,22 @@ export const keyCardGallery: Example[] = [
     file: "app/(staff)/staff/_components/keys/KeyCard.tsx",
     variants: [
       {
-        label: "Both keys pasted, and Luma names the calendar",
-        render: card(
-          {
-            source: PASTED,
-            check: {
-              works: true,
-              said: "Safe AI Alliance",
-              link: "https://luma.com/safeaialliance",
-            },
-          },
-          { source: PASTED },
-        ),
+        label: "Both keys pasted, and Luma names the calendar, its webhook set up",
+        render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
+          { check: "luma-webhook", problem: null, records: [] },
+        ]),
+      },
+      {
+        label: "Luma's webhook signing with another secret",
+        render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
+          { check: "luma-webhook", problem: "secret", records: [] },
+        ]),
+      },
+      {
+        label: "Luma's webhook not sending unsubscribes",
+        render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
+          { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] },
+        ]),
       },
       {
         label: "Both from Netlify's environment, till they're pasted",

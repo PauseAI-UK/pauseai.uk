@@ -1,14 +1,17 @@
 import "server-only";
 import {
   comesOf,
+  LUMA_WEBHOOK_TYPES,
+  lumaWebhookAddress,
   postmarkWebhookAddress,
   servicesByOutside,
   type KeyService,
   type OutsideWithKeys,
 } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
-import { keySource, madeKey, type KeySource } from "@/lib/server/organisation-keys.server";
+import { keySource, madeKey, organisationKey, type KeySource } from "@/lib/server/organisation-keys.server";
 import { lumaCalendar } from "@/lib/server/outside-services/luma-calendar.server";
+import { lumaWebhooks } from "@/lib/server/outside-services/luma-webhook-setup.server";
 import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 import {
   postmarkServer,
@@ -22,8 +25,9 @@ import {
 // site asks the service something harmless with it, as Luma for the name of
 // the key's calendar. A key the service refuses is an answer to show, not a
 // failure to report. Where the service is set up on its side too, as
-// Postmark's server is with its streams and webhooks, the page says
-// whether each part of that is as the site needs it.
+// Luma's calendar is with its webhook, and Postmark's server with its
+// streams and webhooks, the page says whether each part of that is as the
+// site needs it.
 
 /** What asking with a key came to: what the service named, and its page there, or how it failed. */
 export type KeyCheck = { works: true; said: string; link: string } | { works: false; kind: FailureKind };
@@ -63,14 +67,18 @@ export async function checkKey(service: KeyService): Promise<KeyCheck | undefine
 
 /**
  * Each part of a service's setup on its side, as the Keys page checks it,
- * with what can be wrong with it: for Postmark, its two streams, which
- * may not be there (`none`); that we handle the broadcast stream's
- * unsubscribes, where it may handle them itself (`not-custom`); and each
- * stream's webhook to the organisation's address, which may send another
- * user or password (`password`), or not send some of the records the site
- * needs (`records`).
+ * with what can be wrong with it. For Luma, the calendar's webhook to the
+ * organisation's address, which may not be there (`none`), sign with
+ * another secret than the one set on the page (`secret`), be paused
+ * (`paused`), or not send some of the types the site handles (`records`).
+ * For Postmark, its two streams, which may not be there (`none`); that we
+ * handle the broadcast stream's unsubscribes, where it may handle them
+ * itself (`not-custom`); and each stream's webhook to the organisation's
+ * address, which may send another user or password (`password`), or not
+ * send some of the records the site needs (`records`).
  */
 type Setups = {
+  "luma-webhook": "none" | "secret" | "paused" | "records";
   outbound: "none";
   broadcast: "none";
   unsubscribes: "none" | "not-custom";
@@ -148,14 +156,36 @@ async function postmarkSetup(organisation: Organisation, credentials: string): P
 }
 
 /**
+ * How the calendar's webhook to the organisation's address stands: the best
+ * of those there, which signs with the secret set on the Keys page, sends,
+ * and sends every type the site handles ("*" is every type).
+ */
+async function lumaSetup(organisation: Organisation): Promise<SetupLine[]> {
+  const check = "luma-webhook";
+  const address = lumaWebhookAddress(organisation);
+  const secret = await organisationKey("luma-webhook");
+  const there = (await lumaWebhooks()).filter((webhook) => bare(webhook.url) === bare(address));
+  const right = there.filter((webhook) => webhook.secret === secret);
+  const active = right.filter((webhook) => webhook.active);
+  if (there.length === 0) return [{ check, problem: "none", records: [] }];
+  if (right.length === 0) return [{ check, problem: "secret", records: [] }];
+  if (active.length === 0) return [{ check, problem: "paused", records: [] }];
+  const missing = LUMA_WEBHOOK_TYPES.filter(
+    (type) => !active.some((webhook) => webhook.types.includes(type) || webhook.types.includes("*")),
+  );
+  return [{ check, problem: missing.length > 0 ? "records" : null, records: missing }];
+}
+
+/**
  * How each outside service is set up on its side, for its card, once its
- * main key works: Luma has nothing to check; Postmark has its streams and
- * webhooks, which send the webhook's user and password the site made.
+ * main key works: Luma has the calendar's webhook, which signs with the
+ * secret pasted on the page; Postmark has its streams and webhooks, which
+ * send the webhook's user and password the site made.
  */
 const SETUPS: {
   [Outside in OutsideWithKeys]: (organisation: Organisation, made: MadeKey[]) => Promise<SetupLine[]>;
 } = {
-  luma: async () => [],
+  luma: (organisation) => lumaSetup(organisation),
   postmark: (organisation, made) =>
     postmarkSetup(organisation, made.find((each) => each.service === "postmark-webhook")!.key),
 };

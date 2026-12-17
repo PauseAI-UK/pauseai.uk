@@ -1,9 +1,5 @@
-import {
-  LUMA_WEBHOOK_TYPES,
-  type LumaWebhook,
-  lumaWebhookHandlers,
-  signedByLuma,
-} from "@/lib/events/luma-webhooks.server";
+import { type LumaWebhook, lumaWebhookHandlers, signedByLuma } from "@/lib/events/luma-webhooks.server";
+import { LUMA_WEBHOOK_TYPES } from "@/lib/keys/keys";
 import { eventProblems } from "@/lib/events/sent-copy";
 import { oneEvent, webhookRoute } from "@/lib/server/webhook-route.server";
 

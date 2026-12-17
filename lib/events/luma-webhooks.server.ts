@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { LUMA_WEBHOOK_TYPES } from "@/lib/keys/keys";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { organisationKey } from "@/lib/server/organisation-keys.server";
@@ -62,9 +63,6 @@ export type LumaWebhook = {
   type?: string;
   data?: { email?: string; user?: { email?: string } };
 };
-
-/** The types of webhook the site handles, as Luma names them. */
-export const LUMA_WEBHOOK_TYPES = ["calendar.person.unsubscribed", "calendar.person.subscribed"] as const;
 
 /** The call a webhook came in, as far as its handler reads it: Luma's ID for the delivery, and when it was signed. */
 type LumaCall = { id: string; by: Pick<LumaSigner, "at"> };

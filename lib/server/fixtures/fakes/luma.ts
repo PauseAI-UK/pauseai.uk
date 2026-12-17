@@ -228,6 +228,22 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
           : { name: "Safe AI Alliance", url: "https://luma.com/safeaialliance" },
     });
   }
+  if (hostname === "public-api.luma.com" && pathname === "/v1/webhooks/list") {
+    // The calendar's webhooks, by the key as calendar/get takes it: PauseAI UK's has its webhook to the site,
+    // signed with the fixtures' secret (fixture-env.mjs); Safe AI Alliance US's has none yet, as a new calendar
+    // hasn't.
+    const key = keyOf(init);
+    const uk = key === "fixture" || /uk/i.test(key);
+    const webhook = {
+      id: "wh-fixture",
+      url: "https://pauseai.uk/api/luma/webhook",
+      event_types: ["calendar.person.subscribed", "calendar.person.unsubscribed"],
+      status: "active",
+      secret: "fixture-luma-webhook-secret",
+      created_at: "2026-01-01T00:00:00.000Z",
+    };
+    return json({ entries: uk ? [webhook] : [], has_more: false });
+  }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {
     // The fixture's contacts and the test's own (flow-luma.ts), or the test's own alone.
     const contacts = [...(flow.alone ? [] : lumaContacts.entries), ...flow.contacts];

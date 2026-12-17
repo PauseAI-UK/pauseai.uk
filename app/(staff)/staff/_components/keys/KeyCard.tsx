@@ -43,19 +43,22 @@ const ADDRESSES: { [Service in KeyService]: ((organisation: Organisation, made: 
 /**
  * How the service stands, in words after a dot of its colour, as a job's
  * run says how it ended: green, what it named, linked to its page there,
- * where asking it with its main key worked; red where it didn't; amber
- * where there's no key to ask with.
+ * where asking it with its main key worked, and that its setup on its side
+ * is as the site needs it, where every part of it is; red where it didn't
+ * work; amber where there's no key to ask with.
  */
-function Stands({ outside, main }: { outside: OutsideWithKeys; main: KeyView }) {
-  const { stands } = keysCopy.outside[outside];
+function Stands({ outside, main, setup }: { outside: OutsideWithKeys; main: KeyView; setup: SetupLine[] }) {
+  const words = keysCopy.outside[outside];
+  const { stands } = words;
   if (main.source.from === "none") return <RunState tone="amber">{stands.none}</RunState>;
   const check = main.check!;
   if (check.works) {
+    const setUp = setup.length > 0 && setup.every((line) => line.problem === null);
     return (
       <RunState tone="green">
         {stands.works.before}
         <ExternalLink href={check.link}>{check.said}</ExternalLink>
-        {stands.works.after}
+        {setUp ? words.allSet : stands.works.after}
       </RunState>
     );
   }
@@ -66,27 +69,21 @@ function Stands({ outside, main }: { outside: OutsideWithKeys; main: KeyView }) 
 /** Records in a list, as the service's settings name them: "Bounce and Delivery". */
 function recordList(records: string[]): string {
   const named: Record<string, string> = keysCopy.setup.records;
-  // In bold, as Postmark's screen names them.
+  // In bold, as the service's screen names them.
   const names = records.map((record) => `**${named[record] ?? record}**`);
   const last = names.pop()!;
   return names.length > 0 ? `${names.join(", ")} ${keysCopy.setup.and} ${last}` : last;
 }
 
 /**
- * How the service's setup on its side stands: a red line for each part
- * that isn't as the site needs it, with what's wrong; or, where every part
- * is, one green line saying so. Nothing for a service with no setup to check.
+ * What of the service's setup on its side isn't as the site needs it: a
+ * red line for each such part, with what's wrong. Nothing where every part
+ * is, which the line on how it stands says, or for a service with no setup
+ * to check.
  */
 function Setup({ setup }: { setup: SetupLine[] }) {
-  if (setup.length === 0) return null;
   const wrong = setup.filter((line) => line.problem !== null);
-  if (wrong.length === 0) {
-    return (
-      <p className={styles.status}>
-        <RunState tone="green">{keysCopy.setup.allSet}</RunState>
-      </p>
-    );
-  }
+  if (wrong.length === 0) return null;
   return (
     <ul className={styles.setup}>
       {wrong.map((line) => {
@@ -242,7 +239,7 @@ export default function KeyCard({
       }
     >
       <p className={styles.status}>
-        <Stands outside={outside} main={views[0]} />
+        <Stands outside={outside} main={views[0]} setup={setup} />
       </p>
       <Setup setup={setup} />
       <UsedBy outside={outside} />
