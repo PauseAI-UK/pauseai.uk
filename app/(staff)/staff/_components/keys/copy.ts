@@ -15,14 +15,16 @@ type Stands = Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "no
  * An outside service's card: its name, as its title; what the site uses
  * its keys for, under the title, around a link to the job that does where
  * one does (`job`); where to go on the service to get its keys, in the
- * bubble the "i" beside a key's name opens, around a link there; and how
- * it stands.
+ * bubble the "i" beside a key's name opens, around a link there; how it
+ * stands; and, in place of the lines on its setup, where every part is as
+ * the site needs it, that it's set up.
  */
 type OutsideWords = {
   name: string;
   usedBy: { before: string; job: string; after: string };
   find: { before: string; link: string; after: string };
   stands: Stands;
+  allSet: string;
 };
 
 export const keysCopy = {
@@ -49,6 +51,7 @@ export const keysCopy = {
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
         other: "Luma couldn't be reached to check the key",
       },
+      allSet: "⁂ Webhook set up",
     },
     postmark: {
       name: "Postmark",
@@ -70,6 +73,7 @@ export const keysCopy = {
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
         other: "Postmark couldn't be reached to check the token",
       },
+      allSet: "Streams and webhooks set up",
     },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
@@ -133,6 +137,13 @@ export const keysCopy = {
    */
   setup: {
     lines: {
+      "luma-webhook": {
+        none: "⁂ The calendar has no webhook to this site yet",
+        secret: "⁂ The calendar's webhook signs with another secret. Copy its **Signing secret** and set it here again",
+        paused: "⁂ The calendar's webhook is paused. Turn it back on under **Webhooks**",
+        // Before the types it doesn't send, in a list.
+        records: "⁂ On the calendar's webhook, tick",
+      },
       outbound: {
         none: "No transactional stream with the ID `outbound`. Every Postmark server has one, so check the token is this organisation's",
       },
@@ -156,13 +167,14 @@ export const keysCopy = {
         records: "On the broadcast stream's webhook, tick",
       },
     } satisfies { [Check in SetupCheck]: Record<SetupProblem<Check>, string> },
-    // In place of the lines, where every part is as the site needs it.
-    allSet: "Streams and webhooks set up",
-    /** The records a webhook doesn't send, as Postmark's settings name them, in a list: "Delivery and Bounce". */
-    records: { Bounce: "Bounce", SpamComplaint: "Spam Complaint", Delivery: "Delivery" } satisfies Record<
-      string,
-      string
-    >,
+    /** The records a webhook doesn't send, as the service's settings name them, in a list: "Delivery and Bounce". */
+    records: {
+      "calendar.person.subscribed": "Calendar Person Subscribed",
+      "calendar.person.unsubscribed": "Calendar Person Unsubscribed",
+      Bounce: "Bounce",
+      SpamComplaint: "Spam Complaint",
+      Delivery: "Delivery",
+    } satisfies Record<string, string>,
     and: "and",
   },
   paste: {

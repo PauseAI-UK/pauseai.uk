@@ -55,6 +55,25 @@ describe("checking a key", () => {
   });
 });
 
+/** A webhook as Luma lists it. */
+type LumaWebhook = { url: string; event_types: string[]; status: string; secret: string };
+
+/** Luma's answer for the calendar's webhooks: `webhooks`, each active and sending both types the site handles unless it says. */
+function lumaServes(webhooks: Partial<LumaWebhook>[]) {
+  const entries = webhooks.map((webhook) => ({
+    id: "wh",
+    url: "",
+    event_types: ["calendar.person.subscribed", "calendar.person.unsubscribed"],
+    status: "active",
+    secret: "",
+    created_at: "2026-12-01T00:00:00.000Z",
+    ...webhook,
+  }));
+  server.use(
+    http.get("https://public-api.luma.com/v1/webhooks/list", () => HttpResponse.json({ entries, has_more: false })),
+  );
+}
+
 const POSTMARK = "https://api.postmarkapp.com";
 
 /** Postmark's answers for a server: its streams, and each stream's webhooks, as `webhooks` lists them. */
@@ -134,6 +153,7 @@ describeWithDatabase("the Keys page's cards", () => {
         HttpResponse.json({ calendar: { name: "PauseAI UK", url: "https://luma.com/pauseai" } }),
       ),
     );
+    lumaServes([]);
     const address = "https://pauseai.uk/api/postmark/bounce";
     postmarkServes({
       webhooks: {
@@ -157,7 +177,7 @@ describeWithDatabase("the Keys page's cards", () => {
           },
           { service: "luma-webhook", source: { from: "none" } },
         ],
-        setup: [],
+        setup: [{ check: "luma-webhook", problem: "none", records: [] }],
         made: [],
       },
       {
@@ -221,6 +241,61 @@ describeWithDatabase("the Keys page's cards", () => {
       { check: "outbound-webhook", problem: "records", records: ["SpamComplaint"] },
       { check: "broadcast-webhook", problem: "none", records: [] },
     ]);
+  });
+
+  /** Luma's setup at PauseAI UK, its key working, its webhook secret `secret`, and the calendar's webhooks `webhooks`. */
+  async function lumaSetup(secret: string, webhooks: Partial<LumaWebhook>[]) {
+    forgetKeys();
+    vi.stubEnv("LUMA_API_KEY", "k");
+    vi.stubEnv("LUMA_WEBHOOK_SECRET", secret);
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ calendar: { name: "PauseAI UK", url: "" } })));
+    lumaServes(webhooks);
+    const [luma] = await keyCards(PAUSEAI_UK_ORGANISATION, "admin@pauseai.uk");
+    return luma.setup;
+  }
+
+  const ADDRESS = "https://pauseai.uk/api/luma/webhook";
+  const BOTH = ["calendar.person.subscribed", "calendar.person.unsubscribed"];
+
+  it("say Luma's webhook is set up, sending every type, at the address with or without a slash", async () => {
+    expect(await lumaSetup("s", [{ url: `${ADDRESS}/`, secret: "s", event_types: ["*"] }])).toEqual([
+      { check: "luma-webhook", problem: null, records: [] },
+    ]);
+    expect(await lumaSetup("s", [{ url: ADDRESS, secret: "s", event_types: BOTH }])).toEqual([
+      { check: "luma-webhook", problem: null, records: [] },
+    ]);
+  });
+
+  it("say Luma's calendar has no webhook to the address, though it has one elsewhere", async () => {
+    expect(await lumaSetup("s", [{ url: "https://example.org/hook", secret: "s" }])).toEqual([
+      { check: "luma-webhook", problem: "none", records: [] },
+    ]);
+  });
+
+  it("say Luma's webhook signs with another secret than the one set here, or one where none is", async () => {
+    expect(await lumaSetup("s", [{ url: ADDRESS, secret: "old" }])).toEqual([
+      { check: "luma-webhook", problem: "secret", records: [] },
+    ]);
+    expect(await lumaSetup("", [{ url: ADDRESS, secret: "old" }])).toEqual([
+      { check: "luma-webhook", problem: "secret", records: [] },
+    ]);
+  });
+
+  it("say Luma's webhook is paused, where every one with the secret is", async () => {
+    expect(await lumaSetup("s", [{ url: ADDRESS, secret: "s", status: "paused" }])).toEqual([
+      { check: "luma-webhook", problem: "paused", records: [] },
+    ]);
+  });
+
+  it("say which types Luma's sending webhooks don't send, between them", async () => {
+    expect(
+      await lumaSetup("s", [
+        { url: ADDRESS, secret: "s", event_types: ["calendar.person.subscribed"] },
+        { url: ADDRESS, secret: "s", event_types: ["calendar.person.unsubscribed"], status: "paused" },
+        { url: ADDRESS, secret: "s", event_types: ["event.created"] },
+      ]),
+    ).toEqual([{ check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] }]);
   });
 
   it("check nothing of a service's setup whose main key doesn't work", async () => {

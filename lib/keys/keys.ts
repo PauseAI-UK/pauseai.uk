@@ -82,6 +82,13 @@ export function lumaWebhookAddress(organisation: Organisation): string {
 }
 
 /**
+ * The types of webhook the site handles, as Luma names them
+ * (lib/events/luma-webhooks.server.ts), which the calendar's webhook has
+ * to send.
+ */
+export const LUMA_WEBHOOK_TYPES = ["calendar.person.unsubscribed", "calendar.person.subscribed"] as const;
+
+/**
  * Where Postmark sends an organisation's bounces, spam complaints and
  * deliveries: its own address, which serves the route as every address
  * does (lib/site-hosts.ts). The webhook's user and password go in

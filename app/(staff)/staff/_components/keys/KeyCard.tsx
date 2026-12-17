@@ -66,7 +66,7 @@ function Stands({ outside, main }: { outside: OutsideWithKeys; main: KeyView }) 
 /** Records in a list, as the service's settings name them: "Bounce and Delivery". */
 function recordList(records: string[]): string {
   const named: Record<string, string> = keysCopy.setup.records;
-  // In bold, as Postmark's screen names them.
+  // In bold, as the service's screen names them.
   const names = records.map((record) => `**${named[record] ?? record}**`);
   const last = names.pop()!;
   return names.length > 0 ? `${names.join(", ")} ${keysCopy.setup.and} ${last}` : last;
@@ -77,13 +77,13 @@ function recordList(records: string[]): string {
  * that isn't as the site needs it, with what's wrong; or, where every part
  * is, one green line saying so. Nothing for a service with no setup to check.
  */
-function Setup({ setup }: { setup: SetupLine[] }) {
+function Setup({ outside, setup }: { outside: OutsideWithKeys; setup: SetupLine[] }) {
   if (setup.length === 0) return null;
   const wrong = setup.filter((line) => line.problem !== null);
   if (wrong.length === 0) {
     return (
       <p className={styles.status}>
-        <RunState tone="green">{keysCopy.setup.allSet}</RunState>
+        <RunState tone="green">{keysCopy.outside[outside].allSet}</RunState>
       </p>
     );
   }
@@ -244,7 +244,7 @@ export default function KeyCard({
       <p className={styles.status}>
         <Stands outside={outside} main={views[0]} />
       </p>
-      <Setup setup={setup} />
+      <Setup outside={outside} setup={setup} />
       <UsedBy outside={outside} />
       <Rows>
         {views.map((view) => (

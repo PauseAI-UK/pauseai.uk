@@ -11,8 +11,8 @@ import PasteKey, { type PasteKeyAction } from "./PasteKey";
 
 const PASTED = { from: "pasted", by: "jo@pauseai.uk", at: new Date("2026-12-09T14:30:00Z") } as const;
 
-/** Luma's card, with its API key as `luma` says and no webhook secret. */
-async function card(luma: Omit<KeyView, "service">) {
+/** Luma's card, with its API key as `luma` says, no webhook secret, and its webhook as `setup` says. */
+async function card(luma: Omit<KeyView, "service">, setup: SetupLine[] = []) {
   await render(
     <KeyCardExample
       card={{
@@ -21,12 +21,15 @@ async function card(luma: Omit<KeyView, "service">) {
           { service: "luma", ...luma },
           { service: "luma-webhook", source: { from: "none" } },
         ],
-        setup: [],
+        setup,
         made: [],
       }}
     />,
   );
 }
+
+/** Luma naming the key's calendar. */
+const CALENDAR = { works: true, said: "PauseAI UK", link: "https://luma.com/pauseai" } as const;
 
 describe("KeyCard", () => {
   it("names the calendar Luma gives the key, linked, who pasted it, and what the keys are for", async () => {
@@ -76,6 +79,19 @@ describe("KeyCard", () => {
     await expect.element(page.getByText(keysCopy.outside.luma.stands.other)).toBeVisible();
   });
 
+  it("says the calendar's webhook is set up, or what's wrong with it, with the types it doesn't send as Luma names them", async () => {
+    const lines = keysCopy.setup.lines["luma-webhook"];
+    await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: null, records: [] }]);
+    await expect.element(page.getByText(keysCopy.outside.luma.allSet)).toBeVisible();
+    await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: "secret", records: [] }]);
+    await expect.element(page.getByText(unmarked(lines.secret))).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.luma.allSet)).not.toBeInTheDocument();
+    await card({ source: PASTED, check: CALENDAR }, [
+      { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] },
+    ]);
+    await expect.element(page.getByText(`${lines.records} Calendar Person Unsubscribed`)).toBeVisible();
+  });
+
   it("draws on its own, as the page has it", async () => {
     await render(
       <KeyCard
@@ -110,7 +126,7 @@ describe("Postmark's card", () => {
       { check: "outbound", problem: null, records: [] },
       { check: "broadcast-webhook", problem: null, records: [] },
     ]);
-    await expect.element(page.getByText(keysCopy.setup.allSet)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.postmark.allSet)).toBeVisible();
   });
 
   const MADE = "postmark:made-password";
@@ -149,7 +165,7 @@ describe("Postmark's card", () => {
       .element(page.getByRole("link", { name: "marchtofreezeai.org website" }))
       .toHaveAttribute("href", "https://pm/2");
     await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
-    await expect.element(page.getByText(keysCopy.setup.allSet)).not.toBeInTheDocument();
+    await expect.element(page.getByText(keysCopy.outside.postmark.allSet)).not.toBeInTheDocument();
     await expect.element(page.getByText(unmarked(lines.unsubscribes["not-custom"]))).toBeVisible();
     await expect
       .element(
