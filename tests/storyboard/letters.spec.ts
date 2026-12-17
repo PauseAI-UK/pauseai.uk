@@ -257,9 +257,10 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
   // The list stays open after Watch, or closes as the page refreshes, by how busy the machine is: it's closed and
-  // opened afresh, and the pointer stays on its button, as moving away closes it.
+  // opened afresh, and the pointer stays on its button, as moving away closes it. It's closed by a click beside it,
+  // not Escape, which would leave the button ringed as the keyboard's, or not, by when the page refreshed.
   const button = page.getByRole("button", { name: watching.name(true, 1) });
-  await page.keyboard.press("Escape");
+  await page.getByRole("heading", { level: 1 }).click();
   await expect(page.getByText(watching.why["pressed watch"])).toBeHidden();
   const list = await openBubble(button);
   await expect(list.getByText(watching.why["pressed watch"])).toBeVisible();
