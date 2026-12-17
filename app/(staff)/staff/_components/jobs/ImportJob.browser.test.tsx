@@ -10,13 +10,13 @@ import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { IMPORT_JOBS, jobSchedule, jobsOf, linksOf, NIGHTLY, type ImportJob } from "@/lib/import-runs";
+import { IMPORT_JOBS, jobSchedule, jobsOf, NIGHTLY, type ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 
 const SCHEDULE_ORDER = ["frequent", "quarter-hour", "hourly", "nightly", "monthly"];
 import { staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { ImportJobPage, ImportOverview } from "./ImportJob";
+import { about, ImportJobPage, ImportOverview } from "./ImportJob";
 import { ImportJobPageExample } from "./ImportJob.gallery.client";
 import {
   exampleFailedRun,
@@ -445,31 +445,16 @@ describe("ImportJobPage", () => {
     expect(await intro("import-edm", ALLIANCE_ORGANISATION)).toContain(jobsCopy.edm.introThen.link);
   });
 
-  it("links each job's description to the places its declaration says, in order", async () => {
+  it("says each link of a job's description leads to the place its address is at", () => {
     // PauseAI UK has every part, so every link shows. Safe AI Alliance US runs the one job it doesn't.
     for (const job of IMPORT_JOBS) {
       const organisation = jobsOf(PAUSEAI_UK_ORGANISATION).includes(job)
         ? PAUSEAI_UK_ORGANISATION
         : { ...ALLIANCE_ORGANISATION, parts: "all" as const };
-      const { container, unmount } = await render(
-        <ImportJobPage
-          waiting={false}
-          organisation={organisation}
-          job={job}
-          runs={[]}
-          run={vi.fn()}
-          decide={vi.fn()}
-          now={NOW}
-        />,
-      );
-      const intro = container.querySelector<HTMLParagraphElement>("[class*=subtitle]")!;
-      const places = [...intro.querySelectorAll("a")].map((a) => {
-        const href = a.getAttribute("href")!;
-        if (!href.startsWith("/staff/")) return "outside";
-        return href === "/staff/me" ? "me" : staffPartAt(href)!.id;
-      });
-      expect(places, job).toEqual(linksOf(job));
-      await unmount();
+      for (const { href, place } of about(job, organisation).links) {
+        const at = !href.startsWith("/staff/") ? "outside" : href === "/staff/me" ? "me" : staffPartAt(href)?.id;
+        expect(place, `${job} ${href}`).toBe(at);
+      }
     }
   });
 

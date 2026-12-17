@@ -39,7 +39,7 @@ import { watch } from "@/lib/email/watchers.server";
 import { sendDueBroadcasts, startDueBroadcasts, stopTextsOn } from "./sending.server";
 import { HAS_MP, MP_NAME, mpLink, registeredFor } from "./broadcasts";
 import { keepPicture } from "./text-pictures.server";
-import { hashOf } from "@/lib/supporters/email-settings.server";
+import { hashOf } from "@/lib/supporters/preference-links.server";
 import { recordOptOut } from "@/lib/supporters/opt-outs.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { inRun } from "@/lib/server/run-store.server";

@@ -9,7 +9,7 @@ import { isInternational } from "@/lib/phone";
 import { letterBounces } from "@/lib/letters/bounces.server";
 import { resendAfterFix } from "@/lib/letters/relays.server";
 import { optOutOnComplaint } from "@/lib/supporters/opt-outs.server";
-import { offCalendarAfter } from "@/lib/supporters/email-settings.server";
+import { offCalendarAfter } from "@/lib/supporters/off-calendar.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
 
 // The sending layer's bounces and complaints (lib/email/delivery-problems.server.ts),

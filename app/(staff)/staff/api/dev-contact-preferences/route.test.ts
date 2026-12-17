@@ -3,7 +3,8 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
 import { query } from "@/lib/server/db.server";
-import { devBroadcastTitle, hashOf } from "@/lib/supporters/email-settings.server";
+import { devBroadcastTitle } from "@/lib/supporters/email-settings.server";
+import { hashOf } from "@/lib/supporters/preference-links.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { GET } from "./route";
 

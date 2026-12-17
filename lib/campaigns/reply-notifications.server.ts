@@ -1,7 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { campaignOf } from "@/lib/email/notification-lookups.server";
-import { countedReplies, defineKind } from "@/lib/email/notify.server";
+import { countedReplies, defineKind, type OpenNotification } from "@/lib/email/notify.server";
 import { CAMPAIGN_LETTER_STATE } from "@/lib/letters/copy-states";
 import { campaignsCopy } from "./copy";
 
@@ -11,6 +10,14 @@ import { campaignsCopy } from "./copy";
 // for the campaign's watchers. Counted
 // again whenever a reply may have come or been dealt with: after each read
 // of Gmail, Nothing to do and an answer set, and the sweep, which also finds those that came through Postmark.
+
+/** A campaign's slug and title. */
+async function campaignOf({ campaignSlug }: OpenNotification) {
+  const [campaign] = await query<{ slug: string; title: string }>("SELECT slug, title FROM campaigns WHERE slug = $1", [
+    campaignSlug,
+  ]);
+  return campaign;
+}
 
 const words = campaignsCopy.replyNotification;
 

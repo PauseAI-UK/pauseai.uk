@@ -15,7 +15,6 @@ import type { Body } from "./politician-houses";
 import type { AnyImportRun, ImportRunStatus, JobResults } from "./import-run-types";
 import type { KeyService } from "./keys/keys";
 import { problemTone } from "./problems";
-import type { StaffPlace } from "./staff-sections";
 
 /**
  * How often a job runs on its own: every 5 minutes, every 15, hourly,
@@ -72,9 +71,6 @@ export function moreToSend({ broadcasts = {}, ...letters }: SendingCall): boolea
   const left = (letters.left ?? 0) + (broadcasts.left ?? 0);
   return left > 0 && done(letters) + done(broadcasts) > 0;
 }
-
-/** Where a link in a job's description leads: a part of the staff pages, a staff page outside the tree, or out of the site. */
-export type LinkPlace = StaffPlace | "outside";
 
 /**
  * What a job declares of itself, `Result` being its account of a run
@@ -148,12 +144,6 @@ type JobDeclaration<Result> = {
    * (lib/server/import-runs.server.ts), which the types hold it to.
    */
   sweeps: boolean;
-  /**
-   * Where each link in its description leads, in the description's order
-   * (ImportJob.tsx has the words and the addresses). One to a part shows
-   * as a link only where the organisation has the part.
-   */
-  links: readonly LinkPlace[];
 };
 
 /** Whether an organisation sends email of the kinds the sending sends and reading Gmail reads the replies to. */
@@ -193,7 +183,6 @@ export const JOBS = {
     runsFor: (organisation) => organisation.lumaCalendar !== null,
     keys: { runs: ["luma"], webhooks: ["luma-webhook"] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-civicrm": {
     slug: "civicrm",
@@ -207,7 +196,6 @@ export const JOBS = {
     runsFor: (organisation) => organisation.globalChapter,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "read-gmail": {
     slug: "gmail",
@@ -222,7 +210,6 @@ export const JOBS = {
     runsFor: sendsEmail,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["me"],
   },
   "send-mailings": {
     slug: "sending",
@@ -236,7 +223,6 @@ export const JOBS = {
     runsFor: sendsEmail,
     keys: { runs: [], webhooks: [] },
     sweeps: true,
-    links: ["supporters/campaigns", "politicians/mailings", "supporters/broadcasts"],
   },
   "import-parliament": {
     slug: "parliament",
@@ -250,7 +236,6 @@ export const JOBS = {
     runsFor: keepsMembersOf("parliament"),
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-scottish-parliament": {
     slug: "scottish-parliament",
@@ -264,7 +249,6 @@ export const JOBS = {
     runsFor: keepsMembersOf("scottish-parliament"),
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-senedd": {
     slug: "senedd",
@@ -278,7 +262,6 @@ export const JOBS = {
     runsFor: keepsMembersOf("senedd"),
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-ni-assembly": {
     slug: "ni-assembly",
@@ -292,7 +275,6 @@ export const JOBS = {
     runsFor: keepsMembersOf("ni-assembly"),
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-controlai": {
     slug: "controlai",
@@ -306,7 +288,6 @@ export const JOBS = {
     runsFor: asksAtParliament,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-controlai-statement": {
     slug: "controlai-statement",
@@ -320,7 +301,6 @@ export const JOBS = {
     runsFor: asksAtParliament,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-edm": {
     slug: "edm",
@@ -334,7 +314,6 @@ export const JOBS = {
     runsFor: asksAtParliament,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-press": {
     slug: "press",
@@ -349,7 +328,6 @@ export const JOBS = {
     runsFor: (organisation) => hasPart(organisation, "outreach/press"),
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outreach/press"],
   },
   "tidy-logs": {
     slug: "tidying",
@@ -364,7 +342,6 @@ export const JOBS = {
     keys: { runs: [], webhooks: [] },
     // So an organisation that doesn't run the sending has a job that sweeps.
     sweeps: true,
-    links: ["admin/audit-log", "admin/errors"],
   },
   "import-postal-codes": {
     slug: "postal-codes",
@@ -378,7 +355,6 @@ export const JOBS = {
     runsFor: loadsPostalCodes,
     keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
 } as const satisfies { [Job in keyof JobResults]: JobDeclaration<JobResults[Job]> };
 
@@ -418,11 +394,6 @@ export function keysOf(job: ImportJob): readonly KeyService[] {
 /** The keys `job`'s runs read, which it waits for before its schedule runs it. */
 export function runKeysOf(job: ImportJob): readonly KeyService[] {
   return declared(job).keys.runs;
-}
-
-/** Where each link in a job's description leads, in order. */
-export function linksOf(job: ImportJob): readonly LinkPlace[] {
-  return JOBS[job].links;
 }
 
 /**

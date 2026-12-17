@@ -3,7 +3,7 @@ import type { Country, Organisation } from "@/lib/organisations";
 import { staffMoment } from "@/lib/staff-time";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
-import { NOTICE_DAYS, sendBulkNotice } from "./email-settings.server";
+import { NOTICE_DAYS, sendBulkNotice } from "./preference-links.server";
 import { createHash } from "node:crypto";
 import { now } from "@/lib/now";
 import {

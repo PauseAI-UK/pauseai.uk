@@ -121,8 +121,9 @@ export type NotificationWords = { title: string; detail: string; extra?: string[
 
 /**
  * What a feature gives for a kind it opens: what its words need, looked up
- * by what it's about (notification-lookups.server.ts); the words, from its
- * copy; and how the sweep ends those no longer true.
+ * by what it's about, in the kind's own module, so a job that opens one
+ * kind imports no other's; the words, from its copy; and how the sweep
+ * ends those no longer true.
  */
 export type OpenKind<Thing = unknown, Name extends NotificationKindName = NotificationKindName> = {
   kind: Name;

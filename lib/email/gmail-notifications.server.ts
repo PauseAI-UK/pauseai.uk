@@ -1,6 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
-import { disconnectedGmail } from "./notification-lookups.server";
+import { query } from "@/lib/server/db.server";
 import { defineKind, ended, notify, type OpenKind, type OpenNotification } from "./notify.server";
 import { emailCopy } from "./copy";
 
@@ -8,6 +8,14 @@ import { emailCopy } from "./copy";
 // it, its own account's. The letters and policy inboxes' are their own
 // kind, red, on Scheduled jobs, as the site depends on them. Open until
 // it's connected again.
+
+/** A staff account whose Gmail is disconnected, and whether it's the letters inbox. Null once it's connected again. */
+async function disconnectedGmail({ gmailAccount }: OpenNotification) {
+  const [row] = await query("SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gmail_connections WHERE email = $1)", [
+    gmailAccount,
+  ]);
+  return row ? { account: gmailAccount!, lettersInbox: gmailAccount === config.lettersInbox } : null;
+}
 
 const words = emailCopy.gmailDisconnected;
 

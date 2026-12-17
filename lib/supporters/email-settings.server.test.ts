@@ -12,20 +12,17 @@ import { notifications } from "@/tests/notifications";
 import {
   copyPage,
   emailSettingsLink,
-  hashOf,
   liftNoBulk,
   linkPage,
-  newNumberLink,
-  newSettingsLink,
-  offCalendar,
   openAddress,
   resendLink,
   saveSettings,
-  sendBulkNotice,
   settingsFor,
   stopEverything,
   unsubscribeCopy,
 } from "./email-settings.server";
+import { offCalendar } from "./off-calendar.server";
+import { hashOf, newNumberLink, newSettingsLink, sendBulkNotice } from "./preference-links.server";
 import { addFormEntry } from "./form-entries.server";
 import { phoneNumber } from "@/lib/phone";
 import { recordOptOut } from "./opt-outs.server";

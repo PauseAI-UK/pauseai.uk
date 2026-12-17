@@ -11,7 +11,6 @@ import {
   jobSchedule,
   keysOf,
   runKeysOf,
-  linksOf,
   minutesAcross,
   moreToRead,
   moreToSend,
@@ -23,7 +22,6 @@ import {
   sweeperOf,
 } from "./import-runs";
 import { ORGANISATIONS, PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "./organisations";
-import { STAFF_PARTS } from "./staff-sections";
 import {
   exampleFailedRun,
   exampleImportResult,
@@ -70,15 +68,11 @@ it("knows the longest a job goes between its scheduled runs, which no two of its
   }
 });
 
-it("knows the keys each job needs, and where its description's links lead", () => {
+it("knows the keys each job needs", () => {
   expect(keysOf("import-luma")).toEqual(["luma", "luma-webhook"]);
   expect(keysOf("tidy-logs")).toEqual([]);
   // Luma's runs read its key alone; its webhook's secret is for Luma calling the site.
   expect(runKeysOf("import-luma")).toEqual(["luma"]);
-  expect(linksOf("tidy-logs")).toEqual(["admin/audit-log", "admin/errors"]);
-  // Every link leads to a part of the staff pages, to Your account, or out of the site.
-  const places: readonly string[] = [...STAFF_PARTS, "me", "outside"];
-  for (const job of IMPORT_JOBS) expect(places, job).toEqual(expect.arrayContaining([...linksOf(job)]));
 });
 
 describe("moreToRead", () => {

@@ -1,12 +1,20 @@
 import "server-only";
-import { importRunsCopy } from "@/lib/import-runs-copy";
-import type { RunAlert } from "@/lib/server/import-runs.server";
-import { jobOf } from "./notification-lookups.server";
+import { importRunsCopy, jobTitle } from "@/lib/import-runs-copy";
+import { runWentWrong, type RunAlert } from "@/lib/server/import-runs.server";
+import { importPath, type ImportJob } from "@/lib/import-runs";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import { defineKind, ended, notify, type OpenKind, type OpenNotification } from "./notify.server";
 
 // A scheduled job's run going wrong, as notifications: one that failed, and
 // one that reported problems its run before didn't. Each ends once the
 // job's newest run no longer does, and is about the job by its name.
+
+/** A job: its title, its page, and how its newest run went wrong, if it did. */
+async function jobOf({ facts }: Pick<OpenNotification, "facts">) {
+  const job: ImportJob = facts.job!;
+  const title = jobTitle(job, await currentOrganisation());
+  return { job, title, path: importPath(job), wrong: await runWentWrong(job) };
+}
 
 const words = importRunsCopy.notifications;
 

@@ -43,7 +43,7 @@ import { blockedAddresses, pastTheirDays, supporterAudience, type SupporterRecip
 import type { AfterWhat } from "./rolling";
 import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
-import { hashOf } from "@/lib/supporters/email-settings.server";
+import { hashOf } from "@/lib/supporters/preference-links.server";
 import { paced, type ChannelMessage, type ChannelResult, type UnsentMessage } from "@/lib/letters/channels.server";
 import { attachmentsOf } from "@/lib/mailings/drafts.server";
 import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";

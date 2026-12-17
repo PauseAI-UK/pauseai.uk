@@ -7,7 +7,7 @@ import { currentOrganisation } from "@/lib/server/organisation.server";
 import { addLumaGuest, type NewGuest } from "@/lib/server/outside-services/luma-guests.server";
 import { checkNotSpam } from "@/lib/server/outside-services/turnstile.server";
 import { note, problem } from "@/lib/server/problems.server";
-import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
+import { sendBulkNotice } from "@/lib/supporters/preference-links.server";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
 import type { FormName } from "@/lib/supporters/forms";
 

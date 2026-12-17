@@ -17,9 +17,6 @@ import {
 // Luma's own emails go to it; and what holds all of the address's email,
 // which only that can lift, or nobody here can.
 
-/** How long a link to the page asked for, or sent after a sign-up, works. */
-export const LINK_DAYS = 7;
-
 /**
  * What stops every email of ours to the address: "No bulk emails", which the
  * person can lift on the page; "Do not email", which only PauseAI Global

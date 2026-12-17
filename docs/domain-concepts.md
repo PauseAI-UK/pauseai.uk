@@ -1281,8 +1281,9 @@ pages can change; the yes stays ours either way.
 
 `/contact-preferences` (`lib/supporters/email-settings.server.ts`) is where anyone sees and
 changes what PauseAI UK sends them, and why. It opens only from a link
-emailed to the address or texted to the number. There are three kinds of
-link:
+emailed to the address or texted to the number, which other features make
+through `lib/supporters/preference-links.server.ts`. There are three kinds
+of link:
 
 - **One they ask for**, by their address, past Turnstile. A link goes only
   to an address we have, after the page has answered, and the page says
@@ -1624,8 +1625,8 @@ second, fifth and sixth that's missing, and a test each of the rest:
 - its declaration in `JOBS` (`lib/import-runs.ts`), every field of it: its
   page's slug, schedule and cron, its budget, whether it's called again
   while it has more to do, whether a run can leave work or be routine, the
-  keys it needs, whether it sweeps the notifications, and where its
-  description links. Its result's type goes under the same name in
+  keys it needs, and whether it sweeps the notifications. Its result's
+  type goes under the same name in
   `JobResults` (`lib/import-run-types.ts`);
 - a function that does it inside `asRun()`, which keeps the run and takes
   only that job's result, named in `RUNS` (`lib/jobs/jobs.server.ts`,
@@ -1636,8 +1637,9 @@ second, fifth and sixth that's missing, and a test each of the rest:
   (`netlify/scheduled.test.ts`);
 - how a run of it shows, in `VIEWS` (`Run.tsx`);
 - its words: its title (`jobTitles` in `lib/import-runs-copy.ts`), and its
-  icon and description (`SOURCES` and `ABOUT` in `ImportJob.tsx`), with a
-  link for each place its declaration names;
+  icon and description (`SOURCES` and `ABOUT` in `ImportJob.tsx`), each
+  link of which names the place it leads to, so it shows as a link only
+  where the organisation has that place;
 - its name in the `import_runs` CHECK, in a migration
   (`netlify/database/check-constraints.test.ts`);
 - the organisations that run it, in each one's `jobs`

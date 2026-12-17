@@ -7,7 +7,7 @@ import type { MailingRecipientValues } from "@/lib/mailings/doc";
 import { displayPostcode } from "@/lib/postcodes";
 import { query } from "@/lib/server/db.server";
 import type { Site } from "@/lib/site-url.server";
-import { hashOf, PAGE_DAYS } from "@/lib/supporters/email-settings.server";
+import { hashOf, PAGE_DAYS } from "@/lib/supporters/preference-links.server";
 import { HAS_MP, mpLinkCampaign, mpLinksAmong } from "./broadcasts";
 
 // A copy's links to write to the reader's MP in a campaign. Each carries the

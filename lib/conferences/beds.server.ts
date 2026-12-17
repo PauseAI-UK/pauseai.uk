@@ -8,7 +8,7 @@ import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { randomId } from "@/lib/server/random-id.server";
 import { currentSite } from "@/lib/site-url.server";
-import { hashOf } from "@/lib/supporters/email-settings.server";
+import { hashOf } from "@/lib/supporters/preference-links.server";
 import { now } from "@/lib/now";
 import { hasNightsForm } from "./conference-code";
 import { conferenceEmailsCopy } from "./sent-copy";
