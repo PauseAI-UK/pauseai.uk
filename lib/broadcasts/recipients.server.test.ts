@@ -11,7 +11,7 @@ import { setStatus } from "@/lib/politicians/records.server";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { addFollower } from "@/tests/broadcast-fixtures";
+import { addFollower, addFollowers } from "@/tests/broadcast-fixtures";
 import { audienceSizes, siteCampaigns, supporterAudience } from "./recipients.server";
 import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 
@@ -276,9 +276,11 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("goes to none with no yes, a stop or a blocked address", async () => {
-    await addFollower("usr-1", "pat@example.com", "Pat", { follows: false });
-    await addFollower("usr-2", "sam@example.com", "Sam");
-    await addFollower("usr-3", "bob@example.com", "Bob");
+    await addFollowers([
+      { id: "usr-1", email: "pat@example.com", name: "Pat", follows: false },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+      { id: "usr-3", email: "bob@example.com", name: "Bob" },
+    ]);
     const problem = await addRow("email_problems", { address: "bob@example.com", at: "2026-10-13T00:00:00Z" });
     await addRow("email_blocks", { address: "bob@example.com", problem_id: problem.id });
     const nobody = await addFollower("usr-4", "nobody@example.com", "");
@@ -340,8 +342,10 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("sends an event message to no one until it has an event, and narrows it by the list's other filters", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane Smith");
-    await addFollower("usr-2", "sam@example.com", "Sam Jones");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam Jones" },
+    ]);
     expect((await supporterAudience(FILTER, GOING)).recipients).toEqual([]);
     // An event it leaves out is none to go to.
     expect((await supporterAudience({ list: "supporters", params: { event: "!evt-1" } }, GOING)).recipients).toEqual(
@@ -369,16 +373,20 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("texts an event message to the number each gave as they registered, and to none who gave none", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
-    await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane", phone: "07700 900001" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+    ]);
     const { recipients } = await supporterAudience(TO_EVENT, { channel: "text", topics: [] });
     expect(recipients.map((one) => one.address)).toEqual(["+447700900001"]);
   });
 
   it("counts several broadcasts' recipients at once, as each one's own count does", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane Smith", { phone: "07700 900001" });
-    await addFollower("usr-2", "sam@example.com", "Sam Jones");
-    await addFollower("usr-3", "pat@example.com", "Pat Brown", { follows: false });
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane Smith", phone: "07700 900001" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam Jones" },
+      { id: "usr-3", email: "pat@example.com", name: "Pat Brown", follows: false },
+    ]);
     const broadcasts = [
       { filter: FILTER, terms: EMAIL },
       { filter: FILTER, terms: { channel: "text" as const, topics: ["events" as const] } },

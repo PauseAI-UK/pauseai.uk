@@ -20,6 +20,9 @@
 //                              and how many reach it only through those doors
 //   npm run reach -- --path <from> <to>
 //                              the shortest chain of imports from one file to the other
+//   npm run reach -- --without <file> <from>:<to> …
+//                              how many flows reach the file now, and how many would
+//                              with those imports gone: what a split would save
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,6 +141,42 @@ export function pathLines(from, to, chain) {
   return chain.map((path, at) => `${"  ".repeat(at)}${path}`);
 }
 
+/**
+ * The imports `cuts` names, each `<from>:<to>`, as pairs; undefined if one
+ * isn't a pair of paths.
+ */
+export function parseCuts(cuts) {
+  const pairs = cuts.map((cut) => cut.split(":"));
+  if (pairs.length === 0 || pairs.some((pair) => pair.length !== 2 || !pair[0] || !pair[1])) return undefined;
+  return pairs.map(([from, to]) => ({ from, to }));
+}
+
+/**
+ * How many of `runs` reach `file` with the map as it is, and with each
+ * import of `cuts` gone: what splitting those imports off would save,
+ * before doing it. The rest of the map stays, so a flow that reaches the
+ * file another way still counts.
+ */
+export function reachWithout(runs, context, file, cuts) {
+  const graph = new Map(context.graph);
+  for (const { from, to } of cuts)
+    graph.set(
+      from,
+      (graph.get(from) ?? []).filter((path) => path !== to),
+    );
+  const without = { ...context, graph, reaches: new Map() };
+  const count = (map) => runs.filter((run) => flowReach(run, map).has(file)).length;
+  return { now: count(context), without: count(without) };
+}
+
+/** The lines to print for reachWithout's answer, of `total` flows. */
+export function withoutLines(file, { now, without }, total, cuts) {
+  return [
+    `${now}/${total} flows reach ${file}, and ${without} would without:`,
+    ...cuts.map(({ from, to }) => `  ${from} importing ${to}`),
+  ];
+}
+
 /** Which files to list, for the command line's argument: the branch's, those under a folder, or the site's. */
 export function keepFor(arg, branch) {
   if (arg === "--branch") return (path) => branch().includes(path);
@@ -173,6 +212,16 @@ function main() {
       process.exit(1);
     }
     console.log(doorLines(file, doorsTo(runs, context, file, named), runs.length, named).join("\n"));
+    return;
+  }
+  if (arg === "--without") {
+    const [file, ...given] = rest;
+    const cuts = parseCuts(given);
+    if (!file || !cuts) {
+      console.error("Say which file, and the imports to leave out: npm run reach -- --without <file> <from>:<to> …");
+      process.exit(1);
+    }
+    console.log(withoutLines(file, reachWithout(runs, context, file, cuts), runs.length, cuts).join("\n"));
     return;
   }
   console.log(reachLines(mostReaching(runs, context, keep), runs.length, limit).join("\n"));

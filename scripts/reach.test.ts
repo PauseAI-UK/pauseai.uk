@@ -10,8 +10,11 @@ import {
   keepFor,
   mostReaching,
   newestRuns,
+  parseCuts,
   pathLines,
   reachLines,
+  reachWithout,
+  withoutLines,
 } from "./reach.mjs";
 import { reachContext } from "./storyboard-reach.mjs";
 
@@ -154,6 +157,41 @@ describe("doorsTo and doorLines", () => {
     const none = doorsTo([events], reachContext(root), "lib/letters.ts");
     expect(none).toEqual({ flows: 0, doors: [], onlyNamed: 0 });
     expect(doorLines("lib/letters.ts", none, 1)).toEqual(["No flow reaches lib/letters.ts."]);
+  });
+});
+
+describe("parseCuts, reachWithout and withoutLines", () => {
+  const TABLE = "components/Table.tsx";
+  const LETTERS = "app/(staff)/staff/supporters/campaigns/letters/page.tsx";
+
+  it("reads each import to leave out as <from>:<to>, and nothing else", () => {
+    expect(parseCuts([`${TABLE}:lib/format.ts`])).toEqual([{ from: TABLE, to: "lib/format.ts" }]);
+    expect(parseCuts([])).toBeUndefined();
+    expect(parseCuts([TABLE])).toBeUndefined();
+    expect(parseCuts([`${TABLE}:`])).toBeUndefined();
+    expect(parseCuts([`:lib/format.ts`])).toBeUndefined();
+    expect(parseCuts([`${TABLE}:lib/format.ts:more`])).toBeUndefined();
+  });
+
+  it("counts the flows that reach a file now, and with those imports gone", () => {
+    const context = reachContext(root);
+    const table = [{ from: TABLE, to: "lib/format.ts" }];
+    const counts = reachWithout([letters, events], context, "lib/format.ts", table);
+    expect(counts).toEqual({ now: 2, without: 0 });
+    expect(withoutLines("lib/format.ts", counts, 2, table)).toEqual([
+      "2/2 flows reach lib/format.ts, and 0 would without:",
+      `  ${TABLE} importing lib/format.ts`,
+    ]);
+    // Only the import named goes: the letters page's own import of lib/letters.ts.
+    expect(
+      reachWithout([letters, events], context, "lib/letters.ts", [{ from: LETTERS, to: "lib/letters.ts" }]),
+    ).toEqual({ now: 1, without: 0 });
+    // An import the map hasn't got changes nothing, and the map itself is left as it was.
+    expect(reachWithout([letters, events], context, "lib/format.ts", [{ from: "lib/nowhere.ts", to: TABLE }])).toEqual({
+      now: 2,
+      without: 2,
+    });
+    expect(context.graph.get(TABLE)).toContain("lib/format.ts");
   });
 });
 
