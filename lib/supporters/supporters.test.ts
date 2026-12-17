@@ -71,6 +71,11 @@ it("gives an organisation's supporters the activities whose job it runs, whose p
     "registered",
     "march",
   ]);
-  const more: Organisation = { ...ALLIANCE_ORGANISATION, globalChapter: true, parts: ["supporters"], lumaCalendar: null };
+  const more: Organisation = {
+    ...ALLIANCE_ORGANISATION,
+    globalChapter: true,
+    parts: ["supporters"],
+    lumaCalendar: null,
+  };
   expect(supporterBadgesOf(more, ["paper-signup", "whatsapp-join"])).toEqual(["member", "letter", "paper", "whatsapp"]);
 });

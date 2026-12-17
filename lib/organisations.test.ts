@@ -143,7 +143,10 @@ describe("the site's own mailboxes", () => {
   it("are at each organisation's address's domain", () => {
     expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
     expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@safeaialliance.us");
-    expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({ name: "Safe AI Alliance US", email: "hello@safeaialliance.us" });
+    expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({
+      name: "Safe AI Alliance US",
+      email: "hello@safeaialliance.us",
+    });
   });
 
   it("are the site's alone where nobody reads them: noreply, never hello or a staff member's", () => {

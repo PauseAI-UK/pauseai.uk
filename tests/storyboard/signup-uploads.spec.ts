@@ -433,7 +433,10 @@ test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowD
   story(
     "Later the list is longer by two. One of them, Kim, was erased at her request, so she's held back. Uploading the longer copy adds only the new person.",
   );
-  addRowTo(flowDatabase, "email_erased", { email_hash: sql("email_hash('kim.gone@example.com')"), org_id: alliance.id });
+  addRowTo(flowDatabase, "email_erased", {
+    email_hash: sql("email_hash('kim.gone@example.com')"),
+    org_id: alliance.id,
+  });
   await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
   await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await choose("treaty-list-longer.csv");
