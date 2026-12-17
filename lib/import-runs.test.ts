@@ -72,7 +72,7 @@ it("knows the longest a job goes between its scheduled runs, which no two of its
 it("knows the keys each job needs, and where its description's links lead", () => {
   expect(keysOf("import-luma")).toEqual(["luma", "luma-webhook"]);
   expect(keysOf("tidy-logs")).toEqual([]);
-  expect(linksOf("tidy-logs")).toEqual(["admin/audit-log", "politicians/mailings", "admin/errors"]);
+  expect(linksOf("tidy-logs")).toEqual(["admin/audit-log", "admin/errors"]);
   // Every link leads to a part of the staff pages, to Your account, or out of the site.
   const places: readonly string[] = [...STAFF_PARTS, "me", "outside"];
   for (const job of IMPORT_JOBS) expect(places, job).toEqual(expect.arrayContaining([...linksOf(job)]));

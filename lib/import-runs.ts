@@ -295,7 +295,7 @@ export const JOBS = {
     keys: [],
     // So an organisation that doesn't run the sending has a job that sweeps.
     sweeps: true,
-    links: ["admin/audit-log", "politicians/mailings", "admin/errors"],
+    links: ["admin/audit-log", "admin/errors"],
   },
   "import-postal-codes": {
     slug: "postal-codes",

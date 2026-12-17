@@ -286,7 +286,6 @@ describe("ImportJobPage", () => {
     );
     expect([...cards[12].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/staff/admin/audit-log",
-      "/staff/politicians/mailings",
       "/staff/admin/errors",
     ]);
     expect(cards[12].textContent).toBe(
@@ -294,9 +293,6 @@ describe("ImportJobPage", () => {
         jobsCopy.tidying.intro.before,
         jobsCopy.tidying.intro.link,
         jobsCopy.tidying.intro.after,
-        jobsCopy.tidying.list.comma,
-        jobsCopy.tidying.introThen.link,
-        jobsCopy.tidying.introThen.after,
         jobsCopy.tidying.list.and,
         jobsCopy.tidying.introLast.link,
         jobsCopy.tidying.introLast.after,
