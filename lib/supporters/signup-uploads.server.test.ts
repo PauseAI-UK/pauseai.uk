@@ -256,7 +256,8 @@ Bad,bad,,,,,Y`,
     );
     // Their town is kept with their postcode, which places them first.
     expect(entry).toMatchObject({ city: "Leeds", form: "paper-signup" });
-    expect(entry.created_at.toISOString()).toBe("2026-10-10T12:00:00.000Z");
+    // Midday in London on the date on the forms, in summer time.
+    expect(entry.created_at.toISOString()).toBe("2026-10-10T11:00:00.000Z");
 
     const [line] = await query<{ detail: string; href: string; luma: object; title: string }>(
       `SELECT a.detail, a.href, a.luma, a.title FROM supporter_activity_form a
@@ -301,6 +302,25 @@ Bad,bad,,,,,Y`,
     expect(again.rows[0]).toMatchObject({ pile: "done", newEntry: false });
     const later = await planOf({ ...upload, signedOn: "2026-10-11" });
     expect(later.rows[0]).toMatchObject({ pile: "going", newEntry: true });
+  });
+
+  it("dates an entry midday in the organisation's zone, and finds one of that day however its time was kept", async () => {
+    await inOrganisation(TREATY_ORGANISATION, async () => {
+      await imported(input("Email\njo@example.com"));
+      const [entry] = await query<{ at: Date }>(
+        "SELECT created_at AS at FROM form_entries WHERE email = 'jo@example.com'",
+      );
+      // Midday in Pacific time, in summer time.
+      expect(entry.at.toISOString()).toBe("2026-10-10T19:00:00.000Z");
+    });
+    // An entry kept at midday UTC, as PauseAI UK's older ones are, is of the same day's forms.
+    await addRow("form_entries", {
+      form: "paper-signup",
+      created_at: "2026-10-10T12:00:00Z",
+      email: "sam@example.com",
+      contact_consent: true,
+    });
+    expect(piles(await planOf(input("Email\nsam@example.com")))).toEqual(["done"]);
   });
 
   it("registers the same forms for another event, keeping what Luma said for each, with the postcode where it's asked", async () => {

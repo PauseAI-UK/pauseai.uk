@@ -803,8 +803,9 @@ isn't on its list is ignored, so a doubt in a file is settled before it's
 imported. A row the reading can't be sure of is held back, with nothing
 kept.
 
-The entry is dated midday on the date collected. That date is also what makes an
-import safe to repeat: an email with a paper entry of that date gets no other.
+The entry is dated midday on the date collected, in the organisation's time
+zone. That date is also what makes an import safe to repeat: an email with a
+paper entry of that date, at any time of it, gets no other.
 Every entry has its box ticked, as signing the paper form is joining the mailing
 list. The form has no mailing list box, and a file's column for one is ignored.
 
