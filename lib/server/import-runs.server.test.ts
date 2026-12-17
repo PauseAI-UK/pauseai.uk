@@ -165,10 +165,12 @@ describeWithDatabase("the import log", () => {
       await reporting(true, [said.slow(), slow()], [said.down(), new OutsideFailure("luma", "unauthorised")]),
     ).toBe(false);
     expect(await reporting(true, [said.unmatched({ count: 2 })])).toBe(false);
-    // A failure that isn't a service's, or a job that isn't tried again, emails at once.
+    // A failure that isn't a service's, or one that doesn't pass, or a job that isn't tried again, emails at once.
     expect(await failing(true, new Error("a bug"))).toBe(false);
+    expect(await failing(true, new OutsideFailure("luma", "unauthorised"))).toBe(false);
     expect(await failing(true, slow(), "import-press")).toBe(false);
-    expect(await triedAgain()).toEqual([true, true, false, true, false, true, false, false, false, false]);
+    expect(await triedAgain()).toEqual([true, true, false, true, false, true, false, false, false, false, false]);
+    // The refused key's failure follows the bug's, so it isn't new.
     expect(sent.map((email) => email.Subject)).toHaveLength(5);
   });
 

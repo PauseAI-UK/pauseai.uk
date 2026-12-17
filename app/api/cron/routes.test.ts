@@ -79,6 +79,17 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     ]);
   });
 
+  it("asks to be tried again for a run that finished with only problems that pass by themselves", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(
+      http.get("https://public-api.luma.com/v1/events/guests/list", () => new HttpResponse(null, { status: 503 })),
+    );
+    expect(await (await call("import-luma", undefined, JSON.stringify({ again: true }))).json()).toEqual(TRY_AGAIN);
+    expect(await query("SELECT status, tried_again AS tried FROM import_runs")).toEqual([
+      { status: "ok", tried: true },
+    ]);
+  });
+
   it("answers as the run did when it went right, whether or not another try comes", async () => {
     expect(await (await tidy(JSON.stringify({ again: true }))).json()).not.toEqual(TRY_AGAIN);
     expect(await query("SELECT tried_again AS tried FROM import_runs")).toEqual([{ tried: false }]);

@@ -52,14 +52,14 @@ export async function recordFailure(
 }
 
 /**
- * Whether a run of `job` that went wrong as `failed` says, and with the
- * problems kept so far, is tried again: it went wrong only in ways that
+ * Whether a run of `job` that went wrong as `failed` says, and with
+ * `problems`, those it kept so far, is tried again: it went wrong only in ways that
  * pass by themselves (FAILURE_KINDS), the job is tried again (triesAgain),
  * and another try comes after this call, which it takes (takeAnotherTry). A
  * run that went right isn't.
  */
-function triedAgainNow(job: ImportJob, failed: { error: unknown } | null): boolean {
-  const problems = untold({ problems: currentRun()?.problems ?? [] });
+function triedAgainNow(job: ImportJob, kept: Problem[], failed: { error: unknown } | null): boolean {
+  const problems = untold({ problems: kept });
   if (!failed && problems.length === 0) return false;
   const passing =
     (!failed || (failed.error instanceof OutsideFailure && passes(failed.error.kind))) &&
@@ -115,16 +115,16 @@ export async function asRun<Job extends ImportJob, Done extends Ran<JobResults[J
   const sweep = given.at(0);
   let recorded: number | undefined;
   try {
-    return await inRun(async () => {
+    return await inRun(async (run) => {
       let done: Done;
       try {
         done = await work();
         if (sweep && sweeperOf(await currentOrganisation()) === job) await sweep();
       } catch (error) {
-        recorded = await recordFailure(job, startedBy, error, triedAgainNow(job, { error }));
+        recorded = await recordFailure(job, startedBy, error, triedAgainNow(job, run.problems, { error }));
         throw error;
       }
-      recorded = await recordRun(job, startedBy, done.status, done.result, triedAgainNow(job, null));
+      recorded = await recordRun(job, startedBy, done.status, done.result, triedAgainNow(job, run.problems, null));
       return done;
     });
   } finally {
