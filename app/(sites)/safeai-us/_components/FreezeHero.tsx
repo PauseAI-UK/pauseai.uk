@@ -15,6 +15,7 @@ export default function FreezeHero({ guests }: { guests?: FeaturedGuest[] }) {
     <SignupHero
       march={freezeMarch}
       guests={guests}
+      zone
       title={[
         "March to",
         <span key="hit" className={styles["title-hit"]}>

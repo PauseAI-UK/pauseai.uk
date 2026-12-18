@@ -9,7 +9,6 @@
 // country it's offered in. The form, its words
 // (lib/content/safeai-us/march.tsx) and its routes' specs
 // (lib/events/march-register.server.ts) all read these.
-import { marchFormAsks } from "@/lib/content/march-form";
 import type { MarchFormAsks } from "@/lib/march-registration";
 import { MARCHES, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Country, type Organisation } from "@/lib/organisations";
@@ -56,8 +55,11 @@ const NO_MARCH_FORM = "march-interest" satisfies FormName;
 /**
  * Every sign-up the form makes. A march's is that march's, so one made here
  * for London's is PauseAI UK's, as one made on its own page is. One for no
- * march asks what its organisation's march's sign-up asks, and is past the
- * spam check, as the form it's on always has one.
+ * march asks what its organisation's march's sign-up asks, but that it
+ * has to have a postal code, as nothing else says where the person is: in
+ * the US one of the list's, and in the UK, which has no such list, one
+ * with a postcode's shape. And it's past the spam check, as the form it's
+ * on always has one.
  */
 export const FREEZE_SIGNUPS = {
   "san-francisco": forMarch("freeze-2027-02", "register"),
@@ -67,7 +69,8 @@ export const FREEZE_SIGNUPS = {
     form: NO_MARCH_FORM,
     lumaEventId: null,
     lumaUrl: null,
-    asks: MARCHES["freeze-2027-02"].signup.asks,
+    // A ZIP code, which it has to have and which has to be one of the list's, and San Francisco's tick for texts.
+    asks: { postcode: "listed", consent: "texts" },
     guard: "honeypot-and-turnstile",
     // Its box is a yes to texts alone.
     bulkNotice: null,
@@ -78,7 +81,8 @@ export const FREEZE_SIGNUPS = {
     form: NO_MARCH_FORM,
     lumaEventId: null,
     lumaUrl: null,
-    asks: marchFormAsks,
+    // A postcode, which it has to have, and London's tick for updates.
+    asks: { postcode: "required", consent: "updates" },
     guard: "honeypot-and-turnstile",
     bulkNotice: NO_MARCH_FORM,
     route: "register/elsewhere-gb",

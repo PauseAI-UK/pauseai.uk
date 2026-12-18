@@ -35,12 +35,13 @@ it("makes a march's sign-up that march's own: its organisation's, kept as its fo
   });
 });
 
-it("keeps one for no march as the form every organisation has for it, for no Luma event, asking what its organisation's march asks", () => {
+it("keeps one for no march as the form every organisation has for it, for no Luma event, asking what its organisation's march asks, but a postal code it must have: in the US one of the list's", () => {
+  expect(MARCHES["freeze-2027-02"].signup.asks).toEqual({ postcode: "optional", consent: "texts" });
   expect(FREEZE_SIGNUPS["elsewhere-us"]).toMatchObject({
     organisation: ALLIANCE_ORGANISATION,
     form: "march-interest",
     lumaEventId: null,
-    asks: MARCHES["freeze-2027-02"].signup.asks,
+    asks: { postcode: "listed", consent: "texts" },
     // Its box is for texts alone, so no email about "No bulk emails" follows it.
     bulkNotice: null,
   });
@@ -48,8 +49,9 @@ it("keeps one for no march as the form every organisation has for it, for no Lum
     organisation: PAUSEAI_UK_ORGANISATION,
     form: "march-interest",
     lumaEventId: null,
-    asks: marchFormAsks,
+    asks: { postcode: "required", consent: "updates" },
   });
+  expect(marchFormAsks).toEqual({ postcode: "optional", consent: "updates" });
   // Its box is a yes to email, so its form has words for where it was ticked.
   expect(FORMS[FREEZE_SIGNUPS["elsewhere-gb"].bulkNotice].where).toBeTruthy();
 });
@@ -81,9 +83,42 @@ it("has words for every lozenge and every sign-up, a march's saying which march,
   expect(Object.keys(freezeLozengeNames)).toEqual(FREEZE_LOZENGES.map((lozenge) => lozenge.id));
   expect(Object.keys(freezeSignupWords)).toEqual(FREEZE_SIGNUP_IDS);
   const london = MARCHES["uk-2027-04"];
-  expect(freezeSignupWords.london.about).toBe(`${london.name}, ${london.city}. ${london.dateLong}, ${london.time}.`);
+  // Its times say their zone, as the form is for marches in more than one.
+  expect(freezeSignupWords.london.about).toBe(
+    `${london.name}, ${london.city}. ${london.dateLong}, ${london.time} ${london.zone}.`,
+  );
+  expect(freezeSignupWords["san-francisco"].about).toMatch(/PM PT\.$/);
   expect(freezeSignupWords.london.done.detail("jane.smith@example.com")).toContain(london.dateLong);
   expect(freezeSignupWords["elsewhere-us"].done.detail("jane.smith@example.com")).toContain("jane.smith@example.com");
+});
+
+it("gives a march's sign-up its line under the lozenges, and one for no march a title in its place", () => {
+  for (const id of FREEZE_SIGNUP_IDS) {
+    const { about, title } = freezeSignupWords[id];
+    expect((about === null) !== (title === null), id).toBe(true);
+    expect(about !== null, id).toBe(FREEZE_SIGNUPS[id].lumaEventId !== null);
+  }
+});
+
+it("calls the name theirs on a sign-up for no march, in its label and in what's wrong with one, and says what the US's ZIP code is for", () => {
+  for (const id of ["elsewhere-us", "elsewhere-gb"] as const) {
+    expect(freezeSignupWords[id].form.name).toBe("Your name");
+    expect(freezeSignupWords[id].form.wrong.name).toEqual({
+      missing: "Please enter your name.",
+      check: "Please check your name.",
+    });
+  }
+  for (const id of ["san-francisco", "london"] as const) expect(freezeSignupWords[id].form.name).toBe("Full name");
+  expect(freezeSignupWords["elsewhere-us"].form.postcodeHint).toBe("So we know when a march is near you");
+  expect(freezeSignupWords["san-francisco"].form.postcodeHint).toBe("For district-based campaigns");
+});
+
+it("has words for a postcode the UK's sign-up for no march won't take, which has to have one", () => {
+  const { postcode } = freezeSignupWords["elsewhere-gb"].form.wrong;
+  expect(postcode.missing).toMatch(/postcode/);
+  expect(postcode.invalid).toMatch(/postcode/);
+  // London's, which needn't have one, has none.
+  expect(freezeSignupWords.london.form.wrong.postcode).toEqual({ missing: "", invalid: "", unknown: "" });
 });
 
 it("names each country as the site's own country's English does", () => {

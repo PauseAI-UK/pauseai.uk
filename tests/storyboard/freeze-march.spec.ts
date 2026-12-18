@@ -29,38 +29,42 @@ import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 export const section: Section = { name: "March to Freeze AI", part: "Public site", order: 41 };
 
 // The March to Freeze AI's form, at Safe AI Alliance US's own address: it
-// keeps each sign-up, which its staff see in their Supporters, and refuses a
-// ZIP code that isn't one once the country's are loaded; it asks where
+// keeps each sign-up, which its staff see in their Supporters; it asks where
 // someone will march, and a sign-up for London's march, or from the UK for
-// no march, is PauseAI UK's, which its staff see in theirs; and once Safe AI
-// Alliance US has a Luma key, the Luma import sends Luma a sign-up kept
-// without one. Each flow on its own database.
+// no march, is PauseAI UK's, which its staff see in theirs; one from the US
+// for no march has to have a ZIP code, and the form refuses one that isn't
+// one once the country's are loaded; and once Safe AI Alliance US has a Luma
+// key, the Luma import sends Luma a sign-up kept without one. Each flow on
+// its own database.
 
 const alliance = ALLIANCE_ORGANISATION;
 const copy = supportersCopy.supporters;
 /** The import of postal codes' words at Safe AI Alliance US, which call them ZIP codes. */
 const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 
-/** The march's page at marchtofreezeai.org, its form in view, filled in as Jane Smith with `zip`. */
-async function fillIn(page: Page, zip: string) {
+/** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
+const zipCode = (page: Page) => page.getByLabel(new RegExp(`^${form.postcode}\\b`));
+
+/** The march's page at marchtofreezeai.org, its form in view, filled in as Jane Smith, with no ZIP code. */
+async function fillIn(page: Page) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   await page.getByLabel(form.name).fill("Jane Smith");
   await page.getByLabel(form.email).fill("jane.smith@example.com");
-  await page.getByLabel(form.postcode, { exact: true }).fill(zip);
 }
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "At marchtofreezeai.org, someone fills in the form at the foot of the march's page. It asks for a ZIP code and no city, and under the phone number is a box to tick to get texts, which starts unticked.",
+    "At marchtofreezeai.org, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
   );
-  await fillIn(page, "94103");
+  await fillIn(page);
+  await expect(zipCode(page)).toHaveValue("");
+  await expect(zipCode(page)).not.toHaveAttribute("required");
   await page.getByRole("textbox", { name: new RegExp(`^${form.phone}\\b`) }).fill("(415) 555-0100");
   const texts = page.getByRole("checkbox", { name: form.consent });
   await expect(texts).not.toBeChecked();
   await texts.check();
-  await expect(page.getByLabel(/City/)).toHaveCount(0);
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "The form, filled in");
 
@@ -114,7 +118,7 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The form at marchtofreezeai.org asks where someone will march, and starts on San Francisco. Jane chooses London. The form then asks what London's march's own form asks, a city and a postcode, and says PauseAI UK keeps her details, with a link to its privacy policy.",
+    "The form at marchtofreezeai.org asks where someone will march, and starts on San Francisco. Jane chooses London. Under the lozenges it says which march that is, and when, with its time zone. The form then asks what London's march's own form asks, a postcode she needn't give, and says PauseAI UK keeps her details, with a link to its privacy policy.",
   );
   await chooseWhere(page, lozenges.london);
   const london = signups.london.form;
@@ -122,7 +126,6 @@ test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowData
   await expect(page.getByRole("link", { name: london.privacyLink })).toBeVisible();
   await page.getByLabel(london.name).fill("Jane Smith");
   await page.getByLabel(london.email).fill("jane.smith@example.com");
-  await page.getByLabel(new RegExp(`^${london.city}\\b`)).fill("Camden");
   await page.getByLabel(new RegExp(`^${london.postcode}\\b`)).fill("NW1 7AA");
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "The form, on London, filled in");
@@ -155,12 +158,13 @@ test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowData
 
 test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Ana lives in Phoenix, where there's no march yet. She chooses Somewhere else. The form asks her country, which starts on the United States, and then what San Francisco's asks, a ZIP code and the box for texts, to tell her when a march is set up near her.",
+    "Ana lives in Phoenix, where there's no march yet. She chooses Somewhere else. A heading says there's no march near her yet. The form asks her country, which starts on the United States, then her name, and what San Francisco's asks, but that it has to have her ZIP code, which it says is to know when a march is near her.",
   );
   await chooseWhere(page, lozenges.elsewhere);
   const words = signups["elsewhere-us"];
   await expect(page.getByRole("combobox", { name: choice.country })).toHaveValue("United States");
-  await expect(page.getByText(words.about)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: words.title })).toBeVisible();
+  await expect(page.getByText(words.form.postcodeHint)).toBeVisible();
   await page.getByLabel(words.form.name).fill("Ana Lopez");
   await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
   await page.getByLabel(words.form.postcode, { exact: true }).fill("85004");
@@ -198,7 +202,7 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await frame(page, "The countries", { window: true });
 
   story(
-    "He picks the United Kingdom. The form now asks what London's march's form asks, a city and a postcode, and says PauseAI UK keeps his details.",
+    "He picks the United Kingdom. The form now asks what London's march's form asks, but that it has to have his postcode, and says PauseAI UK keeps his details.",
   );
   await page.getByRole("option", { name: "United Kingdom" }).click();
   await expect(country).toHaveValue("United Kingdom");
@@ -206,8 +210,9 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await expect(page.getByRole("link", { name: words.form.privacyLink })).toBeVisible();
   await page.getByLabel(words.form.name).fill("Tom Brown");
   await page.getByLabel(words.form.email).fill("tom.brown@example.com");
-  await page.getByLabel(new RegExp(`^${words.form.city}\\b`)).fill("Manchester");
-  await page.getByLabel(new RegExp(`^${words.form.postcode}\\b`)).fill("M1 1AE");
+  const postcode = page.getByLabel(words.form.postcode, { exact: true });
+  await expect(postcode).toHaveAttribute("required");
+  await postcode.fill("M1 1AE");
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "The form, in the United Kingdom, filled in");
 
@@ -263,20 +268,28 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await expect(page.getByText(zipCodes.result({ codes: 8, added: 8, changed: 0 }))).toBeVisible();
   await frame(page, "The import of postal codes, run");
 
-  story("Someone then gives the march's form a ZIP code that isn't one. The form asks them to check it.");
-  await fillIn(page, "00000");
-  await page.getByRole("button", { name: form.submit, exact: true }).click();
+  story(
+    "Ana, in the US with no march near her, then chooses Somewhere else on the march's form, which has to have her ZIP code, and gives one that isn't one. The form asks her to check it.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const words = signups["elsewhere-us"];
+  await page.getByLabel(words.form.name).fill("Ana Lopez");
+  await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
+  const zip = page.getByLabel(words.form.postcode, { exact: true });
+  await expect(zip).toHaveAttribute("required");
+  await zip.fill("00000");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
   const message = page.locator("form").getByRole("alert");
-  await expect(message).toHaveText(form.wrong.postcode.unknown);
+  await expect(message).toHaveText(words.form.wrong.postcode.unknown);
   await inView(message);
   await frame(page, "The form's message");
 
-  story("They put it right, and are registered.");
-  await page.getByLabel(form.postcode, { exact: true }).fill("94103");
-  await page.getByRole("button", { name: form.submit, exact: true }).click();
-  await expect(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
-  await inView(page.getByText(freezeRegisteredCopy.title));
-  await frame(page, "That they're registered");
+  story("She puts it right, and is told she'll hear of a march near her.");
+  await zip.fill("94103");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  await expect(page.getByText(words.done.title)).toBeVisible();
+  await inView(page.getByText(words.done.title));
+  await frame(page, "That she'll be told");
 });
 
 test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
@@ -324,7 +337,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   story(
     "Before anyone sets it, Jane signs up on the march's page. She's told she's registered, as the site keeps her sign-up.",
   );
-  await fillIn(page, "94103");
+  await fillIn(page);
   await page.getByRole("button", { name: form.submit, exact: true }).click();
   await expect(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
 

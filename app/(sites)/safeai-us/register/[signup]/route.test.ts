@@ -67,6 +67,7 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
         return HttpResponse.json({});
       }),
     );
+    // A city sent is left out, as no march's form asks one.
     const full = { ...person, phone: "07700 900123", city: "Camden", postcode: "nw1 7aa", consent: true };
     expect(await register("london", { ...full, utmSource: "freeze" })).toEqual({ ok: true });
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([
@@ -75,7 +76,7 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
         name: "Jane Smith",
         email: "jane.smith@example.com",
         phone: "+447700900123",
-        city: "Camden",
+        city: null,
         postcode: "NW1 7AA",
         consent: true,
         utmSource: "freeze",
@@ -115,6 +116,17 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
       reason: "invalid",
       fields: { postcode: "unknown" },
     });
+    // It has to have one, and one that's a ZIP code.
+    expect(await register("elsewhere-us", { ...ana, postcode: "" })).toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: { postcode: "missing" },
+    });
+    expect(await register("elsewhere-us", { ...ana, postcode: "SW1A 1AA" })).toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: { postcode: "invalid" },
+    });
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([
       {
         form: "march-interest",
@@ -141,24 +153,35 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });
 
-  it("keeps a sign-up for no march in the UK as PauseAI UK's, with a city and a postcode it needn't have, registered for no Luma event", async () => {
+  it("keeps a sign-up for no march in the UK as PauseAI UK's, with a postcode it has to have, registered for no Luma event", async () => {
     const tom = { ...person, name: "Tom Brown", email: "tom.brown@example.com" };
-    expect(await register("elsewhere-gb", { ...tom, city: "Manchester", postcode: "M1 1AE", consent: true })).toEqual({
+    expect(await register("elsewhere-gb", { ...tom, postcode: "m1 1ae", consent: true })).toEqual({ ok: true });
+    // One PauseAI UK hasn't looked up is taken, as it has no list of them all.
+    expect(await register("elsewhere-gb", { ...tom, email: "sam@example.com", postcode: "EH1 1YZ" })).toEqual({
       ok: true,
     });
-    expect(await register("elsewhere-gb", { ...tom, email: "sam@example.com" })).toEqual({ ok: true });
+    expect(await register("elsewhere-gb", { ...tom, email: "ana@example.com" })).toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: { postcode: "missing" },
+    });
+    expect(await register("elsewhere-gb", { ...tom, email: "ana@example.com", postcode: "85004" })).toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: { postcode: "invalid" },
+    });
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([
       {
         form: "march-interest",
         name: "Tom Brown",
         email: "tom.brown@example.com",
         phone: null,
-        city: "Manchester",
+        city: null,
         postcode: "M1 1AE",
         consent: true,
         utmSource: null,
       },
-      expect.objectContaining({ email: "sam@example.com", city: null, postcode: null, consent: false }),
+      expect.objectContaining({ email: "sam@example.com", city: null, postcode: "EH1 1YZ", consent: false }),
     ]);
     expect(await registered(PAUSEAI_UK_ORGANISATION)).toEqual([]);
     // His tick is a yes to PauseAI UK's Updates by email, and Sam's box left unticked a no.

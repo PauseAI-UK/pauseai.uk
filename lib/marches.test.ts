@@ -12,6 +12,7 @@ describe("the marches", () => {
       dateWritten: "21st November 2026",
       dateIso: "2026-11-21",
       time: "12:00 PM - 3:00 PM",
+      zone: "GMT",
     });
     expect(MARCHES["uk-2027-04"]).toMatchObject({
       dateLong: "Saturday 10th April, 2027",
@@ -20,6 +21,7 @@ describe("the marches", () => {
       dateIso: "2027-04-10",
       // In British Summer Time.
       time: "12:00 PM - 3:00 PM",
+      zone: "BST",
     });
     expect(MARCHES["freeze-2027-02"]).toMatchObject({
       dateLong: "Saturday, March 13, 2027",
@@ -28,6 +30,8 @@ describe("the marches", () => {
       dateIso: "2027-03-13",
       // In Pacific Standard Time, the day before the clocks change.
       time: "12:00 PM -⁠ 3:00 PM",
+      // The zone alone, as the US has several and says which.
+      zone: "PT",
     });
   });
 

@@ -132,6 +132,20 @@ export function staffClock(at: Date, organisation: Organisation, timeZone?: Even
   ).replaceAll("\u202f", " ");
 }
 
+/**
+ * The name of `timeZone` at `at`, as an organisation's country says one
+ * beside a time: the zone alone where the country has several, "PT", and
+ * elsewhere as the clocks there say it that day, "GMT" or "BST".
+ */
+export function zoneName(at: Date, organisation: Organisation, timeZone: string): string {
+  const named = new Intl.DateTimeFormat(localeOf(organisation), {
+    hour: "numeric",
+    timeZone,
+    timeZoneName: hasSeveralTimeZones(organisation) ? "shortGeneric" : "short",
+  }).formatToParts(new Date(at));
+  return named.find((part) => part.type === "timeZoneName")!.value;
+}
+
 /** The day as a heading reads it: weekday, day and month. "Friday 16 October". */
 export function staffDay(at: Date, organisation: Organisation): string {
   return written(at, organisation, { weekday: "long", day: "numeric", month: "long" });

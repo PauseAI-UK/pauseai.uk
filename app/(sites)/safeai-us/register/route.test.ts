@@ -120,9 +120,7 @@ describeWithDatabase("POST /register at Safe AI Alliance US's address", () => {
     ]);
   });
 
-  it("refuses a ZIP code that isn't in the list, once the list is loaded", async () => {
-    // With no list yet, any five digits will do.
-    expect(await register({ ...person, postcode: "00000" })).toEqual({ ok: true });
+  it("needn't have a ZIP code: one given is kept as five digits, whether or not the list has it, and one that isn't a ZIP code is left out", async () => {
     await alliance(() =>
       transaction((db) =>
         storePostalCodes(
@@ -131,25 +129,23 @@ describeWithDatabase("POST /register at Safe AI Alliance US's address", () => {
         ),
       ),
     );
-    expect(await register({ ...person, email: "sam@example.com", postcode: "00000" })).toEqual({
-      ok: false,
-      reason: "invalid",
-      fields: { postcode: "unknown" },
-    });
+    expect(await register({ ...person, postcode: "" })).toEqual({ ok: true });
     expect(await register({ ...person, email: "sam@example.com", postcode: "94103-1234" })).toEqual({ ok: true });
-    expect((await entries()).map((entry) => entry.postcode)).toEqual(["00000", "94103"]);
+    expect(await register({ ...person, email: "ana@example.com", postcode: "00000" })).toEqual({ ok: true });
+    expect(await register({ ...person, email: "tom@example.com", postcode: "SW1A 1AA" })).toEqual({ ok: true });
+    expect((await entries()).map((entry) => entry.postcode)).toEqual([null, "94103", "00000", null]);
   });
 
   it("says what's wrong with each field, by the US's rules, keeping nothing", async () => {
-    expect(await register({ ...person, email: "jane", phone: "07700 900000", postcode: "SW1A 1AA" })).toEqual({
+    expect(await register({ ...person, email: "jane", phone: "07700 900000" })).toEqual({
       ok: false,
       reason: "invalid",
-      fields: { email: "invalid", phone: "invalid", postcode: "invalid" },
+      fields: { email: "invalid", phone: "invalid" },
     });
     expect(await register({ turnstileToken: "t" })).toEqual({
       ok: false,
       reason: "invalid",
-      fields: { name: "missing", email: "missing", postcode: "missing" },
+      fields: { name: "missing", email: "missing" },
     });
     expect(await entries()).toEqual([]);
   });

@@ -53,6 +53,7 @@ describeWithDatabase("POST /api/march/register", () => {
     const full = {
       ...person,
       phone: "07700 900000",
+      // Left out, as the form asks no city.
       city: "Leeds",
       postcode: "ls1 1aa",
       consent: true,
@@ -69,7 +70,7 @@ describeWithDatabase("POST /api/march/register", () => {
         name: "Testy McTestface",
         email: "testy@example.org",
         phone: "+447700900000",
-        city: "Leeds",
+        city: null,
         postcode: "LS1 1AA",
         consent: true,
         utmSource: "nl",

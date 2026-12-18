@@ -15,9 +15,18 @@ export function HeroFact({ icon, children }: { icon: "calendar" | "map-pin"; chi
 /**
  * A march's when and where, as its hero gives them: the date and time, and
  * the city, with its route once that's settled. For a march that's `past`,
- * the date is labelled as when it took place.
+ * the date is labelled as when it took place. With `zone`, its times say
+ * the zone they're in, for a site whose marches are in more than one.
  */
-export default function HeroFacts({ march, past = false }: { march: March; past?: boolean }) {
+export default function HeroFacts({
+  march,
+  past = false,
+  zone = false,
+}: {
+  march: March;
+  past?: boolean;
+  zone?: boolean;
+}) {
   return (
     <div className={m("hero-facts")}>
       <HeroFact icon="calendar">
@@ -27,6 +36,7 @@ export default function HeroFacts({ march, past = false }: { march: March; past?
             <time dateTime={march.dateIso}>{march.dateLong}</time>
             <br />
             {march.time}
+            {zone && ` ${march.zone}`}
           </p>
         </div>
       </HeroFact>

@@ -245,7 +245,7 @@
 
 /* The form's choice of where to march: a row of lozenges, each a radio
    button under its name, outlined in the blue and filled with it once
-   chosen. Its legend reads as a field's label. */
+   chosen. Its legend is the form's heading. */
 .places {
   display: flex;
   flex-direction: column;
@@ -255,9 +255,17 @@
   border: 0;
 }
 .places legend {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   padding: 0;
   color: var(--text);
+}
+/* What a sign-up for no march is for, over what it asks: a heading a level
+   below the form's own, in its weight at the size of a field's label. */
+.choice-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .lozenges {
   display: flex;

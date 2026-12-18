@@ -1033,10 +1033,12 @@ An organisation outside the UK has its country's postal codes as a list,
 loaded whole into its own `postcode_places` by the monthly job "Import
 postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
 file for the country. A form that must have a real postal code, as the
-March to Freeze AI's must a ZIP code, refuses one that isn't in the
-list (`inPostalCodeList()` in `lib/supporters/postal-codes.server.ts`).
+March to Freeze AI's must a ZIP code from someone in the US who is signing
+up for no march, refuses one that isn't in the list (`inPostalCodeList()`
+in `lib/supporters/postal-codes.server.ts`).
 While the list is empty, before the job's first run, it takes any code of
-the right shape. A town is found in the list only when it was given with
+the right shape. From someone in the UK, where there's no such list, the
+same form has to have a postcode, and takes any with a postcode's shape. A town is found in the list only when it was given with
 its region, as "Lexington, Kentucky" or "Austin, TX".
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter

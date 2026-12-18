@@ -10,10 +10,10 @@ import {
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
 
-async function fillIn() {
-  await page.getByLabelText("Full name").fill("Jane Smith");
+async function fillIn(name = "Full name") {
+  await page.getByLabelText(name).fill("Jane Smith");
   await page.getByLabelText("Email address").fill("jane.smith@example.com");
-  await page.getByLabelText("ZIP code").fill("94103");
+  await page.getByLabelText(/ZIP code/).fill("94103");
 }
 
 afterEach(() => {
@@ -21,10 +21,9 @@ afterEach(() => {
 });
 
 describe("FreezeRegisterForm", () => {
-  it("asks for a ZIP code and no city, with a tick for texts, no privacy line and no spam check without a key", async () => {
+  it("asks for a ZIP code, with a tick for texts, no privacy line and no spam check without a key", async () => {
     await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
-    await expect.element(page.getByLabelText("ZIP code")).toBeVisible();
-    expect(page.getByLabelText(/City/).query()).toBeNull();
+    await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
     expect(page.getByText(/privacy/i).query()).toBeNull();
     expect(document.querySelector("[data-turnstile]")).toBeNull();
@@ -72,8 +71,8 @@ describe("FreezeRegisterForm", () => {
   it("says so in the words of the sign-up they made, for one that's for no march", async () => {
     await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
     await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
-    await fillIn();
     const elsewhere = freezeSignupWords["elsewhere-us"];
+    await fillIn(elsewhere.form.name);
     await page.getByRole("button", { name: elsewhere.form.submit }).click();
     await expect.element(page.getByText(elsewhere.done.title)).toBeVisible();
     await expect.element(page.getByText(elsewhere.done.detail("jane.smith@example.com"))).toBeVisible();

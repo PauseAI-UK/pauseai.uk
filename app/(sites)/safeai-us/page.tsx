@@ -38,7 +38,7 @@ export default async function FreezePage() {
         </div>
         <SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />
         <div className={styles["white-on-marks"]}>
-          <SignupDay march={freezeMarch} involved={freezeInvolved} />
+          <SignupDay march={freezeMarch} involved={freezeInvolved} zone />
         </div>
         <div className={styles["blue-band"]}>
           <SignupRegister form={<FreezeRegisterForm turnstileSiteKey={config.turnstileSiteKey} />} movement="We are" />

@@ -12,6 +12,7 @@ import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
 import type { MarchFormAsks } from "./march-registration";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Country, type Organisation } from "./organisations";
 import { ALLIANCE_IMAGES } from "./site-hosts";
+import { zoneName } from "./staff-time";
 import type { EmailBoxForm, FormName } from "./supporters/forms";
 
 /** Where a march starts or ends. */
@@ -92,6 +93,8 @@ export type MarchDates = {
   dateIso: string;
   /** From when to when: "12:00 PM - 3:00 PM". */
   time: string;
+  /** The zone those times are in, as its country names one beside a time (zoneName()): "PT", "GMT". */
+  zone: string;
 };
 
 export type March = MarchEntry & MarchDates;
@@ -117,45 +120,50 @@ function clock(at: Date, locale: string, timeZone: string): { time: string; half
   return { time: `${hour}:${minute}`, half: dayPeriod.toUpperCase() };
 }
 
-/** How each country's pages say when a march is, but for its date for <time>, which is every country's. */
-const DATE_WORDS: Record<Country, (start: Date, end: Date, timeZone: string) => Omit<MarchDates, "dateIso">> = {
-  GB: (start, end, timeZone) => {
-    const { weekday, day, month, year } = parts(start, "en-GB", timeZone, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    const short = parts(start, "en-GB", timeZone, { weekday: "short", month: "short" });
-    const [from, to] = [clock(start, "en-GB", timeZone), clock(end, "en-GB", timeZone)];
-    return {
-      dateLong: `${weekday} ${ordinal(day)} ${month}, ${year}`,
-      dateShort: `${short.weekday} ${day} ${short.month} ${year}`,
-      dateWritten: `${ordinal(day)} ${month} ${year}`,
-      time: `${from.time} ${from.half} - ${to.time} ${to.half}`,
-    };
-  },
-  US: (start, end, timeZone) => {
-    const said = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(start);
-    const [from, to] = [clock(start, "en-US", timeZone), clock(end, "en-US", timeZone)];
-    return {
-      dateLong: said({ weekday: "long", month: "long", day: "numeric", year: "numeric" }),
-      dateShort: said({ weekday: "short", month: "short", day: "numeric", year: "numeric" }),
-      dateWritten: said({ month: "long", day: "numeric", year: "numeric" }),
-      // No-break spaces, and a word joiner after the hyphen, which a line could
-      // otherwise break after, so the times stay on one line wherever words wrap.
-      time: `${from.time} ${from.half} -⁠ ${to.time} ${to.half}`,
-    };
-  },
-};
+/** How each country's pages say when a march is, but for its date for <time> and its zone's name, which every country's has one way. */
+const DATE_WORDS: Record<Country, (start: Date, end: Date, timeZone: string) => Omit<MarchDates, "dateIso" | "zone">> =
+  {
+    GB: (start, end, timeZone) => {
+      const { weekday, day, month, year } = parts(start, "en-GB", timeZone, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      const short = parts(start, "en-GB", timeZone, { weekday: "short", month: "short" });
+      const [from, to] = [clock(start, "en-GB", timeZone), clock(end, "en-GB", timeZone)];
+      return {
+        dateLong: `${weekday} ${ordinal(day)} ${month}, ${year}`,
+        dateShort: `${short.weekday} ${day} ${short.month} ${year}`,
+        dateWritten: `${ordinal(day)} ${month} ${year}`,
+        time: `${from.time} ${from.half} - ${to.time} ${to.half}`,
+      };
+    },
+    US: (start, end, timeZone) => {
+      const said = (options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(start);
+      const [from, to] = [clock(start, "en-US", timeZone), clock(end, "en-US", timeZone)];
+      return {
+        dateLong: said({ weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+        dateShort: said({ weekday: "short", month: "short", day: "numeric", year: "numeric" }),
+        dateWritten: said({ month: "long", day: "numeric", year: "numeric" }),
+        // No-break spaces, and a word joiner after the hyphen, which a line could
+        // otherwise break after, so the times stay on one line wherever words wrap.
+        time: `${from.time} ${from.half} -⁠ ${to.time} ${to.half}`,
+      };
+    },
+  };
 
 /** The ways the pages say when `march` is, from when it starts and ends, in its organisation's country's way. */
 export function marchDates(march: Pick<MarchEntry, "organisation" | "startAt" | "endAt" | "timeZone">): MarchDates {
   const [start, end] = [new Date(march.startAt), new Date(march.endAt)];
   // Canada's English writes a date as yyyy-mm-dd.
   const dateIso = new Intl.DateTimeFormat("en-CA", { timeZone: march.timeZone }).format(start);
-  return { ...DATE_WORDS[march.organisation.country](start, end, march.timeZone), dateIso };
+  return {
+    ...DATE_WORDS[march.organisation.country](start, end, march.timeZone),
+    dateIso,
+    zone: zoneName(start, march.organisation, march.timeZone),
+  };
 }
 
 /** A march, with the ways the pages say when it is. */
@@ -237,10 +245,9 @@ export const MARCHES = {
     city: "San Francisco",
     image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
     signup: {
-      // A ZIP code, which it has to have and which has to be a real one, no
-      // city, as a ZIP code says the town and state, and one tick under the
-      // phone number, for texts alone, as the US asks none before an email.
-      asks: { city: false, postcode: "listed", consent: "texts" },
+      // A ZIP code, which it needn't have, and one tick under the phone
+      // number, for texts alone, as the US asks none before an email.
+      asks: { postcode: "optional", consent: "texts" },
       guard: "honeypot-and-turnstile",
       // Its box is a yes to texts alone.
       bulkNotice: null,

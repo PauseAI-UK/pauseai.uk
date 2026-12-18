@@ -72,19 +72,29 @@ afterEach(() => {
 });
 
 describe("FreezeSignupForm", () => {
-  it("starts on San Francisco's march: a ZIP code it must have, no city or country, a tick for texts under the phone number, and no privacy line", async () => {
+  it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and no privacy line", async () => {
     await render(form(taken));
     await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
+    // Its question is its heading, in the look of the marches' form's, whose own it hasn't.
+    const question = page.getByText(freezeChoiceCopy.where).element();
+    expect(question.tagName).toBe("LEGEND");
+    expect(getComputedStyle(question).fontWeight).toBe("600");
+    expect(page.getByText(freezeFormCopy.head).query()).toBeNull();
     await expect.element(lozenge(freezeLozengeNames["san-francisco"])).toBeChecked();
     await expect.element(page.getByText(words["san-francisco"].about)).toBeVisible();
-    expect(page.getByLabelText("ZIP code").element()).toBeRequired();
-    expect(page.getByLabelText(/City/).query()).toBeNull();
+    // A march's line says what the sign-up is for, so it has no title.
+    expect(page.getByRole("heading").query()).toBeNull();
+    await expect.element(page.getByLabelText(/ZIP code/)).toHaveAccessibleName("ZIP code (Optional)");
+    expect(page.getByLabelText(/ZIP code/).element()).not.toBeRequired();
     expect(country().query()).toBeNull();
     const box = page.getByRole("checkbox", { name: freezeFormCopy.consent });
     await expect.element(box).not.toBeChecked();
-    expect(page.getByLabelText("ZIP code").element().compareDocumentPosition(box.element())).toBe(
-      Node.DOCUMENT_POSITION_PRECEDING,
-    );
+    expect(
+      page
+        .getByLabelText(/ZIP code/)
+        .element()
+        .compareDocumentPosition(box.element()),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     // Its words have no hint for the phone number.
     expect(page.getByLabelText(/Phone/).element().parentElement!.querySelector("p")).toBeNull();
     expect(page.getByRole("link", { name: marchFormCopy.privacyLink }).query()).toBeNull();
@@ -96,9 +106,11 @@ describe("FreezeSignupForm", () => {
     await london().click();
     await expect.element(london()).toBeChecked();
     await expect.element(page.getByText(words.london.about)).toBeVisible();
-    await expect.element(page.getByLabelText(/City/)).toBeVisible();
+    // No march's form asks a city.
+    expect(page.getByLabelText(/City/).query()).toBeNull();
     await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode (Optional)");
     expect(page.getByLabelText(/Postcode/).element()).not.toBeRequired();
+    await expect.element(page.getByText("For local and constituency campaigns")).toBeVisible();
     await expect.element(page.getByText(marchFormCopy.phoneHint)).toBeVisible();
     const box = page.getByRole("checkbox", { name: marchFormCopy.consent }).element();
     // After the postcode, as the last thing asked.
@@ -115,22 +127,35 @@ describe("FreezeSignupForm", () => {
     await expect.element(policy).toHaveAttribute("target", "_blank");
   });
 
-  it("asks the country somewhere else, starting on the United States with what San Francisco's asks, and the UK with what London's asks", async () => {
+  it("asks the country somewhere else, starting on the United States with what San Francisco's asks, and the UK with what London's asks, but each a postal code it must have", async () => {
     await render(form(taken));
     await elsewhere().click();
     await expect.element(country()).toHaveValue("United States");
     await expect
       .element(country())
       .toHaveAccessibleDescription(`${freezeChoiceCopy.countryHint} ${freezeChoiceCopy.moreCountries}`);
-    await expect.element(page.getByText(words["elsewhere-us"].about)).toBeVisible();
-    expect(page.getByLabelText("ZIP code").element()).toBeRequired();
+    // What it's for is a title, a level below the band's heading, bold, and no march's line is under the lozenges.
+    const title = page.getByRole("heading", { level: 3, name: words["elsewhere-us"].title });
+    await expect.element(title).toBeVisible();
+    expect(getComputedStyle(title.element()).fontWeight).toBe("600");
+    expect(page.getByText(words["san-francisco"].about).query()).toBeNull();
+    // The name is theirs, as the country is asked above it.
+    await expect.element(page.getByLabelText("Your name")).toBeVisible();
+    expect(page.getByLabelText("Full name").query()).toBeNull();
+    await expect.element(page.getByLabelText(/ZIP code/)).toHaveAccessibleName("ZIP code");
+    expect(page.getByLabelText(/ZIP code/).element()).toBeRequired();
+    await expect.element(page.getByText("So we know when a march is near you")).toBeVisible();
+    expect(page.getByText(freezeFormCopy.postcodeHint).query()).toBeNull();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).toBeVisible();
     await expect.element(page.getByRole("button", { name: words["elsewhere-us"].form.submit })).toBeVisible();
     expect(page.getByRole("link", { name: marchFormCopy.privacyLink }).query()).toBeNull();
 
     await chooseCountry("United Kingdom");
     await expect.element(country()).toHaveValue("United Kingdom");
-    await expect.element(page.getByLabelText(/City/)).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 3, name: words["elsewhere-gb"].title })).toBeVisible();
+    await expect.element(page.getByLabelText("Your name")).toBeVisible();
+    await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode");
+    expect(page.getByLabelText(/Postcode/).element()).toBeRequired();
     await expect.element(page.getByRole("checkbox", { name: marchFormCopy.consent })).toBeVisible();
     await expect.element(page.getByRole("link", { name: marchFormCopy.privacyLink })).toBeVisible();
     // Another lozenge and back starts on the first country again.
@@ -143,12 +168,12 @@ describe("FreezeSignupForm", () => {
     await render(form(taken));
     await fillIn();
     await page.getByLabelText(/Phone/).fill("415 555 0100");
-    await page.getByLabelText("ZIP code").fill("94103");
+    await page.getByLabelText(/ZIP code/).fill("94103");
     await page.getByRole("checkbox", { name: freezeFormCopy.consent }).click();
     await elsewhere().click();
-    await expect.element(page.getByLabelText("Full name")).toHaveValue("Jane Smith");
+    await expect.element(page.getByLabelText("Your name")).toHaveValue("Jane Smith");
     await expect.element(page.getByLabelText(/Phone/)).toHaveValue("415 555 0100");
-    await expect.element(page.getByLabelText("ZIP code")).toHaveValue("");
+    await expect.element(page.getByLabelText(/ZIP code/)).toHaveValue("");
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
   });
 
@@ -169,7 +194,6 @@ describe("FreezeSignupForm", () => {
       );
       await fillIn();
       await london().click();
-      await page.getByLabelText(/City/).fill("Camden");
       await page.getByLabelText(/Postcode/).fill("NW1 7AA");
       await page.getByRole("checkbox", { name: marchFormCopy.consent }).click();
       await page.getByRole("button", { name: marchFormCopy.submit }).click();
@@ -181,7 +205,6 @@ describe("FreezeSignupForm", () => {
             name: "Jane Smith",
             email: "jane.smith@example.com",
             phone: "",
-            city: "Camden",
             postcode: "NW1 7AA",
             consent: true,
             utmSource: "nl",
@@ -199,7 +222,7 @@ describe("FreezeSignupForm", () => {
     }
   });
 
-  it("sends a sign-up for no march as its country's, with no city where it asks none", async () => {
+  it("sends a sign-up for no march as its country's", async () => {
     const sent: [FreezeSignupId, unknown][] = [];
     const onRegistered = vi.fn();
     await render(
@@ -213,10 +236,10 @@ describe("FreezeSignupForm", () => {
     );
     await fillIn();
     await elsewhere().click();
-    await page.getByLabelText("ZIP code").fill("85004");
+    await page.getByLabelText(/ZIP code/).fill("85004");
     await page.getByRole("button", { name: words["elsewhere-us"].form.submit }).click();
     await expect.poll(() => onRegistered.mock.calls).toEqual([["jane.smith@example.com", "elsewhere-us"]]);
-    expect(sent).toEqual([["elsewhere-us", expect.objectContaining({ city: "", postcode: "85004", utmSource: "" })]]);
+    expect(sent).toEqual([["elsewhere-us", expect.objectContaining({ postcode: "85004", utmSource: "" })]]);
   });
 
   it("says what to fix in the sign-up's own words, and stays, until another place is chosen", async () => {
@@ -228,7 +251,7 @@ describe("FreezeSignupForm", () => {
       })),
     );
     await fillIn();
-    await page.getByLabelText("ZIP code").fill("00000");
+    await page.getByLabelText(/ZIP code/).fill("00000");
     await page.getByRole("button", { name: freezeFormCopy.submit }).click();
     const { wrong } = freezeFormCopy;
     await expect
@@ -240,6 +263,23 @@ describe("FreezeSignupForm", () => {
     await expect.element(page.getByRole("button", { name: freezeFormCopy.submit })).toBeEnabled();
     await london().click();
     expect(page.getByRole("alert").query()).toBeNull();
+    // Somewhere else, the name it won't take is "your name", as its label says.
+    await elsewhere().click();
+    await page.getByLabelText(/ZIP code/).fill("00000");
+    await page.getByRole("button", { name: words["elsewhere-us"].form.submit }).click();
+    const us = words["elsewhere-us"].form.wrong;
+    expect(us.name.check).toBe("Please check your name.");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent([us.name.check, us.email.invalid, us.phone.invalid, us.postcode.unknown].join(" "));
+    await chooseCountry("United Kingdom");
+    await page.getByLabelText(/Postcode/).fill("M1 1AE");
+    await page.getByRole("button", { name: words["elsewhere-gb"].form.submit }).click();
+    const uk = words["elsewhere-gb"].form.wrong;
+    // Its postcode is never unknown, as nothing checks one against a list.
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent([uk.name.check, uk.email.invalid, uk.phone.invalid].join(" "));
   });
 
   it("offers London's march's page on Luma when the site can't be reached, and San Francisco's none", async () => {
@@ -249,7 +289,7 @@ describe("FreezeSignupForm", () => {
       }),
     );
     await fillIn();
-    await page.getByLabelText("ZIP code").fill("94103");
+    await page.getByLabelText(/ZIP code/).fill("94103");
     await page.getByRole("button", { name: freezeFormCopy.submit }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(freezeFormCopy.failed);
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
@@ -288,7 +328,7 @@ describe("FreezeSignupForm", () => {
     await expect.poll(() => checks).toBe(1);
     fakeTurnstile("token-2");
     await fillIn();
-    await page.getByLabelText("ZIP code").fill("94103");
+    await page.getByLabelText(/ZIP code/).fill("94103");
     await page.getByRole("button", { name: freezeFormCopy.submit }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(spamCheckCopy.refused["spam-failed"]);
     expect(sent[0]).toMatchObject({ turnstileToken: "token-1" });

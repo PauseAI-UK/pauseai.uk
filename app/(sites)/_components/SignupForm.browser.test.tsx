@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
-import { freezeFormCopy, freezeMarch } from "@/lib/content/safeai-us/march";
+import { freezeFormCopy } from "@/lib/content/safeai-us/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { march } from "@/lib/content/pauseai-uk/march";
@@ -22,14 +22,14 @@ const formProps = {
   asks: marchFormAsks,
 };
 
-/** The form as the March to Freeze AI has it: a ZIP code it must have, no city, and a tick for texts. */
+/** The form in the March to Freeze AI's words, as one that must have a ZIP code asks, with a tick for texts. */
 const freezeProps = {
   ...formProps,
   copy: freezeFormCopy,
   lumaUrl: "",
   privacyHref: null,
-  asks: freezeMarch.signup.asks,
-};
+  asks: { postcode: "listed", consent: "texts" },
+} as const;
 
 /** How many times the stand-in for Turnstile has handed over a token. */
 let checks = 0;
@@ -108,7 +108,6 @@ describe("SignupForm", () => {
     );
     await fillIn();
     await page.getByLabelText(/Phone/).fill("07700 900000");
-    await page.getByLabelText(/City/).fill("London");
     await page.getByLabelText(/Postcode/).fill("SW1A 0AA");
     await page.getByRole("button", { name: "Register" }).click();
     await expect.element(page.getByRole("button", { name: "Registering…" })).toBeDisabled();
@@ -117,7 +116,6 @@ describe("SignupForm", () => {
         name: "Testy McTestface",
         email: "testy@example.org",
         phone: "07700 900000",
-        city: "London",
         postcode: "SW1A 0AA",
         consent: false,
         utmSource: "",
@@ -195,9 +193,10 @@ describe("SignupForm", () => {
     expect(page.getByRole("link", { name: "privacy policy" }).query()).toBeNull();
   });
 
-  it("asks for a city and a postcode it needn't have, with its tick box at its foot, for updates", async () => {
+  it("asks for a postcode it needn't have, and no city, with its tick box at its foot, for updates", async () => {
     await render(<SignupForm {...formProps} register={async () => ({ ok: true })} />);
-    await expect.element(page.getByLabelText(/City/)).toBeVisible();
+    expect(page.getByLabelText(/City/).query()).toBeNull();
+    await expect.element(page.getByText("For local and constituency campaigns")).toBeVisible();
     await expect.element(page.getByText(marchFormCopy.phoneHint)).toBeVisible();
     expect(page.getByLabelText(/Postcode/).element()).not.toBeRequired();
     await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode (Optional)");
@@ -211,7 +210,7 @@ describe("SignupForm", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("asks for no city and a postal code it must have, with its tick box under the phone number, for texts", async () => {
+  it("asks for a postal code it must have, with its tick box under the phone number, for texts", async () => {
     const sent: unknown[] = [];
     await render(
       <SignupForm
@@ -222,7 +221,6 @@ describe("SignupForm", () => {
         }}
       />,
     );
-    expect(page.getByLabelText(/City/).query()).toBeNull();
     // Its words have no hint for the phone number, so nothing sits between the number and the box.
     expect(page.getByText(marchFormCopy.phoneHint).query()).toBeNull();
     expect(page.getByLabelText(/Phone/).element().parentElement!.querySelector("p")).toBeNull();
@@ -240,7 +238,7 @@ describe("SignupForm", () => {
     await zip.fill("94103");
     await box.click();
     await page.getByRole("button", { name: "Register" }).click();
-    await expect.poll(() => sent).toEqual([expect.objectContaining({ city: "", postcode: "94103", consent: true })]);
+    await expect.poll(() => sent).toEqual([expect.objectContaining({ postcode: "94103", consent: true })]);
   });
 
   it("says what to fix in the postal code, in the form's own words", async () => {

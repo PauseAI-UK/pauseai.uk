@@ -1,5 +1,10 @@
 import "server-only";
-import { checkMarchRegistration, type MarchRegisterResult, type MarchRegistration } from "@/lib/march-registration";
+import {
+  checkMarchRegistration,
+  mustBeListed,
+  type MarchRegisterResult,
+  type MarchRegistration,
+} from "@/lib/march-registration";
 import { MARCHES, type March, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
 import { serverProblems } from "@/lib/server/copy";
 import { query } from "@/lib/server/db.server";
@@ -33,7 +38,7 @@ function signupForm(signup: Signup): SignupForm<MarchRegistration, MarchRegister
       const check = checkMarchRegistration(raw, signup.asks, country);
       if (!check.ok) return { ok: false, answer: check };
       const { registration } = check;
-      if (signup.asks.postcode === "listed" && !(await inPostalCodeList(registration.postcode!)))
+      if (mustBeListed(signup.asks) && !(await inPostalCodeList(registration.postcode!)))
         return { ok: false, answer: { ok: false, reason: "invalid", fields: { postcode: "unknown" } } };
       return { ok: true, kept: registration };
     },
@@ -41,7 +46,8 @@ function signupForm(signup: Signup): SignupForm<MarchRegistration, MarchRegister
     lumaEvents: () => (signup.lumaEventId === null ? [] : [signup.lumaEventId]),
     guest: ({ name, email, postcode }) => ({ name, email, postcode }),
     lumaNotConfigured: serverProblems.lumaNotConfigured(),
-    keep: (registration, luma, db) => addFormEntry(signup.form, registration, luma, db),
+    // No march's form asks a city.
+    keep: (registration, luma, db) => addFormEntry(signup.form, { ...registration, city: null }, luma, db),
     // Luma has them, and has emailed them, so its answer stands.
     ifNotKept: serverProblems.signUpNotKept(),
     bulkNotice: signup.bulkNotice && FORMS[signup.bulkNotice].where,

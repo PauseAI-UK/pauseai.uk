@@ -17,7 +17,7 @@ import {
   type FreezeSignup,
   type FreezeSignupId,
 } from "@/lib/events/freeze-signups";
-import type { MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
+import { mustHavePostcode, type MarchInvalid, type MarchRegisterResult } from "@/lib/march-registration";
 import { track } from "../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
@@ -59,11 +59,13 @@ function errorFor(
 /**
  * The March to Freeze AI's form, the register band's first card: its own,
  * so its look can change without the marches' form's changing
- * (../../_components/SignupForm.tsx). It asks where they'll march, as a row
- * of lozenges (FREEZE_LOZENGES), starting on the first, and one offered in
- * more than one country asks which. That chooses the sign-up it makes
+ * (../../_components/SignupForm.tsx). It asks where they'll march, which is
+ * its heading, over a row of lozenges (FREEZE_LOZENGES), starting on the
+ * first, and one offered in more than one country asks which. That chooses the sign-up it makes
  * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
- * the sign-up, and where it's sent. A name, an email and a phone number
+ * the sign-up, and where it's sent. A march's sign-up says which march,
+ * and when and where, in small under the lozenges; one for no march has a
+ * title there, over what it asks. A name, an email and a phone number
  * stay as typed from one choice to the next, and the rest starts again.
  * `register` sends it; once it's taken, `onRegistered` moves on, with the
  * email they gave and the sign-up made. With `turnstileSiteKey`, it's past
@@ -96,7 +98,7 @@ export default function FreezeSignupForm({
   const words: FreezeSignupWords = freezeSignupWords[id];
   const copy = words.form;
   const { asks } = signup;
-  const needsPostcode = asks.postcode === "listed";
+  const needsPostcode = mustHavePostcode(asks);
 
   function choose(next: { lozenge: number; place: number }) {
     setChosen(next);
@@ -111,7 +113,6 @@ export default function FreezeSignupForm({
       name: value("name"),
       email: value("email"),
       phone: value("phone"),
-      city: asks.city ? value("city") : "",
       postcode: value("postcode"),
       consent: form.get("consent") === "on",
       utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
@@ -164,10 +165,8 @@ export default function FreezeSignupForm({
       onSubmit={(e) => void handleSubmit(e)}
       {...cardMotionProps(motion, onLeft)}
     >
-      <p className={m("signup-head")}>{copy.head}</p>
-
       <fieldset className={styles.places}>
-        <legend>{freezeChoiceCopy.where}</legend>
+        <legend className={m("signup-head")}>{freezeChoiceCopy.where}</legend>
         <div className={styles.lozenges}>
           {FREEZE_LOZENGES.map((each, at) => (
             <label key={each.id} className={styles.lozenge}>
@@ -181,8 +180,10 @@ export default function FreezeSignupForm({
             </label>
           ))}
         </div>
-        <p className={m("hint")}>{words.about}</p>
+        {words.about !== null && <p className={m("hint")}>{words.about}</p>}
       </fieldset>
+
+      {words.title !== null && <h3 className={styles["choice-title"]}>{words.title}</h3>}
 
       {asksCountry(lozenge) && (
         <FreezeCountryField
@@ -217,20 +218,7 @@ export default function FreezeSignupForm({
       <Fragment key={id}>
         {asks.consent === "texts" && consentBox}
 
-        {asks.city ? (
-          <div className={m("signup-row")}>
-            <div className={m("field")}>
-              <label htmlFor="city">
-                {copy.city} <span className={m("optional")}>{copy.optional}</span>
-              </label>
-              <input id="city" name="city" type="text" autoComplete="address-level2" />
-              <p className={m("hint")}>{copy.cityHint}</p>
-            </div>
-            {postcodeField}
-          </div>
-        ) : (
-          postcodeField
-        )}
+        {postcodeField}
 
         {asks.consent === "updates" && consentBox}
       </Fragment>

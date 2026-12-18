@@ -158,6 +158,15 @@ describe("the sections with another site's march's words", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     expect(page.getByText("Freeze AI").element().className).toBe(m("hero-title-hit"));
     await expect.element(page.getByText("San Francisco")).toBeVisible();
+    // Its times say no zone unless the page asks.
+    expect(page.getByText(/PM PT/).query()).toBeNull();
+  });
+
+  it("says the zone its times are in, in the hero and on the day, for a site whose marches are in more than one", async () => {
+    await render(<SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} zone />);
+    await expect.element(page.getByText(new RegExp(`${freezeMarch.zone}$`))).toBeVisible();
+    await render(<SignupDay march={freezeMarch} involved={<p>Email the organisers.</p>} zone />);
+    expect(page.getByText(new RegExp(` ${freezeMarch.zone}$`)).elements()).toHaveLength(2);
   });
 
   it("puts its own photos behind the hero, in place of the London march's", async () => {
@@ -182,8 +191,9 @@ describe("the sections with another site's march's words", () => {
   });
 
   it("says its own way to get involved", async () => {
-    await render(<SignupDay march={freezeMarch} involved={<p>Email the organisers.</p>} />);
+    const { container } = await render(<SignupDay march={freezeMarch} involved={<p>Email the organisers.</p>} />);
     await expect.element(page.getByText("Email the organisers.")).toBeVisible();
+    expect(container.querySelector(`.${m("route-when")}`)!.textContent).not.toContain(freezeMarch.zone);
     expect(page.getByText(/tabling and flyering/).query()).toBeNull();
   });
 

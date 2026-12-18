@@ -5,7 +5,7 @@ import type { FreezeLozengeId, FreezeSignupId } from "@/lib/events/freeze-signup
 import { MARCHES, type March } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, localeOf, type Country } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
-import { marchFormCopy, type MarchFormCopy } from "../march-form";
+import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "../march-form";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
 /** The March to Freeze AI, at the root of Safe AI Alliance US's site. Its route isn't settled, and its page links to no Luma event. */
@@ -48,10 +48,12 @@ export const freezeInvolved = (
 );
 
 /**
- * The form's words, with a ZIP code and no city, and nothing under the
- * phone number but its tick box, which says what the number is for. It has no Luma event to
- * offer when registering fails, and there's no privacy policy yet, so the
- * form has no privacy line.
+ * The form's words, with a ZIP code, and nothing under the
+ * phone number but its tick box, which says what the number is for. Its
+ * words for a ZIP code it won't take are for the sign-up that has to have
+ * one, for no march (FREEZE_SIGNUPS). It has no Luma event to offer when
+ * registering fails, and there's no privacy policy yet, so the form has no
+ * privacy line.
  */
 export const freezeFormCopy: MarchFormCopy = {
   head: "Count me in",
@@ -59,11 +61,9 @@ export const freezeFormCopy: MarchFormCopy = {
   name: "Full name",
   email: "Email address",
   phone: "Phone",
-  city: "",
   postcode: "ZIP code",
   optional: "Optional",
   phoneHint: "",
-  cityHint: "",
   postcodeHint: "For district-based campaigns",
   // What US carriers' guidance asks a box that agrees to texts to say: who the texts are from, that message and
   // data rates may apply, and that replying STOP ends them. How often they come, and HELP, are for the first text.
@@ -92,7 +92,7 @@ export const freezeFormCopy: MarchFormCopy = {
 };
 
 /** A march of the form's lozenges, as its words say it. */
-type LozengeMarch = Pick<March, "name" | "city" | "dateLong" | "time">;
+type LozengeMarch = Pick<March, "name" | "city" | "dateLong" | "time" | "zone">;
 
 /** What takes the form's place once someone has registered for `march`: that they have, and that they'll hear from us at `email`. */
 const registeredFor = (march: LozengeMarch) => ({
@@ -107,23 +107,28 @@ export const freezeRegisteredCopy = registeredFor(freezeMarch);
 /** London's march, PauseAI UK's next, which the form signs people up for too. */
 const londonMarch = MARCHES["uk-2027-04"];
 
-/** Which march a lozenge's sign-up is for, and when and where it is, under the lozenges. */
-const aboutMarch = (march: LozengeMarch) => `${march.name}, ${march.city}. ${march.dateLong}, ${march.time}.`;
+/**
+ * Which march a lozenge's sign-up is for, and when and where it is, under
+ * the lozenges: its times with their zone, as the form is for marches in
+ * more than one.
+ */
+const aboutMarch = (march: LozengeMarch) =>
+  `${march.name}, ${march.city}. ${march.dateLong}, ${march.time} ${march.zone}.`;
 
-/** The words of the form's choice of where to march, above its fields. */
+/** The words of the form's choice of where to march, above its fields: its question, which is the form's heading, and its country field's. */
 export const freezeChoiceCopy = {
-  where: "⁂ Where will you march?",
-  country: "⁂ Country",
-  countryHint: "⁂ Type to search, or pick from the list.",
-  noCountry: "⁂ No country by that name.",
-  moreCountries: "⁂ Other countries are coming soon.",
+  where: "Where will you march?",
+  country: "Country",
+  countryHint: "Type to search, or pick from the list.",
+  noCountry: "No country found.",
+  moreCountries: "Other countries are coming soon.",
 };
 
 /** Each lozenge's name: a march's city, or anywhere else. */
 export const freezeLozengeNames = {
   "san-francisco": freezeMarch.city,
   london: londonMarch.city,
-  elsewhere: "⁂ Somewhere else",
+  elsewhere: "Somewhere else",
 } satisfies Record<FreezeLozengeId, string>;
 
 /** A country's name in the country field, as the site's own country's English says it: "United Kingdom". */
@@ -131,27 +136,36 @@ export function freezeCountryName(country: Country): string {
   return new Intl.DisplayNames([localeOf(ALLIANCE_ORGANISATION)], { type: "region" }).of(country) as string;
 }
 
-/** What a sign-up for no march says in place of a march's Register, and once it's sent. */
+/**
+ * What a sign-up for no march says: its title, what it calls the name, as
+ * the country is asked above it, and what's wrong with one it won't take,
+ * and what it says in place of a march's Register, and once it's sent.
+ */
 const noMarch = {
-  about: "⁂ No march near you yet? We’ll email you when one is set up, and with other news.",
-  submit: "⁂ Keep me posted",
-  submitting: "⁂ Sending…",
+  title:
+    "There’s no march near you yet! Tell us your email, and we’ll let you know when there is one, or related events.",
+  name: "Your name",
+  wrongName: { missing: marchFormErrors.missing("name"), check: marchFormErrors.check("name") },
+  submit: "Sign up",
+  submitting: "Signing up…",
   done: {
-    title: "⁂ Thank you. You’re on the list.",
-    detail: (email: string) => `⁂ We’ll email ${email} when a march is set up near you.`,
+    title: "Thank you. You’re on the list.",
+    detail: (email: string) => `We’ll email ${email} when a march is set up near you, or related news.`,
   },
 };
 
 /** Who keeps a sign-up that's PauseAI UK's, before the link to its privacy policy. */
-const keptByPauseAiUk = `⁂ ${londonMarch.organisation.name} keeps your details. See its`;
+const keptByPauseAiUk = `${londonMarch.organisation.name} keeps your details. See its`;
 
 /** PauseAI UK's privacy policy, at its own address. */
 const pauseAiUkPrivacy = `${londonMarch.organisation.origin}/privacy`;
 
 /** A sign-up's words on the form. */
 export type FreezeSignupWords = {
-  /** What it's for, under the lozenges. */
-  about: string;
+  /** Its march, and when and where it is, in small under the lozenges; null for a sign-up for no march. */
+  about: string | null;
+  /** What it's for, as the title of what it asks, under the lozenges; null for a march's, which its line says. */
+  title: string | null;
   /** The form's labels, hints and messages. Its `privacy` says who keeps the sign-up, before the link. */
   form: MarchFormCopy;
   /** The privacy policy its privacy line links to, or null for a sign-up with no such line. */
@@ -163,32 +177,60 @@ export type FreezeSignupWords = {
 /**
  * The words of each sign-up the form makes (FREEZE_SIGNUPS). San
  * Francisco's are the form's own, and in the US one for no march has them
- * too. London's are PauseAI UK's marches' form's, and so are the UK's for
- * no march, each naming PauseAI UK, whose sign-up it is, with its privacy
- * policy. Safe AI Alliance US has no privacy policy to link to.
+ * too, but that its ZIP code's hint says what it's for there. London's are
+ * PauseAI UK's marches' form's, and so are the UK's for no march, each
+ * naming PauseAI UK, whose sign-up it is, with its privacy policy. Safe AI
+ * Alliance US has no privacy policy to link to.
  */
 export const freezeSignupWords = {
   "san-francisco": {
     about: aboutMarch(freezeMarch),
+    title: null,
     form: freezeFormCopy,
     privacyHref: null,
     done: freezeRegisteredCopy,
   },
   london: {
     about: aboutMarch(londonMarch),
+    title: null,
     form: { ...marchFormCopy, privacy: keptByPauseAiUk },
     privacyHref: pauseAiUkPrivacy,
     done: registeredFor(londonMarch),
   },
   "elsewhere-us": {
-    about: noMarch.about,
-    form: { ...freezeFormCopy, submit: noMarch.submit, submitting: noMarch.submitting },
+    about: null,
+    title: noMarch.title,
+    form: {
+      ...freezeFormCopy,
+      name: noMarch.name,
+      postcodeHint: "So we know when a march is near you",
+      submit: noMarch.submit,
+      submitting: noMarch.submitting,
+      wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
+    },
     privacyHref: null,
     done: noMarch.done,
   },
   "elsewhere-gb": {
-    about: noMarch.about,
-    form: { ...marchFormCopy, submit: noMarch.submit, submitting: noMarch.submitting, privacy: keptByPauseAiUk },
+    about: null,
+    title: noMarch.title,
+    form: {
+      ...marchFormCopy,
+      name: noMarch.name,
+      submit: noMarch.submit,
+      submitting: noMarch.submitting,
+      privacy: keptByPauseAiUk,
+      // It has to have a postcode, which nothing checks against a list, so one is never unknown.
+      wrong: {
+        ...marchFormCopy.wrong,
+        name: noMarch.wrongName,
+        postcode: {
+          missing: "⁂ Please enter your postcode.",
+          invalid: "⁂ Please enter a valid UK postcode.",
+          unknown: "",
+        },
+      },
+    },
     privacyHref: pauseAiUkPrivacy,
     done: noMarch.done,
   },

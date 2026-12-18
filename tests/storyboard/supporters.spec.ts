@@ -543,7 +543,7 @@ test("A letter writer's page", async ({ page, request, flowDatabase }) => {
 
 test("A march sign-up's page", async ({ page, flowDatabase }) => {
   story(
-    'Marta signs up for the march on its page, following a link tagged "nl". She gives her phone number, city and postcode, and ticks the box to hear about future campaigns.',
+    'Marta signs up for the march on its page, following a link tagged "nl". She gives her phone number and postcode, and ticks the box to hear about future campaigns.',
   );
   const email = madeUpAddress("Marta Marcher", 42, "example.org");
   const form = marchSignupCopy.form;
@@ -551,7 +551,6 @@ test("A march sign-up's page", async ({ page, flowDatabase }) => {
   await page.getByLabel(form.name).fill("Marta Marcher");
   await page.getByLabel(form.email).fill(email);
   await page.getByRole("textbox", { name: new RegExp(`^${form.phone}`) }).fill("07700 900123");
-  await page.getByRole("textbox", { name: new RegExp(`^${form.city}`) }).fill("Leeds");
   await page.getByRole("textbox", { name: new RegExp(`^${form.postcode}`) }).fill("ls1 1aa");
   await page.getByLabel(form.consent).check();
   await page.getByRole("button", { name: form.submit, exact: true }).click();

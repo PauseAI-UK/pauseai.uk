@@ -16,7 +16,8 @@ export const FACES = 3;
  * desktop the words sit over the photo's darker side; on a phone the photo
  * is a block of its own at the top, fading into the words. Its `title` is
  * the march's name in two parts, the second marked, its `lede` the line
- * under it, and its `photo` what's behind them.
+ * under it, and its `photo` what's behind them. With `zone`, its times say
+ * the zone they're in (HeroFacts).
  */
 export default function SignupHero({
   march,
@@ -24,12 +25,14 @@ export default function SignupHero({
   title,
   lede,
   photo,
+  zone = false,
 }: {
   march: March;
   guests?: FeaturedGuest[];
   title: [ReactNode, ReactNode];
   lede: string;
   photo: ReactNode;
+  zone?: boolean;
 }) {
   return (
     <section className={m("hero")}>
@@ -41,7 +44,7 @@ export default function SignupHero({
 
         <p className={m("hero-lede")}>{lede}</p>
 
-        <HeroFacts march={march} />
+        <HeroFacts march={march} zone={zone} />
 
         <div className={m("hero-cta")}>
           <a className={m("btn")} href="#register">
