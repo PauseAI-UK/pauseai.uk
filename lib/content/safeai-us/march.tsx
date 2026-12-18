@@ -143,7 +143,7 @@ export function freezeCountryName(country: Country): string {
  */
 const noMarch = {
   title:
-    "There’s no march near you yet! Tell us your email, and we’ll let you know when there is one, or related events.",
+    "There’s no march near you yet! Tell us your email, and we’ll let you know when there is one, or related news.",
   name: "Your name",
   wrongName: { missing: marchFormErrors.missing("name"), check: marchFormErrors.check("name") },
   submit: "Sign up",
@@ -225,8 +225,8 @@ export const freezeSignupWords = {
         ...marchFormCopy.wrong,
         name: noMarch.wrongName,
         postcode: {
-          missing: "⁂ Please enter your postcode.",
-          invalid: "⁂ Please enter a valid UK postcode.",
+          missing: "Please enter your postcode.",
+          invalid: "Please enter a valid UK postcode.",
           unknown: "",
         },
       },

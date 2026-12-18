@@ -123,6 +123,11 @@ export const FREEZE_LOZENGES = [
 
 export type FreezeLozengeId = (typeof FREEZE_LOZENGES)[number]["id"];
 
+/** Whether a lozenge is for a march, as one whose every sign-up registers for a march's event is, and one for anywhere else isn't. */
+export function isForAMarch(lozenge: FreezeLozenge): boolean {
+  return lozenge.places.every((place) => FREEZE_SIGNUPS[place.signup].lumaEventId !== null);
+}
+
 /** Whether a lozenge asks the country, as one offered in more than one does. */
 export function asksCountry(lozenge: FreezeLozenge): boolean {
   return lozenge.places.length > 1;

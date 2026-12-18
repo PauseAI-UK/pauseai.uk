@@ -144,11 +144,11 @@ export const FORMS = {
   "march-interest": {
     name: "March to Freeze AI, somewhere else",
     yes: (when: string) => `Ticked the box when asking to be told of a march near them, ${when}`,
-    yesToThem: "⁂ you ticked the box when you asked us to tell you about a march near you.",
+    yesToThem: "you ticked the box when you asked us to tell you about a march near you.",
     from: "asking to be told of a march near them",
     firstCame: "first came by asking to be told of a march near them",
-    when: "⁂ when you asked us to tell you about a march near you",
-    where: "⁂ the March to Freeze AI's form",
+    when: "when you asked us to tell you about a march near you",
+    where: "the March to Freeze AI's form",
   },
 } as const satisfies Record<string, FormWords>;
 

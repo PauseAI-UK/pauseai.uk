@@ -6,6 +6,7 @@ import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisati
 import { FORMS } from "@/lib/supporters/forms";
 import {
   asksCountry,
+  isForAMarch,
   FREEZE_LOZENGES,
   FREEZE_SIGNUP_IDS,
   FREEZE_SIGNUPS,
@@ -69,6 +70,14 @@ it("starts on San Francisco's lozenge, and reaches every sign-up from one lozeng
   const places = FREEZE_LOZENGES.flatMap((lozenge) => lozenge.places.map((place) => ({ ...place })));
   expect(places.map((place) => place.signup).sort()).toEqual([...FREEZE_SIGNUP_IDS].sort());
   for (const place of places) expect(signups[place.signup].organisation.country).toBe(place.country);
+});
+
+it("says which lozenges are for a march: a city's, and not anywhere else's", () => {
+  expect(FREEZE_LOZENGES.map((lozenge) => [lozenge.id, isForAMarch(lozenge)])).toEqual([
+    ["san-francisco", true],
+    ["london", true],
+    ["elsewhere", false],
+  ]);
 });
 
 it("asks the country of a lozenge offered in more than one, and of no other", () => {

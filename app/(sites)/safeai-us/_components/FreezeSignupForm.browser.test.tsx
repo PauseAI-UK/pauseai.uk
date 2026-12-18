@@ -14,13 +14,16 @@ import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES } from "@/lib/marches";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import FreezeChoice from "./FreezeChoice";
 import FreezeSignupForm from "./FreezeSignupForm";
 
 type Register = (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
 
 /** The form, still, with nothing listening for it to move on, sent to `register`. */
 const form = (register: Register, more: { onRegistered?: (email: string, id: FreezeSignupId) => void } = {}) => (
-  <FreezeSignupForm register={register} onRegistered={() => {}} motion="still" onLeft={() => {}} {...more} />
+  <FreezeChoice>
+    <FreezeSignupForm register={register} onRegistered={() => {}} motion="still" onLeft={() => {}} {...more} />
+  </FreezeChoice>
 );
 
 const taken: Register = async () => ({ ok: true });
@@ -314,16 +317,18 @@ describe("FreezeSignupForm", () => {
     const answers: MarchRegisterResult[] = [{ ok: false, reason: "spam-failed" }, { ok: true }];
     const sent: unknown[] = [];
     await render(
-      <FreezeSignupForm
-        turnstileSiteKey="site"
-        register={async (_id, input) => {
-          sent.push(input);
-          return answers.shift()!;
-        }}
-        onRegistered={() => {}}
-        motion="still"
-        onLeft={() => {}}
-      />,
+      <FreezeChoice>
+        <FreezeSignupForm
+          turnstileSiteKey="site"
+          register={async (_id, input) => {
+            sent.push(input);
+            return answers.shift()!;
+          }}
+          onRegistered={() => {}}
+          motion="still"
+          onLeft={() => {}}
+        />
+      </FreezeChoice>,
     );
     await expect.poll(() => checks).toBe(1);
     fakeTurnstile("token-2");

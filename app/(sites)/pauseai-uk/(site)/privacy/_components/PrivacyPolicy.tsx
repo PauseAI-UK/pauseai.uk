@@ -76,7 +76,7 @@ export default function PrivacyPolicy() {
         access needs, we use them only to meet them (legal basis: your explicit consent).
       </p>
       <p>
-        ⁂ The March to Freeze AI&apos;s site, which Safe AI Alliance US runs, has a form of ours on it. If you sign up
+        The March to Freeze AI&apos;s site, which Safe AI Alliance US runs, has a form of ours on it. If you sign up
         there for our march in London, or from the UK to be told when a march is set up near you, your details come to
         us, not to Safe AI Alliance US, and we keep and use them as above.
       </p>

@@ -22,6 +22,7 @@ import { track } from "../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
 import styles from "../freeze.module.css";
+import { useFreezeChoice, type FreezeChosen } from "./FreezeChoice";
 import FreezeCountryField from "./FreezeCountryField";
 
 type FormError = { message: string; offerLuma: boolean };
@@ -61,7 +62,8 @@ function errorFor(
  * so its look can change without the marches' form's changing
  * (../../_components/SignupForm.tsx). It asks where they'll march, which is
  * its heading, over a row of lozenges (FREEZE_LOZENGES), starting on the
- * first, and one offered in more than one country asks which. That chooses the sign-up it makes
+ * first, and one offered in more than one country asks which. The choice
+ * is the page's (FreezeChoice), so one made in its hero is made here. That chooses the sign-up it makes
  * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
  * the sign-up, and where it's sent. A march's sign-up says which march,
  * and when and where, in small under the lozenges; one for no march has a
@@ -84,8 +86,8 @@ export default function FreezeSignupForm({
   onLeft: () => void;
   turnstileSiteKey?: string;
 }) {
-  // Which lozenge is chosen, and which of its countries, each by its place.
-  const [chosen, setChosen] = useState({ lozenge: 0, place: 0 });
+  // Which lozenge is chosen, and which of its countries, the page's one choice, which its hero makes too.
+  const [chosen, setChosen] = useFreezeChoice();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [token, setToken] = useState("");
@@ -100,7 +102,7 @@ export default function FreezeSignupForm({
   const { asks } = signup;
   const needsPostcode = mustHavePostcode(asks);
 
-  function choose(next: { lozenge: number; place: number }) {
+  function choose(next: FreezeChosen) {
     setChosen(next);
     setError(null);
   }

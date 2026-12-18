@@ -15,17 +15,17 @@ export function HeroFact({ icon, children }: { icon: "calendar" | "map-pin"; chi
 /**
  * A march's when and where, as its hero gives them: the date and time, and
  * the city, with its route once that's settled. For a march that's `past`,
- * the date is labelled as when it took place. With `zone`, its times say
- * the zone they're in, for a site whose marches are in more than one.
+ * the date is labelled as when it took place. Without `place`, it says
+ * when alone, for a page that isn't one city's.
  */
 export default function HeroFacts({
   march,
   past = false,
-  zone = false,
+  place = true,
 }: {
   march: March;
   past?: boolean;
-  zone?: boolean;
+  place?: boolean;
 }) {
   return (
     <div className={m("hero-facts")}>
@@ -36,25 +36,26 @@ export default function HeroFacts({
             <time dateTime={march.dateIso}>{march.dateLong}</time>
             <br />
             {march.time}
-            {zone && ` ${march.zone}`}
           </p>
         </div>
       </HeroFact>
-      <HeroFact icon="map-pin">
-        <p className={m("hero-fact-words")}>
-          {march.city}
-          {march.route && (
-            <>
-              <br />
-              <span className={m("hero-route")}>
-                {march.route.start.name}
-                <Icon name="arrow-right" label="to" />
-                {march.route.end.name}
-              </span>
-            </>
-          )}
-        </p>
-      </HeroFact>
+      {place && (
+        <HeroFact icon="map-pin">
+          <p className={m("hero-fact-words")}>
+            {march.city}
+            {march.route && (
+              <>
+                <br />
+                <span className={m("hero-route")}>
+                  {march.route.start.name}
+                  <Icon name="arrow-right" label="to" />
+                  {march.route.end.name}
+                </span>
+              </>
+            )}
+          </p>
+        </HeroFact>
+      )}
     </div>
   );
 }

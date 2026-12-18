@@ -9,18 +9,9 @@ const mapUrl = (stop: MarchStop) =>
 /**
  * On the day: when and the route, under the heading, or that the route is
  * still to come, and beside them what to bring and how to help, the march's
- * `involved`. The hero's See all details comes here. With `zone`, its times
- * say the zone they're in, for a site whose marches are in more than one.
+ * `involved`. The hero's See all details comes here.
  */
-export default function SignupDay({
-  march,
-  involved,
-  zone = false,
-}: {
-  march: March;
-  involved: ReactNode;
-  zone?: boolean;
-}) {
+export default function SignupDay({ march, involved }: { march: March; involved: ReactNode }) {
   const stops = march.route
     ? [
         { kind: "From", stop: march.route.start },
@@ -37,7 +28,6 @@ export default function SignupDay({
           <div className={m("route prose")}>
             <p className={m("route-when")}>
               <time dateTime={march.dateIso}>{march.dateLong}</time>, {march.time}
-              {zone && ` ${march.zone}`}
             </p>
             {stops.map(({ kind, stop }) => (
               <p key={kind}>

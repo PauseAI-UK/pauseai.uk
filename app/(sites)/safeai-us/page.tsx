@@ -13,6 +13,7 @@ import {
 } from "@/lib/content/safeai-us/march";
 import { marchGuests, marchSignupCount } from "@/lib/events/march.server";
 import { config } from "@/lib/server/config.server";
+import FreezeChoice from "./_components/FreezeChoice";
 import FreezeHero from "./_components/FreezeHero";
 import FreezeMarching from "./_components/FreezeMarching";
 import FreezeRegisterForm from "./_components/FreezeRegisterForm";
@@ -28,21 +29,26 @@ export default async function FreezePage() {
   return (
     <main id="main">
       <MarchSignups signups={signups} beside="signups">
-        <FreezeHero guests={guests} />
-        <div className={styles["white-on-marks"]}>
-          <SignupCase believers="Millions of people across America" />
-        </div>
-        <FreezeMarching />
-        <div className={styles["blue-band"]}>
-          <SignupDemand law={freezeLaw} call={null} proposal={false} />
-        </div>
-        <SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />
-        <div className={styles["white-on-marks"]}>
-          <SignupDay march={freezeMarch} involved={freezeInvolved} zone />
-        </div>
-        <div className={styles["blue-band"]}>
-          <SignupRegister form={<FreezeRegisterForm turnstileSiteKey={config.turnstileSiteKey} />} movement="We are" />
-        </div>
+        <FreezeChoice>
+          <FreezeHero guests={guests} />
+          <div className={styles["white-on-marks"]}>
+            <SignupCase believers="Millions of people across America" />
+          </div>
+          <FreezeMarching />
+          <div className={styles["blue-band"]}>
+            <SignupDemand law={freezeLaw} call={null} proposal={false} />
+          </div>
+          <SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />
+          <div className={styles["white-on-marks"]}>
+            <SignupDay march={freezeMarch} involved={freezeInvolved} />
+          </div>
+          <div className={styles["blue-band"]}>
+            <SignupRegister
+              form={<FreezeRegisterForm turnstileSiteKey={config.turnstileSiteKey} />}
+              movement="We are"
+            />
+          </div>
+        </FreezeChoice>
       </MarchSignups>
     </main>
   );

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -8,7 +9,15 @@ import {
   freezeSignupWords,
 } from "@/lib/content/safeai-us/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
+import FreezeChoice from "./FreezeChoice";
 import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
+
+/** The form, in the page's choice of where to march, which it reads. */
+const Form = (props: ComponentProps<typeof FreezeRegisterForm>) => (
+  <FreezeChoice>
+    <FreezeRegisterForm {...props} />
+  </FreezeChoice>
+);
 
 async function fillIn(name = "Full name") {
   await page.getByLabelText(name).fill("Jane Smith");
@@ -22,7 +31,7 @@ afterEach(() => {
 
 describe("FreezeRegisterForm", () => {
   it("asks for a ZIP code, with a tick for texts, no privacy line and no spam check without a key", async () => {
-    await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
+    await render(<Form register={async () => ({ ok: true })} />);
     await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
     expect(page.getByText(/privacy/i).query()).toBeNull();
@@ -30,14 +39,14 @@ describe("FreezeRegisterForm", () => {
   });
 
   it("is past the spam check with a key", async () => {
-    await render(<FreezeRegisterForm turnstileSiteKey="site" register={async () => ({ ok: true })} />);
+    await render(<Form turnstileSiteKey="site" register={async () => ({ ok: true })} />);
     await expect.poll(() => document.querySelector("[data-turnstile]")).not.toBeNull();
   });
 
   it("says they're registered, with the address they gave, in the form's place, and moves focus there", async () => {
     const sent: unknown[] = [];
     await render(
-      <FreezeRegisterForm
+      <Form
         register={async (id, input) => {
           sent.push([id, input]);
           return { ok: true };
@@ -69,7 +78,7 @@ describe("FreezeRegisterForm", () => {
   });
 
   it("says so in the words of the sign-up they made, for one that's for no march", async () => {
-    await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
+    await render(<Form register={async () => ({ ok: true })} />);
     await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
     const elsewhere = freezeSignupWords["elsewhere-us"];
     await fillIn(elsewhere.form.name);
@@ -85,7 +94,7 @@ describe("FreezeRegisterForm", () => {
       new Error("offline"),
     ];
     await render(
-      <FreezeRegisterForm
+      <Form
         register={async () => {
           const answer = answers.shift()!;
           if (answer instanceof Error) throw answer;

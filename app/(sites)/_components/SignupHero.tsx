@@ -11,13 +11,14 @@ export const FACES = 3;
 
 /**
  * The sign-up page's first screen: the march's name, when and where, the
- * buttons to the form and to the day's details, and under them how many
- * have registered, with the faces of the first `guests` Luma features. On a
+ * buttons to the form and to the day's details, or a page's own `actions`
+ * in their place, and under them how many have registered, with the faces
+ * of the first `guests` Luma features. On a
  * desktop the words sit over the photo's darker side; on a phone the photo
  * is a block of its own at the top, fading into the words. Its `title` is
  * the march's name in two parts, the second marked, its `lede` the line
- * under it, and its `photo` what's behind them. With `zone`, its times say
- * the zone they're in (HeroFacts).
+ * under it, and its `photo` what's behind them. Without `place`, it says
+ * when alone (HeroFacts).
  */
 export default function SignupHero({
   march,
@@ -25,14 +26,16 @@ export default function SignupHero({
   title,
   lede,
   photo,
-  zone = false,
+  place = true,
+  actions,
 }: {
   march: March;
   guests?: FeaturedGuest[];
   title: [ReactNode, ReactNode];
   lede: string;
   photo: ReactNode;
-  zone?: boolean;
+  place?: boolean;
+  actions?: ReactNode;
 }) {
   return (
     <section className={m("hero")}>
@@ -44,16 +47,18 @@ export default function SignupHero({
 
         <p className={m("hero-lede")}>{lede}</p>
 
-        <HeroFacts march={march} zone={zone} />
+        <HeroFacts march={march} place={place} />
 
-        <div className={m("hero-cta")}>
-          <a className={m("btn")} href="#register">
-            Register now
-          </a>
-          <a className={m("btn btn-light")} href="#on-the-day">
-            See all details
-          </a>
-        </div>
+        {actions ?? (
+          <div className={m("hero-cta")}>
+            <a className={m("btn")} href="#register">
+              Register now
+            </a>
+            <a className={m("btn btn-light")} href="#on-the-day">
+              See all details
+            </a>
+          </div>
+        )}
 
         <SignupGoing>{guests.length > 0 && <GoingFaces guests={guests.slice(0, FACES)} />}</SignupGoing>
       </div>

@@ -25,6 +25,7 @@ import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { freezeHeroPhotos, freezeLaw, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
+import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
 import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
 import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
 import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
@@ -41,6 +42,7 @@ import {
   FreezeCountryFieldExample,
   FreezeRegisterFormExample,
   FreezeSignupFormExample,
+  FreezeWhereExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
@@ -83,8 +85,14 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeHero.tsx",
       variants: [
         {
-          label: "The March to Freeze AI's first screen, in its red and blue, with its photos",
-          render: () => inAlliance(<FreezeHero />),
+          label:
+            "The March to Freeze AI's first screen, in its red and blue, with its photos, and the choice of where to march in place of a hero's buttons",
+          render: () =>
+            inAlliance(
+              <FreezeChoice>
+                <FreezeHero />
+              </FreezeChoice>,
+            ),
         },
       ],
     },
@@ -401,6 +409,26 @@ export const marchSignup: Group = {
           label:
             "The March to Freeze AI's own form: where they'll march as lozenges, then what that sign-up asks, whose action logs and fails",
           render: () => <FreezeSignupFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeWhere",
+      file: "app/(sites)/safeai-us/_components/FreezeWhere.tsx",
+      variants: [
+        {
+          label: "The hero's choice of where to march, a march's lozenges filled, over the form it leads to",
+          render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeChoice",
+      file: "app/(sites)/safeai-us/_components/FreezeChoice.tsx",
+      variants: [
+        {
+          label: "The one choice of where to march, for the hero's lozenges and the form's",
+          render: () => <FreezeWhereExample />,
         },
       ],
     },

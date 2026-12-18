@@ -16,9 +16,11 @@ import ShareCard from "@/app/(sites)/pauseai-uk/(march)/_components/ShareCard";
 import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
+import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
 import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
 import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
 import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
+import FreezeWhere from "@/app/(sites)/safeai-us/_components/FreezeWhere";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { ReactNode } from "react";
 import { Controlled, Logged } from "../_components/wiring";
@@ -101,12 +103,14 @@ export function FreezeRegisterFormExample() {
       {(log) => (
         <div className={freeze.colours}>
           {card(
-            <FreezeRegisterForm
-              register={async (id, input) => {
-                log("register")(id, input);
-                return { ok: true };
-              }}
-            />,
+            <FreezeChoice>
+              <FreezeRegisterForm
+                register={async (id, input) => {
+                  log("register")(id, input);
+                  return { ok: true };
+                }}
+              />
+            </FreezeChoice>,
           )}
         </div>
       )}
@@ -121,16 +125,51 @@ export function FreezeSignupFormExample() {
       {(log) => (
         <div className={freeze.colours}>
           {card(
-            <FreezeSignupForm
-              register={(id, input) => {
-                log("chose")(id);
-                return loggedRegister(log)(input);
-              }}
-              onRegistered={log("onRegistered")}
-              motion="still"
-              onLeft={log("onLeft")}
-            />,
+            <FreezeChoice>
+              <FreezeSignupForm
+                register={(id, input) => {
+                  log("chose")(id);
+                  return loggedRegister(log)(input);
+                }}
+                onRegistered={log("onRegistered")}
+                motion="still"
+                onLeft={log("onLeft")}
+              />
+            </FreezeChoice>,
           )}
+        </div>
+      )}
+    </Logged>
+  );
+}
+
+/**
+ * The hero's choice of where to march, on the blue it's read on, over the
+ * form it goes down to: a lozenge chosen above is chosen on the form.
+ */
+export function FreezeWhereExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <div className={freeze.colours}>
+          <FreezeChoice>
+            <div className={freeze["blue-band"]} style={{ padding: 24 }}>
+              <FreezeWhere />
+            </div>
+            <div id="register">
+              {card(
+                <FreezeSignupForm
+                  register={(id, input) => {
+                    log("chose")(id);
+                    return loggedRegister(log)(input);
+                  }}
+                  onRegistered={log("onRegistered")}
+                  motion="still"
+                  onLeft={log("onLeft")}
+                />,
+              )}
+            </div>
+          </FreezeChoice>
         </div>
       )}
     </Logged>

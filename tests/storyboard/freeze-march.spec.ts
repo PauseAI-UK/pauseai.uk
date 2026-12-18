@@ -118,9 +118,26 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The form at marchtofreezeai.org asks where someone will march, and starts on San Francisco. Jane chooses London. Under the lozenges it says which march that is, and when, with its time zone. The form then asks what London's march's own form asks, a postcode she needn't give, and says PauseAI UK keeps her details, with a link to its privacy policy.",
+    "The top of the page at marchtofreezeai.org says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or somewhere else.",
   );
-  await chooseWhere(page, lozenges.london);
+  await fakeTurnstile(page);
+  await page.goto(`${addressOf(alliance)}/`);
+  await hydrated(page);
+  const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+  const where = hero.getByRole("group", { name: choice.where });
+  await expect(where.getByRole("link")).toHaveText(Object.values(lozenges));
+  await expect(hero.getByRole("link", { name: "Register now" })).toHaveCount(0);
+  // Its foot at the window's, as on a phone it's taller than the window.
+  await inView(hero, { at: "end" });
+  await frame(page, "The top of the page, with where to march", { window: true });
+
+  story(
+    "Jane chooses London there. The page goes down to the form, with London chosen on it. Under its lozenges it says which march that is, and when, with its time zone. The form asks what London's march's own form asks, a postcode she needn't give, and says PauseAI UK keeps her details, with a link to its privacy policy.",
+  );
+  await where.getByRole("link", { name: lozenges.london }).click();
+  await expect(page.getByRole("radio", { name: lozenges.london })).toBeChecked();
+  await expect(page.getByRole("radio", { name: lozenges.london })).toBeInViewport();
+  await scrollSettled(page);
   const london = signups.london.form;
   await expect(page.getByText(signups.london.about)).toBeVisible();
   await expect(page.getByRole("link", { name: london.privacyLink })).toBeVisible();
@@ -234,7 +251,7 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreezeai.org says how many have registered on its Luma event, with some of their faces, under the Register now button.",
+    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreezeai.org says how many have registered on its Luma event, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
@@ -245,7 +262,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
-  await frame(page, "The count under the buttons", { window: true });
+  await frame(page, "The count under the choice of where to march", { window: true });
 
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());

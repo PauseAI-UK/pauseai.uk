@@ -294,13 +294,43 @@
   margin: 0;
   opacity: 0;
 }
-.lozenge:has(input:checked) {
+.lozenge:has(input:checked),
+.lozenge-filled {
   background: var(--freeze-blue);
   color: var(--white);
 }
-.lozenge:has(input:focus-visible) {
+.lozenge:has(input:focus-visible),
+.lozenge:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* The hero's choice of where to march (FreezeWhere), in place of a hero's
+   buttons: the form's question, in white, over its lozenges as links, each
+   as tall as a hero's button. One for no march is outlined in white, on
+   the dark of the photo. */
+.hero-where {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.hero-question {
+  color: var(--white);
+  font-size: clamp(17px, 1.39vw, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lozenge-large {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 16px;
+  text-decoration: none;
+}
+.lozenge-light {
+  border-color: var(--white);
+  background: transparent;
+  color: var(--white);
 }
 
 /* The country field: its box, a mark at its end that says it has a list,
