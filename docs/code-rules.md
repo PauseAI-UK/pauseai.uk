@@ -537,7 +537,10 @@ serve` has each at a port, whose proxy names the organisation's address
 - **Personal data changes the privacy record.** A change that adds, copies
   or uses data about a person, or adds a processor, updates
   `docs/data-protection.md` and the privacy policy in the same change, and
-  a plan for one says what it does to both, and to erasure, first.
+  a plan for one says what it does to both, and to erasure, first. A
+  policy's "Last updated" date moves with its words:
+  `tests/checks/privacy-policy-dates.test.ts` fails on a policy changed
+  since the date it gives, and says what to record.
 - **A table that holds something of a supporter is in erasure's register**,
   `PERSONAL_TABLES` (`lib/erasure/personal-tables.ts`): what it holds, how
   erasing them finds their rows, and what becomes of them. Whose a row is
