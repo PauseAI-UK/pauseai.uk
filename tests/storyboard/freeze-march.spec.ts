@@ -157,7 +157,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   addToLuma(
     {
       events: [
-        lumaEvent("evt-bIbpR6iCtyjwORE", "March to Freeze AI", "2027-02-13T20:00:00Z", { city: "San Francisco" }),
+        lumaEvent("evt-bIbpR6iCtyjwORE", "March to Freeze AI", "2027-03-13T20:00:00Z", { city: "San Francisco" }),
       ],
       alone: true,
     },

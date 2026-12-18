@@ -22,10 +22,11 @@ describe("the marches", () => {
       time: "12:00 PM - 3:00 PM",
     });
     expect(MARCHES["freeze-2027-02"]).toMatchObject({
-      dateLong: "Saturday, February 13, 2027",
-      dateShort: "Sat, Feb 13, 2027",
-      dateWritten: "February 13, 2027",
-      dateIso: "2027-02-13",
+      dateLong: "Saturday, March 13, 2027",
+      dateShort: "Sat, Mar 13, 2027",
+      dateWritten: "March 13, 2027",
+      dateIso: "2027-03-13",
+      // In Pacific Standard Time, the day before the clocks change.
       time: "12:00 PM -⁠ 3:00 PM",
     });
   });
