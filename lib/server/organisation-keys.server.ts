@@ -9,9 +9,10 @@ import { currentOrganisation } from "@/lib/server/organisation.server";
 import { seal, unseal } from "@/lib/server/sealed.server";
 
 // Each organisation's keys to outside services (lib/keys/keys.ts):
-// rows of organisation_keys, which an admin pastes into its Keys page,
-// encrypted with ORG_KEYS_KEY, so a copy of the database can't use them. A
-// key can be replaced there, never read back. An organisation that reads
+// rows of organisation_keys, which an admin pastes into its Keys page, or
+// the site makes or is given there, encrypted with ORG_KEYS_KEY, so a copy
+// of the database can't use them. A key can be replaced there, never read
+// back. An organisation that reads
 // its keys from the environment (`environmentKeys`) falls back on the
 // environment's for a service it has none pasted for, in a build on
 // fixture data too, where the environment's are the fakes'.
@@ -98,7 +99,7 @@ export async function keySource(service: KeyService): Promise<KeySource> {
 }
 
 /** Keeps `key` as the organisation in hand's key to `service`, encrypted, replacing any, as `by`. */
-export async function pasteKey(service: KeyService, key: string, by: string): Promise<void> {
+export async function keepKey(service: KeyService, key: string, by: string): Promise<void> {
   const secret = seal(key, "ORG_KEYS_KEY", config.orgKeysKey);
   await transaction(async (db) => {
     await query(

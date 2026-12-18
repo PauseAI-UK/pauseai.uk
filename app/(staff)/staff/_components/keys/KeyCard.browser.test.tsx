@@ -11,15 +11,19 @@ import PasteKey, { type PasteKeyAction } from "./PasteKey";
 
 const PASTED = { from: "pasted", by: "jo@pauseai.uk", at: new Date("2026-12-09T14:30:00Z") } as const;
 
-/** Luma's card, with its API key as `luma` says, no webhook secret, and its webhook as `setup` says. */
-async function card(luma: Omit<KeyView, "service">, setup: SetupLine[] = []) {
+/** Luma's card, with its API key as `luma` says, its webhook as `setup` says, and its secret from `secret`, none unless given. */
+async function card(
+  luma: Omit<KeyView, "service">,
+  setup: SetupLine[] = [],
+  secret: KeyView["source"] = { from: "none" },
+) {
   await render(
     <KeyCardExample
       card={{
         outside: "luma",
         views: [
           { service: "luma", ...luma },
-          { service: "luma-webhook", source: { from: "none" } },
+          { service: "luma-webhook", source: secret },
         ],
         setup,
         made: [],
@@ -30,6 +34,9 @@ async function card(luma: Omit<KeyView, "service">, setup: SetupLine[] = []) {
 
 /** Luma naming the key's calendar. */
 const CALENDAR = { works: true, said: "PauseAI UK", link: "https://luma.com/pauseai" } as const;
+
+/** The calendar's webhook as the site needs it. */
+const SET_UP: SetupLine = { check: "luma-webhook", problem: null, records: [], setUp: null };
 
 describe("KeyCard", () => {
   it("names the calendar Luma gives the key, linked, who pasted it, and what the keys are for", async () => {
@@ -53,7 +60,8 @@ describe("KeyCard", () => {
     await expect.element(page.getByText("Pasted by jo@pauseai.uk, 9 Dec 2026, 14:30")).toBeVisible();
     await expect.element(page.getByText(keysCopy.source.none)).toBeVisible();
     await expect.element(page.getByRole("button", { name: keysCopy.paste.replace })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: keysCopy.paste.paste })).toBeVisible();
+    // The webhook's secret is Luma's to give, so nobody pastes it.
+    await expect.element(page.getByRole("button", { name: keysCopy.paste.paste })).not.toBeInTheDocument();
   });
 
   it("says a key comes from Netlify till one is pasted, and that there's no key", async () => {
@@ -80,21 +88,46 @@ describe("KeyCard", () => {
   });
 
   it("says the calendar's webhook is set up on the line naming the calendar", async () => {
-    await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: null, records: [] }]);
+    await card({ source: PASTED, check: CALENDAR }, [SET_UP]);
     await expect
       .element(page.getByText(`${keysCopy.outside.luma.stands.works.before}PauseAI UK${keysCopy.outside.luma.allSet}`))
       .toBeVisible();
   });
 
   it("says what's wrong with the calendar's webhook on a line of its own, and not that it's set up", async () => {
-    await card({ source: PASTED, check: CALENDAR }, [{ check: "luma-webhook", problem: "secret", records: [] }]);
+    await card({ source: PASTED, check: CALENDAR }, [
+      { check: "luma-webhook", problem: "secret", records: [], setUp: "luma-webhook" },
+    ]);
     await expect.element(page.getByText(unmarked(keysCopy.setup.lines["luma-webhook"].secret))).toBeVisible();
     await expect.element(page.getByText(keysCopy.outside.luma.allSet)).not.toBeInTheDocument();
   });
 
+  it("has a button that sets the webhook up where that would put it right, and says who set it up once it is", async () => {
+    await card({ source: PASTED, check: CALENDAR }, [
+      { check: "luma-webhook", problem: "none", records: [], setUp: "luma-webhook" },
+    ]);
+    await page.getByRole("button", { name: keysCopy.help.setUp }).click();
+    await expect
+      .element(page.getByRole("list", { name: "Event log" }).getByRole("listitem"))
+      .toHaveTextContent('set up({"service":"luma-webhook"})');
+    await card({ source: PASTED, check: CALENDAR }, [SET_UP], PASTED);
+    await expect.element(page.getByText(keysCopy.source.given("jo@pauseai.uk", "9 Dec 2026, 14:30"))).toBeVisible();
+  });
+
+  it("has no such button where the webhook is set up, or an admin puts it right on Luma", async () => {
+    await card({ source: PASTED, check: CALENDAR }, [SET_UP], PASTED);
+    await expect.element(page.getByText(keysCopy.outside.luma.allSet, { exact: false })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: keysCopy.help.setUp })).not.toBeInTheDocument();
+    await card({ source: PASTED, check: CALENDAR }, [
+      { check: "luma-webhook", problem: "paused", records: [], setUp: null },
+    ]);
+    await expect.element(page.getByText(unmarked(keysCopy.setup.lines["luma-webhook"].paused))).toBeVisible();
+    await expect.element(page.getByRole("button", { name: keysCopy.help.setUp })).not.toBeInTheDocument();
+  });
+
   it("names the types the calendar's webhook doesn't send as Luma does", async () => {
     await card({ source: PASTED, check: CALENDAR }, [
-      { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] },
+      { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"], setUp: null },
     ]);
     await expect
       .element(page.getByText(`${keysCopy.setup.lines["luma-webhook"].records} Calendar Person Unsubscribed`))
@@ -107,6 +140,7 @@ describe("KeyCard", () => {
         card={{ outside: "luma", views: [{ service: "luma", source: { from: "none" } }], setup: [], made: [] }}
         organisation={PAUSEAI_UK_ORGANISATION}
         paste={async () => ({ ok: true })}
+        setUp={async () => ({ ok: true })}
       />,
     );
     await expect.element(page.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
@@ -114,13 +148,13 @@ describe("KeyCard", () => {
 });
 
 describe("KeyCard's help", () => {
-  it("opens how to get each key beside its name, a step each, and copies the webhook's URL from its row", async () => {
+  it("opens how each key is come by beside its name, a step each, with no URL to copy for a webhook the site sets up", async () => {
     await card({ source: { from: "none" } });
     await page.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }).click();
     for (const step of keysCopy.help.keys["luma-webhook"].steps) {
       await expect.element(page.getByText(unmarked(step))).toBeVisible();
     }
-    await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.luma.find.link }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
@@ -132,8 +166,8 @@ describe("KeyCard's help", () => {
 describe("Postmark's card", () => {
   it("says on the line naming the server that it's set up as the site needs, where every part is", async () => {
     await postmark([
-      { check: "outbound", problem: null, records: [] },
-      { check: "broadcast-webhook", problem: null, records: [] },
+      { check: "outbound", problem: null, records: [], setUp: null },
+      { check: "broadcast-webhook", problem: null, records: [], setUp: null },
     ]);
     const { postmark: words } = keysCopy.outside;
     await expect
@@ -168,10 +202,10 @@ describe("Postmark's card", () => {
   it("names the server, and says what of its setup is wrong, alone, with the records a webhook doesn't send", async () => {
     const { lines } = keysCopy.setup;
     await postmark([
-      { check: "outbound", problem: null, records: [] },
-      { check: "unsubscribes", problem: "not-custom", records: [] },
-      { check: "outbound-webhook", problem: "records", records: ["SpamComplaint", "Delivery", "Other"] },
-      { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
+      { check: "outbound", problem: null, records: [], setUp: null },
+      { check: "unsubscribes", problem: "not-custom", records: [], setUp: null },
+      { check: "outbound-webhook", problem: "records", records: ["SpamComplaint", "Delivery", "Other"], setUp: null },
+      { check: "broadcast-webhook", problem: "records", records: ["Delivery"], setUp: null },
     ]);
     await expect
       .element(page.getByRole("link", { name: "marchtofreeze.ai website" }))

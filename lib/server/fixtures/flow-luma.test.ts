@@ -61,9 +61,17 @@ describe("a test's part of the Luma calendar", () => {
       guests: {},
       contacts: [],
       pages: {},
+      webhooks: {},
       alone: false,
     });
-    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {}, contacts: [], pages: {}, alone: false });
+    expect(flowLuma("flow_b", dir)).toEqual({
+      events: [],
+      guests: {},
+      contacts: [],
+      pages: {},
+      webhooks: {},
+      alone: false,
+    });
   });
 
   it("is in memory with no folder, and adds to what's there: an event or contact in place of its own, guests after", () => {
@@ -205,6 +213,40 @@ describe("a test's part of the Luma calendar", () => {
       ["jane@example.com", "pending_approval"],
       ["sam@example.com", "approved"],
     ]);
+  });
+
+  it("makes a calendar a webhook when asked, with a secret of its own, and lists it from then on, after the fixture's on PauseAI UK's", async () => {
+    giveLuma({});
+    const withKey = (key: string, body?: object) => ({
+      headers: { "x-luma-api-key": key },
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+    });
+    const list = async (key: string) => (await ask("/webhooks/list", undefined, withKey(key))).entries;
+    // Safe AI Alliance US's calendar has none till one is made; PauseAI UK's has the fixture's.
+    expect(await list("key-for-the-alliance")).toEqual([]);
+    expect(await list("fixture")).toMatchObject([{ id: "wh-fixture", secret: "fixture-luma-webhook-secret" }]);
+    const make = (key: string, url: string) =>
+      fixtureResponse(
+        "https://public-api.luma.com/v2/webhooks/create",
+        withKey(key, { url, event_types: ["calendar.person.subscribed"] }),
+        undefined,
+      )!.json();
+    const made = await make("key-for-the-alliance", "https://marchtofreeze.ai/api/luma/webhook");
+    expect(made).toMatchObject({
+      id: "wh-made-alliance-1",
+      url: "https://marchtofreeze.ai/api/luma/webhook",
+      event_types: ["calendar.person.subscribed"],
+      status: "active",
+      secret: "whsec-made-alliance-1",
+    });
+    expect(await make("key-for-the-alliance", "https://example.org/hook")).toMatchObject({ id: "wh-made-alliance-2" });
+    expect(await list("key-for-the-alliance")).toMatchObject([made, { id: "wh-made-alliance-2" }]);
+    await make("uk-key", "https://example.org/hook");
+    expect(await list("uk-key")).toMatchObject([{ id: "wh-fixture" }, { id: "wh-made-uk-1" }]);
+    // A test's own webhooks for a calendar take the place of those it had.
+    addToLuma({ webhooks: { alliance: [] } });
+    expect(await list("key-for-the-alliance")).toEqual([]);
+    expect(await list("uk-key")).toHaveLength(2);
   });
 
   it("gives one guest by ID, of the test's own event or one it gave a fixture event, and not found for anyone else", async () => {

@@ -5,7 +5,7 @@ import lumaGuests from "../luma-guests.json";
 import lumaContacts from "../luma-contacts.json";
 import { MARCHES, type March } from "@/lib/marches";
 import { now } from "@/lib/now";
-import { addGuests, flowLuma } from "../flow-luma";
+import { addGuests, addWebhook, flowLuma } from "../flow-luma";
 
 // Luma's API and its event pages, as a fixture build's calendar, guests,
 // contacts and tags.
@@ -101,6 +101,13 @@ const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get(
  * calendar's, PauseAI UK's.
  */
 const allianceKey = (init: RequestInit | undefined) => /alliance/i.test(keyOf(init));
+
+/**
+ * Whose calendar's webhooks a call is about, by its key as calendar/get takes it: PauseAI UK's ("uk") with the
+ * fixture's own key or one with "uk" in it, else Safe AI Alliance US's ("alliance").
+ */
+const webhookCalendar = (init: RequestInit | undefined) =>
+  keyOf(init) === "fixture" || /uk/i.test(keyOf(init)) ? "uk" : "alliance";
 
 /** The fixture's hosts, as Luma's event details list them. */
 const LUMA_HOST = {
@@ -247,11 +254,10 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/webhooks/list") {
-    // The calendar's webhooks, by the key as calendar/get takes it: PauseAI UK's has its webhook to the site,
-    // signed with the fixtures' secret (fixture-env.mjs); Safe AI Alliance US's has none yet, as a new calendar
-    // hasn't.
-    const key = keyOf(init);
-    const uk = key === "fixture" || /uk/i.test(key);
+    // The calendar's webhooks that were made through the API, as Luma lists no other, by the key as calendar/get
+    // takes it: PauseAI UK's has its webhook to the site, signed with the fixtures' secret (fixture-env.mjs);
+    // Safe AI Alliance US's has none yet, as a new calendar hasn't. Then those the test made (flow-luma.ts).
+    const calendar = webhookCalendar(init);
     const webhook = {
       id: "wh-fixture",
       url: "https://pauseai.uk/api/luma/webhook",
@@ -260,7 +266,13 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
       secret: "fixture-luma-webhook-secret",
       created_at: "2026-01-01T00:00:00.000Z",
     };
-    return json({ entries: uk ? [webhook] : [], has_more: false });
+    const made = flow.webhooks[calendar] ?? [];
+    return json({ entries: calendar === "uk" ? [webhook, ...made] : made, has_more: false });
+  }
+  if (hostname === "public-api.luma.com" && pathname === "/v2/webhooks/create") {
+    // A webhook for the key's calendar, which Luma makes a secret for, and lists from now on (flow-luma.ts).
+    const { url, event_types } = JSON.parse(String(init!.body)) as { url: string; event_types: string[] };
+    return json(addWebhook(scope, webhookCalendar(init), { url, types: event_types }, now().toISOString()));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {
     // The fixture's contacts and the test's own (flow-luma.ts), or the test's own alone.

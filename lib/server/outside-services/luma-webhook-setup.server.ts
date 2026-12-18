@@ -1,19 +1,33 @@
 import "server-only";
-import { LUMA_PAGE_SIZE, lumaList } from "./luma-api.server";
+import { LUMA_PAGE_SIZE, lumaList, lumaPost } from "./luma-api.server";
 
-// The calendar's webhooks, as Luma's settings hold them, which the Keys page
-// checks against what the site needs (lib/keys/checks.server.ts).
+// The calendar's webhooks that were made through Luma's API, which the Keys
+// page checks against what the site needs, and makes where there's none
+// (lib/keys/checks.server.ts). Luma's API lists no webhook made by hand on
+// the calendar's settings page, though that page shows those made here.
 
 /**
- * A webhook of the calendar's: the address it sends to, the types of
- * webhook it sends ("*" for every type), whether it's sending or paused,
- * and the secret it signs with.
+ * A webhook of the calendar's: Luma's ID for it, the address it sends to,
+ * the types of webhook it sends ("*" for every type), whether it's sending
+ * or paused, and the secret it signs with, which Luma makes.
  */
-export type LumaWebhookSetup = { url: string; types: string[]; active: boolean; secret: string };
+export type LumaWebhookSetup = { id: string; url: string; types: string[]; active: boolean; secret: string };
+
+/** A webhook as Luma's API gives it, listed or just made. */
+type ApiWebhook = { id: string; url: string; event_types: string[]; status: string; secret: string };
+
+const setupOf = (webhook: ApiWebhook): LumaWebhookSetup => ({
+  id: webhook.id,
+  url: webhook.url,
+  types: webhook.event_types,
+  active: webhook.status === "active",
+  secret: webhook.secret,
+});
 
 /**
- * The calendar's webhooks (https://docs.luma.com/reference/get_v1-webhooks-list),
- * every page of them. Throws as lumaList does.
+ * The calendar's webhooks that were made through the API
+ * (https://docs.luma.com/reference/get_v1-webhooks-list), every page of
+ * them. Throws as lumaList does.
  */
 export async function lumaWebhooks(): Promise<LumaWebhookSetup[]> {
   const webhooks: LumaWebhookSetup[] = [];
@@ -21,19 +35,19 @@ export async function lumaWebhooks(): Promise<LumaWebhookSetup[]> {
   do {
     const params = new URLSearchParams({ pagination_limit: String(LUMA_PAGE_SIZE) });
     if (cursor) params.set("pagination_cursor", cursor);
-    const page = await lumaList<{ url: string; event_types: string[]; status: string; secret: string }>(
-      "/v1/webhooks/list",
-      params,
-    );
-    webhooks.push(
-      ...page.entries.map((webhook) => ({
-        url: webhook.url,
-        types: webhook.event_types,
-        active: webhook.status === "active",
-        secret: webhook.secret,
-      })),
-    );
+    const page = await lumaList<ApiWebhook>("/v1/webhooks/list", params);
+    webhooks.push(...page.entries.map(setupOf));
     cursor = page.nextCursor;
   } while (cursor);
   return webhooks;
+}
+
+/**
+ * Makes the calendar a webhook to `url` that sends `types`
+ * (https://docs.luma.com/reference/post_v2-webhooks-create): the webhook,
+ * sending from the start, with the secret Luma made for it. Sent twice, it
+ * makes two. Throws as lumaPost does.
+ */
+export async function makeLumaWebhook(url: string, types: readonly string[]): Promise<LumaWebhookSetup> {
+  return setupOf(await lumaPost<ApiWebhook>("/v2/webhooks/create", { url, event_types: types }, "once"));
 }
