@@ -16,6 +16,8 @@ export type FormEntry = {
   /** The first line of their address, on a form that asks for it. */
   addressFirstLine?: string | null;
   city: string | null;
+  /** The city they picked from the list of the world's cities, by its GeoNames id (./cities.ts), on a form that asks for one: its name is `city`. */
+  geonamesId?: number | null;
   postcode: string | null;
   /** The box to hear from us. */
   consent: boolean;
@@ -38,8 +40,9 @@ export async function addFormEntry(
 ): Promise<number> {
   const add = async (db: Queryable) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, phone, address_first_line, city, postcode, contact_consent, utm_source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::int AS id`,
+      `INSERT INTO form_entries
+         (form, name, email, phone, address_first_line, city, geonames_id, postcode, contact_consent, utm_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::int AS id`,
       [
         form,
         entry.name,
@@ -47,6 +50,7 @@ export async function addFormEntry(
         entry.phone,
         entry.addressFirstLine ?? null,
         entry.city,
+        entry.geonamesId ?? null,
         entry.postcode,
         entry.consent,
         entry.utmSource,

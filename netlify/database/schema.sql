@@ -234,6 +234,7 @@ CREATE TABLE public.form_entries (
     address_first_line text,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     email_lower text GENERATED ALWAYS AS (lower(TRIM(BOTH FROM email))) STORED,
+    geonames_id integer,
     CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR (phone IS NOT NULL))),
     CONSTRAINT form_entries_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );

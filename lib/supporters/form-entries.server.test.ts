@@ -482,6 +482,24 @@ describeWithDatabase("addFormEntry", () => {
     ]);
   });
 
+  it("keeps the city someone picked from the list, by its id and its name, and none for a form that asks for none", async () => {
+    const entry = {
+      name: "Lena Meyer",
+      email: "lena.meyer@example.com",
+      phone: null,
+      city: "Berlin",
+      postcode: null,
+      consent: true,
+      utmSource: null,
+    };
+    const picked = await addFormEntry("march-2026-11", { ...entry, geonamesId: 2950159 });
+    const typed = await addFormEntry("march-2026-11", entry);
+    expect(await query("SELECT id::int AS id, city, geonames_id FROM form_entries ORDER BY id")).toEqual([
+      { id: picked, city: "Berlin", geonames_id: 2950159 },
+      { id: typed, city: "Berlin", geonames_id: null },
+    ]);
+  });
+
   it("keeps what Luma said for each event an entry registered them on, as one line of their history", async () => {
     await addRows(
       "luma_events",

@@ -307,6 +307,7 @@ export type Insert = {
     bulk_notice_at?: string | Date | null;
     address_first_line?: string | null;
     org_id?: number;
+    geonames_id?: number | null;
   };
   form_entry_luma: {
     entry_id: number;
