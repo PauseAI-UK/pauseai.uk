@@ -5,6 +5,6 @@ it("lists Safe AI Alliance US's one page, and nothing of PauseAI UK's", async ()
   const res = GET();
   expect(res.headers.get("content-type")).toBe("application/xml");
   const xml = await res.text();
-  expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc)).toEqual(["https://marchtofreezeai.org/"]);
+  expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc)).toEqual(["https://marchtofreeze.ai/"]);
   expect(xml).not.toContain("pauseai");
 });

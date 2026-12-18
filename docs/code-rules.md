@@ -501,7 +501,7 @@ serve` has each at a port, whose proxy names the organisation's address
   the key isn't set or can't be read, rather than failing the build.
 - **Its name is what the site calls itself to a service** that asks each
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
-  do: "Safe AI Alliance US (https://marchtofreezeai.org)" (`introduction()` on
+  do: "Safe AI Alliance US (https://marchtofreeze.ai)" (`introduction()` on
   `OutsideBinding`).
 - **Its places are found by its country's place source**
   (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in

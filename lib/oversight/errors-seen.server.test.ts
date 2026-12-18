@@ -356,8 +356,8 @@ describeWithDatabase("whose an error is", () => {
   it("is the organisation's whose address it happened at, when it has an errors page", async () => {
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "www.pauseai.uk" } }, PAGE);
     await keepRequestError(
-      new Error("At marchtofreezeai.org"),
-      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      new Error("At marchtofreeze.ai"),
+      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
       PAGE,
     );
     request.host = "pauseai.uk";
@@ -367,7 +367,7 @@ describeWithDatabase("whose an error is", () => {
     await keepBrowserError(browser("/safeai-us"), null);
     expect(await filed()).toEqual([
       { words: "At pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
-      { words: "At marchtofreezeai.org", org: ALLIANCE_ORGANISATION.id },
+      { words: "At marchtofreeze.ai", org: ALLIANCE_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
       { words: "On /safeai-us", org: ALLIANCE_ORGANISATION.id },
     ]);
@@ -375,29 +375,29 @@ describeWithDatabase("whose an error is", () => {
 
   it("is the organisation's whose address a build on fixture data was asked as", async () => {
     build.onFixtures = true;
-    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "marchtofreezeai.org" };
-    await keepRequestError(new Error("Asked as marchtofreezeai.org"), { ...REQUEST, headers }, PAGE);
-    expect(await filed()).toEqual([{ words: "Asked as marchtofreezeai.org", org: ALLIANCE_ORGANISATION.id }]);
+    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "marchtofreeze.ai" };
+    await keepRequestError(new Error("Asked as marchtofreeze.ai"), { ...REQUEST, headers }, PAGE);
+    expect(await filed()).toEqual([{ words: "Asked as marchtofreeze.ai", org: ALLIANCE_ORGANISATION.id }]);
   });
 
   it("is no organisation's when its own has no errors page, and each organisation with one is told", async () => {
     noErrorsPage.at.add(ALLIANCE_ORGANISATION);
     const sent = await notifications();
     await keepRequestError(
-      new Error("At marchtofreezeai.org"),
-      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      new Error("At marchtofreeze.ai"),
+      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
       PAGE,
     );
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
     expect(await filed()).toEqual([
-      { words: "At marchtofreezeai.org", org: null },
+      { words: "At marchtofreeze.ai", org: null },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
     // PauseAI UK has an errors page, so its staff are told of each.
     expect(sent).toHaveLength(2);
     expect(await told()).toEqual([
-      { words: "At marchtofreezeai.org", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "At marchtofreeze.ai", org: PAUSEAI_UK_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
   });
@@ -418,8 +418,8 @@ describeWithDatabase("whose an error is", () => {
 
   it("is seen by its own organisation's staff alone, and one that's no organisation's by every organisation's", async () => {
     await keepRequestError(
-      new Error("At marchtofreezeai.org"),
-      { ...REQUEST, headers: { host: "marchtofreezeai.org" } },
+      new Error("At marchtofreeze.ai"),
+      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
       PAGE,
     );
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "pauseai.uk" } }, PAGE);
@@ -429,7 +429,7 @@ describeWithDatabase("whose an error is", () => {
     const seen = () => query<{ words: string }>("SELECT words FROM errors_seen ORDER BY id");
     expect(await seen()).toEqual([{ words: "At pauseai.uk" }, { words: "Turnstile couldn't be reached" }]);
     expect(await inOrganisation(ALLIANCE_ORGANISATION, seen)).toEqual([
-      { words: "At marchtofreezeai.org" },
+      { words: "At marchtofreeze.ai" },
       { words: "Turnstile couldn't be reached" },
     ]);
   });

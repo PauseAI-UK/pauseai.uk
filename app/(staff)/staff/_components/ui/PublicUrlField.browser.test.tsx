@@ -13,5 +13,5 @@ it("fixes the organisation's address and the path before the slug's box", async 
       <PublicUrlFieldExample />
     </OrganisationProvider>,
   );
-  await expect.element(page.getByText("marchtofreezeai.org/campaigns/")).toBeVisible();
+  await expect.element(page.getByText("marchtofreeze.ai/campaigns/")).toBeVisible();
 });

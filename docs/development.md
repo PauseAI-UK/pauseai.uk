@@ -505,7 +505,7 @@ proxy sits in front of `next dev`.
 The first link it prints serves every organisation's public pages and
 PauseAI UK's staff pages, as a deploy preview does. Each other
 organisation has a link of its own, on a port of its own, printed as "As
-marchtofreezeai.org, at …", which is that organisation's address on the
+marchtofreeze.ai, at …", which is that organisation's address on the
 build (`docs/code-rules.md`, "Organisations"). So Safe AI Alliance US's
 link has the march as its home page, and its staff pages at `/staff`, and
 a link in an email the served site sends goes to the link of the

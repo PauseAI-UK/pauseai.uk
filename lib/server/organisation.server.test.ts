@@ -28,7 +28,7 @@ afterEach(() => {
 
 describe("the organisation the work in hand is for", () => {
   it("is the request's, by the address it was made to", async () => {
-    request.host = "marchtofreezeai.org";
+    request.host = "marchtofreeze.ai";
     expect(await currentOrganisation()).toBe(ALLIANCE_ORGANISATION);
     request.host = "www.pauseai.uk:443";
     expect(await currentOrganisation()).toBe(PAUSEAI_UK_ORGANISATION);

@@ -137,7 +137,7 @@ describe("Postmark's card", () => {
     ]);
     const { postmark: words } = keysCopy.outside;
     await expect
-      .element(page.getByText(`${words.stands.works.before}marchtofreezeai.org website${words.allSet}`))
+      .element(page.getByText(`${words.stands.works.before}marchtofreeze.ai website${words.allSet}`))
       .toBeVisible();
   });
 
@@ -154,7 +154,7 @@ describe("Postmark's card", () => {
             {
               service: "postmark",
               source: PASTED,
-              check: { works: true, said: "marchtofreezeai.org website", link: "https://pm/2" },
+              check: { works: true, said: "marchtofreeze.ai website", link: "https://pm/2" },
             },
             { service: "postmark-webhook", source: PASTED },
           ],
@@ -174,7 +174,7 @@ describe("Postmark's card", () => {
       { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
     ]);
     await expect
-      .element(page.getByRole("link", { name: "marchtofreezeai.org website" }))
+      .element(page.getByRole("link", { name: "marchtofreeze.ai website" }))
       .toHaveAttribute("href", "https://pm/2");
     await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
     await expect.element(page.getByText(keysCopy.outside.postmark.allSet)).not.toBeInTheDocument();
