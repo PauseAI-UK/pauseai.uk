@@ -20,6 +20,8 @@ export type ListedCity = {
   country: string;
   latitude: number;
   longitude: number;
+  /** How many people live there, as GeoNames has it, which says the bigger of two cities of one name. */
+  population: number;
 };
 
 /** A city as a form offers it: what tells it from another of its name, and the id to send back. */
@@ -46,12 +48,13 @@ export const MOST_OFFERED = 8;
 /**
  * `country`'s cities, from its lines of the list: a city a line, the
  * biggest first, its fields between tabs, which are its id, its name, that
- * name in plain letters, its name in English, its region, and its latitude
- * and longitude, with a name or a region it hasn't left empty.
+ * name in plain letters, its name in English, its region, its latitude
+ * and longitude, and how many people live there, with a name or a region
+ * it hasn't left empty.
  */
 export function readCityLines(country: string, lines: string): ListedCity[] {
   return lines.split("\n").map((line) => {
-    const [id, name, plain, english, region, latitude, longitude] = line.split("\t");
+    const [id, name, plain, english, region, latitude, longitude, population] = line.split("\t");
     return {
       id: Number(id),
       name,
@@ -61,12 +64,13 @@ export function readCityLines(country: string, lines: string): ListedCity[] {
       country,
       latitude: Number(latitude),
       longitude: Number(longitude),
+      population: Number(population),
     };
   });
 }
 
 /** Text as two ways of writing a name are compared: in lower case, without accents, a run of spaces as one. */
-function comparable(text: string): string {
+export function comparable(text: string): string {
   return text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -97,4 +101,20 @@ export function citiesMatching(cities: readonly ListedCity[], typed: string, mos
     if (found.length === most) break;
   }
   return found;
+}
+
+/**
+ * The biggest of `cities` called `name`, in any of the ways the list has
+ * a city's name, whatever its case or accents: its whole name, so
+ * "frankfurt" isn't Frankfurt am Main. Null where none is called that.
+ */
+export function biggestNamed(cities: readonly ListedCity[], name: string): ListedCity | null {
+  const wanted = comparable(name);
+  const called = cities.filter((city) =>
+    [city.name, city.plain, city.english].some((known) => known !== null && comparable(known) === wanted),
+  );
+  return called.reduce<ListedCity | null>(
+    (biggest, city) => (biggest && biggest.population >= city.population ? biggest : city),
+    null,
+  );
 }

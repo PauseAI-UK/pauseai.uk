@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cityById, cityCountries, findCities } from "./cities.server";
+import { cityById, cityCountries, cityNamed, countryName, findCities } from "./cities.server";
 
 // These read the list as it's committed (data/geonames-cities.json), so
 // they hold what the list has to have whenever it's made again: a big
@@ -49,6 +49,7 @@ describe("cityById", () => {
       country: "DE",
       latitude: 52.52437,
       longitude: 13.41053,
+      population: 3426354,
     });
     expect(cityById(2988507)).toMatchObject({ name: "Paris", country: "FR" });
     expect(cityById(1)).toBeNull();
@@ -67,5 +68,33 @@ describe("cityCountries", () => {
     // Each has a city to pick.
     for (const { code } of countries) expect(cityById(findCities(code, "a")[0]?.id ?? 0) ?? code).toBeDefined();
     expect(new Set(countries.map((country) => country.code)).size).toBe(countries.length);
+  });
+});
+
+describe("cityNamed", () => {
+  it("finds the biggest city in the world called what's typed, by any of its names, whatever its case", () => {
+    expect(cityNamed("Berlin")).toMatchObject({ id: 2950159, country: "DE" });
+    expect(cityNamed(" paris ")).toMatchObject({ name: "Paris", country: "FR" });
+    expect(cityNamed("cologne")).toMatchObject({ name: "Köln" });
+    expect(cityNamed("KOLN")).toMatchObject({ name: "Köln" });
+    // Its whole name, not its start.
+    expect(cityNamed("Ber")).toBeNull();
+    expect(cityNamed("")).toBeNull();
+  });
+
+  it("finds the biggest called that in the country written after a comma, by its name or its code", () => {
+    expect(cityNamed("Paris, United States")).toMatchObject({ name: "Paris", country: "US", region: "Texas" });
+    expect(cityNamed("paris, us")).toMatchObject({ country: "US" });
+    expect(cityNamed("Paris, France")).toMatchObject({ country: "FR" });
+    // A country the list hasn't, or one with no city called that, finds none.
+    expect(cityNamed("Paris, Atlantis")).toBeNull();
+    expect(cityNamed("Berlin, France")).toBeNull();
+  });
+});
+
+describe("countryName", () => {
+  it("names a country of the list's in English, by its code", () => {
+    expect(countryName("DE")).toBe("Germany");
+    expect(countryName("GB")).toBe("United Kingdom");
   });
 });

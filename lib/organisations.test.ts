@@ -126,7 +126,7 @@ describe("the organisations", () => {
     expect(nearTakes(PAUSEAI_UK_ORGANISATION)).toBe("code or town");
     expect(townsHaveRegions("GB")).toBe(false);
     expect(placeSourceOf(ALLIANCE_ORGANISATION)).toBe("postal-code-list");
-    expect(nearTakes(ALLIANCE_ORGANISATION)).toBe("code");
+    expect(nearTakes(ALLIANCE_ORGANISATION)).toBe("code or city");
     expect(townsHaveRegions("US")).toBe(true);
   });
 

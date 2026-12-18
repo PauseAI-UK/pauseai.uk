@@ -888,8 +888,35 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       });
       const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "94103", miles: 25 } });
       expect(near).toMatchObject({ total: 0, near: { place: "San Francisco", region: "CA" } });
-      const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 25 } });
+      const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Zzyzx", miles: 25 } });
       expect(nowhere).toMatchObject({ total: 0, near: null });
+    });
+  });
+
+  it("finds a city anywhere in the world for the Near filter there too, by its name, and those placed near it", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      await addRow("postcode_places", {
+        postcode: "94103",
+        place: "San Francisco",
+        region: "CA",
+        latitude: 37.7725,
+        longitude: -122.4147,
+      });
+      await addRow("form_entries", { form: "march-2027-02", email: "sam@example.com", name: "Sam", postcode: "94103" });
+      await linkSupporters();
+      await refreshSupportersList();
+      const list = (text: string) => listSupporters({ sort: "name", dir: "asc", page: 1, near: { text, miles: 25 } });
+      // The list of the world's cities says where each is, and its country.
+      const near = await list("san francisco");
+      expect(near.near).toEqual({
+        latitude: 37.77493,
+        longitude: -122.41942,
+        place: "San Francisco, United States",
+        region: null,
+      });
+      expect(near.supporters.map((s) => s.name)).toEqual(["Sam"]);
+      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, United Kingdom" } });
+      expect(await list("Paris, US")).toMatchObject({ total: 0, near: { place: "Paris, United States" } });
     });
   });
 

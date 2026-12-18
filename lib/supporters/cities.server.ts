@@ -1,6 +1,6 @@
 import "server-only";
 import list from "@/data/geonames-cities.json";
-import { citiesMatching, readCityLines, type ListedCity, type ListedCountry } from "./cities";
+import { biggestNamed, citiesMatching, comparable, readCityLines, type ListedCity, type ListedCountry } from "./cities";
 
 // The list of the world's cities itself (./cities.ts), which only the
 // server holds, as it's far too big to send a browser: a form asks the
@@ -25,8 +25,18 @@ function citiesOf(country: string): readonly ListedCity[] {
   return cities;
 }
 
-/** Every city, by its id, once any has been asked for by one. */
+/** Every city, by its id, once any has been asked for by one, or by its name. */
 let byId: Map<number, ListedCity> | undefined;
+
+/** Every city, by its id (byId), read when first asked for. */
+function everyCity(): Map<number, ListedCity> {
+  byId ??= new Map(
+    Object.keys(LIST.cities)
+      .flatMap(citiesOf)
+      .map((city) => [city.id, city]),
+  );
+  return byId;
+}
 
 /**
  * The cities of the country with the code `country` that match what's
@@ -42,12 +52,36 @@ export function findCities(country: string, typed: string): ListedCity[] {
  * a form to check the city it was sent is one, and in the country it says.
  */
 export function cityById(id: number): ListedCity | null {
-  byId ??= new Map(
-    Object.keys(LIST.cities)
-      .flatMap(citiesOf)
-      .map((city) => [city.id, city]),
+  return everyCity().get(id) ?? null;
+}
+
+/** The name in English of the country with the code `code`, one of the list's. */
+export function countryName(code: string): string {
+  return LIST.countries[code];
+}
+
+/** The code of the country `written` means, by its code or its name in English, whatever its case, if the list has it. */
+function countryWritten(written: string): string | undefined {
+  const wanted = comparable(written);
+  return Object.keys(LIST.countries).find(
+    (code) => code.toLowerCase() === wanted || comparable(LIST.countries[code]) === wanted,
   );
-  return byId.get(id) ?? null;
+}
+
+/**
+ * The city a name `typed` means, for what finds a place from words, as
+ * the supporters list's Near filter does: the biggest in the world called
+ * that (biggestNamed()), so "Paris" is France's. With a country after a
+ * comma, by its name or its code, the biggest called that there: "Paris,
+ * United States", or "Paris, US", is the one in Texas. Null for a name no
+ * city has.
+ */
+export function cityNamed(typed: string): ListedCity | null {
+  const anywhere = biggestNamed([...everyCity().values()], typed);
+  const comma = typed.lastIndexOf(",");
+  if (anywhere || comma < 0) return anywhere;
+  const country = countryWritten(typed.slice(comma + 1));
+  return country ? biggestNamed(citiesOf(country), typed.slice(0, comma)) : null;
 }
 
 /** Every country with a city in the list, by its code and its name in English, in the order of their names. */

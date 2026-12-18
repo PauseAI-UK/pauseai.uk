@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { citiesMatching, cityPlace, MOST_OFFERED, readCityLines, type ListedCity } from "./cities";
+import { biggestNamed, citiesMatching, cityPlace, MOST_OFFERED, readCityLines, type ListedCity } from "./cities";
 
 /** A made-up country's cities, as its lines of the list: the biggest first. */
 const LINES = [
@@ -21,6 +21,7 @@ describe("readCityLines", () => {
         country: "ZZ",
         latitude: 50.5,
         longitude: 6.25,
+        population: 900000,
       },
       {
         id: 11,
@@ -31,6 +32,7 @@ describe("readCityLines", () => {
         country: "ZZ",
         latitude: -51.25,
         longitude: 6,
+        population: 400000,
       },
       {
         id: 12,
@@ -41,6 +43,7 @@ describe("readCityLines", () => {
         country: "ZZ",
         latitude: 51.5,
         longitude: 6.5,
+        population: 300000,
       },
       expect.objectContaining({ id: 13, name: "Neu-Köstadt" }),
     ]);
@@ -90,5 +93,27 @@ describe("cityPlace", () => {
     expect(cityPlace({ ...koeln, english: null }, "Exampleland")).toBe("Northshire, Exampleland");
     expect(cityPlace({ ...koeln, english: null, region: "Köstadt" }, "Exampleland")).toBe("Exampleland");
     expect(cityPlace({ ...koeln, english: null, region: null }, "Exampleland")).toBe("Exampleland");
+  });
+});
+
+describe("biggestNamed", () => {
+  const cities = readCityLines("ZZ", LINES);
+  const twin = { ...cities[1], id: 14, name: "Koestadt", plain: null, english: null, population: 950000 };
+
+  it("finds a city by its whole name, in any of the ways the list has it, whatever its case or accents", () => {
+    expect(biggestNamed(cities, "köstadt")?.id).toBe(10);
+    expect(biggestNamed(cities, " KOESTADT ")?.id).toBe(10);
+    expect(biggestNamed(cities, "Coastville")?.id).toBe(10);
+    expect(biggestNamed(cities, "furt am  fluss")?.id).toBe(12);
+    // A part of its name isn't its name.
+    expect(biggestNamed(cities, "Furt")).toBeNull();
+    expect(biggestNamed(cities, "")).toBeNull();
+    expect(biggestNamed([], "Köstadt")).toBeNull();
+  });
+
+  it("finds the bigger of two called the same, wherever each is in the list", () => {
+    expect(biggestNamed([...cities, twin], "Koestadt")?.id).toBe(14);
+    expect(biggestNamed([twin, ...cities], "Koestadt")?.id).toBe(14);
+    expect(biggestNamed([{ ...twin, population: 10 }, ...cities], "Koestadt")?.id).toBe(10);
   });
 });
