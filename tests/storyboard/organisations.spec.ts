@@ -189,7 +189,7 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
   await frame(page, "Its supporters in California");
 
   story(
-    "Its Activities filter offers only what its supporters can have: Luma's, its march's sign-up and paper forms. None of PauseAI UK's members, letters to MPs or WhatsApp group.",
+    "Its Activities filter offers only what its supporters can have: Luma's, its march's sign-up, wanting a march nearby and paper forms. None of PauseAI UK's members, letters to MPs or WhatsApp group.",
   );
   const filters = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
   const activities = filters
@@ -201,6 +201,7 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
     badges.lumaContact,
     badges.registered,
     badges.march,
+    badges.marchNearby,
     badges.paper,
   ]);
   await frame(page, "Its Activities filter's choices");
