@@ -310,14 +310,14 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered on its Luma event, with some of their faces, under the choice of where to march.",
+    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, San Francisco's Luma event and London's added together, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
-  // The fixture event's approved guests.
-  const going = "Join 1,234+ people already registered";
+  // The fixture's approved guests, 1,234 an event, of both marches' events.
+  const going = "Join 2,468+ people already registered";
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
@@ -326,7 +326,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  expect(await (await asked).json()).toEqual({ count: 1234 });
+  expect(await (await asked).json()).toEqual({ count: 2468 });
   await expect(hero).toContainText(going);
 });
 
