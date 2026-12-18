@@ -16,14 +16,20 @@ export type ComboOption = { key: string | number; label: ReactNode; chosen: bool
  * list is `options`, the choices for what's typed, or none for null; a
  * list with nothing in it says `none`. The arrow keys move through the
  * list, from `startOn` when it opens and from the first once something is
- * typed, Enter or a click chooses one (`onChoose`, by its place in the
- * list), and Escape, or leaving the box, closes it (`onClose`). `hint` goes
- * under the box, and `children` under that. `mark` draws a mark at the
+ * typed, and the pointer moves them to the one it's over. Enter or a click
+ * chooses one (`onChoose`, by its place in the list), which closes it, and
+ * so does Escape, or leaving the box, without choosing (`onClose`). A list
+ * that would run past the window's foot, or under a phone's keyboard,
+ * brings its field to the window's top, so it's seen whole. `problem` is
+ * what's wrong with what the box holds, said over it, where an open list
+ * doesn't cover it, or null. `hint` goes under the box, and `children`
+ * under that. `mark` draws a mark at the
  * box's end, for a box that lists its choices before anything is typed.
  * `ref` is the box.
  */
 export default function FreezeCombo({
   label,
+  problem,
   hint,
   none,
   value,
@@ -39,6 +45,7 @@ export default function FreezeCombo({
   children,
 }: {
   label: string;
+  problem: string | null;
   hint: string;
   none: string;
   value: string;
@@ -57,16 +64,31 @@ export default function FreezeCombo({
   const [open, setOpen] = useState(false);
   // Which of the list the arrow keys are on.
   const [active, setActive] = useState(0);
+  const field = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
   // The list as drawn: none while the box is closed.
   const listed = open ? options : null;
   const choices = listed ?? [];
+  const drawn = listed !== null;
 
-  // The one the arrow keys are on is kept in view, in a list too long to show whole.
+  // A list that runs past the foot of what's seen of the window, which a phone's keyboard shortens, brings its
+  // field to the window's top.
   useEffect(() => {
-    list.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" });
-  }, [active, listed]);
+    const seen = window.visualViewport!;
+    if (drawn && list.current!.getBoundingClientRect().bottom > seen.offsetTop + seen.height)
+      field.current!.scrollIntoView({ block: "start" });
+  }, [drawn, choices.length]);
+
+  // The one the arrow keys are on is kept in view, in a list too long to show whole, by scrolling the list alone.
+  useEffect(() => {
+    const within = list.current;
+    const on = within?.querySelector<HTMLElement>("[data-active]");
+    if (!within || !on) return;
+    const foot = on.offsetTop + on.offsetHeight;
+    if (on.offsetTop < within.scrollTop) within.scrollTop = on.offsetTop;
+    else if (foot > within.scrollTop + within.clientHeight) within.scrollTop = foot - within.clientHeight;
+  }, [active, drawn, choices.length]);
 
   function show() {
     setOpen(true);
@@ -80,8 +102,8 @@ export default function FreezeCombo({
   }
 
   function choose(at: number) {
+    setOpen(false);
     onChoose(at);
-    close();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -102,8 +124,13 @@ export default function FreezeCombo({
   }
 
   return (
-    <div className={m("field")}>
+    <div ref={field} className={m("field")}>
       <label htmlFor={id}>{label}</label>
+      {problem !== null && (
+        <p className={styles["combo-problem"]} role="alert">
+          {problem}
+        </p>
+      )}
       <div className={styles.combo}>
         <input
           ref={ref}
@@ -111,11 +138,14 @@ export default function FreezeCombo({
           type="text"
           role="combobox"
           autoComplete="off"
-          aria-expanded={listed !== null}
+          autoCorrect="off"
+          spellCheck={false}
+          aria-expanded={drawn}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={choices.length > 0 ? `${id}-${choices[active].key}` : undefined}
           aria-describedby={`${id}-hint`}
+          aria-invalid={problem !== null}
           value={value}
           placeholder={placeholder}
           onChange={(event) => {
@@ -157,6 +187,7 @@ export default function FreezeCombo({
                 data-active={at === active ? "" : undefined}
                 className={styles["combo-option"]}
                 onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => setActive(at)}
                 onClick={() => choose(at)}
               >
                 {option.label}

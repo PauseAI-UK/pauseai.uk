@@ -149,19 +149,15 @@ export const freezeChoiceCopy = {
  * asks a city: its label and hint, what its box says before anything is
  * typed and what its list says when no city of the country matches, each
  * with the country's name, what it says when the cities couldn't be asked
- * for, the button that picks another, and the credit GeoNames' licence
- * asks for, before the link to it.
+ * for, and the button that picks another.
  */
 export const freezeCityCopy = {
   label: "⁂ Your city",
-  hint: "⁂ Start typing, then pick it from the list.",
+  hint: "Start typing, then pick it from the list.",
   placeholder: (country: string) => `⁂ A city in ${country}`,
   none: (country: string) => `⁂ No city found in ${country}. Try the nearest bigger one.`,
   failed: "⁂ We couldn’t look up cities just now. Please try again.",
   change: "⁂ Change",
-  credit: "⁂ Cities from",
-  creditLink: "GeoNames",
-  creditHref: "https://www.geonames.org/",
 };
 
 /** Each lozenge's name: a march's city, or anywhere else. */
@@ -279,7 +275,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         consent:
-          "⁂ Email me when a march is set up near me, and other news from Safe AI Alliance US. My details may be passed to the group organising a march near me.",
+          "Email me when a march is set up near me, and other news from Safe AI Alliance US. My details may be passed to the group organising a march near me.",
         submit: noMarch.submit,
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },

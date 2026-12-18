@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { freezeCityCopy as copy } from "@/lib/content/safeai-us/march";
-import { cityPlace, type ListedCountry, type OfferedCity } from "@/lib/supporters/cities";
+import { cityPlace, comparable, type ListedCountry, type OfferedCity } from "@/lib/supporters/cities";
 import styles from "../freeze.module.css";
 import FreezeCombo from "./FreezeCombo";
 
@@ -18,19 +18,27 @@ export type FindCities = (country: string, typed: string) => Promise<OfferedCity
  * (cityPlace()). Picking one tells `onPick`, and the box then shows its
  * name, over a line that says which city it is, with a button to pick
  * another. Typing again unpicks it (`onPick` with null), as what's typed is
- * no city until it's picked. The list says so when no city of the country
- * matches, or when the cities couldn't be asked for.
+ * no city until it's picked. Leaving the box with the whole name of one of
+ * the cities listed typed picks that city. The list says so when no city
+ * of the country matches, or when the cities couldn't be asked for.
+ * `problem` is what's wrong with it, said over its box, as when the form was
+ * sent with none picked. `box` is its box, for whatever draws it to put
+ * the keys there.
  */
 export default function FreezeCityField({
   country,
   picked,
   onPick,
   find,
+  problem,
+  box,
 }: {
   country: ListedCountry;
   picked: OfferedCity | null;
   onPick: (city: OfferedCity | null) => void;
   find: FindCities;
+  problem: string | null;
+  box: RefObject<HTMLInputElement | null>;
 }) {
   // What's typed, which is the name of the city picked once one is.
   const [typed, setTyped] = useState(picked?.name ?? "");
@@ -38,7 +46,6 @@ export default function FreezeCityField({
   const [found, setFound] = useState<OfferedCity[] | "failed" | null>(null);
   // How many times the cities have been asked for, so only the answer to the latest is listed.
   const asked = useRef(0);
-  const box = useRef<HTMLInputElement>(null);
 
   const cities = Array.isArray(found) ? found : [];
 
@@ -61,9 +68,20 @@ export default function FreezeCityField({
     if (mine === asked.current) setFound(answer);
   }
 
+  /** Picks `city`, with its name in the box, and nothing listed until something else is typed. */
   function pick(city: OfferedCity) {
     onPick(city);
     setTyped(city.name);
+    setFound(null);
+    asked.current++;
+  }
+
+  /** The city listed whose whole name is what's typed, in its own letters or in English, whatever its case or accents. */
+  function typedWhole(): OfferedCity | undefined {
+    const wanted = comparable(typed);
+    return cities.find((city) =>
+      [city.name, city.english].some((name) => name !== null && comparable(name) === wanted),
+    );
   }
 
   /** Empties the box to pick another, with the keys back in it. */
@@ -76,6 +94,7 @@ export default function FreezeCityField({
     <FreezeCombo
       ref={box}
       label={copy.label}
+      problem={problem}
       hint={copy.hint}
       none={found === "failed" ? copy.failed : copy.none(country.name)}
       value={typed}
@@ -98,7 +117,10 @@ export default function FreezeCityField({
       mark={false}
       onOpen={() => {}}
       onType={(text) => void search(text)}
-      onClose={() => {}}
+      onClose={() => {
+        const whole = typedWhole();
+        if (whole) pick(whole);
+      }}
       onChoose={(at) => pick(cities[at])}
     >
       {picked && (

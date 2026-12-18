@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -14,15 +14,18 @@ const germany = exampleCountries[1];
 function Field({
   find = findExampleCities,
   start = null,
+  problem = null,
   onPick = () => {},
   onSubmit = () => {},
 }: {
   find?: FindCities;
   start?: OfferedCity | null;
+  problem?: string | null;
   onPick?: (city: OfferedCity | null) => void;
   onSubmit?: () => void;
 }) {
   const [picked, setPicked] = useState(start);
+  const input = useRef<HTMLInputElement>(null);
   return (
     <form
       onSubmit={(event) => {
@@ -38,6 +41,8 @@ function Field({
           onPick(city);
         }}
         find={find}
+        problem={problem}
+        box={input}
       />
       <button type="submit">Send</button>
     </form>
@@ -98,9 +103,48 @@ describe("FreezeCityField", () => {
     expect(page.getByRole("listbox").query()).toBeNull();
     await expect.element(page.getByText("Köln, Cologne, North Rhine-Westphalia, Germany")).toBeVisible();
     await expect.element(change()).toBeVisible();
-    // Clicked again, its list marks the one picked.
+    // Clicked again, it lists nothing until something else is typed, and then marks the one picked.
     await box().click();
-    await expect.element(page.getByRole("option", { name: /^Köln/ })).toHaveAttribute("aria-selected", "true");
+    expect(page.getByRole("listbox").query()).toBeNull();
+  });
+
+  it("picks the city whose whole name is typed when the box is left, in its own letters or in English, and no other", async () => {
+    const onPick = vi.fn();
+    await render(<Field onPick={onPick} />);
+    await box().fill("BERLIN");
+    await expect.element(page.getByRole("option", { name: /^Berlin/ })).toBeVisible();
+    await userEvent.keyboard("{Tab}");
+    expect(onPick).toHaveBeenLastCalledWith(berlin);
+    await expect.element(box()).toHaveValue("Berlin");
+    await expect.element(page.getByText("Berlin, State of Berlin, Germany")).toBeVisible();
+    await box().fill("cologne");
+    await expect.element(page.getByRole("option", { name: /^Köln/ })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(onPick).toHaveBeenLastCalledWith(cologne);
+    await expect.element(box()).toHaveValue("Köln");
+    // Part of a name is no city, however few it could be.
+    await box().fill("hamb");
+    await expect.element(page.getByRole("option", { name: /^Hamburg/ })).toBeVisible();
+    await userEvent.keyboard("{Tab}");
+    expect(onPick).toHaveBeenLastCalledWith(null);
+    await expect.element(box()).toHaveValue("hamb");
+  });
+
+  it("says what's wrong with it under it", async () => {
+    await render(<Field problem="Please pick your city from the list." />);
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Please pick your city from the list.");
+  });
+
+  it("moves the arrow keys to the city under the pointer, which Enter then picks", async () => {
+    const onPick = vi.fn();
+    await render(<Field onPick={onPick} />);
+    await box().fill("ber");
+    await page.getByRole("option", { name: /^Bergisch/ }).hover();
+    await expect
+      .poll(() => document.getElementById(box().element().getAttribute("aria-activedescendant")!)?.textContent)
+      .toMatch(/^Bergisch/);
+    await userEvent.keyboard("{Enter}");
+    expect(onPick).toHaveBeenLastCalledWith(exampleCities[3]);
   });
 
   it("picks with the arrow keys and Enter, which doesn't send the form", async () => {

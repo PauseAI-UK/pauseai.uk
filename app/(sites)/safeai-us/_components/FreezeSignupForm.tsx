@@ -1,10 +1,9 @@
 "use client";
 
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useRef, useState, type FormEvent } from "react";
 import Turnstile from "@/components/ui/Turnstile";
 import {
   freezeChoiceCopy,
-  freezeCityCopy,
   freezeLozengeNames,
   freezeSignupWordsAt,
   type FreezeMarches,
@@ -76,8 +75,8 @@ function errorFor(
  * the sign-up, and where it's sent. A march's sign-up says which march,
  * and when and where, as `marches` has it, in small under the lozenges; one for no march has a
  * title there, over what it asks. One that asks a city has them pick it
- * from their country's, which `findCities` asks the site for, and credits
- * the list at its foot. A name and an email stay as typed from one choice
+ * from their country's, which `findCities` asks the site for, and sent
+ * without one it says so at the city's box, and sends nothing. A name and an email stay as typed from one choice
  * to the next, and so does a phone number between sign-ups that ask one,
  * and the rest starts again.
  * `register` sends it; once it's taken, `onRegistered` moves on, with the
@@ -105,8 +104,10 @@ export default function FreezeSignupForm({
 }) {
   // Which lozenge is chosen, and in which country, the page's one choice, which its hero makes too.
   const [chosen, setChosen] = useFreezeChoice();
-  // The city picked, on a sign-up that asks one.
+  // The city picked, on a sign-up that asks one, and whether it was sent without one.
   const [city, setCity] = useState<OfferedCity | null>(null);
+  const [cityMissing, setCityMissing] = useState(false);
+  const cityBox = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [token, setToken] = useState("");
@@ -126,12 +127,24 @@ export default function FreezeSignupForm({
 
   function choose(next: FreezeChosen) {
     setChosen(next);
-    setCity(null);
+    pickCity(null);
     setError(null);
+  }
+
+  function pickCity(picked: OfferedCity | null) {
+    setCity(picked);
+    setCityMissing(false);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // A city typed and not picked is none: said at its box, with the keys put there, and nothing is sent.
+    if (asks.city && !city) {
+      setCityMissing(true);
+      setError(null);
+      cityBox.current!.focus();
+      return;
+    }
     const form = new FormData(e.currentTarget);
     // A field the sign-up doesn't ask isn't in the form, and is sent as blank.
     const value = (name: string) => String(form.get(name) ?? "").trim();
@@ -250,7 +263,16 @@ export default function FreezeSignupForm({
 
         {asksPostcode(asks) && postcodeField}
 
-        {asks.city && <FreezeCityField country={offered[country]} picked={city} onPick={setCity} find={findCities} />}
+        {asks.city && (
+          <FreezeCityField
+            country={offered[country]}
+            picked={city}
+            onPick={pickCity}
+            find={findCities}
+            problem={cityMissing ? copy.wrong.city.missing : null}
+            box={cityBox}
+          />
+        )}
 
         {asks.consent === "updates" && consentBox}
       </Fragment>
@@ -291,16 +313,6 @@ export default function FreezeSignupForm({
         </a>
         .
       </p>
-
-      {asks.city && (
-        <p className={m("signup-privacy")}>
-          {freezeCityCopy.credit}{" "}
-          <a className={m("inline-link")} href={freezeCityCopy.creditHref} target="_blank" rel="noreferrer">
-            {freezeCityCopy.creditLink}
-          </a>
-          .
-        </p>
-      )}
     </form>
   );
 }

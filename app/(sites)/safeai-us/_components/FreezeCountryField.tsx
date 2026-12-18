@@ -18,9 +18,10 @@ const starts = (name: string, typed: string) =>
  * in `options`. Focusing or clicking it empties it to search, the one
  * chosen greyed in it, and lists them all, the arrow keys on the one
  * chosen; typing lists those a word of whose name starts with what's
- * typed. Choosing one tells `onChoose`, and Escape, or leaving the box,
- * puts it back as it was. `hint` goes under it, and `none` is what the
- * list says when nothing matches.
+ * typed, those whose name itself starts with it first. Choosing one tells `onChoose`, and Escape, or leaving the box,
+ * puts it back as it was. What's typed after the name of the one chosen,
+ * as straight after choosing it, searches for that alone. `hint` goes
+ * under it, and `none` is what the list says when nothing matches.
  */
 export default function FreezeCountryField({
   label,
@@ -41,11 +42,15 @@ export default function FreezeCountryField({
   const [typed, setTyped] = useState<string | null>(null);
 
   const sought = plain((typed ?? "").trim());
-  const matches = options.map((_, index) => index).filter((index) => starts(options[index], sought));
+  const found = options.map((_, index) => index).filter((index) => starts(options[index], sought));
+  // "f" lists France before Burkina Faso.
+  const first = (index: number) => plain(options[index]).startsWith(sought);
+  const matches = [...found.filter(first), ...found.filter((index) => !first(index))];
 
   return (
     <FreezeCombo
       label={label}
+      problem={null}
       hint={hint}
       none={none}
       value={typed ?? options[chosen]}
@@ -54,9 +59,15 @@ export default function FreezeCountryField({
       startOn={chosen}
       mark
       onOpen={() => setTyped("")}
-      onType={setTyped}
+      // While the box shows the one chosen, what's typed comes after its name, which isn't part of the search.
+      onType={(text) =>
+        setTyped(typed === null && text.startsWith(options[chosen]) ? text.slice(options[chosen].length) : text)
+      }
       onClose={() => setTyped(null)}
-      onChoose={(at) => onChoose(matches[at])}
+      onChoose={(at) => {
+        setTyped(null);
+        onChoose(matches[at]);
+      }}
     />
   );
 }

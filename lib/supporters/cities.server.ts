@@ -5,8 +5,8 @@ import { biggestNamed, citiesMatching, comparable, readCityLines, type ListedCit
 // The list of the world's cities itself (./cities.ts), which only the
 // server holds, as it's far too big to send a browser: a form asks the
 // server for the cities that match what someone has typed, and sends back
-// the id of the one they pick. From GeoNames, free to use with credit, which a form
-// that offers the cities gives. A country's cities are read from the list
+// the id of the one they pick. From GeoNames, free to use with credit
+// (CC BY 4.0). A country's cities are read from the list
 // when one is first asked for, and kept.
 
 /** The list as it's kept: each country's name, and its cities as lines, by its code. */

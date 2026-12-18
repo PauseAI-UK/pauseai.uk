@@ -238,7 +238,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "The country that matches", { window: true });
 
   story(
-    "She picks Germany. The form now asks her city, in place of a phone number and a ZIP code. She types the start of its name, and it lists Germany's cities that match, the biggest first.",
+    "She picks Germany. The form now asks her city, in place of a phone number and a ZIP code. She gives her name and email and sends it without her city. The form sends nothing, and asks her to pick her city, with the keys in its box.",
   );
   await page.getByRole("option", { name: "Germany" }).click();
   await expect(country).toHaveValue("Germany");
@@ -249,6 +249,13 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await page.getByLabel(words.form.email).fill("lena.meyer@example.com");
   const city = page.getByRole("combobox", { name: cityWords.label });
   await expect(city).toHaveAttribute("placeholder", cityWords.placeholder("Germany"));
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: words.form.wrong.city.missing })).toBeVisible();
+  await expect(city).toBeFocused();
+  await inView(city);
+  await frame(page, "Asked to pick her city", { window: true });
+
+  story("She types the start of its name, and the form lists Germany's cities that match, the biggest first.");
   await city.fill("ber");
   const berlin = page.getByRole("option", { name: /^Berlin/ });
   await expect(berlin).toBeVisible();
@@ -257,7 +264,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "Germany's cities that match", { window: true });
 
   story(
-    "She picks Berlin, which the form says under the box, and ticks the box to be emailed, which says her details may be passed to the group organising a march near her. The form says Safe AI Alliance US keeps her details, with a link to its privacy policy, and where its list of cities is from.",
+    "She picks Berlin, which the form says under the box, and ticks the box to be emailed, which says her details may be passed to the group organising a march near her. The form says Safe AI Alliance US keeps her details, with a link to its privacy policy.",
   );
   await berlin.click();
   await expect(city).toHaveValue("Berlin");
@@ -266,7 +273,6 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await expect(box).not.toBeChecked();
   await box.check();
   await expect(page.getByRole("link", { name: words.form.privacyLink })).toHaveAttribute("href", "/privacy");
-  await expect(page.getByRole("link", { name: cityWords.creditLink })).toBeVisible();
   // Its foot at the window's, as what's new is under the city.
   await inView(page.locator("form"), { at: "end" });
   await frame(page, "The form, in Germany, filled in", { window: true });

@@ -468,6 +468,10 @@ export const marchSignup: Group = {
           label: "With a city picked, whose name in English differs, and the button to pick another",
           render: () => <FreezeCityFieldExample picked />,
         },
+        {
+          label: "Sent with no city picked, which it says over its box",
+          render: () => <FreezeCityFieldExample picked={false} problem="Please pick your city from the list." />,
+        },
       ],
     },
     {

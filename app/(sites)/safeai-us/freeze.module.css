@@ -374,6 +374,16 @@
   color: var(--text-secondary);
   pointer-events: none;
 }
+/* What's wrong with what the box holds, over it, and the box edged to match. */
+.combo-problem {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.combo input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
 .combo-list {
   position: absolute;
   /* Under the box, a little clear of it. */

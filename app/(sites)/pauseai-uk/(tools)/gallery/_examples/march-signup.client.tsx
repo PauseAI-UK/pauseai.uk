@@ -31,7 +31,7 @@ import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegist
 import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
 import FreezeWhere from "@/app/(sites)/safeai-us/_components/FreezeWhere";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Controlled, Logged } from "../_components/wiring";
 
 type Log = (name: string) => (...args: unknown[]) => void;
@@ -221,14 +221,22 @@ export function FreezeCountryFieldExample() {
   );
 }
 
-/** The city field, in Germany, holding the city picked: empty, or with one picked already. */
-export function FreezeCityFieldExample({ picked }: { picked: boolean }) {
+/** The city field, in Germany, holding the city picked: empty, with one picked already, or sent with none, which `problem` says. */
+export function FreezeCityFieldExample({ picked, problem = null }: { picked: boolean; problem?: string | null }) {
+  const box = useRef<HTMLInputElement>(null);
   return (
     <div className={freeze.colours}>
       {card(
         <Controlled initial={picked ? exampleCities[2] : null} show={(city) => city?.name ?? "No city picked"}>
           {(city, setCity) => (
-            <FreezeCityField country={exampleCountries[1]} picked={city} onPick={setCity} find={findExampleCities} />
+            <FreezeCityField
+              country={exampleCountries[1]}
+              picked={city}
+              onPick={setCity}
+              find={findExampleCities}
+              problem={problem}
+              box={box}
+            />
           )}
         </Controlled>,
       )}
@@ -246,6 +254,7 @@ export function FreezeComboExample() {
           {(log) => (
             <FreezeCombo
               label="Fruit"
+              problem={null}
               hint="Type, or pick from the list."
               none="No fruit by that name."
               value=""

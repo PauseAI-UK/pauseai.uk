@@ -21,6 +21,10 @@ export const exampleCities: OfferedCity[] = [
   { id: 2950096, name: "Bernau bei Berlin", english: null, region: "Brandenburg" },
 ];
 
-/** A stand-in for the site: Germany's example cities with what's typed in their name, and none of any other country's. */
+/** A stand-in for the site: Germany's example cities with what's typed in their name, their own or in English, and none of any other country's. */
 export const findExampleCities: FindCities = async (country, typed) =>
-  country === "DE" ? exampleCities.filter((city) => city.name.toLowerCase().includes(typed.toLowerCase())) : [];
+  country === "DE"
+    ? exampleCities.filter((city) =>
+        [city.name, city.english].some((name) => name?.toLowerCase().includes(typed.toLowerCase())),
+      )
+    : [];
