@@ -103,18 +103,45 @@ export function citiesMatching(cities: readonly ListedCity[], typed: string, mos
   return found;
 }
 
+/** The words St, Ft and Mt, at the start of a name, in full. */
+const IN_FULL: Readonly<Record<string, string>> = { st: "saint", ft: "fort", mt: "mount" };
+
+/**
+ * A city's name as staff's words are matched to it: comparable(), without
+ * full stops, and with St, Ft or Mt at its start in full, so "St. Louis"
+ * and "Saint Louis" are one.
+ */
+function nameKey(text: string): string {
+  return comparable(text.replace(/\./g, "")).replace(/^(st|ft|mt) /, (_, short: string) => `${IN_FULL[short]} `);
+}
+
+/** The biggest of `cities` with a name, in any of the ways the list has it, whose nameKey() is `matches`. */
+function biggestWhere(cities: readonly ListedCity[], matches: (key: string) => boolean): ListedCity | null {
+  return cities
+    .filter((city) => [city.name, city.plain, city.english].some((known) => known !== null && matches(nameKey(known))))
+    .reduce<ListedCity | null>(
+      (biggest, city) => (biggest && biggest.population >= city.population ? biggest : city),
+      null,
+    );
+}
+
 /**
  * The biggest of `cities` called `name`, in any of the ways the list has
- * a city's name, whatever its case or accents: its whole name, so
- * "frankfurt" isn't Frankfurt am Main. Null where none is called that.
+ * a city's name, whatever its case, accents or full stops, and St, Ft or
+ * Mt for Saint, Fort or Mount: its whole name, so "frankfurt" isn't
+ * Frankfurt am Main. Null where none is called that.
  */
 export function biggestNamed(cities: readonly ListedCity[], name: string): ListedCity | null {
-  const wanted = comparable(name);
-  const called = cities.filter((city) =>
-    [city.name, city.plain, city.english].some((known) => known !== null && comparable(known) === wanted),
-  );
-  return called.reduce<ListedCity | null>(
-    (biggest, city) => (biggest && biggest.population >= city.population ? biggest : city),
-    null,
-  );
+  const wanted = nameKey(name);
+  return biggestWhere(cities, (key) => key === wanted);
+}
+
+/**
+ * The biggest of `cities` whose name, as biggestNamed() reads it, starts
+ * with the whole words `words`, so "frankfurt" is Frankfurt am Main and
+ * "new york" New York City, but "frank" is none.
+ */
+export function biggestBeginning(cities: readonly ListedCity[], words: string): ListedCity | null {
+  const wanted = `${nameKey(words)} `;
+  return biggestWhere(cities, (key) => key.startsWith(wanted));
 }

@@ -2,7 +2,8 @@
 // Safe AI Alliance US's that asks someone their city (OfferedCity,
 // lib/supporters/cities.ts), asked again as they type. In its folder, beside
 // its page, as its sign-up's route is (../register/route.ts). It takes a
-// country's code and the words typed, names no one and keeps nothing.
+// country's code and the words typed, names no one, and keeps nothing of what
+// it's sent.
 import { NextResponse, type NextRequest } from "next/server";
 import type { CitiesOffered } from "@/lib/supporters/cities";
 import { findCities } from "@/lib/supporters/cities.server";

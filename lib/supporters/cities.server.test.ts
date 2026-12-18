@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { US_STATES } from "@/lib/content/regions";
 import { cityById, cityCountries, cityNamed, countryName, findCities } from "./cities.server";
 
 // These read the list as it's committed (data/geonames-cities.json), so
@@ -34,6 +35,17 @@ describe("findCities", () => {
   it("finds none in a country the list hasn't, whatever is sent as its code", () => {
     for (const country of ["", "ZZ", "de", "constructor", "__proto__", "toString"]) {
       expect(findCities(country, "ber")).toEqual([]);
+    }
+  });
+
+  it("keeps nothing for a code it's sent that's no country's, so what anyone sends can't fill the server's memory", () => {
+    findCities("DE", "ber");
+    const set = vi.spyOn(Map.prototype, "set");
+    try {
+      for (let n = 0; n < 50; n++) findCities(`made-up-${n}`, "ber");
+      expect(set).not.toHaveBeenCalled();
+    } finally {
+      set.mockRestore();
     }
   });
 });
@@ -72,23 +84,46 @@ describe("cityCountries", () => {
 });
 
 describe("cityNamed", () => {
+  /** What staff at Safe AI Alliance US find by typing `typed`. */
+  const inUs = (typed: string) => cityNamed(typed, "US", US_STATES);
+
   it("finds the biggest city in the world called what's typed, by any of its names, whatever its case", () => {
-    expect(cityNamed("Berlin")).toMatchObject({ id: 2950159, country: "DE" });
-    expect(cityNamed(" paris ")).toMatchObject({ name: "Paris", country: "FR" });
-    expect(cityNamed("cologne")).toMatchObject({ name: "Köln" });
-    expect(cityNamed("KOLN")).toMatchObject({ name: "Köln" });
+    expect(inUs("Berlin")).toMatchObject({ id: 2950159, country: "DE" });
+    expect(inUs(" paris ")).toMatchObject({ name: "Paris", country: "FR" });
+    expect(inUs("cologne")).toMatchObject({ name: "Köln" });
+    expect(inUs("KOLN")).toMatchObject({ name: "Köln" });
     // Its whole name, not its start.
-    expect(cityNamed("Ber")).toBeNull();
-    expect(cityNamed("")).toBeNull();
+    expect(inUs("Ber")).toBeNull();
+    expect(inUs("")).toBeNull();
+  });
+
+  it("finds a city by the first words of its name, where none has just those, and St, Ft and Mt as written in full", () => {
+    expect(inUs("New York")).toMatchObject({ name: "New York City", country: "US" });
+    expect(inUs("Frankfurt")).toMatchObject({ name: "Frankfurt am Main" });
+    expect(inUs("St Petersburg")).toMatchObject({ name: "Saint Petersburg", country: "RU" });
+    expect(inUs("St. Louis")).toMatchObject({ country: "US", region: "Missouri" });
+  });
+
+  it("finds the biggest called that in the organisation's country's region written after a comma, by its code or its name", () => {
+    expect(inUs("Austin, TX")).toMatchObject({ name: "Austin", region: "Texas" });
+    expect(inUs("austin, texas")).toMatchObject({ name: "Austin", region: "Texas" });
+    expect(inUs("Portland, ME")).toMatchObject({ name: "Portland", region: "Maine" });
+    expect(inUs("Vancouver, WA")).toMatchObject({ country: "US", region: "Washington" });
+    expect(inUs("Cambridge, MA")).toMatchObject({ country: "US", region: "Massachusetts" });
+    expect(inUs("Washington, D.C.")).toMatchObject({ country: "US", region: "District of Columbia" });
+    // A state's code that's a country's code too is the state: California's San Jose, not Canada's.
+    expect(inUs("San Jose, CA")).toMatchObject({ country: "US", region: "California" });
   });
 
   it("finds the biggest called that in the country written after a comma, by its name or its code", () => {
-    expect(cityNamed("Paris, United States")).toMatchObject({ name: "Paris", country: "US", region: "Texas" });
-    expect(cityNamed("paris, us")).toMatchObject({ country: "US" });
-    expect(cityNamed("Paris, France")).toMatchObject({ country: "FR" });
+    expect(inUs("Paris, United States")).toMatchObject({ name: "Paris", country: "US", region: "Texas" });
+    expect(inUs("paris, us")).toMatchObject({ country: "US" });
+    expect(inUs("Paris, France")).toMatchObject({ country: "FR" });
+    // A state with no city called that tries the country with that code: Canada's Victoria, as California has none.
+    expect(inUs("Victoria, CA")).toMatchObject({ country: "CA", region: "British Columbia" });
     // A country the list hasn't, or one with no city called that, finds none.
-    expect(cityNamed("Paris, Atlantis")).toBeNull();
-    expect(cityNamed("Berlin, France")).toBeNull();
+    expect(inUs("Paris, Atlantis")).toBeNull();
+    expect(inUs("Berlin, France")).toBeNull();
   });
 });
 

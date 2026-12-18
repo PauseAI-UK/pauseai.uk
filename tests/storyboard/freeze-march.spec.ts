@@ -300,7 +300,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
     "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
   );
   await page.goto(`${addressOf(alliance)}/staff/supporters/people?near=Berlin&within=50`);
-  await expect(page.getByRole("button", { name: /Berlin, Germany/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Berlin, State of Berlin, Germany/ })).toBeVisible();
   await expect(lena).toBeVisible();
   await frame(page, "Everyone near Berlin");
 
