@@ -285,6 +285,16 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
 export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 
 /**
+ * Where a build on fixture data serves each organisation but the one any
+ * address works as, by the organisation's own host: an address each, as the
+ * live site has, which whoever started the build chose (FIXTURE_ORIGINS,
+ * lib/server/fixtures/fixture-env.mjs). None on any other build.
+ */
+export const FIXTURE_ORIGINS: Readonly<Record<string, string>> = FIXTURE_BUILD
+  ? (JSON.parse(process.env.FIXTURE_ORIGINS || "{}") as Record<string, string>)
+  : {};
+
+/**
  * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
  * Safe AI Alliance US, whose page is the March to Freeze AI's (lib/site-hosts.ts).
  */
@@ -303,14 +313,20 @@ export function hostsOf(organisation: Organisation): string[] {
 
 /**
  * Where an organisation's pages are on a build whose own address is
- * `build`, its origin (SITE_ORIGIN, next.config.ts). The organisation any
- * address works as is at the build's own. Another is at its own origin on
- * the live site (`live`), and on any other build, such as a deploy preview
- * or one on fixture data, at the build's own, which serves every
+ * `build`, its origin (SITE_ORIGIN, next.config.ts). On the live site
+ * (`live`) each organisation is at its own origin. A build on fixture data
+ * serves each it was told of at an address of its own (`served`,
+ * FIXTURE_ORIGINS). Any other, and any other build, such as a deploy
+ * preview, has it at the build's own address, which serves every
  * organisation's pages.
  */
-export function addressOn(organisation: Organisation, build: string, live: boolean): string {
-  return live && organisation !== DEFAULT_ORGANISATION ? organisation.origin : build;
+export function addressOn(
+  organisation: Organisation,
+  build: string,
+  live: boolean,
+  served: Readonly<Record<string, string>> = FIXTURE_ORIGINS,
+): string {
+  return live ? organisation.origin : (served[new URL(organisation.origin).host] ?? build);
 }
 
 /**

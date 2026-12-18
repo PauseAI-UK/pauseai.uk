@@ -156,6 +156,10 @@ const nextConfig: NextConfig = {
     // Whether this is a build on fixture data, for code that runs in the
     // browser as well as on the server (lib/organisations.ts).
     FIXTURE_BUILD: process.env.DATA_FIXTURES === "1" ? "1" : "",
+    // Where a fixture build serves each organisation but the first, an
+    // address each, as JSON by the organisation's own host
+    // (lib/server/fixtures/fixture-env.mjs); read as FIXTURE_ORIGINS in lib/organisations.ts.
+    FIXTURE_ORIGINS: process.env.FIXTURE_ORIGINS ?? "",
     // Netlify's deploy context ("production", "deploy-preview", ...), fixed
     // at build time. Outside production, letters go only to the test MP
     // (app/api/email-your-mp/letters/mp-letters.server.ts).

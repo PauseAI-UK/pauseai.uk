@@ -7,15 +7,16 @@ import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { addressOf, expect, frame, story, test } from "./fixtures";
 import { caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { logInAsStaff, staffEmail } from "./login-steps";
-import { addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
+import { addStaffAccountAt, addSupportersAt } from "./organisation-steps";
 import { addRowTo } from "./rows";
 import { flowId } from "./flow-id";
 import { sql } from "../build";
 import { newestEmail } from "./outbox-steps";
+import { fakeTurnstile } from "./turnstile-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble } from "./settle";
 
@@ -24,8 +25,9 @@ export const section: Section = { name: "Safe AI Alliance US's emails", part: "S
 // Safe AI Alliance US's emails, at its own address: its Postmark server on its
 // Keys page; an email to its Updates, from its own name and address, with
 // its postal address at the foot; its contact preferences page, which an
-// email's unsubscribe link opens, with its Updates alone; and its own
-// mailbox's Gmail, connected from Your account.
+// email's unsubscribe link opens, with its Updates alone, and which emails
+// a link to itself at its own address; and its own mailbox's Gmail,
+// connected from Your account.
 
 const alliance = ALLIANCE_ORGANISATION;
 const copy = broadcastsCopy.broadcastPages;
@@ -75,8 +77,7 @@ test("Safe AI Alliance US's Postmark server", async ({ page, flowDatabase }) => 
     "An admin at Safe AI Alliance US opens its Keys. Its Postmark card says there's no server token yet, so nothing can be emailed.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/keys");
   const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.postmark.name}$`) });
   await expect(card.getByText(keysCopy.outside.postmark.stands.none)).toBeVisible();
   await inView(card);
@@ -110,8 +111,7 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
     "Staff at Safe AI Alliance US start a new broadcast. It can only be an email, as Safe AI Alliance US has no way to send texts, and its one list is Updates.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/broadcasts/new");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/broadcasts/new");
   const channel = page.getByRole("radiogroup", { name: copy.consentChannel });
   await expect(channel.getByRole("radio")).toHaveCount(1);
   await channel.getByRole("radio", { name: copy.channels.email }).click();
@@ -143,7 +143,7 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
   await emailFrame(page, email, "The test copy, with Safe AI Alliance US's address");
 
   story("Its Sent emails list the test copy.");
-  await page.goto(`${BASE}/staff/admin/sent-emails`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/sent-emails`);
   await expect(page.getByText("March news").first()).toBeVisible();
   await frame(page, "Safe AI Alliance US's Sent emails");
 });
@@ -153,8 +153,7 @@ test("Unsubscribing from Safe AI Alliance US's email", { tag: "@phone" }, async 
     "Dana follows the unsubscribe link in Safe AI Alliance US's March news. It opens Safe AI Alliance US's contact preferences, in its own look, with the button to unsubscribe from its Updates first.",
   );
   const path = danasCopy(flowDatabase);
-  await visitAs(page, alliance);
-  await page.goto(`${BASE}${path}`);
+  await page.goto(`${addressOf(alliance)}${path}`);
   await hydrated(page);
   const updates = settingsCopy.inSentence.newsletter(alliance.name);
   await expect(page.getByRole("heading", { name: settingsCopy.unsubscribe.title(updates) })).toBeVisible();
@@ -169,6 +168,36 @@ test("Unsubscribing from Safe AI Alliance US's email", { tag: "@phone" }, async 
   await expect(card.getByRole("checkbox", { name: settingsCopy.ways.email })).not.toBeChecked();
   await expect(page.getByText(settingsCopy.stopAll.title)).toHaveCount(0);
   await frame(page, "Unsubscribed from its Updates");
+});
+
+test("Asking Safe AI Alliance US for a link to your contact preferences", async ({ page, flowDatabase }) => {
+  story(
+    "Dana wants to change what Safe AI Alliance US emails her. On its own site she opens Contact preferences, gives her address, and passes the spam check.",
+  );
+  addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: DANA }]);
+  await fakeTurnstile(page);
+  await page.goto(`${addressOf(alliance)}/contact-preferences`);
+  await hydrated(page);
+  await page.getByRole("textbox", { name: settingsCopy.start.label }).fill(DANA);
+  await page.getByRole("button", { name: settingsCopy.start.button }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(settingsCopy.sent.title);
+  await frame(page, "The link is on its way");
+
+  story(
+    "The email comes from Safe AI Alliance US. Its link is to Safe AI Alliance US's own site, where it opens her contact preferences.",
+  );
+  // It goes after the page has answered, so it may not be there yet.
+  const linkEmail = () =>
+    newestEmail((one) => one.To === DANA && one.Subject === settingsCopy.linkEmail.subject(alliance.name));
+  await expect.poll(linkEmail).toBeTruthy();
+  const email = linkEmail()!;
+  await emailFrame(page, email, "The email with the link");
+  // Followed as it was emailed, address and all: only the address says whose page it opens.
+  const link = /https?:\/\/\S+\/contact-preferences\/[\w-]+/.exec(email.TextBody)![0];
+  expect(new URL(link).origin).toBe(addressOf(alliance));
+  await page.goto(link);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(settingsCopy.settings.title);
+  await frame(page, "Her contact preferences, at Safe AI Alliance US's own address");
 });
 
 test("Safe AI Alliance US's blocked addresses", async ({ page, flowDatabase }) => {
@@ -187,8 +216,7 @@ test("Safe AI Alliance US's blocked addresses", async ({ page, flowDatabase }) =
   });
   addRowTo(flowDatabase, "email_blocks", { address: DANA, problem_id: bounce.id, org_id: alliance.id });
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/blocked-addresses");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/blocked-addresses");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.nav.parts["supporters/blocked-addresses"]);
   await expect(page.getByText(DANA).first()).toBeVisible();
   await frame(page, "Safe AI Alliance US's blocked addresses");
@@ -200,8 +228,7 @@ test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
   );
   const hello = "hello@safeaialliance.us";
   addStaffAccountAt(flowDatabase, alliance, hello, []);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, hello, "/staff/me");
+  await logInAsStaff(page, addressOf(alliance), hello, "/staff/me");
   const gmail = emailCopy.gmail;
   await expect(page.getByRole("heading", { name: gmail.title })).toBeVisible();
   await frame(page, "Your account, with Connect Gmail");
@@ -216,7 +243,7 @@ test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
     "A PauseAI UK staff member working at Safe AI Alliance US opens Your account there. It has no Gmail, as only a safeaialliance.us mailbox connects there.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters/people"]);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/me");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/me");
   await expect(page.getByRole("heading", { level: 1, name: accountsCopy.me.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: gmail.title })).toHaveCount(0);
   await frame(page, "Your account, with no Gmail");

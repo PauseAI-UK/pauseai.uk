@@ -6,13 +6,13 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
-import { addLumaKeyAt, addPostalCodesAt, addStaffAccountAt, addSupportersAt, visitAs } from "./organisation-steps";
+import { addLumaKeyAt, addPostalCodesAt, addStaffAccountAt, addSupportersAt } from "./organisation-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
 import { lumaEvent, lumaGuest } from "../luma-calendar";
 import { LUMA_DIR } from "../checkout.mjs";
 import { addFilter } from "./list-steps";
 import { importLuma } from "./supporter-steps";
-import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
+import { addressOf, BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { openBubble, openGroup } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowsTo } from "./rows";
@@ -37,8 +37,7 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
     "Safe AI Alliance US's staff pages are at its own address, in its blue, under its name. Someone who opens Supporters and Admin there logs in.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff");
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle(alliance.name) });
   await expect(nav.getByText(staffVocabulary.siteTitle(alliance.name), { exact: true })).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(`${staffVocabulary.siteTitle(alliance.name)}$`));
@@ -49,7 +48,7 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
   story(
     "Its scheduled jobs are its own: the tidying and the sending of its broadcasts, and none of PauseAI UK's imports.",
   );
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/scheduled-jobs`);
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] })).toBeVisible();
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["send-mailings"] })).toBeVisible();
   await expect(page.getByRole("link", { name: importRunsCopy.jobTitles["import-civicrm"] })).toHaveCount(0);
@@ -57,7 +56,7 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
 
   story("The tidying's page says what it deletes, with its audit log and its errors linked.");
   await page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] }).click();
-  await expect(page).toHaveURL(`${BASE}${importPath("tidy-logs")}`);
+  await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("tidy-logs")}`);
   await expect(page.getByText(jobsCopy.tidying.introLast.after)).toBeVisible();
   for (const words of [jobsCopy.tidying.intro, jobsCopy.tidying.introLast]) {
     await expect(page.getByRole("link", { name: words.link, exact: true })).toBeVisible();
@@ -65,14 +64,14 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
   await frame(page, "The tidying's page");
 
   story("Its staff accounts are its own: who works there, and who else can log in.");
-  await page.goto(`${BASE}/staff/admin/accounts`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/accounts`);
   // In the table, as the sidebar has their address too.
   await expect(page.getByRole("table").getByRole("link", { name: staffEmail() })).toBeVisible();
   await expect(page.getByText(accountsCopy.accounts.everyone(alliance.staffDomains))).toBeVisible();
   await frame(page, "Its staff accounts");
 
   story("An admin there ticks what each person opens, of those parts alone.");
-  await page.goto(`${BASE}/staff/admin/accounts/${encodeURIComponent(staffEmail())}`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/accounts/${encodeURIComponent(staffEmail())}`);
   const ticks = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
   // The section's tick, then its one part's, which has the section's name.
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters })).toHaveCount(2);
@@ -88,7 +87,7 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
     { actor: staffEmail(), action: "set organisation key", details: { service: "luma" }, org_id: alliance.id },
     { actor: "sync", action: "sync politicians" },
   );
-  await page.goto(`${BASE}/staff/admin/audit-log`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/audit-log`);
   await expect(page.getByRole("table")).toContainText("set organisation key");
   await expect(page.getByRole("table")).not.toContainText("sync politicians");
   await frame(page, "Its audit log");
@@ -96,8 +95,8 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
   story("A job that isn't its own, or a part it hasn't got, such as Campaigns, is no page at its address.");
   // The browser logs each page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
-  expect((await page.goto(`${BASE}${importPath("import-civicrm")}`))?.status()).toBe(404);
-  expect((await page.goto(`${BASE}/staff/supporters/campaigns`))?.status()).toBe(404);
+  expect((await page.goto(`${addressOf(alliance)}${importPath("import-civicrm")}`))?.status()).toBe(404);
+  expect((await page.goto(`${addressOf(alliance)}/staff/supporters/campaigns`))?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.notFound.title);
   await frame(page, "Campaigns, which it hasn't got");
 });
@@ -105,8 +104,7 @@ test("Safe AI Alliance US's staff pages", async ({ page, flowDatabase }) => {
 test("Safe AI Alliance US's sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("Safe AI Alliance US's sidebar has only the parts it has, for someone who opens Supporters and Admin there.");
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle(alliance.name) });
   const parts = [
     "supporters/people",
@@ -150,8 +148,7 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   story(
     "They log in at Safe AI Alliance US's address too, and see its supporters alone: nobody who is only PauseAI UK's.",
   );
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dana Treaty" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Alex Fixture" })).toHaveCount(0);
@@ -164,7 +161,7 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await frame(page, "Jane's page at Safe AI Alliance US");
 
   story("A search there for someone only PauseAI UK knows finds nobody.");
-  await page.goto(`${BASE}/staff/supporters/people`);
+  await page.goto(`${addressOf(alliance)}/staff/supporters/people`);
   await page.getByRole("searchbox", { name: copy.filters.search }).fill("alex.fixture@example.com");
   await page.getByRole("button", { name: staffVocabulary.search }).click();
   await expect(page.getByText(supportersWords.supporters.total(0))).toBeVisible();
@@ -184,8 +181,7 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
     { first: "Luis", last: "Treaty", email: "luis.alliance@example.com", postalCode: "10001" },
   ]);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const states = regionsOf(alliance);
   await addFilter(page, states.label, states.names.CA);
   await expect(page.getByRole("link", { name: "Dana Treaty" })).toBeVisible();
@@ -265,8 +261,7 @@ test("Safe AI Alliance US's events", async ({ page, request, flowDatabase }) => 
   });
   expect(run.ok()).toBe(true);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["outreach"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/outreach/events");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/outreach/events");
   await expect(page.getByRole("link", { name: "March to Freeze AI" })).toBeVisible();
   await expect(page.getByRole("link", { name: eventsCopy.events.intro.link })).toHaveAttribute(
     "href",
@@ -278,7 +273,7 @@ test("Safe AI Alliance US's events", async ({ page, request, flowDatabase }) => 
     "The teach-in's time is New York's, where it is, which says so, as Safe AI Alliance US's staff pages are in Pacific time.",
   );
   await page.getByRole("link", { name: "Treaty teach-in" }).click();
-  await expect(page).toHaveURL(`${BASE}${eventHref("evt-treaty-teach-in")}`);
+  await expect(page).toHaveURL(`${addressOf(alliance)}${eventHref("evt-treaty-teach-in")}`);
   await expect(page.getByText("Jan 24, 2030, 9:00 PM EST")).toBeVisible();
   story(
     "Dana answered its question \"What's your ZIP code?\" on Luma with a ZIP+4. Its guests' column is headed ZIP code, as the US calls one, and has her five digits.",

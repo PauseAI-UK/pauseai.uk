@@ -1,6 +1,7 @@
 import { test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { LOCAL_URL } from "../checkout.mjs";
+import { loopbackOrigins } from "@/lib/server/fixtures/fixture-env.mjs";
 import type { PlaceholderText } from "./report/frames";
 import { iconsLevelWithWords } from "./icons-level";
 import { tableDatesOnOneLine } from "./table-dates";
@@ -505,33 +506,45 @@ async function wholePage(page: Page): Promise<Buffer> {
 const SHOWN_ORIGIN = "https://pauseai.example.org";
 
 /**
- * Puts SHOWN_ORIGIN in place of the server's origin wherever the page's text
- * shows it, and gives back what puts the text back as it was, so the flow
- * goes on with the page it had. A link the site writes out in full (in an
- * email, a text, a staff page's copy of a text) has the address of the
- * server that wrote it, and each checkout serves its build on its own port,
- * so the same frame was pictured differently on main and on a branch. Only
- * what's shown changes: a link's target is never pictured.
+ * Each address of the build's, and what a frame shows in its place: the
+ * build's own as SHOWN_ORIGIN, and each other organisation's
+ * (loopbackOrigins()) by the first word of its own address there, as
+ * marchtofreezeai.org's is https://marchtofreezeai.example.org.
+ */
+const SHOWN_ORIGINS = [
+  { from: new URL(LOCAL_URL).origin, to: SHOWN_ORIGIN },
+  ...Object.entries(loopbackOrigins(LOCAL_URL)).map(([host, origin]) => ({
+    from: origin,
+    to: `https://${host.split(".")[0]}.example.org`,
+  })),
+];
+
+/**
+ * Puts what SHOWN_ORIGINS shows in place of each of the server's addresses
+ * wherever the page's text shows one, and gives back what puts the text
+ * back as it was, so the flow goes on with the page it had. A link the site
+ * writes out in full (in an email, a text, a staff page's copy of a text)
+ * has the address of the server that wrote it, and each checkout serves its
+ * build on its own port, so the same frame was pictured differently on main
+ * and on a branch. Only what's shown changes: a link's target is never
+ * pictured.
  */
 async function showOrigin(page: Page): Promise<() => Promise<void>> {
   const swaps = await page
-    .evaluateHandle(
-      ({ from, to }) => {
-        const undo: (() => void)[] = [];
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-          if (!node.data.includes(from)) continue;
-          const text = node;
-          const data = text.data;
-          text.data = data.replaceAll(from, to);
-          undo.push(() => {
-            text.data = data;
-          });
-        }
-        return undo;
-      },
-      { from: new URL(LOCAL_URL).origin, to: SHOWN_ORIGIN },
-    )
+    .evaluateHandle((shown) => {
+      const undo: (() => void)[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        if (!shown.some(({ from }) => node!.data.includes(from))) continue;
+        const text = node;
+        const data = text.data;
+        text.data = shown.reduce((words, { from, to }) => words.replaceAll(from, to), data);
+        undo.push(() => {
+          text.data = data;
+        });
+      }
+      return undo;
+    }, SHOWN_ORIGINS)
     // A page that navigated away: take the picture anyway.
     .catch(() => undefined);
   return async () => {

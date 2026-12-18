@@ -383,12 +383,20 @@ others. What makes that so, and what a flow uses for it:
   - an error in the browser's own scripts: the fixture build's page that
     breaks (`/broken`).
 
-**An organisation's own address** is asked for with `visitAs(page,
-organisation)` (`tests/storyboard/organisation-steps.ts`): from then on the
-build answers the page's requests as that address, as a visitor at
-marchtofreezeai.org gets, its staff pages at `/staff` among them. Without it, the
-build's address serves every organisation's public pages and PauseAI UK's
-staff pages.
+**An organisation's own address** on the build is `addressOf(organisation)`
+(`tests/storyboard/fixtures.ts`): a flow goes there as a visitor goes to
+marchtofreezeai.org, and gets that organisation's site, its staff pages at
+`/staff` among them. Nothing but the address says whose pages they are,
+and each address keeps its own cookies, so a flow follows a link from an
+email as it was sent, address and all, never by its path alone. Once a
+flow has passed, every link to the build in each email it had the build
+send is checked to go to the address of the organisation the email is
+from (`tests/storyboard/emailed-links.ts`), so a flow that only pictures
+an email fails on a link to the wrong site too. The build's own address,
+`BASE`, serves every organisation's public pages and PauseAI UK's staff
+pages. The addresses are loopback ones, `127.0.0.2` for
+the second organisation, which Linux answers at with nothing set up; a Mac
+needs each added once (`sudo ifconfig lo0 alias 127.0.0.2`).
 
 **Staff pages** are reached through the fixture build's dev login
 (`logInAsStaff` in `tests/storyboard/login-steps.ts`). Given a staff page,
@@ -460,7 +468,7 @@ nothing does.
 
 - `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. Safe AI Alliance US's 404, for an address it hasn't got, and its site at its own address: the march as its home page, with no cookie banner, and a page of PauseAI UK's its 404.
 - `freeze-march.spec.ts`: The March to Freeze AI's form, at Safe AI Alliance US's own address: a sign-up, with a ZIP code and the box for texts ticked, kept and seen by its staff in their Supporters, on a list and a page without the parts it hasn't got; and an admin running the import of postal codes, after which the form refuses a ZIP code that isn't one.
-- `alliance-emails.spec.ts`: Safe AI Alliance US's emails, at its own address: its Postmark server on its Keys page, named, with the parts of its setup still to do and the webhook address to give it; an email to its Updates, by email alone, from its own name and address, with its postal address at the foot, in its Sent emails; its contact preferences page, from that email's unsubscribe link, with its Updates alone; and its Blocked addresses, with an address its email bounced off.
+- `alliance-emails.spec.ts`: Safe AI Alliance US's emails, at its own address: its Postmark server on its Keys page, named, with the parts of its setup still to do and the webhook address to give it; an email to its Updates, by email alone, from its own name and address, with its postal address at the foot, in its Sent emails; its contact preferences page, from that email's unsubscribe link, with its Updates alone; the link to that page it emails someone who asks there, followed to its own address; and its Blocked addresses, with an address its email bounced off.
 - `organisations.spec.ts`: A second organisation's staff pages, Safe AI Alliance US's, at its own address: its accent and logo, the parts, jobs and permission ticks it has, its audit log without PauseAI UK's entries, a part it hasn't as a 404, and its sidebar folded to its mark; its supporters apart from PauseAI UK's, the same person a supporter of each; a supporter's state, by the State filter and on a map of the US; and its events, each in its own time zone.
 - `campaigns.spec.ts`: Email your MP, end to end: the postcode, the letter in its editor, the preview, the sent page and the letter the MP gets; a broadcast's link to write to your MP (`/write/[token]/[slug]`); the draft kept through Edit, back and reload; a refused letter, a name too long for the letter's From line, and the pages opened out of order; each campaign, in the nav, in search and in the sitemap; the old `/campaigns-v2` links redirecting; and the special test MPs.
 - `briefings.spec.ts`: The briefings: the Campaigns menu's link to them, the index of cards, a briefing on its sheet with its calendar, budget and signatories charts, a source from its mark, and back; a briefing's diagrams, which scroll sideways on a phone, its table of what each text covers and a story set apart; a narrow diagram beside a story, which fits a phone, and a list in two columns.

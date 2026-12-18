@@ -9,9 +9,9 @@ import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { addressOf, expect, frame, story, test } from "./fixtures";
 import { logInAsStaff, staffEmail } from "./login-steps";
-import { addLumaKeyAt, addStaffAccountAt, visitAs } from "./organisation-steps";
+import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -36,8 +36,7 @@ const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 /** The march's page at marchtofreezeai.org, its form in view, filled in as Jane Smith with `zip`. */
 async function fillIn(page: Page, zip: string) {
   await fakeTurnstile(page);
-  await visitAs(page, alliance);
-  await page.goto(`${BASE}/`);
+  await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   await page.getByLabel(form.name).fill("Jane Smith");
   await page.getByLabel(form.email).fill("jane.smith@example.com");
@@ -70,7 +69,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
     "Someone who works at Safe AI Alliance US opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs, which it hasn't got.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("link", { name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(supportersWords.supporters.total(1))).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
@@ -99,8 +98,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
     "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreezeai.org says how many have registered on its Luma event, with some of their faces, under the Register now button.",
   );
   addLumaKeyAt(flowDatabase, alliance);
-  await visitAs(page, alliance);
-  await page.goto(`${BASE}/`);
+  await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
   // The fixture event's approved guests.
@@ -122,11 +120,10 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
     "An admin at Safe AI Alliance US opens its scheduled jobs. One of them, monthly, imports every ZIP code in the US. They run it now.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/scheduled-jobs");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/scheduled-jobs");
   await expect(page.getByRole("heading", { name: jobsCopy.import.monthly })).toBeVisible();
   await page.getByRole("link", { name: jobTitle("import-postal-codes", alliance) }).click();
-  await expect(page).toHaveURL(`${BASE}${importPath("import-postal-codes")}`);
+  await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("import-postal-codes")}`);
   await press(page.getByRole("button", { name: zipCodes.importNow }));
   // The fixture's file: eight ZIP codes, one of them twice.
   await expect(page.getByText(zipCodes.result({ codes: 8, added: 8, changed: 0 }))).toBeVisible();
@@ -163,8 +160,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
     },
     { scope: flowDatabase, dir: LUMA_DIR },
   );
-  await visitAs(page, alliance);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/keys");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/keys");
   const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma.name}$`) });
   await expect(card.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
@@ -172,7 +168,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   await frame(page, "Its keys, before Luma's");
 
   story("On Scheduled jobs, Luma's import says it waits for its key, rather than when it runs again.");
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/scheduled-jobs`);
   await expect(page.getByText(jobsCopy.import.waitingForKey)).toBeVisible();
   await frame(page, "Luma's import, waiting for its key");
 
@@ -180,7 +176,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   await page.getByRole("link", { name: importRunsCopy.jobTitles["import-luma"] }).click();
   await expect(page.getByText(jobsCopy.import.nextRunWithKey)).toBeVisible();
   await frame(page, "Luma's import's page, waiting for its key");
-  await page.goto(`${BASE}/staff/admin/keys`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
 
   story(
     "The webhook's secret says how to get it, and a button beside it copies Safe AI Alliance US's own address for Luma to send the webhook to.",
@@ -201,7 +197,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   story(
     "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for.",
   );
-  await page.goto(`${BASE}/staff/admin/keys`);
+  await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
   const bubble = await openBubble(apiKey.getByRole("button", { name: keysCopy.paste.paste }));
   await bubble.getByLabel(keysCopy.paste.label).fill("key-for-the-alliance");
   await frame(page, "The key, pasted");
@@ -212,7 +208,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
   await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();
-  await expect(page).toHaveURL(`${BASE}${importPath("import-luma")}`);
+  await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("import-luma")}`);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
   await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();
   await frame(page, "Jane, sent to Luma");

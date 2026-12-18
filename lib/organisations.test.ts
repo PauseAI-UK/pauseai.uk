@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addressOn,
   broadcastSenderOf,
@@ -130,12 +130,35 @@ describe("the organisations", () => {
     expect(townsHaveRegions("US")).toBe(true);
   });
 
-  it("are at the build's own address, but on the live site another organisation's is its own", () => {
+  it("are each at their own address on the live site, and at the build's own on any other build", () => {
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://pauseai.uk", true)).toBe("https://pauseai.uk");
     expect(addressOn(ALLIANCE_ORGANISATION, "https://pauseai.uk", true)).toBe("https://marchtofreezeai.org");
+    // Each by its own entry, whatever the deploy says its address is.
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://main--pauseaiuk.netlify.app", true)).toBe("https://pauseai.uk");
     const preview = "https://deploy-preview-1--pauseaiuk.netlify.app";
     expect(addressOn(ALLIANCE_ORGANISATION, preview, false)).toBe(preview);
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "http://localhost:4278", false)).toBe("http://localhost:4278");
+  });
+
+  it("are each at an address of their own on a build on fixture data that was told them", async () => {
+    const build = "http://localhost:4278";
+    const served = { "marchtofreezeai.org": "http://127.0.0.2:4278" };
+    expect(addressOn(ALLIANCE_ORGANISATION, build, false, served)).toBe("http://127.0.0.2:4278");
+    // One the build wasn't told of is at the build's own address, as PauseAI UK is.
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, build, false, served)).toBe(build);
+    expect(addressOn(ALLIANCE_ORGANISATION, build, false, {})).toBe(build);
+    // Only a build on fixture data reads what it was told.
+    vi.stubEnv("FIXTURE_ORIGINS", JSON.stringify(served));
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual({});
+    vi.stubEnv("FIXTURE_BUILD", "1");
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual(served);
+    // One that wasn't told has none.
+    vi.stubEnv("FIXTURE_ORIGINS", "");
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual({});
+    vi.unstubAllEnvs();
   });
 });
 

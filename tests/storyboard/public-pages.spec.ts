@@ -5,9 +5,8 @@ import { feedPath } from "../../lib/content/pauseai-uk/posts";
 import { freezeMarch } from "../../lib/content/safeai-us/march";
 import { ALLIANCE_ORGANISATION } from "../../lib/organisations";
 import { DYNAMIC_EXAMPLES, isStaffRoute, ROUTES } from "../routes";
-import { visitAs } from "./organisation-steps";
 import { fakeTurnstile } from "./turnstile-steps";
-import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
+import { addressOf, BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated } from "./settle";
 import type { Section } from "./report/frames";
 
@@ -111,8 +110,7 @@ test("Safe AI Alliance US at its own address", async ({ page }) => {
   );
   // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
   await fakeTurnstile(page);
-  await visitAs(page, ALLIANCE_ORGANISATION);
-  const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  const home = await page.goto(`${addressOf(ALLIANCE_ORGANISATION)}/`, { waitUntil: "domcontentloaded" });
   expect(home?.status(), "status").toBe(200);
   await hydrated(page);
   await expect(page).toHaveTitle(new RegExp(freezeMarch.name));
@@ -121,7 +119,7 @@ test("Safe AI Alliance US at its own address", async ({ page }) => {
   await frame(page, "Its home page");
   // The browser logs the page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
-  const donate = await page.goto(`${BASE}/donate`, { waitUntil: "domcontentloaded" });
+  const donate = await page.goto(`${addressOf(ALLIANCE_ORGANISATION)}/donate`, { waitUntil: "domcontentloaded" });
   expect(donate?.status(), "status").toBe(404);
   await hydrated(page);
   await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
