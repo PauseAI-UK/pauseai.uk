@@ -90,7 +90,7 @@ export const FORMS = {
     when: "when you wrote to your MP",
   },
   "march-2026-11": { name: "November 2026 march sign-up", ...MARCH_SIGNUP },
-  "march-2027-04": { name: "April 2027 march sign-up", ...MARCH_SIGNUP },
+  "march-2027-04": { name: "London 2027 march sign-up", ...MARCH_SIGNUP },
   "paper-signup": {
     name: "Paper sign-up",
     march: false,
@@ -139,7 +139,7 @@ export const FORMS = {
     where: "the PauseCon UK 2027 sign-up",
   },
   // Safe AI Alliance US's, the March to Freeze AI's, whose box is for texts alone.
-  "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March to Freeze AI") },
+  "march-2027-02": { name: "San Francisco 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
     name: "Bulk upload",
