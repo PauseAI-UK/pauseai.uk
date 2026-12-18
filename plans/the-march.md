@@ -14,9 +14,9 @@ Each phase is one pull request.
 | --- | --- | --- |
 | 1. One form for every city | The March to Freeze AI's form, and the top of its page, ask "Where will you march?": San Francisco, London, or somewhere else in the US or the UK | Built |
 | 2. The site at marchtofreeze.ai | The site is at marchtofreeze.ai, and its old addresses lead there | Built |
-| 3. Sign-ups from any country | "Somewhere else" takes any country, with a city picked from a list | Waits on Safe AI Alliance US's privacy policy |
+| 3. Sign-ups from any country | "Somewhere else" takes any country, with a city picked from a list. Staff find them by Near, with a city anywhere | Waits on Safe AI Alliance US's privacy policy |
 | 4. London's march renamed and moved | London's page on pauseai.uk is the March to Freeze AI, on 13 March | Waits on London's Luma event |
-| 5. Finding people near a city anywhere | Nothing | |
+| 5. The places people asked for | Nothing | |
 | 6. New marches from the Luma calendar | A march added to the Luma calendar appears on the form, and people near it are emailed | |
 
 The video goes at the top of the March to Freeze AI's page when it arrives.
@@ -52,7 +52,7 @@ Built. Luma's and Postmark's webhooks for Safe AI Alliance US are still to move 
 ## Phase 3: sign-ups from any country
 
 - **People:** write Safe AI Alliance US's privacy policy, which GDPR needs before anyone outside the US signs up. It and the tick say that someone's details may be passed to the group organising a march near them.
-- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy, which San Francisco's and the US's choices link to as well. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Near, on Supporters' People, offers 100 miles as well as 5, 10, 25 and 50, for both organisations.
+- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy, which San Francisco's and the US's choices link to as well. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Near, on Supporters' People, offers 100 miles as well as 5, 10, 25 and 50, for both organisations. And Safe AI Alliance US's Near takes a city anywhere, from the same list, as well as a ZIP code, and finds people placed by a city, so staff can list everyone within 50 miles of Berlin as they can of Phoenix.
 
 The part of it that doesn't touch the form is built, on the branch `sign-ups-from-any-country`, which isn't pushed: the list of cities and the script that makes it, the lookup as someone types and its route, the `geonames_id` column, and 100 miles in Near. It's from before phase 1, so it needs bringing up to date with main, and its migration numbered after phase 1's.
 
@@ -74,6 +74,26 @@ ALTER TABLE form_entries ADD COLUMN geonames_id integer;   -- the city picked, o
 
 Each person is placed by what their country has: a UK postcode, a US ZIP code, or anywhere else the city's GeoNames id, which gives its country and where it is. Lena's city is also kept as "Berlin", the name she picked, so the staff pages show it as they show anyone's. Which march someone is near isn't stored. It's worked out from their place.
 
+For Near to find Lena, where her city is has to be in the database, as its query can't read the file. So each city someone has picked is kept with where it is, one row a city, filled in when the first person picks it:
+
+```sql
+CREATE TABLE city_places (
+  geonames_id integer NOT NULL,
+  name text NOT NULL,
+  country text NOT NULL,          -- its two-letter code
+  latitude double precision NOT NULL,
+  longitude double precision NOT NULL,
+  org_id smallint NOT NULL,       -- with the default and policy every table has
+  PRIMARY KEY (geonames_id, org_id)
+);
+```
+
+| `city_places` | geonames_id | name | country | latitude | longitude |
+| --- | --- | --- | --- | --- | --- |
+| Lena's city | 2950159 | Berlin | DE | 52.52 | 13.41 |
+
+Someone is placed by the city's id, not its name: a name alone is looked for among US towns, which need their state, so "Berlin" is kept as not found today. This table is to agree before its migration is written.
+
 **People outside the UK and the US** are supporters of Safe AI Alliance US, like anyone who signs up with it. Staff pick them out, or leave them out of a send about a US matter, by their lozenge and their city. Because the tick and the policy say their details may be passed to the group organising a march near them, they can later be moved to a waiting list, or to an international organisation of their own.
 
 ## Phase 4: London's march renamed and moved
@@ -81,12 +101,9 @@ Each person is placed by what their country has: a UK postcode, a US ZIP code, o
 - **People:** change London's Luma event to 13 March, noon to 3 PM, and to "March to Freeze AI 2027". Both sites follow within five minutes, with no deploy: the page's title, its hero, its date and times, the event listing for search engines, and London's line on the March to Freeze AI's form.
 - **Code**, for what doesn't follow Luma: London's page's address, which says `march-against-ai-extinction-apr-27`, moves to one with the new name, and the old address and `/march` lead there. The link previews' pictures are made again (`npm run march:preview`). The date and name written by hand change: the page's description, the share message's line, PauseCon's question about the march, PauseFest's description and the trackers page. `MARCHES` gets the new name and times, as what shows when Luma can't say. Its sign-ups so far stay its sign-ups.
 
-## Phase 5: finding people near a city anywhere
+## Phase 5: the places people asked for
 
-After phase 3, Near finds Ana from her ZIP code and Tom from his postcode, but not Lena: Safe AI Alliance US's Near takes a ZIP code alone. Until this phase, staff find people outside the US by their city's name.
-
-- Near takes a city anywhere, from the same list, and finds people placed by a city. They're placed by the city's id, not its name: a name alone is looked for among US towns, which need their state, so "Berlin" is kept as not found today. The cities' places go into the database for it, as Near's query can't read a file.
-- Staff get a page of the places people asked for, each with how many.
+Staff get a page of the places people asked for, each with how many.
 
 Until phase 6, when a city's march is set up, staff tell the people near it themselves: Supporters' People, the "Wants a march nearby" lozenge and Near, within 50 miles, then a broadcast to them.
 
