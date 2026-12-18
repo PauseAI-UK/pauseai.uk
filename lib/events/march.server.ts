@@ -1,13 +1,13 @@
 import "server-only";
 import type { FeaturedGuest } from "@/lib/going";
 import type { FreezeMarches } from "@/lib/content/safeai-us/march";
-import { marchAt, MARCHES, marchSaid, type March, type MarchId } from "@/lib/marches";
+import { marchAt, MARCHES, marchNamed, marchNameOf, marchSaid, type March, type MarchId } from "@/lib/marches";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
 import { getEventGoing, getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
 import { FREEZE_SIGNUPS, type FreezeSignup } from "./freeze-signups";
 
-// When a march is, how many are going to it, or to the March to Freeze AI
+// What a march is called and when it is, how many are going to it, or to the March to Freeze AI
 // in every city, and who Luma features of them, for its page. A march's Luma event is counted with its organisation's key, named
 // rather than read from the request, so a page that shows a count can be
 // built ahead of time, and on every deploy, as reading a count joins no
@@ -43,21 +43,25 @@ export async function marchGuests(id: MarchId): Promise<FeaturedGuest[]> {
 }
 
 /**
- * March `id` as it stands: when its Luma event says it is, so a date or a
- * time changed on Luma reaches the pages without a deploy, within the five
- * minutes an event's public page is kept (getPublicEvent()), which its
- * guests are asked of too. As written (MARCHES) when Luma can't say, gives
- * no start or end, or an end that isn't after its start; in the zone
- * written, where Luma names none; and always as written for a march that's
- * over, whose date no longer moves.
+ * March `id` as it stands: called what its Luma event is called, without
+ * the year at its end, and when that event says it is, so a name, a date or
+ * a time changed on Luma reaches the pages without a deploy, within the
+ * five minutes an event's public page is kept (getPublicEvent()), which its
+ * guests are asked of too. Its name is as written (MARCHES) when Luma can't
+ * say or gives none. Its date and times are as written when Luma can't say,
+ * gives no start or end, or an end that isn't after its start, and in the
+ * zone written where Luma names none. A march that's over is always as
+ * written, as its name and date no longer move.
  */
 export async function marchNow<Id extends MarchId>(id: Id): Promise<(typeof MARCHES)[Id]> {
   const march: (typeof MARCHES)[Id] = MARCHES[id];
   const written: March = march;
   if (written.signup === null) return march;
   const event = await getPublicEvent(written.lumaEventId);
-  if (!event?.startAt || !event.endAt || Date.parse(event.endAt) <= Date.parse(event.startAt)) return march;
-  return marchAt(march, {
+  if (!event) return march;
+  const named = event.name === null ? march : marchNamed(march, marchNameOf(event.name));
+  if (!event.startAt || !event.endAt || Date.parse(event.endAt) <= Date.parse(event.startAt)) return named;
+  return marchAt(named, {
     startAt: event.startAt,
     endAt: event.endAt,
     timeZone: event.timeZone ?? written.timeZone,

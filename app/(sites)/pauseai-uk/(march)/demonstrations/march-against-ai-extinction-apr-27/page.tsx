@@ -15,8 +15,9 @@ import { CASE, DAY, DEMAND, HERO, PHOTOS, REGISTER } from "../../_components/mar
 import SignupFlow from "../../_components/SignupFlow";
 import SignupTurnout from "../../_components/SignupTurnout";
 
-// Its title and description say when the march is as it stands, by its Luma
-// event (marchNow()). Its preview pictures have the date written in them.
+// Its title and description say what the march is called and when it is as
+// it stands, by its Luma event (marchNow()). Its preview pictures have the
+// name and date written in them.
 export async function generateMetadata(): Promise<Metadata> {
   const march = await marchNow("uk-2027-04");
   return pageMetadata({
@@ -33,7 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-// The next march's sign-up, with the march when its Luma event says it is,
+// The next march's sign-up, with the march called what its Luma event is
+// called, its hero's title that name in two parts, when that event says it is,
 // and how many have registered for the March to Freeze AI in every city,
 // which it's one of.
 export default async function MarchSignupPage() {

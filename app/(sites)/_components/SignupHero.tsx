@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import GoingFaces from "@/components/events/GoingFaces";
-import type { March } from "@/lib/marches";
+import { marchTitle, type March } from "@/lib/marches";
 import type { FeaturedGuest } from "@/lib/going";
 import { m } from "./classes";
 import HeroFacts from "./HeroFacts";
@@ -15,15 +15,16 @@ export const FACES = 3;
  * in their place, and under them how many have registered, with the faces
  * of the first `guests` Luma features. On a
  * desktop the words sit over the photo's darker side; on a phone the photo
- * is a block of its own at the top, fading into the words. Its `title` is
- * the march's name in two parts, the second marked, its `lede` the line
- * under it, and its `photo` what's behind them. Without `place`, it says
- * when alone (HeroFacts).
+ * is a block of its own at the top, fading into the words. Its title is
+ * the march's name in two parts, the second marked (marchTitle()), or a
+ * page's own `title` in those parts, its `lede` the line under it, and its
+ * `photo` what's behind them. Without `place`, it says when alone
+ * (HeroFacts).
  */
 export default function SignupHero({
   march,
   guests = [],
-  title,
+  title = marchTitle(march.name),
   lede,
   photo,
   place = true,
@@ -31,7 +32,7 @@ export default function SignupHero({
 }: {
   march: March;
   guests?: FeaturedGuest[];
-  title: [ReactNode, ReactNode];
+  title?: [ReactNode, ReactNode];
   lede: string;
   photo: ReactNode;
   place?: boolean;

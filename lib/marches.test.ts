@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARCHES, marchAt, marchDates, marchSaid, type March } from "./marches";
+import { MARCHES, marchAt, marchDates, marchNamed, marchNameOf, marchSaid, marchTitle, type March } from "./marches";
 import { PAUSEAI_UK_ORGANISATION } from "./organisations";
 
 const all: March[] = Object.values(MARCHES);
@@ -70,6 +70,26 @@ describe("the marches", () => {
       time: london.time,
       zone: london.zone,
     });
+  });
+
+  it("takes a march's name from its Luma event's, without a year at its end", () => {
+    expect(marchNameOf("March to Freeze AI 2027")).toBe("March to Freeze AI");
+    expect(marchNameOf("March Against AI Extinction  2027")).toBe("March Against AI Extinction");
+    expect(marchNameOf("March to Freeze AI")).toBe("March to Freeze AI");
+    expect(marchNameOf("2027 March to Freeze AI")).toBe("2027 March to Freeze AI");
+    expect(marchNameOf("2027")).toBe("2027");
+  });
+
+  it("gives a march another name, and nothing else of it another", () => {
+    const london = MARCHES["uk-2027-04"];
+    expect(marchNamed(london, "March to Freeze AI")).toEqual({ ...london, name: "March to Freeze AI" });
+  });
+
+  it("splits a march's name into a hero's title's two parts, the last two words the marked one", () => {
+    expect(marchTitle("March Against AI Extinction")).toEqual(["March Against", "AI Extinction"]);
+    expect(marchTitle("March to Freeze AI")).toEqual(["March to", "Freeze AI"]);
+    expect(marchTitle(" The  March ")).toEqual(["The", "March"]);
+    expect(marchTitle("March")).toEqual(["", "March"]);
   });
 
   it.each(all)("$path ends after it starts, on its day", (one) => {

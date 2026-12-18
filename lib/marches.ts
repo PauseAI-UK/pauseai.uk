@@ -3,9 +3,10 @@
 // while it's to come, or its record, once it's over. Its date is written
 // once, as when it starts and ends, and every way the pages say it is
 // worked out from that, in its organisation's country's way (marchDates).
-// A march to come is when its Luma event says, where Luma can say, and the
-// pages ask that (marchNow(), lib/events/march.server.ts): what's written
-// here is what they show when it can't.
+// A march to come is when its Luma event says, and called what it's called,
+// where Luma can say, and the pages ask that (marchNow(),
+// lib/events/march.server.ts): what's written here is what they show when
+// it can't.
 // The marches' pages (app/(sites)/pauseai-uk/(march)/, app/(sites)/safeai-us/),
 // their forms' specs (lib/events/march-register.server.ts) and their counts
 // (lib/events/march.server.ts) all read it. A sign-up's link preview is a
@@ -183,6 +184,35 @@ export type MarchWhen = Pick<MarchEntry, "startAt" | "endAt" | "timeZone">;
  */
 export function marchAt<M extends March>(march: M, when: MarchWhen): M {
   return { ...march, ...when, ...marchDates({ organisation: march.organisation, ...when }) };
+}
+
+/**
+ * A march's name as its Luma event's name gives it: the event's name without
+ * a year at its end, as Luma's "March to Freeze AI 2027" is the March to
+ * Freeze AI.
+ */
+export function marchNameOf(eventName: string): string {
+  return eventName.replace(/\s+\d{4}$/, "");
+}
+
+/**
+ * `march` under `name`: for a march whose Luma event is called other than
+ * what's written here (marchNow(), lib/events/march.server.ts).
+ */
+export function marchNamed<M extends March>(march: M, name: string): M {
+  return { ...march, name };
+}
+
+/**
+ * A march's name in the two parts a hero's title has, the second the part
+ * it marks: its last two words, after the rest, so "March Against" and "AI
+ * Extinction", "March to" and "Freeze AI". A name of two words is a word
+ * each, and one of a single word is all in the marked part.
+ */
+export function marchTitle(name: string): [string, string] {
+  const words = name.trim().split(/\s+/);
+  const marked = words.length > 2 ? 2 : 1;
+  return [words.slice(0, -marked).join(" "), words.slice(-marked).join(" ")];
 }
 
 /**

@@ -270,29 +270,42 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await frame(page, "Tom's page at PauseAI UK");
 });
 
-test("A march's date moves on Luma", async ({ page, flowDatabase }) => {
+test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
   story(
-    "London's march's event is moved on Luma, from 10 April to 13 March. Nobody changes the site. The form at marchtofreeze.ai says the new date under London's lozenge, with the time zone London is in that day.",
+    "London's march's event is moved on Luma, from 10 April to 13 March, and renamed March to Freeze AI 2027. Nobody changes the site. The form at marchtofreeze.ai says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.",
   );
   const london = MARCHES["uk-2027-04"];
   addToLuma(
-    { times: { [london.lumaEventId]: { start_at: "2027-03-13T12:00:00.000Z", end_at: "2027-03-13T15:00:00.000Z" } } },
+    {
+      pages: {
+        [london.lumaEventId]: {
+          name: "March to Freeze AI 2027",
+          start_at: "2027-03-13T12:00:00.000Z",
+          end_at: "2027-03-13T15:00:00.000Z",
+        },
+      },
+    },
     { scope: flowDatabase, dir: LUMA_DIR },
   );
   await chooseWhere(page, lozenges.london);
-  const moved = "Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.";
-  await expect(page.getByText(moved, { exact: false })).toBeVisible();
+  const moved = "March to Freeze AI, London. Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.";
+  await expect(page.getByText(moved, { exact: true })).toBeVisible();
   await inView(page.locator("form"), { at: "start" });
-  await frame(page, "London's line on the form, with its new date");
+  await frame(page, "London's line on the form, with its new name and date");
 
-  story("PauseAI UK's own page for the march says the new date too, at its top and under On the day.");
+  story(
+    "PauseAI UK's own page for the march has the new name as its title, in the title's two parts, and in its tab, and says the new date at its top and under On the day.",
+  );
   await page.goto(`${BASE}${london.path}`);
   await hydrated(page);
-  const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("March to Freeze AI");
+  await expect(title.locator("span")).toHaveText(["March to", "Freeze AI"]);
+  const hero = page.locator("section").filter({ has: title });
   await expect(hero.getByText("Saturday 13th March, 2027")).toBeVisible();
   await expect(page.locator("#on-the-day").getByText("Saturday 13th March, 2027")).toBeVisible();
-  await expect(page).toHaveTitle(/Sat 13 Mar 2027/);
-  await frame(page, "PauseAI UK's page for the march, with its new date", { window: true });
+  await expect(page).toHaveTitle(/^March to Freeze AI — Sat 13 Mar 2027/);
+  await frame(page, "PauseAI UK's page for the march, with its new name and date", { window: true });
 });
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {

@@ -123,19 +123,25 @@ or its record once it's over, one of them `null`. Its date is written once,
 as when it starts and ends, and every way a page says it is worked out in
 its organisation's country's way.
 
-A march to come is when its Luma event says it is. Its pages ask
-`marchNow()` (`lib/events/march.server.ts`), which reads the event's start,
-end and time zone from the page Luma shows anyone, the one its guests come
-from, kept for five minutes. So a date or a time changed on Luma reaches
-both sites within that, with no deploy: the page's title and description,
-its hero, On the day, the event listing for search engines, the goal's date
-among the turnouts, the share card, and on the March to Freeze AI's form
-the line under a march's lozenge and the note after registering. What's
-written in `MARCHES` is what they say when Luma can't, and what a march
-that's over says. Three things have a date written by hand, and don't
-follow: the link previews' pictures (`npm run march:preview`), the share
-message's line with the date (`lib/content/pauseai-uk/march-signup.ts`),
-and PauseCon's words about the march. Its form's spec, its count and its pages
+A march to come is called what its Luma event is called, and is when that
+event says it is. Its pages ask `marchNow()` (`lib/events/march.server.ts`),
+which reads the event's name, start, end and time zone from the page Luma
+shows anyone, the one its guests come from, kept for five minutes. Its name
+is Luma's without the year at its end: "March to Freeze AI 2027" there is
+the March to Freeze AI here. So a name, a date or a time changed on Luma
+reaches both sites within that, with no deploy: the page's title and
+description, its hero, whose title is the name in two parts
+(`marchTitle()`), On the day, the event listing for search engines, the
+goal's date among the turnouts, the share card, and on the March to Freeze
+AI's form the line under a march's lozenge and the note after registering.
+What's written in `MARCHES` is what they say when Luma can't, and what a
+march that's over says. These are written by hand, and don't follow: the
+page's own address, the link previews' pictures (`npm run march:preview`),
+the share message's line with the date
+(`lib/content/pauseai-uk/march-signup.ts`), PauseCon's words about the
+march, what a form's entry says of the march on the staff pages and the
+contact preferences page (`lib/supporters/forms.ts`), and the March to
+Freeze AI's own hero and bar, which are that site's words. Its form's spec, its count and its pages
 all read the table. `lib/content/pauseai-uk/march.ts` names PauseAI UK's,
 where `march` is the next one, which `/march` leads to. The sub-site's
 exceptions to those rules:

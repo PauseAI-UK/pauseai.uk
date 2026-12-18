@@ -131,6 +131,23 @@ describe("marchNow", () => {
     expect(asked).toEqual({ event: london.lumaEventId });
   });
 
+  it("is called what its Luma event is called, without the year at its end, so a march renamed on Luma is renamed on the pages", async () => {
+    pageOf({
+      name: "March to Freeze AI 2027",
+      start_at: london.startAt,
+      end_at: london.endAt,
+      timezone: london.timeZone,
+    });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March to Freeze AI" });
+  });
+
+  it("takes the event's name where its times can't be taken, and is called what's written where Luma gives no name", async () => {
+    pageOf({ name: "March to Freeze AI 2027", start_at: "soon" });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March to Freeze AI" });
+    pageOf({ name: " ", start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" });
+    expect(await marchNow("uk-2027-04")).toMatchObject({ name: london.name, dateShort: "Sat 13 Mar 2027" });
+  });
+
   it("is in the zone written where Luma names none, or none the clocks know", async () => {
     pageOf({ start_at: "2027-03-13T20:00:00Z", end_at: "2027-03-13T23:00:00Z", timezone: "Mars/Olympus" });
     expect(await marchNow("freeze-2027-02")).toMatchObject({ timeZone: "America/Los_Angeles", zone: "PT" });

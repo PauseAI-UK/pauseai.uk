@@ -6,12 +6,14 @@ import { luma } from "./luma-api.server";
 import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 // An event as its page on luma.com shows anyone, from the data that page
-// loads: when it starts and ends, in which time zone, how many are going, and the few guests
+// loads: what it's called, when it starts and ends, in which time zone, how many are going, and the few guests
 // Luma features. Luma leaves out of those anyone who has hidden themselves
 // from guest lists, which the official API, listing every guest, can't do.
 
 /** An event's page on luma.com, as far as the site reads it. */
 export type PublicEvent = {
+  /** What it's called; null where Luma gives no name, or an empty one. */
+  name: string | null;
   /** When it starts and ends, as ISO timestamps; null where Luma gives none, or one that isn't a moment. */
   startAt: string | null;
   endAt: string | null;
@@ -26,11 +28,16 @@ type ApiGuest = { name?: string | null; avatar_url?: string | null } | null;
 type ApiEvent = {
   guest_count?: unknown;
   featured_guests?: ApiGuest[];
-  event?: { start_at?: unknown; end_at?: unknown; timezone?: unknown };
+  event?: { name?: unknown; start_at?: unknown; end_at?: unknown; timezone?: unknown };
 };
 
 /** How long Next keeps an event's page before asking Luma again, in seconds. */
 const EVENT_REVALIDATE = 300;
+
+/** The event's name, if Luma gave one with anything in it. */
+function named(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
 
 /** The timestamp, if Luma gave one that reads as a moment. */
 function timestamp(value: unknown): string | null {
@@ -73,6 +80,7 @@ export async function getPublicEvent(eventId: string): Promise<PublicEvent | nul
     });
     const data = ((await luma.json(res)) ?? {}) as ApiEvent;
     return {
+      name: named(data.event?.name),
       startAt: timestamp(data.event?.start_at),
       endAt: timestamp(data.event?.end_at),
       timeZone: timeZone(data.event?.timezone),

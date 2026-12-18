@@ -61,21 +61,21 @@ export type FlowLumaEvent = {
   guests: FlowLumaGuest[];
 };
 
-/** When an event is, as its page on luma.com says it: its start and end, and its time zone if it names one. */
-export type FlowLumaTimes = { start_at: string; end_at: string; timezone?: string };
+/** What an event's page on luma.com says of it, as far as a test changes it: its name, its start and end, and its time zone. */
+export type FlowLumaPage = { name?: string; start_at?: string; end_at?: string; timezone?: string };
 
 /**
  * A test's part of the calendar: its own events, guests of the fixture's
- * events beyond the fixture's own, by event, its own contacts, and when an
- * event's page on luma.com says it is, by event, for one whose date has
- * moved there; with `alone`, its events and contacts are the whole
- * calendar's.
+ * events beyond the fixture's own, by event, its own contacts, and what an
+ * event's page on luma.com says of it, by event, for one renamed or moved
+ * there, over what the fixture's page says; with `alone`, its events and
+ * contacts are the whole calendar's.
  */
 export type FlowLuma = {
   events?: FlowLumaEvent[];
   guests?: Record<string, FlowLumaGuest[]>;
   contacts?: FlowLumaContact[];
-  times?: Record<string, FlowLumaTimes>;
+  pages?: Record<string, FlowLumaPage>;
   alone?: boolean;
 };
 
@@ -104,8 +104,9 @@ export function giveLuma(luma: FlowLuma, { scope = "default", dir = process.env.
 /**
  * Adds `more` to the test's part of the calendar: its events, in place of
  * any of the same ID, its guests of the fixture's events, after those
- * there, its contacts, in place of any of the same user, and when an
- * event's page says it is, in place of what it said; alone if either is.
+ * there, its contacts, in place of any of the same user, and what an
+ * event's page says of it, in place of what the test had it say; alone if
+ * either is.
  */
 export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env.LUMA_DIR } = {}): void {
   const luma = flowLuma(scope, dir);
@@ -121,7 +122,7 @@ export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env
         ...luma.contacts.filter((contact) => !contacts.some((other) => other.user_id === contact.user_id)),
         ...contacts,
       ],
-      times: { ...luma.times, ...more.times },
+      pages: { ...luma.pages, ...more.pages },
       alone: luma.alone || !!more.alone,
     },
     { scope, dir },
@@ -139,8 +140,8 @@ export function flowLuma(scope = "default", dir = process.env.LUMA_DIR): Require
       ? (JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as FlowLuma)
       : {};
   }
-  const { events = [], guests = {}, contacts = [], times = {}, alone = false } = given;
-  return { events, guests, contacts, times, alone };
+  const { events = [], guests = {}, contacts = [], pages = {}, alone = false } = given;
+  return { events, guests, contacts, pages, alone };
 }
 
 /**
