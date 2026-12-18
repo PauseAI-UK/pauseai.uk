@@ -6,7 +6,8 @@ import {
   freezeChoiceCopy,
   freezeCountryName,
   freezeLozengeNames,
-  freezeSignupWords,
+  freezeSignupWordsAt,
+  type FreezeMarches,
   type FreezeSignupWords,
 } from "@/lib/content/safeai-us/march";
 import { spamCheckCopy } from "@/lib/content/spam-check";
@@ -66,7 +67,7 @@ function errorFor(
  * is the page's (FreezeChoice), so one made in its hero is made here. That chooses the sign-up it makes
  * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
  * the sign-up, and where it's sent. A march's sign-up says which march,
- * and when and where, in small under the lozenges; one for no march has a
+ * and when and where, as `marches` has it, in small under the lozenges; one for no march has a
  * title there, over what it asks. A name, an email and a phone number
  * stay as typed from one choice to the next, and the rest starts again.
  * `register` sends it; once it's taken, `onRegistered` moves on, with the
@@ -74,12 +75,14 @@ function errorFor(
  * the spam check.
  */
 export default function FreezeSignupForm({
+  marches,
   register,
   onRegistered,
   motion,
   onLeft,
   turnstileSiteKey,
 }: {
+  marches: FreezeMarches;
   register: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
   onRegistered: (email: string, id: FreezeSignupId) => void;
   motion: CardMotion;
@@ -97,7 +100,7 @@ export default function FreezeSignupForm({
   const lozenge = FREEZE_LOZENGES[chosen.lozenge];
   const id: FreezeSignupId = lozenge.places[chosen.place].signup;
   const signup: FreezeSignup = FREEZE_SIGNUPS[id];
-  const words: FreezeSignupWords = freezeSignupWords[id];
+  const words: FreezeSignupWords = freezeSignupWordsAt(marches)[id];
   const copy = words.form;
   const { asks } = signup;
   const needsPostcode = mustHavePostcode(asks);

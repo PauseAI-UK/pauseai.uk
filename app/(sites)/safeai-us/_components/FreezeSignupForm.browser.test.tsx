@@ -8,6 +8,7 @@ import {
   freezeFormCopy,
   freezeLozengeNames,
   freezeSignupWords as words,
+  freezeMarchesWritten,
 } from "@/lib/content/safeai-us/march";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
@@ -22,7 +23,14 @@ type Register = (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterRes
 /** The form, still, with nothing listening for it to move on, sent to `register`. */
 const form = (register: Register, more: { onRegistered?: (email: string, id: FreezeSignupId) => void } = {}) => (
   <FreezeChoice>
-    <FreezeSignupForm register={register} onRegistered={() => {}} motion="still" onLeft={() => {}} {...more} />
+    <FreezeSignupForm
+      marches={freezeMarchesWritten}
+      register={register}
+      onRegistered={() => {}}
+      motion="still"
+      onLeft={() => {}}
+      {...more}
+    />
   </FreezeChoice>
 );
 
@@ -319,6 +327,7 @@ describe("FreezeSignupForm", () => {
     await render(
       <FreezeChoice>
         <FreezeSignupForm
+          marches={freezeMarchesWritten}
           turnstileSiteKey="site"
           register={async (_id, input) => {
             sent.push(input);

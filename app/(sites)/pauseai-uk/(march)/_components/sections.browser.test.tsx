@@ -1,3 +1,4 @@
+import { marchSaid } from "@/lib/marches";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -19,7 +20,7 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     const { container } = await render(
       // The sign-up's count around it isn't the past march's, so the hero doesn't show it.
       <MarchSignups signups={99}>
-        <PastHero march={novemberMarch} registered={1234} guests={guests} />
+        <PastHero march={novemberMarch} nextMarch={march} registered={1234} guests={guests} />
       </MarchSignups>,
     );
     await expect.element(page.getByRole("heading", { level: 1, name: "March Against AI Extinction" })).toBeVisible();
@@ -53,7 +54,9 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
         label: "Film of the April march",
       },
     };
-    const { container } = await render(<PastHero march={{ ...novemberMarch, name: "March for a Pause", record }} />);
+    const { container } = await render(
+      <PastHero march={{ ...novemberMarch, name: "March for a Pause", record }} nextMarch={march} />,
+    );
     await expect.element(page.getByRole("heading", { level: 1, name: "March for a Pause" })).toBeVisible();
     await expect.element(page.getByText("Thank you.")).toBeVisible();
     await expect.element(page.getByText("Thousands of people marched for a pause.")).toBeVisible();
@@ -65,9 +68,9 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
   });
 
   it("says nothing of how many registered for a past march when Luma can't say, and shows no faces", async () => {
-    const { container } = await render(<PastHero march={novemberMarch} />);
+    const { container } = await render(<PastHero march={novemberMarch} nextMarch={march} />);
     expect(container.querySelector(`.${m("hero-going")}`)).toBeNull();
-    const faceless = await render(<PastHero march={novemberMarch} registered={1234} />);
+    const faceless = await render(<PastHero march={novemberMarch} nextMarch={march} registered={1234} />);
     expect(faceless.container.querySelector(`.${m("hero-going")} ul`)).toBeNull();
   });
 
@@ -102,7 +105,7 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     await page.viewport(1280, 800);
     const { container } = await render(
       <MarchSignupFrame>
-        <PastHero march={novemberMarch} />
+        <PastHero march={novemberMarch} nextMarch={march} />
       </MarchSignupFrame>,
     );
     const film = container.querySelector("video")!;
@@ -127,13 +130,28 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
     expect(behind.left).toBeGreaterThan(hero.left);
   });
 
-  it("shows the turnouts, the next march's goal last and circled", async () => {
-    const { container } = await render(<SignupTurnout />);
+  it("says when the next march is as it's given, on a past march's page", async () => {
+    await render(
+      <MarchSignupFrame>
+        <PastHero
+          march={novemberMarch}
+          nextMarch={{ ...march, dateIso: "2027-03-13", dateLong: "Saturday 13th March, 2027" }}
+        />
+      </MarchSignupFrame>,
+    );
+    const next = page.getByText("Saturday 13th March, 2027");
+    await expect.element(next).toBeVisible();
+    expect(next.element().getAttribute("datetime")).toBe("2027-03-13");
+    expect(page.getByText(march.dateLong).query()).toBeNull();
+  });
+
+  it("shows the turnouts, the next march's goal last and circled, on the date it's given", async () => {
+    const { container } = await render(<SignupTurnout goal={{ date: "13th March 2027", figure: "5,000" }} />);
     const steps = page.getByRole("listitem").all();
     expect(steps).toHaveLength(4);
     await expect.element(steps[1]).toHaveTextContent("February 2026300Five times bigger");
     expect(steps[2].element().textContent).toMatch(/^21st November 2026/);
-    expect(steps[3].element().textContent).toContain(march.dateWritten);
+    expect(steps[3].element().textContent).toMatch(/^13th March 20275,000/);
     expect(steps[3].element().textContent).toMatch(/Our goal this time$/);
     await expect.element(page.getByText(/this march will be no exception/)).toBeVisible();
     // The goal's figure alone is in a Marker's span.
@@ -142,7 +160,7 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
   });
 
   it("ends a past march's turnouts at its own, with no goal", async () => {
-    const { container } = await render(<SignupTurnout past />);
+    const { container } = await render(<SignupTurnout goal={null} />);
     const steps = page.getByRole("listitem").all();
     expect(steps).toHaveLength(3);
     expect(steps[2].element().textContent).toMatch(/^21st November 2026/);
@@ -163,7 +181,10 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
   it("puts the form in the register band", async () => {
     await render(
       <MarchSignups signups={1234}>
-        <SignupRegister form={<SignupFlow register={async () => ({ ok: true })} />} {...REGISTER} />
+        <SignupRegister
+          form={<SignupFlow said={marchSaid(march)} register={async () => ({ ok: true })} />}
+          {...REGISTER}
+        />
       </MarchSignups>,
     );
     await expect.element(page.getByRole("heading", { name: "Register for the march" })).toBeVisible();

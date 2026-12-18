@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARCHES, marchDates, type March } from "./marches";
+import { MARCHES, marchAt, marchDates, marchSaid, type March } from "./marches";
 import { PAUSEAI_UK_ORGANISATION } from "./organisations";
 
 const all: March[] = Object.values(MARCHES);
@@ -32,6 +32,43 @@ describe("the marches", () => {
       time: "12:00 PM -⁠ 3:00 PM",
       // The zone alone, as the US has several and says which.
       zone: "PT",
+    });
+  });
+
+  it("says a march at another time in every way the pages say when it is, and leaves the rest of it as it is", () => {
+    const london = MARCHES["uk-2027-04"];
+    const moved = marchAt(london, {
+      startAt: "2027-03-13T12:00:00Z",
+      endAt: "2027-03-13T15:00:00Z",
+      timeZone: "Europe/London",
+    });
+    expect(moved).toEqual({
+      ...london,
+      startAt: "2027-03-13T12:00:00Z",
+      endAt: "2027-03-13T15:00:00Z",
+      dateLong: "Saturday 13th March, 2027",
+      dateShort: "Sat 13 Mar 2027",
+      dateWritten: "13th March 2027",
+      dateIso: "2027-03-13",
+      time: "12:00 PM - 3:00 PM",
+      // Before the clocks go forward.
+      zone: "GMT",
+    });
+    // In another zone, its day and its clock are that zone's.
+    expect(marchAt(london, { ...moved, timeZone: "America/Los_Angeles" })).toMatchObject({
+      dateIso: "2027-03-13",
+      time: "4:00 AM - 7:00 AM",
+    });
+  });
+
+  it("says of a march what a page's words say of it, as words alone", () => {
+    const london = MARCHES["uk-2027-04"];
+    expect(marchSaid(london)).toEqual({
+      name: london.name,
+      city: london.city,
+      dateLong: london.dateLong,
+      time: london.time,
+      zone: london.zone,
     });
   });
 

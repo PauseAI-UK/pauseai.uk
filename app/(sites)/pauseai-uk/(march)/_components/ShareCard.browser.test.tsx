@@ -1,3 +1,4 @@
+import { marchSaid } from "@/lib/marches";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render } from "vitest-browser-react";
@@ -36,7 +37,13 @@ const shareEvent = (share_method: string) => ({ event: "march_share", share_meth
 async function renderCard(onRegisterAnother = () => {}) {
   return render(
     <MarchSignupFrame>
-      <ShareCard email="testy@example.org" onRegisterAnother={onRegisterAnother} motion="still" onLeft={() => {}} />
+      <ShareCard
+        march={marchSaid(march)}
+        email="testy@example.org"
+        onRegisterAnother={onRegisterAnother}
+        motion="still"
+        onLeft={() => {}}
+      />
     </MarchSignupFrame>,
   );
 }
@@ -61,13 +68,31 @@ describe("ShareCard", () => {
     await expect.element(page.getByText(copy.registered)).toBeVisible();
     // When and where, and the address they gave.
     await expect.element(page.getByText(copy.inTouch("testy@example.org"), { exact: false })).toBeVisible();
-    await expect.element(page.getByText(copy.seeYou)).toBeVisible();
-    expect(page.getByText(copy.seeYou).element().tagName).toBe("STRONG");
-    expect(copy.seeYou).toContain(march.dateLong);
+    await expect.element(page.getByText(copy.seeYou(march))).toBeVisible();
+    expect(page.getByText(copy.seeYou(march)).element().tagName).toBe("STRONG");
+    expect(copy.seeYou(march)).toContain(march.dateLong);
     const first = page.getByText(copy.registered).element().closest("[data-focus-first]")!;
     expect(first.compareDocumentPosition(page.getByRole("heading").element())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it("says when and where the march is as it's given, in its note and in what it shares by email and on Reddit", async () => {
+    const moved = { ...marchSaid(march), dateLong: "Saturday 13th March, 2027" };
+    await render(
+      <ShareCard
+        march={moved}
+        email="testy@example.org"
+        onRegisterAnother={() => {}}
+        motion="still"
+        onLeft={() => {}}
+      />,
+    );
+    await expect.element(page.getByText("See you on Saturday 13th March, 2027 in London!")).toBeVisible();
+    const subject = encodeURIComponent(
+      "The biggest ever demonstration for AI safety - London, Saturday 13th March, 2027",
+    );
+    expect(page.getByRole("link", { name: "Email" }).element().getAttribute("href")).toContain(`subject=${subject}`);
+    expect(page.getByRole("link", { name: "Reddit" }).element().getAttribute("href")).toContain(`title=${subject}`);
+  });
   it("says why to share, linking the 18% to the survey, in bold", async () => {
     await renderCard();
     await expect.element(page.getByRole("heading", { name: "Double your impact" })).toBeVisible();
@@ -190,7 +215,7 @@ describe("ShareCard", () => {
     try {
       await renderCard();
       await page.getByRole("button", { name: copy.share, exact: true }).click();
-      expect(share).toHaveBeenCalledWith({ title: copy.emailSubject, text: copy.message });
+      expect(share).toHaveBeenCalledWith({ title: copy.emailSubject(march), text: copy.message });
       await expect.poll(pushed).toEqual([shareEvent("share_sheet")]);
       // Closing the sheet shares nothing, so tells GA nothing.
       await page.getByRole("button", { name: copy.share, exact: true }).click();
@@ -208,7 +233,13 @@ describe("ShareCard", () => {
 
   it("renders on the server with no share sheet", () => {
     const html = renderToString(
-      <ShareCard email="testy@example.org" onRegisterAnother={() => {}} motion="still" onLeft={() => {}} />,
+      <ShareCard
+        march={marchSaid(march)}
+        email="testy@example.org"
+        onRegisterAnother={() => {}}
+        motion="still"
+        onLeft={() => {}}
+      />,
     );
     expect(html).toContain(copy.copy);
     expect(html).not.toContain(`${copy.share}<`);

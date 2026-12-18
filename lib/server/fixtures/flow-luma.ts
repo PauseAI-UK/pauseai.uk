@@ -61,15 +61,21 @@ export type FlowLumaEvent = {
   guests: FlowLumaGuest[];
 };
 
+/** When an event is, as its page on luma.com says it: its start and end, and its time zone if it names one. */
+export type FlowLumaTimes = { start_at: string; end_at: string; timezone?: string };
+
 /**
  * A test's part of the calendar: its own events, guests of the fixture's
- * events beyond the fixture's own, by event, and its own contacts; with
- * `alone`, its events and contacts are the whole calendar's.
+ * events beyond the fixture's own, by event, its own contacts, and when an
+ * event's page on luma.com says it is, by event, for one whose date has
+ * moved there; with `alone`, its events and contacts are the whole
+ * calendar's.
  */
 export type FlowLuma = {
   events?: FlowLumaEvent[];
   guests?: Record<string, FlowLumaGuest[]>;
   contacts?: FlowLumaContact[];
+  times?: Record<string, FlowLumaTimes>;
   alone?: boolean;
 };
 
@@ -98,8 +104,8 @@ export function giveLuma(luma: FlowLuma, { scope = "default", dir = process.env.
 /**
  * Adds `more` to the test's part of the calendar: its events, in place of
  * any of the same ID, its guests of the fixture's events, after those
- * there, and its contacts, in place of any of the same user; alone if
- * either is.
+ * there, its contacts, in place of any of the same user, and when an
+ * event's page says it is, in place of what it said; alone if either is.
  */
 export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env.LUMA_DIR } = {}): void {
   const luma = flowLuma(scope, dir);
@@ -115,6 +121,7 @@ export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env
         ...luma.contacts.filter((contact) => !contacts.some((other) => other.user_id === contact.user_id)),
         ...contacts,
       ],
+      times: { ...luma.times, ...more.times },
       alone: luma.alone || !!more.alone,
     },
     { scope, dir },
@@ -132,8 +139,8 @@ export function flowLuma(scope = "default", dir = process.env.LUMA_DIR): Require
       ? (JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as FlowLuma)
       : {};
   }
-  const { events = [], guests = {}, contacts = [], alone = false } = given;
-  return { events, guests, contacts, alone };
+  const { events = [], guests = {}, contacts = [], times = {}, alone = false } = given;
+  return { events, guests, contacts, times, alone };
 }
 
 /**

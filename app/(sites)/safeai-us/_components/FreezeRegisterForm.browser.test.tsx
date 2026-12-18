@@ -7,15 +7,16 @@ import {
   freezeLozengeNames,
   freezeRegisteredCopy,
   freezeSignupWords,
+  freezeMarchesWritten,
 } from "@/lib/content/safeai-us/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeChoice from "./FreezeChoice";
 import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
 
-/** The form, in the page's choice of where to march, which it reads. */
-const Form = (props: ComponentProps<typeof FreezeRegisterForm>) => (
+/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be. */
+const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches">) => (
   <FreezeChoice>
-    <FreezeRegisterForm {...props} />
+    <FreezeRegisterForm marches={freezeMarchesWritten} {...props} />
   </FreezeChoice>
 );
 

@@ -6,6 +6,8 @@
 // the form stays put. The
 // March to Freeze AI's form's stand-in takes the sign-up, so its note
 // that they're registered takes the form's place.
+import { marchSaid } from "@/lib/marches";
+import { freezeMarchesWritten } from "@/lib/content/safeai-us/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
@@ -48,7 +50,10 @@ export function SignupRegisterExample() {
       {(log) => (
         <MarchSignupFrame>
           <MarchSignups signups={1234}>
-            <SignupRegister form={<SignupFlow register={loggedRegister(log)} />} {...REGISTER} />
+            <SignupRegister
+              form={<SignupFlow said={marchSaid(march)} register={loggedRegister(log)} />}
+              {...REGISTER}
+            />
           </MarchSignups>
         </MarchSignupFrame>
       )}
@@ -85,6 +90,7 @@ export function ShareCardExample() {
       {(log) =>
         card(
           <ShareCard
+            march={marchSaid(march)}
             email="testy@example.org"
             onRegisterAnother={log("onRegisterAnother")}
             motion="still"
@@ -105,6 +111,7 @@ export function FreezeRegisterFormExample() {
           {card(
             <FreezeChoice>
               <FreezeRegisterForm
+                marches={freezeMarchesWritten}
                 register={async (id, input) => {
                   log("register")(id, input);
                   return { ok: true };
@@ -127,6 +134,7 @@ export function FreezeSignupFormExample() {
           {card(
             <FreezeChoice>
               <FreezeSignupForm
+                marches={freezeMarchesWritten}
                 register={(id, input) => {
                   log("chose")(id);
                   return loggedRegister(log)(input);
@@ -159,6 +167,7 @@ export function FreezeWhereExample() {
             <div id="register">
               {card(
                 <FreezeSignupForm
+                  marches={freezeMarchesWritten}
                   register={(id, input) => {
                     log("chose")(id);
                     return loggedRegister(log)(input);

@@ -13,7 +13,7 @@ describe("FreezeHero", () => {
     const shown = await render(
       <div className={styles.colours}>
         <FreezeChoice>
-          <FreezeHero />
+          <FreezeHero march={freezeMarch} />
         </FreezeChoice>
       </div>,
     );
@@ -29,7 +29,7 @@ describe("FreezeHero", () => {
   it("says when it is, with no place and no time zone, as it's at those times in more than one city", async () => {
     const shown = await render(
       <FreezeChoice>
-        <FreezeHero />
+        <FreezeHero march={freezeMarch} />
       </FreezeChoice>,
     );
     const facts = shown.container.querySelectorAll(`.${m("hero-fact")}`);
@@ -43,7 +43,7 @@ describe("FreezeHero", () => {
   it("offers the choice of where to march in place of a hero's buttons", async () => {
     await render(
       <FreezeChoice>
-        <FreezeHero />
+        <FreezeHero march={freezeMarch} />
       </FreezeChoice>,
     );
     await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();

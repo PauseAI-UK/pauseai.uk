@@ -11,6 +11,7 @@ import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
+import { MARCHES } from "@/lib/marches";
 import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
@@ -267,6 +268,31 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
   await expect(page.getByText(supportersWords.supporters.badges.march, { exact: true })).toHaveCount(0);
   await frame(page, "Tom's page at PauseAI UK");
+});
+
+test("A march's date moves on Luma", async ({ page, flowDatabase }) => {
+  story(
+    "London's march's event is moved on Luma, from 10 April to 13 March. Nobody changes the site. The form at marchtofreezeai.org says the new date under London's lozenge, with the time zone London is in that day.",
+  );
+  const london = MARCHES["uk-2027-04"];
+  addToLuma(
+    { times: { [london.lumaEventId]: { start_at: "2027-03-13T12:00:00.000Z", end_at: "2027-03-13T15:00:00.000Z" } } },
+    { scope: flowDatabase, dir: LUMA_DIR },
+  );
+  await chooseWhere(page, lozenges.london);
+  const moved = "Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.";
+  await expect(page.getByText(moved, { exact: false })).toBeVisible();
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "London's line on the form, with its new date");
+
+  story("PauseAI UK's own page for the march says the new date too, at its top and under On the day.");
+  await page.goto(`${BASE}${london.path}`);
+  await hydrated(page);
+  const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+  await expect(hero.getByText("Saturday 13th March, 2027")).toBeVisible();
+  await expect(page.locator("#on-the-day").getByText("Saturday 13th March, 2027")).toBeVisible();
+  await expect(page).toHaveTitle(/Sat 13 Mar 2027/);
+  await frame(page, "PauseAI UK's page for the march, with its new date", { window: true });
 });
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {

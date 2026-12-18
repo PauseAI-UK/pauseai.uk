@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { freezeCountryName, freezeLozengeNames, freezeSignupWords } from "@/lib/content/safeai-us/march";
+import {
+  freezeCountryName,
+  freezeDescription,
+  freezeLozengeNames,
+  freezeMarchesWritten,
+  freezeSignupWords,
+  freezeSignupWordsAt,
+} from "@/lib/content/safeai-us/march";
 import { marchFormAsks } from "@/lib/content/march-form";
 import { MARCHES } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
@@ -99,6 +106,23 @@ it("has words for every lozenge and every sign-up, a march's saying which march,
   expect(freezeSignupWords["san-francisco"].about).toMatch(/PM PT\.$/);
   expect(freezeSignupWords.london.done.detail("jane.smith@example.com")).toContain(london.dateLong);
   expect(freezeSignupWords["elsewhere-us"].done.detail("jane.smith@example.com")).toContain("jane.smith@example.com");
+});
+
+it("says when each march is as the page that draws the form has it, in its line and in the note after registering", () => {
+  const moved = {
+    ...freezeMarchesWritten,
+    london: { ...freezeMarchesWritten.london, dateLong: "Saturday 13th March, 2027", zone: "GMT" },
+  };
+  const words = freezeSignupWordsAt(moved);
+  expect(words.london.about).toContain("Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.");
+  expect(words.london.done.detail("jane.smith@example.com")).toContain(
+    "See you on Saturday 13th March, 2027 in London!",
+  );
+  expect(words["san-francisco"].about).toBe(freezeSignupWords["san-francisco"].about);
+  expect(freezeSignupWordsAt(freezeMarchesWritten).london.about).toBe(freezeSignupWords.london.about);
+  expect(freezeDescription({ dateLong: "Saturday, March 20, 2027", city: "San Francisco" })).toBe(
+    "Join the biggest ever demonstration for AI safety. Saturday, March 20, 2027, San Francisco.",
+  );
 });
 
 it("gives a march's sign-up its line under the lozenges, and one for no march a title in its place", () => {

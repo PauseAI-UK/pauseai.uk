@@ -121,7 +121,21 @@ one table, `MARCHES` (`lib/marches.ts`), every organisation's: its Luma
 event, its form, when and where it is, and its sign-up while it's to come
 or its record once it's over, one of them `null`. Its date is written once,
 as when it starts and ends, and every way a page says it is worked out in
-its organisation's country's way. Its form's spec, its count and its pages
+its organisation's country's way.
+
+A march to come is when its Luma event says it is. Its pages ask
+`marchNow()` (`lib/events/march.server.ts`), which reads the event's start,
+end and time zone from the page Luma shows anyone, the one its guests come
+from, kept for five minutes. So a date or a time changed on Luma reaches
+both sites within that, with no deploy: the page's title and description,
+its hero, On the day, the event listing for search engines, the goal's date
+among the turnouts, the share card, and on the March to Freeze AI's form
+the line under a march's lozenge and the note after registering. What's
+written in `MARCHES` is what they say when Luma can't, and what a march
+that's over says. Three things have a date written by hand, and don't
+follow: the link previews' pictures (`npm run march:preview`), the share
+message's line with the date (`lib/content/pauseai-uk/march-signup.ts`),
+and PauseCon's words about the march. Its form's spec, its count and its pages
 all read the table. `lib/content/pauseai-uk/march.ts` names PauseAI UK's,
 where `march` is the next one, which `/march` leads to. The sub-site's
 exceptions to those rules:

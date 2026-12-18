@@ -3,10 +3,14 @@
 // while it's to come, or its record, once it's over. Its date is written
 // once, as when it starts and ends, and every way the pages say it is
 // worked out from that, in its organisation's country's way (marchDates).
+// A march to come is when its Luma event says, where Luma can say, and the
+// pages ask that (marchNow(), lib/events/march.server.ts): what's written
+// here is what they show when it can't.
 // The marches' pages (app/(sites)/pauseai-uk/(march)/, app/(sites)/safeai-us/),
 // their forms' specs (lib/events/march-register.server.ts) and their counts
-// (lib/events/march.server.ts) all read it. A sign-up's link preview shows
-// the date and time: after changing them, run `npm run march:preview`.
+// (lib/events/march.server.ts) all read it. A sign-up's link preview is a
+// picture with the date and time written here in it, which doesn't follow
+// Luma: after changing them, here or on Luma, run `npm run march:preview`.
 import { marchFormAsks } from "./content/march-form";
 import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
 import type { MarchFormAsks } from "./march-registration";
@@ -168,6 +172,30 @@ export function marchDates(march: Pick<MarchEntry, "organisation" | "startAt" | 
 
 /** A march, with the ways the pages say when it is. */
 const dated = <Entry extends MarchEntry>(entry: Entry): Entry & MarchDates => ({ ...entry, ...marchDates(entry) });
+
+/** When a march is: when it starts and ends, and the zone its date and times are said in. */
+export type MarchWhen = Pick<MarchEntry, "startAt" | "endAt" | "timeZone">;
+
+/**
+ * `march` at `when`, in every way the pages say that: for a march whose
+ * Luma event says other than what's written here (marchNow(),
+ * lib/events/march.server.ts).
+ */
+export function marchAt<M extends March>(march: M, when: MarchWhen): M {
+  return { ...march, ...when, ...marchDates({ organisation: march.organisation, ...when }) };
+}
+
+/**
+ * What a page's words say of a march, as words alone, which a page drawn
+ * on the server can hand one drawn in the browser: its name, where it is,
+ * and when, as its country says it.
+ */
+export type MarchSaid = Pick<March, "name" | "city" | "dateLong" | "time" | "zone">;
+
+/** What a page's words say of `march`. */
+export function marchSaid({ name, city, dateLong, time, zone }: March): MarchSaid {
+  return { name, city, dateLong, time, zone };
+}
 
 /**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI

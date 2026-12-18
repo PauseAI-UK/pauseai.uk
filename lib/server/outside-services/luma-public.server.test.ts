@@ -69,19 +69,41 @@ describe("getPublicEvent", () => {
     const event = await getPublicEvent("evt-x");
     expect(event?.startAt).toBe("2026-11-20T18:00:00.000Z");
     expect(event?.endAt).toBe("2026-11-20T21:00:00.000Z");
+    expect(event?.timeZone).toBe("Europe/London");
     expect(event?.going?.count).toBe(1234);
+  });
+
+  it("gives no time that isn't a moment, and no time zone the clocks don't know", async () => {
+    server.use(
+      http.get(EVENT, () =>
+        HttpResponse.json({
+          event: { start_at: "next Saturday", end_at: "2027-03-13T15:00:00Z", timezone: "Mars/Olympus" },
+        }),
+      ),
+    );
+    expect(await getPublicEvent("evt-x")).toEqual({
+      startAt: null,
+      endAt: "2027-03-13T15:00:00Z",
+      timeZone: null,
+      going: null,
+    });
   });
 
   it("gives no times, and no one going, where Luma gives none", async () => {
     server.use(http.get(EVENT, () => HttpResponse.json({ event: { start_at: "", end_at: 7 } })));
-    expect(await getPublicEvent("evt-x")).toEqual({ startAt: null, endAt: null, going: null });
+    expect(await getPublicEvent("evt-x")).toEqual({ startAt: null, endAt: null, timeZone: null, going: null });
   });
 
   it("gives no times when Luma gives no event", async () => {
     server.use(http.get(EVENT, () => HttpResponse.json({ guest_count: 1 })));
-    expect(await getPublicEvent("evt-x")).toEqual({ startAt: null, endAt: null, going: { count: 1, guests: [] } });
+    expect(await getPublicEvent("evt-x")).toEqual({
+      startAt: null,
+      endAt: null,
+      timeZone: null,
+      going: { count: 1, guests: [] },
+    });
     server.use(http.get(EVENT, () => HttpResponse.json(null)));
-    expect(await getPublicEvent("evt-x")).toEqual({ startAt: null, endAt: null, going: null });
+    expect(await getPublicEvent("evt-x")).toEqual({ startAt: null, endAt: null, timeZone: null, going: null });
   });
 
   it("returns null when Luma errs", async () => {

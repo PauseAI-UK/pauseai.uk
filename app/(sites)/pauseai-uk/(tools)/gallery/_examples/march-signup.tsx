@@ -22,7 +22,13 @@ import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { freezeHeroPhotos, freezeLaw, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
+import {
+  freezeHeroPhotos,
+  freezeLaw,
+  freezePress,
+  freezeStaircasePhotos,
+  freezeMarch,
+} from "@/lib/content/safeai-us/march";
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
 import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
@@ -90,7 +96,7 @@ export const marchSignup: Group = {
           render: () =>
             inAlliance(
               <FreezeChoice>
-                <FreezeHero />
+                <FreezeHero march={freezeMarch} />
               </FreezeChoice>,
             ),
         },
@@ -161,7 +167,7 @@ export const marchSignup: Group = {
       variants: [
         {
           label: "A past march's first screen: what we said of the day, its film, and how many registered",
-          render: () => inFrame(<PastHero march={novemberMarch} registered={1234} />),
+          render: () => inFrame(<PastHero march={novemberMarch} nextMarch={march} registered={1234} />),
         },
       ],
     },
@@ -317,8 +323,14 @@ export const marchSignup: Group = {
       name: "SignupTurnout",
       file: "app/(sites)/pauseai-uk/(march)/_components/SignupTurnout.tsx",
       variants: [
-        { label: "The turnouts, the goal circled", render: () => inFrame(<SignupTurnout />) },
-        { label: "On a past march's page, ending at its own turnout", render: () => inFrame(<SignupTurnout past />) },
+        {
+          label: "The turnouts, the goal circled",
+          render: () => inFrame(<SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />),
+        },
+        {
+          label: "On a past march's page, ending at its own turnout",
+          render: () => inFrame(<SignupTurnout goal={null} />),
+        },
       ],
     },
     {

@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { freezeChoiceCopy, freezeLozengeNames, freezeSignupWords } from "@/lib/content/safeai-us/march";
+import {
+  freezeChoiceCopy,
+  freezeLozengeNames,
+  freezeSignupWords,
+  freezeMarchesWritten,
+} from "@/lib/content/safeai-us/march";
 import { FREEZE_LOZENGES } from "@/lib/events/freeze-signups";
 import styles from "../freeze.module.css";
 import FreezeChoice from "./FreezeChoice";
@@ -15,6 +20,7 @@ const both = (
       <FreezeWhere />
       <div id="register">
         <FreezeSignupForm
+          marches={freezeMarchesWritten}
           register={async () => ({ ok: true })}
           onRegistered={() => {}}
           motion="still"
