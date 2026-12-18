@@ -93,6 +93,7 @@ export const supportersCopy = {
       letter: "Wrote to MP",
       member: "Member",
       march: "March sign-up",
+      marchNearby: "Wants a march nearby",
       paper: "Paper sign-up",
       whatsapp: "WhatsApp group",
     },

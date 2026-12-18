@@ -259,7 +259,7 @@ describe("zoneName", () => {
     const march = new Date("2027-03-13T20:00:00Z");
     expect(zoneName(march, US, "America/Los_Angeles")).toBe("PT");
     expect(zoneName(march, US, "America/New_York")).toBe("ET");
-    expect(zoneName(march, UK, "Europe/London")).toBe("GMT");
-    expect(zoneName(new Date("2027-04-10T11:00:00Z"), UK, "Europe/London")).toBe("BST");
+    expect(zoneName(march, UK, UK.timeZone)).toBe("GMT");
+    expect(zoneName(new Date("2027-04-10T11:00:00Z"), UK, UK.timeZone)).toBe("BST");
   });
 });

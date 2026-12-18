@@ -85,6 +85,8 @@ const STAYS: Record<string, string[]> = {
     "organisations",
     // What an organisation is called in the staff pages' words: its address, and its name as they say it.
     "organisation-names",
+    // An organisation's icons, which its staff pages' layout names, and a public site's whose pages aren't under the root layout.
+    "organisation-icons",
     "slugs",
     "staff-time",
     "time-range",

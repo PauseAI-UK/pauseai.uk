@@ -16,6 +16,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { addressOf, BASE, expect, frame, story, test } from "./fixtures";
+import { addFilter } from "./list-steps";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
@@ -197,13 +198,28 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await frame(page, "That she'll be told");
 
   story(
-    "Someone who works at Safe AI Alliance US opens its Supporters. Ana is there, and her page says she came by asking to be told of a march near her.",
+    "Someone who works at Safe AI Alliance US opens its Supporters. Ana is there, marked as wanting a march nearby, which is not a march sign-up, as she has signed up for none.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  const ana = page.getByRole("row").filter({ hasText: "Ana Lopez" });
+  await expect(ana).toContainText(supportersWords.supporters.badges.marchNearby);
+  await expect(ana).not.toContainText(supportersWords.supporters.badges.march);
+  await frame(page, "Safe AI Alliance US's supporters, with Ana");
+
+  story(
+    "Activities filters the list to everyone who wants a march nearby, which is how staff find whom to tell when one is set up.",
+  );
+  await addFilter(page, copy.columns.badges, supportersWords.supporters.badges.marchNearby);
+  await expect(page).toHaveURL(/[?&]activity=marchNearby$/);
+  await expect(ana).toBeVisible();
+  await frame(page, "Everyone who wants a march nearby");
+
+  story("Her page says she came by asking to be told of a march near her.");
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
   await frame(page, "Ana's page");
 });
 
@@ -240,12 +256,16 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await inView(note);
   await frame(page, "That he'll be told");
 
-  story("Someone who works at PauseAI UK opens its Supporters, and Tom is there, in Manchester.");
+  story(
+    "Someone who works at PauseAI UK opens its Supporters, and Tom is there. His page says he asked to be told of a march near him, and marks him as wanting one nearby, not as a march sign-up.",
+  );
   addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   await page.getByRole("link", { name: "Tom Brown" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tom Brown" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.march, { exact: true })).toHaveCount(0);
   await frame(page, "Tom's page at PauseAI UK");
 });
 

@@ -732,7 +732,11 @@ march's own form's entry. Someone with no march near them asks to be told
 of one, which is an entry of `march-interest`, a form each organisation
 has a row for: PauseAI UK's for someone in the UK, and Safe AI Alliance
 US's for someone in the US. It asks what that organisation's march's
-sign-up asks, and a yes on it means the same.
+sign-up asks, and a yes on it means the same. It isn't a march's sign-up:
+each form's entry in `FORMS` says whether it's one (`march`), whatever
+the form is called. So on the staff pages its people have a lozenge of
+their own, "Wants a march nearby", which Activities filters by, and are a
+part of their own in the dashboard's chart of new supporters.
 
 An entry has an email, a number or both. One with no email is linked to
 its supporter by its number: a WhatsApp member's, and one let in from the

@@ -13,10 +13,13 @@ import {
 } from "./dashboard";
 
 describe("the chart of new supporters' parts", () => {
-  it("has every source in exactly one, and few enough parts for the chart's eight colours", () => {
+  it("has every source in exactly one, and few enough parts for the chart's nine colours, the marches' without those who only asked for one nearby", () => {
     const grouped = Object.values(SOURCE_GROUPS).flat();
     expect([...grouped].sort()).toEqual([...SUPPORTER_SOURCES].sort());
-    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(8);
+    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(9);
+    expect(SOURCE_GROUPS.marches).not.toContain("march-interest");
+    // A part of its own, last, so the others keep their colours.
+    expect(Object.entries(SOURCE_GROUPS).at(-1)).toEqual(["march-interest", ["march-interest"]]);
   });
 
   it("adds a bar's sources up into its parts, leaving out a part with none", () => {
