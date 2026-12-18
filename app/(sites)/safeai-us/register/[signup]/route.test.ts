@@ -219,6 +219,12 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
       },
     ]);
     expect(await registered(ALLIANCE_ORGANISATION)).toEqual([]);
+    // Where her city is is kept, which places her.
+    expect(
+      await inOrganisation(ALLIANCE_ORGANISATION, () =>
+        query("SELECT p.place, p.basis, p.given, p.latitude, p.longitude FROM supporter_place p"),
+      ),
+    ).toEqual([{ place: "Berlin", basis: "city", given: "Berlin", latitude: 52.52437, longitude: 13.41053 }]);
     // Signing up is the yes: her email is a yes to its newsletter, as anyone's who gives one is.
     expect(
       await inOrganisation(ALLIANCE_ORGANISATION, () =>

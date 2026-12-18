@@ -37,7 +37,7 @@ export const section: Section = { name: "March to Freeze AI", part: "Public site
 // no march, is PauseAI UK's, which its staff see in theirs; one from the US
 // for no march has to have a ZIP code, and the form refuses one that isn't
 // one once the country's are loaded; one from any other country is Safe AI
-// Alliance US's, with the city they pick; and once Safe AI Alliance US has a Luma
+// Alliance US's, with the city they pick, which its staff find them near; and once Safe AI Alliance US has a Luma
 // key, the Luma import sends Luma a sign-up kept without one. Each flow on
 // its own database.
 
@@ -293,7 +293,16 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
   await expect(lena).toContainText(supportersWords.supporters.badges.marchNearby);
+  await expect(lena).toContainText("Berlin");
   await frame(page, "Safe AI Alliance US's supporters, with Lena");
+
+  story(
+    "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
+  );
+  await page.goto(`${addressOf(alliance)}/staff/supporters/people?near=Berlin&within=50`);
+  await expect(page.getByRole("button", { name: /Berlin, Germany/ })).toBeVisible();
+  await expect(lena).toBeVisible();
+  await frame(page, "Everyone near Berlin");
 
   story("Her page says she came by asking to be told of a march near her.");
   await page.getByRole("link", { name: "Lena Meyer" }).click();

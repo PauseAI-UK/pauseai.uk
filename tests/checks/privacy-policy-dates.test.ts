@@ -20,7 +20,7 @@ const POLICIES: { file: string; versions: { updated: string; words: string }[] }
   },
   {
     file: "app/(sites)/safeai-us/privacy/page.tsx",
-    versions: [{ updated: "18 December 2026", words: "40f6b97fcd19d558" }],
+    versions: [{ updated: "18 December 2026", words: "8cd73773ed43bc43" }],
   },
 ];
 

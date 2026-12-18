@@ -133,6 +133,14 @@ export type Insert = {
     org_id?: number;
     kind?: string;
   };
+  city_places: {
+    geonames_id: number;
+    name: string;
+    country: string;
+    latitude: number;
+    longitude: number;
+    org_id?: number;
+  };
   civicrm_contacts: {
     contact_id: number;
     airtable_id?: string | null;

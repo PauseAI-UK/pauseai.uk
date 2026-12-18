@@ -916,6 +916,27 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       });
       expect(near.supporters.map((s) => s.name)).toEqual(["Sam"]);
       expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, United Kingdom" } });
+      // Someone who picked a city on a form is found near it, and near nowhere else.
+      await addRow("city_places", {
+        geonames_id: 2950159,
+        name: "Berlin",
+        country: "DE",
+        latitude: 52.52437,
+        longitude: 13.41053,
+      });
+      await addRow("form_entries", {
+        form: "march-interest-city",
+        email: "lena.meyer@example.com",
+        name: "Lena",
+        city: "Berlin",
+        geonames_id: 2950159,
+      });
+      await linkSupporters();
+      await refreshSupportersList();
+      const berlin = await list("Berlin");
+      expect(berlin.near).toMatchObject({ place: "Berlin, Germany" });
+      expect(berlin.supporters.map((s) => [s.name, s.place?.name])).toEqual([["Lena", "Berlin"]]);
+      expect((await list("san francisco")).supporters.map((s) => s.name)).toEqual(["Sam"]);
       expect(await list("Paris, US")).toMatchObject({ total: 0, near: { place: "Paris, United States" } });
     });
   });

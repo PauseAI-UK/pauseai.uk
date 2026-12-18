@@ -56,9 +56,9 @@ function signupForm(signup: Signup): SignupForm<MarchSignupKept, MarchRegisterRe
     lumaEvents: () => (signup.lumaEventId === null ? [] : [signup.lumaEventId]),
     guest: ({ name, email, postcode }) => ({ name, email, postcode }),
     lumaNotConfigured: serverProblems.lumaNotConfigured(),
-    // A city picked is kept by its name, as a town anyone gives is, and by its id.
+    // A city picked is kept by its name, as a town anyone gives is, and by its id, with where it is.
     keep: ({ city, ...registration }, luma, db) =>
-      addFormEntry(signup.form, { ...registration, city: city?.name ?? null, geonamesId: city?.id ?? null }, luma, db),
+      addFormEntry(signup.form, { ...registration, city: city?.name ?? null, picked: city }, luma, db),
     // Luma has them, and has emailed them, so its answer stands.
     ifNotKept: serverProblems.signUpNotKept(),
     bulkNotice: signup.bulkNotice && FORMS[signup.bulkNotice].where,

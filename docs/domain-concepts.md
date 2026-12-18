@@ -1031,7 +1031,8 @@ they have:
 1. their newest postcode;
 2. the newest city they gave themselves (never Luma's, whose cities are its
    events'), or that an upload's file gave for them, as a local WhatsApp
-   group's does;
+   group's does, or that they picked from the list of the world's cities
+   on a form;
 3. the newest event they registered for that isn't a big day or online.
 
 Each postcode and town is looked up at postcodes.io once, at the end of each
@@ -1064,7 +1065,12 @@ for a country's cities that match what someone has typed (`findCities()`
 in `lib/supporters/cities.server.ts`), and what takes the form checks the
 id it's sent, and that the city is in the country they said
 (`cityById()`). A form entry keeps the city picked by that id
-(`form_entries.geonames_id`), with its name in `city`.
+(`form_entries.geonames_id`), with its name in `city`. The database can't
+read the list, so where each city picked is is kept there too, one row a
+city, added the first time someone picks it (`city_places`), as a town
+someone gives is kept once looked up. That row places everyone who
+picked the city, by its id, as a name alone doesn't tell Paris in France
+from Paris in Texas.
 
 The supporters list's Near filter finds what's typed by the
 organisation's place source (`findPlace()`). postcodes.io finds a postcode
