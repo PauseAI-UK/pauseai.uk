@@ -89,7 +89,6 @@ export const keysCopy = {
         name: "⁂ How Luma's webhook is set up",
         steps: [
           "⁂ Under **Webhooks** is the webhook the site added when **Set up webhook** was pressed here. Luma signs it with a secret the site keeps.",
-          "⁂ Delete any other webhook to this site there, as the site can't check one added by hand.",
         ],
       },
       postmark: {
