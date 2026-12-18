@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { freezeFormCopy, freezeRegisteredCopy } from "@/lib/content/safeai-us/march";
+import {
+  freezeFormCopy,
+  freezeLozengeNames,
+  freezeRegisteredCopy,
+  freezeSignupWords,
+} from "@/lib/content/safeai-us/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
 
@@ -34,8 +39,8 @@ describe("FreezeRegisterForm", () => {
     const sent: unknown[] = [];
     await render(
       <FreezeRegisterForm
-        register={async (input) => {
-          sent.push(input);
+        register={async (id, input) => {
+          sent.push([id, input]);
           return { ok: true };
         }}
       />,
@@ -59,7 +64,20 @@ describe("FreezeRegisterForm", () => {
     expect(parseFloat(getComputedStyle(page.getByText(freezeRegisteredCopy.title).element()).fontSize)).toBeGreaterThan(
       22,
     );
-    expect(sent).toEqual([expect.objectContaining({ email: "jane.smith@example.com", postcode: "94103" })]);
+    expect(sent).toEqual([
+      ["san-francisco", expect.objectContaining({ email: "jane.smith@example.com", postcode: "94103" })],
+    ]);
+  });
+
+  it("says so in the words of the sign-up they made, for one that's for no march", async () => {
+    await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
+    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await fillIn();
+    const elsewhere = freezeSignupWords["elsewhere-us"];
+    await page.getByRole("button", { name: elsewhere.form.submit }).click();
+    await expect.element(page.getByText(elsewhere.done.title)).toBeVisible();
+    await expect.element(page.getByText(elsewhere.done.detail("jane.smith@example.com"))).toBeVisible();
+    expect(page.getByText(freezeRegisteredCopy.title).query()).toBeNull();
   });
 
   it("says what's wrong and stays on the form, offering no Luma event, when the sign-up isn't taken", async () => {
@@ -84,18 +102,20 @@ describe("FreezeRegisterForm", () => {
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
   });
 
-  it("sends the form to the march's own route, beside its page", async () => {
+  it("sends the form to the sign-up's own route, beside its page", async () => {
     const fetch = vi.spyOn(window, "fetch").mockResolvedValue(Response.json({ ok: true }));
-    expect(await registerForFreezeMarch({ name: "Jane Smith" })).toEqual({ ok: true });
-    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname), {
+    expect(await registerForFreezeMarch("london", { name: "Jane Smith" })).toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname, "london"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
     });
   });
 
-  it("finds the route at /register where the page is at the top, and under its folder elsewhere", () => {
-    expect(registerPath("/")).toBe("/register");
-    expect(registerPath("/safeai-us")).toBe("/safeai-us/register");
+  it("finds San Francisco's route at /register where the page is at the top, and under its folder elsewhere, and the others' under it", () => {
+    expect(registerPath("/", "san-francisco")).toBe("/register");
+    expect(registerPath("/safeai-us", "san-francisco")).toBe("/safeai-us/register");
+    expect(registerPath("/", "london")).toBe("/register/london");
+    expect(registerPath("/safeai-us", "elsewhere-gb")).toBe("/safeai-us/register/elsewhere-gb");
   });
 });

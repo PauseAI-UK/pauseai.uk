@@ -1,7 +1,9 @@
 // The March to Freeze AI in San Francisco, a site of its own
 // (app/(sites)/safeai-us/), on the marches' pages' sections: its facts, and the words
 // it says in place of the UK march's.
-import { MARCHES } from "@/lib/marches";
+import type { FreezeLozengeId, FreezeSignupId } from "@/lib/events/freeze-signups";
+import { MARCHES, type March } from "@/lib/marches";
+import { ALLIANCE_ORGANISATION, localeOf, type Country } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { marchFormCopy, type MarchFormCopy } from "../march-form";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
@@ -89,12 +91,108 @@ export const freezeFormCopy: MarchFormCopy = {
   },
 };
 
-/** What takes the form's place once someone has registered: that they have, and that they'll hear from us at `email`. */
-export const freezeRegisteredCopy = {
+/** A march of the form's lozenges, as its words say it. */
+type LozengeMarch = Pick<March, "name" | "city" | "dateLong" | "time">;
+
+/** What takes the form's place once someone has registered for `march`: that they have, and that they'll hear from us at `email`. */
+const registeredFor = (march: LozengeMarch) => ({
   title: "You’re registered. Thank you!",
   detail: (email: string) =>
-    `We’ll send updates about the march to ${email}. See you on ${freezeMarch.dateLong} in ${freezeMarch.city}!`,
+    `We’ll send updates about the march to ${email}. See you on ${march.dateLong} in ${march.city}!`,
+});
+
+/** What takes the form's place once someone has registered for San Francisco's march. */
+export const freezeRegisteredCopy = registeredFor(freezeMarch);
+
+/** London's march, PauseAI UK's next, which the form signs people up for too. */
+const londonMarch = MARCHES["uk-2027-04"];
+
+/** Which march a lozenge's sign-up is for, and when and where it is, under the lozenges. */
+const aboutMarch = (march: LozengeMarch) => `${march.name}, ${march.city}. ${march.dateLong}, ${march.time}.`;
+
+/** The words of the form's choice of where to march, above its fields. */
+export const freezeChoiceCopy = {
+  where: "⁂ Where will you march?",
+  country: "⁂ Country",
+  countryHint: "⁂ Type to search, or pick from the list.",
+  noCountry: "⁂ No country by that name.",
+  moreCountries: "⁂ Other countries are coming soon.",
 };
+
+/** Each lozenge's name: a march's city, or anywhere else. */
+export const freezeLozengeNames = {
+  "san-francisco": freezeMarch.city,
+  london: londonMarch.city,
+  elsewhere: "⁂ Somewhere else",
+} satisfies Record<FreezeLozengeId, string>;
+
+/** A country's name in the country field, as the site's own country's English says it: "United Kingdom". */
+export function freezeCountryName(country: Country): string {
+  return new Intl.DisplayNames([localeOf(ALLIANCE_ORGANISATION)], { type: "region" }).of(country) as string;
+}
+
+/** What a sign-up for no march says in place of a march's Register, and once it's sent. */
+const noMarch = {
+  about: "⁂ No march near you yet? We’ll email you when one is set up, and with other news.",
+  submit: "⁂ Keep me posted",
+  submitting: "⁂ Sending…",
+  done: {
+    title: "⁂ Thank you. You’re on the list.",
+    detail: (email: string) => `⁂ We’ll email ${email} when a march is set up near you.`,
+  },
+};
+
+/** Who keeps a sign-up that's PauseAI UK's, before the link to its privacy policy. */
+const keptByPauseAiUk = `⁂ ${londonMarch.organisation.name} keeps your details. See its`;
+
+/** PauseAI UK's privacy policy, at its own address. */
+const pauseAiUkPrivacy = `${londonMarch.organisation.origin}/privacy`;
+
+/** A sign-up's words on the form. */
+export type FreezeSignupWords = {
+  /** What it's for, under the lozenges. */
+  about: string;
+  /** The form's labels, hints and messages. Its `privacy` says who keeps the sign-up, before the link. */
+  form: MarchFormCopy;
+  /** The privacy policy its privacy line links to, or null for a sign-up with no such line. */
+  privacyHref: string | null;
+  /** What takes the form's place once it's sent, with the email they gave. */
+  done: { title: string; detail: (email: string) => string };
+};
+
+/**
+ * The words of each sign-up the form makes (FREEZE_SIGNUPS). San
+ * Francisco's are the form's own, and in the US one for no march has them
+ * too. London's are PauseAI UK's marches' form's, and so are the UK's for
+ * no march, each naming PauseAI UK, whose sign-up it is, with its privacy
+ * policy. Safe AI Alliance US has no privacy policy to link to.
+ */
+export const freezeSignupWords = {
+  "san-francisco": {
+    about: aboutMarch(freezeMarch),
+    form: freezeFormCopy,
+    privacyHref: null,
+    done: freezeRegisteredCopy,
+  },
+  london: {
+    about: aboutMarch(londonMarch),
+    form: { ...marchFormCopy, privacy: keptByPauseAiUk },
+    privacyHref: pauseAiUkPrivacy,
+    done: registeredFor(londonMarch),
+  },
+  "elsewhere-us": {
+    about: noMarch.about,
+    form: { ...freezeFormCopy, submit: noMarch.submit, submitting: noMarch.submitting },
+    privacyHref: null,
+    done: noMarch.done,
+  },
+  "elsewhere-gb": {
+    about: noMarch.about,
+    form: { ...marchFormCopy, submit: noMarch.submit, submitting: noMarch.submitting, privacy: keptByPauseAiUk },
+    privacyHref: pauseAiUkPrivacy,
+    done: noMarch.done,
+  },
+} satisfies Record<FreezeSignupId, FreezeSignupWords>;
 
 /**
  * The photo staircase's four columns, of two photos each, from Ban RSI's and

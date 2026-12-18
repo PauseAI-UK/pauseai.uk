@@ -16,8 +16,8 @@ it("leaves out of a phrase's list the forms without it", () => {
   expect(Object.keys(where)).not.toContain("whatsapp-community");
 });
 
-it("takes every form named for a march as a march's sign-up, and no other", () => {
-  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02"]);
+it("takes every form named for a march as a march's sign-up, the one for no march yet among them, and no other", () => {
+  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02", "march-interest"]);
   expect(WHATSAPP_FORMS).toEqual(["whatsapp-community", "whatsapp-join"]);
 });
 

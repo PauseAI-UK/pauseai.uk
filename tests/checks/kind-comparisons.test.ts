@@ -6,6 +6,7 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { PURPOSES } from "@/lib/email/purposes";
 import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
 import { TILES } from "@/lib/dashboard/dashboard";
+import { FREEZE_LOZENGES, FREEZE_SIGNUP_IDS } from "@/lib/events/freeze-signups";
 import { MARCHES } from "@/lib/marches";
 import { STOP_REASONS } from "@/lib/broadcasts/statuses";
 
@@ -61,6 +62,13 @@ const KINDS: Record<string, Kind> = {
     names: Object.keys(MARCHES),
     named: /march/i,
     instead: "Ask the march's entry in MARCHES (lib/marches.ts).",
+  },
+  "a sign-up of the March to Freeze AI's form": {
+    module: "lib/events/freeze-signups.ts",
+    names: [...FREEZE_SIGNUP_IDS, ...FREEZE_LOZENGES.map((lozenge) => lozenge.id)],
+    named: /signup|lozenge/i,
+    instead:
+      "Ask the sign-up's entry in FREEZE_SIGNUPS, or its lozenge's in FREEZE_LOZENGES (lib/events/freeze-signups.ts).",
   },
   "why a broadcast waited or stopped": {
     module: "lib/broadcasts/statuses.ts",

@@ -1,6 +1,12 @@
 import { unmarked } from "@/components/ui/Marked";
 import type { Page } from "@playwright/test";
-import { freezeFormCopy as form, freezeRegisteredCopy } from "@/lib/content/safeai-us/march";
+import {
+  freezeChoiceCopy as choice,
+  freezeFormCopy as form,
+  freezeLozengeNames as lozenges,
+  freezeRegisteredCopy,
+  freezeSignupWords as signups,
+} from "@/lib/content/safeai-us/march";
 import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -9,8 +15,8 @@ import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
-import { addressOf, expect, frame, story, test } from "./fixtures";
-import { logInAsStaff, staffEmail } from "./login-steps";
+import { addressOf, BASE, expect, frame, story, test } from "./fixtures";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
@@ -24,9 +30,11 @@ export const section: Section = { name: "March to Freeze AI", part: "Public site
 
 // The March to Freeze AI's form, at Safe AI Alliance US's own address: it
 // keeps each sign-up, which its staff see in their Supporters, and refuses a
-// ZIP code that isn't one once the country's are loaded; and once Safe AI Alliance
-// US has a Luma key, the Luma import sends Luma a sign-up kept without one.
-// Each flow on its own database.
+// ZIP code that isn't one once the country's are loaded; it asks where
+// someone will march, and a sign-up for London's march, or from the UK for
+// no march, is PauseAI UK's, which its staff see in theirs; and once Safe AI
+// Alliance US has a Luma key, the Luma import sends Luma a sign-up kept
+// without one. Each flow on its own database.
 
 const alliance = ALLIANCE_ORGANISATION;
 const copy = supportersCopy.supporters;
@@ -91,6 +99,132 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);
   await frame(page, "Jane's page");
+});
+
+/** The march's page at marchtofreezeai.org, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
+async function chooseWhere(page: Page, name: string) {
+  await fakeTurnstile(page);
+  await page.goto(`${addressOf(alliance)}/`);
+  await hydrated(page);
+  await expect(page.getByRole("radio", { name: lozenges["san-francisco"] })).toBeChecked();
+  const lozenge = page.getByRole("radio", { name });
+  await expect(lozenge).not.toBeChecked();
+  await lozenge.check();
+}
+
+test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "The form at marchtofreezeai.org asks where someone will march, and starts on San Francisco. Jane chooses London. The form then asks what London's march's own form asks, a city and a postcode, and says PauseAI UK keeps her details, with a link to its privacy policy.",
+  );
+  await chooseWhere(page, lozenges.london);
+  const london = signups.london.form;
+  await expect(page.getByText(signups.london.about)).toBeVisible();
+  await expect(page.getByRole("link", { name: london.privacyLink })).toBeVisible();
+  await page.getByLabel(london.name).fill("Jane Smith");
+  await page.getByLabel(london.email).fill("jane.smith@example.com");
+  await page.getByLabel(new RegExp(`^${london.city}\\b`)).fill("Camden");
+  await page.getByLabel(new RegExp(`^${london.postcode}\\b`)).fill("NW1 7AA");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, on London, filled in");
+
+  story("She presses Register, and the form gives way to a note that she's registered for London's march.");
+  await page.getByRole("button", { name: london.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: signups.london.done.title });
+  await expect(note).toBeFocused();
+  await expect(note).toContainText(signups.london.done.detail("jane.smith@example.com"));
+  await inView(note);
+  await frame(page, "That she's registered for London's march");
+
+  story(
+    "Someone who works at PauseAI UK opens its Supporters, and Jane is there, come by the march's sign-up, as if she'd signed up on pauseai.uk.",
+  );
+  addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await page.getByRole("link", { name: "Jane Smith" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-2027-04"].firstCame)).toBeVisible();
+  await frame(page, "Jane's page at PauseAI UK");
+
+  story("Safe AI Alliance US's Supporters hasn't got her: the sign-up is PauseAI UK's alone.");
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jane Smith" })).toHaveCount(0);
+  await frame(page, "Safe AI Alliance US's supporters, without her");
+});
+
+test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Ana lives in Phoenix, where there's no march yet. She chooses Somewhere else. The form asks her country, which starts on the United States, and then what San Francisco's asks, a ZIP code and the box for texts, to tell her when a march is set up near her.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const words = signups["elsewhere-us"];
+  await expect(page.getByRole("combobox", { name: choice.country })).toHaveValue("United States");
+  await expect(page.getByText(words.about)).toBeVisible();
+  await page.getByLabel(words.form.name).fill("Ana Lopez");
+  await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
+  await page.getByLabel(words.form.postcode, { exact: true }).fill("85004");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, on Somewhere else, filled in");
+
+  story("She sends it, and the form gives way to a note that she'll hear when there's a march near her.");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: words.done.title });
+  await expect(note).toBeFocused();
+  await expect(note).toContainText("ana.lopez@example.com");
+  await inView(note);
+  await frame(page, "That she'll be told");
+
+  story(
+    "Someone who works at Safe AI Alliance US opens its Supporters. Ana is there, and her page says she came by asking to be told of a march near her.",
+  );
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await page.getByRole("link", { name: "Ana Lopez" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await frame(page, "Ana's page");
+});
+
+test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Tom lives in Manchester. He chooses Somewhere else, and clicks the country, which lists the countries the form takes. He can type to find one, or pick it.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const country = page.getByRole("combobox", { name: choice.country });
+  await country.click();
+  await expect(page.getByRole("option", { name: "United Kingdom" })).toBeVisible();
+  await inView(country);
+  await frame(page, "The countries", { window: true });
+
+  story(
+    "He picks the United Kingdom. The form now asks what London's march's form asks, a city and a postcode, and says PauseAI UK keeps his details.",
+  );
+  await page.getByRole("option", { name: "United Kingdom" }).click();
+  await expect(country).toHaveValue("United Kingdom");
+  const words = signups["elsewhere-gb"];
+  await expect(page.getByRole("link", { name: words.form.privacyLink })).toBeVisible();
+  await page.getByLabel(words.form.name).fill("Tom Brown");
+  await page.getByLabel(words.form.email).fill("tom.brown@example.com");
+  await page.getByLabel(new RegExp(`^${words.form.city}\\b`)).fill("Manchester");
+  await page.getByLabel(new RegExp(`^${words.form.postcode}\\b`)).fill("M1 1AE");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, in the United Kingdom, filled in");
+
+  story("He sends it, and is told he'll hear when there's a march near him.");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: words.done.title });
+  await expect(note).toBeFocused();
+  await inView(note);
+  await frame(page, "That he'll be told");
+
+  story("Someone who works at PauseAI UK opens its Supporters, and Tom is there, in Manchester.");
+  addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await page.getByRole("link", { name: "Tom Brown" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tom Brown" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await frame(page, "Tom's page at PauseAI UK");
 });
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {

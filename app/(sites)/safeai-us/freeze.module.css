@@ -242,3 +242,109 @@
     height: var(--photo-h);
   }
 }
+
+/* The form's choice of where to march: a row of lozenges, each a radio
+   button under its name, outlined in the blue and filled with it once
+   chosen. Its legend reads as a field's label. */
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.places legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--text);
+}
+.lozenges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lozenge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* As tall as a finger needs. */
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--freeze-blue);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--freeze-blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The radio button itself, there for the keyboard and a screen reader, unseen. */
+.lozenge input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.lozenge:has(input:checked) {
+  background: var(--freeze-blue);
+  color: var(--white);
+}
+.lozenge:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The country field: its box, a mark at its end that says it has a list,
+   and the list under it. */
+.combo {
+  position: relative;
+}
+/* Level with the middle of the box, which is 48px tall, and let through to
+   it, so a click on the mark is a click in the box. */
+.combo-mark {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+.combo-list {
+  position: absolute;
+  /* Under the box, a little clear of it. */
+  top: 52px;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  max-height: 264px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--freeze-blue);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--shadow-strong);
+  list-style: none;
+}
+.combo-option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.combo-option[aria-selected="true"] {
+  font-weight: 600;
+}
+.combo-option[data-active] {
+  background: var(--freeze-blue-light);
+}
+.combo-none {
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}

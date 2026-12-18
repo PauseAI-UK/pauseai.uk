@@ -16,10 +16,12 @@ import ShareCard from "@/app/(sites)/pauseai-uk/(march)/_components/ShareCard";
 import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
+import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
 import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
+import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { ReactNode } from "react";
-import { Logged } from "../_components/wiring";
+import { Controlled, Logged } from "../_components/wiring";
 
 type Log = (name: string) => (...args: unknown[]) => void;
 
@@ -100,8 +102,8 @@ export function FreezeRegisterFormExample() {
         <div className={freeze.colours}>
           {card(
             <FreezeRegisterForm
-              register={async (input) => {
-                log("register")(input);
+              register={async (id, input) => {
+                log("register")(id, input);
                 return { ok: true };
               }}
             />,
@@ -109,5 +111,51 @@ export function FreezeRegisterFormExample() {
         </div>
       )}
     </Logged>
+  );
+}
+
+/** The March to Freeze AI's form on its own, sent to the stand-in that fails, so the form stays put. */
+export function FreezeSignupFormExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <div className={freeze.colours}>
+          {card(
+            <FreezeSignupForm
+              register={(id, input) => {
+                log("chose")(id);
+                return loggedRegister(log)(input);
+              }}
+              onRegistered={log("onRegistered")}
+              motion="still"
+              onLeft={log("onLeft")}
+            />,
+          )}
+        </div>
+      )}
+    </Logged>
+  );
+}
+
+/** The country field, holding which of its made-up countries is chosen. */
+export function FreezeCountryFieldExample() {
+  const countries = ["Freedonia", "Ruritania", "Grand Fenwick"];
+  return (
+    <div className={freeze.colours}>
+      {card(
+        <Controlled initial={0} show={(chosen) => countries[chosen]}>
+          {(chosen, setChosen) => (
+            <FreezeCountryField
+              label="Country"
+              hint="Type to search, or pick from the list."
+              none="No country by that name."
+              options={countries}
+              chosen={chosen}
+              onChoose={setChosen}
+            />
+          )}
+        </Controlled>,
+      )}
+    </div>
   );
 }

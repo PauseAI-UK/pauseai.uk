@@ -1,65 +1,69 @@
 "use client";
 
+import { useState } from "react";
 import { cardMotionProps } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
 import SignupCards from "../../_components/SignupCards";
 import SignupDone from "../../_components/SignupDone";
-import SignupForm from "../../_components/SignupForm";
 import { postJson } from "@/lib/ask-server";
+import { freezeSignupWords } from "@/lib/content/safeai-us/march";
+import { FREEZE_LOZENGES, FREEZE_SIGNUPS, type FreezeSignupId } from "@/lib/events/freeze-signups";
 import type { MarchRegisterResult } from "@/lib/march-registration";
-import { freezeFormCopy, freezeMarch, freezeRegisteredCopy } from "@/lib/content/safeai-us/march";
 import styles from "../freeze.module.css";
 import { routeBeside } from "../../_components/route-beside";
+import FreezeSignupForm from "./FreezeSignupForm";
 
-/** Where the march's sign-up route is from its page at `pathname` (routeBeside()). */
-export const registerPath = (pathname: string) => routeBeside(pathname, "register");
+/** Where sign-up `id`'s route is from the march's page at `pathname` (routeBeside()). */
+export const registerPath = (pathname: string, id: FreezeSignupId) => routeBeside(pathname, FREEZE_SIGNUPS[id].route);
 
 /**
- * Sends the form to the march's route, from the page it's on, and gives
+ * Sends the form to sign-up `id`'s route, from the page it's on, and gives
  * back its answer. Throws when there's no answer to give: offline, or the
  * server erred.
  */
-export function registerForFreezeMarch(input: unknown): Promise<MarchRegisterResult> {
-  return postJson(registerPath(window.location.pathname), input);
+export function registerForFreezeMarch(id: FreezeSignupId, input: unknown): Promise<MarchRegisterResult> {
+  return postJson(registerPath(window.location.pathname, id), input);
 }
 
 /**
- * The March to Freeze AI's form, in the marches' register band
- * (SignupCards): it keeps each sign-up, past the spam check when
- * `turnstileSiteKey` is set, and once someone has registered, a card says
- * so in its place, large, with the address they gave, over the room the
- * form had, as it's far shorter. Its cards are light,
- * whatever band they're in. It has no count of who's registered, nor a
- * privacy policy to link to yet. `register` sends the form: the march's
- * own route unless a test gives one.
+ * The March to Freeze AI's form (FreezeSignupForm), in the marches' register
+ * band (SignupCards): it keeps each sign-up, past the spam check when
+ * `turnstileSiteKey` is set, and once someone has signed up, a card says
+ * so in its place, large, in the words of the sign-up they made, with the
+ * address they gave, over the room the form had, as it's far shorter. Its
+ * cards are light, whatever band they're in. It has no count of who's
+ * registered. `register` sends the form: each sign-up's own route unless a
+ * test gives one.
  */
 export default function FreezeRegisterForm({
   turnstileSiteKey,
   register = registerForFreezeMarch,
 }: {
   turnstileSiteKey?: string;
-  register?: (input: unknown) => Promise<MarchRegisterResult>;
+  register?: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
 }) {
+  // The sign-up last made, whose words the card after the form says.
+  const [made, setMade] = useState<FreezeSignupId>(FREEZE_LOZENGES[0].places[0].signup);
+  const done = freezeSignupWords[made].done;
   return (
     <div className={styles.light}>
       <SignupCards
         holdHeight
-        form={(card) => (
-          <SignupForm
-            signups={null}
+        form={({ onRegistered, ...card }) => (
+          <FreezeSignupForm
             register={register}
-            copy={freezeFormCopy}
-            lumaUrl={freezeMarch.lumaUrl}
-            privacyHref={null}
-            asks={freezeMarch.signup.asks}
+            onRegistered={(email, id) => {
+              setMade(id);
+              onRegistered(email);
+            }}
             turnstileSiteKey={turnstileSiteKey}
             {...card}
           />
         )}
         after={({ email, motion, onLeft }) => (
           <div className={m("share-panel")} {...cardMotionProps(motion, onLeft)}>
-            <SignupDone title={freezeRegisteredCopy.title} large>
-              {freezeRegisteredCopy.detail(email)}
+            <SignupDone title={done.title} large>
+              {done.detail(email)}
             </SignupDone>
           </div>
         )}

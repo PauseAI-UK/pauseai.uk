@@ -724,6 +724,16 @@ waiting room ("The waiting room", below) and pauseai.info's old letter
 form. That form's letters from before it had a consent box, 23 September
 2026, are a form of their own (`web-form-before-box`).
 
+The March to Freeze AI's form, on Safe AI Alliance US's site, makes a
+sign-up of whichever organisation the person's choice belongs to
+(`FREEZE_SIGNUPS` in `lib/events/freeze-signups.ts`): San Francisco's
+march's is Safe AI Alliance US's, and London's is PauseAI UK's, each the
+march's own form's entry. Someone with no march near them asks to be told
+of one, which is an entry of `march-interest`, a form each organisation
+has a row for: PauseAI UK's for someone in the UK, and Safe AI Alliance
+US's for someone in the US. It asks what that organisation's march's
+sign-up asks, and a yes on it means the same.
+
 An entry has an email, a number or both. One with no email is linked to
 its supporter by its number: a WhatsApp member's, and one let in from the
 waiting room who gave no email. What only some forms make hangs off the

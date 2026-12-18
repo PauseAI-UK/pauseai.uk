@@ -144,5 +144,22 @@ exceptions to those rules:
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
   `freeze.module.css`, turns the orange and the accent to its red and the
-  buttons to its blue. Its form is the marches', sent to a route beside
-  its page, `/register` (`docs/domain-concepts.md`, "Form entries").
+  buttons to its blue.
+- **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in
+  its folder), so its look can change without the marches' form's
+  changing. It asks where someone will march, as a row of lozenges: San
+  Francisco, London, or somewhere else, which asks the country. Each
+  choice makes one of the sign-ups in `FREEZE_SIGNUPS`
+  (`lib/events/freeze-signups.ts`), whose entry says whose it is, the form
+  it's kept as, the Luma event it registers for or none, what it asks and
+  the route it's sent to, beside the march's page: `/register` for San
+  Francisco's, and `/register/<the rest's own>`. A march's is that march's
+  own sign-up, from `MARCHES`, so one made here for London's is PauseAI
+  UK's, kept and registered as one made on pauseai.uk is. One for no march,
+  to be told of one, is kept as `march-interest` by the organisation of the
+  country chosen (`docs/domain-concepts.md`, "Form entries"). Each
+  sign-up's words are beside the march's
+  (`lib/content/safeai-us/march.tsx`), and what happens once one is sent is
+  what every march's form does (`answerSignupForm()`). A new place to
+  march, or a new country, is an entry in those tables, and whatever it
+  lacks is a type error.

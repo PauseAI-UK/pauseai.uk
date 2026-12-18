@@ -38,7 +38,9 @@ import {
   ShareCardExample,
   SignupFormExample,
   SignupRegisterExample,
+  FreezeCountryFieldExample,
   FreezeRegisterFormExample,
+  FreezeSignupFormExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
@@ -386,8 +388,29 @@ export const marchSignup: Group = {
       variants: [
         {
           label:
-            "The March to Freeze AI's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
+            "The March to Freeze AI's form, starting on San Francisco, with what comes after it, whose action logs what it's sent",
           render: () => <FreezeRegisterFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeSignupForm",
+      file: "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx",
+      variants: [
+        {
+          label:
+            "The March to Freeze AI's own form: where they'll march as lozenges, then what that sign-up asks, whose action logs and fails",
+          render: () => <FreezeSignupFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCountryField",
+      file: "app/(sites)/safeai-us/_components/FreezeCountryField.tsx",
+      variants: [
+        {
+          label: "The form's country field, typed to search or picked from its list",
+          render: () => <FreezeCountryFieldExample />,
         },
       ],
     },

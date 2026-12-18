@@ -61,9 +61,10 @@ const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
  * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
  * an admin exports it, its waiting room, which is joining the community
  * too, as the person sees it, a conference's sign-up, Safe AI Alliance US's
- * march's sign-up, and a bulk upload, which every organisation that offers
- * it has a row for. The dashboard's chart stacks them in this order and
- * colours each by its place, so a new form goes last.
+ * march's sign-up, a bulk upload, which every organisation that offers
+ * it has a row for, and the March to Freeze AI's form's sign-up for no
+ * march. The dashboard's chart stacks them in this order and colours each
+ * by its place, so a new form goes last.
  */
 export const FORMS = {
   "email-your-mp": {
@@ -138,6 +139,17 @@ export const FORMS = {
     firstCame: "first came in a bulk import",
     when: "when you signed up to hear from us",
   },
+  // The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them. Each
+  // organisation whose country the form offers has a row for it, as the sign-up is kept by that country's.
+  "march-interest": {
+    name: "March to Freeze AI, somewhere else",
+    yes: (when: string) => `Ticked the box when asking to be told of a march near them, ${when}`,
+    yesToThem: "⁂ you ticked the box when you asked us to tell you about a march near you.",
+    from: "asking to be told of a march near them",
+    firstCame: "first came by asking to be told of a march near them",
+    when: "⁂ when you asked us to tell you about a march near you",
+    where: "⁂ the March to Freeze AI's form",
+  },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */
@@ -150,7 +162,7 @@ export type EmailBoxForm = {
   [Form in FormName]: (typeof FORMS)[Form] extends { where: string } ? Form : never;
 }[FormName];
 
-/** The marches' sign-ups, one form a march, each named march-<year>-<month>. */
+/** The marches' sign-ups, each named march-…: one form a march, march-<year>-<month>, and the one for no march yet. */
 export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form.startsWith("march-"));
 
 /** The conferences' sign-up forms, each conference's own. */
