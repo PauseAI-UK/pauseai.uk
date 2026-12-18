@@ -6,20 +6,20 @@ London and San Francisco have marches already. Other cities will follow as group
 
 Someone with no march near them can sign up to be told when one is set up, and for other news. The page promises them nothing more. A group that wants to organise a march reaches us as they do now, not through the site.
 
-## What goes live, and when
+## The phases
 
-There are six phases, each one pull request. Phase 1 is being built now.
+Each phase is one pull request.
 
-| Phase | When | What visitors notice | What it waits on |
-| --- | --- | --- | --- |
-| 1. One form for every city | today, Friday 18 December | The March to Freeze AI's form asks "Where will you march?": San Francisco, London, or somewhere else in the US or the UK | the form's new words approved |
-| 2. The site at marchtofreeze.ai | today, as soon as marchtofreeze.ai answers over HTTPS | the site is at marchtofreeze.ai, and its old addresses lead there | its certificate, and its webhooks moved |
-| 3. London's march renamed and moved | tomorrow, Saturday 19 December | London's page on pauseai.uk is the March to Freeze AI, on 13 March | London's Luma event changed the same day |
-| 4. Sign-ups from any country | today | "somewhere else" takes any country, with a city picked from a list | Safe AI Alliance US's privacy policy |
-| 5. Finding people near a city anywhere | later | nothing | |
-| 6. New marches from the Luma calendar | later | a march added to the Luma calendar appears on the form, and people near it are emailed | |
+| Phase | What visitors notice | State |
+| --- | --- | --- |
+| 1. One form for every city | The March to Freeze AI's form, and the top of its page, ask "Where will you march?": San Francisco, London, or somewhere else in the US or the UK | Built |
+| 2. The site at marchtofreeze.ai | The site is at marchtofreeze.ai, and its old addresses lead there | Built |
+| 3. Sign-ups from any country | "Somewhere else" takes any country, with a city picked from a list | Waits on Safe AI Alliance US's privacy policy |
+| 4. London's march renamed and moved | London's page on pauseai.uk is the March to Freeze AI, on 13 March | Waits on London's Luma event |
+| 5. Finding people near a city anywhere | Nothing | |
+| 6. New marches from the Luma calendar | A march added to the Luma calendar appears on the form, and people near it are emailed | |
 
-The video arrives on Monday 21 December, and goes at the top of the page when it does.
+The video goes at the top of the March to Freeze AI's page when it arrives.
 
 ## The form
 
@@ -27,43 +27,36 @@ It starts on San Francisco. What it asks depends on the choice:
 
 | The choice | What it asks | Whose sign-up it is | What the form says | From phase |
 | --- | --- | --- | --- | --- |
-| San Francisco | what San Francisco's form asks today | Safe AI Alliance US's, for San Francisco's march | names Safe AI Alliance US | 1 |
-| London | what London's page asks, with PauseAI UK's tick | PauseAI UK's, for London's march, as if made on pauseai.uk | names PauseAI UK, and links to its privacy policy | 1 |
-| Somewhere else, in the US | the same as San Francisco | Safe AI Alliance US's, for no march | as San Francisco | 1 |
-| Somewhere else, in the UK | name, email, city, postcode, PauseAI UK's tick | PauseAI UK's, for no march | as London | 1 |
-| Somewhere else, in any other country | name, email, their city, picked from a list as they type, and a tick for email | Safe AI Alliance US's | names Safe AI Alliance US, and links to its privacy policy | 4 |
+| San Francisco | name, email, phone, a ZIP code it needn't have, a tick for texts | Safe AI Alliance US's, for San Francisco's march | nothing of who keeps it, until Safe AI Alliance US has a privacy policy | 1 |
+| London | what PauseAI UK's march page asks: name, email, phone, a postcode it needn't have, PauseAI UK's tick | PauseAI UK's, for London's march, as if made on pauseai.uk | names PauseAI UK, and links to its privacy policy | 1 |
+| Somewhere else, in the US | the same as San Francisco, but it has to have the ZIP code | Safe AI Alliance US's, for no march | as San Francisco | 1 |
+| Somewhere else, in the UK | the same as London, but it has to have the postcode | PauseAI UK's, for no march | as London | 1 |
+| Somewhere else, in any other country | name, email, their city, picked from a list as they type, and a tick for email | Safe AI Alliance US's | names Safe AI Alliance US, and links to its privacy policy | 3 |
 
-"Somewhere else" asks the country first, set to the US. It's typed to search or picked from the list. Until phase 4 the list has the US and the UK, and says other countries are coming soon.
+"Somewhere else" asks the country first, set to the US. It's typed to search or picked from the list. Until phase 3 the list has the US and the UK, and says other countries are coming soon.
 
-Whoever's sign-up it is, the person becomes one of that organisation's supporters, as with any form. Someone in Phoenix is on Safe AI Alliance US's Supporters' People and gets its broadcasts, and someone in Manchester is on PauseAI UK's.
+Whoever's sign-up it is, the person becomes one of that organisation's supporters, as with any form. On the staff pages someone who signed up for somewhere else isn't a march sign-up: they have a lozenge of their own, "Wants a march nearby", which is how staff list whom to tell when a march is set up.
 
 ## Phase 1: one form for every city
 
-Nobody has to do anything outside the code, except approve the words.
+Built. With it:
 
-- **A form of the March to Freeze AI's own.** Today both sites draw one shared form. The March to Freeze AI's is to be redesigned soon, and that mustn't change London's page, so it gets its own, and pauseai.uk keeps today's. What happens once a form is sent stays shared: the spam check, keeping the sign-up, registering on Luma and the count.
-- **Whose each sign-up is**, as the table above says. The site can already keep a form's sign-ups as another organisation's. "Somewhere else" is a new form, `march-interest`.
-- **London's choice** signs people up for London's march as it is until phase 3: the March Against AI Extinction, on 10 April.
-- **No change to the database.**
+- A march's name, date and times come from its Luma event, kept five minutes, on both sites. What's written in `MARCHES` shows when Luma can't say.
+- The count of who has registered, on both sites, is of both marches' events together.
+- The March to Freeze AI's site has the Freeze AI logo as its icon and in its bar.
 
 ## Phase 2: the site at marchtofreeze.ai
 
-marchtofreeze.ai and www.marchtofreeze.ai are on Netlify, in the spam check's list of addresses in Cloudflare, and in Google's login. The phase waits until they answer over HTTPS with their own certificate.
+Built. Luma's and Postmark's webhooks for Safe AI Alliance US are still to move to the new address. The old address answers them meanwhile.
 
-- **People:** move Luma's and Postmark's webhooks for Safe AI Alliance US to the new address.
-- **Code:** marchtofreeze.ai is Safe AI Alliance US's main address, and its others redirect to it.
-
-## Phase 3: London's march renamed and moved
-
-- **People:** change London's Luma event to 13 March and the March to Freeze AI. If that's a little after the site changes, Luma's own emails say the old name and date meanwhile, which is accepted.
-- **Code:** London's entry in `MARCHES` gets the new name, date and time. Its page on pauseai.uk moves to an address with the new name, still orange and with its own form, and the old address and `/march` lead there. Its sign-ups so far stay its sign-ups.
-
-## Phase 4: sign-ups from any country
+## Phase 3: sign-ups from any country
 
 - **People:** write Safe AI Alliance US's privacy policy, which GDPR needs before anyone outside the US signs up. It and the tick say that someone's details may be passed to the group organising a march near them.
-- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Near, on Supporters' People, offers 100 miles as well as 5, 10, 25 and 50, for both organisations.
+- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy, which San Francisco's and the US's choices link to as well. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Near, on Supporters' People, offers 100 miles as well as 5, 10, 25 and 50, for both organisations.
 
-**The list of cities** is GeoNames' `cities15000` (https://download.geonames.org/export/dump/): the 34,296 cities of more than 15,000 people, and every capital. It's free to use with credit (CC BY 4.0), which the form gives. Each city has an id, its name, country, region, latitude, longitude and population. Trimmed to those, the file is 1.6 MB and is kept in the repo. As someone types, the site offers their country's cities that match, the biggest first. No outside service is asked. Two things about the list: it has districts of cities too ("Paris 15 Vaugirard", "Hamburg-Nord"), which are left out; and some cities' names are the local one ("Köln"), so its other names are kept too, for "Cologne" to find it.
+The part of it that doesn't touch the form is built, on the branch `sign-ups-from-any-country`, which isn't pushed: the list of cities and the script that makes it, the lookup as someone types and its route, the `geonames_id` column, and 100 miles in Near. It's from before phase 1, so it needs bringing up to date with main, and its migration numbered after phase 1's.
+
+**The list of cities** is GeoNames' `cities15000` (https://download.geonames.org/export/dump/): the cities of more than 15,000 people, and every capital, about 32,000 once districts of cities are left out. It's free to use with credit (CC BY 4.0), which the form gives. Each city has an id, its name, its English name where that differs ("Cologne" for "Köln"), its country, region, latitude, longitude and population. The file is 2 MB and is kept in the repo. As someone types, the site offers their country's cities that match, the biggest first. No outside service is asked.
 
 **The database.** A sign-up gains one thing, the city picked from the list:
 
@@ -73,31 +66,34 @@ ALTER TABLE form_entries ADD COLUMN geonames_id integer;   -- the city picked, o
 
 | `form_entries` | org_id | form | city | postcode | geonames_id |
 | --- | --- | --- | --- | --- | --- |
-| Jane, already signed up for London | 1 | march-2027-04 | Camden | NW1 7AA | |
 | Sam picks San Francisco | 2 | march-2027-02 | | 94110 | |
+| Priya picks London | 1 | march-2027-04 | | E8 1EA | |
 | Ana in Phoenix | 2 | march-interest | | 85004 | |
-| Tom in Manchester | 1 | march-interest | Manchester | M1 1AE | |
+| Tom in Manchester | 1 | march-interest | | M1 1AE | |
 | Lena in Berlin | 2 | march-interest | Berlin | | 2950159 |
 
 Each person is placed by what their country has: a UK postcode, a US ZIP code, or anywhere else the city's GeoNames id, which gives its country and where it is. Lena's city is also kept as "Berlin", the name she picked, so the staff pages show it as they show anyone's. Which march someone is near isn't stored. It's worked out from their place.
 
+**People outside the UK and the US** are supporters of Safe AI Alliance US, like anyone who signs up with it. Staff pick them out, or leave them out of a send about a US matter, by their lozenge and their city. Because the tick and the policy say their details may be passed to the group organising a march near them, they can later be moved to a waiting list, or to an international organisation of their own.
+
+## Phase 4: London's march renamed and moved
+
+- **People:** change London's Luma event to 13 March, noon to 3 PM, and to "March to Freeze AI 2027". Both sites follow within five minutes, with no deploy: the page's title, its hero, its date and times, the event listing for search engines, and London's line on the March to Freeze AI's form.
+- **Code**, for what doesn't follow Luma: London's page's address, which says `march-against-ai-extinction-apr-27`, moves to one with the new name, and the old address and `/march` lead there. The link previews' pictures are made again (`npm run march:preview`). The date and name written by hand change: the page's description, the share message's line, PauseCon's question about the march, PauseFest's description and the trackers page. `MARCHES` gets the new name and times, as what shows when Luma can't say. Its sign-ups so far stay its sign-ups.
+
 ## Phase 5: finding people near a city anywhere
 
-After phase 4, Near finds Ana from her ZIP code and Tom from his postcode, but not Lena: Safe AI Alliance US's Near takes a ZIP code alone. Until this phase, staff find people outside the US by their city's name.
+After phase 3, Near finds Ana from her ZIP code and Tom from his postcode, but not Lena: Safe AI Alliance US's Near takes a ZIP code alone. Until this phase, staff find people outside the US by their city's name.
 
-- Near takes a city anywhere, from the same list, and finds people placed by a city. They're placed by the city's id, not its name: a name alone is looked for among US towns, which need their state, so "Berlin" is kept as not found today.
+- Near takes a city anywhere, from the same list, and finds people placed by a city. They're placed by the city's id, not its name: a name alone is looked for among US towns, which need their state, so "Berlin" is kept as not found today. The cities' places go into the database for it, as Near's query can't read a file.
 - Staff get a page of the places people asked for, each with how many.
 
-Until phase 6, when a city's march is set up, staff tell the people near it themselves: Supporters' People, Near, within 50 miles, then a broadcast to them.
+Until phase 6, when a city's march is set up, staff tell the people near it themselves: Supporters' People, the "Wants a march nearby" lozenge and Near, within 50 miles, then a broadcast to them.
 
 ## Phase 6: new marches from the Luma calendar
 
-Each city's march is an event on Safe AI Alliance's Luma calendar. The site reads the calendar, so a march added there becomes one of the form's choices, and choosing it registers someone for it. Nobody changes the code to add a city.
+Each city's march is an event on Safe AI Alliance's Luma calendar. The site reads the calendar, so a march added there becomes one of the form's choices, and choosing it registers someone for it. Nobody changes the code to add a city. With more than a handful of cities, the top of the page asks where someone is, in place of a lozenge for each city.
 
 When a march appears, the site emails everyone who signed up for "somewhere else" within 50 miles of it, once each, to say it's on and how to sign up.
-
-## People outside the UK and the US
-
-They're supporters of Safe AI Alliance US, like anyone who signs up with it. Staff pick them out, or leave them out of a send about a US matter, by the form and their city. Because the tick and the policy say their details may be passed to the group organising a march near them, they can later be moved to a waiting list, or to an international organisation of their own.
 
 Nightingale's further lists of supporters come in through Import sign-ups, as now, and need no code.
