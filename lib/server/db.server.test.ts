@@ -321,7 +321,11 @@ describe("a server named in the URL itself", () => {
     await closeDb();
     vi.stubEnv("NETLIFY_DB_URL", "postgresql://nobody@nowhere.invalid:1/none");
     vi.stubEnv("PGOPTIONS", "");
-    await expect(query("SELECT 1")).rejects.toMatchObject({ code: "ENOTFOUND", hostname: "nowhere.invalid" });
+    // No such name, or, where the network's own lookup is failing, no answer: either way it was the name looked up.
+    await expect(query("SELECT 1")).rejects.toMatchObject({
+      code: expect.stringMatching(/^(ENOTFOUND|EAI_AGAIN)$/),
+      hostname: "nowhere.invalid",
+    });
   });
 });
 
