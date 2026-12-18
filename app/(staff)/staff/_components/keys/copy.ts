@@ -108,7 +108,7 @@ export const keysCopy = {
     // In place of Set key, on the row of a key the site made, to give the service.
     copyPassword: "Copy password",
     // In place of Set key, on the row of a key the service gives, where its webhook isn't set up: the site sets it up.
-    setUp: "⁂ Set up webhook",
+    setUp: "Set up webhook",
     copied: "Copied",
     // In place of a copy button's label for a few seconds, where the browser wouldn't copy.
     failed: "Couldn’t copy",
