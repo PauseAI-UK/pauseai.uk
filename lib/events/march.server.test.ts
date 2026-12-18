@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { MARCHES } from "@/lib/marches";
-import { freezeMarchesNow, marchGuests, marchNow, marchSignupCount } from "./march.server";
+import { freezeMarchesNow, freezeSignupCount, marchGuests, marchNow, marchSignupCount } from "./march.server";
 
 // Each organisation's key names it, so a test can see whose key a count was asked with.
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => ({
@@ -41,6 +41,37 @@ describe("marchSignupCount", () => {
     countOf(310, asked);
     expect(await marchSignupCount("freeze-2027-02")).toBe(310);
     expect(asked).toEqual({ event: "evt-bIbpR6iCtyjwORE", key: "key-for-safeai-us" });
+  });
+});
+
+/** Answers Luma's event with each event's guests in `guests`, and a failure for any other, keeping the key each was asked with in `keys`. */
+function countsOf(guests: Record<string, number>, keys: Record<string, string | null> = {}) {
+  server.use(
+    http.get("https://public-api.luma.com/v1/events/get", ({ request }) => {
+      const event = new URL(request.url).searchParams.get("event_id") ?? "";
+      keys[event] = request.headers.get("x-luma-api-key");
+      if (!(event in guests)) return new HttpResponse(null, { status: 500 });
+      return HttpResponse.json({ guest_counts: { approved: { guests: guests[event], tickets: guests[event] } } });
+    }),
+  );
+}
+
+describe("freezeSignupCount", () => {
+  const london = MARCHES["uk-2027-04"].lumaEventId;
+  const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
+
+  it("adds together the guests of each march the form registers people for, each asked with its own organisation's key", async () => {
+    const keys = {};
+    countsOf({ [london]: 1234, [sanFrancisco]: 310 }, keys);
+    expect(await freezeSignupCount()).toBe(1544);
+    expect(keys).toEqual({ [london]: "key-for-pauseai-uk", [sanFrancisco]: "key-for-safeai-us" });
+  });
+
+  it("leaves out a march Luma can't say of, and is null when it can say of none", async () => {
+    countsOf({ [london]: 1234 });
+    expect(await freezeSignupCount()).toBe(1234);
+    countsOf({});
+    expect(await freezeSignupCount()).toBeNull();
   });
 });
 

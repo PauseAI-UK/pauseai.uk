@@ -2,7 +2,7 @@ import JsonLd from "@/components/layout/JsonLd";
 import type { Metadata } from "next";
 import { marchEventJsonLd } from "@/lib/content/pauseai-uk/march";
 import { pageMetadata } from "@/lib/metadata";
-import { marchGuests, marchNow, marchSignupCount } from "@/lib/events/march.server";
+import { freezeSignupCount, marchGuests, marchNow } from "@/lib/events/march.server";
 import { marchSaid } from "@/lib/marches";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDay from "../../../../_components/SignupDay";
@@ -33,11 +33,13 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-// The next march's sign-up, with the march when its Luma event says it is.
+// The next march's sign-up, with the march when its Luma event says it is,
+// and how many have registered for the March to Freeze AI in every city,
+// which it's one of.
 export default async function MarchSignupPage() {
   const [march, signups, guests] = await Promise.all([
     marchNow("uk-2027-04"),
-    marchSignupCount("uk-2027-04"),
+    freezeSignupCount(),
     marchGuests("uk-2027-04"),
   ]);
   return (

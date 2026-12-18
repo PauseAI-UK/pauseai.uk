@@ -5,9 +5,10 @@ import { marchAt, MARCHES, marchSaid, type March, type MarchId } from "@/lib/mar
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
 import { getEventGoing, getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
+import { FREEZE_SIGNUPS, type FreezeSignup } from "./freeze-signups";
 
-// When a march is, how many are going to it, and who Luma features of them,
-// for its page. A march's Luma event is counted with its organisation's key, named
+// When a march is, how many are going to it, or to the March to Freeze AI
+// in every city, and who Luma features of them, for its page. A march's Luma event is counted with its organisation's key, named
 // rather than read from the request, so a page that shows a count can be
 // built ahead of time, and on every deploy, as reading a count joins no
 // one, so a preview shows the real number.
@@ -16,6 +17,24 @@ import { getEventGoing, getPublicEvent } from "@/lib/server/outside-services/lum
 export function marchSignupCount(id: MarchId): Promise<number | null> {
   const { organisation, lumaEventId } = MARCHES[id];
   return inOrganisation(organisation, () => getEventGuestCount(lumaEventId));
+}
+
+/**
+ * How many are going to the March to Freeze AI, in every city: the guests
+ * of each Luma event its form registers people for (FREEZE_SIGNUPS), added
+ * together, each counted with its own organisation's key. An event Luma
+ * can't say of is left out, so one organisation's key or Luma's slowness
+ * doesn't hide the rest; null when it can say of none.
+ */
+export async function freezeSignupCount(): Promise<number | null> {
+  const signups: FreezeSignup[] = Object.values(FREEZE_SIGNUPS);
+  const counts = await Promise.all(
+    signups.flatMap(({ organisation, lumaEventId }) =>
+      lumaEventId === null ? [] : [inOrganisation(organisation, () => getEventGuestCount(lumaEventId))],
+    ),
+  );
+  const known = counts.filter((count) => count !== null);
+  return known.length === 0 ? null : known.reduce((total, count) => total + count, 0);
 }
 
 /** The guests Luma features for march `id`, as its page on luma.com shows them: none when Luma can't say. */

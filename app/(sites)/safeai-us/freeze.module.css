@@ -135,16 +135,24 @@
   gap: 8px;
   padding-block: 8px;
 }
-/* The march's name in words, as tall a line as the bar's other links leave
-   room for. */
+/* The Freeze AI logo and the march's name in words, as tall a line as the
+   bar's other links leave room for, the logo's middle level with the
+   words'. */
 .name {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--text);
   font-size: 20px;
   font-weight: 800;
   line-height: 64px;
   text-decoration: none;
   white-space: nowrap;
+}
+.name-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
 }
 .header-links {
   display: flex;
