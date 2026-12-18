@@ -260,6 +260,7 @@ export function FreezeComboExample() {
               value=""
               placeholder={choices[1]}
               options={choices.map((choice, at) => ({ key: at, label: choice, chosen: at === 1 }))}
+              settled
               startOn={1}
               mark
               onOpen={log("onOpen")}

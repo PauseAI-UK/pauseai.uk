@@ -212,4 +212,49 @@ describe("FreezeCityField", () => {
     await expect.element(page.getByRole("option", { name: /^Hamburg/ })).toBeVisible();
     expect(options()).toEqual(["HamburgGermany"]);
   });
+
+  it("keeps the arrow keys on the list when a shorter answer comes, after they moved down the last", async () => {
+    const answers = new Map<string, (cities: OfferedCity[]) => void>();
+    const onPick = vi.fn();
+    await render(
+      <Field onPick={onPick} find={(_country, typed) => new Promise((answer) => answers.set(typed, answer))} />,
+    );
+    await box().fill("b");
+    answers.get("b")!(exampleCities);
+    await expect.element(page.getByRole("option", { name: /^Bernau/ })).toBeVisible();
+    await box().fill("be");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    answers.get("be")!([berlin]);
+    await expect.poll(() => options()).toEqual(["BerlinState of Berlin, Germany"]);
+    await expect
+      .poll(() => document.getElementById(box().element().getAttribute("aria-activedescendant")!)?.textContent)
+      .toMatch(/^Berlin/);
+    await userEvent.keyboard("{Enter}");
+    expect(onPick).toHaveBeenLastCalledWith(berlin);
+  });
+
+  it("picks nothing with Enter while what's typed is still being asked for, and doesn't send the form", async () => {
+    const answers = new Map<string, (cities: OfferedCity[]) => void>();
+    const onPick = vi.fn();
+    const onSubmit = vi.fn();
+    await render(
+      <Field
+        onPick={onPick}
+        onSubmit={onSubmit}
+        find={(_country, typed) => new Promise((answer) => answers.set(typed, answer))}
+      />,
+    );
+    await box().fill("b");
+    answers.get("b")!(exampleCities);
+    await expect.element(page.getByRole("option", { name: /^Berlin/ })).toBeVisible();
+    await box().fill("bern");
+    // Berlin, first of the list for "b", is still shown, but isn't what's typed.
+    await userEvent.keyboard("{Enter}");
+    expect(onPick).not.toHaveBeenCalledWith(berlin);
+    expect(onSubmit).not.toHaveBeenCalled();
+    answers.get("bern")!([exampleCities[4]]);
+    await expect.poll(() => options()).toEqual(["Bernau bei BerlinBrandenburg, Germany"]);
+    await userEvent.keyboard("{Enter}");
+    expect(onPick).toHaveBeenLastCalledWith(exampleCities[4]);
+  });
 });

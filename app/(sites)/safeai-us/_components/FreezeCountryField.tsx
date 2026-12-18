@@ -56,6 +56,8 @@ export default function FreezeCountryField({
       value={typed ?? options[chosen]}
       placeholder={options[chosen]}
       options={matches.map((index) => ({ key: index, label: options[index], chosen: index === chosen }))}
+      // Its list is worked out from what's typed, so it always answers it.
+      settled
       startOn={chosen}
       mark
       onOpen={() => setTyped("")}
