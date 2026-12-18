@@ -425,12 +425,10 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   await frame(page, "Luma's import's page, waiting for its key");
   await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
 
-  story(
-    "The webhook's secret says how to get it, and a button beside it copies Safe AI Alliance US's own address for Luma to send the webhook to.",
-  );
+  story("The webhook's secret says how it's come by: the site sets the webhook up on Luma itself.");
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }));
   await expect(help.getByText(unmarked(keysCopy.help.keys["luma-webhook"].steps[0]))).toBeVisible();
-  await frame(page, "Where Luma sends its webhook");
+  await frame(page, "How Luma's webhook is set up");
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
 
@@ -442,7 +440,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   await expect(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
 
   story(
-    "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for.",
+    "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for, and that it has no webhook to the site yet.",
   );
   await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
   const bubble = await openBubble(apiKey.getByRole("button", { name: keysCopy.paste.paste }));
@@ -451,7 +449,16 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
   await expect(card.getByRole("link", { name: "Safe AI Alliance", exact: true })).toBeVisible();
   await expect(card.getByText(/^Pasted by/).first()).toBeVisible();
-  await frame(page, "Luma connected");
+  await expect(card.getByText(keysCopy.setup.lines["luma-webhook"].none)).toBeVisible();
+  await frame(page, "Luma connected, its webhook still to set up");
+
+  story(
+    "They press the button on the webhook secret's row. The site adds the webhook on Luma and keeps the secret Luma signs it with, so the card says the webhook is set up, and the row who set it up.",
+  );
+  await press(card.getByRole("button", { name: keysCopy.help.setUp }));
+  await expect(card.getByText(keysCopy.outside.luma.allSet, { exact: false })).toBeVisible();
+  await expect(card.getByRole("button", { name: keysCopy.help.setUp })).toHaveCount(0);
+  await frame(page, "Luma's webhook, set up by the site");
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
   await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();

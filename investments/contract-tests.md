@@ -12,4 +12,4 @@ A scheduled GitHub Action, not part of the gate, that calls each service's read-
 
 ## Hits
 
-None yet.
+- 2026-12-18: the Keys page's check of Luma's webhook was written against the fake, which listed a webhook added by hand. Luma's API lists only those made through it, so the check could never pass on the live site, ~1 hour to find

@@ -1,17 +1,21 @@
 import "server-only";
 import {
-  comesOf,
   LUMA_WEBHOOK_TYPES,
   lumaWebhookAddress,
   postmarkWebhookAddress,
   servicesByOutside,
+  thatCome,
   type KeyService,
   type OutsideWithKeys,
 } from "@/lib/keys/keys";
 import type { Organisation } from "@/lib/organisations";
-import { keySource, madeKey, organisationKey, type KeySource } from "@/lib/server/organisation-keys.server";
+import { keepKey, keySource, madeKey, organisationKey, type KeySource } from "@/lib/server/organisation-keys.server";
 import { lumaCalendar } from "@/lib/server/outside-services/luma-calendar.server";
-import { lumaWebhooks } from "@/lib/server/outside-services/luma-webhook-setup.server";
+import {
+  lumaWebhooks,
+  makeLumaWebhook,
+  type LumaWebhookSetup,
+} from "@/lib/server/outside-services/luma-webhook-setup.server";
 import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 import {
   postmarkServer,
@@ -27,7 +31,8 @@ import {
 // failure to report. Where the service is set up on its side too, as
 // Luma's calendar is with its webhook, and Postmark's server with its
 // streams and webhooks, the page says whether each part of that is as the
-// site needs it.
+// site needs it. A webhook whose secret the service makes, as Luma's is,
+// the site sets up itself, at an admin's press, and keeps the secret.
 
 /** What asking with a key came to: what the service named, and its page there, or how it failed. */
 export type KeyCheck = { works: true; said: string; link: string } | { works: false; kind: FailureKind };
@@ -68,9 +73,10 @@ export async function checkKey(service: KeyService): Promise<KeyCheck | undefine
 /**
  * Each part of a service's setup on its side, as the Keys page checks it,
  * with what can be wrong with it. For Luma, the calendar's webhook to the
- * organisation's address, which may not be there (`none`), sign with
- * another secret than the one set on the page (`secret`), be paused
- * (`paused`), or not send some of the types the site handles (`records`).
+ * organisation's address, among those made through Luma's API, which are
+ * all it lists: it may not be there (`none`), sign with another secret
+ * than the one the site keeps (`secret`), be paused (`paused`), or not
+ * send some of the types the site handles (`records`).
  * For Postmark, its two streams, which may not be there (`none`); that we
  * handle the broadcast stream's unsubscribes, where it may handle them
  * itself (`not-custom`); and each stream's webhook to the organisation's
@@ -93,10 +99,18 @@ export type SetupProblem<Check extends SetupCheck> = Setups[Check];
 
 /**
  * How a part of the setup stands: as the site needs it (`problem` null), or
- * what's wrong, with the records a webhook doesn't send, where that's it.
+ * what's wrong, with the records a webhook doesn't send, where that's it;
+ * and the key whose setting up by the site puts it right (`setUp`,
+ * setUpKey()), or null where there's nothing wrong, or an admin puts it
+ * right on the service's side.
  */
 export type SetupLine = {
-  [Check in SetupCheck]: { check: Check; problem: Setups[Check] | null; records: string[] };
+  [Check in SetupCheck]: {
+    check: Check;
+    problem: Setups[Check] | null;
+    records: string[];
+    setUp: KeyService | null;
+  };
 }[SetupCheck];
 
 /** The records each stream's webhook has to send: bounces and complaints, and on the broadcast stream, deliveries of its copies. */
@@ -122,12 +136,12 @@ async function webhookLine(
 ): Promise<SetupLine> {
   const there = (await postmarkWebhooks(stream)).filter((webhook) => bare(webhook.url) === bare(address));
   const right = there.filter((webhook) => webhook.credentials === credentials);
-  if (there.length === 0) return { check, problem: "none", records: [] };
-  if (right.length === 0) return { check, problem: "password", records: [] };
+  if (there.length === 0) return { check, problem: "none", records: [], setUp: null };
+  if (right.length === 0) return { check, problem: "password", records: [], setUp: null };
   const missing = WEBHOOK_RECORDS[stream].filter(
     (record) => !right.some((webhook) => webhook.records.includes(record)),
   );
-  return { check, problem: missing.length > 0 ? "records" : null, records: missing };
+  return { check, problem: missing.length > 0 ? "records" : null, records: missing, setUp: null };
 }
 
 /** Postmark's setup, as the site needs it for the organisation, whose webhook sends `credentials`. */
@@ -141,6 +155,7 @@ async function postmarkSetup(organisation: Organisation, credentials: string): P
     check,
     problem: there ? null : "none",
     records: [],
+    setUp: null,
   });
   return [
     found("outbound", stream("transactional", "Transactional")),
@@ -149,37 +164,82 @@ async function postmarkSetup(organisation: Organisation, credentials: string): P
       check: "unsubscribes",
       problem: !broadcast ? "none" : broadcast.unsubscribes === "Custom" ? null : "not-custom",
       records: [],
+      setUp: null,
     },
     await webhookLine("outbound-webhook", "transactional", address, credentials),
     await webhookLine("broadcast-webhook", "broadcast", address, credentials),
   ];
 }
 
+/** The calendar's webhooks to the organisation's address, of those Luma's API lists: those sending first. */
+async function lumaWebhooksTo(organisation: Organisation): Promise<LumaWebhookSetup[]> {
+  const address = bare(lumaWebhookAddress(organisation));
+  const there = (await lumaWebhooks()).filter((webhook) => bare(webhook.url) === address);
+  return [...there.filter((webhook) => webhook.active), ...there.filter((webhook) => !webhook.active)];
+}
+
 /**
  * How the calendar's webhook to the organisation's address stands: the best
- * of those there, which signs with the secret set on the Keys page, sends,
- * and sends every type the site handles ("*" is every type).
+ * of those there, which signs with the secret the site keeps, sends, and
+ * sends every type the site handles ("*" is every type). Setting the key
+ * up puts right a webhook that isn't there, or one whose secret the site
+ * doesn't keep; an admin turns a paused one back on, or ticks its types, on
+ * Luma.
  */
 async function lumaSetup(organisation: Organisation): Promise<SetupLine[]> {
   const check = "luma-webhook";
-  const address = lumaWebhookAddress(organisation);
   const secret = await organisationKey("luma-webhook");
-  const there = (await lumaWebhooks()).filter((webhook) => bare(webhook.url) === bare(address));
+  const there = await lumaWebhooksTo(organisation);
   const right = there.filter((webhook) => webhook.secret === secret);
   const active = right.filter((webhook) => webhook.active);
-  if (there.length === 0) return [{ check, problem: "none", records: [] }];
-  if (right.length === 0) return [{ check, problem: "secret", records: [] }];
-  if (active.length === 0) return [{ check, problem: "paused", records: [] }];
+  if (there.length === 0) return [{ check, problem: "none", records: [], setUp: "luma-webhook" }];
+  if (right.length === 0) return [{ check, problem: "secret", records: [], setUp: "luma-webhook" }];
+  if (active.length === 0) return [{ check, problem: "paused", records: [], setUp: null }];
   const missing = LUMA_WEBHOOK_TYPES.filter(
     (type) => !active.some((webhook) => webhook.types.includes(type) || webhook.types.includes("*")),
   );
-  return [{ check, problem: missing.length > 0 ? "records" : null, records: missing }];
+  return [{ check, problem: missing.length > 0 ? "records" : null, records: missing, setUp: null }];
+}
+
+/**
+ * The secret the calendar's webhook to the organisation's address signs
+ * with: that of the one there, a sending one before a paused one, else of
+ * one made now, which sends the types the site handles.
+ */
+async function lumaWebhookSecret(organisation: Organisation): Promise<string> {
+  const [there] = await lumaWebhooksTo(organisation);
+  return (there ?? (await makeLumaWebhook(lumaWebhookAddress(organisation), LUMA_WEBHOOK_TYPES))).secret;
+}
+
+/**
+ * How the site sets up each key its service gives (`given`, lib/keys/keys.ts):
+ * it sees the service has the webhook the key is for, and answers the key,
+ * to keep. Null for a key that comes another way.
+ */
+const GIVEN: { [Service in KeyService]: ((organisation: Organisation) => Promise<string>) | null } = {
+  luma: null,
+  "luma-webhook": lumaWebhookSecret,
+  postmark: null,
+  "postmark-webhook": null,
+};
+
+/**
+ * Sets up the organisation in hand's key to `service`, one its service
+ * gives, as `by`: sees the service has what the key is for, and keeps the
+ * key it gives, where that isn't the one kept already. Throws for a key
+ * that comes another way, and as the service's binding does.
+ */
+export async function setUpKey(service: KeyService, organisation: Organisation, by: string): Promise<void> {
+  const given = GIVEN[service];
+  if (!given) throw new Error(`The site sets up no key to ${service}`);
+  const key = await given(organisation);
+  if (key !== (await organisationKey(service))) await keepKey(service, key, by);
 }
 
 /**
  * How each outside service is set up on its side, for its card, once its
  * main key works: Luma has the calendar's webhook, which signs with the
- * secret pasted on the page; Postmark has its streams and webhooks, which
+ * secret the site keeps; Postmark has its streams and webhooks, which
  * send the webhook's user and password the site made.
  */
 const SETUPS: {
@@ -218,9 +278,7 @@ export async function keyCards(organisation: Organisation, by: string): Promise<
   return Promise.all(
     servicesByOutside(organisation).map(async ([outside, services]) => {
       const made = await Promise.all(
-        services
-          .filter((service) => comesOf(service) === "made")
-          .map(async (service) => ({ service, key: await madeKey(service, by) })),
+        thatCome(services, "made").map(async (service) => ({ service, key: await madeKey(service, by) })),
       );
       const views = await Promise.all(
         services.map(async (service): Promise<KeyView> => {

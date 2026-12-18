@@ -86,12 +86,8 @@ export const keysCopy = {
     keys: {
       luma: { name: "How to get Luma's API key", steps: ["Under **API keys**, add a key, and set it here."] },
       "luma-webhook": {
-        name: "How to get Luma's webhook secret",
-        steps: [
-          "Under **Webhooks**, add a webhook with the copied URL.",
-          "Tick **Calendar Person Subscribed** and **Calendar Person Unsubscribed**, and save it.",
-          "Copy its **Signing secret**, and set it here.",
-        ],
+        name: "How Luma's webhook is set up",
+        steps: ["Under **Webhooks** you'll be able to see the webhook that **Set up webhook** made."],
       },
       postmark: {
         name: "How to get Postmark's Server API token",
@@ -111,6 +107,8 @@ export const keysCopy = {
     copyAddress: "Copy webhook URL",
     // In place of Set key, on the row of a key the site made, to give the service.
     copyPassword: "Copy password",
+    // In place of Set key, on the row of a key the service gives, where its webhook isn't set up: the site sets it up.
+    setUp: "Set up webhook",
     copied: "Copied",
     // In place of a copy button's label for a few seconds, where the browser wouldn't copy.
     failed: "Couldn’t copy",
@@ -127,6 +125,7 @@ export const keysCopy = {
   source: {
     pasted: (who: string, when: string) => `Pasted by ${who}, ${when}`,
     made: (who: string, when: string) => `Made by the site when ${who} opened this page, ${when}`,
+    given: (who: string, when: string) => `Set up by ${who}, ${when}`,
     // Where it's read from the environment, as on a developer's machine.
     environment: (variable: string) => `From the environment variable ${variable}`,
     none: "No key yet",
@@ -139,7 +138,7 @@ export const keysCopy = {
     lines: {
       "luma-webhook": {
         none: "The calendar has no webhook to this site yet",
-        secret: "The calendar's webhook signs with another secret. Copy its **Signing secret** and set it here again",
+        secret: "Webhook not set up correctly with signing secret",
         paused: "The calendar's webhook is paused. Turn it back on under **Webhooks**",
         // Before the types it doesn't send, in a list.
         records: "On the calendar's webhook, tick",

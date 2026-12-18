@@ -11,7 +11,7 @@ import {
   keySource,
   madeKey,
   organisationKey,
-  pasteKey,
+  keepKey,
 } from "@/lib/server/organisation-keys.server";
 import { KEY_SERVICES, variableOf } from "@/lib/keys/keys";
 import { copyDatabase, dropDatabase } from "@/scripts/fresh-database.mjs";
@@ -46,7 +46,7 @@ describeWithDatabase("organisations' keys", () => {
     expect(await organisationKey("luma-webhook")).toBeUndefined();
     expect(await keySource("luma-webhook")).toEqual({ from: "none" });
 
-    await pasteKey("luma", "pasted-key", "admin@pauseai.uk");
+    await keepKey("luma", "pasted-key", "admin@pauseai.uk");
     expect(await organisationKey("luma")).toBe("pasted-key");
     expect(await keySource("luma")).toMatchObject({ from: "pasted", by: "admin@pauseai.uk" });
     const [row] = await query<{ secret: Buffer }>("SELECT secret FROM organisation_keys");
@@ -55,7 +55,7 @@ describeWithDatabase("organisations' keys", () => {
       { actor: "admin@pauseai.uk", action: "set organisation key", details: { service: "luma" } },
     ]);
 
-    await pasteKey("luma", "newer-key", "jo@pauseai.uk");
+    await keepKey("luma", "newer-key", "jo@pauseai.uk");
     expect(await organisationKey("luma")).toBe("newer-key");
     expect(await keySource("luma")).toMatchObject({ from: "pasted", by: "jo@pauseai.uk" });
   });
@@ -108,7 +108,7 @@ describeWithDatabase("organisations' keys", () => {
   it("are kept as the first made, when one is made after this server last read that there was none", async () => {
     await atAlliance(async () => {
       // The row another server makes, sealed as a pasted key is.
-      await pasteKey("postmark-webhook", "postmark:theirs", "a@pauseai.uk");
+      await keepKey("postmark-webhook", "postmark:theirs", "a@pauseai.uk");
       const [row] = await query<{ secret: Buffer }>("SELECT secret FROM organisation_keys");
       await query("DELETE FROM organisation_keys");
       await query("DELETE FROM audit_log");
@@ -131,10 +131,10 @@ describeWithDatabase("organisations' keys", () => {
   });
 
   it("are another organisation's own, never the environment's where it doesn't read that", async () => {
-    await pasteKey("luma", "pauseai-uk-key", "admin@pauseai.uk");
+    await keepKey("luma", "pauseai-uk-key", "admin@pauseai.uk");
     expect(await atAlliance(() => organisationKey("luma"))).toBeUndefined();
     expect(await atAlliance(() => keySource("luma"))).toEqual({ from: "none" });
-    await atAlliance(() => pasteKey("luma", "alliance-key", "admin@pauseai.uk"));
+    await atAlliance(() => keepKey("luma", "alliance-key", "admin@pauseai.uk"));
     expect(await atAlliance(() => organisationKey("luma"))).toBe("alliance-key");
     expect(await organisationKey("luma")).toBe("pauseai-uk-key");
   });
@@ -146,7 +146,7 @@ describeWithDatabase("organisations' keys", () => {
     expect(await organisationKey("luma")).toBe("from-netlify");
     vi.advanceTimersByTime(61_000);
     expect(await organisationKey("luma")).toBe("changed");
-    await pasteKey("luma", "pasted", "admin@pauseai.uk");
+    await keepKey("luma", "pasted", "admin@pauseai.uk");
     expect(await organisationKey("luma")).toBe("pasted");
     vi.useRealTimers();
   });
@@ -160,7 +160,7 @@ describeWithDatabase("organisations' keys", () => {
       copyDatabase(flow, inject("templateDatabase"));
       try {
         // One flow pastes Safe AI Alliance US's key, and reads it.
-        await atAlliance(() => pasteKey("luma", "alliance-key", "admin@pauseai.uk"));
+        await atAlliance(() => keepKey("luma", "alliance-key", "admin@pauseai.uk"));
         expect(await atAlliance(() => organisationKey("luma"))).toBe("alliance-key");
         // Another, at once, has none.
         requestCookies.set(FLOW_DATABASE_COOKIE, flow);
@@ -174,7 +174,7 @@ describeWithDatabase("organisations' keys", () => {
   );
 
   it("can't be read with another ORG_KEYS_KEY", async () => {
-    await pasteKey("luma", "pasted-key", "admin@pauseai.uk");
+    await keepKey("luma", "pasted-key", "admin@pauseai.uk");
     forgetKeys();
     vi.stubEnv("ORG_KEYS_KEY", Buffer.alloc(32, 3).toString("base64"));
     await expect(organisationKey("luma")).rejects.toThrow();

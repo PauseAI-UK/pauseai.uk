@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { keyCards } from "@/lib/keys/checks.server";
-import { pasteKeyNow } from "../../../_components/keys/actions";
+import { pasteKeyNow, setUpKeyNow } from "../../../_components/keys/actions";
 import { keysCopy } from "../../../_components/keys/copy";
 import KeyCard from "../../../_components/keys/KeyCard";
 import Grid from "../../../_components/ui/Grid";
@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: keysCopy.title };
 /**
  * The organisation's keys to outside services, for admins: a card for each
  * service it needs, saying how it stands, asking it whether its key works
- * and whether it's set up as the site needs, and taking a new one for each
- * of its keys an admin pastes.
+ * and whether it's set up as the site needs, taking a new one for each of
+ * its keys an admin pastes, and setting up each its service gives.
  */
 export default async function KeysPage() {
   const { organisation, email } = await requireStaff("admin/keys");
@@ -24,7 +24,7 @@ export default async function KeysPage() {
       <PageHead intro={keysCopy.intro}>{keysCopy.title}</PageHead>
       <Grid>
         {cards.map((card) => (
-          <KeyCard key={card.outside} card={card} organisation={organisation} paste={pasteKeyNow} />
+          <KeyCard key={card.outside} card={card} organisation={organisation} paste={pasteKeyNow} setUp={setUpKeyNow} />
         ))}
       </Grid>
     </Page>

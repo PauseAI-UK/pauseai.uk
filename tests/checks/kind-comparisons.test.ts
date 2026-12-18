@@ -7,6 +7,7 @@ import { PURPOSES } from "@/lib/email/purposes";
 import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
 import { TILES } from "@/lib/dashboard/dashboard";
 import { FREEZE_LOZENGES, FREEZE_SIGNUP_IDS } from "@/lib/events/freeze-signups";
+import { KEY_COMES } from "@/lib/keys/keys";
 import { MARCHES } from "@/lib/marches";
 import { STOP_REASONS } from "@/lib/broadcasts/statuses";
 
@@ -69,6 +70,12 @@ const KINDS: Record<string, Kind> = {
     named: /signup|lozenge/i,
     instead:
       "Ask the sign-up's entry in FREEZE_SIGNUPS, or its lozenge's in FREEZE_LOZENGES (lib/events/freeze-signups.ts).",
+  },
+  "how a key comes to be": {
+    module: "lib/keys/keys.ts",
+    names: KEY_COMES,
+    named: /comes/i,
+    instead: "Ask thatCome() (lib/keys/keys.ts), or a table with an entry for each way (KeyComes).",
   },
   "why a broadcast waited or stopped": {
     module: "lib/broadcasts/statuses.ts",

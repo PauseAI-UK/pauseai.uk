@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   comesOf,
+  thatCome,
   jobOfOutside,
   lumaWebhookAddress,
   postmarkWebhookAddress,
@@ -28,9 +29,12 @@ describe("the keys an organisation keeps", () => {
     expect(jobOfOutside("postmark")).toBeUndefined();
   });
 
-  it("are pasted, but for a webhook's password, which the site makes", () => {
+  it("are pasted, but for a webhook's password, which the site makes, and a webhook's secret, which its service gives", () => {
     expect(comesOf("postmark")).toBe("pasted");
     expect(comesOf("postmark-webhook")).toBe("made");
+    expect(comesOf("luma-webhook")).toBe("given");
+    expect(thatCome(servicesOf(ALLIANCE_ORGANISATION), "pasted")).toEqual(["luma", "postmark"]);
+    expect(thatCome(["luma", "luma-webhook"], "given")).toEqual(["luma-webhook"]);
   });
 
   it("send Luma's webhook to the organisation's own address", () => {

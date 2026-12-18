@@ -459,7 +459,7 @@ letter as its MP:
 2. Run the `read-gmail` job, as above.
 
 **Luma's webhook.** Set `LUMA_WEBHOOK_SECRET=whsec_dev`, which is PauseAI
-UK's until one is pasted into its Keys page, then post a
+UK's until its Keys page sets one up, then post a
 payload in Luma's format, signed as Luma signs it:
 
 - The `Webhook-Signature` header is `t=<unix seconds>,v1=<hex>`. The hex is

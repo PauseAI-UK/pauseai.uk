@@ -1,6 +1,6 @@
 "use client";
 
-// The Keys page's cards and their paste buttons, each save logged (KeyCard.gallery.tsx, PasteKey.gallery.tsx).
+// The Keys page's cards and their buttons, each save logged (KeyCard.gallery.tsx, PasteKey.gallery.tsx).
 import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { KeyCardData } from "@/lib/keys/checks.server";
 import { PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
@@ -24,6 +24,7 @@ export function KeyCardExample({
             card={card}
             organisation={organisation}
             paste={(form) => (log("paste")(form), Promise.resolve({ ok: true }))}
+            setUp={(form) => (log("set up")(form), Promise.resolve({ ok: true }))}
           />
         </Grid>
       )}

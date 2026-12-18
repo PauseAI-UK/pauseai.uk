@@ -491,7 +491,7 @@ serve` has each at a port, whose proxy names the organisation's address
   `lib/content/pauseai-uk/` in a feature's logic or components marks one
   to look at. A part no other organisation has is left as it is.
 - **Its keys to outside services are its own**, pasted into its Keys page
-  (`admin/keys`) and kept encrypted. Code asks for one with
+  (`admin/keys`), or made or set up there by the site, and kept encrypted. Code asks for one with
   `organisationKey(service)` (`lib/server/organisation-keys.server.ts`),
   never from `config`; a binding reads it with `key()` (`OutsideBinding`,
   "Server code" above). Luma's key and webhook secret are kept this way. A

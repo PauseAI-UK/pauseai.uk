@@ -41,11 +41,11 @@ const MADE = "postmark:Xq3v9LrT2pWz8sKd4mNb6hJc";
 
 /** Every part of Postmark's setup as the site needs it. */
 const SET_UP: SetupLine[] = [
-  { check: "outbound", problem: null, records: [] },
-  { check: "broadcast", problem: null, records: [] },
-  { check: "unsubscribes", problem: null, records: [] },
-  { check: "outbound-webhook", problem: null, records: [] },
-  { check: "broadcast-webhook", problem: null, records: [] },
+  { check: "outbound", problem: null, records: [], setUp: null },
+  { check: "broadcast", problem: null, records: [], setUp: null },
+  { check: "unsubscribes", problem: null, records: [], setUp: null },
+  { check: "outbound-webhook", problem: null, records: [], setUp: null },
+  { check: "broadcast-webhook", problem: null, records: [], setUp: null },
 ];
 
 /** Postmark's card at Safe AI Alliance US, its server token as `token` says, and its setup as `setup`. */
@@ -81,21 +81,27 @@ export const keyCardGallery: Example[] = [
     file: "app/(staff)/staff/_components/keys/KeyCard.tsx",
     variants: [
       {
-        label: "Both keys pasted, and Luma names the calendar, its webhook set up",
+        label: "Luma names the key's calendar, its webhook set up",
         render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
-          { check: "luma-webhook", problem: null, records: [] },
+          { check: "luma-webhook", problem: null, records: [], setUp: null },
+        ]),
+      },
+      {
+        label: "Luma's calendar with no webhook to the site yet, for the site to set up",
+        render: card({ source: PASTED, check: CALENDAR }, { source: { from: "none" } }, [
+          { check: "luma-webhook", problem: "none", records: [], setUp: "luma-webhook" },
         ]),
       },
       {
         label: "Luma's webhook signing with another secret",
         render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
-          { check: "luma-webhook", problem: "secret", records: [] },
+          { check: "luma-webhook", problem: "secret", records: [], setUp: "luma-webhook" },
         ]),
       },
       {
         label: "Luma's webhook not sending unsubscribes",
         render: card({ source: PASTED, check: CALENDAR }, { source: PASTED }, [
-          { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"] },
+          { check: "luma-webhook", problem: "records", records: ["calendar.person.unsubscribed"], setUp: null },
         ]),
       },
       {
@@ -130,16 +136,16 @@ export const keyCardGallery: Example[] = [
         label: "Postmark's server, with its webhooks still to add",
         render: postmarkCard({ source: PASTED, check: SERVER }, [
           ...SET_UP.slice(0, 3),
-          { check: "outbound-webhook", problem: "none", records: [] },
-          { check: "broadcast-webhook", problem: "records", records: ["Delivery"] },
+          { check: "outbound-webhook", problem: "none", records: [], setUp: null },
+          { check: "broadcast-webhook", problem: "records", records: ["Delivery"], setUp: null },
         ]),
       },
       {
         label: "Postmark's server, a webhook with an old password, and unsubscribes not left to the site",
         render: postmarkCard({ source: PASTED, check: SERVER }, [
           ...SET_UP.slice(0, 2),
-          { check: "unsubscribes", problem: "not-custom", records: [] },
-          { check: "outbound-webhook", problem: "password", records: [] },
+          { check: "unsubscribes", problem: "not-custom", records: [], setUp: null },
+          { check: "outbound-webhook", problem: "password", records: [], setUp: null },
           SET_UP[4],
         ]),
       },

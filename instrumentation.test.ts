@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { defineProblems } from "@/lib/problems";
+import { problemsKept } from "@/lib/oversight/errors-seen.server";
 import { query } from "@/lib/server/db.server";
 import { problem, registerProblemKeeper } from "@/lib/server/problems.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -17,7 +18,10 @@ const postcodes = defineProblems("postcodes", { notAsked: "postcodes.io couldn't
 
 const kept = () => query<{ kind: string; words: string }>("SELECT kind, words FROM errors_seen ORDER BY id");
 
-afterEach(() => {
+afterEach(async () => {
+  // A problem is kept in the background, and staff told after its row is there: all of it is done before the next
+  // test empties the tables, which would deadlock with it.
+  await problemsKept();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   registerProblemKeeper(undefined);

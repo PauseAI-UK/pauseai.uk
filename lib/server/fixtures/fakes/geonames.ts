@@ -30,7 +30,9 @@ function archive(name: string, text: string): ReadableStream<Uint8Array> {
   });
 }
 
-export const geonamesFake: Fake = ({ hostname, pathname }) =>
-  hostname === "download.geonames.org" && pathname === "/export/zip/US.zip"
-    ? new Response(archive("US.txt", US), { headers: { "Content-Type": "application/zip" } })
-    : undefined;
+export const geonamesFake: Fake = ({ hostname, pathname }) => {
+  if (hostname !== "download.geonames.org") return undefined;
+  // No other country's file is there, as GeoNames answers for a country it has none for.
+  if (pathname !== "/export/zip/US.zip") return new Response("Not found", { status: 404 });
+  return new Response(archive("US.txt", US), { headers: { "Content-Type": "application/zip" } });
+};

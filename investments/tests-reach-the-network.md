@@ -13,3 +13,4 @@ Have the handler in `tests/fixtures/msw.ts` answer a request no fake knows with 
 ## Hits
 
 - 2026-12-15: a new test with no handler for one address got a real page back from the internet rather than a failure, ~15 min to see why
+- 2026-12-18: `geonames.server.test.ts` asked for a country the fake had no file for, which went to GeoNames itself, and failed a local CI run when the machine's name lookups briefly stopped answering, ~15 min
