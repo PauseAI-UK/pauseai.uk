@@ -96,8 +96,8 @@ export const freezeFormCopy: MarchFormCopy = {
       unknown: "Please enter a valid ZIP code.",
     },
     city: {
-      missing: "⁂ Please pick your city from the list.",
-      unknown: "⁂ Please pick your city from the list again.",
+      missing: "Please pick your city from the list.",
+      unknown: "Please pick your city from the list again.",
     },
   },
 };
@@ -155,9 +155,9 @@ export const freezeCityCopy = {
   label: "Your city",
   hint: "Start typing, then pick it from the list.",
   placeholder: (country: string) => `A city in ${country}`,
-  none: (country: string) => `⁂ No city found in ${country}. Try the nearest bigger one.`,
-  failed: "⁂ We couldn’t look up cities just now. Please try again.",
-  change: "⁂ Change",
+  none: (country: string) => `No city found in ${country}. Try a larger nearby one.`,
+  failed: "We couldn’t look up cities just now. Please try again.",
+  change: "Change",
 };
 
 /** Each lozenge's name: a march's city, or anywhere else. */
@@ -274,7 +274,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         submit: noMarch.submit,
-        privacy: "⁂ You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. See its",
+        privacy: "You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. See its",
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },
