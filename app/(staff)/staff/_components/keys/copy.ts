@@ -86,7 +86,7 @@ export const keysCopy = {
     keys: {
       luma: { name: "How to get Luma's API key", steps: ["Under **API keys**, add a key, and set it here."] },
       "luma-webhook": {
-        name: "⁂ How Luma's webhook is set up",
+        name: "How Luma's webhook is set up",
         steps: ["Under **Webhooks** you'll be able to see the webhook that **Set up webhook** made."],
       },
       postmark: {
