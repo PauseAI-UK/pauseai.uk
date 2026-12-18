@@ -115,6 +115,30 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   await expect(hero).toContainText(going);
 });
 
+test("Making a QR code at marchtofreezeai.org", { tag: "@phone" }, async ({ page }) => {
+  story(
+    "A volunteer opens the QR code generator at marchtofreezeai.org. It starts with a code for the march's page, with the Freeze AI logo in the middle.",
+  );
+  await page.goto(`${addressOf(alliance)}/tools/qr`);
+  await hydrated(page);
+  await expect(page.getByRole("img", { name: "QR code for https://marchtofreezeai.org" })).toBeVisible();
+  await frame(page, "The generator, as it opens");
+
+  story("They want a code for a Luma event, so they type its address and a label to go under the code.");
+  await page.getByLabel("Web address").fill("luma.com/safeaialliance");
+  await page.getByLabel("Label under the code").fill("Help spread the word");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole("img", { name: "QR code for https://luma.com/safeaialliance" })).toBeVisible();
+  await frame(page, "A code for another address, with a label");
+
+  story("They untick the logo, and the code is drawn without it.");
+  const code = page.getByRole("img", { name: /^QR code for/ });
+  const withLogo = await code.getAttribute("src");
+  await page.getByRole("checkbox", { name: "Freeze AI logo in the middle" }).uncheck();
+  await expect(code).not.toHaveAttribute("src", withLogo!);
+  await frame(page, "The code without the logo");
+});
+
 test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   story(
     "An admin at Safe AI Alliance US opens its scheduled jobs. One of them, monthly, imports every ZIP code in the US. They run it now.",

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ToolPage from "@/components/tools/kit/ToolPage";
-import QrGenerator from "./_components/QrGenerator";
+import QrGenerator from "@/components/tools/qr/QrGenerator";
+import { pauseaiQr } from "@/lib/content/pauseai-uk/qr";
 
 // Volunteer tool: unlisted, kept out of search results and the sitemap (see HIDDEN_ROUTES in app/(sites)/pauseai-uk/sitemap.ts).
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default function QrPage() {
         </>
       }
     >
-      <QrGenerator />
+      <QrGenerator brand={pauseaiQr} />
     </ToolPage>
   );
 }
