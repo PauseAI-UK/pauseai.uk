@@ -158,6 +158,25 @@ describe("the sections with another site's march's words", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     expect(page.getByText("Freeze AI").element().className).toBe(m("hero-title-hit"));
     await expect.element(page.getByText("San Francisco")).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
+    await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
+  });
+
+  it("leaves the place out of the hero, and takes a page's own actions in place of its buttons", async () => {
+    const shown = await render(
+      <SignupHero
+        march={freezeMarch}
+        {...HERO}
+        title={["March to", "Freeze AI"]}
+        place={false}
+        actions={<a href="#register">Its own way to the form</a>}
+      />,
+    );
+    expect(shown.container.querySelectorAll(`.${m("hero-fact")}`)).toHaveLength(1);
+    expect(page.getByText("San Francisco").query()).toBeNull();
+    await expect.element(page.getByRole("link", { name: "Its own way to the form" })).toBeVisible();
+    expect(page.getByRole("link", { name: "Register now" }).query()).toBeNull();
+    expect(page.getByRole("link", { name: "See all details" }).query()).toBeNull();
   });
 
   it("puts its own photos behind the hero, in place of the London march's", async () => {

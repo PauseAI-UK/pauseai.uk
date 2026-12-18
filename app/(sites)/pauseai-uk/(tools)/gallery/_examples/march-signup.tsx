@@ -22,9 +22,16 @@ import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { freezeHeroPhotos, freezeLaw, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
+import {
+  freezeHeroPhotos,
+  freezeLaw,
+  freezePress,
+  freezeStaircasePhotos,
+  freezeMarch,
+} from "@/lib/content/safeai-us/march";
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
+import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
 import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
 import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
 import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
@@ -38,7 +45,10 @@ import {
   ShareCardExample,
   SignupFormExample,
   SignupRegisterExample,
+  FreezeCountryFieldExample,
   FreezeRegisterFormExample,
+  FreezeSignupFormExample,
+  FreezeWhereExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
@@ -81,8 +91,14 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeHero.tsx",
       variants: [
         {
-          label: "The March to Freeze AI's first screen, in its red and blue, with its photos",
-          render: () => inAlliance(<FreezeHero />),
+          label:
+            "The March to Freeze AI's first screen, in its red and blue, with its photos, and the choice of where to march in place of a hero's buttons",
+          render: () =>
+            inAlliance(
+              <FreezeChoice>
+                <FreezeHero march={freezeMarch} />
+              </FreezeChoice>,
+            ),
         },
       ],
     },
@@ -151,7 +167,7 @@ export const marchSignup: Group = {
       variants: [
         {
           label: "A past march's first screen: what we said of the day, its film, and how many registered",
-          render: () => inFrame(<PastHero march={novemberMarch} registered={1234} />),
+          render: () => inFrame(<PastHero march={novemberMarch} nextMarch={march} registered={1234} />),
         },
       ],
     },
@@ -307,8 +323,14 @@ export const marchSignup: Group = {
       name: "SignupTurnout",
       file: "app/(sites)/pauseai-uk/(march)/_components/SignupTurnout.tsx",
       variants: [
-        { label: "The turnouts, the goal circled", render: () => inFrame(<SignupTurnout />) },
-        { label: "On a past march's page, ending at its own turnout", render: () => inFrame(<SignupTurnout past />) },
+        {
+          label: "The turnouts, the goal circled",
+          render: () => inFrame(<SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />),
+        },
+        {
+          label: "On a past march's page, ending at its own turnout",
+          render: () => inFrame(<SignupTurnout goal={null} />),
+        },
       ],
     },
     {
@@ -386,8 +408,49 @@ export const marchSignup: Group = {
       variants: [
         {
           label:
-            "The March to Freeze AI's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
+            "The March to Freeze AI's form, starting on San Francisco, with what comes after it, whose action logs what it's sent",
           render: () => <FreezeRegisterFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeSignupForm",
+      file: "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx",
+      variants: [
+        {
+          label:
+            "The March to Freeze AI's own form: where they'll march as lozenges, then what that sign-up asks, whose action logs and fails",
+          render: () => <FreezeSignupFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeWhere",
+      file: "app/(sites)/safeai-us/_components/FreezeWhere.tsx",
+      variants: [
+        {
+          label: "The hero's choice of where to march, a march's lozenges filled, over the form it leads to",
+          render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeChoice",
+      file: "app/(sites)/safeai-us/_components/FreezeChoice.tsx",
+      variants: [
+        {
+          label: "The one choice of where to march, for the hero's lozenges and the form's",
+          render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCountryField",
+      file: "app/(sites)/safeai-us/_components/FreezeCountryField.tsx",
+      variants: [
+        {
+          label: "The form's country field, typed to search or picked from its list",
+          render: () => <FreezeCountryFieldExample />,
         },
       ],
     },

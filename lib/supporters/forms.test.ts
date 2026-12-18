@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { FORM_NAMES, FORMS, MARCH_FORMS, WHATSAPP_FORMS, formOf, formWords } from "./forms";
+import { FORM_NAMES, FORMS, MARCH_FORMS, MARCH_INTEREST_FORMS, WHATSAPP_FORMS, formOf, formWords } from "./forms";
 
 it("gives one phrase of every form by the form's name", () => {
   const names = formWords("name");
@@ -16,8 +16,11 @@ it("leaves out of a phrase's list the forms without it", () => {
   expect(Object.keys(where)).not.toContain("whatsapp-community");
 });
 
-it("takes every form named for a march as a march's sign-up, and no other", () => {
+it("takes as a march's sign-up each form whose own entry says it's one, whatever it's called: not the one for no march yet", () => {
   expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02"]);
+  expect(FORM_NAMES.filter((form) => FORMS[form].march)).toEqual(MARCH_FORMS);
+  expect(MARCH_INTEREST_FORMS).toEqual(["march-interest"]);
+  expect(FORMS["march-interest"].march).toBe(false);
   expect(WHATSAPP_FORMS).toEqual(["whatsapp-community", "whatsapp-join"]);
 });
 

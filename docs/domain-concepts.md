@@ -724,6 +724,20 @@ waiting room ("The waiting room", below) and pauseai.info's old letter
 form. That form's letters from before it had a consent box, 23 September
 2026, are a form of their own (`web-form-before-box`).
 
+The March to Freeze AI's form, on Safe AI Alliance US's site, makes a
+sign-up of whichever organisation the person's choice belongs to
+(`FREEZE_SIGNUPS` in `lib/events/freeze-signups.ts`): San Francisco's
+march's is Safe AI Alliance US's, and London's is PauseAI UK's, each the
+march's own form's entry. Someone with no march near them asks to be told
+of one, which is an entry of `march-interest`, a form each organisation
+has a row for: PauseAI UK's for someone in the UK, and Safe AI Alliance
+US's for someone in the US. It asks what that organisation's march's
+sign-up asks, and a yes on it means the same. It isn't a march's sign-up:
+each form's entry in `FORMS` says whether it's one (`march`), whatever
+the form is called. So on the staff pages its people have a lozenge of
+their own, "Wants a march nearby", which Activities filters by, and are a
+part of their own in the dashboard's chart of new supporters.
+
 An entry has an email, a number or both. One with no email is linked to
 its supporter by its number: a WhatsApp member's, and one let in from the
 waiting room who gave no email. What only some forms make hangs off the
@@ -1023,10 +1037,12 @@ An organisation outside the UK has its country's postal codes as a list,
 loaded whole into its own `postcode_places` by the monthly job "Import
 postal codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames'
 file for the country. A form that must have a real postal code, as the
-March to Freeze AI's must a ZIP code, refuses one that isn't in the
-list (`inPostalCodeList()` in `lib/supporters/postal-codes.server.ts`).
+March to Freeze AI's must a ZIP code from someone in the US who is signing
+up for no march, refuses one that isn't in the list (`inPostalCodeList()`
+in `lib/supporters/postal-codes.server.ts`).
 While the list is empty, before the job's first run, it takes any code of
-the right shape. A town is found in the list only when it was given with
+the right shape. From someone in the UK, where there's no such list, the
+same form has to have a postcode, and takes any with a postcode's shape. A town is found in the list only when it was given with
 its region, as "Lexington, Kentucky" or "Austin, TX".
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter

@@ -7,7 +7,7 @@ export default function PrivacyPolicy() {
   return (
     <ProsePage>
       <h1>Privacy Policy</h1>
-      <ProseMeta>Last updated: 19 November 2026</ProseMeta>
+      <ProseMeta>Last updated: 18 December 2026</ProseMeta>
 
       <p>
         PauseAI UK is part of the global PauseAI movement and is run in the UK by <strong>Safe AI Alliance Ltd</strong>,
@@ -74,6 +74,11 @@ export default function PrivacyPolicy() {
         name, email, phone number and postcode. We register you on Luma for it, and keep you updated on our campaigns if
         you said yes (legal basis: legitimate interest in running the event, and your consent). If you tell us about
         access needs, we use them only to meet them (legal basis: your explicit consent).
+      </p>
+      <p>
+        The March to Freeze AI&apos;s site, which Safe AI Alliance US runs, has a form of ours on it. If you sign up
+        there for our march in London, or from the UK to be told when a march is set up near you, your details come to
+        us, not to Safe AI Alliance US, and we keep and use them as above.
       </p>
       <p>
         When you join our WhatsApp community, we keep your profile name, number, the groups you&apos;re in, and our

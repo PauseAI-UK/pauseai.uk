@@ -11,6 +11,7 @@ import {
   type FlowLumaEvent,
   type FlowLumaGuest,
 } from "./flow-luma";
+import { MARCHES } from "@/lib/marches";
 import { fixtureResponse } from "./outside-services";
 
 const guest = (id: string, status: FlowLumaGuest["approval_status"] = "approved"): FlowLumaGuest => ({
@@ -55,8 +56,14 @@ describe("a test's part of the Luma calendar", () => {
 
   it("is what a flow gave, in its file, for it alone, and nothing for a flow that gave none", () => {
     giveLuma({ events: [conference] }, { scope: "flow_a", dir });
-    expect(flowLuma("flow_a", dir)).toEqual({ events: [conference], guests: {}, contacts: [], alone: false });
-    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {}, contacts: [], alone: false });
+    expect(flowLuma("flow_a", dir)).toEqual({
+      events: [conference],
+      guests: {},
+      contacts: [],
+      pages: {},
+      alone: false,
+    });
+    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {}, contacts: [], pages: {}, alone: false });
   });
 
   it("is in memory with no folder, and adds to what's there: an event or contact in place of its own, guests after", () => {
@@ -79,6 +86,35 @@ describe("a test's part of the Luma calendar", () => {
     });
     addToLuma({});
     expect(flowLuma().alone).toBe(true);
+  });
+
+  it("gives a march's event's page the name and times the march is written to have, any other event's an evening, and over either what the test says its page says", async () => {
+    const page = async (event: string, scope?: string) =>
+      (await fixtureResponse(`https://api.lu.ma/event/get?event_api_id=${event}`, undefined, scope)!.json()).event;
+    giveLuma({});
+    const london = MARCHES["uk-2027-04"];
+    const written = {
+      name: "March Against AI Extinction 2027",
+      start_at: london.startAt,
+      end_at: london.endAt,
+      timezone: london.timeZone,
+    };
+    expect(await page(london.lumaEventId)).toEqual(written);
+    const evening = {
+      start_at: "2026-11-20T18:00:00.000Z",
+      end_at: "2026-11-20T21:00:00.000Z",
+      timezone: "Europe/London",
+    };
+    expect(await page("evt-any-other")).toEqual(evening);
+    // Its date moved on Luma, then it's renamed: the newer in place of the older, what neither says kept, and another event's kept.
+    const moved = { start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" };
+    addToLuma({ pages: { [london.lumaEventId]: moved, "evt-any-other": moved } });
+    expect(await page(london.lumaEventId)).toEqual({ ...written, ...moved });
+    const renamed = { ...moved, name: "March to Freeze AI 2027" };
+    addToLuma({ pages: { [london.lumaEventId]: renamed } });
+    expect(await page(london.lumaEventId)).toEqual({ ...written, ...renamed });
+    expect(await page("evt-any-other")).toEqual({ ...evening, ...moved });
+    giveLuma({});
   });
 
   it("keeps each guest added once, on the test's own event or beside the fixture's guests", () => {

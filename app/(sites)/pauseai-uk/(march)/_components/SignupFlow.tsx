@@ -3,6 +3,7 @@
 import { march } from "@/lib/content/pauseai-uk/march";
 import { marchFormCopy, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchRegisterResult } from "@/lib/march-registration";
+import type { MarchSaid } from "@/lib/marches";
 import { useSignups } from "../../../_components/MarchSignups";
 import SignupCards from "../../../_components/SignupCards";
 import ShareCard from "./ShareCard";
@@ -18,10 +19,13 @@ import { registerForMarch } from "./register";
  * unless given another, if registering fails (SignupForm).
  */
 export default function SignupFlow({
+  said,
   register = registerForMarch,
   copy = marchFormCopy,
   lumaUrl = march.lumaUrl,
 }: {
+  /** The next march as it stands, as the share card says when and where it is. */
+  said: MarchSaid;
   register?: (input: unknown) => Promise<MarchRegisterResult>;
   copy?: MarchFormCopy;
   lumaUrl?: string | null;
@@ -41,7 +45,7 @@ export default function SignupFlow({
         />
       )}
       after={({ email, again, motion, onLeft }) => (
-        <ShareCard email={email} onRegisterAnother={again} motion={motion} onLeft={onLeft} />
+        <ShareCard march={said} email={email} onRegisterAnother={again} motion={motion} onLeft={onLeft} />
       )}
     />
   );

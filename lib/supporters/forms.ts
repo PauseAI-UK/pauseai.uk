@@ -21,8 +21,10 @@ export type RegisteringStatus = "added" | "skipped" | "not-configured" | "failed
  */
 export const RETRY_REGISTERING_FOR = "3 days";
 
-/** A form's phrases. */
+/** A form's phrases, and whether it's a march's sign-up. */
 export type FormWords = {
+  /** Whether it's a march's sign-up, so someone who filled it in has signed up for a march (MARCH_FORMS). */
+  march: boolean;
   /** Its name for staff: in the supporters list, the dashboard's chart and a supporter's history. */
   name: string;
   /** A yes on it, on a supporter's page, with when: "Ticked the box on the march sign-up, 16 Oct 2026". */
@@ -44,6 +46,7 @@ type Phrase = "name" | "yesToThem" | "from" | "firstCame" | "when" | "where";
 
 /** The sign-up of a march called `march`, whichever of its marches it was for, as the person is told of it. */
 const marchSignup = (march: string) => ({
+  march: true,
   yes: (when: string) => `Ticked the box on the march sign-up, ${when}`,
   yesToThem: `you ticked the box when you signed up for the ${march}.`,
   from: "the march sign-up",
@@ -61,13 +64,15 @@ const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
  * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
  * an admin exports it, its waiting room, which is joining the community
  * too, as the person sees it, a conference's sign-up, Safe AI Alliance US's
- * march's sign-up, and a bulk upload, which every organisation that offers
- * it has a row for. The dashboard's chart stacks them in this order and
- * colours each by its place, so a new form goes last.
+ * march's sign-up, a bulk upload, which every organisation that offers
+ * it has a row for, and the March to Freeze AI's form's sign-up for no
+ * march. The dashboard's chart stacks them in this order and colours each
+ * by its place, so a new form goes last.
  */
 export const FORMS = {
   "email-your-mp": {
     name: "Letter",
+    march: false,
     yes: (when: string) => `Ticked the box on their letter to their MP, ${when}`,
     yesToThem: "you ticked the box when you wrote to your MP.",
     from: "their letter to their MP",
@@ -77,6 +82,7 @@ export const FORMS = {
   },
   "web-form": {
     name: "pauseai.info letter",
+    march: false,
     yes: (when: string) => `Ticked the box on their pauseai.info letter, ${when}`,
     yesToThem: "you ticked the box when you wrote to your MP.",
     from: "their pauseai.info letter",
@@ -84,9 +90,10 @@ export const FORMS = {
     when: "when you wrote to your MP",
   },
   "march-2026-11": { name: "November 2026 march sign-up", ...MARCH_SIGNUP },
-  "march-2027-04": { name: "April 2027 march sign-up", ...MARCH_SIGNUP },
+  "march-2027-04": { name: "London 2027 march sign-up", ...MARCH_SIGNUP },
   "paper-signup": {
     name: "Paper sign-up",
+    march: false,
     yes: (when: string) => `Signed up on a paper form, ${when}`,
     yesToThem: "you signed up on a paper form.",
     from: "a paper sign-up form",
@@ -95,6 +102,7 @@ export const FORMS = {
   },
   "whatsapp-community": {
     name: "WhatsApp community",
+    march: false,
     yes: (when: string) => `In our WhatsApp community, uploaded ${when}`,
     yesToThem: "you joined our WhatsApp community.",
     from: "our WhatsApp community",
@@ -103,6 +111,7 @@ export const FORMS = {
   },
   "whatsapp-join": {
     name: "WhatsApp waiting room",
+    march: false,
     yes: (when: string) => `Asked to join our WhatsApp community by messaging us, ${when}`,
     yesToThem: "you messaged us on WhatsApp and asked to join our community.",
     from: "our WhatsApp waiting room",
@@ -112,6 +121,7 @@ export const FORMS = {
   // pauseai.info's letters from before its form had a consent box, 23 September 2026, when writing was the yes.
   "web-form-before-box": {
     name: "pauseai.info letter, before it asked about emails",
+    march: false,
     yes: (when: string) => `Wrote to their MP on pauseai.info before it asked about emails, ${when}`,
     yesToThem: "you wrote to your MP with us.",
     from: "their pauseai.info letter",
@@ -120,6 +130,7 @@ export const FORMS = {
   },
   "pausecon-london-2027": {
     name: "PauseCon UK 2027 sign-up",
+    march: false,
     yes: (when: string) => `Ticked the box on the PauseCon UK 2027 sign-up, ${when}`,
     yesToThem: "you ticked the box when you signed up for PauseCon UK 2027.",
     from: "the PauseCon UK 2027 sign-up",
@@ -128,15 +139,29 @@ export const FORMS = {
     where: "the PauseCon UK 2027 sign-up",
   },
   // Safe AI Alliance US's, the March to Freeze AI's, whose box is for texts alone.
-  "march-2027-02": { name: "February 2027 march sign-up", ...marchSignup("March to Freeze AI") },
+  "march-2027-02": { name: "San Francisco 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
     name: "Bulk upload",
+    march: false,
     yes: (when: string) => `In a bulk import, ${when}`,
     yesToThem: "you signed up to hear from us, and we imported your details.",
     from: "a bulk import",
     firstCame: "first came in a bulk import",
     when: "when you signed up to hear from us",
+  },
+  // The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a
+  // march's sign-up. Each organisation whose country the form offers has a row for it, as the sign-up is kept by
+  // that country's.
+  "march-interest": {
+    name: "March to Freeze AI, somewhere else",
+    march: false,
+    yes: (when: string) => `Ticked the box when asking to be told of a march near them, ${when}`,
+    yesToThem: "you ticked the box when you asked us to tell you about a march near you.",
+    from: "asking to be told of a march near them",
+    firstCame: "first came by asking to be told of a march near them",
+    when: "when you asked us to tell you about a march near you",
+    where: "the March to Freeze AI's form",
   },
 } as const satisfies Record<string, FormWords>;
 
@@ -150,8 +175,11 @@ export type EmailBoxForm = {
   [Form in FormName]: (typeof FORMS)[Form] extends { where: string } ? Form : never;
 }[FormName];
 
-/** The marches' sign-ups, one form a march, each named march-<year>-<month>. */
-export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form.startsWith("march-"));
+/** The marches' sign-ups, one form a march, as each form's own entry says (FormWords' `march`). */
+export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => FORMS[form].march);
+
+/** The sign-ups to be told of a march nearby, by someone with none near them: the March to Freeze AI's form's "somewhere else". */
+export const MARCH_INTEREST_FORMS: readonly FormName[] = ["march-interest"];
 
 /** The conferences' sign-up forms, each conference's own. */
 export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];

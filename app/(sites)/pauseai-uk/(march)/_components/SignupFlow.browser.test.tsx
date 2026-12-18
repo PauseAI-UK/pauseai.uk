@@ -1,3 +1,5 @@
+import { march } from "@/lib/content/pauseai-uk/march";
+import { marchSaid } from "@/lib/marches";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -11,7 +13,7 @@ async function renderFlow() {
   await render(
     <MarchSignupFrame>
       <div style={{ height: 1500 }} />
-      <SignupFlow register={async () => ({ ok: true })} />
+      <SignupFlow said={marchSaid(march)} register={async () => ({ ok: true })} />
       <div style={{ height: 1500 }} />
     </MarchSignupFrame>,
   );
@@ -53,7 +55,7 @@ describe("SignupFlow", () => {
     await render(
       <MarchSignupFrame>
         <MarchSignups signups={1234} load={async () => 1240}>
-          <SignupFlow register={async () => ({ ok: true })} />
+          <SignupFlow said={marchSaid(march)} register={async () => ({ ok: true })} />
         </MarchSignups>
       </MarchSignupFrame>,
     );
@@ -70,7 +72,7 @@ describe("SignupFlow", () => {
     const fetch = vi.spyOn(window, "fetch").mockResolvedValue(Response.json({ ok: true }));
     await render(
       <MarchSignupFrame>
-        <SignupFlow />
+        <SignupFlow said={marchSaid(march)} />
       </MarchSignupFrame>,
     );
     await register();
@@ -83,7 +85,7 @@ describe("SignupFlow", () => {
     await render(
       <MarchSignupFrame>
         <div style={{ display: "grid", gridTemplateColumns: "1fr" }}>
-          <SignupFlow register={async () => ({ ok: true })} />
+          <SignupFlow said={marchSaid(march)} register={async () => ({ ok: true })} />
         </div>
       </MarchSignupFrame>,
     );

@@ -1,6 +1,6 @@
 import JsonLd from "@/components/layout/JsonLd";
 import { marchEventJsonLd, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { marchGuests, marchSignupCount } from "@/lib/events/march.server";
+import { marchGuests, marchNow, marchSignupCount } from "@/lib/events/march.server";
 import { pageMetadata } from "@/lib/metadata";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDemand from "../../../../_components/SignupDemand";
@@ -25,16 +25,20 @@ export const metadata = pageMetadata({
 
 // The march of November 2026, as a record now it's over: the sign-up's
 // page with how many registered in the end, and without the day's details
-// or the form.
+// or the form. Its card for the next march says when that is as it stands.
 export default async function NovemberMarchPage() {
-  const [registered, guests] = await Promise.all([marchSignupCount("uk-2026-11"), marchGuests("uk-2026-11")]);
+  const [registered, guests, nextMarch] = await Promise.all([
+    marchSignupCount("uk-2026-11"),
+    marchGuests("uk-2026-11"),
+    marchNow("uk-2027-04"),
+  ]);
   return (
     <main id="main">
       <JsonLd data={marchEventJsonLd(novemberMarch)} />
-      <PastHero march={novemberMarch} registered={registered} guests={guests} />
+      <PastHero march={novemberMarch} nextMarch={nextMarch} registered={registered} guests={guests} />
       <SignupCase past {...CASE} />
       <SignupDemand {...DEMAND} />
-      <SignupTurnout past />
+      <SignupTurnout goal={null} />
       <SignupPhotos {...PHOTOS} />
       <MarchOver />
     </main>

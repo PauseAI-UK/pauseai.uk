@@ -3,6 +3,7 @@ import lumaFuture from "../luma-calendar-future.json";
 import lumaPast from "../luma-calendar-past.json";
 import lumaGuests from "../luma-guests.json";
 import lumaContacts from "../luma-contacts.json";
+import { MARCHES, type March } from "@/lib/marches";
 import { now } from "@/lib/now";
 import { addGuests, flowLuma } from "../flow-luma";
 
@@ -200,12 +201,29 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
   }
   if (hostname === "api.lu.ma" && pathname === "/event/get") {
     // Any event as its page on luma.com loads it, as far as the site reads
-    // it: when it starts and ends, an evening in London, how many are going,
-    // and the guests Luma features, with no photo a fixture build would
-    // fetch: one with Luma's default, which next/image can't show, one with
-    // none, and one with no name.
+    // it: what it's called, when it starts and ends, how many are going, and
+    // the guests Luma features, with no photo a fixture build would fetch:
+    // one with Luma's default, which next/image can't show, one with none,
+    // and one with no name. A march's event is called what the march is
+    // written to be (MARCHES) with its year after, as Luma's are, and is
+    // when it's written to be, so its pages say what's written; any other
+    // has no name, and is an evening in London. Over either is what the
+    // test says its page says (flow-luma.ts).
+    const eventId = searchParams.get("event_api_id") ?? "";
+    const march = Object.values<March>(MARCHES).find((one) => one.lumaEventId === eventId);
+    const evening = {
+      start_at: "2026-11-20T18:00:00.000Z",
+      end_at: "2026-11-20T21:00:00.000Z",
+      timezone: "Europe/London",
+    };
+    const written = march && {
+      name: `${march.name} ${march.dateIso.slice(0, 4)}`,
+      start_at: march.startAt,
+      end_at: march.endAt,
+      timezone: march.timeZone,
+    };
     return json({
-      event: { start_at: "2026-11-20T18:00:00.000Z", end_at: "2026-11-20T21:00:00.000Z", timezone: "Europe/London" },
+      event: { ...(written ?? evening), ...flow.pages[eventId] },
       guest_count: 1234,
       featured_guests: [
         { name: "Jane Fixture", avatar_url: "https://cdn.lu.ma/avatars-default/avatar_1.png" },

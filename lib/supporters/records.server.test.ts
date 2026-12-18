@@ -811,6 +811,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "registered",
       "letter",
       "march",
+      "marchNearby",
       "paper",
       "whatsapp",
     ]);
@@ -818,6 +819,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "lumaContact",
       "registered",
       "march",
+      "marchNearby",
       "paper",
     ]);
     // Every campaign the campaigns table has, as staff make them too.

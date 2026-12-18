@@ -1,5 +1,5 @@
 import Tag from "@/components/ui/Tag";
-import { cameByWhatsApp, signedUpForMarch, type SupporterSummary } from "@/lib/supporters/supporters";
+import { cameByWhatsApp, signedUpForMarch, wantsMarchNearby, type SupporterSummary } from "@/lib/supporters/supporters";
 import styles from "./SupporterBadges.module.css";
 import { supportersCopy } from "./copy";
 
@@ -12,6 +12,7 @@ export function supporterBadgeWords(supporter: SupporterSummary): string {
     supporter.events > 0 && badges.registered,
     supporter.letters > 0 && badges.letter,
     signedUpForMarch(supporter.sources) && badges.march,
+    wantsMarchNearby(supporter.sources) && badges.marchNearby,
     supporter.sources.includes("paper-signup") && badges.paper,
     cameByWhatsApp(supporter.sources) && badges.whatsapp,
   ]
@@ -22,7 +23,8 @@ export function supporterBadgeWords(supporter: SupporterSummary): string {
 /**
  * What a supporter is to us, as lozenges: a member, a contact of the Luma
  * calendar, registered for events, wrote to their MP, signed up for a
- * march, on a paper sign-up form, in our WhatsApp community. Coloured by how
+ * march, asked to be told of one nearby, signed up on a paper form, in our
+ * WhatsApp community. Coloured by how
  * involved it shows them to be: green for a member, blue for having taken
  * part (an event, a letter), and grey for having signed up. Small in the
  * list, to keep its rows low; `large` on their own page, which has the room.
@@ -36,6 +38,7 @@ export default function SupporterBadges({ supporter, large }: { supporter: Suppo
       {supporter.events > 0 && <Tag tone="blue">{badges.registered}</Tag>}
       {supporter.letters > 0 && <Tag tone="blue">{badges.letter}</Tag>}
       {signedUpForMarch(supporter.sources) && <Tag>{badges.march}</Tag>}
+      {wantsMarchNearby(supporter.sources) && <Tag>{badges.marchNearby}</Tag>}
       {supporter.sources.includes("paper-signup") && <Tag>{badges.paper}</Tag>}
       {cameByWhatsApp(supporter.sources) && <Tag>{badges.whatsapp}</Tag>}
     </span>

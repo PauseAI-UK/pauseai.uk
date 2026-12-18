@@ -3,8 +3,8 @@
 // form (app/(sites)/safeai-us/) loads them without the march's share card's.
 import type { MarchFieldsWrong, MarchFormAsks } from "@/lib/march-registration";
 
-/** What PauseAI UK's marches' form asks: a city and a postcode, neither of which it has to have, and one tick for updates by email and text. */
-export const marchFormAsks: MarchFormAsks = { city: true, postcode: "optional", consent: "updates" };
+/** What PauseAI UK's marches' form asks: a postcode, which it needn't have, and one tick for updates by email and text. */
+export const marchFormAsks: MarchFormAsks = { postcode: "optional", consent: "updates" };
 
 /** What's wrong with each field the form checks, in words, by what's wrong with it. */
 type MarchFormWrong = { [Field in keyof MarchFieldsWrong]: Record<MarchFieldsWrong[Field], string> };
@@ -27,12 +27,10 @@ export const marchFormCopy = {
   name: "Full name",
   email: "Email address",
   phone: "Phone",
-  city: "City",
   postcode: "Postcode",
   optional: "Optional",
   phoneHint: "For text updates about events",
-  cityHint: "For local group updates",
-  postcodeHint: "For constituency-based campaigns",
+  postcodeHint: "For local and constituency campaigns",
   consent: "Keep me in the loop about future campaigns by email and text. (You can unsubscribe at any time.)",
   honeypot: "Leave this empty",
   submit: "Register",

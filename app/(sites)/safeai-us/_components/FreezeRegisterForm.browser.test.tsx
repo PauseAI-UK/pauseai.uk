@@ -1,14 +1,29 @@
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { freezeFormCopy, freezeRegisteredCopy } from "@/lib/content/safeai-us/march";
+import {
+  freezeFormCopy,
+  freezeLozengeNames,
+  freezeRegisteredCopy,
+  freezeSignupWords,
+  freezeMarchesWritten,
+} from "@/lib/content/safeai-us/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
+import FreezeChoice from "./FreezeChoice";
 import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
 
-async function fillIn() {
-  await page.getByLabelText("Full name").fill("Jane Smith");
+/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be. */
+const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches">) => (
+  <FreezeChoice>
+    <FreezeRegisterForm marches={freezeMarchesWritten} {...props} />
+  </FreezeChoice>
+);
+
+async function fillIn(name = "Full name") {
+  await page.getByLabelText(name).fill("Jane Smith");
   await page.getByLabelText("Email address").fill("jane.smith@example.com");
-  await page.getByLabelText("ZIP code").fill("94103");
+  await page.getByLabelText(/ZIP code/).fill("94103");
 }
 
 afterEach(() => {
@@ -16,26 +31,25 @@ afterEach(() => {
 });
 
 describe("FreezeRegisterForm", () => {
-  it("asks for a ZIP code and no city, with a tick for texts, no privacy line and no spam check without a key", async () => {
-    await render(<FreezeRegisterForm register={async () => ({ ok: true })} />);
-    await expect.element(page.getByLabelText("ZIP code")).toBeVisible();
-    expect(page.getByLabelText(/City/).query()).toBeNull();
+  it("asks for a ZIP code, with a tick for texts, no privacy line and no spam check without a key", async () => {
+    await render(<Form register={async () => ({ ok: true })} />);
+    await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
     expect(page.getByText(/privacy/i).query()).toBeNull();
     expect(document.querySelector("[data-turnstile]")).toBeNull();
   });
 
   it("is past the spam check with a key", async () => {
-    await render(<FreezeRegisterForm turnstileSiteKey="site" register={async () => ({ ok: true })} />);
+    await render(<Form turnstileSiteKey="site" register={async () => ({ ok: true })} />);
     await expect.poll(() => document.querySelector("[data-turnstile]")).not.toBeNull();
   });
 
   it("says they're registered, with the address they gave, in the form's place, and moves focus there", async () => {
     const sent: unknown[] = [];
     await render(
-      <FreezeRegisterForm
-        register={async (input) => {
-          sent.push(input);
+      <Form
+        register={async (id, input) => {
+          sent.push([id, input]);
           return { ok: true };
         }}
       />,
@@ -59,7 +73,20 @@ describe("FreezeRegisterForm", () => {
     expect(parseFloat(getComputedStyle(page.getByText(freezeRegisteredCopy.title).element()).fontSize)).toBeGreaterThan(
       22,
     );
-    expect(sent).toEqual([expect.objectContaining({ email: "jane.smith@example.com", postcode: "94103" })]);
+    expect(sent).toEqual([
+      ["san-francisco", expect.objectContaining({ email: "jane.smith@example.com", postcode: "94103" })],
+    ]);
+  });
+
+  it("says so in the words of the sign-up they made, for one that's for no march", async () => {
+    await render(<Form register={async () => ({ ok: true })} />);
+    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    const elsewhere = freezeSignupWords["elsewhere-us"];
+    await fillIn(elsewhere.form.name);
+    await page.getByRole("button", { name: elsewhere.form.submit }).click();
+    await expect.element(page.getByText(elsewhere.done.title)).toBeVisible();
+    await expect.element(page.getByText(elsewhere.done.detail("jane.smith@example.com"))).toBeVisible();
+    expect(page.getByText(freezeRegisteredCopy.title).query()).toBeNull();
   });
 
   it("says what's wrong and stays on the form, offering no Luma event, when the sign-up isn't taken", async () => {
@@ -68,7 +95,7 @@ describe("FreezeRegisterForm", () => {
       new Error("offline"),
     ];
     await render(
-      <FreezeRegisterForm
+      <Form
         register={async () => {
           const answer = answers.shift()!;
           if (answer instanceof Error) throw answer;
@@ -84,18 +111,20 @@ describe("FreezeRegisterForm", () => {
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
   });
 
-  it("sends the form to the march's own route, beside its page", async () => {
+  it("sends the form to the sign-up's own route, beside its page", async () => {
     const fetch = vi.spyOn(window, "fetch").mockResolvedValue(Response.json({ ok: true }));
-    expect(await registerForFreezeMarch({ name: "Jane Smith" })).toEqual({ ok: true });
-    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname), {
+    expect(await registerForFreezeMarch("london", { name: "Jane Smith" })).toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname, "london"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
     });
   });
 
-  it("finds the route at /register where the page is at the top, and under its folder elsewhere", () => {
-    expect(registerPath("/")).toBe("/register");
-    expect(registerPath("/safeai-us")).toBe("/safeai-us/register");
+  it("finds San Francisco's route at /register where the page is at the top, and under its folder elsewhere, and the others' under it", () => {
+    expect(registerPath("/", "san-francisco")).toBe("/register");
+    expect(registerPath("/safeai-us", "san-francisco")).toBe("/safeai-us/register");
+    expect(registerPath("/", "london")).toBe("/register/london");
+    expect(registerPath("/safeai-us", "elsewhere-gb")).toBe("/safeai-us/register/elsewhere-gb");
   });
 });

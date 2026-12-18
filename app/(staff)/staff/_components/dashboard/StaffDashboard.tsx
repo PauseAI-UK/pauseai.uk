@@ -97,6 +97,7 @@ function SourceBars({
     civicrm: sources.civicrm,
     "paper-signup": sources["paper-signup"],
     "bulk-upload": sources["bulk-upload"],
+    "march-interest": sources["march-interest"],
     ...copy.sourceGroups,
   };
   const points = dashboard.supportersBySource;

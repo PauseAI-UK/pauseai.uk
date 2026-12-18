@@ -5,7 +5,14 @@ import { permanentRedirect } from "next/navigation";
 import type { ContactPermission, ContactState } from "./contact-permissions";
 import type { SortDirection } from "@/lib/staff-sort";
 import { supportersCopy } from "./copy";
-import { FORM_NAMES, MARCH_FORMS, WHATSAPP_FORMS, type FormName, type RegisteringStatus } from "./forms";
+import {
+  FORM_NAMES,
+  MARCH_FORMS,
+  MARCH_INTEREST_FORMS,
+  WHATSAPP_FORMS,
+  type FormName,
+  type RegisteringStatus,
+} from "./forms";
 import { hasPart, type Organisation } from "@/lib/organisations";
 import { jobsOf, type ImportJob } from "@/lib/import-runs";
 import type { StaffPartId } from "@/lib/staff-sections";
@@ -34,6 +41,11 @@ export function signedUpForMarch(sources: readonly SupporterSource[]): boolean {
   return MARCH_FORMS.some((source) => sources.includes(source));
 }
 
+/** Whether they asked to be told of a march near them, having none. */
+export function wantsMarchNearby(sources: readonly SupporterSource[]): boolean {
+  return MARCH_INTEREST_FORMS.some((source) => sources.includes(source));
+}
+
 /** Whether they came by our WhatsApp community, in an upload of it or through its waiting room. */
 export function cameByWhatsApp(sources: readonly SupporterSource[]): boolean {
   return WHATSAPP_FORMS.some((source) => sources.includes(source));
@@ -47,8 +59,9 @@ export type SupporterLinkSource = "luma" | "form" | "civicrm";
  * an organisation needs for its supporters to have it: a member, from the
  * CiviCRM import; a contact of the Luma calendar, and registered for events,
  * from the Luma import; wrote to their MP, in its campaigns; signed up for a
- * march, on a paper sign-up form, or in our WhatsApp community, by one of
- * those forms, which it has if it has their rows of the `forms` table.
+ * march, asked to be told of one nearby, signed up on a paper form, or in
+ * our WhatsApp community, by one of those forms, which it has if it has
+ * their rows of the `forms` table.
  */
 const BADGE_NEEDS = {
   member: { job: "import-civicrm" },
@@ -56,6 +69,7 @@ const BADGE_NEEDS = {
   registered: { job: "import-luma" },
   letter: { part: "supporters/campaigns" },
   march: { forms: MARCH_FORMS },
+  marchNearby: { forms: MARCH_INTEREST_FORMS },
   paper: { forms: ["paper-signup"] },
   whatsapp: { forms: WHATSAPP_FORMS },
 } as const satisfies Record<string, { job: ImportJob } | { part: StaffPartId } | { forms: readonly FormName[] }>;

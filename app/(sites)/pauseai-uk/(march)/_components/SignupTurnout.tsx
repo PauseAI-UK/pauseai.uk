@@ -1,4 +1,4 @@
-import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
+import { novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { m } from "../../../_components/classes";
 import Marker from "../../../_components/Marker";
 
@@ -17,16 +17,19 @@ const NOVEMBER: Step = {
   note: "Our biggest march so far",
 };
 
-/* The next march's, the number we hope for. */
-const GOAL: Step = { date: march.dateWritten, figure: march.signup.goal, note: "Our goal this time", goal: true };
+/** The next march's date, written out, and the turnout we hope for. */
+export type TurnoutGoal = { date: string; figure: string };
 
 /**
  * Our protests are growing: the turnouts so far, then, on the sign-up, the
- * next march's goal, circled. The page of a march that's `past` ends at its
- * own turnout.
+ * next march's `goal`, circled, on its date as it stands. The page of a
+ * march that's past has no goal, and ends at its own turnout.
  */
-export default function SignupTurnout({ past = false }: { past?: boolean }) {
-  const steps = past ? [...EARLIER, NOVEMBER] : [...EARLIER, NOVEMBER, GOAL];
+export default function SignupTurnout({ goal }: { goal: TurnoutGoal | null }) {
+  const past = goal === null;
+  const steps: Step[] = past
+    ? [...EARLIER, NOVEMBER]
+    : [...EARLIER, NOVEMBER, { ...goal, note: "Our goal this time", goal: true }];
   return (
     <section className={m("band band-turnout")} aria-labelledby="turnout-title">
       <div className={`container ${m("stack-wide")}`}>

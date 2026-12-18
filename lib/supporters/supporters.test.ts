@@ -6,6 +6,7 @@ import {
   eventsOf,
   registrationStatus,
   signedUpForMarch,
+  wantsMarchNearby,
   supporterBadgesOf,
   supporterShows,
   supporterTitle,
@@ -20,6 +21,10 @@ it("counts a sign-up for any march as signing up for a march", () => {
   expect(signedUpForMarch(["march-2027-04"])).toBe(true);
   expect(signedUpForMarch(["luma", "paper-signup"])).toBe(false);
   expect(signedUpForMarch([])).toBe(false);
+  // Asking to be told of a march nearby is no sign-up for one, and is told apart.
+  expect(signedUpForMarch(["march-interest"])).toBe(false);
+  expect(wantsMarchNearby(["luma", "march-interest"])).toBe(true);
+  expect(wantsMarchNearby(["march-2027-04"])).toBe(false);
 });
 
 it("gives a registration's status with a capital, or registered when approved or unknown", () => {
@@ -70,6 +75,12 @@ it("gives an organisation's supporters the activities whose job it runs, whose p
     "lumaContact",
     "registered",
     "march",
+  ]);
+  // One with the form to be told of a march nearby has its lozenge, apart from a march sign-up's.
+  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, ["march-interest"])).toEqual([
+    "lumaContact",
+    "registered",
+    "marchNearby",
   ]);
   const more: Organisation = {
     ...ALLIANCE_ORGANISATION,

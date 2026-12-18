@@ -3,15 +3,21 @@
 // while it's to come, or its record, once it's over. Its date is written
 // once, as when it starts and ends, and every way the pages say it is
 // worked out from that, in its organisation's country's way (marchDates).
+// A march to come is when its Luma event says, and called what it's called,
+// where Luma can say, and the pages ask that (marchNow(),
+// lib/events/march.server.ts): what's written here is what they show when
+// it can't.
 // The marches' pages (app/(sites)/pauseai-uk/(march)/, app/(sites)/safeai-us/),
 // their forms' specs (lib/events/march-register.server.ts) and their counts
-// (lib/events/march.server.ts) all read it. A sign-up's link preview shows
-// the date and time: after changing them, run `npm run march:preview`.
+// (lib/events/march.server.ts) all read it. A sign-up's link preview is a
+// picture with the date and time written here in it, which doesn't follow
+// Luma: after changing them, here or on Luma, run `npm run march:preview`.
 import { marchFormAsks } from "./content/march-form";
 import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
 import type { MarchFormAsks } from "./march-registration";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Country, type Organisation } from "./organisations";
 import { ALLIANCE_IMAGES } from "./site-hosts";
+import { zoneName } from "./staff-time";
 import type { EmailBoxForm, FormName } from "./supporters/forms";
 
 /** Where a march starts or ends. */
@@ -92,6 +98,8 @@ export type MarchDates = {
   dateIso: string;
   /** From when to when: "12:00 PM - 3:00 PM". */
   time: string;
+  /** The zone those times are in, as its country names one beside a time (zoneName()): "PT", "GMT". */
+  zone: string;
 };
 
 export type March = MarchEntry & MarchDates;
@@ -117,49 +125,107 @@ function clock(at: Date, locale: string, timeZone: string): { time: string; half
   return { time: `${hour}:${minute}`, half: dayPeriod.toUpperCase() };
 }
 
-/** How each country's pages say when a march is, but for its date for <time>, which is every country's. */
-const DATE_WORDS: Record<Country, (start: Date, end: Date, timeZone: string) => Omit<MarchDates, "dateIso">> = {
-  GB: (start, end, timeZone) => {
-    const { weekday, day, month, year } = parts(start, "en-GB", timeZone, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    const short = parts(start, "en-GB", timeZone, { weekday: "short", month: "short" });
-    const [from, to] = [clock(start, "en-GB", timeZone), clock(end, "en-GB", timeZone)];
-    return {
-      dateLong: `${weekday} ${ordinal(day)} ${month}, ${year}`,
-      dateShort: `${short.weekday} ${day} ${short.month} ${year}`,
-      dateWritten: `${ordinal(day)} ${month} ${year}`,
-      time: `${from.time} ${from.half} - ${to.time} ${to.half}`,
-    };
-  },
-  US: (start, end, timeZone) => {
-    const said = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(start);
-    const [from, to] = [clock(start, "en-US", timeZone), clock(end, "en-US", timeZone)];
-    return {
-      dateLong: said({ weekday: "long", month: "long", day: "numeric", year: "numeric" }),
-      dateShort: said({ weekday: "short", month: "short", day: "numeric", year: "numeric" }),
-      dateWritten: said({ month: "long", day: "numeric", year: "numeric" }),
-      // No-break spaces, and a word joiner after the hyphen, which a line could
-      // otherwise break after, so the times stay on one line wherever words wrap.
-      time: `${from.time} ${from.half} -⁠ ${to.time} ${to.half}`,
-    };
-  },
-};
+/** How each country's pages say when a march is, but for its date for <time> and its zone's name, which every country's has one way. */
+const DATE_WORDS: Record<Country, (start: Date, end: Date, timeZone: string) => Omit<MarchDates, "dateIso" | "zone">> =
+  {
+    GB: (start, end, timeZone) => {
+      const { weekday, day, month, year } = parts(start, "en-GB", timeZone, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      const short = parts(start, "en-GB", timeZone, { weekday: "short", month: "short" });
+      const [from, to] = [clock(start, "en-GB", timeZone), clock(end, "en-GB", timeZone)];
+      return {
+        dateLong: `${weekday} ${ordinal(day)} ${month}, ${year}`,
+        dateShort: `${short.weekday} ${day} ${short.month} ${year}`,
+        dateWritten: `${ordinal(day)} ${month} ${year}`,
+        time: `${from.time} ${from.half} - ${to.time} ${to.half}`,
+      };
+    },
+    US: (start, end, timeZone) => {
+      const said = (options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(start);
+      const [from, to] = [clock(start, "en-US", timeZone), clock(end, "en-US", timeZone)];
+      return {
+        dateLong: said({ weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+        dateShort: said({ weekday: "short", month: "short", day: "numeric", year: "numeric" }),
+        dateWritten: said({ month: "long", day: "numeric", year: "numeric" }),
+        // No-break spaces, and a word joiner after the hyphen, which a line could
+        // otherwise break after, so the times stay on one line wherever words wrap.
+        time: `${from.time} ${from.half} -⁠ ${to.time} ${to.half}`,
+      };
+    },
+  };
 
 /** The ways the pages say when `march` is, from when it starts and ends, in its organisation's country's way. */
 export function marchDates(march: Pick<MarchEntry, "organisation" | "startAt" | "endAt" | "timeZone">): MarchDates {
   const [start, end] = [new Date(march.startAt), new Date(march.endAt)];
   // Canada's English writes a date as yyyy-mm-dd.
   const dateIso = new Intl.DateTimeFormat("en-CA", { timeZone: march.timeZone }).format(start);
-  return { ...DATE_WORDS[march.organisation.country](start, end, march.timeZone), dateIso };
+  return {
+    ...DATE_WORDS[march.organisation.country](start, end, march.timeZone),
+    dateIso,
+    zone: zoneName(start, march.organisation, march.timeZone),
+  };
 }
 
 /** A march, with the ways the pages say when it is. */
 const dated = <Entry extends MarchEntry>(entry: Entry): Entry & MarchDates => ({ ...entry, ...marchDates(entry) });
+
+/** When a march is: when it starts and ends, and the zone its date and times are said in. */
+export type MarchWhen = Pick<MarchEntry, "startAt" | "endAt" | "timeZone">;
+
+/**
+ * `march` at `when`, in every way the pages say that: for a march whose
+ * Luma event says other than what's written here (marchNow(),
+ * lib/events/march.server.ts).
+ */
+export function marchAt<M extends March>(march: M, when: MarchWhen): M {
+  return { ...march, ...when, ...marchDates({ organisation: march.organisation, ...when }) };
+}
+
+/**
+ * A march's name as its Luma event's name gives it: the event's name without
+ * a year at its end, as Luma's "March to Freeze AI 2027" is the March to
+ * Freeze AI.
+ */
+export function marchNameOf(eventName: string): string {
+  return eventName.replace(/\s+\d{4}$/, "");
+}
+
+/**
+ * `march` under `name`: for a march whose Luma event is called other than
+ * what's written here (marchNow(), lib/events/march.server.ts).
+ */
+export function marchNamed<M extends March>(march: M, name: string): M {
+  return { ...march, name };
+}
+
+/**
+ * A march's name in the two parts a hero's title has, the second the part
+ * it marks: its last two words, after the rest, so "March Against" and "AI
+ * Extinction", "March to" and "Freeze AI". A name of two words is a word
+ * each, and one of a single word is all in the marked part.
+ */
+export function marchTitle(name: string): [string, string] {
+  const words = name.trim().split(/\s+/);
+  const marked = words.length > 2 ? 2 : 1;
+  return [words.slice(0, -marked).join(" "), words.slice(-marked).join(" ")];
+}
+
+/**
+ * What a page's words say of a march, as words alone, which a page drawn
+ * on the server can hand one drawn in the browser: its name, where it is,
+ * and when, as its country says it.
+ */
+export type MarchSaid = Pick<March, "name" | "city" | "dateLong" | "time" | "zone">;
+
+/** What a page's words say of `march`. */
+export function marchSaid({ name, city, dateLong, time, zone }: March): MarchSaid {
+  return { name, city, dateLong, time, zone };
+}
 
 /**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI
@@ -237,10 +303,9 @@ export const MARCHES = {
     city: "San Francisco",
     image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
     signup: {
-      // A ZIP code, which it has to have and which has to be a real one, no
-      // city, as a ZIP code says the town and state, and one tick under the
-      // phone number, for texts alone, as the US asks none before an email.
-      asks: { city: false, postcode: "listed", consent: "texts" },
+      // A ZIP code, which it needn't have, and one tick under the phone
+      // number, for texts alone, as the US asks none before an email.
+      asks: { postcode: "optional", consent: "texts" },
       guard: "honeypot-and-turnstile",
       // Its box is a yes to texts alone.
       bulkNotice: null,

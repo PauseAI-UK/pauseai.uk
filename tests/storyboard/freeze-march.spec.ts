@@ -1,16 +1,24 @@
 import { unmarked } from "@/components/ui/Marked";
 import type { Page } from "@playwright/test";
-import { freezeFormCopy as form, freezeRegisteredCopy } from "@/lib/content/safeai-us/march";
+import {
+  freezeChoiceCopy as choice,
+  freezeFormCopy as form,
+  freezeLozengeNames as lozenges,
+  freezeRegisteredCopy,
+  freezeSignupWords as signups,
+} from "@/lib/content/safeai-us/march";
 import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
+import { MARCHES } from "@/lib/marches";
 import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
-import { addressOf, expect, frame, story, test } from "./fixtures";
-import { logInAsStaff, staffEmail } from "./login-steps";
+import { addressOf, BASE, expect, frame, story, test } from "./fixtures";
+import { addFilter } from "./list-steps";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
@@ -23,36 +31,42 @@ import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 export const section: Section = { name: "March to Freeze AI", part: "Public site", order: 41 };
 
 // The March to Freeze AI's form, at Safe AI Alliance US's own address: it
-// keeps each sign-up, which its staff see in their Supporters, and refuses a
-// ZIP code that isn't one once the country's are loaded; and once Safe AI Alliance
-// US has a Luma key, the Luma import sends Luma a sign-up kept without one.
-// Each flow on its own database.
+// keeps each sign-up, which its staff see in their Supporters; it asks where
+// someone will march, and a sign-up for London's march, or from the UK for
+// no march, is PauseAI UK's, which its staff see in theirs; one from the US
+// for no march has to have a ZIP code, and the form refuses one that isn't
+// one once the country's are loaded; and once Safe AI Alliance US has a Luma
+// key, the Luma import sends Luma a sign-up kept without one. Each flow on
+// its own database.
 
 const alliance = ALLIANCE_ORGANISATION;
 const copy = supportersCopy.supporters;
 /** The import of postal codes' words at Safe AI Alliance US, which call them ZIP codes. */
 const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 
-/** The march's page at marchtofreeze.ai, its form in view, filled in as Jane Smith with `zip`. */
-async function fillIn(page: Page, zip: string) {
+/** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
+const zipCode = (page: Page) => page.getByLabel(new RegExp(`^${form.postcode}\\b`));
+
+/** The march's page at marchtofreeze.ai, its form in view, filled in as Jane Smith, with no ZIP code. */
+async function fillIn(page: Page) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   await page.getByLabel(form.name).fill("Jane Smith");
   await page.getByLabel(form.email).fill("jane.smith@example.com");
-  await page.getByLabel(form.postcode, { exact: true }).fill(zip);
 }
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code and no city, and under the phone number is a box to tick to get texts, which starts unticked.",
+    "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
   );
-  await fillIn(page, "94103");
+  await fillIn(page);
+  await expect(zipCode(page)).toHaveValue("");
+  await expect(zipCode(page)).not.toHaveAttribute("required");
   await page.getByRole("textbox", { name: new RegExp(`^${form.phone}\\b`) }).fill("(415) 555-0100");
   const texts = page.getByRole("checkbox", { name: form.consent });
   await expect(texts).not.toBeChecked();
   await texts.check();
-  await expect(page.getByLabel(/City/)).toHaveCount(0);
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "The form, filled in");
 
@@ -93,25 +107,226 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await frame(page, "Jane's page");
 });
 
+/** The march's page at marchtofreeze.ai, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
+async function chooseWhere(page: Page, name: string) {
+  await fakeTurnstile(page);
+  await page.goto(`${addressOf(alliance)}/`);
+  await hydrated(page);
+  await expect(page.getByRole("radio", { name: lozenges["san-francisco"] })).toBeChecked();
+  const lozenge = page.getByRole("radio", { name });
+  await expect(lozenge).not.toBeChecked();
+  await lozenge.check();
+}
+
+test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or somewhere else.",
+  );
+  await fakeTurnstile(page);
+  await page.goto(`${addressOf(alliance)}/`);
+  await hydrated(page);
+  const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+  const where = hero.getByRole("group", { name: choice.where });
+  await expect(where.getByRole("link")).toHaveText(Object.values(lozenges));
+  await expect(hero.getByRole("link", { name: "Register now" })).toHaveCount(0);
+  // Its foot at the window's, as on a phone it's taller than the window.
+  await inView(hero, { at: "end" });
+  await frame(page, "The top of the page, with where to march", { window: true });
+
+  story(
+    "Jane chooses London there. The page goes down to the form, with London chosen on it. Under its lozenges it says which march that is, and when, with its time zone. The form asks what London's march's own form asks, a postcode she needn't give, and says PauseAI UK keeps her details, with a link to its privacy policy.",
+  );
+  await where.getByRole("link", { name: lozenges.london }).click();
+  await expect(page.getByRole("radio", { name: lozenges.london })).toBeChecked();
+  await expect(page.getByRole("radio", { name: lozenges.london })).toBeInViewport();
+  await scrollSettled(page);
+  const london = signups.london.form;
+  await expect(page.getByText(signups.london.about)).toBeVisible();
+  await expect(page.getByRole("link", { name: london.privacyLink })).toBeVisible();
+  await page.getByLabel(london.name).fill("Jane Smith");
+  await page.getByLabel(london.email).fill("jane.smith@example.com");
+  await page.getByLabel(new RegExp(`^${london.postcode}\\b`)).fill("NW1 7AA");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, on London, filled in");
+
+  story("She presses Register, and the form gives way to a note that she's registered for London's march.");
+  await page.getByRole("button", { name: london.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: signups.london.done.title });
+  await expect(note).toBeFocused();
+  await expect(note).toContainText(signups.london.done.detail("jane.smith@example.com"));
+  await inView(note);
+  await frame(page, "That she's registered for London's march");
+
+  story(
+    "Someone who works at PauseAI UK opens its Supporters, and Jane is there, come by the march's sign-up, as if she'd signed up on pauseai.uk.",
+  );
+  addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await page.getByRole("link", { name: "Jane Smith" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-2027-04"].firstCame)).toBeVisible();
+  await frame(page, "Jane's page at PauseAI UK");
+
+  story("Safe AI Alliance US's Supporters hasn't got her: the sign-up is PauseAI UK's alone.");
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jane Smith" })).toHaveCount(0);
+  await frame(page, "Safe AI Alliance US's supporters, without her");
+});
+
+test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Ana lives in Phoenix, where there's no march yet. She chooses Somewhere else. A heading says there's no march near her yet. The form asks her country, which starts on the United States, then her name, and what San Francisco's asks, but that it has to have her ZIP code, which it says is to know when a march is near her.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const words = signups["elsewhere-us"];
+  await expect(page.getByRole("combobox", { name: choice.country })).toHaveValue("United States");
+  await expect(page.getByRole("heading", { level: 3, name: words.title })).toBeVisible();
+  await expect(page.getByText(words.form.postcodeHint)).toBeVisible();
+  await page.getByLabel(words.form.name).fill("Ana Lopez");
+  await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
+  await page.getByLabel(words.form.postcode, { exact: true }).fill("85004");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, on Somewhere else, filled in");
+
+  story("She sends it, and the form gives way to a note that she'll hear when there's a march near her.");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: words.done.title });
+  await expect(note).toBeFocused();
+  await expect(note).toContainText("ana.lopez@example.com");
+  await inView(note);
+  await frame(page, "That she'll be told");
+
+  story(
+    "Someone who works at Safe AI Alliance US opens its Supporters. Ana is there, marked as wanting a march nearby, which is not a march sign-up, as she has signed up for none.",
+  );
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  const ana = page.getByRole("row").filter({ hasText: "Ana Lopez" });
+  await expect(ana).toContainText(supportersWords.supporters.badges.marchNearby);
+  await expect(ana).not.toContainText(supportersWords.supporters.badges.march);
+  await frame(page, "Safe AI Alliance US's supporters, with Ana");
+
+  story(
+    "Activities filters the list to everyone who wants a march nearby, which is how staff find whom to tell when one is set up.",
+  );
+  await addFilter(page, copy.columns.badges, supportersWords.supporters.badges.marchNearby);
+  await expect(page).toHaveURL(/[?&]activity=marchNearby$/);
+  await expect(ana).toBeVisible();
+  await frame(page, "Everyone who wants a march nearby");
+
+  story("Her page says she came by asking to be told of a march near her.");
+  await page.getByRole("link", { name: "Ana Lopez" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
+  await frame(page, "Ana's page");
+});
+
+test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Tom lives in Manchester. He chooses Somewhere else, and clicks the country, which lists the countries the form takes. He can type to find one, or pick it.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const country = page.getByRole("combobox", { name: choice.country });
+  await country.click();
+  await expect(page.getByRole("option", { name: "United Kingdom" })).toBeVisible();
+  await inView(country);
+  await frame(page, "The countries", { window: true });
+
+  story(
+    "He picks the United Kingdom. The form now asks what London's march's form asks, but that it has to have his postcode, and says PauseAI UK keeps his details.",
+  );
+  await page.getByRole("option", { name: "United Kingdom" }).click();
+  await expect(country).toHaveValue("United Kingdom");
+  const words = signups["elsewhere-gb"];
+  await expect(page.getByRole("link", { name: words.form.privacyLink })).toBeVisible();
+  await page.getByLabel(words.form.name).fill("Tom Brown");
+  await page.getByLabel(words.form.email).fill("tom.brown@example.com");
+  const postcode = page.getByLabel(words.form.postcode, { exact: true });
+  await expect(postcode).toHaveAttribute("required");
+  await postcode.fill("M1 1AE");
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "The form, in the United Kingdom, filled in");
+
+  story("He sends it, and is told he'll hear when there's a march near him.");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: words.done.title });
+  await expect(note).toBeFocused();
+  await inView(note);
+  await frame(page, "That he'll be told");
+
+  story(
+    "Someone who works at PauseAI UK opens its Supporters, and Tom is there. His page says he asked to be told of a march near him, and marks him as wanting one nearby, not as a march sign-up.",
+  );
+  addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await page.getByRole("link", { name: "Tom Brown" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tom Brown" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
+  await expect(page.getByText(supportersWords.supporters.badges.march, { exact: true })).toHaveCount(0);
+  await frame(page, "Tom's page at PauseAI UK");
+});
+
+test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
+  story(
+    "London's march's event is moved on Luma, from 10 April to 13 March, and renamed March to Freeze AI 2027. Nobody changes the site. The form at marchtofreeze.ai says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.",
+  );
+  const london = MARCHES["uk-2027-04"];
+  addToLuma(
+    {
+      pages: {
+        [london.lumaEventId]: {
+          name: "March to Freeze AI 2027",
+          start_at: "2027-03-13T12:00:00.000Z",
+          end_at: "2027-03-13T15:00:00.000Z",
+        },
+      },
+    },
+    { scope: flowDatabase, dir: LUMA_DIR },
+  );
+  await chooseWhere(page, lozenges.london);
+  const moved = "March to Freeze AI, London. Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.";
+  await expect(page.getByText(moved, { exact: true })).toBeVisible();
+  await inView(page.locator("form"), { at: "start" });
+  await frame(page, "London's line on the form, with its new name and date");
+
+  story(
+    "PauseAI UK's own page for the march has the new name as its title, in the title's two parts, and in its tab, and says the new date at its top and under On the day.",
+  );
+  await page.goto(`${BASE}${london.path}`);
+  await hydrated(page);
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("March to Freeze AI");
+  await expect(title.locator("span")).toHaveText(["March to", "Freeze AI"]);
+  const hero = page.locator("section").filter({ has: title });
+  await expect(hero.getByText("Saturday 13th March, 2027")).toBeVisible();
+  await expect(page.locator("#on-the-day").getByText("Saturday 13th March, 2027")).toBeVisible();
+  await expect(page).toHaveTitle(/^March to Freeze AI — Sat 13 Mar 2027/);
+  await frame(page, "PauseAI UK's page for the march, with its new name and date", { window: true });
+});
+
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered on its Luma event, with some of their faces, under the Register now button.",
+    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, San Francisco's Luma event and London's added together, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
-  // The fixture event's approved guests.
-  const going = "Join 1,234+ people already registered";
+  // The fixture's approved guests, 1,234 an event, of both marches' events.
+  const going = "Join 2,468+ people already registered";
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
-  await frame(page, "The count under the buttons", { window: true });
+  await frame(page, "The count under the choice of where to march", { window: true });
 
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  expect(await (await asked).json()).toEqual({ count: 1234 });
+  expect(await (await asked).json()).toEqual({ count: 2468 });
   await expect(hero).toContainText(going);
 });
 
@@ -153,20 +368,28 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await expect(page.getByText(zipCodes.result({ codes: 8, added: 8, changed: 0 }))).toBeVisible();
   await frame(page, "The import of postal codes, run");
 
-  story("Someone then gives the march's form a ZIP code that isn't one. The form asks them to check it.");
-  await fillIn(page, "00000");
-  await page.getByRole("button", { name: form.submit, exact: true }).click();
+  story(
+    "Ana, in the US with no march near her, then chooses Somewhere else on the march's form, which has to have her ZIP code, and gives one that isn't one. The form asks her to check it.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const words = signups["elsewhere-us"];
+  await page.getByLabel(words.form.name).fill("Ana Lopez");
+  await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
+  const zip = page.getByLabel(words.form.postcode, { exact: true });
+  await expect(zip).toHaveAttribute("required");
+  await zip.fill("00000");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
   const message = page.locator("form").getByRole("alert");
-  await expect(message).toHaveText(form.wrong.postcode.unknown);
+  await expect(message).toHaveText(words.form.wrong.postcode.unknown);
   await inView(message);
   await frame(page, "The form's message");
 
-  story("They put it right, and are registered.");
-  await page.getByLabel(form.postcode, { exact: true }).fill("94103");
-  await page.getByRole("button", { name: form.submit, exact: true }).click();
-  await expect(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
-  await inView(page.getByText(freezeRegisteredCopy.title));
-  await frame(page, "That they're registered");
+  story("She puts it right, and is told she'll hear of a march near her.");
+  await zip.fill("94103");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  await expect(page.getByText(words.done.title)).toBeVisible();
+  await inView(page.getByText(words.done.title));
+  await frame(page, "That she'll be told");
 });
 
 test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
@@ -214,7 +437,7 @@ test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async
   story(
     "Before anyone sets it, Jane signs up on the march's page. She's told she's registered, as the site keeps her sign-up.",
   );
-  await fillIn(page, "94103");
+  await fillIn(page);
   await page.getByRole("button", { name: form.submit, exact: true }).click();
   await expect(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
 

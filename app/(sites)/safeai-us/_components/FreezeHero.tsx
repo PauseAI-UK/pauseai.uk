@@ -1,20 +1,27 @@
-import { freezeHeroPhotos, freezeMarch } from "@/lib/content/safeai-us/march";
+import { freezeHeroPhotos } from "@/lib/content/safeai-us/march";
+import type { March } from "@/lib/marches";
 import type { FeaturedGuest } from "@/lib/going";
 import SignupHero from "../../_components/SignupHero";
 import styles from "../freeze.module.css";
+import FreezeWhere from "./FreezeWhere";
 import HeroPhotos from "./HeroPhotos";
 
 /**
- * The March to Freeze AI's first screen: the marches' hero, with its
+ * The March to Freeze AI's first screen, for `march`, its march as it
+ * stands: the marches' hero, with its
  * name, "Freeze AI" in its red and the year in white, over its photos,
- * and how many have registered, with the faces of the `guests` Luma
- * features.
+ * when it is, with no place and no time zone, as it's at those times in
+ * more than one city, the choice of where to march in place of the hero's
+ * buttons (FreezeWhere), and how many have registered, with the faces of
+ * the `guests` Luma features.
  */
-export default function FreezeHero({ guests }: { guests?: FeaturedGuest[] }) {
+export default function FreezeHero({ march, guests }: { march: March; guests?: FeaturedGuest[] }) {
   return (
     <SignupHero
-      march={freezeMarch}
+      march={march}
       guests={guests}
+      place={false}
+      actions={<FreezeWhere />}
       title={[
         "March to",
         <span key="hit" className={styles["title-hit"]}>

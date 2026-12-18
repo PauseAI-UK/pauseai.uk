@@ -5,7 +5,12 @@ import { useState, type FormEvent } from "react";
 import Turnstile from "@/components/ui/Turnstile";
 import type { MarchFormCopy } from "@/lib/content/march-form";
 import { spamCheckCopy } from "@/lib/content/spam-check";
-import type { MarchFormAsks, MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
+import {
+  mustHavePostcode,
+  type MarchFormAsks,
+  type MarchInvalid,
+  type MarchRegisterResult,
+} from "@/lib/march-registration";
 import { track } from "./analytics.client";
 import { cardMotionProps, type CardMotion } from "./card-motion";
 import { m } from "./classes";
@@ -80,7 +85,7 @@ export default function SignupForm({
   const [token, setToken] = useState("");
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
-  const needsPostcode = asks.postcode === "listed";
+  const needsPostcode = mustHavePostcode(asks);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -90,7 +95,6 @@ export default function SignupForm({
       name: value("name"),
       email: value("email"),
       phone: value("phone"),
-      city: asks.city ? value("city") : "",
       postcode: value("postcode"),
       consent: form.get("consent") === "on",
       utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
@@ -168,20 +172,7 @@ export default function SignupForm({
 
       {asks.consent === "texts" && consentBox}
 
-      {asks.city ? (
-        <div className={m("signup-row")}>
-          <div className={m("field")}>
-            <label htmlFor="city">
-              {copy.city} <span className={m("optional")}>{copy.optional}</span>
-            </label>
-            <input id="city" name="city" type="text" autoComplete="address-level2" />
-            <p className={m("hint")}>{copy.cityHint}</p>
-          </div>
-          {postcodeField}
-        </div>
-      ) : (
-        postcodeField
-      )}
+      {postcodeField}
 
       {asks.consent === "updates" && consentBox}
 

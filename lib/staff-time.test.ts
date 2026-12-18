@@ -17,6 +17,7 @@ import {
   staffToday,
   staffWhen,
   staffWhenShort,
+  zoneName,
 } from "./staff-time";
 import { PAUSEAI_UK_ORGANISATION as UK, ALLIANCE_ORGANISATION as US } from "./organisations";
 import { staffVocabulary } from "./staff-vocabulary";
@@ -250,5 +251,15 @@ describe("staffDateSpan", () => {
     expect(staffDateSpan(march, december, UK, "2027")).toBe("4 Mar – 2 Dec 2026");
     expect(staffDateSpan(march, march, UK, "2026")).toBe("4 Mar");
     expect(staffDateSpan(march, december, US, "2026")).toBe("Mar 4 – Dec 2");
+  });
+});
+
+describe("zoneName", () => {
+  it("names a zone as the organisation's country says one beside a time: the zone alone where it has several, else as the clocks say it that day", () => {
+    const march = new Date("2027-03-13T20:00:00Z");
+    expect(zoneName(march, US, "America/Los_Angeles")).toBe("PT");
+    expect(zoneName(march, US, "America/New_York")).toBe("ET");
+    expect(zoneName(march, UK, UK.timeZone)).toBe("GMT");
+    expect(zoneName(new Date("2027-04-10T11:00:00Z"), UK, UK.timeZone)).toBe("BST");
   });
 });

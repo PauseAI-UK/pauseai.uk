@@ -6,6 +6,8 @@
 // the form stays put. The
 // March to Freeze AI's form's stand-in takes the sign-up, so its note
 // that they're registered takes the form's place.
+import { marchSaid } from "@/lib/marches";
+import { freezeMarchesWritten } from "@/lib/content/safeai-us/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
@@ -16,10 +18,14 @@ import ShareCard from "@/app/(sites)/pauseai-uk/(march)/_components/ShareCard";
 import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow";
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
+import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
+import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
 import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
+import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
+import FreezeWhere from "@/app/(sites)/safeai-us/_components/FreezeWhere";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { ReactNode } from "react";
-import { Logged } from "../_components/wiring";
+import { Controlled, Logged } from "../_components/wiring";
 
 type Log = (name: string) => (...args: unknown[]) => void;
 
@@ -44,7 +50,10 @@ export function SignupRegisterExample() {
       {(log) => (
         <MarchSignupFrame>
           <MarchSignups signups={1234}>
-            <SignupRegister form={<SignupFlow register={loggedRegister(log)} />} {...REGISTER} />
+            <SignupRegister
+              form={<SignupFlow said={marchSaid(march)} register={loggedRegister(log)} />}
+              {...REGISTER}
+            />
           </MarchSignups>
         </MarchSignupFrame>
       )}
@@ -81,6 +90,7 @@ export function ShareCardExample() {
       {(log) =>
         card(
           <ShareCard
+            march={marchSaid(march)}
             email="testy@example.org"
             onRegisterAnother={log("onRegisterAnother")}
             motion="still"
@@ -99,15 +109,101 @@ export function FreezeRegisterFormExample() {
       {(log) => (
         <div className={freeze.colours}>
           {card(
-            <FreezeRegisterForm
-              register={async (input) => {
-                log("register")(input);
-                return { ok: true };
-              }}
-            />,
+            <FreezeChoice>
+              <FreezeRegisterForm
+                marches={freezeMarchesWritten}
+                register={async (id, input) => {
+                  log("register")(id, input);
+                  return { ok: true };
+                }}
+              />
+            </FreezeChoice>,
           )}
         </div>
       )}
     </Logged>
+  );
+}
+
+/** The March to Freeze AI's form on its own, sent to the stand-in that fails, so the form stays put. */
+export function FreezeSignupFormExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <div className={freeze.colours}>
+          {card(
+            <FreezeChoice>
+              <FreezeSignupForm
+                marches={freezeMarchesWritten}
+                register={(id, input) => {
+                  log("chose")(id);
+                  return loggedRegister(log)(input);
+                }}
+                onRegistered={log("onRegistered")}
+                motion="still"
+                onLeft={log("onLeft")}
+              />
+            </FreezeChoice>,
+          )}
+        </div>
+      )}
+    </Logged>
+  );
+}
+
+/**
+ * The hero's choice of where to march, on the blue it's read on, over the
+ * form it goes down to: a lozenge chosen above is chosen on the form.
+ */
+export function FreezeWhereExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <div className={freeze.colours}>
+          <FreezeChoice>
+            <div className={freeze["blue-band"]} style={{ padding: 24 }}>
+              <FreezeWhere />
+            </div>
+            <div id="register">
+              {card(
+                <FreezeSignupForm
+                  marches={freezeMarchesWritten}
+                  register={(id, input) => {
+                    log("chose")(id);
+                    return loggedRegister(log)(input);
+                  }}
+                  onRegistered={log("onRegistered")}
+                  motion="still"
+                  onLeft={log("onLeft")}
+                />,
+              )}
+            </div>
+          </FreezeChoice>
+        </div>
+      )}
+    </Logged>
+  );
+}
+
+/** The country field, holding which of its made-up countries is chosen. */
+export function FreezeCountryFieldExample() {
+  const countries = ["Freedonia", "Ruritania", "Grand Fenwick"];
+  return (
+    <div className={freeze.colours}>
+      {card(
+        <Controlled initial={0} show={(chosen) => countries[chosen]}>
+          {(chosen, setChosen) => (
+            <FreezeCountryField
+              label="Country"
+              hint="Type to search, or pick from the list."
+              none="No country by that name."
+              options={countries}
+              chosen={chosen}
+              onChoose={setChosen}
+            />
+          )}
+        </Controlled>,
+      )}
+    </div>
   );
 }

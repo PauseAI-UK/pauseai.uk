@@ -12,14 +12,15 @@ import { postalCode } from "@/lib/postal-codes";
 
 /** What a march's form asks, beyond a name, an email and a phone number, which every march's does. */
 export type MarchFormAsks = {
-  /** Whether it asks for a city. */
-  city: boolean;
   /**
-   * Whether it has to have a postal code: "optional", or "listed", one that
-   * must be given, and be in the organisation's list of its country's
-   * codes once that's loaded (lib/supporters/postal-codes.server.ts).
+   * Whether it has to have a postal code: "optional"; "required", one
+   * that must be given, and be one of its country's by its shape; or
+   * "listed", one that must also be in the organisation's list of its
+   * country's codes, once that's loaded
+   * (lib/supporters/postal-codes.server.ts), for a country that has such a
+   * list.
    */
-  postcode: "optional" | "listed";
+  postcode: "optional" | "required" | "listed";
   /**
    * What its tick box is a yes to, which is where it sits: "updates" by
    * email and text, at the form's foot, or "texts" alone, under the phone
@@ -37,7 +38,6 @@ export type MarchRegistration = {
   name: string;
   email: string;
   phone: PhoneNumber | null;
-  city: string | null;
   postcode: string | null;
   /** The form's tick box. */
   consent: boolean;
@@ -66,7 +66,7 @@ export type MarchRegisterResult =
   /** Stopped by the spam check, on a form that has one. */
   | Refused<SpamReason>;
 
-/** Longer than any real city, postcode or utm_source. */
+/** Longer than any real postcode or utm_source. */
 const MAX_OPTIONAL_LENGTH = 100;
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
@@ -80,6 +80,12 @@ function optional(input: unknown): string | null {
   const value = text(input);
   return value && value.length <= MAX_OPTIONAL_LENGTH && !CONTROL_CHARS.test(value) ? value : null;
 }
+
+/** Whether a form that asks `asks` has to have a postal code. */
+export const mustHavePostcode = (asks: MarchFormAsks): boolean => asks.postcode !== "optional";
+
+/** Whether a form that asks `asks` takes only a postal code in its organisation's list of them. */
+export const mustBeListed = (asks: MarchFormAsks): boolean => asks.postcode === "listed";
 
 /** A sign-up as a form that asks `asks` sent it, read by `country`'s rules: what to keep, or what's wrong with each field. */
 export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, country: Country): MarchRegistrationCheck {
@@ -101,8 +107,8 @@ export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, coun
 
   if (typedPhone && !phone) fields.phone = "invalid";
 
-  if (asks.postcode === "listed" && !text(raw.postcode)) fields.postcode = "missing";
-  else if (asks.postcode === "listed" && postcode === null) fields.postcode = "invalid";
+  if (mustHavePostcode(asks) && !text(raw.postcode)) fields.postcode = "missing";
+  else if (mustHavePostcode(asks) && postcode === null) fields.postcode = "invalid";
 
   if (Object.keys(fields).length > 0) return { ok: false, reason: "invalid", fields };
   return {
@@ -111,7 +117,6 @@ export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, coun
       name,
       email,
       phone,
-      city: asks.city ? optional(raw.city) : null,
       postcode,
       consent: raw.consent === true,
       utmSource: optional(raw.utmSource),

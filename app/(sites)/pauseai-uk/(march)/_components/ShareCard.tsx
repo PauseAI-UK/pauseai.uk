@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { AI_IMPACTS_SURVEY_URL, marchSignupCopy, type ShareSource } from "@/lib/content/pauseai-uk/march-signup";
+import type { MarchSaid } from "@/lib/marches";
 import { track } from "../../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../../_components/card-motion";
 import { m } from "../../../_components/classes";
@@ -17,7 +18,8 @@ type App = {
   href: string;
 };
 
-const APPS: App[] = [
+/** The apps the message goes to, each with its link: the two that take a title or a subject take `subject`. */
+const appsFor = (subject: string): App[] => [
   {
     id: "whatsapp",
     label: "WhatsApp",
@@ -67,13 +69,13 @@ const APPS: App[] = [
     id: "reddit",
     label: "Reddit",
     brand: "reddit",
-    href: `https://www.reddit.com/submit?url=${enc(copy.url)}&title=${enc(copy.emailSubject)}`,
+    href: `https://www.reddit.com/submit?url=${enc(copy.url)}&title=${enc(subject)}`,
   },
   {
     id: "email",
     label: "Email",
     brand: "email",
-    href: `mailto:?subject=${enc(copy.emailSubject)}&body=${enc(copy.message)}`,
+    href: `mailto:?subject=${enc(subject)}&body=${enc(copy.message)}`,
   },
 ];
 
@@ -109,14 +111,17 @@ export function appRowFade(row: { scrollLeft: number; clientWidth: number; scrol
  * The last card, after registering: that they're registered, and when and
  * where; why sharing matters, the places to post the message, and the share
  * or copy button; then starting the form again for someone else
- * (`onRegisterAnother`).
+ * (`onRegisterAnother`). Its when and where are `march`'s, the march as it
+ * stands.
  */
 export default function ShareCard({
+  march,
   email,
   onRegisterAnother,
   motion,
   onLeft,
 }: {
+  march: MarchSaid;
   /** The address they registered with. */
   email: string;
   onRegisterAnother: () => void;
@@ -156,7 +161,7 @@ export default function ShareCard({
 
   async function handleNativeShare() {
     try {
-      await navigator.share({ title: copy.emailSubject, text: copy.message });
+      await navigator.share({ title: copy.emailSubject(march), text: copy.message });
     } catch {
       // Closing the sheet throws, and there's nothing to say about it.
       return;
@@ -175,7 +180,7 @@ export default function ShareCard({
     <div className={m("share-panel")} {...cardMotionProps(motion, onLeft)}>
       {/* That it went through, first. */}
       <SignupDone title={copy.registered}>
-        {copy.inTouch(email)} <strong>{copy.seeYou}</strong>
+        {copy.inTouch(email)} <strong>{copy.seeYou(march)}</strong>
       </SignupDone>
       <h2 className={m("subheading")}>{copy.title}</h2>
       <p className={m("share-text")}>
@@ -196,7 +201,7 @@ export default function ShareCard({
       <blockquote className={m("share-message")}>{copy.message}</blockquote>
 
       <ul className={m("share-apps")} ref={appRowRef} data-fade={fade}>
-        {APPS.map((app) => (
+        {appsFor(copy.emailSubject(march)).map((app) => (
           <li key={app.id}>
             <a
               className={m("share-app")}

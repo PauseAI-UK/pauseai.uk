@@ -76,6 +76,11 @@
   background: var(--chart-sky);
 }
 
+.part[data-part="8"],
+.swatch[data-part="8"] {
+  background: var(--chart-olive);
+}
+
 .ends {
   display: flex;
   justify-content: space-between;
