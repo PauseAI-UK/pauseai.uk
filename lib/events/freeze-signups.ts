@@ -53,7 +53,7 @@ function forMarch(id: SigningUpMarchId, route: string): FreezeSignup {
 /** The form an organisation keeps a sign-up for no march as, from someone in its own country. */
 const NO_MARCH_FORM = "march-interest" satisfies FormName;
 
-/** The form a sign-up for no march is kept as from someone in any other country, who gives their city: its box is a yes to email. */
+/** The form a sign-up for no march is kept as from someone in any other country, who gives their city: it has no box, and the email given is the yes. */
 const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
 
 /**
@@ -63,9 +63,10 @@ const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
  * organisation's march's sign-up asks, but that it has to have a postal
  * code, as nothing else says where the person is: in the US one of the
  * list's, and in the UK, which has no such list, one with a postcode's
- * shape. From someone in any other country it's Safe AI Alliance US's, and
- * asks their city in place of a postal code, no phone number, and a tick
- * for email. And each for no march is past the spam check, as the form
+ * shape. From someone in any other country it's Safe AI Alliance US's, a
+ * sign-up for its updates: it asks their city in place of a postal code,
+ * no phone number, and has no tick, as signing up is the yes. And each for
+ * no march is past the spam check, as the form
  * it's on always has one.
  */
 export const FREEZE_SIGNUPS = {
@@ -99,10 +100,11 @@ export const FREEZE_SIGNUPS = {
     form: NO_MARCH_CITY_FORM,
     lumaEventId: null,
     lumaUrl: null,
-    // Their city, picked from the list of their country's, which it has to have, and a tick for updates by email.
-    asks: { phone: false, postcode: "none", city: true, consent: "updates" },
+    // Their city, picked from the list of their country's, which it has to have, and no tick.
+    asks: { phone: false, postcode: "none", city: true, consent: "none" },
     guard: "honeypot-and-turnstile",
-    bulkNotice: NO_MARCH_CITY_FORM,
+    // It has no box.
+    bulkNotice: null,
     route: "register/elsewhere-world",
   },
 } satisfies Record<string, FreezeSignup>;

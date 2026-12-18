@@ -164,7 +164,8 @@ export const FORMS = {
   // From someone in an organisation's own country. Each organisation whose country the form offers has a row for
   // it, as the sign-up is kept by that country's, and asks what its march's sign-up asks.
   "march-interest": { name: "March to Freeze AI, somewhere else", ...MARCH_INTEREST },
-  // From someone in any other country, who gives their city, kept by Safe AI Alliance US: its box is a yes to email.
+  // From someone in any other country, who gives their city, kept by Safe AI Alliance US: it has no box, and the
+  // email given is the yes.
   "march-interest-city": { name: "March to Freeze AI, another country", ...MARCH_INTEREST },
 } as const satisfies Record<string, FormWords>;
 

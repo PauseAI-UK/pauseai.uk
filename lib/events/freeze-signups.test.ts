@@ -68,15 +68,16 @@ it("keeps one for no march as the form every organisation has for it, for no Lum
   expect(FORMS[FREEZE_SIGNUPS["elsewhere-gb"].bulkNotice].where).toBeTruthy();
 });
 
-it("keeps one for no march from any other country as Safe AI Alliance US's, a form of its own whose box is a yes to email, asking their city and no number or postal code", () => {
+it("keeps one for no march from any other country as Safe AI Alliance US's, a form of its own with no box, asking their city and no number or postal code", () => {
   expect(FREEZE_SIGNUPS["elsewhere-world"]).toMatchObject({
     organisation: ALLIANCE_ORGANISATION,
     form: "march-interest-city",
     lumaEventId: null,
-    asks: { phone: false, postcode: "none", city: true, consent: "updates" },
+    asks: { phone: false, postcode: "none", city: true, consent: "none" },
     guard: "honeypot-and-turnstile",
+    // It has no box, so no email about "No bulk emails" follows it.
+    bulkNotice: null,
   });
-  expect(FORMS[FREEZE_SIGNUPS["elsewhere-world"].bulkNotice].where).toBeTruthy();
   expect(FORMS["march-interest-city"].march).toBe(false);
 });
 
@@ -201,7 +202,8 @@ it("has words for a postcode the UK's sign-up for no march won't take, which has
 it("names who keeps each sign-up, the organisation whose it is, with that organisation's privacy policy: PauseAI UK's at its own address, and Safe AI Alliance US's a page of the form's site", () => {
   for (const id of FREEZE_SIGNUP_IDS) {
     const { organisation } = signups[id];
-    expect(freezeSignupWords[id].form.privacy, id).toBe(`${organisation.name} keeps your details. See its`);
+    expect(freezeSignupWords[id].form.privacy, id).toContain(organisation.name);
+    expect(freezeSignupWords[id].form.privacy, id).toMatch(/See its$/);
     expect(freezeSignupWords[id].form.privacyLink, id).toBe("privacy policy");
     expect(freezeSignupWords[id].privacyHref, id).toBe(
       organisation === PAUSEAI_UK_ORGANISATION ? `${PAUSEAI_UK_ORGANISATION.origin}/privacy` : freezePrivacyPath,
@@ -210,10 +212,11 @@ it("names who keeps each sign-up, the organisation whose it is, with that organi
   expect(freezePrivacyPath).toBe("/privacy");
 });
 
-it("says the tick for email from any other country may pass their details to a march's organisers, and has words for a city it won't take", () => {
+it("says by the button, from any other country, that they'll get Safe AI Alliance US's emails and their details may be passed to a march's organisers, and has words for a city it won't take", () => {
   const { form } = freezeSignupWords["elsewhere-world"];
-  expect(form.consent).toMatch(/passed to the group organising a march near me/);
-  expect(form.consent).not.toBe(freezeSignupWords["elsewhere-us"].form.consent);
+  expect(form.privacy).toMatch(/emails from Safe AI Alliance US/);
+  expect(form.privacy).toMatch(/unsubscribe/);
+  expect(form.privacy).toMatch(/passed to the group organising a march near you/);
   expect(form.wrong.city.missing).toMatch(/city/);
   expect(form.wrong.city.unknown).toMatch(/city/);
 });

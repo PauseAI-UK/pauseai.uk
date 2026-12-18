@@ -209,9 +209,9 @@ export type FreezeSignupWords = {
  * The words of each sign-up the form makes (FREEZE_SIGNUPS). San
  * Francisco's are the form's own, and in the US one for no march has them
  * too, but that its ZIP code's hint says what it's for there. So has one
- * for no march in any other country, but that its tick is for email, and
- * says their details may be passed to the group organising a march near
- * them. London's are PauseAI UK's marches' form's, and so are the UK's for
+ * for no march in any other country, which has no tick: its line by the
+ * button says they'll get Safe AI Alliance US's emails, and that their
+ * details may be passed to the group organising a march near them. London's are PauseAI UK's marches' form's, and so are the UK's for
  * no march. Each names the organisation whose sign-up it is, with its
  * privacy policy. A march's say when `marches` has it.
  */
@@ -274,9 +274,9 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
       form: {
         ...freezeFormCopy,
         name: noMarch.name,
-        consent:
-          "Email me when a march is set up near me, and other news from Safe AI Alliance US. My details may be passed to the group organising a march near me.",
         submit: noMarch.submit,
+        privacy:
+          "⁂ You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. Your details may be passed to the group organising a march near you. See its",
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },

@@ -194,14 +194,11 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
   });
 
-  it("keeps a sign-up for no march from any other country as Safe AI Alliance US's, with the city picked, by its name and its id, and no number or postal code", async () => {
+  it("keeps a sign-up for no march from any other country as Safe AI Alliance US's, with the city picked, by its name and its id, and no number or postal code, as a yes to its emails", async () => {
     const lena = { ...person, name: "Lena Meyer", email: "lena.meyer@example.com" };
-    // A number and a postal code sent are left out, as it asks neither.
+    // A number and a postal code sent are left out, as it asks neither, and so is a tick, as it has no box.
     const full = { ...lena, phone: "030 1234567", postcode: "10115", country: "DE", city: 2950159, consent: true };
     expect(await register("elsewhere-world", full)).toEqual({ ok: true });
-    // Without its tick, the email given is no yes.
-    const max = { ...lena, name: "Max Braun", email: "max.braun@example.com", country: "DE", city: 2911298 };
-    expect(await register("elsewhere-world", max)).toEqual({ ok: true });
     expect(
       await inOrganisation(ALLIANCE_ORGANISATION, () =>
         query(
@@ -218,23 +215,17 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
         city: "Berlin",
         geonames_id: 2950159,
         postcode: null,
-        consent: true,
-      },
-      expect.objectContaining({
-        email: "max.braun@example.com",
-        city: "Hamburg",
-        geonames_id: 2911298,
         consent: false,
-      }),
+      },
     ]);
     expect(await registered(ALLIANCE_ORGANISATION)).toEqual([]);
+    // Signing up is the yes: her email is a yes to its newsletter, as anyone's who gives one is.
     expect(
       await inOrganisation(ALLIANCE_ORGANISATION, () =>
         query("SELECT address, way, topic, send, reason FROM consent_answers ORDER BY address"),
       ),
     ).toEqual([
-      { address: "lena.meyer@example.com", way: "email", topic: "newsletter", send: "yes", reason: "asked" },
-      { address: "max.braun@example.com", way: "email", topic: "newsletter", send: "no", reason: "declined" },
+      { address: "lena.meyer@example.com", way: "email", topic: "newsletter", send: "yes", reason: "gave-email" },
     ]);
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });

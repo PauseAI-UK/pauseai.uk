@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
 import { marchFormCopy } from "@/lib/content/march-form";
 import {
@@ -186,7 +186,7 @@ describe("FreezeSignupForm", () => {
     await expect.element(country()).toHaveValue("United States");
   });
 
-  it("asks someone in any other country their city, picked from the list, with no phone number or postal code, and a tick for email at its foot", async () => {
+  it("asks someone in any other country their city, picked from the list, with no phone number or postal code, and no tick, as its line by the button says signing up is for its emails", async () => {
     await render(form(taken));
     await elsewhere().click();
     await country().click();
@@ -205,10 +205,8 @@ describe("FreezeSignupForm", () => {
     expect(page.getByLabelText(/Phone/).query()).toBeNull();
     expect(page.getByLabelText(/ZIP code/).query()).toBeNull();
     await expect.element(city()).toHaveAttribute("placeholder", freezeCityCopy.placeholder("Germany"));
-    const box = page.getByRole("checkbox", { name: world.form.consent });
-    await expect.element(box).not.toBeChecked();
-    // After the city, as the last thing asked.
-    expect(city().element().compareDocumentPosition(box.element())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(page.getByRole("checkbox").query()).toBeNull();
+    await expect.element(page.getByText(/emails from Safe AI Alliance US/)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: freezeFormCopy.privacyLink }))
       .toHaveAttribute("href", freezePrivacyPath);
@@ -229,7 +227,6 @@ describe("FreezeSignupForm", () => {
     await city().fill("ber");
     await page.getByRole("option", { name: /^Berlin/ }).click();
     await expect.element(city()).toHaveValue("Berlin");
-    await page.getByRole("checkbox", { name: world.form.consent }).click();
     await page.getByRole("button", { name: world.form.submit }).click();
     await expect
       .poll(() => sent)
@@ -243,7 +240,7 @@ describe("FreezeSignupForm", () => {
             postcode: "",
             country: "DE",
             city: exampleCities[0].id,
-            consent: true,
+            consent: false,
             utmSource: "",
             website: "",
             turnstileToken: "",
@@ -252,11 +249,10 @@ describe("FreezeSignupForm", () => {
       ]);
     // What the server says is wrong with the city is said in the sign-up's own words.
     await expect.element(page.getByRole("alert")).toHaveTextContent(world.form.wrong.city.unknown);
-    // Another country starts the city, and the tick, again, and takes what was wrong away.
+    // Another country starts the city again, and takes what was wrong away.
     await chooseCountry("France");
     await expect.element(city()).toHaveValue("");
     await expect.element(city()).toHaveAttribute("placeholder", freezeCityCopy.placeholder("France"));
-    await expect.element(page.getByRole("checkbox", { name: world.form.consent })).not.toBeChecked();
     expect(page.getByRole("alert").query()).toBeNull();
     // Its cities are asked for as that country's.
     await city().fill("ber");
@@ -277,6 +273,8 @@ describe("FreezeSignupForm", () => {
     const world = words["elsewhere-world"];
     await city().fill("ber");
     await expect.element(page.getByRole("option", { name: /^Berlin/ })).toBeVisible();
+    // Its list, which covers the button, is closed without picking.
+    await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: world.form.submit }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(world.form.wrong.city.missing);
     await expect.element(city()).toHaveFocus();

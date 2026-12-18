@@ -148,11 +148,12 @@ describe("checkMarchRegistration", () => {
 
   it("takes the city picked on a form that asks one, by its id and the country it's said to be in, and reads no number or postal code it doesn't ask", () => {
     const lena = { name: "Lena Meyer", email: "lena.meyer@example.com" };
+    // It has no box, so a tick sent isn't read either.
     expect(
       checkCity({ ...lena, country: " DE ", city: 2950159, phone: "not a number", postcode: "10115", consent: true }),
     ).toEqual({
       ok: true,
-      registration: { ...lena, ...blank, city: { id: 2950159, country: "DE" }, consent: true },
+      registration: { ...lena, ...blank, city: { id: 2950159, country: "DE" } },
     });
   });
 

@@ -738,8 +738,9 @@ sign-up asks, and a yes on it means the same. Someone in any other
 country is Safe AI Alliance US's too, as an entry of
 `march-interest-city`: it asks their city, picked from the list of the
 world's cities ("Where they are", below), and no phone number or postal
-code, and its box is a yes to email, without which the email given is no
-yes. Neither is a march's sign-up: each form's entry in `FORMS` says
+code, and it has no box: it's a sign-up for Safe AI Alliance US's
+updates, so the email given is the yes, as the line by its button says.
+Neither is a march's sign-up: each form's entry in `FORMS` says
 whether it's one (`march`), whatever the form is called. So on the staff
 pages their people have a lozenge of their own, "Wants a march nearby",
 which Activities filters by, and are a part of their own in the

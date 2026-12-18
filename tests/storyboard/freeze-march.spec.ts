@@ -218,7 +218,9 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await expect(ana).toBeVisible();
   await frame(page, "Everyone who wants a march nearby");
 
-  story("Her page says she came by asking to be told of a march near her.");
+  story(
+    "Her page says she came by asking to be told of a march near her, and that she can be emailed, as she gave her email for that.",
+  );
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
@@ -264,14 +266,13 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "Germany's cities that match", { window: true });
 
   story(
-    "She picks Berlin, which the form says under the box, and ticks the box to be emailed, which says her details may be passed to the group organising a march near her. The form says Safe AI Alliance US keeps her details, with a link to its privacy policy.",
+    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get Safe AI Alliance US's emails, that her details may be passed to the group organising a march near her, and links to its privacy policy.",
   );
   await berlin.click();
   await expect(city).toHaveValue("Berlin");
   await expect(page.getByRole("button", { name: cityWords.change })).toBeVisible();
-  const box = page.getByRole("checkbox", { name: words.form.consent });
-  await expect(box).not.toBeChecked();
-  await box.check();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByText(words.form.privacy)).toBeVisible();
   await expect(page.getByRole("link", { name: words.form.privacyLink })).toHaveAttribute("href", "/privacy");
   // Its foot at the window's, as what's new is under the city.
   await inView(page.locator("form"), { at: "end" });

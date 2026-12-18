@@ -50,10 +50,10 @@ export type SignupAsks = {
    */
   city: boolean;
   /**
-   * What its tick box is a yes to, as a march's form says (MarchFormAsks):
-   * on a form that asks no phone number, "updates" are by email alone.
+   * What its tick box is a yes to, as a march's form says (MarchFormAsks),
+   * or "none" for a form with no box, where signing up is the yes.
    */
-  consent: MarchFormAsks["consent"];
+  consent: MarchFormAsks["consent"] | "none";
 };
 
 /** What a march's own page's form asks, each part said: a phone number, and no city. */
@@ -178,7 +178,7 @@ export function checkMarchRegistration(input: unknown, asks: SignupAsks, country
       phone,
       postcode,
       city,
-      consent: raw.consent === true,
+      consent: asks.consent !== "none" && raw.consent === true,
       utmSource: optional(raw.utmSource),
     },
   };
