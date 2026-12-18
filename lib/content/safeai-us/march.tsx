@@ -152,9 +152,9 @@ export const freezeChoiceCopy = {
  * for, and the button that picks another.
  */
 export const freezeCityCopy = {
-  label: "⁂ Your city",
+  label: "Your city",
   hint: "Start typing, then pick it from the list.",
-  placeholder: (country: string) => `⁂ A city in ${country}`,
+  placeholder: (country: string) => `A city in ${country}`,
   none: (country: string) => `⁂ No city found in ${country}. Try the nearest bigger one.`,
   failed: "⁂ We couldn’t look up cities just now. Please try again.",
   change: "⁂ Change",
@@ -210,8 +210,7 @@ export type FreezeSignupWords = {
  * Francisco's are the form's own, and in the US one for no march has them
  * too, but that its ZIP code's hint says what it's for there. So has one
  * for no march in any other country, which has no tick: its line by the
- * button says they'll get Safe AI Alliance US's emails, and that their
- * details may be passed to the group organising a march near them. London's are PauseAI UK's marches' form's, and so are the UK's for
+ * button says they'll get Safe AI Alliance US's emails. London's are PauseAI UK's marches' form's, and so are the UK's for
  * no march. Each names the organisation whose sign-up it is, with its
  * privacy policy. A march's say when `marches` has it.
  */
@@ -275,8 +274,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         submit: noMarch.submit,
-        privacy:
-          "⁂ You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. Your details may be passed to the group organising a march near you. See its",
+        privacy: "⁂ You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. See its",
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },

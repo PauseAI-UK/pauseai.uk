@@ -76,13 +76,6 @@ export default function FreezePrivacyPage() {
         back at any time by unsubscribing or by emailing us.
       </p>
 
-      <Heading>Passing your details to a march’s organisers</Heading>
-      <p>
-        Marches in other cities are organised by local groups. If you asked to be told about a march near you, and a
-        group sets one up there, we may pass your name, email address and city to that group, so it can invite you. We
-        do not pass your details to anyone else, and we do not sell them.
-      </p>
-
       <Heading>Events and Luma</Heading>
       <p>
         Our events run on Luma. When you register for one of our events, or follow our calendar there, Luma gives us
@@ -114,8 +107,8 @@ export default function FreezePrivacyPage() {
         <li>Postmark: sending email.</li>
       </ul>
       <p>
-        These companies keep the data in the United States, and some of it in the European Union. This site has no
-        analytics and no advertising cookies.
+        We do not sell your personal data. These companies keep the data in the United States, and some of it in the
+        European Union. This site has no analytics and no advertising cookies.
       </p>
       <p>
         Our lists of cities and ZIP codes come from{" "}

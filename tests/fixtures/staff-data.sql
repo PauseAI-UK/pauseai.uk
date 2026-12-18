@@ -1193,3 +1193,11 @@ WITH entries AS (
 )
 INSERT INTO form_entry_luma (entry_id, event_id, status, org_id)
 SELECT id, 'evt-bIbpR6iCtyjwORE', 'added', 2 FROM entries;
+
+-- One from outside the US and the UK, who asked on the march's form to be
+-- told of a march near her and picked her city, with where that city is,
+-- which places her.
+INSERT INTO city_places (geonames_id, name, country, latitude, longitude, org_id) VALUES
+  (2950159, 'Berlin', 'DE', 52.52437, 13.41053, 2);
+INSERT INTO form_entries (form, created_at, name, email, city, geonames_id, contact_consent, org_id) VALUES
+  ('march-interest-city', now() - interval '3 days', 'Lena Treaty', 'lena.treaty@example.com', 'Berlin', 2950159, false, 2);

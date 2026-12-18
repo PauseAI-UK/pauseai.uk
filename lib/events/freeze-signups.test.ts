@@ -212,11 +212,11 @@ it("names who keeps each sign-up, the organisation whose it is, with that organi
   expect(freezePrivacyPath).toBe("/privacy");
 });
 
-it("says by the button, from any other country, that they'll get Safe AI Alliance US's emails and their details may be passed to a march's organisers, and has words for a city it won't take", () => {
+it("says by the button, from any other country, that they'll get Safe AI Alliance US's emails, and has words for a city it won't take", () => {
   const { form } = freezeSignupWords["elsewhere-world"];
   expect(form.privacy).toMatch(/emails from Safe AI Alliance US/);
   expect(form.privacy).toMatch(/unsubscribe/);
-  expect(form.privacy).toMatch(/passed to the group organising a march near you/);
+  expect(form.privacy).not.toMatch(/passed/);
   expect(form.wrong.city.missing).toMatch(/city/);
   expect(form.wrong.city.unknown).toMatch(/city/);
 });

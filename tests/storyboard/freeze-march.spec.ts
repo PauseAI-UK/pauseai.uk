@@ -266,7 +266,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "Germany's cities that match", { window: true });
 
   story(
-    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get Safe AI Alliance US's emails, that her details may be passed to the group organising a march near her, and links to its privacy policy.",
+    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get Safe AI Alliance US's emails, and links to its privacy policy.",
   );
   await berlin.click();
   await expect(city).toHaveValue("Berlin");
