@@ -915,7 +915,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
         region: null,
       });
       expect(near.supporters.map((s) => s.name)).toEqual(["Sam"]);
-      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, United Kingdom" } });
+      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, England, United Kingdom" } });
       // Someone who picked a city on a form is found near it, and near nowhere else.
       await addRow("city_places", {
         geonames_id: 2950159,
