@@ -326,10 +326,17 @@
   padding: 0 28px;
   font-size: 16px;
   text-decoration: none;
+  /* A link's colour eases to its hover's, which these haven't. */
+  transition: none;
 }
 .lozenge-light {
   border-color: var(--white);
   background: transparent;
+  color: var(--white);
+}
+/* Under the pointer each keeps its white, as a button keeps its words' colour. */
+.lozenge-filled:hover,
+.lozenge-light:hover {
   color: var(--white);
 }
 

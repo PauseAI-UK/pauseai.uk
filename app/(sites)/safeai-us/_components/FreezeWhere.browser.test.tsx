@@ -54,6 +54,11 @@ describe("FreezeWhere", () => {
     for (const each of page.getByRole("group").first().getByRole("link").elements()) {
       expect(each.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
+    // Under the pointer each keeps its white, where a link's words would turn the site's accent.
+    for (const id of ["london", "elsewhere"] as const) {
+      await link(freezeLozengeNames[id]).hover();
+      expect(look(freezeLozengeNames[id]).color).toBe("rgb(255, 255, 255)");
+    }
   });
 
   it("makes its choice on the form, keeping what's typed there, and goes down to it", async () => {
