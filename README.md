@@ -13,7 +13,7 @@ The [pauseai.uk](https://pauseai.uk) website. It's built with Next.js 16 and Rea
 - **Email your MP:** `/campaigns`. A person finds their MP by postcode, then edits and sends a campaign letter. The letter goes from the letters inbox, a Gmail account of ours, under a proxy address, so the MP never sees the sender's own address. The MP's replies are relayed to the sender, and the sender's answers are relayed back. Staff see the whole thread.
 - **Contact preferences:** `/contact-preferences`, where anyone sees and changes what we send them. Each copy of a broadcast links to it.
 - **WhatsApp community:** `/whatsapp`, where a person asks to join, in a chat with our WhatsApp number.
-- **Volunteer tools:** collateral maker and QR codes (`/tools`); live results of activity days (`/trackers`).
+- **Volunteer tools:** collateral maker and QR codes (`/tools`), with a QR code generator at marchtofreezeai.org too (`/tools/qr`); live results of activity days (`/trackers`).
 - **Staff interface:** `/staff`, in four sections:
   - Supporters: the supporters, campaigns and their letters and replies, broadcasts by email and WhatsApp, blocked email addresses, imports of sign-ups, and the WhatsApp waiting room.
   - Politicians: the politicians and what they've signed, asks, mailings, one-off emails with them, and addresses to fix.

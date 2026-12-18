@@ -1,13 +1,15 @@
 // The volunteer tools: their index, the QR tool and the flyering trackers.
 import { CardIndex } from "@/components/tools/CardIndex";
 import ToolGrid from "@/app/(sites)/pauseai-uk/(tools)/tools/_components/ToolGrid";
-import QrGenerator from "@/app/(sites)/pauseai-uk/(tools)/tools/qr/_components/QrGenerator";
+import QrGenerator from "@/components/tools/qr/QrGenerator";
 import FlyeringTracker from "@/app/(sites)/pauseai-uk/(tools)/trackers/_components/FlyeringTracker";
 import {
   exampleCounts as counts,
   exampleRace as race,
   exampleTimes as times,
 } from "@/app/(sites)/pauseai-uk/(tools)/trackers/_components/FlyeringTracker.examples";
+import { pauseaiQr } from "@/lib/content/pauseai-uk/qr";
+import { freezeQr } from "@/lib/content/safeai-us/qr";
 import type { Group } from "../_components/types";
 import { QrScannerExample } from "./tools.client";
 
@@ -31,13 +33,21 @@ export const tools: Group = {
     },
     {
       name: "QrGenerator",
-      file: "app/(sites)/pauseai-uk/(tools)/tools/qr/_components/QrGenerator.tsx",
+      file: "components/tools/qr/QrGenerator.tsx",
       variants: [
         {
           label: "As it opens",
           render: () => (
             <div className="container">
-              <QrGenerator />
+              <QrGenerator brand={pauseaiQr} />
+            </div>
+          ),
+        },
+        {
+          label: "With an organisation's own logo in the middle",
+          render: () => (
+            <div className="container">
+              <QrGenerator brand={freezeQr} />
             </div>
           ),
         },
@@ -45,7 +55,7 @@ export const tools: Group = {
     },
     {
       name: "QrScanner",
-      file: "app/(sites)/pauseai-uk/(tools)/tools/qr/_components/QrScanner.tsx",
+      file: "components/tools/qr/QrScanner.tsx",
       variants: [
         {
           label: "Before the camera opens",

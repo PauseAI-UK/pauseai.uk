@@ -55,9 +55,20 @@ describe("Safe AI Alliance US's headers", () => {
     expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_ALLIANCE });
     expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
     const pages = ["/tools/qr", "/pauseai-uk/tools/qr", "/", "/pauseai-uk"];
-    expect(rules.filter((rule) => pages.includes(rule.source))).toEqual(
+    expect(rules.filter((rule) => pages.includes(rule.source) && !rule.has)).toEqual(
       pages.map((source) => expect.objectContaining({ source, missing: ON_ALLIANCE })),
     );
+  });
+
+  it("let its QR tool use the camera, at its address and under its folder at any other", async () => {
+    const config = await loadConfig({});
+    const camera = (await config.headers!()).filter(
+      (rule) => !rule.missing && rule.headers[0].value.startsWith("camera=(self)"),
+    );
+    expect(camera.map(({ source, has }) => ({ source, has }))).toEqual([
+      { source: "/tools/qr", has: ON_ALLIANCE },
+      { source: "/safeai-us/tools/qr", has: undefined },
+    ]);
   });
 
   it("let PauseAI UK's QR tool use the camera and its home page the location, at the page's address and its path in the app", async () => {

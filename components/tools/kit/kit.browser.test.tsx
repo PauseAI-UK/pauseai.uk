@@ -15,4 +15,14 @@ describe("ToolPage", () => {
     await expect.element(page.getByText("Make a QR code.")).toBeVisible();
     await expect.element(page.getByText("The tool")).toBeVisible();
   });
+
+  it("has no link back where the tool is its site's only one", async () => {
+    await render(
+      <ToolPage title="QR code generator" lede="Make a QR code." only>
+        <p>The tool</p>
+      </ToolPage>,
+    );
+    await expect.element(page.getByRole("heading", { level: 1, name: "QR code generator" })).toBeVisible();
+    expect(page.getByRole("link").query()).toBeNull();
+  });
 });

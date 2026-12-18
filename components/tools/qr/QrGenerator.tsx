@@ -7,6 +7,7 @@ import { CAPTION_FONTS, captionFont } from "@/lib/collateral/captionFonts";
 import { INK } from "@/lib/collateral/colours";
 import { displayLink, isQrLink, qrFilenameStem, qrMinPrintMm, qrTarget } from "@/lib/collateral/qr";
 import { captionFontCss, captionLayout, type CaptionMeasure, type QrCaption } from "@/lib/collateral/qrCaption";
+import type { QrBrand } from "@/lib/collateral/qrBrand";
 import { qrShape, qrSvg } from "@/lib/collateral/qrShape";
 import { loadDataUrl } from "@/lib/collateral/render.client";
 import QrScanner from "./QrScanner";
@@ -60,8 +61,13 @@ function detectHandoff(): Handoff {
   return null;
 }
 
-export default function QrGenerator() {
-  const [url, setUrl] = useState("pauseai.uk");
+/**
+ * Makes a QR code for a web address, or reads one from an existing code, to
+ * download, share or copy. What it starts with, what can sit in the middle
+ * and the examples it gives are the organisation's, its `brand`.
+ */
+export default function QrGenerator({ brand }: { brand: QrBrand }) {
+  const [url, setUrl] = useState(brand.address);
   // UTM tagging is switched off for now, see qrTarget in lib/collateral/qr.ts.
   const track = false;
   const [logo, setLogo] = useState(true);
@@ -88,7 +94,7 @@ export default function QrGenerator() {
 
   const valid = isQrLink(url);
   const target = valid ? qrTarget(url, track) : "";
-  const stem = `pauseai-qr-${qrFilenameStem(url)}`;
+  const stem = `${brand.filePrefix}-${qrFilenameStem(url)}`;
 
   const caption: QrCaption = useMemo(
     () => ({ label: label.trim(), link: showLink && target ? displayLink(target) : "" }),
@@ -111,7 +117,7 @@ export default function QrGenerator() {
   }, [hasCaption, fontCss]);
 
   // The preview is the same SVG that gets downloaded.
-  // The web address is capped at 200 characters, which always fits in a code, even with the pause symbol.
+  // The web address is capped at 200 characters, which always fits in a code, even with a logo.
   const preview = useMemo(() => {
     if (!target) return null;
     const shape = qrShape(target, 1000, logo);
@@ -119,17 +125,22 @@ export default function QrGenerator() {
     const svg = qrSvg(shape, {
       background: PANEL,
       roundedPanel: false,
+      logo: brand.logo,
       caption: layout,
       fontCss: fontCss ?? undefined,
     });
     return { modules: shape.modules, src: svgDataUrl(svg), overflow: layout.overflow };
     // fontCss is a dependency because measurements change once the fonts have loaded.
-  }, [target, logo, caption, fontCss]);
+  }, [target, logo, brand, caption, fontCss]);
 
   async function pngCanvas(): Promise<HTMLCanvasElement> {
     if (hasCaption) await loadCaptionFonts();
     const layout = captionLayout(PNG_SIZE, caption, measureCaption);
-    const svg = qrSvg(qrShape(target, PNG_SIZE, logo), { background: PANEL, roundedPanel: false });
+    const svg = qrSvg(qrShape(target, PNG_SIZE, logo), {
+      background: PANEL,
+      roundedPanel: false,
+      logo: brand.logo,
+    });
     const image = await loadDataUrl(svgDataUrl(svg));
     const canvas = document.createElement("canvas");
     canvas.width = PNG_SIZE;
@@ -159,6 +170,7 @@ export default function QrGenerator() {
       const svg = qrSvg(qrShape(target, 1000, logo), {
         background: PANEL,
         roundedPanel: false,
+        logo: brand.logo,
         caption: layout,
         fontCss: css,
       });
@@ -238,7 +250,7 @@ export default function QrGenerator() {
             inputMode="url"
             autoComplete="off"
             maxLength={200}
-            placeholder="e.g. pauseai.uk/join"
+            placeholder={`e.g. ${brand.exampleAddress}`}
             value={url}
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? "qr-url-error" : undefined}
@@ -249,7 +261,7 @@ export default function QrGenerator() {
           />
           {invalid && (
             <FieldError id="qr-url-error">
-              That does not look like a web address. Try something like pauseai.uk/join.
+              That does not look like a web address. Try something like {brand.exampleAddress}.
             </FieldError>
           )}
           <QrScanner onResult={onScan} />
@@ -267,7 +279,7 @@ export default function QrGenerator() {
           )}
           <div className={styles.checkboxes}>
             <Checkbox id="qr-logo" checked={logo} onChange={setLogo}>
-              Pause symbol in the middle
+              {brand.logoName} in the middle
             </Checkbox>
             <Checkbox id="qr-show-link" checked={showLink} onChange={setShowLink}>
               Show the link under the code
@@ -281,7 +293,7 @@ export default function QrGenerator() {
             type="text"
             autoComplete="off"
             maxLength={60}
-            placeholder="e.g. Join PauseAI UK"
+            placeholder={`e.g. ${brand.exampleLabel}`}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
