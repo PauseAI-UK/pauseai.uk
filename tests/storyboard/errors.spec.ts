@@ -120,7 +120,7 @@ test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }
     "They're emailed, as the error is Safe AI Alliance US's. The email names its address, and links to the error there.",
   );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.notification.server.title("marchtofreezeai.org", words), staffEmail());
+  const email = await notified(errors.notification.server.title("marchtofreeze.ai", words), staffEmail());
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
   await emailFrame(page, email, "The email to them");
 

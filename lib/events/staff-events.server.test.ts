@@ -243,7 +243,7 @@ describeWithDatabase("staff events", () => {
     await addEvent("evt-1", "2026-11-10T18:00:00Z");
     await setEventOwner("evt-1", "sean@pauseai.uk", "jo@pauseai.uk");
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toContain("https://marchtofreezeai.org/staff/outreach/events?q=Event+evt-1");
+    expect(sent[0].TextBody).toContain("https://marchtofreeze.ai/staff/outreach/events?q=Event+evt-1");
   });
 
   it("changes an event's owner, logs it, and emails the new owner, whoever chose them, copied to the one before", async () => {

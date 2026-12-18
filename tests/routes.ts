@@ -68,7 +68,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // link (tests/fixtures/staff-data-linked.sql).
   "/safeai-us/contact-preferences/[token]": "/safeai-us/contact-preferences/seed-settings-treaty",
   "/safeai-us/contact-preferences/m/[token]": "/safeai-us/contact-preferences/m/seed-unsubscribe-treaty",
-  // An address Safe AI Alliance US hasn't got: its own 404, under its header, which the proxy shows at marchtofreezeai.org.
+  // An address Safe AI Alliance US hasn't got: its own 404, under its header, which the proxy shows at marchtofreeze.ai.
   "/safeai-us/[...missing]": "/safeai-us/missing",
   // A group of the component gallery (fixture builds only).
   "/gallery/[group]": "/gallery/ui",

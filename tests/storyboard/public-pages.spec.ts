@@ -106,7 +106,7 @@ test("Safe AI Alliance US's missing page", async ({ page }) => {
 
 test("Safe AI Alliance US at its own address", async ({ page }) => {
   story(
-    "At marchtofreezeai.org, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address Safe AI Alliance US hasn't got.",
+    "At marchtofreeze.ai, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address Safe AI Alliance US hasn't got.",
   );
   // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
   await fakeTurnstile(page);

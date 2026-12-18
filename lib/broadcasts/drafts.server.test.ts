@@ -2098,7 +2098,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@example.com")).resolves.toMatchObject({
       sent: true,
     });
-    expect(sent()[0].TextBody).toContain(" https://marchtofreezeai.org/contact-preferences\n");
+    expect(sent()[0].TextBody).toContain(" https://marchtofreeze.ai/contact-preferences\n");
   });
 
   it("tests an email by what the broadcast goes by, with an unsubscribe link and headers that change nothing", async () => {

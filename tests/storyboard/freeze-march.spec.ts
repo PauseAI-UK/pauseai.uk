@@ -33,7 +33,7 @@ const copy = supportersCopy.supporters;
 /** The import of postal codes' words at Safe AI Alliance US, which call them ZIP codes. */
 const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 
-/** The march's page at marchtofreezeai.org, its form in view, filled in as Jane Smith with `zip`. */
+/** The march's page at marchtofreeze.ai, its form in view, filled in as Jane Smith with `zip`. */
 async function fillIn(page: Page, zip: string) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -45,7 +45,7 @@ async function fillIn(page: Page, zip: string) {
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "At marchtofreezeai.org, someone fills in the form at the foot of the march's page. It asks for a ZIP code and no city, and under the phone number is a box to tick to get texts, which starts unticked.",
+    "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code and no city, and under the phone number is a box to tick to get texts, which starts unticked.",
   );
   await fillIn(page, "94103");
   await page.getByRole("textbox", { name: new RegExp(`^${form.phone}\\b`) }).fill("(415) 555-0100");
@@ -95,7 +95,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreezeai.org says how many have registered on its Luma event, with some of their faces, under the Register now button.",
+    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered on its Luma event, with some of their faces, under the Register now button.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
@@ -115,13 +115,13 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   await expect(hero).toContainText(going);
 });
 
-test("Making a QR code at marchtofreezeai.org", { tag: "@phone" }, async ({ page }) => {
+test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page }) => {
   story(
-    "A volunteer opens the QR code generator at marchtofreezeai.org. It starts with a code for the march's page, with the Freeze AI logo in the middle.",
+    "A volunteer opens the QR code generator at marchtofreeze.ai. It starts with a code for the march's page, with the Freeze AI logo in the middle.",
   );
   await page.goto(`${addressOf(alliance)}/tools/qr`);
   await hydrated(page);
-  await expect(page.getByRole("img", { name: "QR code for https://marchtofreezeai.org" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code for https://marchtofreeze.ai" })).toBeVisible();
   await frame(page, "The generator, as it opens");
 
   story("They want a code for a Luma event, so they type its address and a label to go under the code.");

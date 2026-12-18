@@ -4,7 +4,7 @@ import { addressOf, staffNameOf } from "./organisation-names";
 
 it("gives an organisation's address without its scheme", () => {
   expect(addressOf(PAUSEAI_UK_ORGANISATION)).toBe("pauseai.uk");
-  expect(addressOf(ALLIANCE_ORGANISATION)).toBe("marchtofreezeai.org");
+  expect(addressOf(ALLIANCE_ORGANISATION)).toBe("marchtofreeze.ai");
 });
 
 it("names an organisation as its staff title does", () => {

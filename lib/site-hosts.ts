@@ -142,7 +142,7 @@ const EVERY_ADDRESS = [
 ];
 
 /** Whether `pathname` is one of the API's routes that every address serves, or under one: /api/health/product/sign-ups. */
-function servedAtEveryAddress(pathname: string): boolean {
+export function servedAtEveryAddress(pathname: string): boolean {
   return EVERY_ADDRESS.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 

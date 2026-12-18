@@ -509,7 +509,7 @@ const SHOWN_ORIGIN = "https://pauseai.example.org";
  * Each address of the build's, and what a frame shows in its place: the
  * build's own as SHOWN_ORIGIN, and each other organisation's
  * (loopbackOrigins()) by the first word of its own address there, as
- * marchtofreezeai.org's is https://marchtofreezeai.example.org.
+ * marchtofreeze.ai's is https://marchtofreeze.example.org.
  */
 const SHOWN_ORIGINS = [
   { from: new URL(LOCAL_URL).origin, to: SHOWN_ORIGIN },

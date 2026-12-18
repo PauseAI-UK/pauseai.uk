@@ -385,7 +385,7 @@ others. What makes that so, and what a flow uses for it:
 
 **An organisation's own address** on the build is `addressOf(organisation)`
 (`tests/storyboard/fixtures.ts`): a flow goes there as a visitor goes to
-marchtofreezeai.org, and gets that organisation's site, its staff pages at
+marchtofreeze.ai, and gets that organisation's site, its staff pages at
 `/staff` among them. Nothing but the address says whose pages they are,
 and each address keeps its own cookies, so a flow follows a link from an
 email as it was sent, address and all, never by its path alone. Once a

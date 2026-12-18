@@ -223,9 +223,11 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     id: 2,
     name: "Safe AI Alliance US",
     slug: "safeai-us",
-    origin: "https://marchtofreezeai.org",
-    // The alliance's own domain, and those of the names it had before, each redirecting to the march's.
+    origin: "https://marchtofreeze.ai",
+    // The march's other domains, the alliance's own, and those of the names it had before, each redirecting to the march's.
     otherHosts: [
+      "www.marchtofreeze.ai",
+      "marchtofreezeai.org",
       "www.marchtofreezeai.org",
       "marchtofreezeai.com",
       "www.marchtofreezeai.com",
