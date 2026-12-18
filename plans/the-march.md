@@ -43,6 +43,7 @@ Built. With it:
 - A march's name, date and times come from its Luma event, kept five minutes, on both sites. What's written in `MARCHES` shows when Luma can't say.
 - The count of who has registered, on both sites, is of both marches' events together.
 - The March to Freeze AI's site has the Freeze AI logo as its icon and in its bar.
+- Near, on Supporters' People, reaches 100 miles, for both organisations.
 
 ## Phase 2: the site at marchtofreeze.ai
 
@@ -51,9 +52,9 @@ Built. Luma's and Postmark's webhooks for Safe AI Alliance US are still to move 
 ## Phase 3: sign-ups from any country
 
 - **People:** write Safe AI Alliance US's privacy policy, which GDPR needs before anyone outside the US signs up. It and the tick say that someone's details may be passed to the group organising a march near them.
-- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy, which San Francisco's and the US's choices link to as well. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Near, on Supporters' People, offers 100 miles as well as 5, 10, 25 and 50, for both organisations. And Safe AI Alliance US's Near takes a city anywhere, from the same list, as well as a ZIP code, and finds people placed by a city, so staff can list everyone within 50 miles of Berlin as they can of Phoenix.
+- **Code:** "somewhere else" takes any country, and for one that isn't the US or the UK, the city picker and a tick for email. A privacy policy page, marchtofreeze.ai/privacy, which San Francisco's and the US's choices link to as well. `docs/data-protection.md` says Safe AI Alliance US now keeps sign-ups from outside the US, with their city. Safe AI Alliance US's Near, on Supporters' People, takes a city anywhere, from the same list, as well as a ZIP code, and finds people placed by a city, so staff can list everyone within 50 miles of Berlin as they can of Phoenix.
 
-The part of it that doesn't touch the form is built, on the branch `sign-ups-from-any-country`, which isn't pushed: the list of cities and the script that makes it, the lookup as someone types and its route, the `geonames_id` column, and 100 miles in Near. It's from before phase 1, so it needs bringing up to date with main, and its migration numbered after phase 1's.
+The part of it that doesn't touch the form is built, on the branch `sign-ups-from-any-country`, which isn't pushed: the list of cities and the script that makes it, the lookup as someone types and its route, and the `geonames_id` column. It's from before phase 1, so it needs bringing up to date with main, and its migration numbered after phase 1's.
 
 **The list of cities** is GeoNames' `cities15000` (https://download.geonames.org/export/dump/): the cities of more than 15,000 people, and every capital, about 32,000 once districts of cities are left out. It's free to use with credit (CC BY 4.0), which the form gives. Each city has an id, its name, its English name where that differs ("Cologne" for "Köln"), its country, region, latitude, longitude and population. The file is 2 MB and is kept in the repo. As someone types, the site offers their country's cities that match, the biggest first. No outside service is asked.
 
