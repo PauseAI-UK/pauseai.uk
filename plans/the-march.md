@@ -16,8 +16,7 @@ Each phase is one pull request.
 | 2. The site at marchtofreeze.ai | The site is at marchtofreeze.ai, and its old addresses lead there | Built |
 | 3. Sign-ups from any country | "Somewhere else" takes any country, with a city picked from a list. Staff find them by Near, with a city anywhere | Waits on Safe AI Alliance US's privacy policy |
 | 4. London's march renamed and moved | London's page on pauseai.uk is the March to Freeze AI, on 13 March | Waits on London's Luma event |
-| 5. The places people asked for | Nothing | |
-| 6. New marches from the Luma calendar | A march added to the Luma calendar appears on the form, and people near it are emailed | |
+| 5. New marches from the Luma calendar | A march added to the Luma calendar appears on the form, and people near it are emailed | |
 
 The video goes at the top of the March to Freeze AI's page when it arrives.
 
@@ -101,13 +100,9 @@ Someone is placed by the city's id, not its name: a name alone is looked for amo
 - **People:** change London's Luma event to 13 March, noon to 3 PM, and to "March to Freeze AI 2027". Both sites follow within five minutes, with no deploy: the page's title, its hero, its date and times, the event listing for search engines, and London's line on the March to Freeze AI's form.
 - **Code**, for what doesn't follow Luma: London's page's address, which says `march-against-ai-extinction-apr-27`, moves to one with the new name, and the old address and `/march` lead there. The link previews' pictures are made again (`npm run march:preview`). The date and name written by hand change: the page's description, the share message's line, PauseCon's question about the march, PauseFest's description and the trackers page. `MARCHES` gets the new name and times, as what shows when Luma can't say. Its sign-ups so far stay its sign-ups.
 
-## Phase 5: the places people asked for
+## Phase 5: new marches from the Luma calendar
 
-Staff get a page of the places people asked for, each with how many.
-
-Until phase 6, when a city's march is set up, staff tell the people near it themselves: Supporters' People, the "Wants a march nearby" lozenge and Near, within 50 miles, then a broadcast to them.
-
-## Phase 6: new marches from the Luma calendar
+Until this phase, when a city's march is set up, staff tell the people near it themselves: Supporters' People, the "Wants a march nearby" lozenge and Near, within 50 miles, then a broadcast to them.
 
 Each city's march is an event on Safe AI Alliance's Luma calendar. The site reads the calendar, so a march added there becomes one of the form's choices, and choosing it registers someone for it. Nobody changes the code to add a city. With more than a handful of cities, the top of the page asks where someone is, in place of a lozenge for each city.
 
