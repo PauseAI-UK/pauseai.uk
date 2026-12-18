@@ -4,7 +4,7 @@ import { GET } from "./route";
 
 /** What the route answers to `search`, its query. */
 function cities(search: string) {
-  return GET(new NextRequest(`https://marchtofreezeai.org/cities${search}`));
+  return GET(new NextRequest(`https://marchtofreeze.ai/cities${search}`));
 }
 
 describe("GET /cities at Safe AI Alliance US", () => {

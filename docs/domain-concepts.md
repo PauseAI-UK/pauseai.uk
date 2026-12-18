@@ -1065,6 +1065,15 @@ id it's sent, and that the city is in the country they said
 (`cityById()`). A form entry keeps the city picked by that id
 (`form_entries.geonames_id`), with its name in `city`.
 
+The supporters list's Near filter finds what's typed by the
+organisation's place source (`findPlace()`). postcodes.io finds a postcode
+or a UK town. A list of postal codes finds one of its codes, or else a
+city anywhere in the world by its name (`cityNamed()`): the biggest
+called that, so "Paris" is France's, or the biggest called that in a
+country written after a comma, by its name or its code, so "Paris, US" is
+the one in Texas. The filter's chip says what it found, a city with its
+country.
+
 **Erasure.** When someone asks to be forgotten, staff erase the supporter
 from their page (`lib/erasure/erase.server.ts`), under the request's reference.
 For each source, what that source holds goes: a form entry, with its
