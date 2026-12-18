@@ -25,8 +25,8 @@ const OWN_CONTROLS: Record<string, string> = {
   "app/(sites)/_components/SignupForm.tsx": "the march sign-up's fields, drawn to match the site's, and its honeypot",
   "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx":
     "the March to Freeze AI's form's own fields, as the march sign-up's are, its lozenges and its honeypot",
-  "app/(sites)/safeai-us/_components/FreezeCountryField.tsx":
-    "the March to Freeze AI's form's country field, a box that searches a list, which the kit hasn't",
+  "app/(sites)/safeai-us/_components/FreezeCombo.tsx":
+    "the March to Freeze AI's form's country and city fields, a box that searches a list, which the kit hasn't",
   "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":
     "the report's own controls, styled as a set with its bespoke dropdown",
   "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/DemographicsExplorer.tsx":

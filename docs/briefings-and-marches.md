@@ -168,7 +168,8 @@ exceptions to those rules:
 - **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in
   its folder), so its look can change without the marches' form's
   changing. It asks where someone will march, as a row of lozenges: San
-  Francisco, London, or somewhere else, which asks the country. Each
+  Francisco, London, or somewhere else, which asks the country, any with
+  a city in the list of the world's cities. Each
   choice makes one of the sign-ups in `FREEZE_SIGNUPS`
   (`lib/events/freeze-signups.ts`), whose entry says whose it is, the form
   it's kept as, the Luma event it registers for or none, what it asks and
@@ -177,7 +178,11 @@ exceptions to those rules:
   own sign-up, from `MARCHES`, so one made here for London's is PauseAI
   UK's, kept and registered as one made on pauseai.uk is. One for no march,
   to be told of one, is kept as `march-interest` by the organisation of the
-  country chosen (`docs/domain-concepts.md`, "Form entries"). Each
+  country chosen, and from any other country as `march-interest-city` by
+  Safe AI Alliance US, with the city they pick (`FreezeCityField`) in
+  place of a postal code (`docs/domain-concepts.md`, "Form entries"). The
+  country and city fields are one box with a list under it
+  (`FreezeCombo`). Each
   sign-up's words are beside the march's
   (`lib/content/safeai-us/march.tsx`), and what happens once one is sent is
   what every march's form does (`answerSignupForm()`). A new place to

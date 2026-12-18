@@ -374,6 +374,16 @@
   color: var(--text-secondary);
   pointer-events: none;
 }
+/* What's wrong with what the box holds, over it, and the box edged to match. */
+.combo-problem {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.combo input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
 .combo-list {
   position: absolute;
   /* Under the box, a little clear of it. */
@@ -410,4 +420,55 @@
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.4;
+}
+
+/* The city field's list: each city's name, then, smaller, what tells it
+   from another of that name. Its padding keeps one that wraps onto two
+   lines clear of the next. */
+.city-option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+  padding-block: 8px;
+}
+.city-name {
+  font-weight: 600;
+}
+.city-place {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+}
+/* The city picked, under the field: a tick, which city it is, and the
+   button to pick another, at the end. */
+.city-picked {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.city-picked span {
+  flex: 1;
+}
+.city-tick {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--status-green);
+}
+/* A button that reads as a link, as tall as a finger needs. */
+.city-change {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

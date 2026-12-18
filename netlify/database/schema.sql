@@ -175,6 +175,22 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: city_places; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.city_places (
+    geonames_id integer NOT NULL,
+    name text NOT NULL,
+    country text NOT NULL,
+    latitude double precision NOT NULL,
+    longitude double precision NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    CONSTRAINT city_places_country_check CHECK ((country ~ '^[A-Z]{2}$'::text))
+);
+
+ALTER TABLE ONLY public.city_places FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: civicrm_contacts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -234,6 +250,7 @@ CREATE TABLE public.form_entries (
     address_first_line text,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     email_lower text GENERATED ALWAYS AS (lower(TRIM(BOTH FROM email))) STORED,
+    geonames_id integer,
     CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR (phone IS NOT NULL))),
     CONSTRAINT form_entries_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
@@ -952,6 +969,19 @@ CREATE VIEW public.supporter_place WITH (security_invoker='true') AS
            FROM (public.supporter_contact c
              JOIN public.named_places n ON (((n.name = lower(TRIM(BOTH FROM c.city))) AND (n.org_id = c.org_id))))
           WHERE ((c.source <> 'luma'::text) AND (n.latitude IS NOT NULL))
+        UNION ALL
+         SELECT k.supporter_id,
+            2,
+            f.created_at,
+            p.latitude,
+            p.longitude,
+            p.name,
+            NULL::text AS text,
+            'city'::text AS text,
+            f.city
+           FROM ((public.form_entries f
+             JOIN public.supporter_links k ON (((k.form_entry_id = f.id) AND (k.org_id = f.org_id))))
+             JOIN public.city_places p ON (((p.geonames_id = f.geonames_id) AND (p.org_id = f.org_id))))
         UNION ALL
          SELECT k.supporter_id,
             3,
@@ -4054,6 +4084,13 @@ ALTER TABLE ONLY public.campaigns
     ADD CONSTRAINT campaigns_pkey PRIMARY KEY (slug, org_id);
 
 --
+-- Name: city_places city_places_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.city_places
+    ADD CONSTRAINT city_places_pkey PRIMARY KEY (geonames_id, org_id);
+
+--
 -- Name: civicrm_contacts civicrm_contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5813,6 +5850,13 @@ ALTER TABLE ONLY public.campaigns
     ADD CONSTRAINT campaigns_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: city_places city_places_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.city_places
+    ADD CONSTRAINT city_places_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: civicrm_contacts civicrm_contacts_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6007,6 +6051,13 @@ ALTER TABLE ONLY public.event_owners
 
 ALTER TABLE ONLY public.form_entries
     ADD CONSTRAINT form_entries_form_fkey FOREIGN KEY (form, org_id) REFERENCES public.forms(form, org_id);
+
+--
+-- Name: form_entries form_entries_geonames_id_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_entries
+    ADD CONSTRAINT form_entries_geonames_id_org_id_fkey FOREIGN KEY (geonames_id, org_id) REFERENCES public.city_places(geonames_id, org_id);
 
 --
 -- Name: form_entries form_entries_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6985,6 +7036,12 @@ ALTER TABLE public.campaign_letters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: city_places; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.city_places ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: civicrm_contacts; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7331,6 +7388,12 @@ CREATE POLICY own_organisation ON public.campaign_letters USING ((org_id = (curr
 --
 
 CREATE POLICY own_organisation ON public.campaigns USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: city_places own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.city_places USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: civicrm_contacts own_organisation; Type: POLICY; Schema: public; Owner: -

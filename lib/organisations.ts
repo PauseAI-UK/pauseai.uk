@@ -30,26 +30,29 @@ import {
  * run has waiting. Here are what the staff pages need to know of each:
  * whether a town is found only with its region beside it, "Lexington,
  * Kentucky", so a file of sign-ups can have a column for the region; and
- * what the Near filter takes, a postal code alone or a town too.
+ * what the Near filter takes, a postal code, and a town of the country's
+ * or a city anywhere.
  *
  * - `postcodes-io`: postcodes.io, the UK's, asked for each postcode and town
  *   as it comes, which knows a town by its name alone.
  * - `postal-code-list`: the organisation's list of its country's postal
  *   codes, loaded whole by the postal codes job, in which a town is found
- *   with its region.
+ *   with its region. Its Near filter finds a city anywhere in the world
+ *   too, by its name, in the list of the world's cities
+ *   (lib/supporters/cities.ts).
  *
  * And whether the postal codes job loads its list (`loaded`).
  */
 const PLACE_SOURCES = {
   "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town", loaded: false },
-  "postal-code-list": { townsNeedRegion: true, nearTakes: "code", loaded: true },
+  "postal-code-list": { townsNeedRegion: true, nearTakes: "code or city", loaded: true },
 } as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes; loaded: boolean }>;
 
 /** Where a country's places are found (PLACE_SOURCES). */
 export type PlaceSource = keyof typeof PLACE_SOURCES;
 
-/** What the supporters list's Near filter takes: a postal code alone, or a town too. */
-export type NearTakes = "code" | "code or town";
+/** What the supporters list's Near filter takes: a postal code, and a town of the country's, or a city anywhere in the world. */
+export type NearTakes = "code or town" | "code or city";
 
 /**
  * What differs by country (plans/organisations.md, "What differs by

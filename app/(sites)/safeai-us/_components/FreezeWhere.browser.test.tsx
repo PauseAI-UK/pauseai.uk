@@ -10,6 +10,7 @@ import {
 import { FREEZE_LOZENGES } from "@/lib/events/freeze-signups";
 import styles from "../freeze.module.css";
 import FreezeChoice from "./FreezeChoice";
+import { exampleCountries, findExampleCities } from "./FreezeCityField.examples";
 import FreezeSignupForm from "./FreezeSignupForm";
 import FreezeWhere from "./FreezeWhere";
 
@@ -21,6 +22,8 @@ const both = (
       <div id="register">
         <FreezeSignupForm
           marches={freezeMarchesWritten}
+          countries={exampleCountries}
+          findCities={findExampleCities}
           register={async () => ({ ok: true })}
           onRegistered={() => {}}
           motion="still"

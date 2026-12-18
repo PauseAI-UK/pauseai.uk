@@ -2,6 +2,7 @@ import { unmarked } from "@/components/ui/Marked";
 import type { Page } from "@playwright/test";
 import {
   freezeChoiceCopy as choice,
+  freezeCityCopy as cityWords,
   freezeFormCopy as form,
   freezeLozengeNames as lozenges,
   freezeRegisteredCopy,
@@ -35,7 +36,8 @@ export const section: Section = { name: "March to Freeze AI", part: "Public site
 // someone will march, and a sign-up for London's march, or from the UK for
 // no march, is PauseAI UK's, which its staff see in theirs; one from the US
 // for no march has to have a ZIP code, and the form refuses one that isn't
-// one once the country's are loaded; and once Safe AI Alliance US has a Luma
+// one once the country's are loaded; one from any other country is Safe AI
+// Alliance US's, with the city they pick, which its staff find them near; and once Safe AI Alliance US has a Luma
 // key, the Luma import sends Luma a sign-up kept without one. Each flow on
 // its own database.
 
@@ -216,12 +218,97 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await expect(ana).toBeVisible();
   await frame(page, "Everyone who wants a march nearby");
 
-  story("Her page says she came by asking to be told of a march near her.");
+  story(
+    "Her page says she came by asking to be told of a march near her, and that she can be emailed, as she gave her email for that.",
+  );
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
   await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
   await frame(page, "Ana's page");
+});
+
+test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Lena lives in Berlin. She chooses Somewhere else, and types the start of her country's name in the country box, which lists the one country that matches.",
+  );
+  await chooseWhere(page, lozenges.elsewhere);
+  const country = page.getByRole("combobox", { name: choice.country });
+  await country.fill("ger");
+  await expect(page.getByRole("option")).toHaveText(["Germany"]);
+  await inView(country);
+  await frame(page, "The country that matches", { window: true });
+
+  story(
+    "She picks Germany. The form now asks her city, in place of a phone number and a ZIP code. She gives her name and email and sends it without her city. The form sends nothing, and asks her to pick her city, with the keys in its box.",
+  );
+  await page.getByRole("option", { name: "Germany" }).click();
+  await expect(country).toHaveValue("Germany");
+  const words = signups["elsewhere-world"];
+  await expect(page.getByLabel(form.phone)).toHaveCount(0);
+  await expect(page.getByLabel(form.postcode)).toHaveCount(0);
+  await page.getByLabel(words.form.name).fill("Lena Meyer");
+  await page.getByLabel(words.form.email).fill("lena.meyer@example.com");
+  const city = page.getByRole("combobox", { name: cityWords.label });
+  await expect(city).toHaveAttribute("placeholder", cityWords.placeholder("Germany"));
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: words.form.wrong.city.missing })).toBeVisible();
+  await expect(city).toBeFocused();
+  await inView(city);
+  await frame(page, "Asked to pick her city", { window: true });
+
+  story("She types the start of its name, and the form lists Germany's cities that match, the biggest first.");
+  await city.fill("ber");
+  const berlin = page.getByRole("option", { name: /^Berlin/ });
+  await expect(berlin).toBeVisible();
+  await expect(page.getByRole("option").first()).toHaveText(/^Berlin/);
+  await inView(city);
+  await frame(page, "Germany's cities that match", { window: true });
+
+  story(
+    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get Safe AI Alliance US's emails, and links to its privacy policy.",
+  );
+  await berlin.click();
+  await expect(city).toHaveValue("Berlin");
+  await expect(page.getByRole("button", { name: cityWords.change })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByText(words.form.privacy)).toBeVisible();
+  await expect(page.getByRole("link", { name: words.form.privacyLink })).toHaveAttribute("href", "/privacy");
+  // Its foot at the window's, as what's new is under the city.
+  await inView(page.locator("form"), { at: "end" });
+  await frame(page, "The form, in Germany, filled in", { window: true });
+
+  story("She sends it, and is told she'll hear when there's a march near her.");
+  await page.getByRole("button", { name: words.form.submit, exact: true }).click();
+  const note = page.locator("[data-focus-first]", { hasText: words.done.title });
+  await expect(note).toBeFocused();
+  await expect(note).toContainText("lena.meyer@example.com");
+  await inView(note);
+  await frame(page, "That she'll be told");
+
+  story(
+    "Someone who works at Safe AI Alliance US opens its Supporters. Lena is there, marked as wanting a march nearby, as anyone who asked from the US is.",
+  );
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
+  await expect(lena).toContainText(supportersWords.supporters.badges.marchNearby);
+  await expect(lena).toContainText("Berlin");
+  await frame(page, "Safe AI Alliance US's supporters, with Lena");
+
+  story(
+    "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
+  );
+  await page.goto(`${addressOf(alliance)}/staff/supporters/people?near=Berlin&within=50`);
+  await expect(page.getByRole("button", { name: /Berlin, Germany/ })).toBeVisible();
+  await expect(lena).toBeVisible();
+  await frame(page, "Everyone near Berlin");
+
+  story("Her page says she came by asking to be told of a march near her.");
+  await page.getByRole("link", { name: "Lena Meyer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lena Meyer" })).toBeVisible();
+  await expect(page.getByText(FORMS["march-interest-city"].firstCame)).toBeVisible();
+  await frame(page, "Lena's page");
 });
 
 test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase }) => {

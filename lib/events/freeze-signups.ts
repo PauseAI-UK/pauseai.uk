@@ -4,12 +4,13 @@
 // it tells a bot from a person, and the route it's sent to. One is for a
 // city's march, as that march's own sign-up is (lib/marches.ts). One is for
 // no march, "somewhere else", in a country: to be told of a march near
-// them, kept by the organisation that country's people are. And the form's
-// lozenges (FREEZE_LOZENGES), each with the sign-up it leads to in each
-// country it's offered in. The form, its words
+// them, kept by the organisation that country's people are, or, in a
+// country no organisation here works in, by Safe AI Alliance US. And the
+// form's lozenges (FREEZE_LOZENGES), each with the sign-up it leads to in
+// each country it's offered in. The form, its words
 // (lib/content/safeai-us/march.tsx) and its routes' specs
 // (lib/events/march-register.server.ts) all read these.
-import type { MarchFormAsks } from "@/lib/march-registration";
+import { asksOfMarch, type SignupAsks } from "@/lib/march-registration";
 import { MARCHES, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Country, type Organisation } from "@/lib/organisations";
 import type { EmailBoxForm, FormName } from "@/lib/supporters/forms";
@@ -24,8 +25,8 @@ export type FreezeSignup = {
   lumaEventId: string | null;
   /** That event's page on Luma, which the form offers when it can't be sent; null for one whose form offers none. */
   lumaUrl: string | null;
-  /** What it asks, beyond a name, an email and a phone number. */
-  asks: MarchFormAsks;
+  /** What it asks, beyond a name and an email. */
+  asks: SignupAsks;
   /** A hidden field alone, or with Turnstile too. */
   guard: MarchSignup["guard"];
   /** Its form, if its box is a yes to email, for the email to someone who has stopped our bulk email. */
@@ -42,24 +43,31 @@ function forMarch(id: SigningUpMarchId, route: string): FreezeSignup {
     form,
     lumaEventId,
     lumaUrl,
-    asks: signup.asks,
+    asks: asksOfMarch(signup.asks),
     guard: signup.guard,
     bulkNotice: signup.bulkNotice,
     route,
   };
 }
 
-/** The form every organisation keeps a sign-up for no march as. */
+/** The form an organisation keeps a sign-up for no march as, from someone in its own country. */
 const NO_MARCH_FORM = "march-interest" satisfies FormName;
+
+/** The form a sign-up for no march is kept as from someone in any other country, who gives their city: it has no box, and the email given is the yes. */
+const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
 
 /**
  * Every sign-up the form makes. A march's is that march's, so one made here
  * for London's is PauseAI UK's, as one made on its own page is. One for no
- * march asks what its organisation's march's sign-up asks, but that it
- * has to have a postal code, as nothing else says where the person is: in
- * the US one of the list's, and in the UK, which has no such list, one
- * with a postcode's shape. And it's past the spam check, as the form it's
- * on always has one.
+ * march, from someone in an organisation's country, asks what that
+ * organisation's march's sign-up asks, but that it has to have a postal
+ * code, as nothing else says where the person is: in the US one of the
+ * list's, and in the UK, which has no such list, one with a postcode's
+ * shape. From someone in any other country it's Safe AI Alliance US's, a
+ * sign-up for its updates: it asks their city in place of a postal code,
+ * no phone number, and has no tick, as signing up is the yes. And each for
+ * no march is past the spam check, as the form
+ * it's on always has one.
  */
 export const FREEZE_SIGNUPS = {
   "san-francisco": forMarch("freeze-2027-02", "register"),
@@ -70,7 +78,7 @@ export const FREEZE_SIGNUPS = {
     lumaEventId: null,
     lumaUrl: null,
     // A ZIP code, which it has to have and which has to be one of the list's, and San Francisco's tick for texts.
-    asks: { postcode: "listed", consent: "texts" },
+    asks: { phone: true, postcode: "listed", city: false, consent: "texts" },
     guard: "honeypot-and-turnstile",
     // Its box is a yes to texts alone.
     bulkNotice: null,
@@ -82,10 +90,22 @@ export const FREEZE_SIGNUPS = {
     lumaEventId: null,
     lumaUrl: null,
     // A postcode, which it has to have, and London's tick for updates.
-    asks: { postcode: "required", consent: "updates" },
+    asks: { phone: true, postcode: "required", city: false, consent: "updates" },
     guard: "honeypot-and-turnstile",
     bulkNotice: NO_MARCH_FORM,
     route: "register/elsewhere-gb",
+  },
+  "elsewhere-world": {
+    organisation: ALLIANCE_ORGANISATION,
+    form: NO_MARCH_CITY_FORM,
+    lumaEventId: null,
+    lumaUrl: null,
+    // Their city, picked from the list of their country's, which it has to have, and no tick.
+    asks: { phone: false, postcode: "none", city: true, consent: "none" },
+    guard: "honeypot-and-turnstile",
+    // It has no box.
+    bulkNotice: null,
+    route: "register/elsewhere-world",
   },
 } satisfies Record<string, FreezeSignup>;
 
@@ -98,11 +118,17 @@ export function freezeSignupAt(route: string): FreezeSignupId | undefined {
   return FREEZE_SIGNUP_IDS.find((id) => FREEZE_SIGNUPS[id].route === route);
 }
 
-/** A lozenge's sign-up in one country. */
+/** A lozenge's sign-up in a country that has one of its own. */
 export type FreezePlace = { country: Country; signup: FreezeSignupId };
 
-/** One of the form's lozenges: its sign-up in each country it's offered in, the first the one it starts on. */
-type FreezeLozenge = { id: string; places: readonly [FreezePlace, ...FreezePlace[]] };
+/** One of the form's lozenges. */
+type FreezeLozenge = {
+  id: string;
+  /** Its sign-up in each country that has one of its own, the first the one it starts on. */
+  places: readonly [FreezePlace, ...FreezePlace[]];
+  /** Its sign-up in every other country, or null for a lozenge offered in its places' countries alone. */
+  anywhereElse: FreezeSignupId | null;
+};
 
 /**
  * The form's lozenges, in their order, the first the one the form starts
@@ -110,25 +136,59 @@ type FreezeLozenge = { id: string; places: readonly [FreezePlace, ...FreezePlace
  * which (asksCountry()).
  */
 export const FREEZE_LOZENGES = [
-  { id: "san-francisco", places: [{ country: "US", signup: "san-francisco" }] },
-  { id: "london", places: [{ country: "GB", signup: "london" }] },
+  { id: "san-francisco", places: [{ country: "US", signup: "san-francisco" }], anywhereElse: null },
+  { id: "london", places: [{ country: "GB", signup: "london" }], anywhereElse: null },
   {
     id: "elsewhere",
     places: [
       { country: "US", signup: "elsewhere-us" },
       { country: "GB", signup: "elsewhere-gb" },
     ],
+    anywhereElse: "elsewhere-world",
   },
 ] as const satisfies readonly FreezeLozenge[];
 
 export type FreezeLozengeId = (typeof FREEZE_LOZENGES)[number]["id"];
 
+/** Every sign-up a lozenge makes: each of its countries', and its one for anywhere else. */
+function signupsOf(lozenge: FreezeLozenge): FreezeSignupId[] {
+  const own = lozenge.places.map((place) => place.signup);
+  return lozenge.anywhereElse === null ? own : [...own, lozenge.anywhereElse];
+}
+
 /** Whether a lozenge is for a march, as one whose every sign-up registers for a march's event is, and one for anywhere else isn't. */
 export function isForAMarch(lozenge: FreezeLozenge): boolean {
-  return lozenge.places.every((place) => FREEZE_SIGNUPS[place.signup].lumaEventId !== null);
+  return signupsOf(lozenge).every((signup) => FREEZE_SIGNUPS[signup].lumaEventId !== null);
 }
 
 /** Whether a lozenge asks the country, as one offered in more than one does. */
 export function asksCountry(lozenge: FreezeLozenge): boolean {
-  return lozenge.places.length > 1;
+  return signupsOf(lozenge).length > 1;
+}
+
+/** The country a lozenge starts on, by its code: its first's. */
+export function startsIn(lozenge: FreezeLozenge): string {
+  return lozenge.places[0].country;
+}
+
+/**
+ * The countries a lozenge is offered in, of `all`, every country there is,
+ * each with its `code`: those with a sign-up of their own first, in the
+ * lozenge's order, then, for a lozenge with a sign-up for anywhere else,
+ * every other, in the order given.
+ */
+export function countriesOf<Listed extends { code: string }>(lozenge: FreezeLozenge, all: readonly Listed[]): Listed[] {
+  const own = lozenge.places.flatMap((place) => all.filter((country) => country.code === place.country));
+  if (lozenge.anywhereElse === null) return own;
+  return [...own, ...all.filter((country) => !own.includes(country))];
+}
+
+/**
+ * The sign-up a lozenge makes in the country with the code `country`: that
+ * country's own, or else the lozenge's for anywhere else. In a country
+ * it isn't offered in, the one it starts on.
+ */
+export function signupIn(lozenge: FreezeLozenge, country: string): FreezeSignupId {
+  const own = lozenge.places.find((place) => place.country === country);
+  return own?.signup ?? lozenge.anywhereElse ?? lozenge.places[0].signup;
 }

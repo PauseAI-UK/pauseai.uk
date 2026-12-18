@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
 import { marchFormCopy } from "@/lib/content/march-form";
 import {
   freezeChoiceCopy,
+  freezeCityCopy,
   freezeFormCopy,
   freezeLozengeNames,
+  freezePrivacyPath,
   freezeSignupWords as words,
   freezeMarchesWritten,
 } from "@/lib/content/safeai-us/march";
@@ -14,8 +16,9 @@ import { spamCheckCopy } from "@/lib/content/spam-check";
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES } from "@/lib/marches";
 import type { MarchRegisterResult } from "@/lib/march-registration";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import FreezeChoice from "./FreezeChoice";
+import { exampleCities, exampleCountries, findExampleCities } from "./FreezeCityField.examples";
 import FreezeSignupForm from "./FreezeSignupForm";
 
 type Register = (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
@@ -25,6 +28,8 @@ const form = (register: Register, more: { onRegistered?: (email: string, id: Fre
   <FreezeChoice>
     <FreezeSignupForm
       marches={freezeMarchesWritten}
+      countries={exampleCountries}
+      findCities={findExampleCities}
       register={register}
       onRegistered={() => {}}
       motion="still"
@@ -40,6 +45,7 @@ const lozenge = (name: string) => page.getByRole("radio", { name });
 const london = () => lozenge(freezeLozengeNames.london);
 const elsewhere = () => lozenge(freezeLozengeNames.elsewhere);
 const country = () => page.getByRole("combobox", { name: freezeChoiceCopy.country });
+const city = () => page.getByRole("combobox", { name: freezeCityCopy.label });
 
 async function fillIn() {
   await page.getByLabelText("Full name").fill("Jane Smith");
@@ -83,7 +89,7 @@ afterEach(() => {
 });
 
 describe("FreezeSignupForm", () => {
-  it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and no privacy line", async () => {
+  it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and that Safe AI Alliance US keeps the sign-up, with its privacy policy", async () => {
     await render(form(taken));
     await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
     // Its question is its heading, in the look of the marches' form's, whose own it hasn't.
@@ -108,7 +114,10 @@ describe("FreezeSignupForm", () => {
     ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     // Its words have no hint for the phone number.
     expect(page.getByLabelText(/Phone/).element().parentElement!.querySelector("p")).toBeNull();
-    expect(page.getByRole("link", { name: marchFormCopy.privacyLink }).query()).toBeNull();
+    await expect.element(page.getByText(new RegExp(`${ALLIANCE_ORGANISATION.name} keeps your details`))).toBeVisible();
+    const policy = page.getByRole("link", { name: freezeFormCopy.privacyLink });
+    await expect.element(policy).toHaveAttribute("href", freezePrivacyPath);
+    await expect.element(policy).toHaveAttribute("target", "_blank");
     await expect.element(page.getByRole("button", { name: freezeFormCopy.submit })).toBeVisible();
   });
 
@@ -142,9 +151,7 @@ describe("FreezeSignupForm", () => {
     await render(form(taken));
     await elsewhere().click();
     await expect.element(country()).toHaveValue("United States");
-    await expect
-      .element(country())
-      .toHaveAccessibleDescription(`${freezeChoiceCopy.countryHint} ${freezeChoiceCopy.moreCountries}`);
+    await expect.element(country()).toHaveAccessibleDescription(freezeChoiceCopy.countryHint);
     // What it's for is a title, a level below the band's heading, bold, and no march's line is under the lozenges.
     const title = page.getByRole("heading", { level: 3, name: words["elsewhere-us"].title });
     await expect.element(title).toBeVisible();
@@ -159,7 +166,9 @@ describe("FreezeSignupForm", () => {
     expect(page.getByText(freezeFormCopy.postcodeHint).query()).toBeNull();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).toBeVisible();
     await expect.element(page.getByRole("button", { name: words["elsewhere-us"].form.submit })).toBeVisible();
-    expect(page.getByRole("link", { name: marchFormCopy.privacyLink }).query()).toBeNull();
+    await expect
+      .element(page.getByRole("link", { name: freezeFormCopy.privacyLink }))
+      .toHaveAttribute("href", freezePrivacyPath);
 
     await chooseCountry("United Kingdom");
     await expect.element(country()).toHaveValue("United Kingdom");
@@ -168,11 +177,114 @@ describe("FreezeSignupForm", () => {
     await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode");
     expect(page.getByLabelText(/Postcode/).element()).toBeRequired();
     await expect.element(page.getByRole("checkbox", { name: marchFormCopy.consent })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: marchFormCopy.privacyLink })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: marchFormCopy.privacyLink }))
+      .toHaveAttribute("href", `${PAUSEAI_UK_ORGANISATION.origin}/privacy`);
     // Another lozenge and back starts on the first country again.
     await london().click();
     await elsewhere().click();
     await expect.element(country()).toHaveValue("United States");
+  });
+
+  it("asks someone in any other country their city, picked from the list, with no phone number or postal code, and no tick, as its line by the button says signing up is for its emails", async () => {
+    await render(form(taken));
+    await elsewhere().click();
+    await country().click();
+    // The countries with a sign-up of their own come first, then every other.
+    expect([...document.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual([
+      "United States",
+      "United Kingdom",
+      "France",
+      "Germany",
+    ]);
+    await page.getByRole("option", { name: "Germany" }).click();
+    await expect.element(country()).toHaveValue("Germany");
+    const world = words["elsewhere-world"];
+    await expect.element(page.getByRole("heading", { level: 3, name: world.title })).toBeVisible();
+    await expect.element(page.getByLabelText("Your name")).toBeVisible();
+    expect(page.getByLabelText(/Phone/).query()).toBeNull();
+    expect(page.getByLabelText(/ZIP code/).query()).toBeNull();
+    await expect.element(city()).toHaveAttribute("placeholder", freezeCityCopy.placeholder("Germany"));
+    expect(page.getByRole("checkbox").query()).toBeNull();
+    await expect.element(page.getByText(/emails from Safe AI Alliance US/)).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: freezeFormCopy.privacyLink }))
+      .toHaveAttribute("href", freezePrivacyPath);
+  });
+
+  it("sends the city picked by its id, with its country, and starts the city again when the country changes", async () => {
+    const sent: [FreezeSignupId, unknown][] = [];
+    await render(
+      form(async (id, input) => {
+        sent.push([id, input]);
+        return { ok: false, reason: "invalid", fields: { city: "unknown" } };
+      }),
+    );
+    await fillIn();
+    await elsewhere().click();
+    await chooseCountry("Germany");
+    const world = words["elsewhere-world"];
+    await city().fill("ber");
+    await page.getByRole("option", { name: /^Berlin/ }).click();
+    await expect.element(city()).toHaveValue("Berlin");
+    await page.getByRole("button", { name: world.form.submit }).click();
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        [
+          "elsewhere-world",
+          {
+            name: "Jane Smith",
+            email: "jane.smith@example.com",
+            phone: "",
+            postcode: "",
+            country: "DE",
+            city: exampleCities[0].id,
+            consent: false,
+            utmSource: "",
+            website: "",
+            turnstileToken: "",
+          },
+        ],
+      ]);
+    // What the server says is wrong with the city is said in the sign-up's own words.
+    await expect.element(page.getByRole("alert")).toHaveTextContent(world.form.wrong.city.unknown);
+    // Another country starts the city again, and takes what was wrong away.
+    await chooseCountry("France");
+    await expect.element(city()).toHaveValue("");
+    await expect.element(city()).toHaveAttribute("placeholder", freezeCityCopy.placeholder("France"));
+    expect(page.getByRole("alert").query()).toBeNull();
+    // Its cities are asked for as that country's.
+    await city().fill("ber");
+    await expect.element(page.getByText(freezeCityCopy.none("France"))).toBeVisible();
+  });
+
+  it("sends nothing with a city typed and not picked: it says so at the city's box, with the keys there, until one is picked", async () => {
+    const sent: unknown[] = [];
+    await render(
+      form(async (_id, input) => {
+        sent.push(input);
+        return { ok: true };
+      }),
+    );
+    await fillIn();
+    await elsewhere().click();
+    await chooseCountry("Germany");
+    const world = words["elsewhere-world"];
+    await city().fill("ber");
+    await expect.element(page.getByRole("option", { name: /^Berlin/ })).toBeVisible();
+    // Its list, which covers the button, is closed without picking.
+    await userEvent.keyboard("{Escape}");
+    await page.getByRole("button", { name: world.form.submit }).click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(world.form.wrong.city.missing);
+    await expect.element(city()).toHaveFocus();
+    expect(sent).toEqual([]);
+    await expect.element(page.getByRole("button", { name: world.form.submit })).toBeEnabled();
+    // Its list is back, to pick from, and picking takes what was wrong away.
+    await page.getByRole("option", { name: /^Berlin/ }).click();
+    expect(page.getByRole("alert").query()).toBeNull();
+    await page.getByRole("button", { name: world.form.submit }).click();
+    await expect.poll(() => sent).toEqual([expect.objectContaining({ country: "DE", city: exampleCities[0].id })]);
   });
 
   it("keeps a name, an email and a phone number from one choice to the next, and starts the rest again", async () => {
@@ -217,6 +329,8 @@ describe("FreezeSignupForm", () => {
             email: "jane.smith@example.com",
             phone: "",
             postcode: "NW1 7AA",
+            country: "GB",
+            city: null,
             consent: true,
             utmSource: "nl",
             website: "",
@@ -328,6 +442,8 @@ describe("FreezeSignupForm", () => {
       <FreezeChoice>
         <FreezeSignupForm
           marches={freezeMarchesWritten}
+          countries={exampleCountries}
+          findCities={findExampleCities}
           turnstileSiteKey="site"
           register={async (_id, input) => {
             sent.push(input);

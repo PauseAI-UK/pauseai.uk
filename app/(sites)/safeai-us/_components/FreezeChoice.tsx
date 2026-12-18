@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { FREEZE_LOZENGES, startsIn } from "@/lib/events/freeze-signups";
 
-/** Where someone will march, as the page has it chosen: which of the form's lozenges, and which of its countries, each by its place. */
-export type FreezeChosen = { lozenge: number; place: number };
+/** Where someone will march, as the page has it chosen: which of the form's lozenges, by its place, and in which country, by its code. */
+export type FreezeChosen = { lozenge: number; country: string };
 
 type Choice = [chosen: FreezeChosen, choose: (next: FreezeChosen) => void];
 
@@ -22,9 +23,9 @@ export function useFreezeChoice(): Choice {
 /**
  * Where someone will march, for everything in it: the March to Freeze AI's
  * page's hero and its form (FREEZE_LOZENGES). It starts on the first
- * lozenge, in its first country.
+ * lozenge, in the country that starts in.
  */
 export default function FreezeChoice({ children }: { children: ReactNode }) {
-  const choice = useState<FreezeChosen>({ lozenge: 0, place: 0 });
+  const choice = useState<FreezeChosen>({ lozenge: 0, country: startsIn(FREEZE_LOZENGES[0]) });
   return <ChoiceContext value={choice}>{children}</ChoiceContext>;
 }

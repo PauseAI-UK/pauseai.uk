@@ -514,11 +514,12 @@ nothing does.
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
 - `/safeai-us/register`, Safe AI Alliance US's `/register`: `freeze-march`: signing up for the March to Freeze AI. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
-- `/safeai-us/register/[signup]`, Safe AI Alliance US's `/register/london` and the like: `freeze-march`: signing up for London's march, and somewhere else in the US, with a ZIP code it won't take, and in the UK. Vitest-tested beside it, refused by the spam check, with a bot's hidden field filled in, and at a path that's no sign-up's.
+- `/safeai-us/register/[signup]`, Safe AI Alliance US's `/register/london` and the like: `freeze-march`: signing up for London's march, and somewhere else in the US, with a ZIP code it won't take, in the UK, and in another country, with a city. Vitest-tested beside it, without a city of the list's, refused by the spam check, with a bot's hidden field filled in, and at a path that's no sign-up's.
 - `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/safeai-us/signups`, Safe AI Alliance US's `/signups`: `freeze-march`: the count asked for again when the page comes back into view. Vitest-tested beside it.
+- `/safeai-us/cities`, Safe AI Alliance US's `/cities`: `freeze-march`: Germany's cities that match what someone types, somewhere else in another country. Vitest-tested beside it.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/_components/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
   - `campaigns`: both routes turn away a post without Postmark's credentials, and a bounce for an email that isn't a letter changes nothing.

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { freezeChoiceCopy, freezeLozengeNames } from "@/lib/content/safeai-us/march";
-import { FREEZE_LOZENGES, isForAMarch } from "@/lib/events/freeze-signups";
+import { FREEZE_LOZENGES, isForAMarch, startsIn } from "@/lib/events/freeze-signups";
 import styles from "../freeze.module.css";
 import { useFreezeChoice } from "./FreezeChoice";
 
@@ -27,7 +27,7 @@ export default function FreezeWhere() {
             key={each.id}
             href="#register"
             className={`${styles.lozenge} ${styles["lozenge-large"]} ${isForAMarch(each) ? styles["lozenge-filled"] : styles["lozenge-light"]}`}
-            onClick={() => choose({ lozenge: at, place: 0 })}
+            onClick={() => choose({ lozenge: at, country: startsIn(each) })}
           >
             {freezeLozengeNames[each.id]}
           </a>

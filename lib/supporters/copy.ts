@@ -30,9 +30,9 @@ export const supportersCopy = {
       // Whether we have a phone number, or an email, for them.
       // The Near filter: a postcode or a town, and how far from it.
       near: "Near",
-      // As the organisation's country calls a postal code, and with a town where the filter takes one.
+      // As the organisation's country calls a postal code, with what else the filter takes.
       nearPlaceholder: (postalCode: string, takes: NearTakes) =>
-        `${postalCode[0].toUpperCase()}${postalCode.slice(1)}${{ code: "", "code or town": " or town" }[takes]}`,
+        `${postalCode[0].toUpperCase()}${postalCode.slice(1)} ${{ "code or town": "or town", "code or city": "or city" }[takes]}`,
       miles: (n: number) => `${n} miles`,
       // The MP filter's choice before anything's typed: those whose postcode finds an MP in office.
       anyMp: "Has any MP",

@@ -8,9 +8,11 @@ const COUNTRIES = ["United States", "United Kingdom", "Côte d’Ivoire"];
 
 /** The field, holding which country is chosen, in a form that says when it's sent, with a field after it to go on to. */
 function Field({
+  countries = COUNTRIES,
   onChoose = () => {},
   onSubmit = () => {},
 }: {
+  countries?: string[];
   onChoose?: (index: number) => void;
   onSubmit?: () => void;
 }) {
@@ -26,7 +28,7 @@ function Field({
         label="Country"
         hint="Type to search, or pick from the list."
         none="No country by that name."
-        options={COUNTRIES}
+        options={countries}
         chosen={chosen}
         onChoose={(index) => {
           setChosen(index);
@@ -81,6 +83,73 @@ describe("FreezeCountryField", () => {
     expect(options()).toEqual([]);
     await expect.element(page.getByText("No country by that name.")).toBeVisible();
     expect(box().element().hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("lists the countries whose name starts with what's typed before those with a later word that does", async () => {
+    await render(<Field countries={["United States", "Burkina Faso", "Fiji", "France"]} />);
+    await box().fill("f");
+    await expect.element(page.getByRole("option", { name: "France" })).toBeVisible();
+    expect(options()).toEqual(["Fiji", "France", "Burkina Faso"]);
+  });
+
+  it("searches for what's typed after the name of the country chosen, as straight after choosing it, and for the whole of anything else", async () => {
+    const onChoose = vi.fn();
+    await render(<Field onChoose={onChoose} />);
+    await box().fill("king");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(box()).toHaveValue("United Kingdom");
+    // Its list is closed, and the keys are still in the box.
+    expect(page.getByRole("listbox").query()).toBeNull();
+    await userEvent.keyboard("c");
+    await expect.element(box()).toHaveValue("c");
+    expect(options()).toEqual(["Côte d’Ivoire"]);
+    await userEvent.keyboard("{Escape}");
+    // A letter rubbed out of the name searches for what's left of it.
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(box()).toHaveValue("United Kingdo");
+    expect(options()).toEqual(["United Kingdom"]);
+  });
+
+  it("moves the arrow keys to the country under the pointer, which Enter then chooses", async () => {
+    const onChoose = vi.fn();
+    await render(<Field onChoose={onChoose} />);
+    await box().click();
+    await page.getByRole("option", { name: "Côte d’Ivoire" }).hover();
+    await expect.poll(active).toBe("Côte d’Ivoire");
+    await userEvent.keyboard("{Enter}");
+    expect(onChoose).toHaveBeenCalledWith(2);
+  });
+
+  it("keeps the country the arrow keys are on in view, in a list too long to show whole, by scrolling the list alone", async () => {
+    const many = Array.from({ length: 30 }, (_, at) => `Country ${String(at).padStart(2, "0")}`);
+    await render(<Field countries={many} />);
+    await box().click();
+    const list = page.getByRole("listbox").element();
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    await userEvent.keyboard("{ArrowDown>12/}");
+    await expect.poll(active).toBe("Country 12");
+    const on = () => document.querySelector<HTMLElement>("[data-active]")!;
+    // Its foot is at the list's, and the page hasn't moved.
+    await expect.poll(() => list.scrollTop).toBe(on().offsetTop + on().offsetHeight - list.clientHeight);
+    expect(window.scrollY).toBe(0);
+    await userEvent.keyboard("{ArrowUp>12/}");
+    await expect.poll(active).toBe("Country 00");
+    await expect.poll(() => list.scrollTop).toBe(0);
+  });
+
+  it("brings its field to the window's top when its list would run past the window's foot, so the list is seen whole", async () => {
+    await render(
+      <div style={{ paddingTop: "calc(100vh - 120px)", paddingBottom: "100vh" }}>
+        <Field />
+      </div>,
+    );
+    expect(window.scrollY).toBe(0);
+    await box().click();
+    const list = page.getByRole("listbox");
+    await expect.element(list).toBeVisible();
+    await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+    await expect.poll(() => list.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    window.scrollTo(0, 0);
   });
 
   it("keeps what's typed when the box is clicked again while its list is open", async () => {

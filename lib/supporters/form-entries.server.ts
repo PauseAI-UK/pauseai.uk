@@ -1,5 +1,6 @@
 import "server-only";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
+import type { ListedCity } from "./cities";
 import type { FormName, RegisteringStatus } from "./forms";
 import { linkSupporters } from "./records.server";
 import type { PhoneNumber } from "@/lib/phone";
@@ -16,6 +17,13 @@ export type FormEntry = {
   /** The first line of their address, on a form that asks for it. */
   addressFirstLine?: string | null;
   city: string | null;
+  /**
+   * The city they picked from the list of the world's cities (./cities.ts),
+   * on a form that asks for one, whose name is `city`: the entry keeps its
+   * id, and where it is is kept once for everyone who picks it
+   * (city_places), which is what places them.
+   */
+  picked?: ListedCity | null;
   postcode: string | null;
   /** The box to hear from us. */
   consent: boolean;
@@ -25,9 +33,20 @@ export type FormEntry = {
 /** What adding them to a Luma event came to, for each event a form registers them on. */
 export type EntryLuma = { eventId: string; status: RegisteringStatus };
 
+/** Keeps where a city picked on a form is, in `db`, unless it's kept already. */
+async function keepCityPlace(city: ListedCity, db: Queryable) {
+  await query(
+    `INSERT INTO city_places (geonames_id, name, country, latitude, longitude)
+     VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+    [city.id, city.name, city.country, city.latitude, city.longitude],
+    db,
+  );
+}
+
 /**
- * Keeps an entry, and what Luma said for each event the form registered them
- * on, and links its supporter. Returns its ID. In a transaction of its own,
+ * Keeps an entry, with where a city it picked is, and what Luma said for
+ * each event the form registered them on, and links its supporter. Returns
+ * its ID. In a transaction of its own,
  * or in `within`, for a form that keeps more with the entry.
  */
 export async function addFormEntry(
@@ -37,9 +56,11 @@ export async function addFormEntry(
   within?: Queryable,
 ): Promise<number> {
   const add = async (db: Queryable) => {
+    if (entry.picked) await keepCityPlace(entry.picked, db);
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, phone, address_first_line, city, postcode, contact_consent, utm_source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::int AS id`,
+      `INSERT INTO form_entries
+         (form, name, email, phone, address_first_line, city, geonames_id, postcode, contact_consent, utm_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::int AS id`,
       [
         form,
         entry.name,
@@ -47,6 +68,7 @@ export async function addFormEntry(
         entry.phone,
         entry.addressFirstLine ?? null,
         entry.city,
+        entry.picked?.id ?? null,
         entry.postcode,
         entry.consent,
         entry.utmSource,

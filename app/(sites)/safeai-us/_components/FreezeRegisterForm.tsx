@@ -5,12 +5,14 @@ import { cardMotionProps } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
 import SignupCards from "../../_components/SignupCards";
 import SignupDone from "../../_components/SignupDone";
-import { postJson } from "@/lib/ask-server";
+import { getJson, postJson } from "@/lib/ask-server";
 import { freezeSignupWordsAt, type FreezeMarches } from "@/lib/content/safeai-us/march";
 import { FREEZE_LOZENGES, FREEZE_SIGNUPS, type FreezeSignupId } from "@/lib/events/freeze-signups";
 import type { MarchRegisterResult } from "@/lib/march-registration";
+import type { CitiesOffered, ListedCountry, OfferedCity } from "@/lib/supporters/cities";
 import styles from "../freeze.module.css";
 import { routeBeside } from "../../_components/route-beside";
+import type { FindCities } from "./FreezeCityField";
 import FreezeSignupForm from "./FreezeSignupForm";
 
 /** Where sign-up `id`'s route is from the march's page at `pathname` (routeBeside()). */
@@ -25,6 +27,19 @@ export function registerForFreezeMarch(id: FreezeSignupId, input: unknown): Prom
   return postJson(registerPath(window.location.pathname, id), input);
 }
 
+/** Where the route that offers a country's cities is from the march's page at `pathname` (routeBeside()), asked for those of `country` that match `typed`. */
+export const citiesPath = (pathname: string, country: string, typed: string) =>
+  `${routeBeside(pathname, "cities")}?${new URLSearchParams({ country, q: typed })}`;
+
+/**
+ * Asks the site for the cities of the country with the code `country` that
+ * match what's `typed`, from the page the form is on. Throws as
+ * registerForFreezeMarch() does.
+ */
+export async function findFreezeCities(country: string, typed: string): Promise<OfferedCity[]> {
+  return (await getJson<CitiesOffered>(citiesPath(window.location.pathname, country, typed))).cities;
+}
+
 /**
  * The March to Freeze AI's form (FreezeSignupForm), in the marches' register
  * band (SignupCards): it keeps each sign-up, past the spam check when
@@ -32,18 +47,24 @@ export function registerForFreezeMarch(id: FreezeSignupId, input: unknown): Prom
  * so in its place, large, in the words of the sign-up they made, with the
  * address they gave, over the room the form had, as it's far shorter. Its
  * cards are light, whatever band they're in. It has no count of who's
- * registered. Its words say when each march is as `marches` has it.
- * `register` sends the form: each sign-up's own route unless a test gives
+ * registered. Its words say when each march is as `marches` has it, and
+ * `countries` is every country a lozenge that asks one offers.
+ * `register` sends the form, each sign-up's own route, and `findCities`
+ * asks for a country's cities, the site's own route, unless a test gives
  * one.
  */
 export default function FreezeRegisterForm({
   marches,
+  countries,
   turnstileSiteKey,
   register = registerForFreezeMarch,
+  findCities = findFreezeCities,
 }: {
   marches: FreezeMarches;
+  countries: readonly ListedCountry[];
   turnstileSiteKey?: string;
   register?: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
+  findCities?: FindCities;
 }) {
   // The sign-up last made, whose words the card after the form says.
   const [made, setMade] = useState<FreezeSignupId>(FREEZE_LOZENGES[0].places[0].signup);
@@ -55,7 +76,9 @@ export default function FreezeRegisterForm({
         form={({ onRegistered, ...card }) => (
           <FreezeSignupForm
             marches={marches}
+            countries={countries}
             register={register}
+            findCities={findCities}
             onRegistered={(email, id) => {
               setMade(id);
               onRegistered(email);

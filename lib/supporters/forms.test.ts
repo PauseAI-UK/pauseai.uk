@@ -19,8 +19,8 @@ it("leaves out of a phrase's list the forms without it", () => {
 it("takes as a march's sign-up each form whose own entry says it's one, whatever it's called: not the one for no march yet", () => {
   expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02"]);
   expect(FORM_NAMES.filter((form) => FORMS[form].march)).toEqual(MARCH_FORMS);
-  expect(MARCH_INTEREST_FORMS).toEqual(["march-interest"]);
-  expect(FORMS["march-interest"].march).toBe(false);
+  expect(MARCH_INTEREST_FORMS).toEqual(["march-interest", "march-interest-city"]);
+  for (const form of MARCH_INTEREST_FORMS) expect(FORMS[form].march).toBe(false);
   expect(WHATSAPP_FORMS).toEqual(["whatsapp-community", "whatsapp-join"]);
 });
 

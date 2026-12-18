@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { FREEZE_SIGNUPS } from "@/lib/events/freeze-signups";
 import { marchFormAsks } from "@/lib/content/march-form";
-import { checkMarchRegistration as checkAsked, mustBeListed, mustHavePostcode } from "./march-registration";
+import {
+  asksOfMarch,
+  asksPostcode,
+  checkMarchRegistration as checkAsked,
+  mustBeListed,
+  mustHavePostcode,
+} from "./march-registration";
 
 /** A sign-up checked as PauseAI UK's march's form asks, in the UK. */
-const checkMarchRegistration = (input: unknown) => checkAsked(input, marchFormAsks, "GB");
+const checkMarchRegistration = (input: unknown) => checkAsked(input, asks, "GB");
+
+/** A sign-up checked as the March to Freeze AI's form asks of someone in any other country: their city, and no number or postal code. */
+const checkCity = (input: unknown) => checkAsked(input, FREEZE_SIGNUPS["elsewhere-world"].asks, "US");
 
 /** A sign-up checked as the March to Freeze AI's form asks of someone in the US signing up for no march, a ZIP code it must have. */
 const checkAlliance = (input: unknown) => checkAsked(input, FREEZE_SIGNUPS["elsewhere-us"].asks, "US");
 
-/** What PauseAI UK's march's form asks, for one that asks something else of a postcode. */
-const asks = marchFormAsks;
+/** What PauseAI UK's march's form asks, each part said, for one that asks something else of a postcode. */
+const asks = asksOfMarch(marchFormAsks);
 
 const valid = { name: "Testy McTestface", email: "testy@example.org" };
-const blank = { phone: null, postcode: null, consent: false, utmSource: null };
+const blank = { phone: null, postcode: null, city: null, consent: false, utmSource: null };
 
 describe("checkMarchRegistration", () => {
   it("takes a name and an email, trimmed, and the optional fields as given", () => {
@@ -32,6 +41,7 @@ describe("checkMarchRegistration", () => {
         ...valid,
         phone: "+447700900000",
         postcode: "SW1A 0AA",
+        city: null,
         consent: true,
         utmSource: "nl",
       },
@@ -113,20 +123,55 @@ describe("checkMarchRegistration", () => {
     });
   });
 
-  it("keeps a ZIP code's five digits, and no city, which no march's form asks", () => {
-    expect(checkAlliance({ ...valid, city: "San Francisco", postcode: " 94103-1234 ", consent: true })).toEqual({
+  it("keeps a ZIP code's five digits, and no city, which a form that asks a ZIP code doesn't ask", () => {
+    expect(checkAlliance({ ...valid, country: "US", city: 5391959, postcode: " 94103-1234 ", consent: true })).toEqual({
       ok: true,
       registration: { ...valid, ...blank, postcode: "94103", consent: true },
     });
   });
 
-  it("says whether a form has to have a postal code, and whether it must be one of the list's", () => {
+  it("says whether a form asks a postal code, has to have one, and whether it must be one of the list's", () => {
+    const each = ["none", "optional", "required", "listed"] as const;
+    expect(each.map((postcode) => asksPostcode({ postcode }))).toEqual([false, true, true, true]);
+    expect(each.map((postcode) => mustHavePostcode({ postcode }))).toEqual([false, false, true, true]);
+    expect(each.map((postcode) => mustBeListed({ postcode }))).toEqual([false, false, false, true]);
+  });
+
+  it("says each part of what a march's own page's form asks: a phone number, and no city", () => {
+    expect(asksOfMarch({ postcode: "optional", consent: "texts" })).toEqual({
+      phone: true,
+      postcode: "optional",
+      city: false,
+      consent: "texts",
+    });
+  });
+
+  it("takes the city picked on a form that asks one, by its id and the country it's said to be in, and reads no number or postal code it doesn't ask", () => {
+    const lena = { name: "Lena Meyer", email: "lena.meyer@example.com" };
+    // It has no box, so a tick sent isn't read either.
     expect(
-      (["optional", "required", "listed"] as const).map((postcode) => mustHavePostcode({ ...asks, postcode })),
-    ).toEqual([false, true, true]);
-    expect(
-      (["optional", "required", "listed"] as const).map((postcode) => mustBeListed({ ...asks, postcode })),
-    ).toEqual([false, false, true]);
+      checkCity({ ...lena, country: " DE ", city: 2950159, phone: "not a number", postcode: "10115", consent: true }),
+    ).toEqual({
+      ok: true,
+      registration: { ...lena, ...blank, city: { id: 2950159, country: "DE" } },
+    });
+  });
+
+  it("asks for a city where the form must have one: an id, with its country", () => {
+    const lena = { name: "Lena Meyer", email: "lena.meyer@example.com" };
+    for (const sent of [
+      {},
+      { country: "DE" },
+      { city: 2950159 },
+      { country: "DE", city: "Berlin" },
+      { country: "DE", city: 1.5 },
+    ]) {
+      expect(checkCity({ ...lena, ...sent }), JSON.stringify(sent)).toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: { city: "missing" },
+      });
+    }
   });
 
   it("asks a form that must have a postcode, with no list to find it in, for one with a postcode's shape", () => {

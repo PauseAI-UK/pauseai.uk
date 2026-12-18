@@ -51,7 +51,7 @@ public/                   files served as they are
   <organisation>/         a site's files: images/, and pdfs/, videos/ and data/ where it has any
   shared/images/          the pictures every organisation's staff pages show
   fonts/                  the fonts every page uses
-data/                     the survey figures and signatories lib/content/ imports
+data/                     the survey figures and signatories lib/content/ imports, and the list of the world's cities
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
 proxy.ts                  answers each organisation's address from its folder, with its redirects, and turns away /staff without a session cookie

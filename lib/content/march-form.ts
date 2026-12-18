@@ -46,6 +46,8 @@ export const marchFormCopy = {
     phone: { invalid: marchFormErrors.phoneInvalid },
     // Its postcode is optional, and any is taken, so nothing is ever wrong with one.
     postcode: { missing: "", invalid: "", unknown: "" },
+    // It asks no city.
+    city: { missing: "", unknown: "" },
   } satisfies MarchFormWrong,
 };
 

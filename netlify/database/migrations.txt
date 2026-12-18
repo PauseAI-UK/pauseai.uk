@@ -216,3 +216,5 @@
 0218_treaty_paper_signups.sql
 0219_import_runs_tried_again.sql
 0220_march_interest.sql
+0221_city_places.sql
+0222_march_interest_city.sql

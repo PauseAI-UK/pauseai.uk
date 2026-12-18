@@ -716,7 +716,9 @@ A form entry is one person filling in one of our forms once
 (`form_entries`). It holds what they gave, as they gave it, with their
 phone number in international format ("Phone numbers", below), whether
 they said yes to hearing from us (`contact_consent`), where they came from
-(`utm_source`) and when. `form` says which form, one of `FORMS` in
+(`utm_source`) and when. A city picked from the list of the world's
+cities is kept by its id there too (`geonames_id`; "Where they are",
+below). `form` says which form, one of `FORMS` in
 `lib/supporters/forms.ts`: Email your MP, each march's sign-up, a
 conference's sign-up ("Conferences", below), each kind of upload ("Paper
 sign-ups", "WhatsApp groups" and "Bulk uploads", below), the WhatsApp
@@ -732,11 +734,17 @@ march's own form's entry. Someone with no march near them asks to be told
 of one, which is an entry of `march-interest`, a form each organisation
 has a row for: PauseAI UK's for someone in the UK, and Safe AI Alliance
 US's for someone in the US. It asks what that organisation's march's
-sign-up asks, and a yes on it means the same. It isn't a march's sign-up:
-each form's entry in `FORMS` says whether it's one (`march`), whatever
-the form is called. So on the staff pages its people have a lozenge of
-their own, "Wants a march nearby", which Activities filters by, and are a
-part of their own in the dashboard's chart of new supporters.
+sign-up asks, and a yes on it means the same. Someone in any other
+country is Safe AI Alliance US's too, as an entry of
+`march-interest-city`: it asks their city, picked from the list of the
+world's cities ("Where they are", below), and no phone number or postal
+code, and it has no box: it's a sign-up for Safe AI Alliance US's
+updates, so the email given is the yes, as the line by its button says.
+Neither is a march's sign-up: each form's entry in `FORMS` says
+whether it's one (`march`), whatever the form is called. So on the staff
+pages their people have a lozenge of their own, "Wants a march nearby",
+which Activities filters by, and are a part of their own in the
+dashboard's chart of new supporters.
 
 An entry has an email, a number or both. One with no email is linked to
 its supporter by its number: a WhatsApp member's, and one let in from the
@@ -1023,7 +1031,8 @@ they have:
 1. their newest postcode;
 2. the newest city they gave themselves (never Luma's, whose cities are its
    events'), or that an upload's file gave for them, as a local WhatsApp
-   group's does;
+   group's does, or that they picked from the list of the world's cities
+   on a form;
 3. the newest event they registered for that isn't a big day or online.
 
 Each postcode and town is looked up at postcodes.io once, at the end of each
@@ -1044,6 +1053,33 @@ While the list is empty, before the job's first run, it takes any code of
 the right shape. From someone in the UK, where there's no such list, the
 same form has to have a postcode, and takes any with a postcode's shape. A town is found in the list only when it was given with
 its region, as "Lexington, Kentucky" or "Austin, TX".
+
+The world's cities are a list too, kept in the repo
+(`data/geonames-cities.json`): GeoNames' cities of more than 15,000
+people, and every country's capital, each with its id there, its region,
+where it is and, where it has one that isn't its name, its name in
+English, as "Cologne" is Köln's. `npm run data:cities` makes it from
+GeoNames' files (`scripts/geonames-cities.mjs`). Only the server holds
+it. The March to Freeze AI's form asks Safe AI Alliance US's `/cities`
+for a country's cities that match what someone has typed (`findCities()`
+in `lib/supporters/cities.server.ts`), and what takes the form checks the
+id it's sent, and that the city is in the country they said
+(`cityById()`). A form entry keeps the city picked by that id
+(`form_entries.geonames_id`), with its name in `city`. The database can't
+read the list, so where each city picked is is kept there too, one row a
+city, added the first time someone picks it (`city_places`), as a town
+someone gives is kept once looked up. That row places everyone who
+picked the city, by its id, as a name alone doesn't tell Paris in France
+from Paris in Texas.
+
+The supporters list's Near filter finds what's typed by the
+organisation's place source (`findPlace()`). postcodes.io finds a postcode
+or a UK town. A list of postal codes finds one of its codes, or else a
+city anywhere in the world by its name (`cityNamed()`): the biggest
+called that, so "Paris" is France's, or the biggest called that in a
+country written after a comma, by its name or its code, so "Paris, US" is
+the one in Texas. The filter's chip says what it found, a city with its
+country.
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter
 from their page (`lib/erasure/erase.server.ts`), under the request's reference.
