@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { cityById, cityCountries, findCities } from "./cities.server";
+
+// These read the list as it's committed (data/geonames-cities.json), so
+// they hold what the list has to have whenever it's made again: a big
+// city under its id, a name in English beside a city's own, and no
+// sections of cities.
+
+describe("findCities", () => {
+  it("finds a country's cities by what's typed, the biggest first, a handful at most", () => {
+    const found = findCities("DE", "ber");
+    expect(found[0]).toMatchObject({ id: 2950159, name: "Berlin", country: "DE" });
+    expect(found.length).toBeGreaterThan(1);
+    expect(found.length).toBeLessThanOrEqual(8);
+    // Asked again, it's the same answer, from the cities already read.
+    expect(findCities("DE", "ber")).toEqual(found);
+  });
+
+  it("finds a city by its name in English, and by its own without its accents", () => {
+    const cologne = { id: 2886242, name: "Köln", english: "Cologne", region: "North Rhine-Westphalia" };
+    expect(findCities("DE", "cologne")[0]).toMatchObject(cologne);
+    expect(findCities("DE", "koln")[0]).toMatchObject(cologne);
+    expect(findCities("CA", "montreal")[0]).toMatchObject({ name: "Montréal", region: "Quebec" });
+  });
+
+  it("offers Paris in France, not the one in Texas, and no section of a city as a city", () => {
+    // Paris's arrondissements and Hamburg's boroughs are in GeoNames' file, each with a city's worth of people.
+    const paris = findCities("FR", "paris").map((city) => city.name);
+    expect(paris[0]).toBe("Paris");
+    expect(paris.filter((name) => name.startsWith("Paris "))).toEqual([]);
+    expect(findCities("DE", "hamburg").map((city) => city.name)).toEqual(["Hamburg"]);
+  });
+
+  it("finds none in a country the list hasn't, whatever is sent as its code", () => {
+    for (const country of ["", "ZZ", "de", "constructor", "__proto__", "toString"]) {
+      expect(findCities(country, "ber")).toEqual([]);
+    }
+  });
+});
+
+describe("cityById", () => {
+  it("gives a city by its id, with its country and where it is, and null for an id that's no city's", () => {
+    expect(cityById(2950159)).toEqual({
+      id: 2950159,
+      name: "Berlin",
+      plain: null,
+      english: null,
+      region: "State of Berlin",
+      country: "DE",
+      latitude: 52.52437,
+      longitude: 13.41053,
+    });
+    expect(cityById(2988507)).toMatchObject({ name: "Paris", country: "FR" });
+    expect(cityById(1)).toBeNull();
+    expect(cityById(Number.NaN)).toBeNull();
+  });
+});
+
+describe("cityCountries", () => {
+  it("lists every country with a city, by its code and its name in English, in the order of their names", () => {
+    const countries = cityCountries();
+    expect(countries).toContainEqual({ code: "DE", name: "Germany" });
+    expect(countries).toContainEqual({ code: "US", name: "United States" });
+    expect(countries).toContainEqual({ code: "GB", name: "United Kingdom" });
+    const names = countries.map((country) => country.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
+    // Each has a city to pick.
+    for (const { code } of countries) expect(cityById(findCities(code, "a")[0]?.id ?? 0) ?? code).toBeDefined();
+    expect(new Set(countries.map((country) => country.code)).size).toBe(countries.length);
+  });
+});

@@ -716,7 +716,9 @@ A form entry is one person filling in one of our forms once
 (`form_entries`). It holds what they gave, as they gave it, with their
 phone number in international format ("Phone numbers", below), whether
 they said yes to hearing from us (`contact_consent`), where they came from
-(`utm_source`) and when. `form` says which form, one of `FORMS` in
+(`utm_source`) and when. A city picked from the list of the world's
+cities is kept by its id there too (`geonames_id`; "Where they are",
+below). `form` says which form, one of `FORMS` in
 `lib/supporters/forms.ts`: Email your MP, each march's sign-up, a
 conference's sign-up ("Conferences", below), each kind of upload ("Paper
 sign-ups", "WhatsApp groups" and "Bulk uploads", below), the WhatsApp
@@ -1044,6 +1046,18 @@ While the list is empty, before the job's first run, it takes any code of
 the right shape. From someone in the UK, where there's no such list, the
 same form has to have a postcode, and takes any with a postcode's shape. A town is found in the list only when it was given with
 its region, as "Lexington, Kentucky" or "Austin, TX".
+
+The world's cities are a list too, kept in the repo
+(`data/geonames-cities.json`): GeoNames' cities of more than 15,000
+people, and every country's capital, each with its id there, its region,
+where it is and, where it has one that isn't its name, its name in
+English, as "Cologne" is Köln's. `npm run data:cities` makes it from
+GeoNames' files (`scripts/geonames-cities.mjs`). Only the server holds
+it. A form asks Safe AI Alliance US's `/cities` for a country's cities
+that match what someone has typed (`findCities()` in
+`lib/supporters/cities.server.ts`), and what takes the form checks the id
+it's sent (`cityById()`). A form entry keeps the city picked by that id
+(`form_entries.geonames_id`), with its name in `city`.
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter
 from their page (`lib/erasure/erase.server.ts`), under the request's reference.

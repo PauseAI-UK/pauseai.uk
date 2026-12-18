@@ -519,6 +519,7 @@ nothing does.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/safeai-us/signups`, Safe AI Alliance US's `/signups`: `freeze-march`: the count asked for again when the page comes back into view. Vitest-tested beside it.
+- `/safeai-us/cities`, Safe AI Alliance US's `/cities`: Not driven, as no form asks it for a country's cities. Vitest-tested beside it.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/_components/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
   - `campaigns`: both routes turn away a post without Postmark's credentials, and a bounce for an email that isn't a letter changes nothing.

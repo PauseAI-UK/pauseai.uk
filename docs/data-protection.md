@@ -312,7 +312,10 @@ What the site holds for it:
 
 It holds nothing else of theirs: no letters, no texts, and nothing from
 CiviCRM. The list of US ZIP codes its form checks one against comes
-from GeoNames, and is about places, not people.
+from GeoNames, and is about places, not people. So is the list of the
+world's cities, which is kept in the repo: its `/cities` answers with a
+country's cities that match the letters it's sent, and keeps nothing of
+who asked.
 
 - **Its email broadcasts go by Postmark**, on its own Postmark server, from
   "Safe AI Alliance US" <hello@safeaialliance.us>, to those its yeses allow: anyone who
