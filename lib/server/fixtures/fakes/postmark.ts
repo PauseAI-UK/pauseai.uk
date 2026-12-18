@@ -36,7 +36,7 @@ const fixtureWebhook = (stream: string, records: string[]) => ({
 function setup(pathname: string, searchParams: URLSearchParams, init: RequestInit | undefined): Response | undefined {
   const alliance = allianceServer(init);
   if (pathname === "/server") {
-    const name = alliance ? "marchtofreezeai.org website" : "pauseai.uk website";
+    const name = alliance ? "marchtofreeze.ai website" : "pauseai.uk website";
     const id = alliance ? 2 : 1;
     return json({ ID: id, Name: name, ServerLink: `https://account.postmarkapp.com/servers/${id}/streams` });
   }

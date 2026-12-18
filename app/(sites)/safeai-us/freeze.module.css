@@ -56,6 +56,16 @@
   color: var(--text);
 }
 
+/* A tool's page: its controls and links in the blue, as the site's buttons are. */
+.blue-accent {
+  display: contents;
+  --accent: var(--freeze-blue);
+  --accent-strong: var(--freeze-blue);
+  --accent-rgb: var(--freeze-blue-rgb);
+  --accent-light: var(--freeze-blue-light);
+  --focus-ring: 2px solid var(--accent);
+}
+
 /* The groups marching, their logos in a row on a slim black band, each as
    tall as it says, and on a phone two by two, each as tall as it says for a
    phone: their shapes differ too much for one scale to fit them all in a

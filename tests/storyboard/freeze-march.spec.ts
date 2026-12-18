@@ -47,7 +47,7 @@ const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 /** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
 const zipCode = (page: Page) => page.getByLabel(new RegExp(`^${form.postcode}\\b`));
 
-/** The march's page at marchtofreezeai.org, its form in view, filled in as Jane Smith, with no ZIP code. */
+/** The march's page at marchtofreeze.ai, its form in view, filled in as Jane Smith, with no ZIP code. */
 async function fillIn(page: Page) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -58,7 +58,7 @@ async function fillIn(page: Page) {
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "At marchtofreezeai.org, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
+    "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
   );
   await fillIn(page);
   await expect(zipCode(page)).toHaveValue("");
@@ -107,7 +107,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await frame(page, "Jane's page");
 });
 
-/** The march's page at marchtofreezeai.org, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
+/** The march's page at marchtofreeze.ai, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
 async function chooseWhere(page: Page, name: string) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -120,7 +120,7 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The top of the page at marchtofreezeai.org says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or somewhere else.",
+    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or somewhere else.",
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -272,7 +272,7 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("A march's date moves on Luma", async ({ page, flowDatabase }) => {
   story(
-    "London's march's event is moved on Luma, from 10 April to 13 March. Nobody changes the site. The form at marchtofreezeai.org says the new date under London's lozenge, with the time zone London is in that day.",
+    "London's march's event is moved on Luma, from 10 April to 13 March. Nobody changes the site. The form at marchtofreeze.ai says the new date under London's lozenge, with the time zone London is in that day.",
   );
   const london = MARCHES["uk-2027-04"];
   addToLuma(
@@ -297,7 +297,7 @@ test("A march's date moves on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreezeai.org says how many have registered on its Luma event, with some of their faces, under the choice of where to march.",
+    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered on its Luma event, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
@@ -315,6 +315,30 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   expect(await (await asked).json()).toEqual({ count: 1234 });
   await expect(hero).toContainText(going);
+});
+
+test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page }) => {
+  story(
+    "A volunteer opens the QR code generator at marchtofreeze.ai. It starts with a code for the march's page, with the Freeze AI logo in the middle.",
+  );
+  await page.goto(`${addressOf(alliance)}/tools/qr`);
+  await hydrated(page);
+  await expect(page.getByRole("img", { name: "QR code for https://marchtofreeze.ai" })).toBeVisible();
+  await frame(page, "The generator, as it opens");
+
+  story("They want a code for a Luma event, so they type its address and a label to go under the code.");
+  await page.getByLabel("Web address").fill("luma.com/safeaialliance");
+  await page.getByLabel("Label under the code").fill("Help spread the word");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole("img", { name: "QR code for https://luma.com/safeaialliance" })).toBeVisible();
+  await frame(page, "A code for another address, with a label");
+
+  story("They untick the logo, and the code is drawn without it.");
+  const code = page.getByRole("img", { name: /^QR code for/ });
+  const withLogo = await code.getAttribute("src");
+  await page.getByRole("checkbox", { name: "Freeze AI logo in the middle" }).uncheck();
+  await expect(code).not.toHaveAttribute("src", withLogo!);
+  await frame(page, "The code without the logo");
 });
 
 test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {

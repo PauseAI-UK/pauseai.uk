@@ -99,10 +99,10 @@ describeWithDatabase("connected Gmail accounts", () => {
       await addStaff(JO);
       await addStaff(hello);
       // A pauseai.uk account working at Safe AI Alliance US can't connect its mailbox there.
-      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://marchtofreezeai.org/cb")).rejects.toThrow(
+      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://marchtofreeze.ai/cb")).rejects.toThrow(
         "Not a mailbox at this organisation's own domain",
       );
-      expect(await connectGmail(hello, "fixture:hello@safeaialliance.us", "https://marchtofreezeai.org/cb")).toEqual({
+      expect(await connectGmail(hello, "fixture:hello@safeaialliance.us", "https://marchtofreeze.ai/cb")).toEqual({
         connected: true,
       });
       expect((await gmailAccounts()).map((one) => one.email)).toEqual([hello]);

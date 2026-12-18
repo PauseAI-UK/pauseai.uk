@@ -71,7 +71,7 @@ function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
 /** Postmark's server, as it names itself, with its page there. */
 const SERVER = {
   works: true,
-  said: "marchtofreezeai.org website",
+  said: "marchtofreeze.ai website",
   link: "https://account.postmarkapp.com/servers/2/streams",
 } as const;
 

@@ -90,7 +90,7 @@ test("Safe AI Alliance US's Postmark server", async ({ page, flowDatabase }) => 
   const bubble = await openBubble(token.getByRole("button", { name: keysCopy.paste.paste }));
   await bubble.getByLabel(keysCopy.paste.label).fill("token-for-the-alliance");
   await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
-  await expect(card.getByRole("link", { name: "marchtofreezeai.org website" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "marchtofreeze.ai website" })).toBeVisible();
   const lines = keysCopy.setup.lines;
 
   await expect(card.getByText(lines["outbound-webhook"].none)).toBeVisible();

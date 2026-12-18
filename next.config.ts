@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { EVENT_IMAGE_HOSTS } from "@/lib/event-image-hosts";
 import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { PAUSEAI_UK_FILES, ALLIANCE_HOST_PATTERN, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
+import { PAUSEAI_UK_FILES, ALLIANCE_FILES, ALLIANCE_HOST_PATTERN, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 
 // Safe AI Alliance US's addresses (lib/site-hosts.ts), which get their own headers.
 const ON_ALLIANCE = [{ type: "host" as const, value: ALLIANCE_HOST_PATTERN }];
@@ -32,6 +32,22 @@ function ukPage(path: string, policy: string) {
     missing: NOT_ALLIANCE,
     headers: [{ key: "Permissions-Policy", value: policy }],
   }));
+}
+
+/** The Permissions-Policy of a page whose QR code generator reads existing codes with the camera. */
+const CAMERA = "camera=(self), microphone=(), geolocation=(), payment=()";
+
+/**
+ * The same of one of Safe AI Alliance US's pages: at its address, by the
+ * page's path there and in the app, and at any other, where the page is under
+ * its folder.
+ */
+function alliancePage(path: string, policy: string) {
+  const headers = [{ key: "Permissions-Policy", value: policy }];
+  return [
+    ...ALLIANCE_REQUESTS.map((has) => ({ source: path, has, headers })),
+    { source: `${ALLIANCE_FILES}${path}`, headers },
+  ];
 }
 
 // Third-party origins the site actually depends on. Kept here as one list so
@@ -202,9 +218,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", missing: NOT_ALLIANCE, headers: securityHeaders() },
       ...ALLIANCE_REQUESTS.map((has) => ({ source: "/:path*", has, headers: securityHeaders(true) })),
-      // The QR tool reads existing codes with the camera. Listed after the
-      // site-wide headers so it overrides their camera=() for this page only.
-      ...ukPage("/tools/qr", "camera=(self), microphone=(), geolocation=(), payment=()"),
+      // Each site's QR tool reads existing codes with the camera. Listed after
+      // the site-wide headers so it overrides their camera=() for this page only.
+      ...ukPage("/tools/qr", CAMERA),
+      ...alliancePage("/tools/qr", CAMERA),
       // The home page's events band finds events near the visitor's location
       // when they ask it to, so the home page alone may ask for it.
       ...ukPage("/", "camera=(), microphone=(), geolocation=(self), payment=()"),

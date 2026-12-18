@@ -11,13 +11,13 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { POST } from "./route";
 
-/** Where the routes are in the app, which the proxy puts a post to marchtofreezeai.org/register/… into. */
+/** Where the routes are in the app, which the proxy puts a post to marchtofreeze.ai/register/… into. */
 const ROUTES = `${folderOf(ALLIANCE_ORGANISATION)}/register`;
 
 /** Posts a body, JSON unless it's a string already, to sign-up `signup`'s route at Safe AI Alliance US's address. */
 function post(signup: string, body: unknown) {
   const sent = typeof body === "string" ? body : JSON.stringify(body);
-  const request = new Request(`https://marchtofreezeai.org${ROUTES}/${signup}`, { method: "POST", body: sent });
+  const request = new Request(`https://marchtofreeze.ai${ROUTES}/${signup}`, { method: "POST", body: sent });
   return POST(request, { params: Promise.resolve({ signup }) });
 }
 

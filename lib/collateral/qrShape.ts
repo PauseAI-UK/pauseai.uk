@@ -126,6 +126,43 @@ export function qrShape(target: string, size: number, logo: boolean): QrShape {
   };
 }
 
+/**
+ * A picture for the middle of a code in place of the pause symbol: the
+ * elements of an SVG, as markup, and the part of its drawing the picture
+ * fills, so a margin the file has round it takes none of the room. It's put
+ * on the code's white panel, so it's drawn for a white background.
+ */
+export interface QrLogo {
+  svg: string;
+  box: { x: number; y: number; width: number; height: number };
+}
+
+/**
+ * How much of the square cleared in the middle a QrLogo fills, across its
+ * longer side. The pause symbol, a circle, fills it all and touches the dots'
+ * hairline only at four points. A picture with straight edges needs a little
+ * white round it to stand apart from the dots.
+ */
+const PICTURE_FILL = 0.92;
+
+/** A logo's SVG, as big as fits the square of half-width `radius` round `centre`, in its middle. */
+function placedLogo({ svg, box }: QrLogo, centre: { x: number; y: number }, radius: number): string {
+  const scale = (2 * radius * PICTURE_FILL) / Math.max(box.width, box.height);
+  const x = centre.x - (box.x + box.width / 2) * scale;
+  const y = centre.y - (box.y + box.height / 2) * scale;
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${Number(scale.toFixed(6))})">${svg}</g>`;
+}
+
+/** The pause symbol, in a circle of `radius` round `centre`. */
+function pauseSymbol(centre: { x: number; y: number }, radius: number): string[] {
+  const bars = pauseBars(radius);
+  return [
+    `<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(radius)}" fill="${BRAND_ORANGE}"/>`,
+    `<g fill="#FFFFFF"><rect x="${n(centre.x + bars.leftX)}" y="${n(centre.y + bars.y)}" width="${n(bars.w)}" height="${n(bars.h)}"/>` +
+      `<rect x="${n(centre.x + bars.rightX)}" y="${n(centre.y + bars.y)}" width="${n(bars.w)}" height="${n(bars.h)}"/></g>`,
+  ];
+}
+
 /** Pause symbol bars, relative to the logo radius. */
 export function pauseBars(r: number) {
   const w = r * 0.26;
@@ -139,6 +176,8 @@ const escapeXml = (text: string) =>
 export interface QrSvgOptions {
   background: string | null;
   roundedPanel?: boolean;
+  /** What's in the middle, where the shape has room for it. The pause symbol when null or left out. */
+  logo?: QrLogo | null;
   /** Text under the code, from captionLayout at the same size. The image grows taller to fit it. */
   caption?: CaptionLayout;
   /** @font-face rules to embed, so the caption keeps its fonts outside the site (see captionFontCss). */
@@ -163,12 +202,7 @@ export function qrSvg(shape: QrShape, opts: QrSvgOptions): string {
   for (const e of finderEyes) parts.push(`<path d="${roundedRect(e.x, e.y, e.s, e.s, e.r)}"/>`);
   parts.push("</g>");
   if (logoRadius !== null) {
-    const bars = pauseBars(logoRadius);
-    parts.push(`<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(logoRadius)}" fill="${BRAND_ORANGE}"/>`);
-    parts.push(
-      `<g fill="#FFFFFF"><rect x="${n(centre.x + bars.leftX)}" y="${n(centre.y + bars.y)}" width="${n(bars.w)}" height="${n(bars.h)}"/>` +
-        `<rect x="${n(centre.x + bars.rightX)}" y="${n(centre.y + bars.y)}" width="${n(bars.w)}" height="${n(bars.h)}"/></g>`,
-    );
+    parts.push(...(opts.logo ? [placedLogo(opts.logo, centre, logoRadius)] : pauseSymbol(centre, logoRadius)));
   }
   for (const line of opts.caption?.lines ?? []) {
     parts.push(

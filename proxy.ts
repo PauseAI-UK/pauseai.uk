@@ -10,7 +10,7 @@ import {
 } from "@/lib/accounts/session";
 import { hasStaffPages, organisationOfHost } from "@/lib/organisations";
 import { redirectFor, redirectsOf } from "@/lib/redirects";
-import { isStaffPath, organisationFor, pathInApp, requestHost } from "@/lib/site-hosts";
+import { isStaffPath, organisationFor, pathInApp, requestHost, servedAtEveryAddress } from "@/lib/site-hosts";
 import { siteOf } from "@/lib/site-url.server";
 
 // Turns away anyone on /staff without a session cookie: pages go to the
@@ -51,7 +51,10 @@ function rewrite(request: NextRequest, pathname: string) {
 // (organisationFor(), lib/site-hosts.ts):
 //
 // - at an organisation's other address, such as with www, by the same path
-//   at its own;
+//   at its own, but for what every address serves (servedAtEveryAddress()),
+//   which is answered there: an email's one-click unsubscribe and an outside
+//   service's webhook are asked at the address they were given, and may
+//   follow no redirect;
 // - at an address it has a redirect for (lib/redirects.ts), by that, from
 //   the address as it was asked for;
 // - on the staff pages, by the staff check (staffRoute()), where the
@@ -65,7 +68,7 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = requestHost(request.headers);
   const own = organisationOfHost(host);
-  if (own && host !== new URL(own.origin).host) {
+  if (own && host !== new URL(own.origin).host && !servedAtEveryAddress(pathname)) {
     return NextResponse.redirect(`${own.origin}${pathname}${search}`, 308);
   }
   const organisation = organisationFor(host, pathname);

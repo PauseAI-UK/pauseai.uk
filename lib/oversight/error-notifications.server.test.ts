@@ -66,10 +66,10 @@ describeWithDatabase("an error seen, as a notification", () => {
     };
     expect(await inOrganisation(ALLIANCE_ORGANISATION, titles)).toEqual([
       {
-        title: "Error on marchtofreezeai.org server: It broke",
-        detail: words.server.again("marchtofreezeai.org", 1, 3),
+        title: "Error on marchtofreeze.ai server: It broke",
+        detail: words.server.again("marchtofreeze.ai", 1, 3),
       },
-      { title: "Browser error on marchtofreezeai.org: /march", detail: words.browser.first },
+      { title: "Browser error on marchtofreeze.ai: /march", detail: words.browser.first },
     ]);
     expect(words.server.again("pauseai.uk", 2, 3)).toBe(
       "This is still going wrong on pauseai.uk. 2 more times since the last email about it, 3 in all.",

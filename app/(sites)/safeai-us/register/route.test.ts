@@ -15,7 +15,7 @@ vi.mock("@/lib/supporters/form-entries.server", { spy: true });
 
 const VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
-/** Where the route is in the app, which the proxy puts a post to marchtofreezeai.org/register into. */
+/** Where the route is in the app, which the proxy puts a post to marchtofreeze.ai/register into. */
 const ROUTE = `${folderOf(ALLIANCE_ORGANISATION)}/register`;
 
 /** Posts a body, JSON unless it's a string already, to `host`, and reads the answer. */
@@ -64,7 +64,7 @@ describeWithDatabase("POST /register at Safe AI Alliance US's address", () => {
   it("keeps the sign-up as one of Safe AI Alliance US's form entries, and makes them its supporter, at any address", async () => {
     const full = { ...person, phone: "(415) 555-0100", city: "San Francisco", consent: true, utmSource: "nl" };
     expect(await register(full)).toEqual({ ok: true });
-    expect(await register({ ...person, email: "sam@example.com" }, "marchtofreezeai.org")).toEqual({ ok: true });
+    expect(await register({ ...person, email: "sam@example.com" }, "marchtofreeze.ai")).toEqual({ ok: true });
     expect(await entries()).toEqual([
       {
         form: "march-2027-02",

@@ -271,8 +271,8 @@ describeWithDatabase("notifications", () => {
     });
     await notify(errors, { nothing: true }, {});
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toContain("See: https://marchtofreezeai.org/staff/admin/errors");
-    expect(sent[0].TextBody).toContain("https://marchtofreezeai.org/staff/me#notifications");
+    expect(sent[0].TextBody).toContain("See: https://marchtofreeze.ai/staff/admin/errors");
+    expect(sent[0].TextBody).toContain("https://marchtofreeze.ai/staff/me#notifications");
   });
 
   it("is theirs only who can open its part, and a Gmail's only its owner's", async () => {

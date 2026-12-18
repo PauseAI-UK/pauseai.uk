@@ -116,7 +116,7 @@ describe("logging in", () => {
       state: "st",
     });
     // With more than one domain, Google offers any of the Workspace's.
-    const both = new URL(googleLoginUrl("https://marchtofreezeai.org/cb", "st", ["pauseai.uk", "marchtofreezeai.org"]));
+    const both = new URL(googleLoginUrl("https://marchtofreeze.ai/cb", "st", ["pauseai.uk", "marchtofreeze.ai"]));
     expect(both.searchParams.get("hd")).toBe("*");
   });
 

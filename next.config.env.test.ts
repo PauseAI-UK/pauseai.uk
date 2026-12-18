@@ -55,9 +55,20 @@ describe("Safe AI Alliance US's headers", () => {
     expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_ALLIANCE });
     expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
     const pages = ["/tools/qr", "/pauseai-uk/tools/qr", "/", "/pauseai-uk"];
-    expect(rules.filter((rule) => pages.includes(rule.source))).toEqual(
+    expect(rules.filter((rule) => pages.includes(rule.source) && !rule.has)).toEqual(
       pages.map((source) => expect.objectContaining({ source, missing: ON_ALLIANCE })),
     );
+  });
+
+  it("let its QR tool use the camera, at its address and under its folder at any other", async () => {
+    const config = await loadConfig({});
+    const camera = (await config.headers!()).filter(
+      (rule) => !rule.missing && rule.headers[0].value.startsWith("camera=(self)"),
+    );
+    expect(camera.map(({ source, has }) => ({ source, has }))).toEqual([
+      { source: "/tools/qr", has: ON_ALLIANCE },
+      { source: "/safeai-us/tools/qr", has: undefined },
+    ]);
   });
 
   it("let PauseAI UK's QR tool use the camera and its home page the location, at the page's address and its path in the app", async () => {
@@ -82,7 +93,7 @@ describe("Safe AI Alliance US's headers", () => {
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
     const headers = await headersFor({ URL: "https://pauseai.uk" }, true);
-    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://marchtofreezeai.org/api/csp-report"');
+    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://marchtofreeze.ai/api/csp-report"');
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
     // Nothing from elsewhere but Turnstile, its form's spam check.
@@ -139,7 +150,7 @@ describe("FIXTURE_ORIGINS, each other organisation's address on a build on fixtu
   }
 
   it("is what the build was told, and nothing for one that wasn't", async () => {
-    const told = JSON.stringify({ "marchtofreezeai.org": "http://127.0.0.2:4278" });
+    const told = JSON.stringify({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
     expect(await fixtureOrigins(told)).toBe(told);
     expect(await fixtureOrigins(undefined)).toBe("");
   });
