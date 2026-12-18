@@ -139,7 +139,7 @@ export const keysCopy = {
       "luma-webhook": {
         none: "The calendar has no webhook to this site yet",
         secret:
-          "⁂ The calendar's webhook signs with a secret the site doesn't have. Press **Set up webhook** to keep it",
+          "⁂ The site holds the wrong signing secret for the calendar's webhook. Press **Set up webhook** to fetch the right one",
         paused: "The calendar's webhook is paused. Turn it back on under **Webhooks**",
         // Before the types it doesn't send, in a list.
         records: "On the calendar's webhook, tick",
