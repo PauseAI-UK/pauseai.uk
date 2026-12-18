@@ -14,10 +14,13 @@ export type ComboOption = { key: string | number; label: ReactNode; chosen: bool
  * `value`, and `placeholder` while that's empty. Focusing or clicking it
  * opens it (`onOpen`), and typing in it tells `onType`. While it's open its
  * list is `options`, the choices for what's typed, or none for null; a
- * list with nothing in it says `none`. The arrow keys move through the
+ * list with nothing in it says `none`. `settled` says whether the list is
+ * the answer to what's typed, as it isn't while a box that asks the site
+ * waits for one. The arrow keys move through the
  * list, from `startOn` when it opens and from the first once something is
- * typed, and the pointer moves them to the one it's over. Enter or a click
- * chooses one (`onChoose`, by its place in the list), which closes it, and
+ * typed, and the pointer moves them to the one it's over; a shorter list
+ * keeps them on its last. A click chooses one (`onChoose`, by its place in
+ * the list), and so does Enter once the list is settled, which closes it, and
  * so does Escape, or leaving the box, without choosing (`onClose`). A list
  * that would run past the window's foot, or under a phone's keyboard,
  * brings its field to the window's top, so it's seen whole. `problem` is
@@ -35,6 +38,7 @@ export default function FreezeCombo({
   value,
   placeholder,
   options,
+  settled,
   startOn,
   mark,
   onOpen,
@@ -51,6 +55,7 @@ export default function FreezeCombo({
   value: string;
   placeholder: string;
   options: readonly ComboOption[] | null;
+  settled: boolean;
   startOn: number;
   mark: boolean;
   onOpen: () => void;
@@ -71,6 +76,8 @@ export default function FreezeCombo({
   const listed = open ? options : null;
   const choices = listed ?? [];
   const drawn = listed !== null;
+  // The one the arrow keys are on, within the list as it is now, which may have come shorter since they moved.
+  const on = Math.min(active, choices.length - 1);
 
   // A list that runs past the foot of what's seen of the window, which a phone's keyboard shortens, brings its
   // field to the window's top.
@@ -88,7 +95,7 @@ export default function FreezeCombo({
     const foot = on.offsetTop + on.offsetHeight;
     if (on.offsetTop < within.scrollTop) within.scrollTop = on.offsetTop;
     else if (foot > within.scrollTop + within.clientHeight) within.scrollTop = foot - within.clientHeight;
-  }, [active, drawn, choices.length]);
+  }, [on, drawn]);
 
   function show() {
     setOpen(true);
@@ -109,17 +116,17 @@ export default function FreezeCombo({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (open) setActive(Math.min(active + 1, Math.max(choices.length - 1, 0)));
+      if (open) setActive(Math.max(Math.min(on + 1, choices.length - 1), 0));
       else show();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive(Math.max(active - 1, 0));
+      setActive(Math.max(on - 1, 0));
     } else if (event.key === "Escape") {
       close();
     } else if (event.key === "Enter" && listed) {
-      // Chooses from the list, rather than sending the form.
+      // Chooses from the list, rather than sending the form, and only from one that answers what's typed.
       event.preventDefault();
-      if (choices.length > 0) choose(active);
+      if (settled && choices.length > 0) choose(on);
     }
   }
 
@@ -143,7 +150,7 @@ export default function FreezeCombo({
           aria-expanded={drawn}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
-          aria-activedescendant={choices.length > 0 ? `${id}-${choices[active].key}` : undefined}
+          aria-activedescendant={choices.length > 0 ? `${id}-${choices[on].key}` : undefined}
           aria-describedby={`${id}-hint`}
           aria-invalid={problem !== null}
           value={value}
@@ -184,7 +191,7 @@ export default function FreezeCombo({
                 id={`${id}-${option.key}`}
                 role="option"
                 aria-selected={option.chosen}
-                data-active={at === active ? "" : undefined}
+                data-active={at === on ? "" : undefined}
                 className={styles["combo-option"]}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseMove={() => setActive(at)}

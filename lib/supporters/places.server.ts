@@ -1,6 +1,6 @@
 import "server-only";
 import type { PlacesLookup } from "@/lib/import-run-types";
-import { placeSourceOf, regionsOf, type Country, type Organisation, type PlaceSource } from "@/lib/organisations";
+import { placeSourceOf, regionsOf, type Organisation, type PlaceSource } from "@/lib/organisations";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { officialConstituency } from "@/lib/politicians/constituencies";
@@ -14,6 +14,7 @@ import {
   type FoundPlace,
 } from "@/lib/server/outside-services/postcodes.server";
 import { problem } from "@/lib/server/problems.server";
+import { cityPlace } from "./cities";
 import { cityNamed, countryName } from "./cities.server";
 import { supporterProblems } from "./copy";
 import { placeInPostalCodeList } from "./postal-codes.server";
@@ -155,11 +156,11 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
 /** Where a place source finds places, and how a run looks up what it has waiting. */
 abstract class SourceOfPlaces {
   /**
-   * Where what's typed in the Near filter is, a postal code as `country`
-   * types one, or a town where the source knows one by its name: null for
-   * nowhere it knows, "failed" when it couldn't say.
+   * Where what's typed in `organisation`'s Near filter is, a postal code as
+   * its country types one, or a town where the source knows one by its
+   * name: null for nowhere it knows, "failed" when it couldn't say.
    */
-  abstract find(typed: string, country: Country): Promise<FoundPlace | null | "failed">;
+  abstract find(typed: string, organisation: Organisation): Promise<FoundPlace | null | "failed">;
 
   /** Looks up, or finds, the places the organisation's supporters gave that aren't known yet, in `db` if given. */
   abstract lookUpPending(organisation: Organisation, db?: Queryable): Promise<PlacesLookup>;
@@ -215,14 +216,18 @@ class PostcodesIo extends SourceOfPlaces {
   }
 }
 
-/** Where a city called `typed` is (cityNamed()), as the Near filter finds a place, named with its country: "Berlin, Germany". */
-function placeOfCityNamed(typed: string): FoundPlace | null {
-  const city = cityNamed(typed);
+/**
+ * Where a city called `typed` is (cityNamed()), as `organisation`'s Near
+ * filter finds a place, named as the form that offers it says which city
+ * it is (cityPlace()): "Vancouver, Washington, United States".
+ */
+function placeOfCityNamed(typed: string, organisation: Organisation): FoundPlace | null {
+  const city = cityNamed(typed, organisation.country, regionsOf(organisation).names);
   return (
     city && {
       latitude: city.latitude,
       longitude: city.longitude,
-      place: `${city.name}, ${countryName(city.country)}`,
+      place: `${city.name}, ${cityPlace(city, countryName(city.country))}`,
       region: null,
     }
   );
@@ -231,8 +236,8 @@ function placeOfCityNamed(typed: string): FoundPlace | null {
 /** The organisation's list of its country's postal codes, loaded whole, which has every code already. */
 class PostalCodeList extends SourceOfPlaces {
   /** One of the list's postal codes, or else a city anywhere in the world, by its name. */
-  async find(typed: string, country: Country): Promise<FoundPlace | null> {
-    return (await placeInPostalCodeList(typed, country)) ?? placeOfCityNamed(typed);
+  async find(typed: string, organisation: Organisation): Promise<FoundPlace | null> {
+    return (await placeInPostalCodeList(typed, organisation.country)) ?? placeOfCityNamed(typed, organisation);
   }
 
   /** Finds the towns not yet looked up in the list. Its postal codes need nothing. */
@@ -262,5 +267,5 @@ export async function lookUpPlaces(db?: Queryable): Promise<PlacesLookup> {
  * couldn't say.
  */
 export function findPlace(typed: string, organisation: Organisation): Promise<FoundPlace | null | "failed"> {
-  return SOURCES[placeSourceOf(organisation)].find(typed, organisation.country);
+  return SOURCES[placeSourceOf(organisation)].find(typed, organisation);
 }

@@ -98,6 +98,8 @@ describe("FreezeSignupForm", () => {
     expect(getComputedStyle(question).fontWeight).toBe("600");
     expect(page.getByText(freezeFormCopy.head).query()).toBeNull();
     await expect.element(lozenge(freezeLozengeNames["san-francisco"])).toBeChecked();
+    // No lozenge is put back by the browser on a reload, out of step with what the form shows.
+    for (const each of page.getByRole("radio").elements()) expect(each).toHaveAttribute("autocomplete", "off");
     await expect.element(page.getByText(words["san-francisco"].about)).toBeVisible();
     // A march's line says what the sign-up is for, so it has no title.
     expect(page.getByRole("heading").query()).toBeNull();

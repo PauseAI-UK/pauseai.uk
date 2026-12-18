@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { biggestNamed, citiesMatching, cityPlace, MOST_OFFERED, readCityLines, type ListedCity } from "./cities";
+import {
+  biggestBeginning,
+  biggestNamed,
+  citiesMatching,
+  cityPlace,
+  MOST_OFFERED,
+  readCityLines,
+  type ListedCity,
+} from "./cities";
 
 /** A made-up country's cities, as its lines of the list: the biggest first. */
 const LINES = [
@@ -115,5 +123,35 @@ describe("biggestNamed", () => {
     expect(biggestNamed([...cities, twin], "Koestadt")?.id).toBe(14);
     expect(biggestNamed([twin, ...cities], "Koestadt")?.id).toBe(14);
     expect(biggestNamed([{ ...twin, population: 10 }, ...cities], "Koestadt")?.id).toBe(10);
+  });
+
+  it("reads St, Ft and Mt at a name's start as Saint, Fort and Mount, without its full stops", () => {
+    const saints = readCityLines(
+      "ZZ",
+      [
+        "20\tSaint Example\t\t\t\t1\t1\t5000",
+        "21\tFort Example\t\t\t\t1\t1\t4000",
+        "22\tMount Example\t\t\t\t1\t1\t3000",
+      ].join("\n"),
+    );
+    expect(biggestNamed(saints, "St. Example")?.id).toBe(20);
+    expect(biggestNamed(saints, "ft example")?.id).toBe(21);
+    expect(biggestNamed(saints, "Mt Example")?.id).toBe(22);
+    // Only at the start, and only the word.
+    expect(biggestNamed(saints, "Example St")).toBeNull();
+    expect(biggestNamed(saints, "Stexample")).toBeNull();
+  });
+});
+
+describe("biggestBeginning", () => {
+  const cities = readCityLines("ZZ", LINES);
+
+  it("finds the biggest whose name starts with the whole words typed, and none for part of a word", () => {
+    expect(biggestBeginning(cities, "furt")?.id).toBe(12);
+    expect(biggestBeginning(cities, "Furt am")?.id).toBe(12);
+    expect(biggestBeginning(cities, "san")?.id).toBe(11);
+    expect(biggestBeginning(cities, "fur")).toBeNull();
+    // Its whole name is no beginning of it.
+    expect(biggestBeginning(cities, "Furt am Fluss")).toBeNull();
   });
 });

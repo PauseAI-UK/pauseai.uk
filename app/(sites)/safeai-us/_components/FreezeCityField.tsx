@@ -13,7 +13,9 @@ export type FindCities = (country: string, typed: string) => Promise<OfferedCity
  * The form's city field, on a sign-up that asks a city: someone types
  * their city's name and picks it from the cities of `country` that match
  * (FreezeCombo), which `find` asks the site for as they type, as the list
- * of the world's cities is too big to send a browser. Each is listed by
+ * of the world's cities is too big to send a browser. Until the answer to
+ * what's typed comes, the last answer stays listed, and Enter picks none of
+ * it. Each is listed by
  * its name, with what tells it from another of that name
  * (cityPlace()). Picking one tells `onPick`, and the box then shows its
  * name, over a line that says which city it is, with a button to pick
@@ -44,6 +46,8 @@ export default function FreezeCityField({
   const [typed, setTyped] = useState(picked?.name ?? "");
   // The cities that match what's typed: null before any answer, and "failed" when they couldn't be asked for.
   const [found, setFound] = useState<OfferedCity[] | "failed" | null>(null);
+  // What was typed when the cities listed were asked for, which until the next answer comes isn't what's typed now.
+  const [answers, setAnswers] = useState("");
   // How many times the cities have been asked for, so only the answer to the latest is listed.
   const asked = useRef(0);
 
@@ -65,7 +69,10 @@ export default function FreezeCityField({
       // The site couldn't be reached, or erred.
       answer = "failed";
     }
-    if (mine === asked.current) setFound(answer);
+    if (mine === asked.current) {
+      setFound(answer);
+      setAnswers(sought);
+    }
   }
 
   /** Picks `city`, with its name in the box, and nothing listed until something else is typed. */
@@ -113,6 +120,7 @@ export default function FreezeCityField({
               chosen: city.id === picked?.id,
             }))
       }
+      settled={answers === typed.trim()}
       startOn={0}
       mark={false}
       onOpen={() => {}}

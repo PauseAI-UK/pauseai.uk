@@ -8,12 +8,12 @@ function cities(search: string) {
 }
 
 describe("GET /cities at Safe AI Alliance US", () => {
-  it("answers with a country's cities that match what's typed, each with what a form shows and sends back, for a browser and a CDN to keep", async () => {
+  it("answers with a country's cities that match what's typed, each with what a form shows and sends back, for nothing to keep", async () => {
     const res = cities("?country=DE&q=colo");
     expect(await res.json()).toEqual({
       cities: [{ id: 2886242, name: "Köln", english: "Cologne", region: "North Rhine-Westphalia" }],
     });
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=3600, s-maxage=86400");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     const berlin = (await cities("?country=DE&q=Ber").json()) as { cities: { name: string }[] };
     expect(berlin.cities[0].name).toBe("Berlin");
   });

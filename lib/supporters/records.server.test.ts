@@ -906,16 +906,16 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       await linkSupporters();
       await refreshSupportersList();
       const list = (text: string) => listSupporters({ sort: "name", dir: "asc", page: 1, near: { text, miles: 25 } });
-      // The list of the world's cities says where each is, and its country.
+      // The list of the world's cities says where each is, its region and its country.
       const near = await list("san francisco");
       expect(near.near).toEqual({
         latitude: 37.77493,
         longitude: -122.41942,
-        place: "San Francisco, United States",
+        place: "San Francisco, California, United States",
         region: null,
       });
       expect(near.supporters.map((s) => s.name)).toEqual(["Sam"]);
-      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, United Kingdom" } });
+      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, England, United Kingdom" } });
       // Someone who picked a city on a form is found near it, and near nowhere else.
       await addRow("city_places", {
         geonames_id: 2950159,
@@ -934,10 +934,12 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       await linkSupporters();
       await refreshSupportersList();
       const berlin = await list("Berlin");
-      expect(berlin.near).toMatchObject({ place: "Berlin, Germany" });
+      expect(berlin.near).toMatchObject({ place: "Berlin, State of Berlin, Germany" });
       expect(berlin.supporters.map((s) => [s.name, s.place?.name])).toEqual([["Lena", "Berlin"]]);
       expect((await list("san francisco")).supporters.map((s) => s.name)).toEqual(["Sam"]);
-      expect(await list("Paris, US")).toMatchObject({ total: 0, near: { place: "Paris, United States" } });
+      expect(await list("Paris, US")).toMatchObject({ total: 0, near: { place: "Paris, Texas, United States" } });
+      // A state after a comma, by its code, is one of the organisation's own.
+      expect(await list("Vancouver, WA")).toMatchObject({ near: { place: "Vancouver, Washington, United States" } });
     });
   });
 

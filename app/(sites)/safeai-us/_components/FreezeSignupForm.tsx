@@ -209,11 +209,14 @@ export default function FreezeSignupForm({
       <fieldset className={styles.places}>
         <legend className={m("signup-head")}>{freezeChoiceCopy.where}</legend>
         <div className={styles.lozenges}>
+          {/* Firefox puts a radio's choice back on a reload, before the page's own choice, which starts on the
+              first, is drawn; "off" keeps it from doing so, so the lozenge ticked is the form shown. */}
           {FREEZE_LOZENGES.map((each, at) => (
             <label key={each.id} className={styles.lozenge}>
               <input
                 type="radio"
                 name="where"
+                autoComplete="off"
                 checked={at === chosen.lozenge}
                 onChange={() => choose({ lozenge: at, country: startsIn(each) })}
               />

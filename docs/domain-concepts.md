@@ -1076,10 +1076,14 @@ The supporters list's Near filter finds what's typed by the
 organisation's place source (`findPlace()`). postcodes.io finds a postcode
 or a UK town. A list of postal codes finds one of its codes, or else a
 city anywhere in the world by its name (`cityNamed()`): the biggest
-called that, so "Paris" is France's, or the biggest called that in a
-country written after a comma, by its name or its code, so "Paris, US" is
-the one in Texas. The filter's chip says what it found, a city with its
-country.
+called that, so "Paris" is France's, or else the biggest whose name starts
+with it, so "New York" is New York City. After a comma there can be one
+of the organisation's country's states, by its code or its name, so
+"Austin, TX" is Texas's, or else a country, by its name or its code, so
+"Paris, US" is the one in Texas. The filter's chip says what it found, a
+city with its region and its country, as the form that offers it does,
+so staff can see which Vancouver it took and type "Vancouver, WA" for
+the other.
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter
 from their page (`lib/erasure/erase.server.ts`), under the request's reference.
