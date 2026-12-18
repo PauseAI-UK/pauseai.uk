@@ -45,6 +45,8 @@ import {
   ShareCardExample,
   SignupFormExample,
   SignupRegisterExample,
+  FreezeCityFieldExample,
+  FreezeComboExample,
   FreezeCountryFieldExample,
   FreezeRegisterFormExample,
   FreezeSignupFormExample,
@@ -451,6 +453,30 @@ export const marchSignup: Group = {
         {
           label: "The form's country field, typed to search or picked from its list",
           render: () => <FreezeCountryFieldExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCityField",
+      file: "app/(sites)/safeai-us/_components/FreezeCityField.tsx",
+      variants: [
+        {
+          label: "The form's city field, in Germany: type “ber” for its list, or “zz” for a city it hasn't",
+          render: () => <FreezeCityFieldExample picked={false} />,
+        },
+        {
+          label: "With a city picked, whose name in English differs, and the button to pick another",
+          render: () => <FreezeCityFieldExample picked />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCombo",
+      file: "app/(sites)/safeai-us/_components/FreezeCombo.tsx",
+      variants: [
+        {
+          label: "The box and list the country and city fields share, with its mark, listing its choices when clicked",
+          render: () => <FreezeComboExample />,
         },
       ],
     },

@@ -58,6 +58,17 @@ const marchSignup = (march: string) => ({
 /** PauseAI UK's marches' sign-ups. */
 const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
 
+/** The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a march's sign-up. */
+const MARCH_INTEREST = {
+  march: false,
+  yes: (when: string) => `Ticked the box when asking to be told of a march near them, ${when}`,
+  yesToThem: "you ticked the box when you asked us to tell you about a march near you.",
+  from: "asking to be told of a march near them",
+  firstCame: "first came by asking to be told of a march near them",
+  when: "when you asked us to tell you about a march near you",
+  where: "the March to Freeze AI's form",
+};
+
 /**
  * Every organisation's forms, each the organisation's whose row of the
  * `forms` table it is: Email your MP, pauseai.info's old letter form, each
@@ -65,7 +76,7 @@ const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
  * an admin exports it, its waiting room, which is joining the community
  * too, as the person sees it, a conference's sign-up, Safe AI Alliance US's
  * march's sign-up, a bulk upload, which every organisation that offers
- * it has a row for, and the March to Freeze AI's form's sign-up for no
+ * it has a row for, and the March to Freeze AI's form's sign-ups for no
  * march. The dashboard's chart stacks them in this order and colours each
  * by its place, so a new form goes last.
  */
@@ -150,19 +161,11 @@ export const FORMS = {
     firstCame: "first came in a bulk import",
     when: "when you signed up to hear from us",
   },
-  // The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a
-  // march's sign-up. Each organisation whose country the form offers has a row for it, as the sign-up is kept by
-  // that country's.
-  "march-interest": {
-    name: "March to Freeze AI, somewhere else",
-    march: false,
-    yes: (when: string) => `Ticked the box when asking to be told of a march near them, ${when}`,
-    yesToThem: "you ticked the box when you asked us to tell you about a march near you.",
-    from: "asking to be told of a march near them",
-    firstCame: "first came by asking to be told of a march near them",
-    when: "when you asked us to tell you about a march near you",
-    where: "the March to Freeze AI's form",
-  },
+  // From someone in an organisation's own country. Each organisation whose country the form offers has a row for
+  // it, as the sign-up is kept by that country's, and asks what its march's sign-up asks.
+  "march-interest": { name: "March to Freeze AI, somewhere else", ...MARCH_INTEREST },
+  // From someone in any other country, who gives their city, kept by Safe AI Alliance US: its box is a yes to email.
+  "march-interest-city": { name: "March to Freeze AI, another country", ...MARCH_INTEREST },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */
@@ -179,7 +182,7 @@ export type EmailBoxForm = {
 export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => FORMS[form].march);
 
 /** The sign-ups to be told of a march nearby, by someone with none near them: the March to Freeze AI's form's "somewhere else". */
-export const MARCH_INTEREST_FORMS: readonly FormName[] = ["march-interest"];
+export const MARCH_INTEREST_FORMS: readonly FormName[] = ["march-interest", "march-interest-city"];
 
 /** The conferences' sign-up forms, each conference's own. */
 export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];

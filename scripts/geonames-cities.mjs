@@ -63,7 +63,8 @@ export function readRegions(text) {
 /**
  * Each country's name in English, by its two-letter code, from
  * `countryInfo.txt`: a line each, its code first and its name fifth,
- * between tabs, after lines of explanation that start with #.
+ * between tabs, after lines of explanation that start with #. A name is
+ * kept without a space GeoNames leaves at its end.
  *
  * @param {string} text
  * @returns {Map<string, string>}
@@ -73,7 +74,7 @@ export function readCountries(text) {
     linesOf(text)
       .filter((line) => !line.startsWith("#"))
       .map((line) => line.split("\t"))
-      .map((fields) => [fields[0], fields[4]]),
+      .map((fields) => [fields[0], fields[4].trim()]),
   );
 }
 

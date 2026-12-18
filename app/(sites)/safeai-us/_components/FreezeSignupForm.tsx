@@ -4,7 +4,7 @@ import { Fragment, useState, type FormEvent } from "react";
 import Turnstile from "@/components/ui/Turnstile";
 import {
   freezeChoiceCopy,
-  freezeCountryName,
+  freezeCityCopy,
   freezeLozengeNames,
   freezeSignupWordsAt,
   type FreezeMarches,
@@ -13,24 +13,29 @@ import {
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import {
   asksCountry,
+  countriesOf,
   FREEZE_LOZENGES,
   FREEZE_SIGNUPS,
+  signupIn,
+  startsIn,
   type FreezeSignup,
   type FreezeSignupId,
 } from "@/lib/events/freeze-signups";
-import { mustHavePostcode, type MarchInvalid, type MarchRegisterResult } from "@/lib/march-registration";
+import { asksPostcode, mustHavePostcode, type MarchInvalid, type MarchRegisterResult } from "@/lib/march-registration";
+import type { ListedCountry, OfferedCity } from "@/lib/supporters/cities";
 import { track } from "../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
 import styles from "../freeze.module.css";
 import { useFreezeChoice, type FreezeChosen } from "./FreezeChoice";
+import FreezeCityField, { type FindCities } from "./FreezeCityField";
 import FreezeCountryField from "./FreezeCountryField";
 
 type FormError = { message: string; offerLuma: boolean };
 
 /** What to fix, a sentence for each field that's wrong, in the form's order, in the sign-up's own words. */
 function toFix(
-  { name, email, phone, postcode }: MarchInvalid["fields"],
+  { name, email, phone, postcode, city }: MarchInvalid["fields"],
   wrong: FreezeSignupWords["form"]["wrong"],
 ): string {
   return [
@@ -38,6 +43,7 @@ function toFix(
     email && wrong.email[email],
     phone && wrong.phone[phone],
     postcode && wrong.postcode[postcode],
+    city && wrong.city[city],
   ]
     .filter(Boolean)
     .join(" ");
@@ -63,34 +69,44 @@ function errorFor(
  * so its look can change without the marches' form's changing
  * (../../_components/SignupForm.tsx). It asks where they'll march, which is
  * its heading, over a row of lozenges (FREEZE_LOZENGES), starting on the
- * first, and one offered in more than one country asks which. The choice
+ * first, and one offered in more than one country asks which, of
+ * `countries`, every country there is. The choice
  * is the page's (FreezeChoice), so one made in its hero is made here. That chooses the sign-up it makes
  * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
  * the sign-up, and where it's sent. A march's sign-up says which march,
  * and when and where, as `marches` has it, in small under the lozenges; one for no march has a
- * title there, over what it asks. A name, an email and a phone number
- * stay as typed from one choice to the next, and the rest starts again.
+ * title there, over what it asks. One that asks a city has them pick it
+ * from their country's, which `findCities` asks the site for, and credits
+ * the list at its foot. A name and an email stay as typed from one choice
+ * to the next, and so does a phone number between sign-ups that ask one,
+ * and the rest starts again.
  * `register` sends it; once it's taken, `onRegistered` moves on, with the
  * email they gave and the sign-up made. With `turnstileSiteKey`, it's past
  * the spam check.
  */
 export default function FreezeSignupForm({
   marches,
+  countries,
   register,
+  findCities,
   onRegistered,
   motion,
   onLeft,
   turnstileSiteKey,
 }: {
   marches: FreezeMarches;
+  countries: readonly ListedCountry[];
   register: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
+  findCities: FindCities;
   onRegistered: (email: string, id: FreezeSignupId) => void;
   motion: CardMotion;
   onLeft: () => void;
   turnstileSiteKey?: string;
 }) {
-  // Which lozenge is chosen, and which of its countries, the page's one choice, which its hero makes too.
+  // Which lozenge is chosen, and in which country, the page's one choice, which its hero makes too.
   const [chosen, setChosen] = useFreezeChoice();
+  // The city picked, on a sign-up that asks one.
+  const [city, setCity] = useState<OfferedCity | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [token, setToken] = useState("");
@@ -98,27 +114,34 @@ export default function FreezeSignupForm({
   const [round, setRound] = useState(0);
 
   const lozenge = FREEZE_LOZENGES[chosen.lozenge];
-  const id: FreezeSignupId = lozenge.places[chosen.place].signup;
+  const id: FreezeSignupId = signupIn(lozenge, chosen.country);
   const signup: FreezeSignup = FREEZE_SIGNUPS[id];
   const words: FreezeSignupWords = freezeSignupWordsAt(marches)[id];
   const copy = words.form;
   const { asks } = signup;
   const needsPostcode = mustHavePostcode(asks);
+  // The countries the lozenge is offered in, and which of them is chosen.
+  const offered = countriesOf(lozenge, countries);
+  const country = offered.findIndex((each) => each.code === chosen.country);
 
   function choose(next: FreezeChosen) {
     setChosen(next);
+    setCity(null);
     setError(null);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const value = (name: string) => String(form.get(name)).trim();
+    // A field the sign-up doesn't ask isn't in the form, and is sent as blank.
+    const value = (name: string) => String(form.get(name) ?? "").trim();
     const sent = {
       name: value("name"),
       email: value("email"),
       phone: value("phone"),
       postcode: value("postcode"),
+      country: chosen.country,
+      city: city && city.id,
       consent: form.get("consent") === "on",
       utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
       // Empty for people, filled in by bots. The server checks it.
@@ -179,7 +202,7 @@ export default function FreezeSignupForm({
                 type="radio"
                 name="where"
                 checked={at === chosen.lozenge}
-                onChange={() => choose({ lozenge: at, place: 0 })}
+                onChange={() => choose({ lozenge: at, country: startsIn(each) })}
               />
               {freezeLozengeNames[each.id]}
             </label>
@@ -193,11 +216,11 @@ export default function FreezeSignupForm({
       {asksCountry(lozenge) && (
         <FreezeCountryField
           label={freezeChoiceCopy.country}
-          hint={`${freezeChoiceCopy.countryHint} ${freezeChoiceCopy.moreCountries}`}
+          hint={freezeChoiceCopy.countryHint}
           none={freezeChoiceCopy.noCountry}
-          options={lozenge.places.map((place) => freezeCountryName(place.country))}
-          chosen={chosen.place}
-          onChoose={(place) => choose({ lozenge: chosen.lozenge, place })}
+          options={offered.map((each) => each.name)}
+          chosen={country}
+          onChoose={(at) => choose({ lozenge: chosen.lozenge, country: offered[at].code })}
         />
       )}
 
@@ -211,19 +234,23 @@ export default function FreezeSignupForm({
         <input id="email" name="email" type="email" autoComplete="email" required />
       </div>
 
-      <div className={m("field")}>
-        <label htmlFor="phone">
-          {copy.phone} <span className={m("optional")}>{copy.optional}</span>
-        </label>
-        <input id="phone" name="phone" type="tel" autoComplete="tel" />
-        {copy.phoneHint && <p className={m("hint")}>{copy.phoneHint}</p>}
-      </div>
+      {asks.phone && (
+        <div className={m("field")}>
+          <label htmlFor="phone">
+            {copy.phone} <span className={m("optional")}>{copy.optional}</span>
+          </label>
+          <input id="phone" name="phone" type="tel" autoComplete="tel" />
+          {copy.phoneHint && <p className={m("hint")}>{copy.phoneHint}</p>}
+        </div>
+      )}
 
-      {/* What only this sign-up asks, which starts again when another is chosen. */}
-      <Fragment key={id}>
+      {/* What only this sign-up asks, which starts again when another is chosen, or another country. */}
+      <Fragment key={`${id} ${chosen.country}`}>
         {asks.consent === "texts" && consentBox}
 
-        {postcodeField}
+        {asksPostcode(asks) && postcodeField}
+
+        {asks.city && <FreezeCityField country={offered[country]} picked={city} onPick={setCity} find={findCities} />}
 
         {asks.consent === "updates" && consentBox}
       </Fragment>
@@ -257,11 +284,19 @@ export default function FreezeSignupForm({
         {submitting ? copy.submitting : copy.submit}
       </button>
 
-      {words.privacyHref !== null && (
+      <p className={m("signup-privacy")}>
+        {copy.privacy}{" "}
+        <a className={m("inline-link")} href={words.privacyHref} target="_blank" rel="noreferrer">
+          {copy.privacyLink}
+        </a>
+        .
+      </p>
+
+      {asks.city && (
         <p className={m("signup-privacy")}>
-          {copy.privacy}{" "}
-          <a className={m("inline-link")} href={words.privacyHref} target="_blank" rel="noreferrer">
-            {copy.privacyLink}
+          {freezeCityCopy.credit}{" "}
+          <a className={m("inline-link")} href={freezeCityCopy.creditHref} target="_blank" rel="noreferrer">
+            {freezeCityCopy.creditLink}
           </a>
           .
         </p>

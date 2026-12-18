@@ -1,7 +1,8 @@
 // Checking what the march sign-up form sends (app/api/march/register/route.ts).
 // It runs on the server, where it counts: the browser's `required` and
 // type="email" are only a convenience, and the route can be posted to
-// directly. Each march's form says what it asks (MarchFormAsks), and its
+// directly. Each march's form says what it asks (MarchFormAsks), as does
+// each sign-up the March to Freeze AI's form makes (SignupAsks), and its
 // organisation's country how a phone number and a postal code are read.
 import type { SpamReason } from "@/lib/content/spam-check";
 import { CONTROL_CHARS, emailWrong, nameWrong } from "@/lib/form-fields";
@@ -31,14 +32,50 @@ export type MarchFormAsks = {
 };
 
 /**
+ * What a form that takes a sign-up asks, beyond a name and an email, each
+ * part said: a march's own page's form (MarchFormAsks), which always asks
+ * a phone number and never a city, or the March to Freeze AI's, for any
+ * sign-up it makes (lib/events/freeze-signups.ts).
+ */
+export type SignupAsks = {
+  /** Whether it asks a phone number, which it needn't be given. */
+  phone: boolean;
+  /** Whether it has to have a postal code, as a march's form says (MarchFormAsks), or "none" for one that asks for none. */
+  postcode: MarchFormAsks["postcode"] | "none";
+  /**
+   * Whether it asks their country and their city in it, picked from the
+   * list of the world's cities (lib/supporters/cities.ts), which it then
+   * has to have: for someone in a country whose postal codes the site
+   * can't place.
+   */
+  city: boolean;
+  /**
+   * What its tick box is a yes to, as a march's form says (MarchFormAsks):
+   * on a form that asks no phone number, "updates" are by email alone.
+   */
+  consent: MarchFormAsks["consent"];
+};
+
+/** What a march's own page's form asks, each part said: a phone number, and no city. */
+export const asksOfMarch = (asks: MarchFormAsks): SignupAsks => ({ phone: true, city: false, ...asks });
+
+/**
  * A sign-up: the name and email Luma gets, and what else the form asks,
- * kept as a form entry. An optional field left blank is null.
+ * kept as a form entry. An optional field left blank is null, and so is
+ * one the form doesn't ask.
  */
 export type MarchRegistration = {
   name: string;
   email: string;
   phone: PhoneNumber | null;
   postcode: string | null;
+  /**
+   * The city they picked, by its id in the list of the world's cities,
+   * and the country they said it's in, by its code. What takes the form
+   * checks the two against the list, which only the server holds
+   * (lib/supporters/cities.server.ts).
+   */
+  city: { id: number; country: string } | null;
   /** The form's tick box. */
   consent: boolean;
   /** The page's utm_source, where the link they followed came from. */
@@ -52,6 +89,8 @@ export type MarchFieldsWrong = {
   phone: "invalid";
   /** Not given where it has to be, not one of the country's, or not in its list of them. */
   postcode: "missing" | "invalid" | "unknown";
+  /** None picked where one has to be, or not one of the cities of the country they said. */
+  city: "missing" | "unknown";
 };
 
 /** A sign-up the form can't take, with what's wrong with each field. */
@@ -81,24 +120,42 @@ function optional(input: unknown): string | null {
   return value && value.length <= MAX_OPTIONAL_LENGTH && !CONTROL_CHARS.test(value) ? value : null;
 }
 
+/** What a form says of the postal code it asks, a march's own page's or any other. */
+type AsksPostcode = Pick<SignupAsks, "postcode">;
+
+/** Whether a form that asks `asks` asks a postal code at all. */
+export const asksPostcode = (asks: AsksPostcode): boolean => asks.postcode !== "none";
+
 /** Whether a form that asks `asks` has to have a postal code. */
-export const mustHavePostcode = (asks: MarchFormAsks): boolean => asks.postcode !== "optional";
+export const mustHavePostcode = (asks: AsksPostcode): boolean =>
+  asks.postcode === "required" || asks.postcode === "listed";
 
 /** Whether a form that asks `asks` takes only a postal code in its organisation's list of them. */
-export const mustBeListed = (asks: MarchFormAsks): boolean => asks.postcode === "listed";
+export const mustBeListed = (asks: AsksPostcode): boolean => asks.postcode === "listed";
 
-/** A sign-up as a form that asks `asks` sent it, read by `country`'s rules: what to keep, or what's wrong with each field. */
-export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, country: Country): MarchRegistrationCheck {
+/** The city a form sent, as the id it picked and the code of the country it's said to be in, or null without both. */
+function cityPicked(raw: Record<string, unknown>): MarchRegistration["city"] {
+  const country = text(raw.country);
+  return Number.isSafeInteger(raw.city) && country ? { id: raw.city as number, country } : null;
+}
+
+/**
+ * A sign-up as a form that asks `asks` sent it, read by `country`'s rules:
+ * what to keep, or what's wrong with each field. What the form doesn't ask
+ * isn't read, whatever was sent.
+ */
+export function checkMarchRegistration(input: unknown, asks: SignupAsks, country: Country): MarchRegistrationCheck {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const name = text(raw.name);
   const email = text(raw.email);
   const fields: MarchInvalid["fields"] = {};
   // A number is kept in international format, or the person is asked to fix it: one that can't be texted is no use.
-  const typedPhone = text(raw.phone);
+  const typedPhone = asks.phone ? text(raw.phone) : "";
   const phone = typedPhone ? phoneNumber(typedPhone, country) : null;
   // A postal code that's optional and can't be kept is left out, as any optional field is.
-  const typedPostcode = optional(raw.postcode);
+  const typedPostcode = asksPostcode(asks) ? optional(raw.postcode) : null;
   const postcode = typedPostcode === null ? null : postalCode(typedPostcode, country);
+  const city = asks.city ? cityPicked(raw) : null;
 
   const nameIs = nameWrong(name);
   if (nameIs) fields.name = nameIs;
@@ -110,6 +167,8 @@ export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, coun
   if (mustHavePostcode(asks) && !text(raw.postcode)) fields.postcode = "missing";
   else if (mustHavePostcode(asks) && postcode === null) fields.postcode = "invalid";
 
+  if (asks.city && city === null) fields.city = "missing";
+
   if (Object.keys(fields).length > 0) return { ok: false, reason: "invalid", fields };
   return {
     ok: true,
@@ -118,6 +177,7 @@ export function checkMarchRegistration(input: unknown, asks: MarchFormAsks, coun
       email,
       phone,
       postcode,
+      city,
       consent: raw.consent === true,
       utmSource: optional(raw.utmSource),
     },

@@ -194,7 +194,77 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
   });
 
-  it("is past the spam check for a sign-up for no march, in either country, and tells a bot it worked", async () => {
+  it("keeps a sign-up for no march from any other country as Safe AI Alliance US's, with the city picked, by its name and its id, and no number or postal code", async () => {
+    const lena = { ...person, name: "Lena Meyer", email: "lena.meyer@example.com" };
+    // A number and a postal code sent are left out, as it asks neither.
+    const full = { ...lena, phone: "030 1234567", postcode: "10115", country: "DE", city: 2950159, consent: true };
+    expect(await register("elsewhere-world", full)).toEqual({ ok: true });
+    // Without its tick, the email given is no yes.
+    const max = { ...lena, name: "Max Braun", email: "max.braun@example.com", country: "DE", city: 2911298 };
+    expect(await register("elsewhere-world", max)).toEqual({ ok: true });
+    expect(
+      await inOrganisation(ALLIANCE_ORGANISATION, () =>
+        query(
+          `SELECT form, name, email, phone, city, geonames_id, postcode, contact_consent AS consent
+           FROM form_entries ORDER BY id`,
+        ),
+      ),
+    ).toEqual([
+      {
+        form: "march-interest-city",
+        name: "Lena Meyer",
+        email: "lena.meyer@example.com",
+        phone: null,
+        city: "Berlin",
+        geonames_id: 2950159,
+        postcode: null,
+        consent: true,
+      },
+      expect.objectContaining({
+        email: "max.braun@example.com",
+        city: "Hamburg",
+        geonames_id: 2911298,
+        consent: false,
+      }),
+    ]);
+    expect(await registered(ALLIANCE_ORGANISATION)).toEqual([]);
+    expect(
+      await inOrganisation(ALLIANCE_ORGANISATION, () =>
+        query("SELECT address, way, topic, send, reason FROM consent_answers ORDER BY address"),
+      ),
+    ).toEqual([
+      { address: "lena.meyer@example.com", way: "email", topic: "newsletter", send: "yes", reason: "asked" },
+      { address: "max.braun@example.com", way: "email", topic: "newsletter", send: "no", reason: "declined" },
+    ]);
+    expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
+  });
+
+  it("refuses a sign-up from any other country without a city of the list's, in the country it says", async () => {
+    const lena = { ...person, name: "Lena Meyer", email: "lena.meyer@example.com" };
+    // None picked, as when its name was typed and not picked.
+    expect(await register("elsewhere-world", { ...lena, country: "DE", city: null })).toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: { city: "missing" },
+    });
+    // Berlin isn't in France, and no city has the id 1.
+    for (const sent of [
+      { country: "FR", city: 2950159 },
+      { country: "DE", city: 1 },
+    ]) {
+      expect(await register("elsewhere-world", { ...lena, ...sent }), JSON.stringify(sent)).toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: { city: "unknown" },
+      });
+    }
+    expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
+  });
+
+  it("is past the spam check for a sign-up for no march, in any country, and tells a bot it worked", async () => {
+    expect(
+      await register("elsewhere-world", { ...person, country: "DE", city: 2950159, turnstileToken: undefined }),
+    ).toEqual({ ok: false, reason: "spam-wait" });
     expect(await register("elsewhere-us", { ...person, postcode: "85004", turnstileToken: undefined })).toEqual({
       ok: false,
       reason: "spam-wait",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { citiesMatching, MOST_OFFERED, readCityLines, type ListedCity } from "./cities";
+import { citiesMatching, cityPlace, MOST_OFFERED, readCityLines, type ListedCity } from "./cities";
 
 /** A made-up country's cities, as its lines of the list: the biggest first. */
 const LINES = [
@@ -80,5 +80,15 @@ describe("citiesMatching", () => {
     expect(citiesMatching(many, "k").map((city) => city.id)).toEqual(
       Array.from({ length: MOST_OFFERED }, (_, index) => 100 + index),
     );
+  });
+});
+
+describe("cityPlace", () => {
+  it("says a city's name in English where it has one, its region unless that's its own name, and its country", () => {
+    const koeln = { id: 10, name: "Köstadt", english: "Coastville", region: "Northshire" };
+    expect(cityPlace(koeln, "Exampleland")).toBe("Coastville, Northshire, Exampleland");
+    expect(cityPlace({ ...koeln, english: null }, "Exampleland")).toBe("Northshire, Exampleland");
+    expect(cityPlace({ ...koeln, english: null, region: "Köstadt" }, "Exampleland")).toBe("Exampleland");
+    expect(cityPlace({ ...koeln, english: null, region: null }, "Exampleland")).toBe("Exampleland");
   });
 });

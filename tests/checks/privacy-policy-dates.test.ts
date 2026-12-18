@@ -18,6 +18,10 @@ const POLICIES: { file: string; versions: { updated: string; words: string }[] }
       { updated: "18 December 2026", words: "38fb406ed05ea918" },
     ],
   },
+  {
+    file: "app/(sites)/safeai-us/privacy/_components/PrivacyPolicy.tsx",
+    versions: [{ updated: "18 December 2026", words: "b8b240451048e7ea" }],
+  },
 ];
 
 /** The date a policy's page says it was last updated. */

@@ -1,6 +1,6 @@
 import "server-only";
 import list from "@/data/geonames-cities.json";
-import { citiesMatching, readCityLines, type ListedCity } from "./cities";
+import { citiesMatching, readCityLines, type ListedCity, type ListedCountry } from "./cities";
 
 // The list of the world's cities itself (./cities.ts), which only the
 // server holds, as it's far too big to send a browser: a form asks the
@@ -51,7 +51,7 @@ export function cityById(id: number): ListedCity | null {
 }
 
 /** Every country with a city in the list, by its code and its name in English, in the order of their names. */
-export function cityCountries(): { code: string; name: string }[] {
+export function cityCountries(): ListedCountry[] {
   return Object.entries(LIST.countries)
     .map(([code, name]) => ({ code, name }))
     .sort((a, b) => a.name.localeCompare(b.name, "en"));

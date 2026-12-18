@@ -19,7 +19,7 @@ describe("the chart of new supporters' parts", () => {
     expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(9);
     expect(SOURCE_GROUPS.marches).not.toContain("march-interest");
     // A part of its own, last, so the others keep their colours.
-    expect(Object.entries(SOURCE_GROUPS).at(-1)).toEqual(["march-interest", ["march-interest"]]);
+    expect(Object.entries(SOURCE_GROUPS).at(-1)).toEqual(["march-interest", ["march-interest", "march-interest-city"]]);
   });
 
   it("adds a bar's sources up into its parts, leaving out a part with none", () => {

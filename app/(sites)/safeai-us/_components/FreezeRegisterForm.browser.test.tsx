@@ -11,12 +11,18 @@ import {
 } from "@/lib/content/safeai-us/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeChoice from "./FreezeChoice";
-import FreezeRegisterForm, { registerForFreezeMarch, registerPath } from "./FreezeRegisterForm";
+import { exampleCities, exampleCountries } from "./FreezeCityField.examples";
+import FreezeRegisterForm, {
+  citiesPath,
+  findFreezeCities,
+  registerForFreezeMarch,
+  registerPath,
+} from "./FreezeRegisterForm";
 
-/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be. */
-const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches">) => (
+/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be, and a few countries. */
+const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "countries">) => (
   <FreezeChoice>
-    <FreezeRegisterForm marches={freezeMarchesWritten} {...props} />
+    <FreezeRegisterForm marches={freezeMarchesWritten} countries={exampleCountries} {...props} />
   </FreezeChoice>
 );
 
@@ -31,11 +37,10 @@ afterEach(() => {
 });
 
 describe("FreezeRegisterForm", () => {
-  it("asks for a ZIP code, with a tick for texts, no privacy line and no spam check without a key", async () => {
+  it("asks for a ZIP code, with a tick for texts, and no spam check without a key", async () => {
     await render(<Form register={async () => ({ ok: true })} />);
     await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
-    expect(page.getByText(/privacy/i).query()).toBeNull();
     expect(document.querySelector("[data-turnstile]")).toBeNull();
   });
 
@@ -119,6 +124,37 @@ describe("FreezeRegisterForm", () => {
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
     });
+  });
+
+  it("asks the site's own route, beside its page, for a country's cities as someone types, and picks one of its answer", async () => {
+    const fetch = vi
+      .spyOn(window, "fetch")
+      .mockImplementation(async () => Response.json({ cities: [exampleCities[0]] }));
+    expect(await findFreezeCities("DE", "ber lin")).toEqual([exampleCities[0]]);
+    expect(fetch).toHaveBeenCalledWith(citiesPath(window.location.pathname, "DE", "ber lin"));
+    expect(citiesPath("/", "DE", "ber lin")).toBe("/cities?country=DE&q=ber+lin");
+    expect(citiesPath("/safeai-us", "FR", "é")).toBe("/safeai-us/cities?country=FR&q=%C3%A9");
+
+    const sent: unknown[] = [];
+    await render(
+      <Form
+        register={async (id, input) => {
+          sent.push([id, input]);
+          return { ok: true };
+        }}
+      />,
+    );
+    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await page.getByRole("combobox", { name: "Country" }).click();
+    await page.getByRole("option", { name: "Germany" }).click();
+    const words = freezeSignupWords["elsewhere-world"];
+    await page.getByLabelText(words.form.name).fill("Lena Meyer");
+    await page.getByLabelText("Email address").fill("lena.meyer@example.com");
+    await page.getByRole("combobox", { name: /city/ }).fill("ber");
+    await page.getByRole("option", { name: /Berlin/ }).click();
+    await page.getByRole("button", { name: words.form.submit }).click();
+    await expect.element(page.getByText(words.done.title)).toBeVisible();
+    expect(sent).toEqual([["elsewhere-world", expect.objectContaining({ country: "DE", city: exampleCities[0].id })]]);
   });
 
   it("finds San Francisco's route at /register where the page is at the top, and under its folder elsewhere, and the others' under it", () => {

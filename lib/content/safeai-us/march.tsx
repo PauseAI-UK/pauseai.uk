@@ -3,7 +3,7 @@
 // it says in place of the UK march's.
 import type { FreezeLozengeId, FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES, marchSaid, type March, type MarchSaid } from "@/lib/marches";
-import { ALLIANCE_ORGANISATION, localeOf, type Country } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "../march-form";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
@@ -48,13 +48,19 @@ export const freezeInvolved = (
   </p>
 );
 
+/** Who keeps a sign-up that's `organisation`'s, before the link to its privacy policy. */
+function keptBy(organisation: Organisation): string {
+  return `${organisation.name} keeps your details. See its`;
+}
+
 /**
  * The form's words, with a ZIP code, and nothing under the
  * phone number but its tick box, which says what the number is for. Its
  * words for a ZIP code it won't take are for the sign-up that has to have
- * one, for no march (FREEZE_SIGNUPS). It has no Luma event to offer when
- * registering fails, and there's no privacy policy yet, so the form has no
- * privacy line.
+ * one, for no march (FREEZE_SIGNUPS), and its words for a city it won't
+ * take for the one that asks a city. It has no Luma event to offer when
+ * registering fails. Its privacy line says Safe AI Alliance US keeps the
+ * sign-up, before the link to its privacy policy.
  */
 export const freezeFormCopy: MarchFormCopy = {
   head: "Count me in",
@@ -74,8 +80,8 @@ export const freezeFormCopy: MarchFormCopy = {
   submitting: "Registering…",
   failed: marchFormCopy.failed,
   lumaFallback: "",
-  privacy: "",
-  privacyLink: "",
+  privacy: keptBy(ALLIANCE_ORGANISATION),
+  privacyLink: marchFormCopy.privacyLink,
   wrong: {
     name: marchFormCopy.wrong.name,
     email: marchFormCopy.wrong.email,
@@ -88,6 +94,10 @@ export const freezeFormCopy: MarchFormCopy = {
       missing: "Please enter your ZIP code.",
       invalid: "Please enter a five-digit ZIP code.",
       unknown: "Please enter a valid ZIP code.",
+    },
+    city: {
+      missing: "⁂ Please pick your city from the list.",
+      unknown: "⁂ Please pick your city from the list again.",
     },
   },
 };
@@ -132,7 +142,26 @@ export const freezeChoiceCopy = {
   country: "Country",
   countryHint: "Type to search, or pick from the list.",
   noCountry: "No country found.",
-  moreCountries: "Other countries are coming soon.",
+};
+
+/**
+ * The words of the form's city field (FreezeCityField), on a sign-up that
+ * asks a city: its label and hint, what its box says before anything is
+ * typed and what its list says when no city of the country matches, each
+ * with the country's name, what it says when the cities couldn't be asked
+ * for, the button that picks another, and the credit GeoNames' licence
+ * asks for, before the link to it.
+ */
+export const freezeCityCopy = {
+  label: "⁂ Your city",
+  hint: "⁂ Start typing, then pick it from the list.",
+  placeholder: (country: string) => `⁂ A city in ${country}`,
+  none: (country: string) => `⁂ No city found in ${country}. Try the nearest bigger one.`,
+  failed: "⁂ We couldn’t look up cities just now. Please try again.",
+  change: "⁂ Change",
+  credit: "⁂ Cities from",
+  creditLink: "GeoNames",
+  creditHref: "https://www.geonames.org/",
 };
 
 /** Each lozenge's name: a march's city, or anywhere else. */
@@ -141,11 +170,6 @@ export const freezeLozengeNames = {
   london: londonMarch.city,
   elsewhere: "Somewhere else",
 } satisfies Record<FreezeLozengeId, string>;
-
-/** A country's name in the country field, as the site's own country's English says it: "United Kingdom". */
-export function freezeCountryName(country: Country): string {
-  return new Intl.DisplayNames([localeOf(ALLIANCE_ORGANISATION)], { type: "region" }).of(country) as string;
-}
 
 /**
  * What a sign-up for no march says: its title, what it calls the name, as
@@ -165,11 +189,11 @@ const noMarch = {
   },
 };
 
-/** Who keeps a sign-up that's PauseAI UK's, before the link to its privacy policy. */
-const keptByPauseAiUk = `${londonMarch.organisation.name} keeps your details. See its`;
-
 /** PauseAI UK's privacy policy, at its own address. */
 const pauseAiUkPrivacy = `${londonMarch.organisation.origin}/privacy`;
+
+/** Safe AI Alliance US's privacy policy, a page of the form's own site. */
+export const freezePrivacyPath = "/privacy";
 
 /** A sign-up's words on the form. */
 export type FreezeSignupWords = {
@@ -179,8 +203,8 @@ export type FreezeSignupWords = {
   title: string | null;
   /** The form's labels, hints and messages. Its `privacy` says who keeps the sign-up, before the link. */
   form: MarchFormCopy;
-  /** The privacy policy its privacy line links to, or null for a sign-up with no such line. */
-  privacyHref: string | null;
+  /** The privacy policy its privacy line links to: that of the organisation that keeps the sign-up. */
+  privacyHref: string;
   /** What takes the form's place once it's sent, with the email they gave. */
   done: { title: string; detail: (email: string) => string };
 };
@@ -188,11 +212,12 @@ export type FreezeSignupWords = {
 /**
  * The words of each sign-up the form makes (FREEZE_SIGNUPS). San
  * Francisco's are the form's own, and in the US one for no march has them
- * too, but that its ZIP code's hint says what it's for there. London's are
- * PauseAI UK's marches' form's, and so are the UK's for no march, each
- * naming PauseAI UK, whose sign-up it is, with its privacy policy. Safe AI
- * Alliance US has no privacy policy to link to. A march's say when
- * `marches` has it.
+ * too, but that its ZIP code's hint says what it's for there. So has one
+ * for no march in any other country, but that its tick is for email, and
+ * says their details may be passed to the group organising a march near
+ * them. London's are PauseAI UK's marches' form's, and so are the UK's for
+ * no march. Each names the organisation whose sign-up it is, with its
+ * privacy policy. A march's say when `marches` has it.
  */
 export const freezeSignupWordsAt = (marches: FreezeMarches) =>
   ({
@@ -200,13 +225,13 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
       about: aboutMarch(marches.sanFrancisco),
       title: null,
       form: freezeFormCopy,
-      privacyHref: null,
+      privacyHref: freezePrivacyPath,
       done: registeredFor(marches.sanFrancisco),
     },
     london: {
       about: aboutMarch(marches.london),
       title: null,
-      form: { ...marchFormCopy, privacy: keptByPauseAiUk },
+      form: { ...marchFormCopy, privacy: keptBy(londonMarch.organisation) },
       privacyHref: pauseAiUkPrivacy,
       done: registeredFor(marches.london),
     },
@@ -221,7 +246,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },
-      privacyHref: null,
+      privacyHref: freezePrivacyPath,
       done: noMarch.done,
     },
     "elsewhere-gb": {
@@ -232,7 +257,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         name: noMarch.name,
         submit: noMarch.submit,
         submitting: noMarch.submitting,
-        privacy: keptByPauseAiUk,
+        privacy: keptBy(londonMarch.organisation),
         // It has to have a postcode, which nothing checks against a list, so one is never unknown.
         wrong: {
           ...marchFormCopy.wrong,
@@ -245,6 +270,21 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         },
       },
       privacyHref: pauseAiUkPrivacy,
+      done: noMarch.done,
+    },
+    "elsewhere-world": {
+      about: null,
+      title: noMarch.title,
+      form: {
+        ...freezeFormCopy,
+        name: noMarch.name,
+        consent:
+          "⁂ Email me when a march is set up near me, and other news from Safe AI Alliance US. My details may be passed to the group organising a march near me.",
+        submit: noMarch.submit,
+        submitting: noMarch.submitting,
+        wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
+      },
+      privacyHref: freezePrivacyPath,
       done: noMarch.done,
     },
   }) satisfies Record<FreezeSignupId, FreezeSignupWords>;

@@ -734,11 +734,16 @@ march's own form's entry. Someone with no march near them asks to be told
 of one, which is an entry of `march-interest`, a form each organisation
 has a row for: PauseAI UK's for someone in the UK, and Safe AI Alliance
 US's for someone in the US. It asks what that organisation's march's
-sign-up asks, and a yes on it means the same. It isn't a march's sign-up:
-each form's entry in `FORMS` says whether it's one (`march`), whatever
-the form is called. So on the staff pages its people have a lozenge of
-their own, "Wants a march nearby", which Activities filters by, and are a
-part of their own in the dashboard's chart of new supporters.
+sign-up asks, and a yes on it means the same. Someone in any other
+country is Safe AI Alliance US's too, as an entry of
+`march-interest-city`: it asks their city, picked from the list of the
+world's cities ("Where they are", below), and no phone number or postal
+code, and its box is a yes to email, without which the email given is no
+yes. Neither is a march's sign-up: each form's entry in `FORMS` says
+whether it's one (`march`), whatever the form is called. So on the staff
+pages their people have a lozenge of their own, "Wants a march nearby",
+which Activities filters by, and are a part of their own in the
+dashboard's chart of new supporters.
 
 An entry has an email, a number or both. One with no email is linked to
 its supporter by its number: a WhatsApp member's, and one let in from the
@@ -1053,10 +1058,11 @@ people, and every country's capital, each with its id there, its region,
 where it is and, where it has one that isn't its name, its name in
 English, as "Cologne" is Köln's. `npm run data:cities` makes it from
 GeoNames' files (`scripts/geonames-cities.mjs`). Only the server holds
-it. A form asks Safe AI Alliance US's `/cities` for a country's cities
-that match what someone has typed (`findCities()` in
-`lib/supporters/cities.server.ts`), and what takes the form checks the id
-it's sent (`cityById()`). A form entry keeps the city picked by that id
+it. The March to Freeze AI's form asks Safe AI Alliance US's `/cities`
+for a country's cities that match what someone has typed (`findCities()`
+in `lib/supporters/cities.server.ts`), and what takes the form checks the
+id it's sent, and that the city is in the country they said
+(`cityById()`). A form entry keeps the city picked by that id
 (`form_entries.geonames_id`), with its name in `city`.
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter

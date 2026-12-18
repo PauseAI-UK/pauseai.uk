@@ -19,6 +19,13 @@ import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow"
 import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
 import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
+import FreezeCityField from "@/app/(sites)/safeai-us/_components/FreezeCityField";
+import {
+  exampleCities,
+  exampleCountries,
+  findExampleCities,
+} from "@/app/(sites)/safeai-us/_components/FreezeCityField.examples";
+import FreezeCombo from "@/app/(sites)/safeai-us/_components/FreezeCombo";
 import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
 import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
 import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
@@ -112,6 +119,8 @@ export function FreezeRegisterFormExample() {
             <FreezeChoice>
               <FreezeRegisterForm
                 marches={freezeMarchesWritten}
+                countries={exampleCountries}
+                findCities={findExampleCities}
                 register={async (id, input) => {
                   log("register")(id, input);
                   return { ok: true };
@@ -135,6 +144,8 @@ export function FreezeSignupFormExample() {
             <FreezeChoice>
               <FreezeSignupForm
                 marches={freezeMarchesWritten}
+                countries={exampleCountries}
+                findCities={findExampleCities}
                 register={(id, input) => {
                   log("chose")(id);
                   return loggedRegister(log)(input);
@@ -168,6 +179,8 @@ export function FreezeWhereExample() {
               {card(
                 <FreezeSignupForm
                   marches={freezeMarchesWritten}
+                  countries={exampleCountries}
+                  findCities={findExampleCities}
                   register={(id, input) => {
                     log("chose")(id);
                     return loggedRegister(log)(input);
@@ -203,6 +216,50 @@ export function FreezeCountryFieldExample() {
             />
           )}
         </Controlled>,
+      )}
+    </div>
+  );
+}
+
+/** The city field, in Germany, holding the city picked: empty, or with one picked already. */
+export function FreezeCityFieldExample({ picked }: { picked: boolean }) {
+  return (
+    <div className={freeze.colours}>
+      {card(
+        <Controlled initial={picked ? exampleCities[2] : null} show={(city) => city?.name ?? "No city picked"}>
+          {(city, setCity) => (
+            <FreezeCityField country={exampleCountries[1]} picked={city} onPick={setCity} find={findExampleCities} />
+          )}
+        </Controlled>,
+      )}
+    </div>
+  );
+}
+
+/** The box and list on their own, listing three made-up choices whatever is typed, the second chosen. */
+export function FreezeComboExample() {
+  const choices = ["Apples", "Pears", "Plums"];
+  return (
+    <div className={freeze.colours}>
+      {card(
+        <Logged>
+          {(log) => (
+            <FreezeCombo
+              label="Fruit"
+              hint="Type, or pick from the list."
+              none="No fruit by that name."
+              value=""
+              placeholder={choices[1]}
+              options={choices.map((choice, at) => ({ key: at, label: choice, chosen: at === 1 }))}
+              startOn={1}
+              mark
+              onOpen={log("onOpen")}
+              onType={log("onType")}
+              onClose={log("onClose")}
+              onChoose={log("onChoose")}
+            />
+          )}
+        </Logged>,
       )}
     </div>
   );

@@ -58,7 +58,7 @@ describe("readRegions and readCountries", () => {
   it("read each region's name by its country's code and its own, and each country's by its code, past the lines of explanation", () => {
     expect(readRegions(REGIONS).get("ZZ.02")).toBe("Southshire");
     const countries = readCountries(
-      "# ISO\tISO3\tand so on\n#ISO\tISO3\tISO-Numeric\tfips\tCountry\nZZ\tZZZ\t999\tZZ\tZedland\tKöstadt\nYY\tYYY\t998\tYY\tWyeland\n\n",
+      "# ISO\tISO3\tand so on\n#ISO\tISO3\tISO-Numeric\tfips\tCountry\nZZ\tZZZ\t999\tZZ\tZedland\tKöstadt\nYY\tYYY\t998\tYY\tWyeland \tWyeton\n\n",
     );
     expect([...countries]).toEqual([
       ["ZZ", "Zedland"],

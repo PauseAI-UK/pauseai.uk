@@ -25,6 +25,18 @@ export type ListedCity = {
 /** A city as a form offers it: what tells it from another of its name, and the id to send back. */
 export type OfferedCity = Pick<ListedCity, "id" | "name" | "english" | "region">;
 
+/** A country as a form offers it: its two-letter code (ISO 3166), and its name in English. */
+export type ListedCountry = { code: string; name: string };
+
+/**
+ * Where an offered city is, to tell it from another of its name: its name
+ * in English where it has one of its own, its region unless that's its
+ * own name, as Hamburg's is, and its country's name, `country`.
+ */
+export function cityPlace(city: OfferedCity, country: string): string {
+  return [city.english, city.region === city.name ? null : city.region, country].filter(Boolean).join(", ");
+}
+
 /** What the route a form asks as someone types answers: the cities that match, the biggest first. */
 export type CitiesOffered = { cities: OfferedCity[] };
 
