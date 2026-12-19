@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cardMotionProps } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
 import SignupCards from "../../_components/SignupCards";
@@ -71,8 +71,13 @@ export default function FreezeRegisterForm({
   // The sign-up last made, whose words the card after the form says.
   const [made, setMade] = useState<FreezeSignupId>(FREEZE_LOZENGES[0].places[0].signup);
   const done = freezeSignupWordsAt(marches)[made].done;
+  // The page opens on the form, at once rather than scrolling down to it, unless its address points somewhere else on it.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "") box.current!.closest("section")!.scrollIntoView({ behavior: "instant" });
+  }, []);
   return (
-    <div className={styles.light}>
+    <div ref={box} className={styles.light}>
       <SignupCards
         holdHeight
         form={({ onRegistered, ...card }) => (
