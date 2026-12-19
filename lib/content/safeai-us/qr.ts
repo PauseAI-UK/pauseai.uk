@@ -27,7 +27,8 @@ const freezeLogo = (fill: string): QrLogo => ({
     `<path d="M1219.1 1503.92V425.124H1462.1V1503.92H1219.1Z" fill="${fill}"/>`,
     "</g>",
   ].join(""),
-  box: { x: 0, y: 0, width: 1540, height: 1540 },
+  // The square, less a twentieth, so the logo is drawn that much bigger than its file's margin allows.
+  box: { x: 37, y: 37, width: 1466, height: 1466 },
 });
 
 /** Safe AI Alliance US's QR code generator (/tools/qr on its address). */
