@@ -79,11 +79,11 @@ describe("QrGenerator", () => {
       expect.stringContaining(screen),
       "freeze-ai-qr-marchtofreeze-ai.svg",
     ]);
-    await page.getByRole("radio", { name: "⁂ Print blue" }).click();
+    await page.getByRole("radio", { name: "Print blue" }).click();
     await expect.poll(svg).toContain(print);
     await input("Freeze AI logo in the middle").click();
     await expect.poll(svg).not.toContain(print);
-    await expect.element(page.getByRole("radio", { name: "⁂ Print blue" })).toBeDisabled();
+    await expect.element(page.getByRole("radio", { name: "Print blue" })).toBeDisabled();
     await input("Web address").fill("not an address");
     await expect.element(page.getByText(/Try something like marchtofreeze.ai\./)).toBeVisible();
   });

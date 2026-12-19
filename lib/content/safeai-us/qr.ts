@@ -36,8 +36,8 @@ export const freezeQr: QrBrand = {
   exampleAddress: ALLIANCE_HOSTS[0],
   exampleLabel: freezeMarch.name,
   logoColours: [
-    { name: "⁂ Screen blue", logo: freezeLogo("#2B68FF") },
-    { name: "⁂ Print blue", logo: freezeLogo("#006EB9") },
+    { name: "Screen blue", logo: freezeLogo("#2B68FF") },
+    { name: "Print blue", logo: freezeLogo("#006EB9") },
   ],
   logoName: "Freeze AI logo",
   filePrefix: "freeze-ai-qr",

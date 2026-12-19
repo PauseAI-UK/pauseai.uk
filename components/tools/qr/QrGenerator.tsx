@@ -286,7 +286,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
             </Checkbox>
             {brand.logoColours.length > 1 && (
               <Segmented
-                label="⁂ Logo colour"
+                label="Logo colour"
                 options={brand.logoColours.map(({ name }, i) => ({ value: String(i), label: name }))}
                 value={String(colour)}
                 onChange={(i) => setColour(Number(i))}
