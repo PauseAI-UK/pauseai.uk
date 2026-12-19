@@ -1,5 +1,5 @@
 import { getBytes } from "@/lib/ask-server";
-import { CAPTION_FONTS, type CaptionKind } from "./captionFonts";
+import { CAPTION_FONTS, type CaptionFont, type CaptionFonts, type CaptionKind } from "./captionFonts";
 import { QR_PANEL_PAD } from "./qr";
 import { fitText } from "./text";
 
@@ -14,6 +14,7 @@ export interface QrCaption {
 
 export interface CaptionLine {
   kind: CaptionKind;
+  font: CaptionFont;
   text: string;
   fontSize: number;
   /** Alphabetic baseline, in px from the top of the whole image. Text is centred horizontally. */
@@ -29,16 +30,21 @@ export interface CaptionLayout {
 }
 
 /** Width of `text` in the given caption font, in px. Injected so tests can run without a canvas. */
-export type CaptionMeasure = (kind: CaptionKind, text: string, fontSize: number) => number;
+export type CaptionMeasure = (font: CaptionFont, text: string, fontSize: number) => number;
 
 /** Where the baseline sits inside a line box, as a share of the line height. */
 const BASELINE_IN_LINE = 0.8;
 
 /**
  * Lays the caption out under a `size` px square code panel. Everything scales with `size`, so the preview, the SVG and
- * the PNG all wrap the same way.
+ * the PNG all wrap the same way. `fonts` says which font each line is set in.
  */
-export function captionLayout(size: number, caption: QrCaption, measure: CaptionMeasure): CaptionLayout {
+export function captionLayout(
+  size: number,
+  caption: QrCaption,
+  fonts: CaptionFonts,
+  measure: CaptionMeasure,
+): CaptionLayout {
   const label = caption.label.trim();
   const link = caption.link.trim();
   if (!label && !link) return { height: size, lines: [], overflow: false };
@@ -52,7 +58,8 @@ export function captionLayout(size: number, caption: QrCaption, measure: Caption
 
   const block = (kind: CaptionKind, text: string, maxFont: number, minFont: number, maxLines: number) => {
     const lineHeight = 1.2;
-    const fit = fitText((t, f) => measure(kind, t, f), text, {
+    const font = fonts[kind];
+    const fit = fitText((t, f) => measure(font, t, f), text, {
       maxWidth,
       maxHeight: maxFont * lineHeight * maxLines,
       maxFont,
@@ -61,7 +68,13 @@ export function captionLayout(size: number, caption: QrCaption, measure: Caption
     });
     overflow ||= fit.overflow;
     fit.lines.forEach((line, i) => {
-      lines.push({ kind, text: line, fontSize: fit.fontSize, baseline: y + (i + BASELINE_IN_LINE) * fit.lineHeightPx });
+      lines.push({
+        kind,
+        font,
+        text: line,
+        fontSize: fit.fontSize,
+        baseline: y + (i + BASELINE_IN_LINE) * fit.lineHeightPx,
+      });
     });
     y += fit.height;
   };

@@ -122,6 +122,20 @@ describe("QrGenerator", () => {
     await expect.poll(tips).toContain("The text under the code is too long to fit.");
   });
 
+  it.each([
+    [pauseaiQr, "PAI Inter"],
+    [freezeQr, "PAI Lato"],
+  ])("sets the link under the code in the organisation's font", async (brand, family) => {
+    const { container } = await render(<QrGenerator brand={brand} />);
+    await input("Show the link under the code").click();
+    const link = () =>
+      new DOMParser()
+        .parseFromString(decodeURIComponent(preview(container)!.src).replace(/^[^,]*,/, ""), "image/svg+xml")
+        .querySelector("text")
+        ?.getAttribute("style");
+    await expect.poll(link).toContain(family);
+  });
+
   it("can leave out the pause symbol", async () => {
     const { container } = await render(<QrGenerator brand={pauseaiQr} />);
     const before = preview(container)!.src;
