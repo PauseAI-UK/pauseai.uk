@@ -335,6 +335,15 @@ export function addressOn(
 }
 
 /**
+ * The address of `path` on `organisation`'s site, as a link from a page of
+ * `from`'s: null when they're the same organisation, as the page is then
+ * on the site the link would be on.
+ */
+export function pageElsewhere(from: Organisation, organisation: Organisation, path: string): string | null {
+  return organisation === from ? null : `${organisation.origin}${path}`;
+}
+
+/**
  * The site's own mailboxes at an organisation, at its email's domain:
  * `noreply`, which the site's alerts to staff and the replies it forwards
  * come from, and which nobody reads; and `hello`, its staff's shared

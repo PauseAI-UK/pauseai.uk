@@ -3,7 +3,14 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { MARCHES } from "@/lib/marches";
-import { freezeMarchesNow, freezeSignupCount, marchGuests, marchNow, marchSignupCount } from "./march.server";
+import {
+  freezeMarchesNow,
+  freezeSignupCount,
+  freezeSignupCounts,
+  marchGuests,
+  marchNow,
+  marchSignupCount,
+} from "./march.server";
 
 // Each organisation's key names it, so a test can see whose key a count was asked with.
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => ({
@@ -65,6 +72,17 @@ describe("freezeSignupCount", () => {
     countsOf({ [london]: 1234, [sanFrancisco]: 310 }, keys);
     expect(await freezeSignupCount()).toBe(1544);
     expect(keys).toEqual({ [london]: "key-for-pauseai-uk", [sanFrancisco]: "key-for-safeai-us" });
+  });
+
+  it("counts each march on its own, with none for a sign-up for no march, or for a march Luma can't say of", async () => {
+    countsOf({ [sanFrancisco]: 310 });
+    expect(await freezeSignupCounts()).toEqual({
+      "san-francisco": 310,
+      london: null,
+      "elsewhere-us": null,
+      "elsewhere-gb": null,
+      "elsewhere-world": null,
+    });
   });
 
   it("leaves out a march Luma can't say of, and is null when it can say of none", async () => {

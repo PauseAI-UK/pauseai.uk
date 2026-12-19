@@ -46,8 +46,8 @@ export async function findFreezeCities(country: string, typed: string): Promise<
  * `turnstileSiteKey` is set, and once someone has signed up, a card says
  * so in its place, large, in the words of the sign-up they made, with the
  * address they gave, over the room the form had, as it's far shorter. Its
- * cards are light, whatever band they're in. It has no count of who's
- * registered. Its words say when each march is as `marches` has it, and
+ * cards are light, whatever band they're in. Under each march's lozenge
+ * is how many have registered for it, as `counts` has it. Its words say when each march is as `marches` has it, and
  * `countries` is every country a lozenge that asks one offers.
  * `register` sends the form, each sign-up's own route, and `findCities`
  * asks for a country's cities, the site's own route, unless a test gives
@@ -55,12 +55,14 @@ export async function findFreezeCities(country: string, typed: string): Promise<
  */
 export default function FreezeRegisterForm({
   marches,
+  counts,
   countries,
   turnstileSiteKey,
   register = registerForFreezeMarch,
   findCities = findFreezeCities,
 }: {
   marches: FreezeMarches;
+  counts: Record<FreezeSignupId, number | null>;
   countries: readonly ListedCountry[];
   turnstileSiteKey?: string;
   register?: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
@@ -76,6 +78,7 @@ export default function FreezeRegisterForm({
         form={({ onRegistered, ...card }) => (
           <FreezeSignupForm
             marches={marches}
+            counts={counts}
             countries={countries}
             register={register}
             findCities={findCities}

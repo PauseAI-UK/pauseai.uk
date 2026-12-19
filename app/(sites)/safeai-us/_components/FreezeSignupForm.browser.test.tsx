@@ -13,21 +13,29 @@ import {
   freezeMarchesWritten,
 } from "@/lib/content/safeai-us/march";
 import { spamCheckCopy } from "@/lib/content/spam-check";
-import type { FreezeSignupId } from "@/lib/events/freeze-signups";
+import { FREEZE_SIGNUPS, type FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES } from "@/lib/marches";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import FreezeChoice from "./FreezeChoice";
 import { exampleCities, exampleCountries, findExampleCities } from "./FreezeCityField.examples";
 import FreezeSignupForm from "./FreezeSignupForm";
+import { exampleCounts, noCounts } from "./FreezeSignupForm.examples";
 
 type Register = (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
 
 /** The form, still, with nothing listening for it to move on, sent to `register`. */
-const form = (register: Register, more: { onRegistered?: (email: string, id: FreezeSignupId) => void } = {}) => (
+const form = (
+  register: Register,
+  more: {
+    onRegistered?: (email: string, id: FreezeSignupId) => void;
+    counts?: Record<FreezeSignupId, number | null>;
+  } = {},
+) => (
   <FreezeChoice>
     <FreezeSignupForm
       marches={freezeMarchesWritten}
+      counts={noCounts}
       countries={exampleCountries}
       findCities={findExampleCities}
       register={register}
@@ -121,6 +129,30 @@ describe("FreezeSignupForm", () => {
     await expect.element(policy).toHaveAttribute("href", freezePrivacyPath);
     await expect.element(policy).toHaveAttribute("target", "_blank");
     await expect.element(page.getByRole("button", { name: freezeFormCopy.submit })).toBeVisible();
+  });
+
+  it("says how many are going to each march under its lozenge, and none under the one for anywhere else", async () => {
+    await render(form(taken, { counts: exampleCounts }));
+    const under = (name: string) => lozenge(name).element().closest("div")!.parentElement!.textContent;
+    expect(under(freezeLozengeNames["san-francisco"])).toBe(`${freezeLozengeNames["san-francisco"]}820 going`);
+    expect(under(freezeLozengeNames.london)).toBe(`${freezeLozengeNames.london}420 going`);
+    expect(under(freezeLozengeNames.elsewhere)).toBe(freezeLozengeNames.elsewhere);
+  });
+
+  it("says nothing under a march's lozenge when Luma can't say how many are going", async () => {
+    await render(form(taken));
+    expect(page.getByText(/going/).query()).toBeNull();
+  });
+
+  it("links London's lozenge to its march's own page on PauseAI UK's site, in a new tab, outside the choice's name", async () => {
+    await render(form(taken));
+    await expect.element(page.getByRole("radio", { name: freezeLozengeNames.london, exact: true })).toBeInTheDocument();
+    const out = page.getByRole("link", { name: /opens in a new tab/ });
+    await expect.element(out).toHaveAttribute("href", FREEZE_SIGNUPS.london.marchPage!);
+    await expect.element(out).toHaveAttribute("target", "_blank");
+    expect(FREEZE_SIGNUPS.london.marchPage).toBe(`${PAUSEAI_UK_ORGANISATION.origin}${MARCHES["uk-2027-04"].path}`);
+    expect(FREEZE_SIGNUPS["san-francisco"].marchPage).toBeNull();
+    expect(page.getByRole("link", { name: /opens in a new tab/ }).elements()).toHaveLength(1);
   });
 
   it("asks what London's march's own form asks, and says PauseAI UK keeps the sign-up, with its privacy policy", async () => {
@@ -444,6 +476,7 @@ describe("FreezeSignupForm", () => {
       <FreezeChoice>
         <FreezeSignupForm
           marches={freezeMarchesWritten}
+          counts={noCounts}
           countries={exampleCountries}
           findCities={findExampleCities}
           turnstileSiteKey="site"

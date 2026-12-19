@@ -459,8 +459,7 @@ briefings", "The march sign-up").
 - **PauseCon's pages** share the march's frame, bands, type, orange
   button and hero.
 - **The March to Freeze AI's site** is the march's sections with the
-  orange and the accent turned to its red (`--freeze-red`), beside its
-  blue (`--freeze-blue`).
+  orange and the accent turned to its logo's blue (`--freeze-blue`).
 - **PauseFest's page** has its flyer's orange (`--fest-orange`) and its
   title in Montserrat.
 - **Each organisation's staff pages** take its accent and its logo, and

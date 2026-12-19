@@ -19,7 +19,8 @@ export const FACES = 3;
  * the march's name in two parts, the second marked (marchTitle()), or a
  * page's own `title` in those parts, its `lede` the line under it, and its
  * `photo` what's behind them. Without `place`, it says when alone
- * (HeroFacts).
+ * (HeroFacts). With `besideFacts`, the `actions` sit to the right of when
+ * and where on a desktop, rather than under them.
  */
 export default function SignupHero({
   march,
@@ -29,6 +30,7 @@ export default function SignupHero({
   photo,
   place = true,
   actions,
+  besideFacts = false,
 }: {
   march: March;
   guests?: FeaturedGuest[];
@@ -37,7 +39,9 @@ export default function SignupHero({
   photo: ReactNode;
   place?: boolean;
   actions?: ReactNode;
+  besideFacts?: boolean;
 }) {
+  const facts = <HeroFacts march={march} place={place} />;
   return (
     <section className={m("hero")}>
       {photo}
@@ -48,17 +52,25 @@ export default function SignupHero({
 
         <p className={m("hero-lede")}>{lede}</p>
 
-        <HeroFacts march={march} place={place} />
-
-        {actions ?? (
-          <div className={m("hero-cta")}>
-            <a className={m("btn")} href="#register">
-              Register now
-            </a>
-            <a className={m("btn btn-light")} href="#on-the-day">
-              See all details
-            </a>
+        {besideFacts ? (
+          <div className={m("hero-facts-beside")}>
+            {facts}
+            {actions}
           </div>
+        ) : (
+          <>
+            {facts}
+            {actions ?? (
+              <div className={m("hero-cta")}>
+                <a className={m("btn")} href="#register">
+                  Register now
+                </a>
+                <a className={m("btn btn-light")} href="#on-the-day">
+                  See all details
+                </a>
+              </div>
+            )}
+          </>
         )}
 
         <SignupGoing>{guests.length > 0 && <GoingFaces guests={guests.slice(0, FACES)} />}</SignupGoing>

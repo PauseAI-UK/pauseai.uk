@@ -24,6 +24,7 @@ import {
   permissionsAt,
   organisationById,
   organisationOfHost,
+  pageElsewhere,
   PAUSEAI_UK_ORGANISATION,
   ALLIANCE_ORGANISATION,
   type Organisation,
@@ -159,6 +160,13 @@ describe("the organisations", () => {
     vi.resetModules();
     expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual({});
     vi.unstubAllEnvs();
+  });
+});
+
+describe("a page elsewhere", () => {
+  it("is on the other organisation's site, and nowhere when it's the same organisation's", () => {
+    expect(pageElsewhere(ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, "/march")).toBe("https://pauseai.uk/march");
+    expect(pageElsewhere(ALLIANCE_ORGANISATION, ALLIANCE_ORGANISATION, "/")).toBeNull();
   });
 });
 

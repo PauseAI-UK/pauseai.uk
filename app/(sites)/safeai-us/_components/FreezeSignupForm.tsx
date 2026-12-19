@@ -15,6 +15,7 @@ import {
   countriesOf,
   FREEZE_LOZENGES,
   FREEZE_SIGNUPS,
+  isForAMarch,
   signupIn,
   startsIn,
   type FreezeSignup,
@@ -28,6 +29,7 @@ import { m } from "../../_components/classes";
 import styles from "../freeze.module.css";
 import { useFreezeChoice, type FreezeChosen } from "./FreezeChoice";
 import FreezeCityField, { type FindCities } from "./FreezeCityField";
+import FreezeMarchPage from "./FreezeMarchPage";
 import FreezeCountryField from "./FreezeCountryField";
 
 type FormError = { message: string; offerLuma: boolean };
@@ -85,6 +87,7 @@ function errorFor(
  */
 export default function FreezeSignupForm({
   marches,
+  counts,
   countries,
   register,
   findCities,
@@ -94,6 +97,7 @@ export default function FreezeSignupForm({
   turnstileSiteKey,
 }: {
   marches: FreezeMarches;
+  counts: Record<FreezeSignupId, number | null>;
   countries: readonly ListedCountry[];
   register: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
   findCities: FindCities;
@@ -211,18 +215,31 @@ export default function FreezeSignupForm({
         <div className={styles.lozenges}>
           {/* Firefox puts a radio's choice back on a reload, before the page's own choice, which starts on the
               first, is drawn; "off" keeps it from doing so, so the lozenge ticked is the form shown. */}
-          {FREEZE_LOZENGES.map((each, at) => (
-            <label key={each.id} className={styles.lozenge}>
-              <input
-                type="radio"
-                name="where"
-                autoComplete="off"
-                checked={at === chosen.lozenge}
-                onChange={() => choose({ lozenge: at, country: startsIn(each) })}
-              />
-              {freezeLozengeNames[each.id]}
-            </label>
-          ))}
+          {FREEZE_LOZENGES.map((each, at) => {
+            const signup = isForAMarch(each) ? each.places[0].signup : null;
+            const count = signup === null ? null : counts[signup];
+            const page = signup === null ? null : FREEZE_SIGNUPS[signup].marchPage;
+            return (
+              <div key={each.id} className={styles["lozenge-place"]}>
+                {/* The lozenge's shape around its label, which covers it, and the link to its march's own page, over
+                    that, kept out of the label so it isn't part of the choice's name. */}
+                <div className={styles.lozenge}>
+                  <label className={styles["lozenge-main"]}>
+                    <input
+                      type="radio"
+                      name="where"
+                      autoComplete="off"
+                      checked={at === chosen.lozenge}
+                      onChange={() => choose({ lozenge: at, country: startsIn(each) })}
+                    />
+                    {freezeLozengeNames[each.id]}
+                  </label>
+                  {page !== null && <FreezeMarchPage page={page} name={freezeLozengeNames[each.id]} />}
+                </div>
+                {count !== null && <p className={styles["lozenge-count"]}>{count.toLocaleString("en-US")} going</p>}
+              </div>
+            );
+          })}
         </div>
         {words.about !== null && <p className={m("hint")}>{words.about}</p>}
       </fieldset>

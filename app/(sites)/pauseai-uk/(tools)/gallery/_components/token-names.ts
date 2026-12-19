@@ -78,9 +78,6 @@ export const COLOUR_TOKENS = [
   "--march-orange",
   "--fest-orange",
   "--fest-orange-light",
-  "--freeze-red",
-  "--freeze-red-accent",
-  "--freeze-red-light",
   "--freeze-blue",
   "--freeze-blue-light",
 ];
