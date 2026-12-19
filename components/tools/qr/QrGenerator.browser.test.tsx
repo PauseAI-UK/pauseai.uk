@@ -59,7 +59,7 @@ describe("QrGenerator", () => {
   it("previews a code for pauseai.uk, with tips for printing it", async () => {
     const { container } = await render(<QrGenerator brand={pauseaiQr} />);
     expect(preview(container)?.alt).toBe("QR code for https://pauseai.uk");
-    expect(page.getByRole("radiogroup").elements()).toHaveLength(0);
+    expect(page.getByRole("radiogroup", { name: "Logo colour" }).elements()).toHaveLength(0);
     await expect
       .element(page.getByRole("link", { name: "https://pauseai.uk" }))
       .toHaveAttribute("href", "https://pauseai.uk");
@@ -173,6 +173,26 @@ describe("QrGenerator", () => {
     await page.getByRole("button", { name: "Download PNG" }).click();
     await expect.poll(() => downloads.png.mock.calls.length).toBe(2);
     expect(downloads.png.mock.lastCall![0].height).toBeGreaterThan(2048);
+  });
+
+  it("leaves out the white background when asked, in the preview, the SVG and the PNG", async () => {
+    const { container } = await render(<QrGenerator brand={pauseaiQr} />);
+    // The alpha of the PNG's top-left pixel, which is background.
+    const corner = async (calls: number) => {
+      await page.getByRole("button", { name: "Download PNG" }).click();
+      await expect.poll(() => downloads.png.mock.calls.length).toBe(calls);
+      return downloads.png.mock.lastCall![0].getContext("2d").getImageData(0, 0, 1, 1).data[3];
+    };
+    const background = '<rect width="1000" height="1000" fill="#FFFFFF"/>';
+    expect(decodeURIComponent(preview(container)!.src)).toContain(background);
+    expect(await corner(1)).toBe(255);
+
+    await page.getByRole("radio", { name: "Transparent background" }).click();
+    await expect.poll(() => decodeURIComponent(preview(container)!.src)).not.toContain(background);
+    expect(preview(container)!.className).toMatch(/transparent/);
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect(downloads.text.mock.lastCall![0]).not.toContain(background);
+    expect(await corner(2)).toBe(0);
   });
 
   it("is pending while the PNG is made, and explains a failure", async () => {

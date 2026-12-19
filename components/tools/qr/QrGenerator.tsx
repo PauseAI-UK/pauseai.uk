@@ -74,6 +74,9 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
   // The logo in the colour chosen, or none, for the pause symbol.
   const picture = brand.logoColours[colour]?.logo ?? null;
   const [showLink, setShowLink] = useState(false);
+  // Without a background, the code's white parts show whatever it's put on.
+  const [transparent, setTransparent] = useState(false);
+  const background = transparent ? null : PANEL;
   const [label, setLabel] = useState("");
   // Inlined caption fonts. Also marks the fonts as loaded, so captions are measured in the right font.
   const [fontCss, setFontCss] = useState<string | null>(null);
@@ -125,7 +128,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     const shape = qrShape(target, 1000, logo);
     const layout = captionLayout(1000, caption, measureCaption);
     const svg = qrSvg(shape, {
-      background: PANEL,
+      background,
       roundedPanel: false,
       logo: picture,
       caption: layout,
@@ -133,13 +136,13 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     });
     return { modules: shape.modules, src: svgDataUrl(svg), overflow: layout.overflow };
     // fontCss is a dependency because measurements change once the fonts have loaded.
-  }, [target, logo, picture, caption, fontCss]);
+  }, [target, logo, picture, background, caption, fontCss]);
 
   async function pngCanvas(): Promise<HTMLCanvasElement> {
     if (hasCaption) await loadCaptionFonts();
     const layout = captionLayout(PNG_SIZE, caption, measureCaption);
     const svg = qrSvg(qrShape(target, PNG_SIZE, logo), {
-      background: PANEL,
+      background,
       roundedPanel: false,
       logo: picture,
     });
@@ -149,8 +152,10 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     canvas.height = layout.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is not supported in this browser");
-    ctx.fillStyle = PANEL;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(image.source, 0, 0, PNG_SIZE, PNG_SIZE);
     // Drawn on the canvas rather than in the SVG: an SVG drawn as an image cannot be relied on to have its fonts ready.
     ctx.fillStyle = INK;
@@ -170,7 +175,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
       const css = hasCaption ? await loadCaptionFonts() : undefined;
       const layout = captionLayout(1000, caption, measureCaption);
       const svg = qrSvg(qrShape(target, 1000, logo), {
-        background: PANEL,
+        background,
         roundedPanel: false,
         logo: picture,
         caption: layout,
@@ -226,7 +231,11 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
         <div className={styles.preview}>
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- generated SVG data URL, not a file next/image can optimise
-            <img src={preview.src} alt={`QR code for ${target}`} className={styles.image} />
+            <img
+              src={preview.src}
+              alt={`QR code for ${target}`}
+              className={transparent ? `${styles.image} ${styles.transparent}` : styles.image}
+            />
           ) : (
             <Loading>
               {invalid ? "Check the web address to see the code." : "Type a web address to make a QR code."}
@@ -295,6 +304,15 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
             <Checkbox id="qr-show-link" checked={showLink} onChange={setShowLink}>
               Show the link under the code
             </Checkbox>
+            <Segmented
+              label="Background"
+              options={[
+                { value: false, label: "White background" },
+                { value: true, label: "Transparent background" },
+              ]}
+              value={transparent}
+              onChange={setTransparent}
+            />
           </div>
           <Label htmlFor="qr-label" note="(optional)">
             Label under the code{" "}

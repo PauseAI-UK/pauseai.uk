@@ -441,6 +441,12 @@ test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page })
   await expect(code).not.toHaveAttribute("src", forScreens!);
   await frame(page, "The logo in its blue for print");
 
+  story("The flyer is coloured, so they ask for the code without its white background.");
+  const onWhite = await code.getAttribute("src");
+  await page.getByRole("radio", { name: "Transparent background" }).click();
+  await expect(code).not.toHaveAttribute("src", onWhite!);
+  await frame(page, "The code on a transparent background");
+
   story("They untick the logo, and the code is drawn without it.");
   const withLogo = await code.getAttribute("src");
   await page.getByRole("checkbox", { name: "Freeze AI logo in the middle" }).uncheck();
