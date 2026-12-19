@@ -5,7 +5,7 @@ export const pauseaiQr: QrBrand = {
   address: "pauseai.uk",
   exampleAddress: "pauseai.uk/join",
   exampleLabel: "Join PauseAI UK",
-  logo: null,
+  logoColours: [],
   logoName: "Pause symbol",
   filePrefix: "pauseai-qr",
 };

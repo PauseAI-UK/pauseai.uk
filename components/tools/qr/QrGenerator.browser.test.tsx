@@ -58,6 +58,7 @@ describe("QrGenerator", () => {
   it("previews a code for pauseai.uk, with tips for printing it", async () => {
     const { container } = await render(<QrGenerator brand={pauseaiQr} />);
     expect(preview(container)?.alt).toBe("QR code for https://pauseai.uk");
+    expect(page.getByRole("radiogroup").elements()).toHaveLength(0);
     await expect
       .element(page.getByRole("link", { name: "https://pauseai.uk" }))
       .toHaveAttribute("href", "https://pauseai.uk");
@@ -66,19 +67,23 @@ describe("QrGenerator", () => {
   });
 
   it("starts with the organisation's address, with its logo in the middle, its examples and its file names", async () => {
+    const [screen, print] = freezeQr.logoColours.map(({ logo }) => logo.svg);
     const { container } = await render(<QrGenerator brand={freezeQr} />);
     expect(preview(container)?.alt).toBe("QR code for https://marchtofreeze.ai");
     await expect.element(input("Web address")).toHaveAttribute("placeholder", "e.g. marchtofreeze.ai");
     await expect.element(input("Label under the code")).toHaveAttribute("placeholder", "e.g. March to Freeze AI");
     const svg = () => decodeURIComponent(preview(container)!.src);
-    expect(svg()).toContain(freezeQr.logo!.svg);
+    expect(svg()).toContain(screen);
     await page.getByRole("button", { name: "Download SVG" }).click();
     expect(downloads.text.mock.lastCall!.slice(0, 2)).toEqual([
-      expect.stringContaining(freezeQr.logo!.svg),
+      expect.stringContaining(screen),
       "freeze-ai-qr-marchtofreeze-ai.svg",
     ]);
+    await page.getByRole("radio", { name: "⁂ Print blue" }).click();
+    await expect.poll(svg).toContain(print);
     await input("Freeze AI logo in the middle").click();
-    await expect.poll(svg).not.toContain(freezeQr.logo!.svg);
+    await expect.poll(svg).not.toContain(print);
+    await expect.element(page.getByRole("radio", { name: "⁂ Print blue" })).toBeDisabled();
     await input("Web address").fill("not an address");
     await expect.element(page.getByText(/Try something like marchtofreeze.ai\./)).toBeVisible();
   });

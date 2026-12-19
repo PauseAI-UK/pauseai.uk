@@ -13,6 +13,7 @@ import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { MARCHES } from "@/lib/marches";
+import { freezeQr } from "@/lib/content/safeai-us/qr";
 import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
@@ -433,8 +434,14 @@ test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page })
   await expect(page.getByRole("img", { name: "QR code for https://luma.com/safeaialliance" })).toBeVisible();
   await frame(page, "A code for another address, with a label");
 
-  story("They untick the logo, and the code is drawn without it.");
+  story("The code is for a flyer, so they choose the logo's blue for print.");
   const code = page.getByRole("img", { name: /^QR code for/ });
+  const forScreens = await code.getAttribute("src");
+  await page.getByRole("radio", { name: freezeQr.logoColours[1].name }).click();
+  await expect(code).not.toHaveAttribute("src", forScreens!);
+  await frame(page, "The logo in its blue for print");
+
+  story("They untick the logo, and the code is drawn without it.");
   const withLogo = await code.getAttribute("src");
   await page.getByRole("checkbox", { name: "Freeze AI logo in the middle" }).uncheck();
   await expect(code).not.toHaveAttribute("src", withLogo!);

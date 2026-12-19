@@ -12,7 +12,7 @@ import { qrShape, qrSvg } from "@/lib/collateral/qrShape";
 import { loadDataUrl } from "@/lib/collateral/render.client";
 import QrScanner from "./QrScanner";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, TextInput } from "@/components/ui/Controls";
+import { Checkbox, Segmented, TextInput } from "@/components/ui/Controls";
 import { FieldError, Hint, Label } from "@/components/ui/Field";
 import StatusMessage from "@/components/ui/StatusMessage";
 import {
@@ -71,6 +71,9 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
   // UTM tagging is switched off for now, see qrTarget in lib/collateral/qr.ts.
   const track = false;
   const [logo, setLogo] = useState(true);
+  const [colour, setColour] = useState(0);
+  // The logo in the colour chosen, or none, for the pause symbol.
+  const picture = brand.logoColours[colour]?.logo ?? null;
   const [showLink, setShowLink] = useState(false);
   const [label, setLabel] = useState("");
   // Inlined caption fonts. Also marks the fonts as loaded, so captions are measured in the right font.
@@ -125,13 +128,13 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     const svg = qrSvg(shape, {
       background: PANEL,
       roundedPanel: false,
-      logo: brand.logo,
+      logo: picture,
       caption: layout,
       fontCss: fontCss ?? undefined,
     });
     return { modules: shape.modules, src: svgDataUrl(svg), overflow: layout.overflow };
     // fontCss is a dependency because measurements change once the fonts have loaded.
-  }, [target, logo, brand, caption, fontCss]);
+  }, [target, logo, picture, caption, fontCss]);
 
   async function pngCanvas(): Promise<HTMLCanvasElement> {
     if (hasCaption) await loadCaptionFonts();
@@ -139,7 +142,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     const svg = qrSvg(qrShape(target, PNG_SIZE, logo), {
       background: PANEL,
       roundedPanel: false,
-      logo: brand.logo,
+      logo: picture,
     });
     const image = await loadDataUrl(svgDataUrl(svg));
     const canvas = document.createElement("canvas");
@@ -170,7 +173,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
       const svg = qrSvg(qrShape(target, 1000, logo), {
         background: PANEL,
         roundedPanel: false,
-        logo: brand.logo,
+        logo: picture,
         caption: layout,
         fontCss: css,
       });
@@ -281,6 +284,15 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
             <Checkbox id="qr-logo" checked={logo} onChange={setLogo}>
               {brand.logoName} in the middle
             </Checkbox>
+            {brand.logoColours.length > 1 && (
+              <Segmented
+                label="⁂ Logo colour"
+                options={brand.logoColours.map(({ name }, i) => ({ value: String(i), label: name }))}
+                value={String(colour)}
+                onChange={(i) => setColour(Number(i))}
+                disabled={!logo}
+              />
+            )}
             <Checkbox id="qr-show-link" checked={showLink} onChange={setShowLink}>
               Show the link under the code
             </Checkbox>
