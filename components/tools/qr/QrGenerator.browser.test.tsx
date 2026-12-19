@@ -126,11 +126,8 @@ describe("QrGenerator", () => {
   it("sets the link under the code in the caption's font", async () => {
     const { container } = await render(<QrGenerator brand={pauseaiQr} />);
     await input("Show the link under the code").click();
-    const link = () =>
-      new DOMParser()
-        .parseFromString(decodeURIComponent(preview(container)!.src).replace(/^[^,]*,/, ""), "image/svg+xml")
-        .querySelector("text")
-        ?.getAttribute("style");
+    // The style of the first line of text in the SVG, the link's, as there is no label.
+    const link = () => /<text [^>]*style="([^"]*)"/.exec(decodeURIComponent(preview(container)!.src))?.[1];
     await expect.poll(link).toContain(CAPTION_FONT.family);
   });
 
