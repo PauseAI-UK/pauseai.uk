@@ -15,8 +15,8 @@ const SECTIONS: [href: string, label: string][] = [
   ["#on-the-day", "On the day"],
 ];
 
-/** The Freeze AI logo, the site's icon as a picture. */
-const LOGO = `${ALLIANCE_IMAGES}/favicon/favicon.svg`;
+/** The Freeze AI logo, in its blue on a clear background. */
+const LOGO = `${ALLIANCE_IMAGES}/logo.svg`;
 
 /**
  * The March to Freeze AI's bar across the top of the page: the Freeze AI

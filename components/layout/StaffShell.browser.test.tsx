@@ -26,7 +26,7 @@ describe("OrganisationPages", () => {
     expect(box.dataset).toMatchObject({ organisation: "safeai-us", staffNav: "folded" });
     // Its accent, the blue of its logo, where PauseAI UK's pages keep the site's.
     const accent = (el: Element) => getComputedStyle(el).getPropertyValue("--accent").trim();
-    expect(accent(link.element())).toBe("#2119ff");
+    expect(accent(link.element())).toBe("#2b68ff");
     expect(accent(document.documentElement)).toBe("#e57226");
   });
 });

@@ -43,13 +43,13 @@
   color: var(--white);
 }
 
-/* A band of the soft blue, with white words, and marks on them in the
-   strong blue. */
+/* A band of the blue, with white words, and marks in the blue on the
+   white cards in it. */
 .blue-band {
   display: contents;
   --march-orange: var(--freeze-blue);
-  --surface: var(--freeze-blue-soft);
-  --bg: var(--freeze-blue-soft);
+  --surface: var(--freeze-blue);
+  --bg: var(--freeze-blue);
   --text: var(--white);
   --text-secondary: rgb(var(--white-rgb) / 0.85);
 
@@ -208,7 +208,7 @@
 /* The hero's photos in quarters, behind the marches' dark over the words'
    side: two columns, the line between them slanting from top to bottom, and
    in each two photos, one over the other. The lines between them are the
-   soft blue behind them. The right column starts a slant
+   blue behind them. The right column starts a slant
    back from the left's end, less the line between them. */
 .hero-photos {
   --slant: 240px;
@@ -218,7 +218,7 @@
   inset: 0;
   z-index: -2;
   display: flex;
-  background: var(--freeze-blue-soft);
+  background: var(--freeze-blue);
 }
 .hero-column {
   display: flex;

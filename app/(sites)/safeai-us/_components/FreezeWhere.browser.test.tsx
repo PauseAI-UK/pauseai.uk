@@ -53,7 +53,7 @@ describe("FreezeWhere", () => {
     await render(both);
     const look = (name: string) => getComputedStyle(link(name).element());
     for (const id of ["san-francisco", "london"] as const) {
-      expect(look(freezeLozengeNames[id]).backgroundColor).toBe("rgb(33, 25, 255)");
+      expect(look(freezeLozengeNames[id]).backgroundColor).toBe("rgb(43, 104, 255)");
       expect(look(freezeLozengeNames[id]).color).toBe("rgb(255, 255, 255)");
     }
     const elsewhere = look(freezeLozengeNames.elsewhere);
