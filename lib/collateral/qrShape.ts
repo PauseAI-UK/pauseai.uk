@@ -207,7 +207,7 @@ export function qrSvg(shape: QrShape, opts: QrSvgOptions): string {
   for (const line of opts.caption?.lines ?? []) {
     parts.push(
       `<text x="${n(size / 2)}" y="${n(line.baseline)}" text-anchor="middle" fill="${INK}" ` +
-        `style="font:${escapeXml(captionFont(line.font, n(line.fontSize)))}">${escapeXml(line.text)}</text>`,
+        `style="font:${escapeXml(captionFont(n(line.fontSize)))}">${escapeXml(line.text)}</text>`,
     );
   }
   parts.push("</svg>");

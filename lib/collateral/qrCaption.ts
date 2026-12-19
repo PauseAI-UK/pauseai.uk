@@ -1,5 +1,5 @@
 import { getBytes } from "@/lib/ask-server";
-import { CAPTION_FONTS, type CaptionFont, type CaptionFonts, type CaptionKind } from "./captionFonts";
+import { CAPTION_FONT, type CaptionKind } from "./captionFonts";
 import { QR_PANEL_PAD } from "./qr";
 import { fitText } from "./text";
 
@@ -14,7 +14,6 @@ export interface QrCaption {
 
 export interface CaptionLine {
   kind: CaptionKind;
-  font: CaptionFont;
   text: string;
   fontSize: number;
   /** Alphabetic baseline, in px from the top of the whole image. Text is centred horizontally. */
@@ -29,22 +28,17 @@ export interface CaptionLayout {
   overflow: boolean;
 }
 
-/** Width of `text` in the given caption font, in px. Injected so tests can run without a canvas. */
-export type CaptionMeasure = (font: CaptionFont, text: string, fontSize: number) => number;
+/** Width of `text` in the caption font, in px. Injected so tests can run without a canvas. */
+export type CaptionMeasure = (text: string, fontSize: number) => number;
 
 /** Where the baseline sits inside a line box, as a share of the line height. */
 const BASELINE_IN_LINE = 0.8;
 
 /**
  * Lays the caption out under a `size` px square code panel. Everything scales with `size`, so the preview, the SVG and
- * the PNG all wrap the same way. `fonts` says which font each line is set in.
+ * the PNG all wrap the same way. The label and the link start at the same size, and each shrinks to fit if it must.
  */
-export function captionLayout(
-  size: number,
-  caption: QrCaption,
-  fonts: CaptionFonts,
-  measure: CaptionMeasure,
-): CaptionLayout {
+export function captionLayout(size: number, caption: QrCaption, measure: CaptionMeasure): CaptionLayout {
   const label = caption.label.trim();
   const link = caption.link.trim();
   if (!label && !link) return { height: size, lines: [], overflow: false };
@@ -56,10 +50,10 @@ export function captionLayout(
   let overflow = false;
   let y = size;
 
-  const block = (kind: CaptionKind, text: string, maxFont: number, minFont: number, maxLines: number) => {
+  const maxFont = size * 0.085;
+  const block = (kind: CaptionKind, text: string, minFont: number, maxLines: number) => {
     const lineHeight = 1.2;
-    const font = fonts[kind];
-    const fit = fitText((t, f) => measure(font, t, f), text, {
+    const fit = fitText(measure, text, {
       maxWidth,
       maxHeight: maxFont * lineHeight * maxLines,
       maxFont,
@@ -70,7 +64,6 @@ export function captionLayout(
     fit.lines.forEach((line, i) => {
       lines.push({
         kind,
-        font,
         text: line,
         fontSize: fit.fontSize,
         baseline: y + (i + BASELINE_IN_LINE) * fit.lineHeightPx,
@@ -79,10 +72,10 @@ export function captionLayout(
     y += fit.height;
   };
 
-  if (label) block("label", label, size * 0.085, size * 0.05, 2);
+  if (label) block("label", label, size * 0.05, 2);
   if (label && link) y += size * 0.01;
   // Links have no spaces to wrap at, so they stay on one line and shrink instead.
-  if (link) block("link", link, size * 0.055, size * 0.03, 1);
+  if (link) block("link", link, size * 0.03, 1);
 
   return { height: Math.ceil(y + pad), lines, overflow };
 }
@@ -90,19 +83,17 @@ export function captionLayout(
 let fontCssPromise: Promise<string> | null = null;
 
 /**
- * @font-face rules with both caption fonts inlined, for SVG downloads, so the text looks the same wherever the file
- * is opened. About 95 KB, so it is only fetched once a caption is used.
+ * An @font-face rule with the caption font inlined, for SVG downloads, so the text looks the same wherever the file
+ * is opened. It is only fetched once a caption is used.
  */
 export function captionFontCss(): Promise<string> {
-  fontCssPromise ??= Promise.all(
-    Object.values(CAPTION_FONTS).map(async ({ family, file, weightRange }) => {
-      const bytes = await getBytes(file);
+  const { family, file, weightRange } = CAPTION_FONT;
+  fontCssPromise ??= getBytes(file)
+    .then((bytes) => {
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return `@font-face{font-family:"${family}";font-weight:${weightRange};src:url(data:font/woff2;base64,${btoa(binary)}) format("woff2");}`;
-    }),
-  )
-    .then((rules) => rules.join(""))
+    })
     .catch((e: unknown) => {
       // Let a later call try again.
       fontCssPromise = null;

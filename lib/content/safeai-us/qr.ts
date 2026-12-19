@@ -40,6 +40,5 @@ export const freezeQr: QrBrand = {
     { name: "Print blue", logo: freezeLogo("#006EB9") },
   ],
   logoName: "Freeze AI logo",
-  captionFonts: { label: "headline", link: "headline" },
   filePrefix: "freeze-ai-qr",
 };

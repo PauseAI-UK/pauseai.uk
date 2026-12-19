@@ -1,17 +1,13 @@
-import type { CaptionFonts } from "./captionFonts";
 import { describe, expect, it } from "vitest";
 import { captionLayout, type CaptionMeasure } from "./qrCaption";
 import { qrShape, qrSvg } from "./qrShape";
 
 /** Every character is 0.6em wide. */
-const measure: CaptionMeasure = (_font, text, fontSize) => text.length * fontSize * 0.6;
-
-/** The label like a headline, the link like body text. */
-const fonts: CaptionFonts = { label: "headline", link: "body" };
+const measure: CaptionMeasure = (text, fontSize) => text.length * fontSize * 0.6;
 
 describe("captionLayout", () => {
   it("leaves the image square when there is no caption", () => {
-    expect(captionLayout(1000, { label: " ", link: "" }, fonts, measure)).toEqual({
+    expect(captionLayout(1000, { label: " ", link: "" }, measure)).toEqual({
       height: 1000,
       lines: [],
       overflow: false,
@@ -19,10 +15,10 @@ describe("captionLayout", () => {
   });
 
   it("puts the label above the link, both under the code panel", () => {
-    const layout = captionLayout(1000, { label: "Join PauseAI UK", link: "pauseai.uk/join" }, fonts, measure);
-    expect(layout.lines.map((l) => [l.kind, l.font, l.text])).toEqual([
-      ["label", "headline", "Join PauseAI UK"],
-      ["link", "body", "pauseai.uk/join"],
+    const layout = captionLayout(1000, { label: "Join PauseAI UK", link: "pauseai.uk/join" }, measure);
+    expect(layout.lines.map((l) => [l.kind, l.text])).toEqual([
+      ["label", "Join PauseAI UK"],
+      ["link", "pauseai.uk/join"],
     ]);
     expect(layout.lines[0].baseline).toBeGreaterThan(1000);
     expect(layout.lines[1].baseline).toBeGreaterThan(layout.lines[0].baseline);
@@ -30,27 +26,27 @@ describe("captionLayout", () => {
     expect(layout.overflow).toBe(false);
   });
 
+  it("sets the link as big as the label when it fits", () => {
+    const layout = captionLayout(1000, { label: "Join us", link: "pauseai.uk" }, measure);
+    expect(layout.lines[1].fontSize).toBe(layout.lines[0].fontSize);
+  });
+
   it("wraps a long label onto a second line", () => {
-    const layout = captionLayout(
-      1000,
-      { label: "Come to our next meeting in central London", link: "" },
-      fonts,
-      measure,
-    );
+    const layout = captionLayout(1000, { label: "Come to our next meeting in central London", link: "" }, measure);
     expect(layout.lines.length).toBe(2);
     expect(layout.overflow).toBe(false);
   });
 
   it("flags a link too long to fit even at its smallest size", () => {
-    const layout = captionLayout(1000, { label: "", link: `pauseai.uk/${"x".repeat(80)}` }, fonts, measure);
+    const layout = captionLayout(1000, { label: "", link: `pauseai.uk/${"x".repeat(80)}` }, measure);
     expect(layout.lines).toHaveLength(1);
     expect(layout.overflow).toBe(true);
   });
 
   it("scales with the image, so every size wraps the same way", () => {
     const caption = { label: "Come to our next meeting in central London", link: "pauseai.uk/join" };
-    const small = captionLayout(1000, caption, fonts, measure);
-    const big = captionLayout(2000, caption, fonts, measure);
+    const small = captionLayout(1000, caption, measure);
+    const big = captionLayout(2000, caption, measure);
     expect(big.lines.map((l) => l.text)).toEqual(small.lines.map((l) => l.text));
     expect(big.height).toBeCloseTo(small.height * 2, -1);
   });
@@ -58,7 +54,7 @@ describe("captionLayout", () => {
 
 describe("qrSvg with a caption", () => {
   it("grows taller, embeds the fonts and escapes the text", () => {
-    const layout = captionLayout(1000, { label: "Tea & <biscuits>", link: "pauseai.uk" }, fonts, measure);
+    const layout = captionLayout(1000, { label: "Tea & <biscuits>", link: "pauseai.uk" }, measure);
     const svg = qrSvg(qrShape("https://pauseai.uk", 1000, true), {
       background: "#FFFFFF",
       roundedPanel: false,
@@ -74,7 +70,7 @@ describe("qrSvg with a caption", () => {
   it("is unchanged without one", () => {
     const shape = qrShape("https://pauseai.uk", 1000, true);
     expect(
-      qrSvg(shape, { background: "#FFFFFF", caption: captionLayout(1000, { label: "", link: "" }, fonts, measure) }),
+      qrSvg(shape, { background: "#FFFFFF", caption: captionLayout(1000, { label: "", link: "" }, measure) }),
     ).toBe(qrSvg(shape, { background: "#FFFFFF" }));
   });
 });

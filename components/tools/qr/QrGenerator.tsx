@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { declareCanvasFonts } from "@/lib/collateral/canvasFonts.client";
 import { canvasToPngBlob, downloadCanvasPng, downloadText } from "@/lib/collateral/export.client";
-import { CAPTION_FONTS, captionFont } from "@/lib/collateral/captionFonts";
+import { captionFont } from "@/lib/collateral/captionFonts";
 import { INK } from "@/lib/collateral/colours";
 import { displayLink, isQrLink, qrFilenameStem, qrMinPrintMm, qrTarget } from "@/lib/collateral/qr";
 import { captionFontCss, captionLayout, type CaptionMeasure, type QrCaption } from "@/lib/collateral/qrCaption";
@@ -30,18 +30,17 @@ const PNG_SIZE = 2048;
 const PANEL = "#FFFFFF";
 
 let measureCtx: CanvasRenderingContext2D | null = null;
-const measureCaption: CaptionMeasure = (font, text, fontSize) => {
+const measureCaption: CaptionMeasure = (text, fontSize) => {
   measureCtx ??= document.createElement("canvas").getContext("2d");
   if (!measureCtx) return text.length * fontSize * 0.55;
-  measureCtx.font = captionFont(font, fontSize);
+  measureCtx.font = captionFont(fontSize);
   return measureCtx.measureText(text).width;
 };
 
-/** Loads the caption fonts into the page, for measuring and the PNG, and returns them inlined, for the SVG. */
+/** Loads the caption font into the page, for measuring and the PNG, and returns it inlined, for the SVG. */
 async function loadCaptionFonts(): Promise<string> {
-  const fonts = Object.keys(CAPTION_FONTS) as (keyof typeof CAPTION_FONTS)[];
   declareCanvasFonts();
-  const [css] = await Promise.all([captionFontCss(), ...fonts.map((f) => document.fonts.load(captionFont(f, 40)))]);
+  const [css] = await Promise.all([captionFontCss(), document.fonts.load(captionFont(40))]);
   return css;
 }
 
@@ -124,7 +123,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
   const preview = useMemo(() => {
     if (!target) return null;
     const shape = qrShape(target, 1000, logo);
-    const layout = captionLayout(1000, caption, brand.captionFonts, measureCaption);
+    const layout = captionLayout(1000, caption, measureCaption);
     const svg = qrSvg(shape, {
       background: PANEL,
       roundedPanel: false,
@@ -138,7 +137,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
 
   async function pngCanvas(): Promise<HTMLCanvasElement> {
     if (hasCaption) await loadCaptionFonts();
-    const layout = captionLayout(PNG_SIZE, caption, brand.captionFonts, measureCaption);
+    const layout = captionLayout(PNG_SIZE, caption, measureCaption);
     const svg = qrSvg(qrShape(target, PNG_SIZE, logo), {
       background: PANEL,
       roundedPanel: false,
@@ -158,7 +157,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     for (const line of layout.lines) {
-      ctx.font = captionFont(line.font, line.fontSize);
+      ctx.font = captionFont(line.fontSize);
       ctx.fillText(line.text, PNG_SIZE / 2, line.baseline);
     }
     return canvas;
@@ -169,7 +168,7 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     setMessage(null);
     try {
       const css = hasCaption ? await loadCaptionFonts() : undefined;
-      const layout = captionLayout(1000, caption, brand.captionFonts, measureCaption);
+      const layout = captionLayout(1000, caption, measureCaption);
       const svg = qrSvg(qrShape(target, 1000, logo), {
         background: PANEL,
         roundedPanel: false,
