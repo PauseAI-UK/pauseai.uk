@@ -9,7 +9,7 @@ import HeroPhotos from "./HeroPhotos";
 /**
  * The March to Freeze AI's first screen, for `march`, its march as it
  * stands: the marches' hero, with its
- * name, "Freeze AI" in its red and the year in white, over its photos,
+ * name, "Freeze AI" in its blue, over its photos,
  * when it is, with no place and no time zone, as it's at those times in
  * more than one city, the choice of where to march in place of the hero's
  * buttons (FreezeWhere), and how many have registered, with the faces of
@@ -22,10 +22,11 @@ export default function FreezeHero({ march, guests }: { march: March; guests?: F
       guests={guests}
       place={false}
       actions={<FreezeWhere />}
+      besideFacts
       title={[
         "March to",
         <span key="hit" className={styles["title-hit"]}>
-          Freeze AI <span className={styles.year}>2027</span>
+          Freeze AI
         </span>,
       ]}
       lede="Join the biggest ever demonstration for AI safety"

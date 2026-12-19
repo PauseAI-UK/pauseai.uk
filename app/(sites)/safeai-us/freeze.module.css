@@ -1,15 +1,18 @@
-/* The March to Freeze AI's red, in place of the oranges, for everything
+/* The March to Freeze AI's blue, in place of the oranges, for everything
    inside its layout: the marches' stylesheet reads the march's orange, and
-   the focus ring the accent. Its buttons are its blue, with white
-   words, but for the light ones. */
+   the focus ring the accent. Its buttons are the blue, with white words,
+   but for the light ones. */
 .colours {
-  --march-orange: var(--freeze-red);
-  --accent: var(--freeze-red-accent);
-  --accent-strong: var(--freeze-red-accent);
-  --accent-light: var(--freeze-red-light);
+  --march-orange: var(--freeze-blue);
+  --accent: var(--freeze-blue);
+  --accent-strong: var(--freeze-blue);
+  --accent-rgb: var(--freeze-blue-rgb);
+  --accent-light: var(--freeze-blue-light);
   --focus-ring: 2px solid var(--accent);
   --march-button: var(--freeze-blue);
   --march-button-text: var(--white);
+  /* Its highlights draw in as soon as their words are on screen. */
+  --mark-below: 0px;
   /* Its highlights stand a little taller than the words, above and below. */
   --highlight-room: 0.08em;
   /* The hero's dark, on the words' side, a little darker. */
@@ -32,38 +35,42 @@
   --marked-ink: var(--white);
 }
 
-/* The title's marked words, in the red, on a line a little further below
+/* The title's marked words, in the blue, on a line a little further below
    the one above than the title's tight lines are. */
 .title-hit {
   display: inline-block;
   margin-top: 0.1em;
 }
-/* The year after the march's name, in white. */
-.year {
-  color: var(--white);
+/* On a desktop the title is a little bigger, and the space between its
+   two lines a little above the middle of the hero's height: that space is
+   1.054em below the title's top. The rest sits a little lower than in
+   another march's hero. In a hero too short for that, the title stays the
+   hero's gap above the line under it, which starts at most 274px above
+   the hero's foot, with the count of those registered under the buttons. */
+@media (min-width: 768px) {
+  section:has(.title-hit) {
+    padding-bottom: 72px;
+  }
+  h1:has(.title-hit) {
+    position: absolute;
+    left: var(--hero-edge);
+    top: min(50%, calc(100% - 282px - 1.006em));
+    font-size: clamp(50px, 6.7vw, 97px);
+    transform: translateY(calc(-1.054em - 16px));
+  }
 }
 
-/* A band of the soft blue, with white words, and marks on them in the
-   strong blue. */
+/* A band of the blue, with white words, and marks in the blue on the
+   white cards in it. */
 .blue-band {
   display: contents;
   --march-orange: var(--freeze-blue);
-  --surface: var(--freeze-blue-soft);
-  --bg: var(--freeze-blue-soft);
+  --surface: var(--freeze-blue);
+  --bg: var(--freeze-blue);
   --text: var(--white);
   --text-secondary: rgb(var(--white-rgb) / 0.85);
 
   color: var(--text);
-}
-
-/* A tool's page: its controls and links in the blue, as the site's buttons are. */
-.blue-accent {
-  display: contents;
-  --accent: var(--freeze-blue);
-  --accent-strong: var(--freeze-blue);
-  --accent-rgb: var(--freeze-blue-rgb);
-  --accent-light: var(--freeze-blue-light);
-  --focus-ring: 2px solid var(--accent);
 }
 
 /* The groups marching, their logos in a row on a slim black band, each as
@@ -120,14 +127,44 @@
   color: var(--text);
 }
 
-/* The bar across the top: the march's name, on white, and the links to the
-   page's sections and the form at the other end. */
+/* The bar across the top, all white: the march's name, and the links to
+   the page's sections and the form at the other end. It starts over the
+   page, out of sight above the screen, as the page with the hero has it
+   until the hero's title has gone (FreezeHeader), when it drops in: the
+   bar comes before the page's main part, so a bar shown until that
+   arrived would flash up and slide away. A page whose main part isn't
+   marked as having the hero (.with-hero) has it above the page, in sight,
+   as soon as its main part is there. */
 .header {
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   top: 0;
   z-index: 10;
+  visibility: hidden;
   background: var(--white);
-  border-bottom: 1px solid var(--border);
+  transform: translateY(-100%);
+}
+:global(body):has(.with-hero) .header {
+  transition:
+    transform 0.3s ease,
+    visibility 0.3s;
+}
+:global(body):has(.with-hero) .header-shown,
+:global(body):has(main):not(:has(.with-hero)) .header {
+  visibility: visible;
+  transform: none;
+}
+:global(body):has(main):not(:has(.with-hero)) .header {
+  position: sticky;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(body):has(.with-hero) .header {
+    transition: none;
+  }
+}
+/* The main part of a page with the hero. */
+.with-hero {
+  display: block;
 }
 .header-bar {
   display: flex;
@@ -135,25 +172,22 @@
   gap: 8px;
   padding-block: 8px;
 }
-/* The Freeze AI logo and the march's name in words, as tall a line as the
-   bar's other links leave room for, the logo's middle level with the
-   words'. */
+/* The march's name, in the hero title's type on one line: "Freeze AI" in
+   the blue, the rest dark on the bar's white. */
 .name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   color: var(--text);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 64px;
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
 }
-.name-logo {
-  display: block;
-  width: 44px;
-  height: 44px;
+.name-hit {
+  color: var(--freeze-blue);
 }
+
 .header-links {
   display: flex;
   gap: 4px;
@@ -171,7 +205,7 @@
   transition: color 0.2s ease;
 }
 .header-links a:hover {
-  color: var(--freeze-red);
+  color: var(--freeze-blue);
 }
 /* The link to the form: a pill filled with the blue, like the main site's
    Donate. */
@@ -185,16 +219,15 @@
   color: var(--white);
   filter: brightness(0.85);
 }
-/* On a phone the bar is the name and the pill across from it: the links to
-   the sections don't fit beside them, and a row of their own would keep
-   too much of a small screen under a bar that stays at the top. */
+/* On a phone the bar is the name and the pill across from it: the links
+   to the sections don't fit beside them, and a row of their own would keep too much of a small
+   screen under a bar that stays at the top. */
 @media (max-width: 767px) {
   .header-bar {
     padding-block: 4px;
   }
   .name {
-    font-size: 17px;
-    line-height: 52px;
+    font-size: 21px;
   }
   .header-links {
     display: none;
@@ -208,7 +241,7 @@
 /* The hero's photos in quarters, behind the marches' dark over the words'
    side: two columns, the line between them slanting from top to bottom, and
    in each two photos, one over the other. The lines between them are the
-   soft blue behind them. The right column starts a slant
+   blue behind them. The right column starts a slant
    back from the left's end, less the line between them. */
 .hero-photos {
   --slant: 240px;
@@ -218,7 +251,7 @@
   inset: 0;
   z-index: -2;
   display: flex;
-  background: var(--freeze-blue-soft);
+  background: var(--freeze-blue);
 }
 .hero-column {
   display: flex;
@@ -290,6 +323,42 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* A lozenge in the form, with how many have registered for its march
+   under it, in small. */
+.lozenge-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.lozenge-count {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.3;
+}
+/* A link from a lozenge to its march's own page, on another site, in a
+   new tab (FreezeMarchPage): a small mark after its name, in its words'
+   colour, with room round it for a finger. */
+.lozenge-out {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  margin: -8px -8px -8px 4px;
+  padding: 8px;
+  color: inherit;
+}
+.lozenge-out svg {
+  width: 16px;
+  height: 16px;
+}
+/* Under the pointer it keeps its colour, rather than a link's hover's, which
+   is the blue a chosen lozenge is filled with, and sits on a faint disc of
+   it. */
+.lozenge-out:hover {
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: inherit;
+}
 .lozenge {
   position: relative;
   display: flex;
@@ -303,6 +372,10 @@
   color: var(--freeze-blue);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
 }
 /* The radio button itself, there for the keyboard and a screen reader, unseen. */
 .lozenge input {
@@ -322,6 +395,29 @@
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
+/* Under the pointer, but not on the link to its march's own page, which
+   has its own: one not chosen takes a tint of the blue, a filled one
+   darkens, and one outlined in white on the photo a tint of the white.
+   Pressed, each sinks a little. */
+.lozenge:hover:not(:has(.lozenge-out:hover)) {
+  background: var(--freeze-blue-light);
+}
+.lozenge:has(input:checked):hover:not(:has(.lozenge-out:hover)),
+.lozenge-filled:hover:not(:has(.lozenge-out:hover)) {
+  border-color: color-mix(in srgb, var(--freeze-blue) 82%, var(--black));
+  background: color-mix(in srgb, var(--freeze-blue) 82%, var(--black));
+}
+.lozenge-light:hover:not(:has(.lozenge-out:hover)) {
+  background: rgb(var(--white-rgb) / 0.15);
+}
+.lozenge:active:not(:has(.lozenge-out:active)) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lozenge:active:not(:has(.lozenge-out:active)) {
+    transform: none;
+  }
+}
 
 /* The hero's choice of where to march (FreezeWhere), in place of a hero's
    buttons: the form's question, in white, over its lozenges as links, each
@@ -331,7 +427,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 16px;
 }
 .hero-question {
   color: var(--white);
@@ -339,13 +434,47 @@
   font-weight: 600;
   line-height: 1.3;
 }
+/* What a lozenge holds that chooses it, beside the link to its march's own
+   page: in the hero a link down to the form, covering the whole lozenge,
+   under that link; in the form a label, filling the lozenge to the link. */
+.lozenge-main {
+  color: inherit;
+  text-decoration: none;
+}
+.lozenge-main:hover {
+  color: inherit;
+}
+label.lozenge-main {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  border-radius: inherit;
+  cursor: pointer;
+}
+label.lozenge-main:not(:last-child) {
+  margin-inline-end: 0;
+  padding-inline-end: 0;
+}
+a.lozenge-main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.lozenge-main:focus-visible {
+  outline: none;
+}
+.lozenge-split:has(.lozenge-main:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
 .lozenge-large {
   min-height: 56px;
   padding: 0 28px;
   font-size: 16px;
   text-decoration: none;
-  /* A link's colour eases to its hover's, which these haven't. */
-  transition: none;
 }
 .lozenge-light {
   border-color: var(--white);

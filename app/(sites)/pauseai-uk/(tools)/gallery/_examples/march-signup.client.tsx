@@ -29,6 +29,7 @@ import FreezeCombo from "@/app/(sites)/safeai-us/_components/FreezeCombo";
 import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
 import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
 import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
+import { exampleCounts } from "@/app/(sites)/safeai-us/_components/FreezeSignupForm.examples";
 import FreezeWhere from "@/app/(sites)/safeai-us/_components/FreezeWhere";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import { useRef, type ReactNode } from "react";
@@ -109,7 +110,7 @@ export function ShareCardExample() {
   );
 }
 
-/** The March to Freeze AI's form, in its site's red and blue, sent to a stand-in that takes every sign-up. */
+/** The March to Freeze AI's form, in its site's blue, sent to a stand-in that takes every sign-up. */
 export function FreezeRegisterFormExample() {
   return (
     <Logged>
@@ -119,6 +120,7 @@ export function FreezeRegisterFormExample() {
             <FreezeChoice>
               <FreezeRegisterForm
                 marches={freezeMarchesWritten}
+                counts={exampleCounts}
                 countries={exampleCountries}
                 findCities={findExampleCities}
                 register={async (id, input) => {
@@ -144,6 +146,7 @@ export function FreezeSignupFormExample() {
             <FreezeChoice>
               <FreezeSignupForm
                 marches={freezeMarchesWritten}
+                counts={exampleCounts}
                 countries={exampleCountries}
                 findCities={findExampleCities}
                 register={(id, input) => {
@@ -179,6 +182,7 @@ export function FreezeWhereExample() {
               {card(
                 <FreezeSignupForm
                   marches={freezeMarchesWritten}
+                  counts={exampleCounts}
                   countries={exampleCountries}
                   findCities={findExampleCities}
                   register={(id, input) => {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { declareCanvasFonts } from "@/lib/collateral/canvasFonts.client";
 import { canvasToPngBlob, downloadCanvasPng, downloadText } from "@/lib/collateral/export.client";
-import { CAPTION_FONTS, captionFont } from "@/lib/collateral/captionFonts";
+import { captionFont } from "@/lib/collateral/captionFonts";
 import { INK } from "@/lib/collateral/colours";
 import { displayLink, isQrLink, qrFilenameStem, qrMinPrintMm, qrTarget } from "@/lib/collateral/qr";
 import { captionFontCss, captionLayout, type CaptionMeasure, type QrCaption } from "@/lib/collateral/qrCaption";
@@ -12,7 +12,7 @@ import { qrShape, qrSvg } from "@/lib/collateral/qrShape";
 import { loadDataUrl } from "@/lib/collateral/render.client";
 import QrScanner from "./QrScanner";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, TextInput } from "@/components/ui/Controls";
+import { Checkbox, Segmented, TextInput } from "@/components/ui/Controls";
 import { FieldError, Hint, Label } from "@/components/ui/Field";
 import StatusMessage from "@/components/ui/StatusMessage";
 import {
@@ -30,18 +30,17 @@ const PNG_SIZE = 2048;
 const PANEL = "#FFFFFF";
 
 let measureCtx: CanvasRenderingContext2D | null = null;
-const measureCaption: CaptionMeasure = (kind, text, fontSize) => {
+const measureCaption: CaptionMeasure = (text, fontSize) => {
   measureCtx ??= document.createElement("canvas").getContext("2d");
   if (!measureCtx) return text.length * fontSize * 0.55;
-  measureCtx.font = captionFont(kind, fontSize);
+  measureCtx.font = captionFont(fontSize);
   return measureCtx.measureText(text).width;
 };
 
-/** Loads the caption fonts into the page, for measuring and the PNG, and returns them inlined, for the SVG. */
+/** Loads the caption font into the page, for measuring and the PNG, and returns it inlined, for the SVG. */
 async function loadCaptionFonts(): Promise<string> {
-  const kinds = Object.keys(CAPTION_FONTS) as (keyof typeof CAPTION_FONTS)[];
   declareCanvasFonts();
-  const [css] = await Promise.all([captionFontCss(), ...kinds.map((k) => document.fonts.load(captionFont(k, 40)))]);
+  const [css] = await Promise.all([captionFontCss(), document.fonts.load(captionFont(40))]);
   return css;
 }
 
@@ -71,7 +70,13 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
   // UTM tagging is switched off for now, see qrTarget in lib/collateral/qr.ts.
   const track = false;
   const [logo, setLogo] = useState(true);
+  const [colour, setColour] = useState(0);
+  // The logo in the colour chosen, or none, for the pause symbol.
+  const picture = brand.logoColours[colour]?.logo ?? null;
   const [showLink, setShowLink] = useState(false);
+  // Without a background, the code's white parts show whatever it's put on.
+  const [transparent, setTransparent] = useState(false);
+  const background = transparent ? null : PANEL;
   const [label, setLabel] = useState("");
   // Inlined caption fonts. Also marks the fonts as loaded, so captions are measured in the right font.
   const [fontCss, setFontCss] = useState<string | null>(null);
@@ -123,23 +128,23 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     const shape = qrShape(target, 1000, logo);
     const layout = captionLayout(1000, caption, measureCaption);
     const svg = qrSvg(shape, {
-      background: PANEL,
+      background,
       roundedPanel: false,
-      logo: brand.logo,
+      logo: picture,
       caption: layout,
       fontCss: fontCss ?? undefined,
     });
     return { modules: shape.modules, src: svgDataUrl(svg), overflow: layout.overflow };
     // fontCss is a dependency because measurements change once the fonts have loaded.
-  }, [target, logo, brand, caption, fontCss]);
+  }, [target, logo, picture, background, caption, fontCss]);
 
   async function pngCanvas(): Promise<HTMLCanvasElement> {
     if (hasCaption) await loadCaptionFonts();
     const layout = captionLayout(PNG_SIZE, caption, measureCaption);
     const svg = qrSvg(qrShape(target, PNG_SIZE, logo), {
-      background: PANEL,
+      background,
       roundedPanel: false,
-      logo: brand.logo,
+      logo: picture,
     });
     const image = await loadDataUrl(svgDataUrl(svg));
     const canvas = document.createElement("canvas");
@@ -147,15 +152,17 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
     canvas.height = layout.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is not supported in this browser");
-    ctx.fillStyle = PANEL;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(image.source, 0, 0, PNG_SIZE, PNG_SIZE);
     // Drawn on the canvas rather than in the SVG: an SVG drawn as an image cannot be relied on to have its fonts ready.
     ctx.fillStyle = INK;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     for (const line of layout.lines) {
-      ctx.font = captionFont(line.kind, line.fontSize);
+      ctx.font = captionFont(line.fontSize);
       ctx.fillText(line.text, PNG_SIZE / 2, line.baseline);
     }
     return canvas;
@@ -168,9 +175,9 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
       const css = hasCaption ? await loadCaptionFonts() : undefined;
       const layout = captionLayout(1000, caption, measureCaption);
       const svg = qrSvg(qrShape(target, 1000, logo), {
-        background: PANEL,
+        background,
         roundedPanel: false,
-        logo: brand.logo,
+        logo: picture,
         caption: layout,
         fontCss: css,
       });
@@ -224,7 +231,11 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
         <div className={styles.preview}>
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- generated SVG data URL, not a file next/image can optimise
-            <img src={preview.src} alt={`QR code for ${target}`} className={styles.image} />
+            <img
+              src={preview.src}
+              alt={`QR code for ${target}`}
+              className={transparent ? `${styles.image} ${styles.transparent}` : styles.image}
+            />
           ) : (
             <Loading>
               {invalid ? "Check the web address to see the code." : "Type a web address to make a QR code."}
@@ -281,9 +292,27 @@ export default function QrGenerator({ brand }: { brand: QrBrand }) {
             <Checkbox id="qr-logo" checked={logo} onChange={setLogo}>
               {brand.logoName} in the middle
             </Checkbox>
+            {brand.logoColours.length > 1 && (
+              <Segmented
+                label="Logo colour"
+                options={brand.logoColours.map(({ name }, i) => ({ value: String(i), label: name }))}
+                value={String(colour)}
+                onChange={(i) => setColour(Number(i))}
+                disabled={!logo}
+              />
+            )}
             <Checkbox id="qr-show-link" checked={showLink} onChange={setShowLink}>
               Show the link under the code
             </Checkbox>
+            <Segmented
+              label="Background"
+              options={[
+                { value: false, label: "White background" },
+                { value: true, label: "Transparent background" },
+              ]}
+              value={transparent}
+              onChange={setTransparent}
+            />
           </div>
           <Label htmlFor="qr-label" note="(optional)">
             Label under the code{" "}

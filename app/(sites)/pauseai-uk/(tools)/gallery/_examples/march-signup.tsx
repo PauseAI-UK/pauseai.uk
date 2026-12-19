@@ -38,6 +38,7 @@ import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
 import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
+import FreezeMarchPage from "@/app/(sites)/safeai-us/_components/FreezeMarchPage";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { Group } from "../_components/types";
 import SignupDone from "@/app/(sites)/_components/SignupDone";
@@ -433,6 +434,26 @@ export const marchSignup: Group = {
         {
           label: "The hero's choice of where to march, a march's lozenges filled, over the form it leads to",
           render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeMarchPage",
+      file: "app/(sites)/safeai-us/_components/FreezeMarchPage.tsx",
+      variants: [
+        {
+          label:
+            "A link from a lozenge to its march's own page on another site, after its name, on a lozenge filled and not",
+          render: () => (
+            <div className={freeze.colours} style={{ display: "flex", gap: 8 }}>
+              <div className={`${freeze.lozenge} ${freeze["lozenge-filled"]}`}>
+                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
+              </div>
+              <div className={freeze.lozenge}>
+                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
+              </div>
+            </div>
+          ),
         },
       ],
     },

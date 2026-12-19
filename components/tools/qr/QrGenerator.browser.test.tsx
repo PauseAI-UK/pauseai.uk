@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import { nextCall } from "@/tests/browser/next-call";
 import { pauseaiQr } from "@/lib/content/pauseai-uk/qr";
 import { freezeQr } from "@/lib/content/safeai-us/qr";
+import { CAPTION_FONT } from "@/lib/collateral/captionFonts";
 import QrGenerator from "./QrGenerator";
 
 // Downloads go through these; the tests check what would be saved.
@@ -58,6 +59,7 @@ describe("QrGenerator", () => {
   it("previews a code for pauseai.uk, with tips for printing it", async () => {
     const { container } = await render(<QrGenerator brand={pauseaiQr} />);
     expect(preview(container)?.alt).toBe("QR code for https://pauseai.uk");
+    expect(page.getByRole("radiogroup", { name: "Logo colour" }).elements()).toHaveLength(0);
     await expect
       .element(page.getByRole("link", { name: "https://pauseai.uk" }))
       .toHaveAttribute("href", "https://pauseai.uk");
@@ -66,19 +68,23 @@ describe("QrGenerator", () => {
   });
 
   it("starts with the organisation's address, with its logo in the middle, its examples and its file names", async () => {
+    const [screen, print] = freezeQr.logoColours.map(({ logo }) => logo.svg);
     const { container } = await render(<QrGenerator brand={freezeQr} />);
     expect(preview(container)?.alt).toBe("QR code for https://marchtofreeze.ai");
     await expect.element(input("Web address")).toHaveAttribute("placeholder", "e.g. marchtofreeze.ai");
     await expect.element(input("Label under the code")).toHaveAttribute("placeholder", "e.g. March to Freeze AI");
     const svg = () => decodeURIComponent(preview(container)!.src);
-    expect(svg()).toContain(freezeQr.logo!.svg);
+    expect(svg()).toContain(screen);
     await page.getByRole("button", { name: "Download SVG" }).click();
     expect(downloads.text.mock.lastCall!.slice(0, 2)).toEqual([
-      expect.stringContaining(freezeQr.logo!.svg),
+      expect.stringContaining(screen),
       "freeze-ai-qr-marchtofreeze-ai.svg",
     ]);
+    await page.getByRole("radio", { name: "Print blue" }).click();
+    await expect.poll(svg).toContain(print);
     await input("Freeze AI logo in the middle").click();
-    await expect.poll(svg).not.toContain(freezeQr.logo!.svg);
+    await expect.poll(svg).not.toContain(print);
+    await expect.element(page.getByRole("radio", { name: "Print blue" })).toBeDisabled();
     await input("Web address").fill("not an address");
     await expect.element(page.getByText(/Try something like marchtofreeze.ai\./)).toBeVisible();
   });
@@ -115,6 +121,14 @@ describe("QrGenerator", () => {
     const tips = () => page.getByRole("list").element().textContent;
     await expect.poll(tips).toContain("A shorter link scans more easily.");
     await expect.poll(tips).toContain("The text under the code is too long to fit.");
+  });
+
+  it("sets the link under the code in the caption's font", async () => {
+    const { container } = await render(<QrGenerator brand={pauseaiQr} />);
+    await input("Show the link under the code").click();
+    // The style of the first line of text in the SVG, the link's, as there is no label.
+    const link = () => /<text [^>]*style="([^"]*)"/.exec(decodeURIComponent(preview(container)!.src))?.[1];
+    await expect.poll(link).toContain(CAPTION_FONT.family);
   });
 
   it("can leave out the pause symbol", async () => {
@@ -159,6 +173,26 @@ describe("QrGenerator", () => {
     await page.getByRole("button", { name: "Download PNG" }).click();
     await expect.poll(() => downloads.png.mock.calls.length).toBe(2);
     expect(downloads.png.mock.lastCall![0].height).toBeGreaterThan(2048);
+  });
+
+  it("leaves out the white background when asked, in the preview, the SVG and the PNG", async () => {
+    const { container } = await render(<QrGenerator brand={pauseaiQr} />);
+    // The alpha of the PNG's top-left pixel, which is background.
+    const corner = async (calls: number) => {
+      await page.getByRole("button", { name: "Download PNG" }).click();
+      await expect.poll(() => downloads.png.mock.calls.length).toBe(calls);
+      return downloads.png.mock.lastCall![0].getContext("2d").getImageData(0, 0, 1, 1).data[3];
+    };
+    const background = '<rect width="1000" height="1000" fill="#FFFFFF"/>';
+    expect(decodeURIComponent(preview(container)!.src)).toContain(background);
+    expect(await corner(1)).toBe(255);
+
+    await page.getByRole("radio", { name: "Transparent background" }).click();
+    await expect.poll(() => decodeURIComponent(preview(container)!.src)).not.toContain(background);
+    expect(preview(container)!.className).toMatch(/transparent/);
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect(downloads.text.mock.lastCall![0]).not.toContain(background);
+    expect(await corner(2)).toBe(0);
   });
 
   it("is pending while the PNG is made, and explains a failure", async () => {

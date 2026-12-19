@@ -12,6 +12,7 @@ import {
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeChoice from "./FreezeChoice";
 import { exampleCities, exampleCountries } from "./FreezeCityField.examples";
+import { noCounts } from "./FreezeSignupForm.examples";
 import FreezeRegisterForm, {
   citiesPath,
   findFreezeCities,
@@ -20,9 +21,9 @@ import FreezeRegisterForm, {
 } from "./FreezeRegisterForm";
 
 /** The form, in the page's choice of where to march, which it reads, with each march when it's written to be, and a few countries. */
-const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "countries">) => (
+const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "counts" | "countries">) => (
   <FreezeChoice>
-    <FreezeRegisterForm marches={freezeMarchesWritten} countries={exampleCountries} {...props} />
+    <FreezeRegisterForm marches={freezeMarchesWritten} counts={noCounts} countries={exampleCountries} {...props} />
   </FreezeChoice>
 );
 

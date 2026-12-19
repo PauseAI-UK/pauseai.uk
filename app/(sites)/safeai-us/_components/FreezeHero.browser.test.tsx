@@ -8,7 +8,7 @@ import FreezeChoice from "./FreezeChoice";
 import FreezeHero from "./FreezeHero";
 
 describe("FreezeHero", () => {
-  it("names the march and its year, Freeze AI in the red and the year in white, with its own lede, over its photos", async () => {
+  it("names the march, Freeze AI in the blue, with its own lede, over its photos", async () => {
     // In the site's colours, as its layout puts it.
     const shown = await render(
       <div className={styles.colours}>
@@ -17,12 +17,11 @@ describe("FreezeHero", () => {
         </FreezeChoice>
       </div>,
     );
-    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI 2027" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     await expect.element(page.getByText("Join the biggest ever demonstration for AI safety")).toBeVisible();
     const hit = shown.container.querySelector(`.${m("hero-title-hit")}`);
-    expect(hit?.textContent).toBe("Freeze AI 2027");
-    expect(hit?.querySelector(`.${styles.year}`)?.textContent).toBe("2027");
-    expect(getComputedStyle(hit!.querySelector(`.${styles.year}`)!).color).toBe("rgb(255, 255, 255)");
+    expect(hit?.textContent).toBe("Freeze AI");
+    expect(getComputedStyle(hit!).color).toBe("rgb(43, 104, 255)");
     expect(shown.container.querySelector(`.${styles["hero-photos"]}`)).not.toBeNull();
   });
 

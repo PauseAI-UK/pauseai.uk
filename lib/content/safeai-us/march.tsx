@@ -164,7 +164,7 @@ export const freezeCityCopy = {
 export const freezeLozengeNames = {
   "san-francisco": freezeMarch.city,
   london: londonMarch.city,
-  elsewhere: "Somewhere else",
+  elsewhere: "My city",
 } satisfies Record<FreezeLozengeId, string>;
 
 /**

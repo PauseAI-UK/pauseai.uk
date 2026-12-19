@@ -13,6 +13,7 @@ import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { MARCHES } from "@/lib/marches";
+import { freezeQr } from "@/lib/content/safeai-us/qr";
 import { FORMS } from "@/lib/supporters/forms";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
@@ -122,14 +123,15 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or somewhere else.",
+    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or their own city. London's has a link to its march's own page on PauseAI UK's site.",
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
   const where = hero.getByRole("group", { name: choice.where });
-  await expect(where.getByRole("link")).toHaveText(Object.values(lozenges));
+  for (const name of Object.values(lozenges))
+    await expect(where.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Register now" })).toHaveCount(0);
   // Its foot at the window's, as on a phone it's taller than the window.
   await inView(hero, { at: "end" });
@@ -138,7 +140,7 @@ test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowData
   story(
     "Jane chooses London there. The page goes down to the form, with London chosen on it. Under its lozenges it says which march that is, and when, with its time zone. The form asks what London's march's own form asks, a postcode she needn't give, and says PauseAI UK keeps her details, with a link to its privacy policy.",
   );
-  await where.getByRole("link", { name: lozenges.london }).click();
+  await where.getByRole("link", { name: lozenges.london, exact: true }).click();
   await expect(page.getByRole("radio", { name: lozenges.london })).toBeChecked();
   await expect(page.getByRole("radio", { name: lozenges.london })).toBeInViewport();
   await scrollSettled(page);
@@ -179,7 +181,7 @@ test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowData
 
 test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Ana lives in Phoenix, where there's no march yet. She chooses Somewhere else. A heading says there's no march near her yet. The form asks her country, which starts on the United States, then her name, and what San Francisco's asks, but that it has to have her ZIP code, which it says is to know when a march is near her.",
+    "Ana lives in Phoenix, where there's no march yet. She chooses My city. A heading says there's no march near her yet. The form asks her country, which starts on the United States, then her name, and what San Francisco's asks, but that it has to have her ZIP code, which it says is to know when a march is near her.",
   );
   await chooseWhere(page, lozenges.elsewhere);
   const words = signups["elsewhere-us"];
@@ -190,7 +192,7 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await page.getByLabel(words.form.email).fill("ana.lopez@example.com");
   await page.getByLabel(words.form.postcode, { exact: true }).fill("85004");
   await inView(page.locator("form"), { at: "start" });
-  await frame(page, "The form, on Somewhere else, filled in");
+  await frame(page, "The form, on My city, filled in");
 
   story("She sends it, and the form gives way to a note that she'll hear when there's a march near her.");
   await page.getByRole("button", { name: words.form.submit, exact: true }).click();
@@ -230,7 +232,7 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Lena lives in Berlin. She chooses Somewhere else, and types the start of her country's name in the country box, which lists the one country that matches.",
+    "Lena lives in Berlin. She chooses My city, and types the start of her country's name in the country box, which lists the one country that matches.",
   );
   await chooseWhere(page, lozenges.elsewhere);
   const country = page.getByRole("combobox", { name: choice.country });
@@ -313,7 +315,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
 
 test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Tom lives in Manchester. He chooses Somewhere else, and clicks the country, which lists the countries the form takes. He can type to find one, or pick it.",
+    "Tom lives in Manchester. He chooses My city, and clicks the country, which lists the countries the form takes. He can type to find one, or pick it.",
   );
   await chooseWhere(page, lozenges.elsewhere);
   const country = page.getByRole("combobox", { name: choice.country });
@@ -433,8 +435,20 @@ test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page })
   await expect(page.getByRole("img", { name: "QR code for https://luma.com/safeaialliance" })).toBeVisible();
   await frame(page, "A code for another address, with a label");
 
-  story("They untick the logo, and the code is drawn without it.");
+  story("The code is for a flyer, so they choose the logo's blue for print.");
   const code = page.getByRole("img", { name: /^QR code for/ });
+  const forScreens = await code.getAttribute("src");
+  await page.getByRole("radio", { name: freezeQr.logoColours[1].name }).click();
+  await expect(code).not.toHaveAttribute("src", forScreens!);
+  await frame(page, "The logo in its blue for print");
+
+  story("The flyer is coloured, so they ask for the code without its white background.");
+  const onWhite = await code.getAttribute("src");
+  await page.getByRole("radio", { name: "Transparent background" }).click();
+  await expect(code).not.toHaveAttribute("src", onWhite!);
+  await frame(page, "The code on a transparent background");
+
+  story("They untick the logo, and the code is drawn without it.");
   const withLogo = await code.getAttribute("src");
   await page.getByRole("checkbox", { name: "Freeze AI logo in the middle" }).uncheck();
   await expect(code).not.toHaveAttribute("src", withLogo!);
@@ -456,7 +470,7 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await frame(page, "The import of postal codes, run");
 
   story(
-    "Ana, in the US with no march near her, then chooses Somewhere else on the march's form, which has to have her ZIP code, and gives one that isn't one. The form asks her to check it.",
+    "Ana, in the US with no march near her, then chooses My city on the march's form, which has to have her ZIP code, and gives one that isn't one. The form asks her to check it.",
   );
   await chooseWhere(page, lozenges.elsewhere);
   const words = signups["elsewhere-us"];

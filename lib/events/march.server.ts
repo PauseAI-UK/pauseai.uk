@@ -5,7 +5,7 @@ import { marchAt, MARCHES, marchNamed, marchNameOf, marchSaid, type March, type 
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
 import { getEventGoing, getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
-import { FREEZE_SIGNUPS, type FreezeSignup } from "./freeze-signups";
+import { FREEZE_SIGNUPS, type FreezeSignup, type FreezeSignupId } from "./freeze-signups";
 
 // What a march is called and when it is, how many are going to it, or to the March to Freeze AI
 // in every city, and who Luma features of them, for its page. A march's Luma event is counted with its organisation's key, named
@@ -20,20 +20,30 @@ export function marchSignupCount(id: MarchId): Promise<number | null> {
 }
 
 /**
- * How many are going to the March to Freeze AI, in every city: the guests
- * of each Luma event its form registers people for (FREEZE_SIGNUPS), added
- * together, each counted with its own organisation's key. An event Luma
- * can't say of is left out, so one organisation's key or Luma's slowness
- * doesn't hide the rest; null when it can say of none.
+ * How many are going to each of the March to Freeze AI's marches: the
+ * guests of the Luma event each sign-up registers people for
+ * (FREEZE_SIGNUPS), each counted with its own organisation's key. Null for
+ * a sign-up for no march, and for one Luma can't say of.
+ */
+export async function freezeSignupCounts(): Promise<Record<FreezeSignupId, number | null>> {
+  const ids = Object.keys(FREEZE_SIGNUPS) as FreezeSignupId[];
+  const counts = await Promise.all(
+    ids.map((id) => {
+      const { organisation, lumaEventId }: FreezeSignup = FREEZE_SIGNUPS[id];
+      return lumaEventId === null ? null : inOrganisation(organisation, () => getEventGuestCount(lumaEventId));
+    }),
+  );
+  return Object.fromEntries(ids.map((id, at) => [id, counts[at]])) as Record<FreezeSignupId, number | null>;
+}
+
+/**
+ * How many are going to the March to Freeze AI, in every city: each
+ * march's count (freezeSignupCounts()) added together. A march Luma can't
+ * say of is left out, so one organisation's key or Luma's slowness doesn't
+ * hide the rest; null when it can say of none.
  */
 export async function freezeSignupCount(): Promise<number | null> {
-  const signups: FreezeSignup[] = Object.values(FREEZE_SIGNUPS);
-  const counts = await Promise.all(
-    signups.flatMap(({ organisation, lumaEventId }) =>
-      lumaEventId === null ? [] : [inOrganisation(organisation, () => getEventGuestCount(lumaEventId))],
-    ),
-  );
-  const known = counts.filter((count) => count !== null);
+  const known = Object.values(await freezeSignupCounts()).filter((count) => count !== null);
   return known.length === 0 ? null : known.reduce((total, count) => total + count, 0);
 }
 

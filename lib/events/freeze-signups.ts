@@ -12,7 +12,13 @@
 // (lib/events/march-register.server.ts) all read these.
 import { asksOfMarch, type SignupAsks } from "@/lib/march-registration";
 import { MARCHES, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
-import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Country, type Organisation } from "@/lib/organisations";
+import {
+  ALLIANCE_ORGANISATION,
+  PAUSEAI_UK_ORGANISATION,
+  pageElsewhere,
+  type Country,
+  type Organisation,
+} from "@/lib/organisations";
 import type { EmailBoxForm, FormName } from "@/lib/supporters/forms";
 
 /** A sign-up the form makes. */
@@ -33,11 +39,13 @@ export type FreezeSignup = {
   bulkNotice: EmailBoxForm | null;
   /** Where the form sends it, from the march's page (routeBeside()). */
   route: string;
+  /** Its march's own page, on the site of the organisation that holds it, when that's not Safe AI Alliance US; null otherwise, and for no march. */
+  marchPage: string | null;
 };
 
 /** A march's own sign-up, as its entry in MARCHES says, sent to `route`. */
 function forMarch(id: SigningUpMarchId, route: string): FreezeSignup {
-  const { organisation, form, lumaEventId, lumaUrl, signup } = MARCHES[id];
+  const { organisation, form, lumaEventId, lumaUrl, signup, path } = MARCHES[id];
   return {
     organisation,
     form,
@@ -47,6 +55,7 @@ function forMarch(id: SigningUpMarchId, route: string): FreezeSignup {
     guard: signup.guard,
     bulkNotice: signup.bulkNotice,
     route,
+    marchPage: pageElsewhere(ALLIANCE_ORGANISATION, organisation, path),
   };
 }
 
@@ -83,6 +92,7 @@ export const FREEZE_SIGNUPS = {
     // Its box is a yes to texts alone.
     bulkNotice: null,
     route: "register/elsewhere-us",
+    marchPage: null,
   },
   "elsewhere-gb": {
     organisation: PAUSEAI_UK_ORGANISATION,
@@ -94,6 +104,7 @@ export const FREEZE_SIGNUPS = {
     guard: "honeypot-and-turnstile",
     bulkNotice: NO_MARCH_FORM,
     route: "register/elsewhere-gb",
+    marchPage: null,
   },
   "elsewhere-world": {
     organisation: ALLIANCE_ORGANISATION,
@@ -106,6 +117,7 @@ export const FREEZE_SIGNUPS = {
     // It has no box.
     bulkNotice: null,
     route: "register/elsewhere-world",
+    marchPage: null,
   },
 } satisfies Record<string, FreezeSignup>;
 

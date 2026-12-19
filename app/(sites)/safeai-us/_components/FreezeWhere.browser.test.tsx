@@ -12,6 +12,7 @@ import styles from "../freeze.module.css";
 import FreezeChoice from "./FreezeChoice";
 import { exampleCountries, findExampleCities } from "./FreezeCityField.examples";
 import FreezeSignupForm from "./FreezeSignupForm";
+import { noCounts } from "./FreezeSignupForm.examples";
 import FreezeWhere from "./FreezeWhere";
 
 /** The hero's choice over the form it leads to, in the site's colours, sharing the page's choice. */
@@ -22,6 +23,7 @@ const both = (
       <div id="register">
         <FreezeSignupForm
           marches={freezeMarchesWritten}
+          counts={noCounts}
           countries={exampleCountries}
           findCities={findExampleCities}
           register={async () => ({ ok: true })}
@@ -34,7 +36,7 @@ const both = (
   </div>
 );
 
-const link = (name: string) => page.getByRole("link", { name });
+const link = (name: string) => page.getByRole("link", { name, exact: true }).first();
 const radio = (name: string) => page.getByRole("radio", { name });
 
 afterEach(() => window.history.replaceState(null, "", window.location.pathname));
@@ -44,24 +46,31 @@ describe("FreezeWhere", () => {
     await render(both);
     const group = page.getByRole("group", { name: freezeChoiceCopy.where }).first();
     await expect.element(group).toBeVisible();
-    const links = group.getByRole("link").elements();
-    expect(links.map((each) => each.textContent)).toEqual(FREEZE_LOZENGES.map((each) => freezeLozengeNames[each.id]));
-    for (const each of links) expect(each.getAttribute("href")).toBe("#register");
+    // Each lozenge's own link, by its name: London's has a link to its march's own page beside it.
+    const links = FREEZE_LOZENGES.map((each) =>
+      group.getByRole("link", { name: freezeLozengeNames[each.id], exact: true }),
+    );
+    for (const each of links) await expect.element(each).toHaveAttribute("href", "#register");
   });
 
   it("fills a march's lozenges in the site's blue and outlines the one for anywhere else in white, each tall enough to touch", async () => {
     await render(both);
-    const look = (name: string) => getComputedStyle(link(name).element());
+    // A lozenge's shape is the link's own, or, where it has a link to its march's own page too, around both.
+    const shape = (name: string) => {
+      const each = link(name).element();
+      return each.classList.contains(styles["lozenge-main"]) ? each.parentElement! : each;
+    };
+    const look = (name: string) => getComputedStyle(shape(name));
     for (const id of ["san-francisco", "london"] as const) {
-      expect(look(freezeLozengeNames[id]).backgroundColor).toBe("rgb(33, 25, 255)");
+      expect(look(freezeLozengeNames[id]).backgroundColor).toBe("rgb(43, 104, 255)");
       expect(look(freezeLozengeNames[id]).color).toBe("rgb(255, 255, 255)");
     }
     const elsewhere = look(freezeLozengeNames.elsewhere);
     expect(elsewhere.backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(elsewhere.borderTopColor).toBe("rgb(255, 255, 255)");
     expect(elsewhere.color).toBe("rgb(255, 255, 255)");
-    for (const each of page.getByRole("group").first().getByRole("link").elements()) {
-      expect(each.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    for (const each of FREEZE_LOZENGES) {
+      expect(shape(freezeLozengeNames[each.id]).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
     // Under the pointer each keeps its white, where a link's words would turn the site's accent.
     for (const id of ["london", "elsewhere"] as const) {
