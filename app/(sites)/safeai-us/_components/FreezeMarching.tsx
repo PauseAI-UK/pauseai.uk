@@ -38,6 +38,15 @@ const GROUPS: {
     phone: 84,
   },
   {
+    name: "Humans in Control",
+    href: "https://humansincontrol.org",
+    src: `${ALLIANCE_IMAGES}/groups/humans-in-control-logo.svg`,
+    width: 1016,
+    height: 256,
+    shown: 52,
+    phone: 44,
+  },
+  {
     name: "Ban RSI",
     href: "https://banrsi.ai",
     src: `${ALLIANCE_IMAGES}/groups/ban-rsi-logo.png`,
@@ -52,7 +61,7 @@ const GROUPS: {
     src: `${ALLIANCE_IMAGES}/groups/pauseai-logo.svg`,
     width: 1154,
     height: 312,
-    shown: 56,
+    shown: 50,
     phone: 38,
   },
 ];
