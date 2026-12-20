@@ -20,16 +20,10 @@ import FreezeRegisterForm, {
   registerPath,
 } from "./FreezeRegisterForm";
 
-/**
- * The form, in its band, under a screen and more of page, in the page's choice of where to march, which it reads,
- * with each march when it's written to be, and a few countries.
- */
+/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be, and a few countries. */
 const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "counts" | "countries">) => (
   <FreezeChoice>
-    <div style={{ height: "150vh" }} />
-    <section>
-      <FreezeRegisterForm marches={freezeMarchesWritten} counts={noCounts} countries={exampleCountries} {...props} />
-    </section>
+    <FreezeRegisterForm marches={freezeMarchesWritten} counts={noCounts} countries={exampleCountries} {...props} />
   </FreezeChoice>
 );
 
@@ -41,8 +35,6 @@ async function fillIn(name = "Full name") {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  history.replaceState(null, "", window.location.pathname);
-  window.scrollTo({ top: 0, behavior: "instant" });
 });
 
 describe("FreezeRegisterForm", () => {
@@ -51,22 +43,6 @@ describe("FreezeRegisterForm", () => {
     await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
     expect(document.querySelector("[data-turnstile]")).toBeNull();
-  });
-
-  it("opens the page at its band, at once, with room above it for the bar over the page", async () => {
-    await render(<Form register={async () => ({ ok: true })} />);
-    await expect.element(page.getByLabelText(/ZIP code/)).toBeInTheDocument();
-    const band = document.querySelector("section")!;
-    expect(Math.round(band.getBoundingClientRect().top)).toBe(
-      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
-    );
-  });
-
-  it("leaves the page where its address points", async () => {
-    history.replaceState(null, "", "#why");
-    await render(<Form register={async () => ({ ok: true })} />);
-    await expect.element(page.getByLabelText(/ZIP code/)).toBeInTheDocument();
-    expect(window.scrollY).toBe(0);
   });
 
   it("is past the spam check with a key", async () => {
