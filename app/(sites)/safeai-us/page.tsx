@@ -41,7 +41,7 @@ export default async function FreezePage() {
         <FreezeChoice>
           <FreezeHero march={march} guests={guests} />
           <div className={styles["white-on-marks"]}>
-            <SignupCase believers="Millions of people across America" />
+            <SignupCase believers="Millions of people now" />
           </div>
           <FreezeMarching />
           <div className={styles["blue-band"]}>

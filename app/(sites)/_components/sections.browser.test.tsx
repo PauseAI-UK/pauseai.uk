@@ -188,8 +188,8 @@ describe("the sections with another site's march's words", () => {
   });
 
   it("starts its lead with its own believers", async () => {
-    await render(<SignupCase believers="Millions of people across America" />);
-    await expect.element(page.getByText(/Millions of people across America believe/)).toBeVisible();
+    await render(<SignupCase believers="Millions of people now" />);
+    await expect.element(page.getByText(/Millions of people now believe/)).toBeVisible();
   });
 
   it("asks for its own law beside the treaty, without the proposal's link or a call", async () => {

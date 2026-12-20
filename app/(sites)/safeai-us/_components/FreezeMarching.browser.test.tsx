@@ -15,6 +15,7 @@ describe("FreezeMarching", () => {
     ).toEqual([
       ["QuitGPT", "https://quitgpt.org"],
       ["Stop the AI Race", "https://stoptherace.ai/"],
+      ["Humans in Control", "https://humansincontrol.org"],
       ["Ban RSI", "https://banrsi.ai"],
       ["PauseAI", "https://pauseai.info"],
     ]);
