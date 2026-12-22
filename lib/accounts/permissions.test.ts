@@ -12,11 +12,11 @@ describe("permissions", () => {
   });
 
   it("takes an address at one of an organisation's staff domains, exactly, and nothing else", () => {
-    const domains = ["pauseai.uk", "safeaialliance.us"];
+    const domains = ["pauseai.uk", "marchtofreeze.ai"];
     expect(isStaffEmail("jo@pauseai.uk", domains)).toBe(true);
     expect(isStaffEmail("Jo@SafeAIAlliance.US", domains)).toBe(true);
     expect(isStaffEmail("jo@sub.pauseai.uk", domains)).toBe(false);
-    expect(isStaffEmail("jo@pauseai.uk", ["safeaialliance.us"])).toBe(false);
+    expect(isStaffEmail("jo@pauseai.uk", ["marchtofreeze.ai"])).toBe(false);
     expect(isStaffEmail("jo@pauseai.uk@pauseai.uk", domains)).toBe(false);
     expect(isStaffEmail("jo bloggs@pauseai.uk", domains)).toBe(false);
     expect(isStaffEmail("@pauseai.uk", domains)).toBe(false);

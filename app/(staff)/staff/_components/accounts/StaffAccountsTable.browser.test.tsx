@@ -112,14 +112,14 @@ describe("StaffAccountsTable", () => {
   });
 
   it("names each of an organisation's staff domains in the last row", async () => {
-    const some: Organisation = { ...ALLIANCE_ORGANISATION, staffDomains: ["pauseai.uk", "safeaialliance.us"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, staffDomains: ["pauseai.uk", "marchtofreeze.ai"] };
     await render(
       <OrganisationProvider organisation={some}>
         <StaffAccountsTable accounts={[]} sort={{ key: "email", dir: "asc" }} />
       </OrganisationProvider>,
     );
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual(["*@pauseai.uk, *@safeaialliance.us", copy.everyoneNote(["pauseai.uk", "safeaialliance.us"])]);
+    expect(last).toEqual(["*@pauseai.uk, *@marchtofreeze.ai", copy.everyoneNote(["pauseai.uk", "marchtofreeze.ai"])]);
   });
 });
 

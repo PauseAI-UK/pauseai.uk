@@ -137,7 +137,7 @@ describe("MyGmail, on what's kept from your Gmail", () => {
 
   it("at an organisation with no mailings, says only hello@'s broadcasts' replies are kept, and nothing of another's", async () => {
     const account = {
-      email: "hello@safeaialliance.us",
+      email: "hello@marchtofreeze.ai",
       name: "",
       connectedAt: new Date(NOW),
       sentToday: 0,
@@ -145,14 +145,14 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     };
     const props = { account, outcome: "", disconnect: vi.fn() };
     const { rerender } = await render(
-      <MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="hello@safeaialliance.us" sendsBroadcasts />,
+      <MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="hello@marchtofreeze.ai" sendsBroadcasts />,
     );
     await says(emailCopy.gmail.notKeptBroadcastsAlone.before);
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
-    await rerender(<MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="jo@safeaialliance.us" />);
+    await rerender(<MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="jo@marchtofreeze.ai" />);
     expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();
     expect(document.querySelector("em")).toBeNull();
   });

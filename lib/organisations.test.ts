@@ -173,15 +173,15 @@ describe("a page elsewhere", () => {
 describe("the site's own mailboxes", () => {
   it("are at each organisation's address's domain", () => {
     expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
-    expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@safeaialliance.us");
+    expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@marchtofreeze.ai");
     expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({
       name: "Safe AI Alliance US",
-      email: "hello@safeaialliance.us",
+      email: "hello@marchtofreeze.ai",
     });
   });
 
   it("are the site's alone where nobody reads them: noreply, never hello or a staff member's", () => {
-    expect(isSiteNoreply(" NoReply@safeaialliance.us ")).toBe(true);
+    expect(isSiteNoreply(" NoReply@marchtofreeze.ai ")).toBe(true);
     expect(isSiteNoreply("noreply@pauseai.uk")).toBe(true);
     expect(isSiteNoreply("hello@pauseai.uk")).toBe(false);
     expect(isSiteNoreply("jo@pauseai.uk")).toBe(false);
@@ -189,7 +189,7 @@ describe("the site's own mailboxes", () => {
   });
 
   it("connect at the organisation whose own domain they're at, whatever domains its staff log in from", () => {
-    expect(isOwnAddress(ALLIANCE_ORGANISATION, " Hello@SafeAIAlliance.us ")).toBe(true);
+    expect(isOwnAddress(ALLIANCE_ORGANISATION, " Hello@MarchToFreeze.ai ")).toBe(true);
     expect(isOwnAddress(ALLIANCE_ORGANISATION, "jo@pauseai.uk")).toBe(false);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@pauseai.uk")).toBe(true);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@sub.pauseai.uk")).toBe(false);

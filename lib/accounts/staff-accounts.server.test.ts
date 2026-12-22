@@ -386,7 +386,7 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
     expect(await atAlliance(() => query("SELECT email FROM gmail_connections"))).toEqual([]);
     expect(await query("SELECT gmail_account FROM notifications")).toEqual([{ gmail_account: "sam@pauseai.uk" }]);
     expect(await atAlliance(() => query("SELECT gmail_account FROM notifications"))).toEqual([]);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('hello@safeaialliance.us', 'x')");
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('hello@marchtofreeze.ai', 'x')");
   });
 });
 
