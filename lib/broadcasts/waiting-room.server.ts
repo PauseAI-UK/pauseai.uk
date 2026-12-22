@@ -124,33 +124,42 @@ async function keepTheirs(personId: number, messageId: string, at: Date, kept: K
   return added.length > 0;
 }
 
+/** What became of words of ours: sent, as the chat's message `id`, or not, as it's over a day since they last wrote (`window`), or WhatsApp refused them (`failed`). */
+type Said = { sent: true; id: number } | { sent: false; reason: "window" | "failed" };
+
 /**
  * Sends them words of ours, from staff member `by` or the site itself, and
- * keeps them in the chat. Says the message's ID if they went, else none:
- * WhatsApp takes our own words only within a day of their last message,
- * and a failure is reported, not thrown.
+ * keeps them in the chat. WhatsApp takes our own words only within a day of
+ * their newest message, and past it takes the send but fails it later, so
+ * none go then. A failure is reported, not thrown.
  */
-async function say(person: Row, words: string, by = SITE_ACTOR): Promise<number | undefined> {
+async function say(person: Row, words: string, by = SITE_ACTOR): Promise<Said> {
+  // Theirs as kept now: the person may have been read before their newest message was.
+  const [{ theirsAt }] = await query<{ theirsAt: Date | null }>(
+    `SELECT ${THEIRS_AT} AS "theirsAt" FROM waiting_room w WHERE w.id = $1`,
+    [person.id],
+  );
+  if (!theirsAt || !inWindow(theirsAt)) return { sent: false, reason: "window" };
   const backend = await textBackend();
-  if (!backend) return undefined;
+  if (!backend) return { sent: false, reason: "failed" };
   const sent = await sendText(backend.keys, backend.number.id, person.number, words);
   if (!sent.sent) {
     problem(waitingRoomProblems.notSent({ code: sent.code ?? 0 }));
-    return undefined;
+    return { sent: false, reason: "failed" };
   }
   const [kept] = await query<{ id: number }>(
     `INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id, sent_by)
      VALUES ($1, $2, true, $3, $4, $5) RETURNING id::int AS id`,
     [person.id, now(), words, sent.id, by.toLowerCase()],
   );
-  return kept.id;
+  return { sent: true, id: kept.id };
 }
 
 /** Sends someone let in the community's link; marks it sent if it went. Says whether it did. */
 async function sendLink(person: Row): Promise<boolean> {
   const link = await communityLink();
   if (!link) return false;
-  const sent = (await say(person, waitingRoomCopy.texts.link(link.link))) !== undefined;
+  const { sent } = await say(person, waitingRoomCopy.texts.link(link.link));
   if (sent) await query("UPDATE waiting_room SET link_sent_at = $2 WHERE id = $1", [person.id, now()]);
   return sent;
 }
@@ -211,7 +220,7 @@ async function checkAndDecide(person: Row): Promise<WaitingState> {
     checked?.verdict === "details" &&
     person.state === "asked" &&
     !(await saidSinceWelcome(person.id)) &&
-    (await say(person, waitingRoomCopy.texts.askWhy)) !== undefined
+    (await say(person, waitingRoomCopy.texts.askWhy)).sent
   ) {
     return "asked";
   }
@@ -301,7 +310,7 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
       break;
     case "held":
       if ((await checkAndDecide(person)) !== "held") break;
-      if (!person.checkingSentAt && (await say(person, waitingRoomCopy.texts.checking)) !== undefined) {
+      if (!person.checkingSentAt && (await say(person, waitingRoomCopy.texts.checking)).sent) {
         await query("UPDATE waiting_room SET checking_sent_at = $2 WHERE id = $1", [person.id, now()]);
       }
       break;
@@ -400,11 +409,10 @@ export async function answerWaiting(id: number, body: unknown, by: string): Prom
   if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
   const person = await personBy("w.id", id);
   if (!person || person.state === "dismissed") return { sent: false, reason: "gone" };
-  if (!person.theirsAt || !inWindow(person.theirsAt)) return { sent: false, reason: "window" };
-  const messageId = await say(person, toText(doc), by);
-  if (messageId === undefined) return { sent: false, reason: "failed" };
+  const said = await say(person, toText(doc), by);
+  if (!said.sent) return { sent: false, reason: said.reason };
   await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);
-  await logChange(by, "answer in waiting room", { personId: id, messageId });
+  await logChange(by, "answer in waiting room", { personId: id, messageId: said.id });
   await countWaitingRoom();
   return { sent: true };
 }
