@@ -429,10 +429,10 @@ test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page })
   await frame(page, "The generator, as it opens");
 
   story("They want a code for a Luma event, so they type its address and a label to go under the code.");
-  await page.getByLabel("Web address").fill("luma.com/safeaialliance");
+  await page.getByLabel("Web address").fill("luma.com/marchtofreezeai");
   await page.getByLabel("Label under the code").fill("Help spread the word");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("img", { name: "QR code for https://luma.com/safeaialliance" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code for https://luma.com/marchtofreezeai" })).toBeVisible();
   await frame(page, "A code for another address, with a label");
 
   story("The code is for a flyer, so they choose the logo's blue for print.");
@@ -548,7 +548,7 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
   await bubble.getByLabel(keysCopy.paste.label).fill("key-for-the-alliance");
   await frame(page, "The key, pasted");
   await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
-  await expect(card.getByRole("link", { name: "Safe AI Alliance", exact: true })).toBeVisible();
+  await expect(card.getByRole("link", { name: "March to Freeze AI", exact: true })).toBeVisible();
   await expect(card.getByText(/^Pasted by/).first()).toBeVisible();
   await expect(card.getByText(keysCopy.setup.lines["luma-webhook"].none)).toBeVisible();
   await frame(page, "Luma connected, its webhook still to set up");

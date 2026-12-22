@@ -1,6 +1,6 @@
 # The March to Freeze AI, in every city
 
-The March to Freeze AI becomes one march in many cities, all on 13 March 2027, from noon to 3 PM local time. It has one page, at marchtofreeze.ai. Safe AI Alliance runs it, as a project fiscally sponsored by Ban RSI, one of Nightingale's entities.
+The March to Freeze AI becomes one march in many cities, all on 13 March 2027, from noon to 3 PM local time. It has one page, at marchtofreeze.ai. It's a project fiscally sponsored by Ban RSI, one of Nightingale's entities.
 
 London and San Francisco have marches already. Other cities will follow as groups ask to join (Phoenix has), and each city's march has the same name. Outside the US the marches carry PauseAI's branding.
 
@@ -68,7 +68,7 @@ Left for people: the words of the city box and of the line by the button outside
 
 Until this phase, when a city's march is set up, staff tell the people near it themselves: Supporters' People, the "Wants a march nearby" lozenge and Near, within 50 miles, then a broadcast to them.
 
-Each city's march is an event on Safe AI Alliance's Luma calendar. The site reads the calendar, so a march added there becomes one of the form's choices, and choosing it registers someone for it. Nobody changes the code to add a city. With more than a handful of cities, the top of the page asks where someone is, in place of a lozenge for each city.
+Each city's march is an event on March to Freeze AI's Luma calendar. The site reads the calendar, so a march added there becomes one of the form's choices, and choosing it registers someone for it. Nobody changes the code to add a city. With more than a handful of cities, the top of the page asks where someone is, in place of a lozenge for each city.
 
 When a march appears, the site emails everyone who signed up for "somewhere else" within 50 miles of it, once each, to say it's on and how to sign up.
 

@@ -263,8 +263,8 @@ test("March to Freeze AI's events", async ({ page, request, flowDatabase }) => {
   expect(run.ok()).toBe(true);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["outreach"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/outreach/events");
-  // In the page, as the sidebar is headed with the same name.
-  await expect(page.getByRole("main").getByRole("link", { name: "March to Freeze AI" })).toBeVisible();
+  // Exactly, as the sidebar's heading starts with the same name.
+  await expect(page.getByRole("link", { name: "March to Freeze AI", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: eventsCopy.events.intro.link })).toHaveAttribute(
     "href",
     lumaCalendarOf(alliance),

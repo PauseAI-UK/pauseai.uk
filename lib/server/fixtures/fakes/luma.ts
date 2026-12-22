@@ -250,7 +250,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
       calendar:
         key === "fixture" || /uk/i.test(key)
           ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
-          : { name: "Safe AI Alliance", url: "https://luma.com/safeaialliance" },
+          : { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" },
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/webhooks/list") {

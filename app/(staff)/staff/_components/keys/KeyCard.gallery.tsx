@@ -34,7 +34,7 @@ function card(luma: Omit<KeyView, "service">, webhook: Omit<KeyView, "service">,
 }
 
 /** Luma naming the key's calendar. */
-const CALENDAR = { works: true, said: "Safe AI Alliance", link: "https://luma.com/safeaialliance" } as const;
+const CALENDAR = { works: true, said: "March to Freeze AI", link: "https://luma.com/marchtofreezeai" } as const;
 
 /** A made webhook password, as the site makes one. */
 const MADE = "postmark:Xq3v9LrT2pWz8sKd4mNb6hJc";

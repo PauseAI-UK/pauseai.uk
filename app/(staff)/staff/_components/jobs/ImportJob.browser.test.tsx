@@ -477,7 +477,7 @@ describe("ImportJobPage", () => {
     expect(uk.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/pauseai.uk");
     expect(uk.textContent).toContain(jobsCopy.luma.tags.trim());
     const alliance = await intro(WITHOUT_EVENTS);
-    expect(alliance.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/safeaialliance");
+    expect(alliance.querySelector("a")!.getAttribute("href")).toBe("https://luma.com/marchtofreezeai");
     expect(alliance.textContent).not.toContain(jobsCopy.luma.tags.trim());
   });
 

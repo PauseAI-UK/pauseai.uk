@@ -256,7 +256,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/keys",
     ],
     globalChapter: false,
-    lumaCalendar: "https://luma.com/safeaialliance",
+    lumaCalendar: "https://luma.com/marchtofreezeai",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.
     consent: {
