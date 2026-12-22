@@ -89,7 +89,11 @@ the canned responses are each service's fake, in
   different response, use `server.use(http.get(...))` in the test.
 - **Vitest Browser:** components receive data as props, so pass fixture data
   in. `next/navigation` is mocked in `tests/vitest.setup.browser.tsx`, since
-  there is no Next router.
+  there is no Next router. Every test starts at the storyboard's moment,
+  16 October 2026 (`FIXTURE_NOW`), so a fixed day in a test stays ahead of
+  today or behind it whenever the test runs. A test that needs another
+  moment fakes its own; one that fakes timers fakes `Date` with them if it
+  reads today, as faking only timers puts the real date back.
 - **Playwright:** the build runs with `DATA_FIXTURES=1`, so `outsideFetch`
   answers from the fakes, and a page renders the same data every time. Use
   `page.route` only for browser requests that mustn't really happen, such
