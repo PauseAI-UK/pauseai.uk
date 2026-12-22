@@ -88,6 +88,11 @@ const REDIRECTS = [
     to: "/demonstrations/march-against-ai-extinction-nov-26",
   },
   {
+    name: "London's 2027 march's page under its old name and date",
+    from: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
+  },
+  {
     // Temporary: there's no list of demonstrations yet, so it goes to the track record, which tells of them.
     name: "the demonstrations section, to the track record",
     from: "/demonstrations",
@@ -111,13 +116,13 @@ const REDIRECTS = [
   {
     name: "the march's short link, to its page",
     from: "/march",
-    to: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
     permanent: false,
   },
   {
     name: "the march's name as a link, to its page",
     from: "/march-against-ai-extinction",
-    to: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
     permanent: false,
   },
 ];
@@ -136,7 +141,7 @@ for (const { name, from, to, permanent = true } of REDIRECTS) {
 test("The march's short link, with a source", async ({ request }) => {
   story("A /march link that says where it was shared still says so when it reaches the march page.");
   const res = await request.get(`${BASE}/march?utm_source=in`, { maxRedirects: 0 });
-  expect(res.headers()["location"]).toBe("/demonstrations/march-against-ai-extinction-apr-27?utm_source=in");
+  expect(res.headers()["location"]).toBe("/demonstrations/march-to-freeze-ai-mar-27?utm_source=in");
 });
 
 test("The march's old link, with a source", async ({ request }) => {

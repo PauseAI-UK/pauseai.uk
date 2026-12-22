@@ -10,16 +10,16 @@
 //
 // It loads the page in headless Chromium at 1200×630, hides what only works on
 // the page (the buttons, the count of those registered, the header, the
-// cookie banner and Next's dev badge), and writes public/pauseai-uk/images/march-signup/apr-27/
+// cookie banner and Next's dev badge), and writes public/pauseai-uk/images/march-signup/mar-27/
 // open-graph-1200-630.jpg (Open Graph) and open-graph-1600-840.jpg (X), the
 // same layout at 4/3 the pixels. The march's page.tsx names them
-// (app/(sites)/pauseai-uk/(march)/demonstrations/march-against-ai-extinction-apr-27/). The
+// (app/(sites)/pauseai-uk/(march)/demonstrations/march-to-freeze-ai-mar-27/). The
 // pictures beside that folder are the November 2026 march's, made the same way.
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const out = "public/pauseai-uk/images/march-signup/apr-27";
+const out = "public/pauseai-uk/images/march-signup/mar-27";
 
 const css = `
   [class*="hero-cta"], [class*="hero-going"], header, [role="dialog"],

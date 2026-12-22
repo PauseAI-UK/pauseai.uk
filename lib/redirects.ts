@@ -54,6 +54,13 @@ const PAUSEAI_UK: Redirect[] = [
   // keeps working, at the same page under /demonstrations.
   { source: "/protests", destination: "/track-record", permanent: false },
   { source: "/protests/:path+", destination: "/demonstrations/:path+", permanent: true },
+  // London's 2027 march was the March Against AI Extinction on 10 April
+  // 2027, at this address, which was shared and printed.
+  {
+    source: "/demonstrations/march-against-ai-extinction-apr-27",
+    destination: "/demonstrations/march-to-freeze-ai-mar-27",
+    permanent: true,
+  },
   // /campaigns goes to the first campaign in priority order, which can
   // change, so temporary. Here rather than a page's redirect(): a page
   // that redirects while rendering leaves the site's header and footer

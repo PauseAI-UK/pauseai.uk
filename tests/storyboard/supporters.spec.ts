@@ -547,7 +547,7 @@ test("A march sign-up's page", async ({ page, flowDatabase }) => {
   );
   const email = madeUpAddress("Marta Marcher", 42, "example.org");
   const form = marchSignupCopy.form;
-  await page.goto(`${BASE}/demonstrations/march-against-ai-extinction-apr-27?utm_source=nl#register`);
+  await page.goto(`${BASE}/demonstrations/march-to-freeze-ai-mar-27?utm_source=nl#register`);
   await page.getByLabel(form.name).fill("Marta Marcher");
   await page.getByLabel(form.email).fill(email);
   await page.getByRole("textbox", { name: new RegExp(`^${form.phone}`) }).fill("07700 900123");
@@ -585,7 +585,7 @@ test("A march sign-up's number, without the box", async ({ page, flowDatabase })
     "Noor signs up for the march and gives her phone number, which the form asks for for text updates about events. She leaves the box to hear about future campaigns unticked.",
   );
   const form = marchSignupCopy.form;
-  await page.goto(`${BASE}/demonstrations/march-against-ai-extinction-apr-27#register`);
+  await page.goto(`${BASE}/demonstrations/march-to-freeze-ai-mar-27#register`);
   await page.getByLabel(form.name).fill("Noor Number");
   await page.getByLabel(form.email).fill(madeUpAddress("Noor Number", 45, "example.org"));
   const phone = page.getByRole("textbox", { name: new RegExp(`^${form.phone}`) });
