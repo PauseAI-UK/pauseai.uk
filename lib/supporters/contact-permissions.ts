@@ -120,7 +120,7 @@ export function stateValue(state: ContactState): string {
  * - `updates-luma`, PauseAI UK Updates including Luma, Updates and a yes to
  *   events too (being on our Luma calendar, and the numbers that go with it);
  * - `updates-events`, an organisation's one list of its news, a yes to the
- *   newsletter or events, as Safe AI Alliance US's Updates is;
+ *   newsletter or events, as March to Freeze AI's Updates is;
  * - `volunteering`, a yes to volunteering.
  *
  * An organisation's entry lists those it has (ConsentSettings).

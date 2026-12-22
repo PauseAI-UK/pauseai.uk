@@ -32,7 +32,7 @@ export function putOnAllAt(database: string, organisation: Organisation, email: 
   runSql(database, `INSERT INTO deals_with (email, part, org_id) VALUES ${rows.join(", ")} ON CONFLICT DO NOTHING`);
 }
 
-/** The march's event on Safe AI Alliance US's Luma calendar. */
+/** The march's event on March to Freeze AI's Luma calendar. */
 const MARCH_EVENT = freezeMarch.lumaEventId;
 
 /**
@@ -93,7 +93,7 @@ export function addPostalCodesAt(
  * database, as an admin pasting it into its Keys page would: sealed with
  * the fixtures' ORG_KEYS_KEY (lib/server/fixtures/fixture-env.mjs), as
  * lib/server/sealed.server.ts seals one, with a fixed IV. The fixture
- * Luma lists Safe AI Alliance US's calendar for it (allianceKey() in
+ * Luma lists March to Freeze AI's calendar for it (allianceKey() in
  * lib/server/fixtures/fakes/luma.ts).
  */
 export function addLumaKeyAt(database: string, organisation: Organisation) {

@@ -405,9 +405,9 @@ To try it end to end, register with a real address. Luma drops addresses
 at throwaway mail services without saying so: it answers that none were
 skipped, but never adds them.
 
-The March to Freeze AI's form, Safe AI Alliance US's, registers people for
+The March to Freeze AI's form registers people for
 an event of its own, its entry's in `MARCHES`, with the
-key from Safe AI Alliance US's Keys page alone. A sign-up it couldn't send is
+key from March to Freeze AI's Keys page alone. A sign-up it couldn't send is
 kept, and the Luma import sends it once the key is there. Locally the page
 is at `/safeai-us`.
 
@@ -506,7 +506,7 @@ The first link it prints serves every organisation's public pages and
 PauseAI UK's staff pages, as a deploy preview does. Each other
 organisation has a link of its own, on a port of its own, printed as "As
 marchtofreeze.ai, at …", which is that organisation's address on the
-build (`docs/code-rules.md`, "Organisations"). So Safe AI Alliance US's
+build (`docs/code-rules.md`, "Organisations"). So March to Freeze AI's
 link has the march as its home page, and its staff pages at `/staff`, and
 a link in an email the served site sends goes to the link of the
 organisation it's from. The links share their cookies, as they differ

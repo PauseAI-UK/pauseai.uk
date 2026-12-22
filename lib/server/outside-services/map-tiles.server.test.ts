@@ -31,7 +31,7 @@ describe("mapTile", () => {
       }),
     );
     await inOrganisation(ALLIANCE_ORGANISATION, () => mapTile(1, 0, 0));
-    expect(asked!.headers.get("user-agent")).toBe("Safe AI Alliance US (https://marchtofreeze.ai)");
+    expect(asked!.headers.get("user-agent")).toBe("March to Freeze AI (https://marchtofreeze.ai)");
     expect(asked!.headers.get("referer")).toBe("https://marchtofreeze.ai/");
   });
 

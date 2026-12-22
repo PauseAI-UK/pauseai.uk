@@ -71,7 +71,7 @@ const MARCH_INTEREST = {
  * `forms` table it is: Email your MP, pauseai.info's old letter form, each
  * march's sign-up, a paper sign-up, an upload of our WhatsApp community as
  * an admin exports it, its waiting room, which is joining the community
- * too, as the person sees it, a conference's sign-up, Safe AI Alliance US's
+ * too, as the person sees it, a conference's sign-up, March to Freeze AI's
  * march's sign-up, a bulk upload, which every organisation that offers
  * it has a row for, and the March to Freeze AI's form's sign-ups for no
  * march. The dashboard's chart stacks them in this order and colours each
@@ -146,7 +146,7 @@ export const FORMS = {
     when: "when you signed up for PauseCon UK 2027",
     where: "the PauseCon UK 2027 sign-up",
   },
-  // Safe AI Alliance US's, the March to Freeze AI's, whose box is for texts alone.
+  // The March to Freeze AI's, whose box is for texts alone.
   "march-2027-02": { name: "San Francisco 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
@@ -161,7 +161,7 @@ export const FORMS = {
   // From someone in an organisation's own country. Each organisation whose country the form offers has a row for
   // it, as the sign-up is kept by that country's, and asks what its march's sign-up asks.
   "march-interest": { name: "March to Freeze AI, somewhere else", ...MARCH_INTEREST },
-  // From someone in any other country, who gives their city, kept by Safe AI Alliance US: it has no box, and the
+  // From someone in any other country, who gives their city, kept by March to Freeze AI: it has no box, and the
   // email given is the yes.
   "march-interest-city": { name: "March to Freeze AI, another country", ...MARCH_INTEREST },
 } as const satisfies Record<string, FormWords>;

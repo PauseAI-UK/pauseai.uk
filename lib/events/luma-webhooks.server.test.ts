@@ -5,7 +5,7 @@ import { LUMA_WEBHOOK_SECRET, lumaPersonWebhook, lumaSignature } from "@/tests/l
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { type LumaWebhook, lumaWebhookHandlers, signedByLuma } from "./luma-webhooks.server";
 
-// PauseAI UK's webhook secret is the environment's; Safe AI Alliance US's, pasted into its Keys page, another.
+// PauseAI UK's webhook secret is the environment's; March to Freeze AI's, pasted into its Keys page, another.
 const ALLIANCE_SECRET = "alliance-webhook-secret";
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   const keys = await importOriginal<typeof import("@/lib/server/organisation-keys.server")>();

@@ -39,7 +39,7 @@ const log = () =>
     "SELECT actor, action, details FROM audit_log ORDER BY id",
   );
 
-/** Does `work` as Safe AI Alliance US. */
+/** Does `work` as March to Freeze AI. */
 const atAlliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
 
 describeWithDatabase("staff accounts", () => {
@@ -257,7 +257,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
     await account("jo@pauseai.uk", ["admin"]);
     await account("samuel.whitlock@pauseai.uk", ["supporters"]);
     expect(await atAlliance(() => addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
-    // Samuel is Safe AI Alliance US's only admin, and Jo isn't there at all.
+    // Samuel is March to Freeze AI's only admin, and Jo isn't there at all.
     expect(await atAlliance(() => setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk"))).toBe(
       "changed",
     );
@@ -297,7 +297,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
     expect(await sessionEmail(allianceSession)).toBeUndefined();
     expect(await atAlliance(() => sessionEmail(atPauseAI))).toBeUndefined();
     expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 1 });
-    // Logging in at Safe AI Alliance US left PauseAI UK's times alone; being seen there moves its last seen.
+    // Logging in at March to Freeze AI left PauseAI UK's times alone; being seen there moves its last seen.
     expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
       sessions: 2,
       lastLoginAt: new Date("2026-01-01T00:00:00Z"),
@@ -306,7 +306,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
     await sessionEmail(atPauseAI);
     expect(Date.now() - (await staffAccount("jo@pauseai.uk"))!.lastSeenAt!.getTime()).toBeLessThan(60_000);
 
-    // Logging Jo out everywhere at Safe AI Alliance US leaves her logged in at PauseAI UK.
+    // Logging Jo out everywhere at March to Freeze AI leaves her logged in at PauseAI UK.
     expect(await atAlliance(() => endStaffSessions("jo@pauseai.uk", "jo@pauseai.uk"))).toBe(1);
     expect(await sessionEmail(atPauseAI)).toBe("jo@pauseai.uk");
     expect(await atAlliance(() => staffAccount("jo@pauseai.uk"))).toMatchObject({ sessions: 0 });
@@ -322,7 +322,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
     const allianceToken = await atAlliance(() => createSession("samuel.whitlock@pauseai.uk"));
     await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/broadcasts"], "jo@pauseai.uk");
 
-    // Off Safe AI Alliance US, and logged out there: still at PauseAI UK, with what they chose there, and still logged in.
+    // Off March to Freeze AI, and logged out there: still at PauseAI UK, with what they chose there, and still logged in.
     expect(await atAlliance(() => removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk"))).toBe("changed");
     expect((await atAlliance(() => listStaffAccounts())).map((one) => one.email)).toEqual(["jo@pauseai.uk"]);
     expect(await atAlliance(() => query("SELECT email FROM staff_sessions"))).toEqual([]);
@@ -364,13 +364,13 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
       "INSERT INTO staff_permissions (email, permissions) VALUES ('jo@pauseai.uk', '{}'), ('sam@pauseai.uk', '{}')",
     );
     await atAlliance(() => query("INSERT INTO staff_permissions (email, permissions) VALUES ('kim@pauseai.uk', '{}')"));
-    // Sam's Gmail disconnected at PauseAI UK, and at Safe AI Alliance US, where Sam isn't, so nothing would end it.
+    // Sam's Gmail disconnected at PauseAI UK, and at March to Freeze AI, where Sam isn't, so nothing would end it.
     const disconnected =
       "INSERT INTO notifications (kind, gmail_account) VALUES ('gmail-disconnected', 'sam@pauseai.uk')";
     await query(disconnected);
     await atAlliance(() => query(disconnected));
     expect(migrate(db.url, { appliedUpTo: "0215" })).toContain("0216_gmail_connections");
-    // Kim, at Safe AI Alliance US alone, isn't PauseAI UK's to read, so theirs goes.
+    // Kim, at March to Freeze AI alone, isn't PauseAI UK's to read, so theirs goes.
     expect(
       await query("SELECT email, token::text, connected_at, history_id, name, org_id FROM gmail_connections"),
     ).toEqual([
@@ -393,7 +393,7 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
 describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => {
   const db = useDatabaseUpTo("0198");
 
-  it("gives what each account could open to PauseAI UK, and leaves Safe AI Alliance US with nobody", async () => {
+  it("gives what each account could open to PauseAI UK, and leaves March to Freeze AI with nobody", async () => {
     await query(
       `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'x'),
         ('samuel.whitlock@pauseai.uk', '{}', 'x')`,
@@ -404,7 +404,7 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
       ["jo@pauseai.uk", ["supporters"]],
       ["samuel.whitlock@pauseai.uk", []],
     ]);
-    // 0201 gives Safe AI Alliance US its first staff (below).
+    // 0201 gives March to Freeze AI its first staff (below).
     expect((await atAlliance(() => listStaffAccounts())).map((one) => one.email)).toEqual([
       "admin@pauseai.uk",
       "jo@pauseai.uk",
@@ -420,7 +420,7 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
 describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => {
   const db = useDatabaseUpTo("0200");
 
-  it("gives Safe AI Alliance US whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
+  it("gives March to Freeze AI whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
     await atAlliance(() =>
       query(
         `INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('march-2027-02', 'Jane Smith', 'jane@example.com', false)`,
@@ -446,7 +446,7 @@ describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => 
       { email: "admin@pauseai.uk", part: "admin/scheduled-jobs" },
       { email: "ali@pauseai.uk", part: "admin/scheduled-jobs" },
     ]);
-    // Not yet sent to the march's event, so the Luma import sends it once Safe AI Alliance US has a key.
+    // Not yet sent to the march's event, so the Luma import sends it once March to Freeze AI has a key.
     expect(await atAlliance(() => query("SELECT event_id, status FROM form_entry_luma"))).toEqual([
       { event_id: "evt-bIbpR6iCtyjwORE", status: "not-configured" },
     ]);

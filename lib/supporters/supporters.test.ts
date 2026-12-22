@@ -62,7 +62,7 @@ it("gives the supporter at their own ID, and redirects a merged one's old ID to 
 
 it("shows of an organisation's other parts only those it has", () => {
   expect(supporterShows(PAUSEAI_UK_ORGANISATION)).toEqual({ events: true, letters: true, mps: true, broadcasts: true });
-  // Safe AI Alliance US has Events and Broadcasts of them.
+  // March to Freeze AI has Events and Broadcasts of them.
   const alliance = ALLIANCE_ORGANISATION;
   expect(supporterShows(alliance)).toEqual({ events: true, letters: false, mps: false, broadcasts: true });
   const some: Organisation = { ...alliance, parts: ["supporters", "outreach/events"] };

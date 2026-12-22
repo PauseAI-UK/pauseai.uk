@@ -222,7 +222,7 @@ describe("a test's part of the Luma calendar", () => {
       ...(body && { method: "POST", body: JSON.stringify(body) }),
     });
     const list = async (key: string) => (await ask("/webhooks/list", undefined, withKey(key))).entries;
-    // Safe AI Alliance US's calendar has none till one is made; PauseAI UK's has the fixture's.
+    // March to Freeze AI's calendar has none till one is made; PauseAI UK's has the fixture's.
     expect(await list("key-for-the-alliance")).toEqual([]);
     expect(await list("fixture")).toMatchObject([{ id: "wh-fixture", secret: "fixture-luma-webhook-secret" }]);
     const make = (key: string, url: string) =>

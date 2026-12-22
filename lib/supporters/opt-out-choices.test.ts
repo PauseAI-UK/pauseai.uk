@@ -5,7 +5,7 @@ import { choiceValue, chosen, optOutChoices } from "./opt-out-choices";
 
 const uk = PAUSEAI_UK_ORGANISATION.consent;
 
-it("offers only what the organisation asks about: at Safe AI Alliance US, the newsletter and events by email, and the newsletter by text", () => {
+it("offers only what the organisation asks about: at March to Freeze AI, the newsletter and events by email, and the newsletter by text", () => {
   const permissions = [...answers("jane@example.com", "email"), ...answers("+12025550101", "phone")];
   expect(optOutChoices(permissions, ALLIANCE_ORGANISATION.consent).map(choiceValue)).toEqual([
     "email|newsletter|jane@example.com",

@@ -15,5 +15,5 @@ it("says whose pages these are: the organisation given, or PauseAI UK outside on
       <Name />
     </OrganisationProvider>,
   );
-  await expect.element(inside.getByText("Safe AI Alliance US")).toBeVisible();
+  await expect.element(inside.getByText("March to Freeze AI")).toBeVisible();
 });

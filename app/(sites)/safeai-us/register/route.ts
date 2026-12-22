@@ -1,9 +1,9 @@
 // The March to Freeze AI's sign-up's endpoint (FreezeRegisterForm posts
 // to it), which answers as the march's form's spec says (marchSignupForm). A route rather than a Server Action: an action's ID
 // changes with every build, so a page opened before a deploy couldn't
-// register after it, where this address stays put. In Safe AI Alliance US's
+// register after it, where this address stays put. In March to Freeze AI's
 // folder, so an address that serves every organisation's pages, such as a
-// deploy preview's, knows the sign-up is Safe AI Alliance US's (organisationFor(),
+// deploy preview's, knows the sign-up is March to Freeze AI's (organisationFor(),
 // lib/site-hosts.ts).
 import { NextResponse } from "next/server";
 import { marchSignupForm } from "@/lib/events/march-register.server";

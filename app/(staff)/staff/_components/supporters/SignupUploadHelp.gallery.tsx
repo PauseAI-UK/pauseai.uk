@@ -15,7 +15,7 @@ export const signupUploadHelpGallery: Example[] = [
         render: () => <SignupUploadHelpExample />,
       },
       {
-        label: "A bulk upload at Safe AI Alliance US, naming the columns it takes as the US does",
+        label: "A bulk upload at March to Freeze AI, naming the columns it takes as the US does",
         render: () => <SignupUploadHelpExample kind="bulk" alliance />,
       },
     ],

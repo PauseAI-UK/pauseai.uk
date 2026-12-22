@@ -44,16 +44,16 @@ describe("KeyCard", () => {
       source: PASTED,
       check: {
         works: true,
-        said: "Safe AI Alliance",
-        link: "https://luma.com/safeaialliance",
+        said: "March to Freeze AI",
+        link: "https://luma.com/marchtofreezeai",
       },
     });
     await expect
       .element(page.getByRole("heading", { name: new RegExp(`${keysCopy.outside.luma.name}$`) }))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: "Safe AI Alliance" }))
-      .toHaveAttribute("href", "https://luma.com/safeaialliance");
+      .element(page.getByRole("link", { name: "March to Freeze AI" }))
+      .toHaveAttribute("href", "https://luma.com/marchtofreezeai");
     await expect
       .element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }))
       .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
@@ -177,7 +177,7 @@ describe("Postmark's card", () => {
 
   const MADE = "postmark:made-password";
 
-  /** Postmark's card at Safe AI Alliance US, its token pasted and its setup as `setup` says. */
+  /** Postmark's card at March to Freeze AI, its token pasted and its setup as `setup` says. */
   async function postmark(setup: SetupLine[]) {
     await render(
       <KeyCardExample

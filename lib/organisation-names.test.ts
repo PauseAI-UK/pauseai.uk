@@ -9,5 +9,5 @@ it("gives an organisation's address without its scheme", () => {
 
 it("names an organisation as its staff title does", () => {
   expect(staffNameOf(PAUSEAI_UK_ORGANISATION)).toBe("PauseAI");
-  expect(staffNameOf(ALLIANCE_ORGANISATION)).toBe("Safe AI Alliance US");
+  expect(staffNameOf(ALLIANCE_ORGANISATION)).toBe("March to Freeze AI");
 });

@@ -45,7 +45,7 @@ export const emailSettings: Group = {
           ),
         },
         {
-          label: "At Safe AI Alliance US, its Updates, by email and text, and Luma's messages from its calendar",
+          label: "At March to Freeze AI, its Updates, by email and text, and Luma's messages from its calendar",
           render: () => (
             <ProsePage>
               <EmailSettingsExample view={exampleSettings} organisation={ALLIANCE_ORGANISATION} />
@@ -53,7 +53,7 @@ export const emailSettings: Group = {
           ),
         },
         {
-          label: "At Safe AI Alliance US, from its Updates' unsubscribe link",
+          label: "At March to Freeze AI, from its Updates' unsubscribe link",
           render: () => (
             <ProsePage>
               <EmailSettingsExample

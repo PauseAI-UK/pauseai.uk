@@ -1,4 +1,4 @@
-// Safe AI Alliance US's photos and logos as its page serves them: copies made ahead
+// March to Freeze AI's photos and logos as its page serves them: copies made ahead
 // of time (scripts/freeze-photos.mjs), straight from public/, which browsers
 // keep for a week (netlify.toml), so nothing waits on an image service
 // resizing them as they're asked for.

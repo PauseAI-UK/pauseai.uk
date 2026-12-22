@@ -17,4 +17,4 @@ Have `useOrganisation()` throw outside a provider, with the gallery and the brow
 
 ## Hits
 
-- 2026-12-17: found while taking the same fallback out of the links in emails, which had sent Safe AI Alliance US's to PauseAI UK's address
+- 2026-12-17: found while taking the same fallback out of the links in emails, which had sent March to Freeze AI's to PauseAI UK's address

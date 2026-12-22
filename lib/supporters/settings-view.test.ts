@@ -147,7 +147,7 @@ it("finds the ways PauseAI Global stops to every number, and locks their boxes",
   ]);
 });
 
-it("gives Safe AI Alliance US its Updates alone, which has its events too, by email and text, and Luma's card, as PauseAI UK has", () => {
+it("gives March to Freeze AI its Updates alone, which has its events too, by email and text, and Luma's card, as PauseAI UK has", () => {
   const alliance = ALLIANCE_ORGANISATION.consent;
   expect(settingsCards(alliance)).toEqual(["newsletter"]);
   expect(settingsCards(UK)).toEqual(["newsletter", "volunteering"]);

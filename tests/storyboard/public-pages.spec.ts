@@ -35,7 +35,7 @@ const EMPTY_STEP = /^\/campaigns\/[^/]+\/(write|preview)$/;
 // its index and every group's page.
 const GALLERY = /^\/gallery(\/|$)/;
 // Someone's contact preferences open only from a link made for them: email-settings.spec.ts pictures them, and
-// alliance-emails.spec.ts Safe AI Alliance US's.
+// alliance-emails.spec.ts March to Freeze AI's.
 const SETTINGS_LINK = /^(\/safeai-us)?\/contact-preferences\/./;
 // A campaign staff made has pages once they've made it, which this section's database never has:
 // staff-campaigns.spec.ts's "Staff make a campaign" pictures them.
@@ -44,7 +44,7 @@ const MADE_CAMPAIGN = new Set(
     .filter(([pattern]) => pattern.startsWith("/campaigns/[slug]"))
     .map(([, route]) => route),
 );
-// Safe AI Alliance US's 404 answers 404: "Safe AI Alliance US's missing page", below, pictures it.
+// March to Freeze AI's 404 answers 404: "March to Freeze AI's missing page", below, pictures it.
 const ALLIANCE_MISSING = DYNAMIC_EXAMPLES["/safeai-us/[...missing]"];
 // Each of the code's campaigns has its sent page at [slug], whose one example is a campaign staff made, so
 // they're added here, each under its own address.
@@ -90,9 +90,9 @@ for (const route of PUBLIC_ROUTES) {
   });
 }
 
-test("Safe AI Alliance US's missing page", async ({ page }) => {
+test("March to Freeze AI's missing page", async ({ page }) => {
   story(
-    "An address Safe AI Alliance US hasn't got shows its own page saying so, under its header, with a way back to the march.",
+    "An address March to Freeze AI hasn't got shows its own page saying so, under its header, with a way back to the march.",
   );
   // The browser logs the page's own 404 status as a failed load.
   expectConsole(/404 \(Not Found\)/);
@@ -101,12 +101,12 @@ test("Safe AI Alliance US's missing page", async ({ page }) => {
   await hydrated(page);
   await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
   await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
-  await frame(page, "Safe AI Alliance US's page for an address it hasn't got");
+  await frame(page, "March to Freeze AI's page for an address it hasn't got");
 });
 
-test("Safe AI Alliance US at its own address", async ({ page }) => {
+test("March to Freeze AI at its own address", async ({ page }) => {
   story(
-    "At marchtofreeze.ai, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address Safe AI Alliance US hasn't got.",
+    "At marchtofreeze.ai, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address March to Freeze AI hasn't got.",
   );
   // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
   await fakeTurnstile(page);

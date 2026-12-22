@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 type Params = { params: Promise<{ token: string }> };
 
-/** Someone's contact preferences at Safe AI Alliance US, from a link we emailed them. */
+/** Someone's contact preferences at March to Freeze AI, from a link we emailed them. */
 export default async function FreezeLinkSettingsPage({ params }: Params) {
   return <FreezeProse>{await linkSettings((await params).token)}</FreezeProse>;
 }

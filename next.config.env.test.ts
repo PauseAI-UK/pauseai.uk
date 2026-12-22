@@ -15,7 +15,7 @@ async function loadConfig(env: { URL?: string; NODE_ENV?: string; DATA_FIXTURES?
   return (await import("./next.config")).default;
 }
 
-/** PauseAI UK's headers on every page, or with `alliance` Safe AI Alliance US's. */
+/** PauseAI UK's headers on every page, or with `alliance` March to Freeze AI's. */
 async function headersFor(env: { URL?: string; NODE_ENV?: string }, alliance = false) {
   const config = await loadConfig(env);
   const [siteWide, freezeWide] = await config.headers!();
@@ -48,7 +48,7 @@ describe("CSP reporting endpoint", () => {
   });
 });
 
-describe("Safe AI Alliance US's headers", () => {
+describe("March to Freeze AI's headers", () => {
   it("are on its addresses only, as PauseAI UK's and its pages' own are on every other", async () => {
     const config = await loadConfig({});
     const rules = await config.headers!();

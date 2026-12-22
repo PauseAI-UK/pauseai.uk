@@ -99,9 +99,9 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await expect(page.getByText(/^\w+: relation "notes" does not exist\n\s+at /)).toBeVisible();
 });
 
-test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }) => {
+test("A staff page breaks at March to Freeze AI", async ({ page, flowDatabase }) => {
   story(
-    "Someone who works at Safe AI Alliance US, and is on All for its Errors, opens Dana's page there. A bug stops it from loading: here, a table it reads has gone. They see a page saying so in its place.",
+    "Someone who works at March to Freeze AI, and is on All for its Errors, opens Dana's page there. A bug stops it from loading: here, a table it reads has gone. They see a page saying so in its place.",
   );
   addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: "dana.alliance@example.com" }]);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
@@ -117,20 +117,20 @@ test("A staff page breaks at Safe AI Alliance US", async ({ page, flowDatabase }
   await frame(page, "The page in place of Dana's");
 
   story(
-    "They're emailed, as the error is Safe AI Alliance US's. The email names its address, and links to the error there.",
+    "They're emailed, as the error is March to Freeze AI's. The email names its address, and links to the error there.",
   );
   const words = "relation <text> does not exist";
   const email = await notified(errors.notification.server.title("marchtofreeze.ai", words), staffEmail());
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
   await emailFrame(page, email, "The email to them");
 
-  story("They open Safe AI Alliance US's Errors, and it's there.");
+  story("They open March to Freeze AI's Errors, and it's there.");
   // Counted twice, as the page's title and the page itself each read the table.
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
   await page.goto(`${addressOf(alliance)}/staff/admin/errors`);
   await expect(page.getByRole("row").filter({ hasText: words })).toBeVisible();
   await settled(page);
-  await frame(page, "Safe AI Alliance US's errors");
+  await frame(page, "March to Freeze AI's errors");
 
   story("They work at PauseAI UK too. Its Errors hasn't got it, and its admin wasn't emailed.");
   addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);

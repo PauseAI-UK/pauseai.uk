@@ -8,11 +8,11 @@ import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "../march-form";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
-/** The March to Freeze AI, at the root of Safe AI Alliance US's site. Its route isn't settled, and its page links to no Luma event. */
+/** The March to Freeze AI, at the root of its organisation's site. Its route isn't settled, and its page links to no Luma event. */
 export const freezeMarch = MARCHES["freeze-2027-02"];
 
-/** Safe AI Alliance US's site, whose page the march's is. */
-export const freezeSite = { name: "Safe AI Alliance US", url: ALLIANCE_ORIGIN };
+/** March to Freeze AI's site, whose page the march's is. */
+export const freezeSite = { name: "March to Freeze AI", url: ALLIANCE_ORIGIN };
 
 /** What a search engine or a shared link says of the page, with when `march`, its march as it stands, is. */
 export const freezeDescription = (march: Pick<March, "dateLong" | "city">) =>
@@ -59,7 +59,7 @@ function keptBy(organisation: Organisation): string {
  * words for a ZIP code it won't take are for the sign-up that has to have
  * one, for no march (FREEZE_SIGNUPS), and its words for a city it won't
  * take for the one that asks a city. It has no Luma event to offer when
- * registering fails. Its privacy line says Safe AI Alliance US keeps the
+ * registering fails. Its privacy line says March to Freeze AI keeps the
  * sign-up, before the link to its privacy policy.
  */
 export const freezeFormCopy: MarchFormCopy = {
@@ -74,7 +74,7 @@ export const freezeFormCopy: MarchFormCopy = {
   postcodeHint: "For district-based campaigns",
   // What US carriers' guidance asks a box that agrees to texts to say: who the texts are from, that message and
   // data rates may apply, and that replying STOP ends them. How often they come, and HELP, are for the first text.
-  consent: "Text me updates from Safe AI Alliance US. Message and data rates may apply. Reply STOP to stop.",
+  consent: "Text me updates from March to Freeze AI. Message and data rates may apply. Reply STOP to stop.",
   honeypot: "Leave this empty",
   submit: "Register",
   submitting: "Registering…",
@@ -188,7 +188,7 @@ const noMarch = {
 /** PauseAI UK's privacy policy, at its own address. */
 const pauseAiUkPrivacy = `${londonMarch.organisation.origin}/privacy`;
 
-/** Safe AI Alliance US's privacy policy, a page of the form's own site. */
+/** March to Freeze AI's privacy policy, a page of the form's own site. */
 export const freezePrivacyPath = "/privacy";
 
 /** A sign-up's words on the form. */
@@ -210,7 +210,7 @@ export type FreezeSignupWords = {
  * Francisco's are the form's own, and in the US one for no march has them
  * too, but that its ZIP code's hint says what it's for there. So has one
  * for no march in any other country, which has no tick: its line by the
- * button says they'll get Safe AI Alliance US's emails. London's are PauseAI UK's marches' form's, and so are the UK's for
+ * button says they'll get March to Freeze AI's emails. London's are PauseAI UK's marches' form's, and so are the UK's for
  * no march. Each names the organisation whose sign-up it is, with its
  * privacy policy. A march's say when `marches` has it.
  */
@@ -274,7 +274,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         submit: noMarch.submit,
-        privacy: "You’ll get emails from Safe AI Alliance US, and can unsubscribe at any time. See its",
+        privacy: "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its",
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },

@@ -53,7 +53,7 @@ describe("listAnswers and listsOn", () => {
     const signedUp = answer("newsletter", "email", "yes", "gave-email");
     const stopped = answer("events", "text", "no", "unsubscribed");
     const never = answer("events", "email", "no", "not-following");
-    // Followed the calendar alone: on Updates + Luma at PauseAI UK, and on its Updates at Safe AI Alliance US.
+    // Followed the calendar alone: on Updates + Luma at PauseAI UK, and on its Updates at March to Freeze AI.
     expect(shown(listAnswers("updates-luma", [following], uk))).toEqual(["email:events:yes"]);
     expect(listsOn([following], uk)).toEqual([{ list: "updates-luma", ways: ["email"] }]);
     expect(listsOn([following], alliance)).toEqual([{ list: "updates-events", ways: ["email"] }]);
@@ -63,7 +63,7 @@ describe("listAnswers and listsOn", () => {
     // A no that stopped events where Updates has no answer shows, but not that they never followed.
     expect(shown(listAnswers("updates-luma", [stopped, never], uk))).toEqual(["text:events:no"]);
     expect(listAnswers("updates-events", [never], alliance)).toEqual([]);
-    // Safe AI Alliance US texts the newsletter to those who ticked its box, but events by text aren't its, as a number
+    // March to Freeze AI texts the newsletter to those who ticked its box, but events by text aren't its, as a number
     // given to Luma is no yes to texts in the US.
     const ticked = answer("newsletter", "text", "yes", "asked");
     expect(listAnswers("updates-events", [stopped, ticked], alliance)).toEqual([ticked]);

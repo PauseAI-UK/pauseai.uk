@@ -236,7 +236,7 @@ describeWithDatabase("staff events", () => {
   });
 
   it("links a new owner to the events page of the organisation they were chosen at", async () => {
-    // Choosing is a Server Action, here at Safe AI Alliance US's address.
+    // Choosing is a Server Action, here at March to Freeze AI's address.
     onLiveSiteAt(ALLIANCE_ORGANISATION);
     const sent = postmark();
     await addStaff("jo@pauseai.uk", "sean@pauseai.uk");

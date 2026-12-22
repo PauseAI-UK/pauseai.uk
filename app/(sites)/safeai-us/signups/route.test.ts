@@ -5,7 +5,7 @@ import { GET } from "./route";
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("GET /signups at Safe AI Alliance US", () => {
+describe("GET /signups at March to Freeze AI", () => {
   it("answers with how many are going to the march in every city, for a CDN to keep for a minute", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     const asked: (string | null)[] = [];

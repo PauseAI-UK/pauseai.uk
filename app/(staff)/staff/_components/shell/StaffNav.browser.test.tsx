@@ -26,9 +26,9 @@ describe("StaffNav", () => {
       </OrganisationProvider>,
     );
     await expect
-      .element(page.getByRole("navigation", { name: staffVocabulary.siteTitle("Safe AI Alliance US") }))
+      .element(page.getByRole("navigation", { name: staffVocabulary.siteTitle("March to Freeze AI") }))
       .toBeVisible();
-    const home = page.getByRole("link", { name: `Safe AI Alliance US ${staffVocabulary.staff}` });
+    const home = page.getByRole("link", { name: `March to Freeze AI ${staffVocabulary.staff}` });
     await expect.element(home).toHaveAttribute("href", "/staff");
     expect(home.element().querySelector("img")).toBeNull();
   });

@@ -368,7 +368,7 @@ describe("hasWords", () => {
 
   it("is a subject, a template, or words that aren't a new email's start", () => {
     expect(hasWords(none)).toBe(false);
-    expect(hasWords({ ...none, body: broadcastStart("Safe AI Alliance US") })).toBe(false);
+    expect(hasWords({ ...none, body: broadcastStart("March to Freeze AI") })).toBe(false);
     expect(hasWords({ ...none, subject: " " })).toBe(false);
     expect(hasWords({ ...none, subject: "Events" })).toBe(true);
     expect(hasWords({ ...none, templateId: 1 })).toBe(true);

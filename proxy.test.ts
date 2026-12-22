@@ -154,7 +154,7 @@ describe("proxy, by the organisation a request is for", () => {
     );
     expect(visitAt("pauseai.uk", "/stories/jane").status).toBe(308);
     expect(visitAt("pauseai.uk", "/stories/jane").headers.get("location")).toBe("https://pauseai.uk/people/jane");
-    // Safe AI Alliance US has none of PauseAI UK's, so its /march is an address it hasn't got.
+    // March to Freeze AI has none of PauseAI UK's, so its /march is an address it hasn't got.
     expect(rewrittenTo(visitAt("marchtofreeze.ai", "/march"))).toBe("/safeai-us/march");
   });
 
@@ -175,7 +175,7 @@ describe("proxy, by the organisation a request is for", () => {
     expect(rewrittenTo(visitAt("pauseai.uk", `${ALLIANCE_FILES}-not`))).toBe(`/pauseai-uk${ALLIANCE_FILES}-not`);
   });
 
-  it("serves the API at PauseAI UK's address, and at Safe AI Alliance US's only the routes that are no one site's", () => {
+  it("serves the API at PauseAI UK's address, and at March to Freeze AI's only the routes that are no one site's", () => {
     expect(rewrittenTo(visitAt("pauseai.uk", "/api/march/register"))).toBeNull();
     const everyAddress = [
       "/api/browser-error",

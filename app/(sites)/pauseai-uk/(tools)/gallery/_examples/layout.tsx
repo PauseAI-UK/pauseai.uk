@@ -218,7 +218,7 @@ export const layout: Group = {
       file: "components/layout/Organisation.tsx",
       variants: [
         {
-          label: "Renders nothing visible: says whose pages these are, here Safe AI Alliance US's",
+          label: "Renders nothing visible: says whose pages these are, here March to Freeze AI's",
           render: () => (
             <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
               <p className={styles.note}>
@@ -242,7 +242,7 @@ export const layout: Group = {
       file: "components/layout/StaffShell.tsx",
       variants: [
         {
-          label: "Safe AI Alliance US's staff pages: its accent on a link and a button's ring, and its name",
+          label: "March to Freeze AI's staff pages: its accent on a link and a button's ring, and its name",
           render: () => (
             <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
               <p className={styles.note}>

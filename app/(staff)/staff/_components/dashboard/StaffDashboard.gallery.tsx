@@ -43,7 +43,7 @@ export const staffDashboardGallery: Example[] = [
         ),
       },
       {
-        label: "Safe AI Alliance US's: the tiles of the parts it has, in its accent",
+        label: "March to Freeze AI's: the tiles of the parts it has, in its accent",
         render: () => (
           <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
             <StaffPage as="div">

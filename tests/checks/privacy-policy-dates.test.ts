@@ -16,11 +16,15 @@ const POLICIES: { file: string; versions: { updated: string; words: string }[] }
     versions: [
       { updated: "19 November 2026", words: "a9acefa8d71f2877" },
       { updated: "18 December 2026", words: "38fb406ed05ea918" },
+      { updated: "22 December 2026", words: "68c7ae0abce4521c" },
     ],
   },
   {
     file: "app/(sites)/safeai-us/privacy/page.tsx",
-    versions: [{ updated: "18 December 2026", words: "78aeb99b1eed8239" }],
+    versions: [
+      { updated: "18 December 2026", words: "78aeb99b1eed8239" },
+      { updated: "22 December 2026", words: "b4ec46f026f97986" },
+    ],
   },
 ];
 

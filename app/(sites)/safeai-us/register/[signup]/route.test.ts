@@ -14,7 +14,7 @@ import { POST } from "./route";
 /** Where the routes are in the app, which the proxy puts a post to marchtofreeze.ai/register/… into. */
 const ROUTES = `${folderOf(ALLIANCE_ORGANISATION)}/register`;
 
-/** Posts a body, JSON unless it's a string already, to sign-up `signup`'s route at Safe AI Alliance US's address. */
+/** Posts a body, JSON unless it's a string already, to sign-up `signup`'s route at March to Freeze AI's address. */
 function post(signup: string, body: unknown) {
   const sent = typeof body === "string" ? body : JSON.stringify(body);
   const request = new Request(`https://marchtofreeze.ai${ROUTES}/${signup}`, { method: "POST", body: sent });
@@ -56,7 +56,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () => {
+describeWithDatabase("POST /register/… at March to Freeze AI's address", () => {
   useTestDatabase();
 
   it("keeps a sign-up for London's march as PauseAI UK's, read by the UK's rules, and registers it on that march's Luma event", async () => {
@@ -86,7 +86,7 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     expect(await registered(PAUSEAI_UK_ORGANISATION)).toEqual([
       { event_id: MARCHES["uk-2027-04"].lumaEventId, status: "added" },
     ]);
-    // She's PauseAI UK's supporter, and nothing of her is Safe AI Alliance US's.
+    // She's PauseAI UK's supporter, and nothing of her is March to Freeze AI's.
     expect(await query("SELECT matched_value FROM supporter_links")).toEqual([
       { matched_value: "jane.smith@example.com" },
     ]);
@@ -103,7 +103,7 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     });
   });
 
-  it("keeps a sign-up for no march in the US as Safe AI Alliance US's, registered for no Luma event, its ZIP code one of the list's", async () => {
+  it("keeps a sign-up for no march in the US as March to Freeze AI's, registered for no Luma event, its ZIP code one of the list's", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, () =>
       transaction((db) =>
         storePostalCodes([{ code: "85004", place: "Phoenix", region: "AZ", latitude: 33.45, longitude: -112.07 }], db),
@@ -194,7 +194,7 @@ describeWithDatabase("POST /register/… at Safe AI Alliance US's address", () =
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
   });
 
-  it("keeps a sign-up for no march from any other country as Safe AI Alliance US's, with the city picked, by its name and its id, and no number or postal code, as a yes to its emails", async () => {
+  it("keeps a sign-up for no march from any other country as March to Freeze AI's, with the city picked, by its name and its id, and no number or postal code, as a yes to its emails", async () => {
     const lena = { ...person, name: "Lena Meyer", email: "lena.meyer@example.com" };
     // A number and a postal code sent are left out, as it asks neither, and so is a tick, as it has no box.
     const full = { ...lena, phone: "030 1234567", postcode: "10115", country: "DE", city: 2950159, consent: true };

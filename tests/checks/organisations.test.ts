@@ -93,7 +93,7 @@ describe("comparing organisations", () => {
       "if (organisation === ALLIANCE_ORGANISATION) a();",
       "if (current.id !== PAUSEAI_UK_ORGANISATION.id) a();",
       "if (organisation.id === 2) a();",
-      'if (org.name == "Safe AI Alliance US") a();',
+      'if (org.name == "March to Freeze AI") a();',
       'if (name === "PauseAI UK") a();',
       "switch (organisation) { case DEFAULT_ORGANISATION: a(); }",
       'query("SELECT 1 FROM supporters WHERE org_id = 1");',

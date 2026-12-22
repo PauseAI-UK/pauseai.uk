@@ -68,7 +68,7 @@ it("keeps one for no march as the form every organisation has for it, for no Lum
   expect(FORMS[FREEZE_SIGNUPS["elsewhere-gb"].bulkNotice].where).toBeTruthy();
 });
 
-it("keeps one for no march from any other country as Safe AI Alliance US's, a form of its own with no box, asking their city and no number or postal code", () => {
+it("keeps one for no march from any other country as March to Freeze AI's, a form of its own with no box, asking their city and no number or postal code", () => {
   expect(FREEZE_SIGNUPS["elsewhere-world"]).toMatchObject({
     organisation: ALLIANCE_ORGANISATION,
     form: "march-interest-city",
@@ -199,7 +199,7 @@ it("has words for a postcode the UK's sign-up for no march won't take, which has
   expect(freezeSignupWords.london.form.wrong.postcode).toEqual({ missing: "", invalid: "", unknown: "" });
 });
 
-it("names who keeps each sign-up, the organisation whose it is, with that organisation's privacy policy: PauseAI UK's at its own address, and Safe AI Alliance US's a page of the form's site", () => {
+it("names who keeps each sign-up, the organisation whose it is, with that organisation's privacy policy: PauseAI UK's at its own address, and March to Freeze AI's a page of the form's site", () => {
   for (const id of FREEZE_SIGNUP_IDS) {
     const { organisation } = signups[id];
     expect(freezeSignupWords[id].form.privacy, id).toContain(organisation.name);
@@ -212,9 +212,9 @@ it("names who keeps each sign-up, the organisation whose it is, with that organi
   expect(freezePrivacyPath).toBe("/privacy");
 });
 
-it("says by the button, from any other country, that they'll get Safe AI Alliance US's emails, and has words for a city it won't take", () => {
+it("says by the button, from any other country, that they'll get March to Freeze AI's emails, and has words for a city it won't take", () => {
   const { form } = freezeSignupWords["elsewhere-world"];
-  expect(form.privacy).toMatch(/emails from Safe AI Alliance US/);
+  expect(form.privacy).toMatch(/emails from March to Freeze AI/);
   expect(form.privacy).toMatch(/unsubscribe/);
   expect(form.privacy).not.toMatch(/passed/);
   expect(form.wrong.city.missing).toMatch(/city/);

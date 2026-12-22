@@ -9,7 +9,7 @@ const addressOf = (organisation: Organisation) =>
 const email = (From: string, TextBody: string, HtmlBody?: string) => ({ From, TextBody, HtmlBody });
 
 it("knows the organisation an email is from by its From address's domain, or one under it", () => {
-  expect(senderOf({ From: "Safe AI Alliance US <hello@marchtofreeze.ai>" })).toBe(ALLIANCE_ORGANISATION);
+  expect(senderOf({ From: "March to Freeze AI <hello@marchtofreeze.ai>" })).toBe(ALLIANCE_ORGANISATION);
   expect(senderOf({ From: '"PauseAI UK" <noreply@pauseai.uk>' })).toBe(PAUSEAI_UK_ORGANISATION);
   expect(senderOf({ From: "jane.smith@Letters.PauseAI.uk" })).toBe(PAUSEAI_UK_ORGANISATION);
   // Nobody's: another domain, one that only ends the same, and no address at all.
@@ -19,8 +19,8 @@ it("knows the organisation an email is from by its From address's domain, or one
 });
 
 it("finds an email's links to another organisation's address on the build, in its words and its HTML", () => {
-  const alliance = "Safe AI Alliance US <hello@marchtofreeze.ai>";
-  // As every email from a Server Action at Safe AI Alliance US once was: its links at PauseAI UK's address.
+  const alliance = "March to Freeze AI <hello@marchtofreeze.ai>";
+  // As every email from a Server Action at March to Freeze AI once was: its links at PauseAI UK's address.
   expect(
     strayLinks(
       email(
@@ -45,6 +45,6 @@ it("leaves alone a link to its own organisation's address, to anywhere else, and
     "http://localhost:9999/staff",
     "http://[broken",
   ].join(" ");
-  expect(strayLinks(email("Safe AI Alliance US <noreply@marchtofreeze.ai>", words), addressOf)).toEqual([]);
+  expect(strayLinks(email("March to Freeze AI <noreply@marchtofreeze.ai>", words), addressOf)).toEqual([]);
   expect(strayLinks(email("Jane Smith <jane@example.com>", "http://localhost:4278/"), addressOf)).toEqual([]);
 });

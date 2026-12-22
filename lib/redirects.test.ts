@@ -121,7 +121,7 @@ describe("every organisation's redirects", () => {
     }
   });
 
-  it("are all Safe AI Alliance US has: none of PauseAI UK's own", () => {
+  it("are all March to Freeze AI has: none of PauseAI UK's own", () => {
     for (const path of ["/stories", "/march", "/images/logos/Pause-Symbol.svg", "/pdfs/Donor%20Prospectus.pdf"]) {
       expect(goes(path, ALLIANCE_ORGANISATION)).toBeUndefined();
     }

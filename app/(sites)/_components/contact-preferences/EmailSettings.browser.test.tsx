@@ -450,14 +450,14 @@ describe("exampleSaved, the tests' and the gallery's save", () => {
   });
 });
 
-describe("EmailSettings at Safe AI Alliance US", () => {
+describe("EmailSettings at March to Freeze AI", () => {
   const alliance = (view: SettingsView | null, unsubscribe: "newsletter"[] | null = null) =>
     show(view, unsubscribe, actions(view), ALLIANCE_ORGANISATION);
 
   it("has its Updates, by its name, and Luma's card for someone on its calendar, linked to its own, but no PauseAI Global's emails or Stop everything", async () => {
     await alliance(exampleSettings);
     await expect
-      .element(page.getByRole("group", { name: copy.topics.newsletter("Safe AI Alliance US"), exact: false }))
+      .element(page.getByRole("group", { name: copy.topics.newsletter("March to Freeze AI"), exact: false }))
       .toBeVisible();
     await expect
       .element(page.getByRole("group", { name: copy.topics.volunteering(), exact: false }))
@@ -470,7 +470,7 @@ describe("EmailSettings at Safe AI Alliance US", () => {
   it("names its Updates in the unsubscribe box, and its own address to write to when emails bounce", async () => {
     await alliance(exampleSettings, ["newsletter"]);
     await expect
-      .element(page.getByText(copy.unsubscribe.title(copy.inSentence.newsletter("Safe AI Alliance US"))))
+      .element(page.getByText(copy.unsubscribe.title(copy.inSentence.newsletter("March to Freeze AI"))))
       .toBeVisible();
     await alliance(exampleBlocked);
     await expect

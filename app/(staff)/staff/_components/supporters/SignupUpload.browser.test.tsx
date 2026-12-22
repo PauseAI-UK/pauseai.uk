@@ -757,7 +757,7 @@ describe("a bulk upload", () => {
       .map((heading) => heading.element().textContent);
   const bulkPlan: SignupPlan = { ...exampleSignupPlan, input: { ...exampleSignupPlan.input, kind: "bulk" } };
 
-  it("with only bulk uploads to offer, has it chosen already, in its own words, at Safe AI Alliance US", async () => {
+  it("with only bulk uploads to offer, has it chosen already, in its own words, at March to Freeze AI", async () => {
     const preview = vi.fn(async (input: SignupUploadInput) => planned({ ...bulkPlan, input }));
     await render(
       <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>

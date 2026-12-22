@@ -37,7 +37,7 @@ describe("DraftTitle", () => {
         <DraftTitle title="Our March" />
       </OrganisationProvider>,
     );
-    expect(document.title).toBe("Our March - Safe AI Alliance US Staff");
+    expect(document.title).toBe("Our March - March to Freeze AI Staff");
   });
 
   it("shows the bar once the title has scrolled off the top, not while it's still below the window", async () => {

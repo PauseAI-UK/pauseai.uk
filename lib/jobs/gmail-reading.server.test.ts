@@ -769,7 +769,7 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail("policy@pauseai.uk", "8");
     await read();
     expect((await latestRun("read-gmail"))?.problems).toEqual([missing[0]]);
-    // At Safe AI Alliance US, where the inboxes have staff accounts but can't connect, as they're at pauseai.uk, a run says
+    // At March to Freeze AI, where the inboxes have staff accounts but can't connect, as they're at pauseai.uk, a run says
     // nothing of them.
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addStaff(LETTERS_INBOX);

@@ -12,4 +12,4 @@ A script in `scripts/`, `npm run icons -- <logo.svg> <organisation>`, that write
 
 ## Hits
 
-- 2026-12-18: wrote tmp/freeze-favicon.mjs to make Safe AI Alliance US's icons from the Freeze AI logo, ~10 min
+- 2026-12-18: wrote tmp/freeze-favicon.mjs to make March to Freeze AI's icons from the Freeze AI logo, ~10 min

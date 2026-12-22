@@ -105,7 +105,7 @@ describeWithDatabase("staff sessions", () => {
     await setPermissions("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
-    // A session is PauseAI UK's, so at Safe AI Alliance US it goes to the login page, which gives Jo a row there.
+    // A session is PauseAI UK's, so at March to Freeze AI it goes to the login page, which gives Jo a row there.
     const atAlliance = () => inOrganisation(ALLIANCE_ORGANISATION, () => requireStaff("dashboard"));
     expect(await expectRedirect(atAlliance)).toBe("/staff/login");
     requestCookies.set(

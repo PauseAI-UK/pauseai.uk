@@ -20,13 +20,13 @@ describe("checking a key", () => {
     server.use(
       http.get(CALENDAR, ({ request }) => {
         key = request.headers.get("x-luma-api-key");
-        return HttpResponse.json({ calendar: { name: "Safe AI Alliance", url: "https://luma.com/safeaialliance" } });
+        return HttpResponse.json({ calendar: { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" } });
       }),
     );
     expect(await checkKey("luma")).toEqual({
       works: true,
-      said: "Safe AI Alliance",
-      link: "https://luma.com/safeaialliance",
+      said: "March to Freeze AI",
+      link: "https://luma.com/marchtofreezeai",
     });
     expect(key).toBe("k");
   });

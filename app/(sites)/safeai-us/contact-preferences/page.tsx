@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact-preferences" },
 };
 
-/** Asking for a link to your contact preferences, at Safe AI Alliance US. */
+/** Asking for a link to your contact preferences, at March to Freeze AI. */
 export default async function FreezeContactPreferencesPage() {
   return <FreezeProse>{await startSettings()}</FreezeProse>;
 }

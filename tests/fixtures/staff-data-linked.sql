@@ -931,7 +931,7 @@ INSERT INTO notifications (kind, facts, opened_at) VALUES ('job-problems', '{"jo
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;
 
--- Safe AI Alliance US's email to its Updates, sent a week ago by Postmark from
+-- March to Freeze AI's email to its Updates, sent a week ago by Postmark from
 -- hello@marchtofreeze.ai, with Dana's copy, whose unsubscribe link the public
 -- pages open at its address; and a link to Dana's contact preferences
 -- there (tests/routes.ts).
@@ -941,7 +941,7 @@ WITH sent AS (
   VALUES ('March news', 'March news', 'supporters', 'email', 'postmark', 'newsletter', ARRAY['events'],
     '{"list": "supporters", "params": {"contact": ["email:newsletter:yes", "email:events:yes"]}}',
     '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "See you in San Francisco."}]}]}',
-    'admin@pauseai.uk', 'hello@marchtofreeze.ai', 'Safe AI Alliance US', now() - interval '7 days', 'sent', 2)
+    'admin@pauseai.uk', 'hello@marchtofreeze.ai', 'March to Freeze AI', now() - interval '7 days', 'sent', 2)
   RETURNING id
 )
 INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at,

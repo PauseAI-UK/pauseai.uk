@@ -282,10 +282,10 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await createBroadcastDraft(JO, TEXT_FILTER)).toBeUndefined();
   });
 
-  it("makes Safe AI Alliance US's email from its own name and hello@, and no text, as it has no text sender", async () => {
+  it("makes March to Freeze AI's email from its own name and hello@, and no text, as it has no text sender", async () => {
     const at = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
-    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "Safe AI Alliance US" });
+    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "March to Freeze AI" });
     expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 
@@ -2090,7 +2090,7 @@ describeWithDatabase("broadcasts to supporters", () => {
   });
 
   it("links a test copy to the site of the organisation whose staff sent it", async () => {
-    // Send test is a Server Action, here at Safe AI Alliance US's address.
+    // Send test is a Server Action, here at March to Freeze AI's address.
     onLiveSiteAt(ALLIANCE_ORGANISATION);
     const sent = outbox();
     const draft = (await getWrittenBroadcast(await draftOf(EMAIL_FILTER)))!;

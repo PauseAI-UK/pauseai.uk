@@ -66,7 +66,7 @@ export const staffNavGallery: Example[] = [
         ),
       },
       {
-        label: "An organisation with a picture of its name and few parts: Safe AI Alliance US's, in its accent",
+        label: "An organisation with a picture of its name and few parts: March to Freeze AI's, in its accent",
         render: () => (
           <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
             <StaffPage as="div">

@@ -10,10 +10,10 @@ import { importPostalCodes } from "./postal-codes-import.server";
 
 const US = "https://download.geonames.org/export/zip/US.zip";
 
-/** The import run as Safe AI Alliance US's, whose country is the US. */
+/** The import run as March to Freeze AI's, whose country is the US. */
 const run = () => inOrganisation(ALLIANCE_ORGANISATION, () => importPostalCodes("jo@pauseai.uk"));
 
-/** What the import log and the list hold, as Safe AI Alliance US sees them. */
+/** What the import log and the list hold, as March to Freeze AI sees them. */
 const kept = () =>
   inOrganisation(ALLIANCE_ORGANISATION, async () => ({
     runs: await query("SELECT job, status, started_by AS by FROM import_runs ORDER BY id"),

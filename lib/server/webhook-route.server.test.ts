@@ -133,7 +133,7 @@ describe("webhookRoute", () => {
   });
 
   describe("with an ID for each call, signed for an organisation", () => {
-    /** A service that signs for Safe AI Alliance US, whatever address the call came to, and gives each call an ID. */
+    /** A service that signs for March to Freeze AI, whatever address the call came to, and gives each call an ID. */
     const signed = webhookRoute({
       from: "Example",
       verify: () => ({ organisation: ALLIANCE_ORGANISATION, at: 5 }),

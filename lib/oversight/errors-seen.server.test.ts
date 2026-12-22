@@ -362,7 +362,7 @@ describeWithDatabase("whose an error is", () => {
     );
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
-    // An address that serves both sites, as a deploy preview's does: the march's page is Safe AI Alliance US's.
+    // An address that serves both sites, as a deploy preview's does: the march's page is March to Freeze AI's.
     request.host = "deploy-preview-1--pauseai-uk.netlify.app";
     await keepBrowserError(browser("/safeai-us"), null);
     expect(await filed()).toEqual([

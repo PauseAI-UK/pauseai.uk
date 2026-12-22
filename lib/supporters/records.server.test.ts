@@ -803,7 +803,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect((await supporterChoices()).events).toEqual([
       { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
     ]);
-    // The activities its supporters can have, which Safe AI Alliance US's are fewer of: no members, letters or WhatsApp
+    // The activities its supporters can have, which March to Freeze AI's are fewer of: no members, letters or WhatsApp
     // community.
     expect((await supporterChoices()).badges).toEqual([
       "member",

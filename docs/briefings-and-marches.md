@@ -159,7 +159,7 @@ exceptions to those rules:
   bands, the type, the orange button and the hero. What only they have is
   in a stylesheet of their own beside their components, and the form's
   fields are the kit's.
-- **The March to Freeze AI.** Safe AI Alliance US's site is in its own
+- **The March to Freeze AI.** Its site is in its own
   folder (`app/(sites)/safeai-us/`), with a layout that has none of
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
@@ -179,7 +179,7 @@ exceptions to those rules:
   UK's, kept and registered as one made on pauseai.uk is. One for no march,
   to be told of one, is kept as `march-interest` by the organisation of the
   country chosen, and from any other country as `march-interest-city` by
-  Safe AI Alliance US, with the city they pick (`FreezeCityField`) in
+  March to Freeze AI, with the city they pick (`FreezeCityField`) in
   place of a postal code (`docs/domain-concepts.md`, "Form entries"). The
   country and city fields are one box with a list under it
   (`FreezeCombo`). Each

@@ -1121,7 +1121,7 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZH'))) WHERE action = 'set status' AND details->>'note' = 'Confirmed by their office';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'))) WHERE action = 'set status' AND actor = 'airtable';
 
--- -------------------------------------------------------- Safe AI Alliance US
+-- -------------------------------------------------------- March to Freeze AI
 
 -- The second organisation (lib/organisations.ts), whose rows name it, as
 -- every row above is PauseAI UK's. The admin opens every part it has, and

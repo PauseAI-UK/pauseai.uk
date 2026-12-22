@@ -20,9 +20,9 @@ import { fakeTurnstile } from "./turnstile-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble } from "./settle";
 
-export const section: Section = { name: "Safe AI Alliance US's emails", part: "Staff pages", order: 92 };
+export const section: Section = { name: "March to Freeze AI's emails", part: "Staff pages", order: 92 };
 
-// Safe AI Alliance US's emails, at its own address: its Postmark server on its
+// March to Freeze AI's emails, at its own address: its Postmark server on its
 // Keys page; an email to its Updates, from its own name and address, with
 // its postal address at the foot; its contact preferences page, which an
 // email's unsubscribe link opens, with its Updates alone, and which emails
@@ -34,7 +34,7 @@ const copy = broadcastsCopy.broadcastPages;
 const DANA = "dana.alliance@example.com";
 
 /**
- * Dana, a supporter of Safe AI Alliance US from its march's form, which is a yes
+ * Dana, a supporter of March to Freeze AI from its march's form, which is a yes
  * to its Updates by email, and her copy of its March news, sent yesterday,
  * as sending leaves one: its unsubscribe link's path.
  */
@@ -51,7 +51,7 @@ function danasCopy(database: string): string {
     body: { type: "doc", content: [] },
     created_by: "admin@pauseai.uk",
     sent_from: "hello@marchtofreeze.ai",
-    from_name: "Safe AI Alliance US",
+    from_name: "March to Freeze AI",
     provider: "postmark",
     due_at: sentAt,
     state: "sent",
@@ -72,9 +72,9 @@ function danasCopy(database: string): string {
   return `/contact-preferences/m/${token}`;
 }
 
-test("Safe AI Alliance US's Postmark server", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's Postmark server", async ({ page, flowDatabase }) => {
   story(
-    "An admin at Safe AI Alliance US opens its Keys. Its Postmark card says there's no server token yet, so nothing can be emailed.",
+    "An admin at March to Freeze AI opens its Keys. Its Postmark card says there's no server token yet, so nothing can be emailed.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/keys");
@@ -98,7 +98,7 @@ test("Safe AI Alliance US's Postmark server", async ({ page, flowDatabase }) => 
   await frame(page, "Its server, its webhooks still to add");
 
   story(
-    "The webhook's password, which the site made, has buttons to copy it and the webhook's URL, at Safe AI Alliance US's own address, and its \"i\" says how to set up the webhooks on Postmark.",
+    "The webhook's password, which the site made, has buttons to copy it and the webhook's URL, at March to Freeze AI's own address, and its \"i\" says how to set up the webhooks on Postmark.",
   );
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }));
   await expect(help.getByText(unmarked(keysCopy.help.keys["postmark-webhook"].steps[1]))).toBeVisible();
@@ -106,9 +106,9 @@ test("Safe AI Alliance US's Postmark server", async ({ page, flowDatabase }) => 
   await frame(page, "Where Postmark sends its webhooks");
 });
 
-test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase }) => {
+test("An email to March to Freeze AI's Updates", async ({ page, flowDatabase }) => {
   story(
-    "Staff at Safe AI Alliance US start a new broadcast. It can only be an email, as Safe AI Alliance US has no way to send texts, and its one list is Updates.",
+    "Staff at March to Freeze AI start a new broadcast. It can only be an email, as March to Freeze AI has no way to send texts, and its one list is Updates.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/broadcasts/new");
@@ -118,16 +118,16 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
   const lists = page.getByRole("group", { name: copy.facts.list });
   await frame(page, "New broadcast, by email alone");
 
-  story("Choosing Updates makes the draft: from Safe AI Alliance US at hello@marchtofreeze.ai, signed with its name.");
+  story("Choosing Updates makes the draft: from March to Freeze AI at hello@marchtofreeze.ai, signed with its name.");
   await lists
     .getByRole("radio", { name: supportersCopy.supporters.filters.lists["updates-events"], exact: true })
     .click();
   await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByText("hello@marchtofreeze.ai").filter({ visible: true }).first()).toBeVisible();
-  await frame(page, "The new email, from Safe AI Alliance US");
+  await frame(page, "The new email, from March to Freeze AI");
 
   story(
-    "They write a subject and a line, and send themselves a test. Its foot says why it came, links to Safe AI Alliance US's contact preferences, and gives its postal address.",
+    "They write a subject and a line, and send themselves a test. Its foot says why it came, links to March to Freeze AI's contact preferences, and gives its postal address.",
   );
   await page.getByLabel(copy.subject).fill("March news");
   // On the empty line under the greeting, above the sign-off.
@@ -138,26 +138,26 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
   await preview.getByRole("button", { name: copy.sendTest }).click();
   await expect(preview.getByText(copy.testSent(staffEmail()))).toBeVisible();
   const email = newestEmail((one) => one.To.includes(`<${staffEmail()}>`))!;
-  expect(email.From).toBe('"Safe AI Alliance US" <hello@marchtofreeze.ai>');
+  expect(email.From).toBe('"March to Freeze AI" <hello@marchtofreeze.ai>');
   expect(email.TextBody).toContain(settingsCopy.postalAddress(alliance.name, alliance.email.postalAddress!));
-  await emailFrame(page, email, "The test copy, with Safe AI Alliance US's address");
+  await emailFrame(page, email, "The test copy, with March to Freeze AI's address");
 
   story("Its Sent emails list the test copy.");
   await page.goto(`${addressOf(alliance)}/staff/admin/sent-emails`);
   await expect(page.getByText("March news").first()).toBeVisible();
-  await frame(page, "Safe AI Alliance US's Sent emails");
+  await frame(page, "March to Freeze AI's Sent emails");
 });
 
-test("Unsubscribing from Safe AI Alliance US's email", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+test("Unsubscribing from March to Freeze AI's email", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Dana follows the unsubscribe link in Safe AI Alliance US's March news. It opens Safe AI Alliance US's contact preferences, in its own look, with the button to unsubscribe from its Updates first.",
+    "Dana follows the unsubscribe link in March to Freeze AI's March news. It opens March to Freeze AI's contact preferences, in its own look, with the button to unsubscribe from its Updates first.",
   );
   const path = danasCopy(flowDatabase);
   await page.goto(`${addressOf(alliance)}${path}`);
   await hydrated(page);
   const updates = settingsCopy.inSentence.newsletter(alliance.name);
   await expect(page.getByRole("heading", { name: settingsCopy.unsubscribe.title(updates) })).toBeVisible();
-  await frame(page, "Safe AI Alliance US's contact preferences, from its email");
+  await frame(page, "March to Freeze AI's contact preferences, from its email");
 
   story(
     "She unsubscribes. Below, its Updates are the only thing it sends her, now off by email, with nothing of PauseAI Global's or Stop everything.",
@@ -170,9 +170,9 @@ test("Unsubscribing from Safe AI Alliance US's email", { tag: "@phone" }, async 
   await frame(page, "Unsubscribed from its Updates");
 });
 
-test("Asking Safe AI Alliance US for a link to your contact preferences", async ({ page, flowDatabase }) => {
+test("Asking March to Freeze AI for a link to your contact preferences", async ({ page, flowDatabase }) => {
   story(
-    "Dana wants to change what Safe AI Alliance US emails her. On its own site she opens Contact preferences, gives her address, and passes the spam check.",
+    "Dana wants to change what March to Freeze AI emails her. On its own site she opens Contact preferences, gives her address, and passes the spam check.",
   );
   addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: DANA }]);
   await fakeTurnstile(page);
@@ -184,7 +184,7 @@ test("Asking Safe AI Alliance US for a link to your contact preferences", async 
   await frame(page, "The link is on its way");
 
   story(
-    "The email comes from Safe AI Alliance US. Its link is to Safe AI Alliance US's own site, where it opens her contact preferences.",
+    "The email comes from March to Freeze AI. Its link is to the march's own site, where it opens her contact preferences.",
   );
   // It goes after the page has answered, so it may not be there yet.
   const linkEmail = () =>
@@ -197,12 +197,12 @@ test("Asking Safe AI Alliance US for a link to your contact preferences", async 
   expect(new URL(link).origin).toBe(addressOf(alliance));
   await page.goto(link);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(settingsCopy.settings.title);
-  await frame(page, "Her contact preferences, at Safe AI Alliance US's own address");
+  await frame(page, "Her contact preferences, at March to Freeze AI's own address");
 });
 
-test("Safe AI Alliance US's blocked addresses", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's blocked addresses", async ({ page, flowDatabase }) => {
   story(
-    "An email of Safe AI Alliance US's bounced off Dana's address, so it's blocked. Its staff see it in its own Blocked addresses, where they can unblock it.",
+    "An email of March to Freeze AI's bounced off Dana's address, so it's blocked. Its staff see it in its own Blocked addresses, where they can unblock it.",
   );
   addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: DANA }]);
   const bounce = addRowTo(flowDatabase, "email_problems", {
@@ -219,12 +219,12 @@ test("Safe AI Alliance US's blocked addresses", async ({ page, flowDatabase }) =
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/blocked-addresses");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.nav.parts["supporters/blocked-addresses"]);
   await expect(page.getByText(DANA).first()).toBeVisible();
-  await frame(page, "Safe AI Alliance US's blocked addresses");
+  await frame(page, "March to Freeze AI's blocked addresses");
 });
 
-test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's mailbox", async ({ page, flowDatabase }) => {
   story(
-    "Someone logs in to Safe AI Alliance US's staff pages as its shared mailbox, hello@marchtofreeze.ai, and opens Your account. It offers to connect the mailbox's Gmail.",
+    "Someone logs in to March to Freeze AI's staff pages as its shared mailbox, hello@marchtofreeze.ai, and opens Your account. It offers to connect the mailbox's Gmail.",
   );
   const hello = "hello@marchtofreeze.ai";
   addStaffAccountAt(flowDatabase, alliance, hello, []);
@@ -233,14 +233,14 @@ test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("heading", { name: gmail.title })).toBeVisible();
   await frame(page, "Your account, with Connect Gmail");
 
-  story("They connect it. The site now reads replies to Safe AI Alliance US's broadcasts from it.");
+  story("They connect it. The site now reads replies to March to Freeze AI's broadcasts from it.");
   await page.getByRole("link", { name: gmail.connect }).click();
   await expect(page.getByText(gmail.outcomes.connected)).toBeVisible();
   await expect(page.getByRole("heading", { name: gmail.connectedTitle })).toBeVisible();
   await frame(page, "Its Gmail, connected");
 
   story(
-    "A PauseAI UK staff member working at Safe AI Alliance US opens Your account there. It has no Gmail, as only a marchtofreeze.ai mailbox connects there.",
+    "A PauseAI UK staff member working at March to Freeze AI opens Your account there. It has no Gmail, as only a marchtofreeze.ai mailbox connects there.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters/people"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/me");

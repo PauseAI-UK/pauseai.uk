@@ -7,7 +7,7 @@ import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { SignupKind } from "@/lib/supporters/signup-csv";
 import SignupUploadHelp, { SignupColumnNames } from "./SignupUploadHelp";
 
-/** What a file of `kind` needs, with its button opening and closing the full list: at the gallery's organisation, or `alliance`, Safe AI Alliance US. */
+/** What a file of `kind` needs, with its button opening and closing the full list: at the gallery's organisation, or `alliance`, March to Freeze AI. */
 export function SignupUploadHelpExample({ kind, alliance }: { kind?: SignupKind; alliance?: boolean }) {
   const [open, setOpen] = useState(false);
   const here = useOrganisation();
