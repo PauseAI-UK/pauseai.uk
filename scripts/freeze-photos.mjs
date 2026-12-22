@@ -30,7 +30,12 @@ const PREVIEW_WIDTH = 24;
 /** Each folder of photos, and the widths its copies are made at. */
 const WIDTHS = { hero: [800, 1600], staircase: [640, 1080] };
 /** Each logo, and the height its copies are made at: twice the height it's shown at most. */
-const LOGO_HEIGHTS = { "quitgpt-logo.png": 176, "stop-the-ai-race-logo.png": 240, "ban-rsi-logo.png": 152 };
+const LOGO_HEIGHTS = {
+  "quitgpt-logo.png": 132,
+  "stop-the-ai-race-logo.png": 152,
+  "ban-rsi-logo.png": 112,
+  "irreplaceable-logo.png": 184,
+};
 
 const AVIF = { quality: 50, effort: 6 };
 const WEBP = { quality: 78, effort: 6 };

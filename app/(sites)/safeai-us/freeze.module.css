@@ -75,10 +75,9 @@
 
 /* The groups marching, their logos in a row on a slim black band, each as
    tall as it says, where the row fits them all. Narrower, they're in
-   pairs, each pair centred, and the middle one of an odd number in a row
-   of its own; on a phone, each as tall as it says for a phone, as their
-   shapes differ too much for one scale to fit them all in half the
-   screen. */
+   columns, three on a tablet and two on a phone, each in the middle of its
+   own; on a phone, each as tall as it says for a phone, as their shapes
+   differ too much for one scale to fit them all in half the screen. */
 .logo-band {
   padding-block: 32px;
   background: var(--black);
@@ -104,21 +103,18 @@
   width: auto;
   height: var(--logo-h);
 }
-@media (max-width: 1099px) {
+@media (max-width: 1139px) {
   .groups {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 32px 72px;
-  }
-  .groups > li:nth-child(3):nth-last-child(3) {
-    display: flex;
-    flex-basis: 100%;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+    gap: 32px 24px;
   }
 }
 @media (max-width: 767px) {
   .groups {
-    gap: 24px 32px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 16px;
   }
   .group-logo {
     max-width: 100%;

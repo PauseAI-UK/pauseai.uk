@@ -17,6 +17,7 @@ describe("FreezeMarching", () => {
       ["Stop the AI Race", "https://stoptherace.ai/"],
       ["Humans in Control", "https://humansincontrol.org"],
       ["Ban RSI", "https://banrsi.ai"],
+      ["Irreplaceable", "https://irreplaceable.org"],
       ["PauseAI", "https://pauseai.info"],
     ]);
     for (const link of links) {
@@ -30,9 +31,9 @@ describe("FreezeMarching", () => {
   it("serves a logo drawn as pixels as its copies at twice its height shown, AVIF first", async () => {
     await render(<FreezeMarching />);
     const quitGpt = page.getByRole("img", { name: "QuitGPT" }).element();
-    expect(quitGpt.getAttribute("src")).toBe(`${ALLIANCE_IMAGES}/groups/quitgpt-logo-176h.webp`);
+    expect(quitGpt.getAttribute("src")).toBe(`${ALLIANCE_IMAGES}/groups/quitgpt-logo-132h.webp`);
     expect(quitGpt.closest("picture")!.querySelector("source")!.getAttribute("srcset")).toBe(
-      `${ALLIANCE_IMAGES}/groups/quitgpt-logo-176h.avif`,
+      `${ALLIANCE_IMAGES}/groups/quitgpt-logo-132h.avif`,
     );
   });
 });

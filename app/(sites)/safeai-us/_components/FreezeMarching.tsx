@@ -5,8 +5,7 @@ import styles from "../freeze.module.css";
 
 /**
  * The groups marching, each by its logo, drawn on black, its size, and how
- * tall it's shown on a desktop and on a phone, so they look a match: QuitGPT's has a
- * wide margin of black, and Stop the AI Race's is square. Each links to its group’s site.
+ * tall it's shown on a desktop and on a phone, so they look a match, with no margin in its file, so the gaps between them are even. Each links to its group’s site.
  * A logo drawn as pixels is served as its ready-made copies, at twice its
  * height shown (scripts/freeze-photos.mjs); one drawn as an SVG, as it is.
  */
@@ -23,19 +22,19 @@ const GROUPS: {
     name: "QuitGPT",
     href: "https://quitgpt.org",
     src: `${ALLIANCE_IMAGES}/groups/quitgpt-logo.png`,
-    width: 706,
-    height: 240,
-    shown: 88,
-    phone: 52,
+    width: 607,
+    height: 195,
+    shown: 66,
+    phone: 42,
   },
   {
     name: "Stop the AI Race",
     href: "https://stoptherace.ai/",
     src: `${ALLIANCE_IMAGES}/groups/stop-the-ai-race-logo.png`,
-    width: 400,
-    height: 400,
-    shown: 120,
-    phone: 84,
+    width: 329,
+    height: 274,
+    shown: 76,
+    phone: 58,
   },
   {
     name: "Humans in Control",
@@ -43,17 +42,26 @@ const GROUPS: {
     src: `${ALLIANCE_IMAGES}/groups/humans-in-control-logo.svg`,
     width: 1016,
     height: 256,
-    shown: 52,
-    phone: 44,
+    shown: 48,
+    phone: 40,
   },
   {
     name: "Ban RSI",
     href: "https://banrsi.ai",
     src: `${ALLIANCE_IMAGES}/groups/ban-rsi-logo.png`,
-    width: 416,
-    height: 196,
-    shown: 76,
-    phone: 56,
+    width: 377,
+    height: 156,
+    shown: 56,
+    phone: 44,
+  },
+  {
+    name: "Irreplaceable",
+    href: "https://irreplaceable.org",
+    src: `${ALLIANCE_IMAGES}/groups/irreplaceable-logo.png`,
+    width: 786,
+    height: 800,
+    shown: 92,
+    phone: 72,
   },
   {
     name: "PauseAI",
@@ -61,8 +69,8 @@ const GROUPS: {
     src: `${ALLIANCE_IMAGES}/groups/pauseai-logo.svg`,
     width: 1154,
     height: 312,
-    shown: 50,
-    phone: 38,
+    shown: 46,
+    phone: 36,
   },
 ];
 
