@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
 import { freezeHeroPhotos, freezeStaircasePhotos } from "./march";
-import { HERO_WIDTHS, readyLogo, readyPhoto } from "./photos";
+import { FILM_WIDTHS, HERO_WIDTHS, readyLogo, readyPhoto } from "./photos";
 
 /** Every file a `srcset` names, without its widths. */
 const files = (srcSet: string) => srcSet.split(", ").map((entry) => entry.split(" ")[0]);
@@ -30,7 +31,11 @@ describe("March to Freeze AI's ready-made photos", () => {
   });
 
   it("are all made: run `npm run data:freeze-photos` after changing a photo", () => {
-    const ready = [...freezeHeroPhotos.map(({ src }) => readyPhoto(src, HERO_WIDTHS)), ...freezeStaircasePhotos.flat()];
+    const ready = [
+      ...freezeHeroPhotos.map(({ src }) => readyPhoto(src, HERO_WIDTHS)),
+      ...freezeStaircasePhotos.flat(),
+      readyPhoto(`${ALLIANCE_IMAGES}/film/march-to-freeze-ai.jpg`, FILM_WIDTHS),
+    ];
     const named = ready.flatMap(({ avif, webp, src }) => [...files(avif), ...files(webp), src]);
     expect(named.filter((path) => !inPublic(path))).toEqual([]);
   });

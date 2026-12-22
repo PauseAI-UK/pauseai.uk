@@ -3,7 +3,7 @@
 // as they are, rather than through an image service that resizes each one
 // as it's asked for (lib/content/safeai-us/photos.ts):
 //
-// - each hero and staircase photo, AVIF and WebP, at the widths in WIDTHS,
+// - each hero and staircase photo, and the film's still, AVIF and WebP, at the widths in WIDTHS,
 //   which its place's `sizes` chooses between by the screen;
 // - each group's logo, AVIF and WebP, at twice the height it's shown;
 // - each hero photo's preview, the photo 24px wide, which fills its place,
@@ -28,7 +28,7 @@ const PREVIEWS = join("lib", "content", "safeai-us", "photo-previews.json");
 const PREVIEW_WIDTH = 24;
 
 /** Each folder of photos, and the widths its copies are made at. */
-const WIDTHS = { hero: [800, 1600], staircase: [640, 1080] };
+const WIDTHS = { hero: [800, 1600], staircase: [640, 1080], film: [720, 1600] };
 /** Each logo, and the height its copies are made at: twice the height it's shown at most. */
 const LOGO_HEIGHTS = {
   "quitgpt-logo.png": 142,

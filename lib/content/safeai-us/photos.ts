@@ -7,9 +7,10 @@ import previews from "./photo-previews.json";
 /** A photo's ready-made copies: AVIF and WebP `srcset`s, the WebP its browser shows without either, and its preview, if it has one. */
 export type ReadyPhoto = { avif: string; webp: string; src: string; preview?: string };
 
-/** The widths a hero photo's copies are made at, and a staircase photo's (scripts/freeze-photos.mjs). */
+/** The widths a hero photo's copies are made at, a staircase photo's, and the film's still's (scripts/freeze-photos.mjs). */
 export const HERO_WIDTHS = [800, 1600];
 export const STAIRCASE_WIDTHS = [640, 1080];
+export const FILM_WIDTHS = [720, 1600];
 
 const PREVIEWS: Record<string, string> = previews;
 

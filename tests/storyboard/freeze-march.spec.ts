@@ -7,6 +7,7 @@ import {
   freezeLozengeNames as lozenges,
   freezeRegisteredCopy,
   freezeSignupWords as signups,
+  freezeSite,
 } from "@/lib/content/safeai-us/march";
 import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
@@ -58,6 +59,25 @@ async function fillIn(page: Page) {
   await page.getByLabel(form.name).fill("Jane Smith");
   await page.getByLabel(form.email).fill("jane.smith@example.com");
 }
+
+test("The march's film", { tag: "@phone" }, async ({ page }) => {
+  story(
+    "Someone scrolls down the march's page to its film, above the logos of the groups marching. It plays by itself, without sound, stops when they scroll away, and carries on when they come back.",
+  );
+  await page.goto(`${addressOf(alliance)}/`);
+  await hydrated(page);
+  const film = page.getByLabel(freezeSite.name, { exact: true }).and(page.locator("video"));
+  const paused = () => film.evaluate((video: HTMLVideoElement) => video.paused);
+  expect(await paused()).toBe(true);
+  await inView(film);
+  await expect.poll(paused).toBe(false);
+  expect(await film.evaluate((video: HTMLVideoElement) => video.muted)).toBe(true);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(paused).toBe(true);
+  await inView(film);
+  await expect.poll(paused).toBe(false);
+  await frame(page, "The film, over the logos of the groups marching");
+});
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
