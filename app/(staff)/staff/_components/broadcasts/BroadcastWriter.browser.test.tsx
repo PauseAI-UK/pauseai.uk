@@ -1208,14 +1208,15 @@ describe("BroadcastWriter, by text", () => {
     const when = () => page.getByRole("region", { name: copy.sections.when });
     const send = () => page.getByRole("region", { name: copy.sections.send });
     const DAY = 24 * 60 * 60 * 1000;
-    // Two the filter finds: one first seen weeks ago, one an hour ago.
-    const data = {
+    // Two the filter finds: one first seen weeks ago, one an hour ago, by the
+    // test's clock, so worked out in the test rather than when the file loads.
+    const rollingData = () => ({
       ...exampleBroadcastData,
       countedFrom: { "first-seen": [Date.now() - 30 * DAY, Date.now() - 60 * 60 * 1000] },
-    };
+    });
 
     it("starts a day after we first see them, with no finish, says who gets it immediately and after, and goes once again", async () => {
-      const actions = await renderWriter({ data });
+      const actions = await renderWriter({ data: rollingData() });
       await when().getByRole("tab", { name: copy.rolling.name }).click();
       await vi.waitFor(
         () =>
@@ -1271,7 +1272,7 @@ describe("BroadcastWriter, by text", () => {
 
     it("opens on an event message's fields, its events by name, counting none immediately from a time it hasn't", async () => {
       await renderWriter({
-        data: { ...data, filter: { list: "supporters", params: { event: ["evt-3", "evt-gone"] } } },
+        data: { ...rollingData(), filter: { list: "supporters", params: { event: ["evt-3", "evt-gone"] } } },
         draft: {
           ...exampleBroadcastEmail,
           topics: [],
@@ -1306,6 +1307,7 @@ describe("BroadcastWriter, by text", () => {
         timeZone: null,
       };
       const filter = { list: "supporters" as const, params: { event: lobby.id } };
+      const data = rollingData();
       const actions = await renderWriter({
         data: { ...data, filter, choices: { ...data.choices, events: [...data.choices.events, lobby] } },
         draft: { ...exampleBroadcastEmail, topics: [], filter },
