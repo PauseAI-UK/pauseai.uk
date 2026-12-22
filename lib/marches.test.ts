@@ -15,13 +15,13 @@ describe("the marches", () => {
       zone: "GMT",
     });
     expect(MARCHES["uk-2027-04"]).toMatchObject({
-      dateLong: "Saturday 10th April, 2027",
-      dateShort: "Sat 10 Apr 2027",
-      dateWritten: "10th April 2027",
-      dateIso: "2027-04-10",
-      // In British Summer Time.
+      dateLong: "Saturday 13th March, 2027",
+      dateShort: "Sat 13 Mar 2027",
+      dateWritten: "13th March 2027",
+      dateIso: "2027-03-13",
+      // Before the clocks go forward.
       time: "12:00 PM - 3:00 PM",
-      zone: "BST",
+      zone: "GMT",
     });
     expect(MARCHES["freeze-2027-02"]).toMatchObject({
       dateLong: "Saturday, March 13, 2027",
@@ -38,25 +38,25 @@ describe("the marches", () => {
   it("says a march at another time in every way the pages say when it is, and leaves the rest of it as it is", () => {
     const london = MARCHES["uk-2027-04"];
     const moved = marchAt(london, {
-      startAt: "2027-03-13T12:00:00Z",
-      endAt: "2027-03-13T15:00:00Z",
+      startAt: "2027-04-10T11:00:00Z",
+      endAt: "2027-04-10T14:00:00Z",
       timeZone: "Europe/London",
     });
     expect(moved).toEqual({
       ...london,
-      startAt: "2027-03-13T12:00:00Z",
-      endAt: "2027-03-13T15:00:00Z",
-      dateLong: "Saturday 13th March, 2027",
-      dateShort: "Sat 13 Mar 2027",
-      dateWritten: "13th March 2027",
-      dateIso: "2027-03-13",
+      startAt: "2027-04-10T11:00:00Z",
+      endAt: "2027-04-10T14:00:00Z",
+      dateLong: "Saturday 10th April, 2027",
+      dateShort: "Sat 10 Apr 2027",
+      dateWritten: "10th April 2027",
+      dateIso: "2027-04-10",
       time: "12:00 PM - 3:00 PM",
-      // Before the clocks go forward.
-      zone: "GMT",
+      // In British Summer Time.
+      zone: "BST",
     });
     // In another zone, its day and its clock are that zone's.
     expect(marchAt(london, { ...moved, timeZone: "America/Los_Angeles" })).toMatchObject({
-      dateIso: "2027-03-13",
+      dateIso: "2027-04-10",
       time: "4:00 AM - 7:00 AM",
     });
   });
@@ -82,7 +82,7 @@ describe("the marches", () => {
 
   it("gives a march another name, and nothing else of it another", () => {
     const london = MARCHES["uk-2027-04"];
-    expect(marchNamed(london, "March to Freeze AI")).toEqual({ ...london, name: "March to Freeze AI" });
+    expect(marchNamed(london, "March for a Pause")).toEqual({ ...london, name: "March for a Pause" });
   });
 
   it("splits a march's name into a hero's title's two parts, the last two words the marked one", () => {

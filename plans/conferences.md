@@ -54,7 +54,7 @@ links stay out of this plan until they're public.
 The lobby aims for 1,000 people, the panel seats up to 500, and we pay
 for beds for up to 150 people travelling from outside London. The
 panel and the beds are for people who are 18 or over and have signed up
-for the march on 10 April 2027.
+for the march on 13 March 2027.
 
 Sign-ups open by the end of December. They close on Friday 12 February
 2027, when a developer takes the form down. The site doesn't close it

@@ -15,7 +15,7 @@ Each phase is one pull request.
 | 1. One form for every city | The March to Freeze AI's form, and the top of its page, ask "Where will you march?": San Francisco, London, or somewhere else in the US or the UK | Built |
 | 2. The site at marchtofreeze.ai | The site is at marchtofreeze.ai, and its old addresses lead there | Built |
 | 3. Sign-ups from any country | "Somewhere else" takes any country, with a city picked from a list. Staff find them by Near, with a city anywhere | Built, but for some of the form's words |
-| 4. London's march renamed and moved | London's page on pauseai.uk is the March to Freeze AI, on 13 March | Waits on London's Luma event |
+| 4. London's march renamed and moved | London's page on pauseai.uk is the March to Freeze AI, on 13 March | Built, but for the page's address |
 | 5. New marches from the Luma calendar | A march added to the Luma calendar appears on the form, and people near it are emailed | |
 
 The video goes at the top of the March to Freeze AI's page when it arrives.
@@ -61,8 +61,7 @@ Left for people: the words of the city box and of the line by the button outside
 
 ## Phase 4: London's march renamed and moved
 
-- **People:** change London's Luma event to 13 March, noon to 3 PM, and to "March to Freeze AI 2027". Both sites follow within five minutes, with no deploy: the page's title, its hero, its date and times, the event listing for search engines, and London's line on the March to Freeze AI's form.
-- **Code**, for what doesn't follow Luma: London's page's address, which says `march-against-ai-extinction-apr-27`, moves to one with the new name, and the old address and `/march` lead there. The link previews' pictures are made again (`npm run march:preview`). The date and name written by hand change: the page's description, the share message's line, PauseCon's question about the march, PauseFest's description and the trackers page. `MARCHES` gets the new name and times, as what shows when Luma can't say. Its sign-ups so far stay its sign-ups.
+London's page has its new name and date. What's left is its address, which says `march-against-ai-extinction-apr-27`. It can move to one with the new name, with the old address and `/march` leading there. London's Luma event's own address says `pauseai-april-27`: if it changes on Luma, `lumaUrl` in `MARCHES` changes with it.
 
 ## Phase 5: new marches from the Luma calendar
 

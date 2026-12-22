@@ -40,7 +40,7 @@ const emailSubject = (march: MarchSaid) =>
 /** The end of the share message, and the whole of it where posts are short. */
 const shortMessage =
   `PauseAI UK is organising a march through London, expected to be the biggest ever demonstration for AI safety.\n\n` +
-  `Saturday 10 April 2027, 12–3pm\n\n` +
+  `Saturday 13 March 2027, 12–3pm\n\n` +
   `Register now: ${shareUrl}`;
 
 /**

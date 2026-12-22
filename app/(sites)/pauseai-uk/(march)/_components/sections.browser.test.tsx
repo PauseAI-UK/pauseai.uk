@@ -135,13 +135,13 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
       <MarchSignupFrame>
         <PastHero
           march={novemberMarch}
-          nextMarch={{ ...march, dateIso: "2027-03-13", dateLong: "Saturday 13th March, 2027" }}
+          nextMarch={{ ...march, dateIso: "2027-04-10", dateLong: "Saturday 10th April, 2027" }}
         />
       </MarchSignupFrame>,
     );
-    const next = page.getByText("Saturday 13th March, 2027");
+    const next = page.getByText("Saturday 10th April, 2027");
     await expect.element(next).toBeVisible();
-    expect(next.element().getAttribute("datetime")).toBe("2027-03-13");
+    expect(next.element().getAttribute("datetime")).toBe("2027-04-10");
     expect(page.getByText(march.dateLong).query()).toBeNull();
   });
 

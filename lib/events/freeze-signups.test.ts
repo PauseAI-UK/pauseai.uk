@@ -156,12 +156,12 @@ it("has words for every lozenge and every sign-up, a march's saying which march,
 it("says when each march is as the page that draws the form has it, in its line and in the note after registering", () => {
   const moved = {
     ...freezeMarchesWritten,
-    london: { ...freezeMarchesWritten.london, dateLong: "Saturday 13th March, 2027", zone: "GMT" },
+    london: { ...freezeMarchesWritten.london, dateLong: "Saturday 10th April, 2027", zone: "BST" },
   };
   const words = freezeSignupWordsAt(moved);
-  expect(words.london.about).toContain("Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.");
+  expect(words.london.about).toContain("Saturday 10th April, 2027, 12:00 PM - 3:00 PM BST.");
   expect(words.london.done.detail("jane.smith@example.com")).toContain(
-    "See you on Saturday 13th March, 2027 in London!",
+    "See you on Saturday 10th April, 2027 in London!",
   );
   expect(words["san-francisco"].about).toBe(freezeSignupWords["san-francisco"].about);
   expect(freezeSignupWordsAt(freezeMarchesWritten).london.about).toBe(freezeSignupWords.london.about);

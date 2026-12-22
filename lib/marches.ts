@@ -88,11 +88,11 @@ type MarchEntry = {
 
 /** The ways the pages say when a march is. */
 export type MarchDates = {
-  /** The date as its page shows it: "Saturday 10th April, 2027". */
+  /** The date as its page shows it: "Saturday 13th March, 2027". */
   dateLong: string;
-  /** "Sat 10 Apr 2027". */
+  /** "Sat 13 Mar 2027". */
   dateShort: string;
-  /** Written out, as the turnout figures' dates are: "10th April 2027". */
+  /** Written out, as the turnout figures' dates are: "13th March 2027". */
   dateWritten: string;
   /** For <time dateTime>. */
   dateIso: string;
@@ -269,13 +269,13 @@ export const MARCHES = {
   }),
   "uk-2027-04": dated({
     organisation: PAUSEAI_UK_ORGANISATION,
-    name: "March Against AI Extinction",
+    name: "March to Freeze AI",
     path: MARCH_PATH,
     lumaEventId: "evt-KUmBRhl5Kha9DKj",
     lumaUrl: "https://luma.com/pauseai-april-27",
     form: "march-2027-04",
-    startAt: "2027-04-10T11:00:00Z",
-    endAt: "2027-04-10T14:00:00Z",
+    startAt: "2027-03-13T12:00:00Z",
+    endAt: "2027-03-13T15:00:00Z",
     timeZone: "Europe/London",
     route: null,
     city: "London",

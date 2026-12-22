@@ -132,38 +132,38 @@ describe("marchNow", () => {
   it("is the march when its Luma event says it is, in every way the pages say when, so a date moved on Luma reaches them", async () => {
     const asked = {};
     pageOf(
-      { start_at: "2027-03-13T12:00:00.000Z", end_at: "2027-03-13T15:00:00.000Z", timezone: "Europe/London" },
+      { start_at: "2027-04-10T11:00:00.000Z", end_at: "2027-04-10T14:00:00.000Z", timezone: "Europe/London" },
       asked,
     );
     expect(await marchNow("uk-2027-04")).toEqual({
       ...london,
-      startAt: "2027-03-13T12:00:00.000Z",
-      endAt: "2027-03-13T15:00:00.000Z",
-      dateLong: "Saturday 13th March, 2027",
-      dateShort: "Sat 13 Mar 2027",
-      dateWritten: "13th March 2027",
-      dateIso: "2027-03-13",
+      startAt: "2027-04-10T11:00:00.000Z",
+      endAt: "2027-04-10T14:00:00.000Z",
+      dateLong: "Saturday 10th April, 2027",
+      dateShort: "Sat 10 Apr 2027",
+      dateWritten: "10th April 2027",
+      dateIso: "2027-04-10",
       time: "12:00 PM - 3:00 PM",
-      zone: "GMT",
+      zone: "BST",
     });
     expect(asked).toEqual({ event: london.lumaEventId });
   });
 
   it("is called what its Luma event is called, without the year at its end, so a march renamed on Luma is renamed on the pages", async () => {
     pageOf({
-      name: "March to Freeze AI 2027",
+      name: "March for a Pause 2027",
       start_at: london.startAt,
       end_at: london.endAt,
       timezone: london.timeZone,
     });
-    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March to Freeze AI" });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March for a Pause" });
   });
 
   it("takes the event's name where its times can't be taken, and is called what's written where Luma gives no name", async () => {
-    pageOf({ name: "March to Freeze AI 2027", start_at: "soon" });
-    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March to Freeze AI" });
-    pageOf({ name: " ", start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" });
-    expect(await marchNow("uk-2027-04")).toMatchObject({ name: london.name, dateShort: "Sat 13 Mar 2027" });
+    pageOf({ name: "March for a Pause 2027", start_at: "soon" });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March for a Pause" });
+    pageOf({ name: " ", start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" });
+    expect(await marchNow("uk-2027-04")).toMatchObject({ name: london.name, dateShort: "Sat 10 Apr 2027" });
   });
 
   it("is in the zone written where Luma names none, or none the clocks know", async () => {
@@ -184,10 +184,10 @@ describe("marchNow", () => {
   it.each([
     ["Luma errs", null],
     ["Luma gives no event", undefined],
-    ["its start is missing", { end_at: "2027-03-13T15:00:00Z" }],
-    ["its end is missing", { start_at: "2027-03-13T12:00:00Z" }],
-    ["its end isn't after its start", { start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T12:00:00Z" }],
-    ["a time isn't a moment", { start_at: "soon", end_at: "2027-03-13T15:00:00Z" }],
+    ["its start is missing", { end_at: "2027-04-10T14:00:00Z" }],
+    ["its end is missing", { start_at: "2027-04-10T11:00:00Z" }],
+    ["its end isn't after its start", { start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T11:00:00Z" }],
+    ["a time isn't a moment", { start_at: "soon", end_at: "2027-04-10T14:00:00Z" }],
   ])("is as written when %s", async (_what, event) => {
     if (event === null)
       server.use(http.get("https://api.lu.ma/event/get", () => new HttpResponse(null, { status: 500 })));
@@ -197,7 +197,7 @@ describe("marchNow", () => {
 
   it("is as written for a march that's over, without asking Luma", async () => {
     const asked: { event?: string | null } = {};
-    pageOf({ start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" }, asked);
+    pageOf({ start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" }, asked);
     expect(await marchNow("uk-2026-11")).toEqual(MARCHES["uk-2026-11"]);
     expect(asked).toEqual({});
   });
@@ -209,7 +209,7 @@ describe("freezeMarchesNow", () => {
       http.get("https://api.lu.ma/event/get", ({ request }) =>
         HttpResponse.json(
           new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
-            ? { event: { start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z", timezone: "Europe/London" } }
+            ? { event: { start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z", timezone: "Europe/London" } }
             : {},
         ),
       ),
@@ -225,9 +225,9 @@ describe("freezeMarchesNow", () => {
       london: {
         name: MARCHES["uk-2027-04"].name,
         city: "London",
-        dateLong: "Saturday 13th March, 2027",
+        dateLong: "Saturday 10th April, 2027",
         time: "12:00 PM - 3:00 PM",
-        zone: "GMT",
+        zone: "BST",
       },
     });
   });

@@ -102,7 +102,7 @@ describe("a test's part of the Luma calendar", () => {
     giveLuma({});
     const london = MARCHES["uk-2027-04"];
     const written = {
-      name: "March Against AI Extinction 2027",
+      name: "March to Freeze AI 2027",
       start_at: london.startAt,
       end_at: london.endAt,
       timezone: london.timeZone,
