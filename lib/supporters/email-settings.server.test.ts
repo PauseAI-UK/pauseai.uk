@@ -144,7 +144,7 @@ describeWithDatabase("the contact preferences page", () => {
   });
 
   it("emails a link to the site of the organisation it was asked for at", async () => {
-    // Asking is a Server Action, here at Safe AI Alliance US's address.
+    // Asking is a Server Action, here at March to Freeze AI's address.
     onLiveSiteAt(ALLIANCE_ORGANISATION);
     const sent = await notifications();
     // Its own march's sign-up, as PauseAI UK's forms aren't its.

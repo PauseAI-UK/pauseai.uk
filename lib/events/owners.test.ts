@@ -12,7 +12,7 @@ describe("ruleOwner", () => {
     expect(ruleOwner({ city: null, tags: [] }, uk)).toBe("joseph@pauseai.uk");
   });
 
-  it("follows the organisation's own rules: Safe AI Alliance US has none, so an event in Oxford is its default owner's", () => {
+  it("follows the organisation's own rules: March to Freeze AI has none, so an event in Oxford is its default owner's", () => {
     expect(ruleOwner({ city: "Oxford", tags: [] }, ALLIANCE_ORGANISATION.events)).toBe(
       ALLIANCE_ORGANISATION.events.owners.default,
     );

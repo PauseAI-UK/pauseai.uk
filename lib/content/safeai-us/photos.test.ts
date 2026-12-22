@@ -8,7 +8,7 @@ import { HERO_WIDTHS, readyLogo, readyPhoto } from "./photos";
 const files = (srcSet: string) => srcSet.split(", ").map((entry) => entry.split(" ")[0]);
 const inPublic = (path: string) => existsSync(join("public", path));
 
-describe("Safe AI Alliance US's ready-made photos", () => {
+describe("March to Freeze AI's ready-made photos", () => {
   it("are a photo's copies at each width, AVIF and WebP, the widest WebP its fallback", () => {
     expect(readyPhoto("/pauseai-uk/images/x/crowd.jpg", [640, 1080])).toEqual({
       avif: "/pauseai-uk/images/x/crowd-640.avif 640w, /pauseai-uk/images/x/crowd-1080.avif 1080w",

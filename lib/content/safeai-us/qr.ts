@@ -31,7 +31,7 @@ const freezeLogo = (fill: string): QrLogo => ({
   box: { x: 37, y: 37, width: 1466, height: 1466 },
 });
 
-/** Safe AI Alliance US's QR code generator (/tools/qr on its address). */
+/** March to Freeze AI's QR code generator (/tools/qr on its address). */
 export const freezeQr: QrBrand = {
   address: ALLIANCE_HOSTS[0],
   exampleAddress: ALLIANCE_HOSTS[0],

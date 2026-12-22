@@ -163,7 +163,7 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(organisationsRunning("import-civicrm", [some, ALLIANCE_ORGANISATION])).toEqual([some]);
   expect(organisationsRunning("import-luma", [some, PAUSEAI_UK_ORGANISATION])).toEqual([PAUSEAI_UK_ORGANISATION]);
   expect(jobsOf(some)).toEqual(["import-civicrm", "tidy-logs"]);
-  // PauseAI UK has every job but the list of postal codes, and Safe AI Alliance US the list, Luma, Gmail, the sending and
+  // PauseAI UK has every job but the list of postal codes, and March to Freeze AI the list, Luma, Gmail, the sending and
   // the tidying.
   expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
   expect(jobsOf(ALLIANCE_ORGANISATION)).toEqual([

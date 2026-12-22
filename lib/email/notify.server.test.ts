@@ -260,7 +260,7 @@ describeWithDatabase("notifications", () => {
   });
 
   it("links to the staff pages of the organisation whose staff member's action opened it", async () => {
-    // Opened in a Server Action, here at Safe AI Alliance US's address.
+    // Opened in a Server Action, here at March to Freeze AI's address.
     onLiveSiteAt(ALLIANCE_ORGANISATION);
     const sent = await notifications();
     const errors = defineKind({

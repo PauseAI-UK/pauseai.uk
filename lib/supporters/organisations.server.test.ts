@@ -58,8 +58,8 @@ async function jane(organisation: Organisation, town: string) {
     await addRow("civicrm_contacts", { contact_id: 7, email: "jane@example.com", first_name: "Jane" });
     await addRow("form_entries", { email: "jane@example.com", name: "Jane Smith", postcode: "SW1A 1AA" });
     await linkSupporters();
-    // The postcode placed in a town of this organisation's own: as PauseAI UK's lookup placed it, or as Safe
-    // AI Alliance US's list of postal codes, which it doesn't look up, has it.
+    // The postcode placed in a town of this organisation's own: as PauseAI UK's lookup placed it, or as March to Freeze
+    // AI's list of postal codes, which it doesn't look up, has it.
     await query(
       `INSERT INTO postcode_places (postcode, place, latitude, longitude) VALUES ('SW1A1AA', $1, 51.5, -0.14)
        ON CONFLICT (org_id, postcode) DO UPDATE SET place = excluded.place`,
@@ -82,7 +82,7 @@ describeWithDatabase("one person in two organisations", () => {
   it("is a supporter of each, listed with that organisation's records alone", async () => {
     await jane(PAUSEAI_UK_ORGANISATION, "Westminster");
     await jane(ALLIANCE_ORGANISATION, "Elsewhere");
-    // Only Safe AI Alliance US's Jane has opted out of hearing about events, which the list counts against following Luma.
+    // Only March to Freeze AI's Jane has opted out of hearing about events, which the list counts against following Luma.
     await inOrganisation(ALLIANCE_ORGANISATION, () =>
       addRow("opt_outs", { address: "jane@example.com", list: "events", source: "link", source_ref: "1" }),
     );
@@ -122,7 +122,7 @@ describeWithDatabase("one person in two organisations", () => {
   it("is listed by an organisation before the list is rebuilt, from that organisation's records alone", async () => {
     await jane(PAUSEAI_UK_ORGANISATION, "Westminster");
     await refreshSupportersList();
-    // Safe AI Alliance US's Jane signs a form, and is linked, with no import after to rebuild the list.
+    // March to Freeze AI's Jane signs a form, and is linked, with no import after to rebuild the list.
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addNewRows("forms", { form: "email-your-mp", yes_email: true, yes_text: true });
       await addRow("form_entries", { email: "jane@example.com", name: "Jane Smith" });

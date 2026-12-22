@@ -36,7 +36,7 @@ const person = {
 
 const alliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
 
-/** The sign-ups Safe AI Alliance US keeps. */
+/** The sign-ups March to Freeze AI keeps. */
 const entries = () =>
   alliance(() =>
     query(
@@ -58,10 +58,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describeWithDatabase("POST /register at Safe AI Alliance US's address", () => {
+describeWithDatabase("POST /register at March to Freeze AI's address", () => {
   useTestDatabase();
 
-  it("keeps the sign-up as one of Safe AI Alliance US's form entries, and makes them its supporter, at any address", async () => {
+  it("keeps the sign-up as one of March to Freeze AI's form entries, and makes them its supporter, at any address", async () => {
     const full = { ...person, phone: "(415) 555-0100", city: "San Francisco", consent: true, utmSource: "nl" };
     expect(await register(full)).toEqual({ ok: true });
     expect(await register({ ...person, email: "sam@example.com" }, "marchtofreeze.ai")).toEqual({ ok: true });

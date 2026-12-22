@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe("FreezeSignupForm", () => {
-  it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and that Safe AI Alliance US keeps the sign-up, with its privacy policy", async () => {
+  it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and that March to Freeze AI keeps the sign-up, with its privacy policy", async () => {
     await render(form(taken));
     await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
     // Its question is its heading, in the look of the marches' form's, whose own it hasn't.
@@ -240,7 +240,7 @@ describe("FreezeSignupForm", () => {
     expect(page.getByLabelText(/ZIP code/).query()).toBeNull();
     await expect.element(city()).toHaveAttribute("placeholder", freezeCityCopy.placeholder("Germany"));
     expect(page.getByRole("checkbox").query()).toBeNull();
-    await expect.element(page.getByText(/emails from Safe AI Alliance US/)).toBeVisible();
+    await expect.element(page.getByText(/emails from March to Freeze AI/)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: freezeFormCopy.privacyLink }))
       .toHaveAttribute("href", freezePrivacyPath);

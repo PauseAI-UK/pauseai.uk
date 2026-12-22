@@ -1,5 +1,5 @@
 // The cities of a country that match what someone has typed, for a form of
-// Safe AI Alliance US's that asks someone their city (OfferedCity,
+// March to Freeze AI's that asks someone their city (OfferedCity,
 // lib/supporters/cities.ts), asked again as they type. In its folder, beside
 // its page, as its sign-up's route is (../register/route.ts). It takes a
 // country's code and the words typed, names no one, and keeps nothing of what

@@ -33,7 +33,7 @@ describe("SubscriptionBadges", () => {
     expect(document.body.textContent!.trim()).toBe("");
   });
 
-  it("shows only the organisation's lists, by the ways it uses: at Safe AI Alliance US, Updates by email", async () => {
+  it("shows only the organisation's lists, by the ways it uses: at March to Freeze AI, Updates by email", async () => {
     await render(
       <SubscriptionBadges permissions={exampleSupporterRows[1].permissions} consent={ALLIANCE_ORGANISATION.consent} />,
     );

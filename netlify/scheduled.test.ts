@@ -92,7 +92,7 @@ describe("the scheduled functions", () => {
     for (const job of IMPORT_JOBS) {
       started.length = 0;
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
-      // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, Safe AI Alliance US
+      // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, March to Freeze AI
       // that, Luma's import, reading Gmail, the sending and the tidying.
       expect(started, job).toEqual(
         organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY, site: "https://pauseai.uk" })),

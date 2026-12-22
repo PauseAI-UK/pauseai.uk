@@ -4,7 +4,7 @@ import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { CHECKOUT_HEADER, FIXTURE_HOST_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { PAUSEAI_UK_FILES, ALLIANCE_FILES, ALLIANCE_HOST_PATTERN, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 
-// Safe AI Alliance US's addresses (lib/site-hosts.ts), which get their own headers.
+// March to Freeze AI's addresses (lib/site-hosts.ts), which get their own headers.
 const ON_ALLIANCE = [{ type: "host" as const, value: ALLIANCE_HOST_PATTERN }];
 
 // A build on fixture data answers as an organisation's address when a
@@ -13,7 +13,7 @@ const ON_ALLIANCE = [{ type: "host" as const, value: ALLIANCE_HOST_PATTERN }];
 // reads the header.
 const FIXTURES = process.env.DATA_FIXTURES === "1";
 const AS_ALLIANCE = [{ type: "header" as const, key: FIXTURE_HOST_HEADER, value: ALLIANCE_HOST_PATTERN }];
-/** The ways a request can be to Safe AI Alliance US's address: each a condition on its own. */
+/** The ways a request can be to March to Freeze AI's address: each a condition on its own. */
 const ALLIANCE_REQUESTS = FIXTURES ? [ON_ALLIANCE, AS_ALLIANCE] : [ON_ALLIANCE];
 /** A request that's to none of them. */
 const NOT_ALLIANCE = ALLIANCE_REQUESTS.flat();
@@ -38,7 +38,7 @@ function ukPage(path: string, policy: string) {
 const CAMERA = "camera=(self), microphone=(), geolocation=(), payment=()";
 
 /**
- * The same of one of Safe AI Alliance US's pages: at its address, by the
+ * The same of one of March to Freeze AI's pages: at its address, by the
  * page's path there and in the app, and at any other, where the page is under
  * its folder.
  */
@@ -116,7 +116,7 @@ const contentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-// Safe AI Alliance US's page loads nothing from anywhere but its own address,
+// March to Freeze AI's page loads nothing from anywhere but its own address,
 // but for Turnstile, its form's anti-spam check.
 const allianceContentSecurityPolicy = [
   "default-src 'self'",
@@ -134,7 +134,7 @@ const allianceContentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-/** PauseAI UK's headers, or with `alliance` Safe AI Alliance US's: its own policy, reported to its own address. */
+/** PauseAI UK's headers, or with `alliance` March to Freeze AI's: its own policy, reported to its own address. */
 function securityHeaders(alliance = false) {
   return [
     // Enforced. X-Frame-Options is what actually blocks framing today, since
@@ -195,7 +195,7 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     // An address no page has gets app/global-not-found.tsx, PauseAI UK's 404,
     // which Next doesn't send with every page as it would a root
-    // not-found.tsx, so Safe AI Alliance US's pages carry none of it.
+    // not-found.tsx, so March to Freeze AI's pages carry none of it.
     globalNotFound: true,
     // A file attached to a mailing comes in a Server Action's request, up to
     // MAX_ATTACHMENT_BYTES (lib/mailings/attachments.ts) and the form around it.

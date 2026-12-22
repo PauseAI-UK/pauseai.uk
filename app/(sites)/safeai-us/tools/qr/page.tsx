@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Safe AI Alliance US's QR code generator, with the Freeze AI logo in the middle. */
+/** March to Freeze AI's QR code generator, with the Freeze AI logo in the middle. */
 export default function FreezeQrPage() {
   return (
     <ToolPage title="QR code generator" lede="Make a QR code for any web address." only>

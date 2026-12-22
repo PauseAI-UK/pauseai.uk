@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the copies of Safe AI Alliance US's photos and logos that its page serves
+// Makes the copies of March to Freeze AI's photos and logos that its page serves
 // as they are, rather than through an image service that resizes each one
 // as it's asked for (lib/content/safeai-us/photos.ts):
 //

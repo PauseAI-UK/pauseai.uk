@@ -8,7 +8,7 @@ import { fixtureUuid } from "../fixture-uuid";
 const tokenOf = (init: RequestInit | undefined) => new Headers(init?.headers).get("X-Postmark-Server-Token") ?? "";
 
 /**
- * Whether a request is for Safe AI Alliance US's server: one with a token with
+ * Whether a request is for March to Freeze AI's server: one with a token with
  * "alliance" in it, as its flows paste. Any other is PauseAI UK's, the
  * fixtures' POSTMARK_SERVER_TOKEN's (lib/server/fixtures/fixture-env.mjs).
  */
@@ -30,7 +30,7 @@ const fixtureWebhook = (stream: string, records: string[]) => ({
 
 /**
  * Each server's setup: both have their streams as the site needs them;
- * PauseAI UK's has its webhooks, and Safe AI Alliance US's has none yet, as a
+ * PauseAI UK's has its webhooks, and March to Freeze AI's has none yet, as a
  * new server hasn't.
  */
 function setup(pathname: string, searchParams: URLSearchParams, init: RequestInit | undefined): Response | undefined {

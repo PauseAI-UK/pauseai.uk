@@ -20,10 +20,10 @@ import {
 // proxy (proxy.ts) puts a request to an organisation's address into its
 // folder, and next.config.ts gives each address its own headers.
 
-/** Safe AI Alliance US's addresses. */
+/** March to Freeze AI's addresses. */
 export const ALLIANCE_HOSTS = hostsOf(ALLIANCE_ORGANISATION);
 
-/** Where a build on fixture data serves Safe AI Alliance US (FIXTURE_ORIGINS), if this is one that was told. */
+/** Where a build on fixture data serves March to Freeze AI (FIXTURE_ORIGINS), if this is one that was told. */
 const ALLIANCE_FIXTURE_ORIGIN: string | undefined = FIXTURE_ORIGINS[ALLIANCE_HOSTS[0]];
 
 /**
@@ -38,7 +38,7 @@ export const ALLIANCE_HOST_PATTERN = `(${[
   .map((host) => host.replaceAll(".", "\\."))
   .join("|")})`;
 
-/** Safe AI Alliance US's own address, for its links and where its browsers report. */
+/** March to Freeze AI's own address, for its links and where its browsers report. */
 export const ALLIANCE_ORIGIN = ALLIANCE_ORGANISATION.origin;
 
 /**
@@ -52,10 +52,10 @@ export const folderOf = (organisation: Organisation) => `/${organisation.slug}`;
 /** PauseAI UK's folder. */
 export const PAUSEAI_UK_FILES = folderOf(PAUSEAI_UK_ORGANISATION);
 
-/** Safe AI Alliance US's folder. */
+/** March to Freeze AI's folder. */
 export const ALLIANCE_FILES = folderOf(ALLIANCE_ORGANISATION);
 
-/** The folder of every picture and icon Safe AI Alliance US's page loads. */
+/** The folder of every picture and icon March to Freeze AI's page loads. */
 export const ALLIANCE_IMAGES = `${ALLIANCE_FILES}/images`;
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */

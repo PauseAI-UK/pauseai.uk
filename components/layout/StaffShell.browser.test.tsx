@@ -20,7 +20,7 @@ describe("OrganisationPages", () => {
         <Name />
       </OrganisationPages>,
     );
-    const link = page.getByRole("link", { name: "Safe AI Alliance US" });
+    const link = page.getByRole("link", { name: "March to Freeze AI" });
     await expect.element(link).toBeVisible();
     const box = link.element().parentElement!;
     expect(box.dataset).toMatchObject({ organisation: "safeai-us", staffNav: "folded" });
@@ -49,7 +49,7 @@ describe("StaffShell", () => {
         <Name />
       </StaffShell>,
     );
-    await expect.element(page.getByRole("link", { name: "Safe AI Alliance US" })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "March to Freeze AI" })).toBeVisible();
     expect(document.body.hasAttribute("data-no-analytics")).toBe(true);
     expect(jsonLd()).toBeNull();
   });

@@ -365,7 +365,7 @@ describe("introduction", () => {
   it("names the organisation in hand, and its address", async () => {
     expect(await bare.introduction()).toBe("PauseAI UK (https://pauseai.uk)");
     expect(await inOrganisation(ALLIANCE_ORGANISATION, () => bare.introduction())).toBe(
-      "Safe AI Alliance US (https://marchtofreeze.ai)",
+      "March to Freeze AI (https://marchtofreeze.ai)",
     );
   });
 });

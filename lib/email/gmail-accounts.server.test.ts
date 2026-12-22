@@ -98,7 +98,7 @@ describeWithDatabase("connected Gmail accounts", () => {
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addStaff(JO);
       await addStaff(hello);
-      // A pauseai.uk account working at Safe AI Alliance US can't connect its mailbox there.
+      // A pauseai.uk account working at March to Freeze AI can't connect its mailbox there.
       await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://marchtofreeze.ai/cb")).rejects.toThrow(
         "Not a mailbox at this organisation's own domain",
       );

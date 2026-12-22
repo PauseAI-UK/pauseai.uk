@@ -374,11 +374,11 @@ test("Changing where they signed up", async ({ page, flowDatabase }) => {
   await frame(page, "WhatsApp chosen: the file to choose again");
 });
 
-test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's list, and a longer copy of it", async ({ page, flowDatabase }) => {
   const alliance = ALLIANCE_ORGANISATION;
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   story(
-    "Safe AI Alliance US has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, which offers paper forms and a bulk upload, and choose a bulk upload. The file's columns are named as the US names them.",
+    "March to Freeze AI has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, which offers paper forms and a bulk upload, and choose a bulk upload. The file's columns are named as the US names them.",
   );
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
   await expect(page.getByRole("radio", { name: copy.kind.whatsapp })).toHaveCount(0);
@@ -448,11 +448,11 @@ test("Safe AI Alliance US's list, and a longer copy of it", async ({ page, flowD
   await frame(page, "Four already imported, one new");
 });
 
-test("Safe AI Alliance US's paper forms", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's paper forms", async ({ page, flowDatabase }) => {
   const alliance = ALLIANCE_ORGANISATION;
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   story(
-    "Safe AI Alliance US's volunteers collected sign-ups on paper at a stall in San Francisco. Its staff choose paper forms, and the page asks for a ZIP code and a state, as the US names them.",
+    "March to Freeze AI's volunteers collected sign-ups on paper at a stall in San Francisco. Its staff choose paper forms, and the page asks for a ZIP code and a state, as the US names them.",
   );
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
   await page.getByRole("radio", { name: copy.kind.paper }).click();

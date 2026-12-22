@@ -23,7 +23,7 @@ vi.mock("next/headers", () => import("@/tests/next-headers"));
 
 const KEY = Buffer.alloc(32, 2).toString("base64");
 
-/** Does `work` as Safe AI Alliance US. */
+/** Does `work` as March to Freeze AI. */
 const atAlliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
 
 beforeEach(() => {
@@ -159,7 +159,7 @@ describeWithDatabase("organisations' keys", () => {
       vi.stubEnv("DATA_FIXTURES", "1");
       copyDatabase(flow, inject("templateDatabase"));
       try {
-        // One flow pastes Safe AI Alliance US's key, and reads it.
+        // One flow pastes March to Freeze AI's key, and reads it.
         await atAlliance(() => keepKey("luma", "alliance-key", "admin@pauseai.uk"));
         expect(await atAlliance(() => organisationKey("luma"))).toBe("alliance-key");
         // Another, at once, has none.

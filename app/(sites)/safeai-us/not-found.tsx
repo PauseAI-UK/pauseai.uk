@@ -1,7 +1,7 @@
 import { m } from "../_components/classes";
 import FreezeProse from "./_components/FreezeProse";
 
-/** Safe AI Alliance US's 404, inside its layout: its header, and a way back to the march, at the root of its address. */
+/** March to Freeze AI's 404, inside its layout: its header, and a way back to the march, at the root of its address. */
 export default function FreezeNotFound() {
   return (
     <FreezeProse>

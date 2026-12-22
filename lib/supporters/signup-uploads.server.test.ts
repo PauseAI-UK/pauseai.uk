@@ -468,7 +468,7 @@ describeWithDatabase("a bulk upload", () => {
   const bulk = (csv: string, more: Partial<SignupUploadInput> = {}) =>
     input(csv, { kind: "bulk", filename: "list.csv", note: "Sign-ups from pauseai.info", ...more });
 
-  it("is offered beside the others at PauseAI UK, and beside paper forms at Safe AI Alliance US, which is refused a WhatsApp group", async () => {
+  it("is offered beside the others at PauseAI UK, and beside paper forms at March to Freeze AI, which is refused a WhatsApp group", async () => {
     expect(await signupKinds()).toEqual(["paper", "whatsapp", "bulk"]);
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       expect(await signupKinds()).toEqual(["paper", "bulk"]);
@@ -479,7 +479,7 @@ describeWithDatabase("a bulk upload", () => {
     });
   });
 
-  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at Safe AI Alliance US", async () => {
+  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at March to Freeze AI", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const id = await imported(
         bulk("Email,Name,Phone,ZIP,Place,State\nsam@example.com,Sam Jones,(415) 555-0123,02139,Lexington,Kentucky"),

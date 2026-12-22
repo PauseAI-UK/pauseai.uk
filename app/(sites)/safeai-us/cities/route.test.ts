@@ -7,7 +7,7 @@ function cities(search: string) {
   return GET(new NextRequest(`https://marchtofreeze.ai/cities${search}`));
 }
 
-describe("GET /cities at Safe AI Alliance US", () => {
+describe("GET /cities at March to Freeze AI", () => {
   it("answers with a country's cities that match what's typed, each with what a form shows and sends back, for nothing to keep", async () => {
     const res = cities("?country=DE&q=colo");
     expect(await res.json()).toEqual({

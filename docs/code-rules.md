@@ -466,7 +466,7 @@ organisation's rows", is how its data is kept apart.
   request to one is that organisation's (`requestHost()` in
   `lib/site-hosts.ts`), so a link to the wrong organisation opens the wrong
   site, as it would live. The storyboard's server has each at a loopback
-  address on its one port, `127.0.0.2` for Safe AI Alliance US, which a
+  address on its one port, `127.0.0.2` for March to Freeze AI, which a
   flow visits with `addressOf()` (`tests/storyboard/fixtures.ts`). `npm run
 serve` has each at a port, whose proxy names the organisation's address
   in a header (`FIXTURE_HOST_HEADER`), as `next dev` behind it has to be
@@ -501,7 +501,7 @@ serve` has each at a port, whose proxy names the organisation's address
   the key isn't set or can't be read, rather than failing the build.
 - **Its name is what the site calls itself to a service** that asks each
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
-  do: "Safe AI Alliance US (https://marchtofreeze.ai)" (`introduction()` on
+  do: "March to Freeze AI (https://marchtofreeze.ai)" (`introduction()` on
   `OutsideBinding`).
 - **Its places are found by its country's place source**
   (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in

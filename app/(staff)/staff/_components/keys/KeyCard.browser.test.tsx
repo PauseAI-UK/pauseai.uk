@@ -177,7 +177,7 @@ describe("Postmark's card", () => {
 
   const MADE = "postmark:made-password";
 
-  /** Postmark's card at Safe AI Alliance US, its token pasted and its setup as `setup` says. */
+  /** Postmark's card at March to Freeze AI, its token pasted and its setup as `setup` says. */
   async function postmark(setup: SetupLine[]) {
     await render(
       <KeyCardExample

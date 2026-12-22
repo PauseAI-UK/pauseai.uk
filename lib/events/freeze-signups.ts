@@ -5,7 +5,7 @@
 // city's march, as that march's own sign-up is (lib/marches.ts). One is for
 // no march, "somewhere else", in a country: to be told of a march near
 // them, kept by the organisation that country's people are, or, in a
-// country no organisation here works in, by Safe AI Alliance US. And the
+// country no organisation here works in, by March to Freeze AI. And the
 // form's lozenges (FREEZE_LOZENGES), each with the sign-up it leads to in
 // each country it's offered in. The form, its words
 // (lib/content/safeai-us/march.tsx) and its routes' specs
@@ -39,7 +39,7 @@ export type FreezeSignup = {
   bulkNotice: EmailBoxForm | null;
   /** Where the form sends it, from the march's page (routeBeside()). */
   route: string;
-  /** Its march's own page, on the site of the organisation that holds it, when that's not Safe AI Alliance US; null otherwise, and for no march. */
+  /** Its march's own page, on the site of the organisation that holds it, when that's not March to Freeze AI; null otherwise, and for no march. */
   marchPage: string | null;
 };
 
@@ -72,7 +72,7 @@ const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
  * organisation's march's sign-up asks, but that it has to have a postal
  * code, as nothing else says where the person is: in the US one of the
  * list's, and in the UK, which has no such list, one with a postcode's
- * shape. From someone in any other country it's Safe AI Alliance US's, a
+ * shape. From someone in any other country it's March to Freeze AI's, a
  * sign-up for its updates: it asks their city in place of a postal code,
  * no phone number, and has no tick, as signing up is the yes. And each for
  * no march is past the spam check, as the form

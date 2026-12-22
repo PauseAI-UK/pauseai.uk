@@ -39,7 +39,7 @@ describe("requestHost", () => {
   });
 
   it("takes a request to the address a fixture build serves an organisation at as one to that organisation's", () => {
-    // As the storyboard's server is told: Safe AI Alliance US at a loopback address of its own, on the build's port.
+    // As the storyboard's server is told: March to Freeze AI at a loopback address of its own, on the build's port.
     const served = loopbackOrigins("http://localhost:4278");
     expect(served).toEqual({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
     expect(requestHost(at("127.0.0.2:4278"), true, served)).toBe("marchtofreeze.ai");
@@ -56,7 +56,7 @@ describe("requestHost", () => {
     expect(requestHost(proxied, true, served)).toBe("marchtofreeze.ai");
   });
 
-  it("has a fixture build that was told Safe AI Alliance US's address give it the same headers there", async () => {
+  it("has a fixture build that was told March to Freeze AI's address give it the same headers there", async () => {
     vi.stubEnv("FIXTURE_BUILD", "1");
     vi.stubEnv("FIXTURE_ORIGINS", JSON.stringify(loopbackOrigins("http://localhost:4278")));
     vi.resetModules();
@@ -71,7 +71,7 @@ describe("requestHost", () => {
     expect(new RegExp(`^${ALLIANCE_HOST_PATTERN}$`).test("127.0.0.2")).toBe(false);
   });
 
-  it("gives next.config.ts a pattern that matches each of Safe AI Alliance US's hosts and nothing around them", () => {
+  it("gives next.config.ts a pattern that matches each of March to Freeze AI's hosts and nothing around them", () => {
     const pattern = new RegExp(`^${ALLIANCE_HOST_PATTERN}$`);
     for (const host of ALLIANCE_HOSTS) expect(pattern.test(host)).toBe(true);
     expect(pattern.test("notmarchtofreeze.ai")).toBe(false);

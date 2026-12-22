@@ -66,7 +66,7 @@ describe("SupporterBroadcasts", () => {
   });
 
   it("is nothing at an organisation without broadcasts", async () => {
-    // Safe AI Alliance US, without its Broadcasts.
+    // March to Freeze AI, without its Broadcasts.
     const alliance = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people" as const] };
     const { container } = await render(<SupporterBroadcasts organisation={alliance} broadcasts={[]} />);
     expect(container.textContent).toBe("");

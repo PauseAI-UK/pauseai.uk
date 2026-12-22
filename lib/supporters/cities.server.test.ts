@@ -84,7 +84,7 @@ describe("cityCountries", () => {
 });
 
 describe("cityNamed", () => {
-  /** What staff at Safe AI Alliance US find by typing `typed`. */
+  /** What staff at March to Freeze AI find by typing `typed`. */
   const inUs = (typed: string) => cityNamed(typed, "US", US_STATES);
 
   it("finds the biggest city in the world called what's typed, by any of its names, whatever its case", () => {

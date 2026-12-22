@@ -3,7 +3,7 @@ import type { Fake } from "../fake";
 
 // GeoNames' postal codes: the US's file, with a few ZIP codes in San
 // Francisco and New York, one of them twice, as the real file has a few,
-// those of Safe AI Alliance US's fixture supporters (tests/fixtures/staff-data.sql),
+// those of March to Freeze AI's fixture supporters (tests/fixtures/staff-data.sql),
 // and a forces' post office's, which has no state.
 
 const line = (...fields: (string | number)[]) => fields.join("\t");

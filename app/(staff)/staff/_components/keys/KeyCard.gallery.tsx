@@ -48,7 +48,7 @@ const SET_UP: SetupLine[] = [
   { check: "broadcast-webhook", problem: null, records: [], setUp: null },
 ];
 
-/** Postmark's card at Safe AI Alliance US, its server token as `token` says, and its setup as `setup`. */
+/** Postmark's card at March to Freeze AI, its server token as `token` says, and its setup as `setup`. */
 function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
   const card: KeyCardData = {
     outside: "postmark",

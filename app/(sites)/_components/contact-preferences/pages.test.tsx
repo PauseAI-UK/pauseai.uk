@@ -8,7 +8,7 @@ import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { copySettings, linkSettings, startSettings } from "./pages";
 
-/** Does `work` as Safe AI Alliance US. */
+/** Does `work` as March to Freeze AI. */
 const atAlliance = <T,>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
 
 /** The props a page's loader gave its component. */
@@ -18,7 +18,7 @@ describeWithDatabase("the contact preferences page, as each site has it", () => 
   useTestDatabase();
 
   it("asks for a link in the organisation's own name", async () => {
-    expect(propsOf(await atAlliance(startSettings))).toMatchObject({ name: "Safe AI Alliance US", days: 7 });
+    expect(propsOf(await atAlliance(startSettings))).toMatchObject({ name: "March to Freeze AI", days: 7 });
   });
 
   it("opens a link's page as the organisation's, and none for a token it doesn't have", async () => {

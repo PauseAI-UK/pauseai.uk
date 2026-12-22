@@ -4,7 +4,7 @@ Size: S. Kind: small fix.
 
 ## Problem
 
-Safe AI Alliance US's address is in its entry in `lib/organisations.ts`, and written out again as a literal in about forty test files, the fixture build's list of hosts (`FIXTURE_HOSTS`), the fake Postmark's server names and the docs. Changing the address means the same edit in each, and a search has to find every way it's written: with `www`, in mixed case, with its dots escaped in a pattern, in a file's name, and as the first word of a made-up address.
+March to Freeze AI's address is in its entry in `lib/organisations.ts`, and written out again as a literal in about forty test files, the fixture build's list of hosts (`FIXTURE_HOSTS`), the fake Postmark's server names and the docs. Changing the address means the same edit in each, and a search has to find every way it's written: with `www`, in mixed case, with its dots escaped in a pattern, in a file's name, and as the first word of a made-up address.
 
 ## Fix
 

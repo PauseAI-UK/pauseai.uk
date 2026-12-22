@@ -224,7 +224,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
   },
   {
     id: 2,
-    name: "Safe AI Alliance US",
+    name: "March to Freeze AI",
     slug: "safeai-us",
     origin: "https://marchtofreeze.ai",
     // The march's other domains, the alliance's own, and those of the names it had before, each redirecting to the march's.
@@ -281,7 +281,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     accentName: "blue",
     staffTitle: {
       mark: null,
-      name: "Safe AI Alliance US",
+      name: "March to Freeze AI",
     },
   },
 ];
@@ -301,7 +301,7 @@ export const FIXTURE_ORIGINS: Readonly<Record<string, string>> = FIXTURE_BUILD
 
 /**
  * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
- * Safe AI Alliance US, whose page is the March to Freeze AI's (lib/site-hosts.ts).
+ * March to Freeze AI, whose page is its march's (lib/site-hosts.ts).
  */
 export const [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION] = ORGANISATIONS;
 
@@ -366,7 +366,7 @@ export function isSiteNoreply(address: string): boolean {
 /**
  * Whether `address` is at the organisation's own domain, its email's, as
  * a mailbox must be to connect its Gmail there: @pauseai.uk at PauseAI UK,
- * @marchtofreeze.ai at Safe AI Alliance US.
+ * @marchtofreeze.ai at March to Freeze AI.
  */
 export function isOwnAddress(organisation: Organisation, address: string): boolean {
   return address.trim().toLowerCase().split("@")[1] === organisation.email.domain;

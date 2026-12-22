@@ -14,8 +14,8 @@ describe("staff vocabulary", () => {
       template: "%s - PauseAI Staff",
     });
     expect(staffTabTitles(ALLIANCE_ORGANISATION)).toEqual({
-      default: "Safe AI Alliance US Staff",
-      template: "%s - Safe AI Alliance US Staff",
+      default: "March to Freeze AI Staff",
+      template: "%s - March to Freeze AI Staff",
     });
     expect(staffVocabulary.tabTitle("Supporters", "PauseAI")).toBe("Supporters - PauseAI Staff");
   });

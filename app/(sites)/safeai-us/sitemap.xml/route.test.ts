@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { GET } from "./route";
 
-it("lists Safe AI Alliance US's one page, and nothing of PauseAI UK's", async () => {
+it("lists March to Freeze AI's one page, and nothing of PauseAI UK's", async () => {
   const res = GET();
   expect(res.headers.get("content-type")).toBe("application/xml");
   const xml = await res.text();

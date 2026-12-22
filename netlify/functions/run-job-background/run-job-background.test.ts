@@ -121,7 +121,7 @@ describe("the background function that runs every job", () => {
         calls.push(await request.json());
         return HttpResponse.json({ events: 1 });
       }),
-      // Safe AI Alliance US's address serves no job's route: the proxy answers /api/cron there from its folder, a 404.
+      // March to Freeze AI's address serves no job's route: the proxy answers /api/cron there from its folder, a 404.
       http.post("https://marchtofreeze.ai/api/cron/import-luma", () => new HttpResponse("Not found", { status: 404 })),
     );
     await runJobBackground(

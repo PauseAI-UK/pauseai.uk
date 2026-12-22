@@ -32,19 +32,19 @@ import { keysCopy } from "@/app/(staff)/staff/_components/keys/copy";
 
 export const section: Section = { name: "March to Freeze AI", part: "Public site", order: 41 };
 
-// The March to Freeze AI's form, at Safe AI Alliance US's own address: it
+// The March to Freeze AI's form, at its own address: it
 // keeps each sign-up, which its staff see in their Supporters; it asks where
 // someone will march, and a sign-up for London's march, or from the UK for
 // no march, is PauseAI UK's, which its staff see in theirs; one from the US
 // for no march has to have a ZIP code, and the form refuses one that isn't
-// one once the country's are loaded; one from any other country is Safe AI
-// Alliance US's, with the city they pick, which its staff find them near; and once Safe AI Alliance US has a Luma
+// one once the country's are loaded; one from any other country is March to Freeze
+// AI's, with the city they pick, which its staff find them near; and once March to Freeze AI has a Luma
 // key, the Luma import sends Luma a sign-up kept without one. Each flow on
 // its own database.
 
 const alliance = ALLIANCE_ORGANISATION;
 const copy = supportersCopy.supporters;
-/** The import of postal codes' words at Safe AI Alliance US, which call them ZIP codes. */
+/** The import of postal codes' words at March to Freeze AI, which call them ZIP codes. */
 const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 
 /** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
@@ -83,7 +83,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await frame(page, "That they're registered");
 
   story(
-    "Someone who works at Safe AI Alliance US opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs, which it hasn't got.",
+    "Someone who works at March to Freeze AI opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs, which it hasn't got.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
@@ -91,7 +91,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await expect(page.getByText(supportersWords.supporters.total(1))).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.letters })).toHaveCount(0);
-  await frame(page, "Safe AI Alliance US's supporters, with Jane");
+  await frame(page, "March to Freeze AI's supporters, with Jane");
 
   story(
     "Her page says she came by the march's sign-up, and that she's on Updates: by email, as she gave her email, and by text, as she ticked the box. Her number is written as the US writes one.",
@@ -171,12 +171,12 @@ test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowData
   await expect(page.getByText(FORMS["march-2027-04"].firstCame)).toBeVisible();
   await frame(page, "Jane's page at PauseAI UK");
 
-  story("Safe AI Alliance US's Supporters hasn't got her: the sign-up is PauseAI UK's alone.");
+  story("March to Freeze AI's Supporters hasn't got her: the sign-up is PauseAI UK's alone.");
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Smith" })).toHaveCount(0);
-  await frame(page, "Safe AI Alliance US's supporters, without her");
+  await frame(page, "March to Freeze AI's supporters, without her");
 });
 
 test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase }) => {
@@ -203,14 +203,14 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await frame(page, "That she'll be told");
 
   story(
-    "Someone who works at Safe AI Alliance US opens its Supporters. Ana is there, marked as wanting a march nearby, which is not a march sign-up, as she has signed up for none.",
+    "Someone who works at March to Freeze AI opens its Supporters. Ana is there, marked as wanting a march nearby, which is not a march sign-up, as she has signed up for none.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const ana = page.getByRole("row").filter({ hasText: "Ana Lopez" });
   await expect(ana).toContainText(supportersWords.supporters.badges.marchNearby);
   await expect(ana).not.toContainText(supportersWords.supporters.badges.march);
-  await frame(page, "Safe AI Alliance US's supporters, with Ana");
+  await frame(page, "March to Freeze AI's supporters, with Ana");
 
   story(
     "Activities filters the list to everyone who wants a march nearby, which is how staff find whom to tell when one is set up.",
@@ -268,7 +268,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "Germany's cities that match", { window: true });
 
   story(
-    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get Safe AI Alliance US's emails, and links to its privacy policy.",
+    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get March to Freeze AI's emails, and links to its privacy policy.",
   );
   await berlin.click();
   await expect(city).toHaveValue("Berlin");
@@ -289,14 +289,14 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "That she'll be told");
 
   story(
-    "Someone who works at Safe AI Alliance US opens its Supporters. Lena is there, marked as wanting a march nearby, as anyone who asked from the US is.",
+    "Someone who works at March to Freeze AI opens its Supporters. Lena is there, marked as wanting a march nearby, as anyone who asked from the US is.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
   await expect(lena).toContainText(supportersWords.supporters.badges.marchNearby);
   await expect(lena).toContainText("Berlin");
-  await frame(page, "Safe AI Alliance US's supporters, with Lena");
+  await frame(page, "March to Freeze AI's supporters, with Lena");
 
   story(
     "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
@@ -399,7 +399,7 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once Safe AI Alliance US has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, San Francisco's Luma event and London's added together, with some of their faces, under the choice of where to march.",
+    "Once March to Freeze AI has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, San Francisco's Luma event and London's added together, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
@@ -457,7 +457,7 @@ test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page })
 
 test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   story(
-    "An admin at Safe AI Alliance US opens its scheduled jobs. One of them, monthly, imports every ZIP code in the US. They run it now.",
+    "An admin at March to Freeze AI opens its scheduled jobs. One of them, monthly, imports every ZIP code in the US. They run it now.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/scheduled-jobs");
@@ -493,12 +493,12 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
   await frame(page, "That she'll be told");
 });
 
-test("Safe AI Alliance US's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
+test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async ({ page, flowDatabase }) => {
   story(
-    "An admin at Safe AI Alliance US opens its Keys. Its Luma card says there's no key yet, so the site can't reach Luma, and neither its API key nor its webhook's secret is set.",
+    "An admin at March to Freeze AI opens its Keys. Its Luma card says there's no key yet, so the site can't reach Luma, and neither its API key nor its webhook's secret is set.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
-  // Safe AI Alliance US's calendar has the march alone.
+  // March to Freeze AI's calendar has the march alone.
   addToLuma(
     {
       events: [

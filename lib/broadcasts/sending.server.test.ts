@@ -576,7 +576,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect((await stateOf(id)).state).toBe("sent");
   });
 
-  it("sends Safe AI Alliance US's from its name and hello@, its postal address at the foot, waiting for no CiviCRM pull", async () => {
+  it("sends March to Freeze AI's from its name and hello@, its postal address at the foot, waiting for no CiviCRM pull", async () => {
     const sent = postmark();
     const atAlliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     await atAlliance(() => addFollower("usr-dana", "dana@example.com", "Dana Treaty"));
@@ -584,8 +584,8 @@ describeWithDatabase("sending broadcasts", () => {
     await atAlliance(startDueBroadcasts);
     const run = await atAlliance(() => sendDueBroadcasts(LATER));
     expect(run).toMatchObject({ sent: 1, waiting: 0 });
-    expect(sent).toEqual([expect.objectContaining({ From: '"Safe AI Alliance US" <hello@marchtofreeze.ai>' })]);
-    const address = emailSettingsCopy.postalAddress("Safe AI Alliance US", ALLIANCE_ORGANISATION.email.postalAddress!);
+    expect(sent).toEqual([expect.objectContaining({ From: '"March to Freeze AI" <hello@marchtofreeze.ai>' })]);
+    const address = emailSettingsCopy.postalAddress("March to Freeze AI", ALLIANCE_ORGANISATION.email.postalAddress!);
     expect(sent[0].TextBody).toContain(address);
     expect(sent[0].HtmlBody).toContain(address);
     expect((await atAlliance(() => stateOf(id))).state).toBe("sent");

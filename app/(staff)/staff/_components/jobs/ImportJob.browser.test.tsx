@@ -385,7 +385,7 @@ describe("ImportJobPage", () => {
         await unmount();
       }
     }
-    // Safe AI Alliance US runs the tidying, and has no mailings, so its list leaves their drafts out.
+    // March to Freeze AI runs the tidying, and has no mailings, so its list leaves their drafts out.
     const { container } = await render(
       <ImportJobPage
         waiting={false}
@@ -415,7 +415,7 @@ describe("ImportJobPage", () => {
     );
   });
 
-  it("says Safe AI Alliance US's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
+  it("says March to Freeze AI's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
     const intro = async (job: ImportJob, organisation: Organisation) => {
       const { container, unmount } = await render(
         <ImportJobPage
@@ -446,7 +446,7 @@ describe("ImportJobPage", () => {
   });
 
   it("says each link of a job's description leads to the place its address is at", () => {
-    // PauseAI UK has every part, so every link shows. Safe AI Alliance US runs the one job it doesn't.
+    // PauseAI UK has every part, so every link shows. March to Freeze AI runs the one job it doesn't.
     for (const job of IMPORT_JOBS) {
       const organisation = jobsOf(PAUSEAI_UK_ORGANISATION).includes(job)
         ? PAUSEAI_UK_ORGANISATION

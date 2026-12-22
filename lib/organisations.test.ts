@@ -175,7 +175,7 @@ describe("the site's own mailboxes", () => {
     expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
     expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@marchtofreeze.ai");
     expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({
-      name: "Safe AI Alliance US",
+      name: "March to Freeze AI",
       email: "hello@marchtofreeze.ai",
     });
   });

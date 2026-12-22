@@ -135,7 +135,7 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeProse.tsx",
       variants: [
         {
-          label: "Safe AI Alliance US's contact preferences, asking for a link, in its own look",
+          label: "March to Freeze AI's contact preferences, asking for a link, in its own look",
           render: () =>
             inAlliance(
               <FreezeProse>
@@ -144,7 +144,7 @@ export const marchSignup: Group = {
             ),
         },
         {
-          label: "Safe AI Alliance US's contact preferences: its Updates, and Luma's messages from its calendar",
+          label: "March to Freeze AI's contact preferences: its Updates, and Luma's messages from its calendar",
           render: () =>
             inAlliance(
               <FreezeProse>
@@ -159,7 +159,7 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeMarching.tsx",
       variants: [
         {
-          label: "The groups marching, each by its logo on a black band, Safe AI Alliance US's in the middle",
+          label: "The groups marching, each by its logo on a black band, Humans in Control's in the middle",
           render: () => inAlliance(<FreezeMarching />),
         },
       ],

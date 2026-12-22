@@ -4,7 +4,7 @@ Size: L. Kind: architecture.
 
 ## Problem
 
-`lib/organisations.ts` holds every organisation's entry, and every request works out its organisation from it, through the proxy, so a change to any entry reaches every flow. Giving Safe AI Alliance US one more part of the staff pages, which only its own pages show, runs all of PauseAI UK's flows too, on both viewports. Splitting the file alone doesn't help, as whatever finds a request's organisation would import every part.
+`lib/organisations.ts` holds every organisation's entry, and every request works out its organisation from it, through the proxy, so a change to any entry reaches every flow. Giving March to Freeze AI one more part of the staff pages, which only its own pages show, runs all of PauseAI UK's flows too, on both viewports. Splitting the file alone doesn't help, as whatever finds a request's organisation would import every part.
 
 A special case in the reach map, comparing the entries' text before and after a change, was tried (#738) and closed: the architecture should keep one organisation's settings from reaching another's code, rather than the reach map working round it.
 
@@ -16,6 +16,6 @@ It changes how organisations are held, so it needs a plan first (AGENTS.md, "A n
 
 ## Hits
 
-- 2026-12-14: phase 5 of the organisations plan added `supporters/import-sign-ups` to Safe AI Alliance US's parts, and the review planned all 956 flows rather than the few dozen that reach Import sign-ups
-- 2026-12-15: giving Safe AI Alliance US the Audit log and Errors planned all 962 flows, ~19 min for each review
+- 2026-12-14: phase 5 of the organisations plan added `supporters/import-sign-ups` to March to Freeze AI's parts, and the review planned all 956 flows rather than the few dozen that reach Import sign-ups
+- 2026-12-15: giving March to Freeze AI the Audit log and Errors planned all 962 flows, ~19 min for each review
 - Week of 2026-12-10 (x7): seven merged PRs changed `lib/organisations.ts`, each rerunning every flow, about 80 minutes of review between them

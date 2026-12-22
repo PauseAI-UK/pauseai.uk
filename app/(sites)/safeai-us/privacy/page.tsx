@@ -7,11 +7,11 @@ import FreezeProse from "../_components/FreezeProse";
 
 export const metadata: Metadata = {
   title: { absolute: `Privacy Policy — ${freezeSite.name}` },
-  description: "How Safe AI Alliance US collects, uses and protects your personal data.",
+  description: "How March to Freeze AI collects, uses and protects your personal data.",
   alternates: { canonical: "/privacy" },
 };
 
-/** The mailbox a person writes to about their data, Safe AI Alliance US's staff's shared one. */
+/** The mailbox a person writes to about their data, March to Freeze AI's staff's shared one. */
 const HELLO = siteMailbox(ALLIANCE_ORGANISATION, "hello");
 
 const hello = (
@@ -24,7 +24,7 @@ const hello = (
 const Heading = ({ children }: { children: ReactNode }) => <h2 className={m("subheading")}>{children}</h2>;
 
 /**
- * Safe AI Alliance US's privacy policy, which the March to Freeze AI's form
+ * March to Freeze AI's privacy policy, which its form
  * links to under every sign-up it keeps but PauseAI UK's. The facts behind
  * it are in docs/data-protection.md.
  */
@@ -32,12 +32,11 @@ export default function FreezePrivacyPage() {
   return (
     <FreezeProse>
       <h1 className={m("heading")}>Privacy Policy</h1>
-      <p className={m("hint")}>Last updated: 18 December 2026</p>
+      <p className={m("hint")}>Last updated: 22 December 2026</p>
 
       <p>
-        The March to Freeze AI is run by <strong>Safe AI Alliance US</strong>, a project fiscally sponsored by Ban RSI,
-        2108 N St, Ste N, Sacramento CA 95816, United States. We decide how your data is used. If you have any questions
-        about it, email us at {hello}.
+        <strong>March to Freeze AI</strong> is a project fiscally sponsored by Ban RSI, 2108 N St, Ste N, Sacramento CA
+        95816, United States. We decide how your data is used. If you have any questions about it, email us at {hello}.
       </p>
 
       <Heading>What we keep when you sign up</Heading>

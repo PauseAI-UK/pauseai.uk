@@ -8,8 +8,8 @@ import MarchSignupFrame from "../_components/MarchSignupFrame";
 import FreezeHeader from "./_components/FreezeHeader";
 import styles from "./freeze.module.css";
 
-// Every key of the root layout's, which are PauseAI UK's, replaced with Safe
-// AI Alliance US's or emptied, so nothing of PauseAI UK's is in the page's
+// Every key of the root layout's, which are PauseAI UK's, replaced with March to Freeze
+// AI's or emptied, so nothing of PauseAI UK's is in the page's
 // head: its address, name, icons, preview pictures and web app's manifest.
 // Its icons are the Freeze AI logo. Its title and description say when the
 // march is as it stands, by its Luma event (marchNow()).
@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Safe AI Alliance US's site, at the root of its own address (proxy.ts): its own
+// March to Freeze AI's site, at the root of its own address (proxy.ts): its own
 // bar across the top, with the march's name, then the marches' frame, in its own
 // colours. Nothing of PauseAI UK's, whose pages have their header, footer,
 // analytics and cookie consent from their own sections' layouts. A skip link

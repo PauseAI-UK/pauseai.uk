@@ -70,7 +70,7 @@ describe("GmailConnect, SentToday and GmailOutcome", () => {
     );
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(gmail.otherAccount("jo@pauseai.uk", "Safe AI Alliance US"));
+      .toHaveTextContent(gmail.otherAccount("jo@pauseai.uk", "March to Freeze AI"));
     await rerender(<GmailOutcome outcome="" me="jo@pauseai.uk" />);
     expect(page.getByRole("status").query()).toBeNull();
   });

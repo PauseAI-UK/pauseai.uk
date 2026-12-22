@@ -47,7 +47,7 @@ const LUMA_HIDDEN_EVENTS = [
 ];
 
 /**
- * Safe AI Alliance US's calendar's events, as a key for it lists them
+ * March to Freeze AI's calendar's events, as a key for it lists them
  * (allianceKey()): the march in San Francisco at noon, and a teach-in in New
  * York at 7 PM, each in its own zone. The calendar has no tags.
  */
@@ -96,7 +96,7 @@ const ALLIANCE_EVENTS = [
 const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get("x-luma-api-key") ?? "";
 
 /**
- * Whether a call lists Safe AI Alliance US's calendar's events and tags: with a
+ * Whether a call lists March to Freeze AI's calendar's events and tags: with a
  * key with "alliance" in it, as its flows paste. Any other lists the fixture
  * calendar's, PauseAI UK's.
  */
@@ -104,7 +104,7 @@ const allianceKey = (init: RequestInit | undefined) => /alliance/i.test(keyOf(in
 
 /**
  * Whose calendar's webhooks a call is about, by its key as calendar/get takes it: PauseAI UK's ("uk") with the
- * fixture's own key or one with "uk" in it, else Safe AI Alliance US's ("alliance").
+ * fixture's own key or one with "uk" in it, else March to Freeze AI's ("alliance").
  */
 const webhookCalendar = (init: RequestInit | undefined) =>
   keyOf(init) === "fixture" || /uk/i.test(keyOf(init)) ? "uk" : "alliance";
@@ -242,7 +242,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendar/get") {
     // The calendar a key is for: the fixture's own key's, and any key pasted in with "uk" in it, is PauseAI
-    // UK's; any other is Safe AI Alliance US's; and one starting "wrong" is no calendar's, as Luma refuses a key it
+    // UK's; any other is March to Freeze AI's; and one starting "wrong" is no calendar's, as Luma refuses a key it
     // doesn't know.
     const key = keyOf(init);
     if (key.startsWith("wrong")) return new Response('{"message":"Invalid API key"}', { status: 401 });
@@ -256,7 +256,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
   if (hostname === "public-api.luma.com" && pathname === "/v1/webhooks/list") {
     // The calendar's webhooks that were made through the API, as Luma lists no other, by the key as calendar/get
     // takes it: PauseAI UK's has its webhook to the site, signed with the fixtures' secret (fixture-env.mjs);
-    // Safe AI Alliance US's has none yet, as a new calendar hasn't. Then those the test made (flow-luma.ts).
+    // March to Freeze AI's has none yet, as a new calendar hasn't. Then those the test made (flow-luma.ts).
     const calendar = webhookCalendar(init);
     const webhook = {
       id: "wh-fixture",
@@ -280,7 +280,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     return json(pageOf(contacts, searchParams.get("pagination_cursor"), 2));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/event-tags/list") {
-    // PauseAI UK's calendar's tags; Safe AI Alliance US's has none.
+    // PauseAI UK's calendar's tags; March to Freeze AI's has none.
     if (allianceKey(init)) return json({ entries: [], has_more: false });
     return json({
       entries: [

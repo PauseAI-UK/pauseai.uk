@@ -527,7 +527,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         expect(changes).toContain(-1);
         // A local database's admin opens every section, is on All for every part, and has seen no page yet.
         adminAsNew(url);
-        // At Safe AI Alliance US, what the fake data ticks for it there.
+        // At March to Freeze AI, what the fake data ticks for it there.
         expect(
           runSql(name, "SELECT permissions FROM staff_permissions WHERE email = 'admin@pauseai.uk' ORDER BY org_id"),
         ).toEqual(["{admin,outreach,politicians,supporters}", "{supporters,outreach,admin}"]);

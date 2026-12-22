@@ -230,7 +230,7 @@ export function marchSaid({ name, city, dateLong, time, zone }: March): MarchSai
 /**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI
  * Extinction, and the March to Freeze AI in San Francisco, at the root
- * of Safe AI Alliance US's site.
+ * of March to Freeze AI's site.
  */
 export const MARCHES = {
   "uk-2026-11": dated({
