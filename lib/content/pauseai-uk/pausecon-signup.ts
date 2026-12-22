@@ -122,13 +122,13 @@ export const pauseConSignupCopy = {
   },
 
   // The last part, above the button, answered Yes or No by everyone: Yes signs them up for the march too.
-  // "Would you like to also sign up for the [March Against AI Extinction] on Saturday 10 April 2027?", the link to the
+  // "Would you like to also sign up for the [March to Freeze AI] on Saturday 13 March 2027?", the link to the
   // march's page.
   march: {
     title: "March",
     before: "Would you like to also sign up for the ",
-    link: "March Against AI Extinction",
-    after: " on Saturday 10 April 2027?",
+    link: "March to Freeze AI",
+    after: " on Saturday 13 March 2027?",
     // Under the question.
     hint: "Your help will make it the biggest AI safety march ever.",
   },
@@ -199,7 +199,7 @@ export const pauseConSignupCopy = {
     // site tries again.
     onLuma: "Register on Luma",
     // The march's row, after the events, for someone who said Yes to it and is signed up, with its name from `march`.
-    march: { when: "Saturday 10 April", times: "12pm to 3pm" },
+    march: { when: "Saturday 13 March", times: "12pm to 3pm" },
     // Under the events: a note for each thing that became of any of them, said once.
     day: {
       registered: "Luma has emailed you a confirmation for each event you're registered for.",

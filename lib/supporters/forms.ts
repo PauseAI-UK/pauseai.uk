@@ -55,9 +55,6 @@ const marchSignup = (march: string) => ({
   where: `the ${march} sign-up`,
 });
 
-/** PauseAI UK's marches' sign-ups. */
-const MARCH_SIGNUP = marchSignup("March Against AI Extinction");
-
 /** The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a march's sign-up. */
 const MARCH_INTEREST = {
   march: false,
@@ -100,8 +97,8 @@ export const FORMS = {
     firstCame: "first came by writing to their MP on pauseai.info",
     when: "when you wrote to your MP",
   },
-  "march-2026-11": { name: "November 2026 march sign-up", ...MARCH_SIGNUP },
-  "march-2027-04": { name: "London 2027 march sign-up", ...MARCH_SIGNUP },
+  "march-2026-11": { name: "November 2026 march sign-up", ...marchSignup("March Against AI Extinction") },
+  "march-2027-04": { name: "London 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   "paper-signup": {
     name: "Paper sign-up",
     march: false,

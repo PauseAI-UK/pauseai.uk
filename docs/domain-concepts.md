@@ -767,8 +767,8 @@ name no form:
   nothing about hearing from us has neither, and its entries give no
   answer;
 - `number_gives_event_texts`: whether a number given on it is a yes to
-  texts about events, whatever the entry said to Updates. April 2027's
-  march asks for it "for text updates about events", and so does PauseCon
+  texts about events, whatever the entry said to Updates. London
+  2027's march asks for it "for text updates about events", and so does PauseCon
   London 2027's form, which requires it;
 - `email_gives_newsletter`: whether an email given on it is a yes to the
   newsletter by email, whatever its box said, as Safe AI Alliance US's march

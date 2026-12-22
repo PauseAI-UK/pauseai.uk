@@ -39,7 +39,7 @@ describe("the sign-up's sections", () => {
 
   it("has the hero's buttons go to the form and the day's details", async () => {
     await render(<SignupHero march={march} {...HERO} />);
-    await expect.element(page.getByRole("heading", { level: 1, name: "March Against AI Extinction" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
     await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
     await expect.element(page.getByText(march.dateLong)).toBeVisible();

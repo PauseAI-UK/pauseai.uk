@@ -22,8 +22,8 @@ describe("marchEventJsonLd", () => {
   it("places a march whose route isn't settled in London alone", () => {
     const data = marchEventJsonLd(march);
     expect(data).toMatchObject({
-      startDate: "2027-04-10T11:00:00Z",
-      endDate: "2027-04-10T14:00:00Z",
+      startDate: "2027-03-13T12:00:00Z",
+      endDate: "2027-03-13T15:00:00Z",
       offers: { url: "https://luma.com/pauseai-april-27" },
       url: "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27/",
     });

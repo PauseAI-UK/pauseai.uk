@@ -76,7 +76,7 @@ describe("ShareCard", () => {
   });
 
   it("says when and where the march is as it's given, in its note and in what it shares by email and on Reddit", async () => {
-    const moved = { ...marchSaid(march), dateLong: "Saturday 13th March, 2027" };
+    const moved = { ...marchSaid(march), dateLong: "Saturday 10th April, 2027" };
     await render(
       <ShareCard
         march={moved}
@@ -86,9 +86,9 @@ describe("ShareCard", () => {
         onLeft={() => {}}
       />,
     );
-    await expect.element(page.getByText("See you on Saturday 13th March, 2027 in London!")).toBeVisible();
+    await expect.element(page.getByText("See you on Saturday 10th April, 2027 in London!")).toBeVisible();
     const subject = encodeURIComponent(
-      "The biggest ever demonstration for AI safety - London, Saturday 13th March, 2027",
+      "The biggest ever demonstration for AI safety - London, Saturday 10th April, 2027",
     );
     expect(page.getByRole("link", { name: "Email" }).element().getAttribute("href")).toContain(`subject=${subject}`);
     expect(page.getByRole("link", { name: "Reddit" }).element().getAttribute("href")).toContain(`title=${subject}`);

@@ -100,7 +100,7 @@ export function PauseConHowTo() {
             <strong>18 or over</strong>. To make sure they go to committed volunteers, applicants need to answer a few
             extra questions. We also ask them to sign up for the{" "}
             <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
-              PauseAI march on Saturday 10 April 2027
+              PauseAI march on Saturday 13 March 2027
             </Link>
             , unless they can’t be in London that day.
           </p>

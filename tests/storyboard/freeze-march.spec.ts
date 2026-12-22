@@ -361,23 +361,23 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
   story(
-    "London's march's event is moved on Luma, from 10 April to 13 March, and renamed March to Freeze AI 2027. Nobody changes the site. The form at marchtofreeze.ai says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.",
+    "London's march's event is moved on Luma, from 13 March to 10 April, and renamed March for a Pause 2027. Nobody changes the site. The form at marchtofreeze.ai says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.",
   );
   const london = MARCHES["uk-2027-04"];
   addToLuma(
     {
       pages: {
         [london.lumaEventId]: {
-          name: "March to Freeze AI 2027",
-          start_at: "2027-03-13T12:00:00.000Z",
-          end_at: "2027-03-13T15:00:00.000Z",
+          name: "March for a Pause 2027",
+          start_at: "2027-04-10T11:00:00.000Z",
+          end_at: "2027-04-10T14:00:00.000Z",
         },
       },
     },
     { scope: flowDatabase, dir: LUMA_DIR },
   );
   await chooseWhere(page, lozenges.london);
-  const moved = "March to Freeze AI, London. Saturday 13th March, 2027, 12:00 PM - 3:00 PM GMT.";
+  const moved = "March for a Pause, London. Saturday 10th April, 2027, 12:00 PM - 3:00 PM BST.";
   await expect(page.getByText(moved, { exact: true })).toBeVisible();
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "London's line on the form, with its new name and date");
@@ -388,12 +388,12 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}${london.path}`);
   await hydrated(page);
   const title = page.getByRole("heading", { level: 1 });
-  await expect(title).toHaveText("March to Freeze AI");
-  await expect(title.locator("span")).toHaveText(["March to", "Freeze AI"]);
+  await expect(title).toHaveText("March for a Pause");
+  await expect(title.locator("span")).toHaveText(["March for", "a Pause"]);
   const hero = page.locator("section").filter({ has: title });
-  await expect(hero.getByText("Saturday 13th March, 2027")).toBeVisible();
-  await expect(page.locator("#on-the-day").getByText("Saturday 13th March, 2027")).toBeVisible();
-  await expect(page).toHaveTitle(/^March to Freeze AI — Sat 13 Mar 2027/);
+  await expect(hero.getByText("Saturday 10th April, 2027")).toBeVisible();
+  await expect(page.locator("#on-the-day").getByText("Saturday 10th April, 2027")).toBeVisible();
+  await expect(page).toHaveTitle(/^March for a Pause — Sat 10 Apr 2027/);
   await frame(page, "PauseAI UK's page for the march, with its new name and date", { window: true });
 });
 

@@ -444,7 +444,7 @@ describeWithDatabase("permissionsFor", () => {
       await optOut("jane@example.com", "2026-12-03T00:00:00Z", { list: "newsletter", source: "link" });
       expect((await answer("jane@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "unsubscribed"]);
     });
-    // At PauseAI UK, the April march's address is a yes only with its box ticked.
+    // At PauseAI UK, the London 2027 march's address is a yes only with its box ticked.
     await formEntry("ann@example.com", "march-2027-04", null, false, "2026-12-01T00:00:00Z");
     expect((await answer("ann@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "declined"]);
   });
