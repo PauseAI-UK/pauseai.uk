@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { m } from "../../_components/classes";
 import { freezeMarch } from "@/lib/content/safeai-us/march";
+import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
 import styles from "../freeze.module.css";
 
 /**
@@ -20,7 +21,7 @@ const SECTIONS: [href: string, label: string][] = [
 ];
 
 /**
- * The March to Freeze AI's bar across the top of the page: its name, a link
+ * The March to Freeze AI's bar across the top of the page: its logo, a link
  * to the top of its page, and links to the page's sections at the other
  * end, the form's as a pill in its blue. On a page with the hero it's out
  * of sight until the hero's title has gone up off the screen, when it
@@ -43,8 +44,9 @@ export default function FreezeHeader() {
   return (
     <header ref={bar} className={`${styles.header} ${past ? styles["header-shown"] : ""}`}>
       <div className={`container ${styles["header-bar"]}`}>
-        <a href={freezeMarch.path} className={styles.name}>
-          March to <span className={styles["name-hit"]}>Freeze AI</span>
+        <a href={freezeMarch.path} className={styles.logo}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- an SVG, which next/image would serve as it is anyway */}
+          <img src={`${ALLIANCE_IMAGES}/freeze-ai-logo.svg`} alt={freezeMarch.name} width={46} height={46} />
         </a>
         <nav aria-label="On this page" className={styles["header-links"]}>
           {SECTIONS.map(([href, label]) => (

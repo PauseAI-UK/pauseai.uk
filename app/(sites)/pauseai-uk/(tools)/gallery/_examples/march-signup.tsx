@@ -159,7 +159,7 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeMarching.tsx",
       variants: [
         {
-          label: "The groups marching, each by its logo on a black band, Humans in Control's in the middle",
+          label: "The groups marching, each by its logo on a black band",
           render: () => inAlliance(<FreezeMarching />),
         },
       ],
