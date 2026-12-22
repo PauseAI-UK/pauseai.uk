@@ -466,7 +466,7 @@ describeWithDatabase("forwardReply", () => {
     expect(await forwardReply(reply(""))).toEqual([]);
     expect(await forwardReply(reply("nope"))).toEqual([]);
     expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@PAUSEAI.uk" } }))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@safeaialliance.us" } }))).toEqual([]);
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@marchtofreeze.ai" } }))).toEqual([]);
     expect(await forwardReply(reply(mailbox, { FromFull: { Email: "reply+x@letters.pauseai.uk" } }))).toEqual([]);
     expect(sent).toEqual([]);
   });

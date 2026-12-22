@@ -474,7 +474,7 @@ describe("EmailSettings at Safe AI Alliance US", () => {
       .toBeVisible();
     await alliance(exampleBlocked);
     await expect
-      .element(page.getByRole("link", { name: "hello@safeaialliance.us" }))
-      .toHaveAttribute("href", "mailto:hello@safeaialliance.us");
+      .element(page.getByRole("link", { name: "hello@marchtofreeze.ai" }))
+      .toHaveAttribute("href", "mailto:hello@marchtofreeze.ai");
   });
 });

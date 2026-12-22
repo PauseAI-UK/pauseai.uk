@@ -241,7 +241,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     ],
     country: "US",
     timeZone: "America/Los_Angeles",
-    staffDomains: ["pauseai.uk", "safeaialliance.us"],
+    staffDomains: ["pauseai.uk", "marchtofreeze.ai"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
@@ -263,10 +263,10 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
     },
-    // Its email is at the alliance's domain, not the march's. The postal address is its fiscal sponsor's.
+    // Its email is at the march's domain, as its website is. The postal address is its fiscal sponsor's.
     email: {
-      domain: "safeaialliance.us",
-      defaultSender: "hello@safeaialliance.us",
+      domain: "marchtofreeze.ai",
+      defaultSender: "hello@marchtofreeze.ai",
       postalAddress: "Ban RSI, 2108 N St, Ste N, Sacramento CA 95816",
     },
     // Its calendar has no tags, so its events aren't tagged.
@@ -366,7 +366,7 @@ export function isSiteNoreply(address: string): boolean {
 /**
  * Whether `address` is at the organisation's own domain, its email's, as
  * a mailbox must be to connect its Gmail there: @pauseai.uk at PauseAI UK,
- * @safeaialliance.us at Safe AI Alliance US.
+ * @marchtofreeze.ai at Safe AI Alliance US.
  */
 export function isOwnAddress(organisation: Organisation, address: string): boolean {
   return address.trim().toLowerCase().split("@")[1] === organisation.email.domain;

@@ -584,7 +584,7 @@ describeWithDatabase("sending broadcasts", () => {
     await atAlliance(startDueBroadcasts);
     const run = await atAlliance(() => sendDueBroadcasts(LATER));
     expect(run).toMatchObject({ sent: 1, waiting: 0 });
-    expect(sent).toEqual([expect.objectContaining({ From: '"Safe AI Alliance US" <hello@safeaialliance.us>' })]);
+    expect(sent).toEqual([expect.objectContaining({ From: '"Safe AI Alliance US" <hello@marchtofreeze.ai>' })]);
     const address = emailSettingsCopy.postalAddress("Safe AI Alliance US", ALLIANCE_ORGANISATION.email.postalAddress!);
     expect(sent[0].TextBody).toContain(address);
     expect(sent[0].HtmlBody).toContain(address);

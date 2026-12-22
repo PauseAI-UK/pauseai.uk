@@ -285,7 +285,7 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("makes Safe AI Alliance US's email from its own name and hello@, and no text, as it has no text sender", async () => {
     const at = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
-    expect(email).toMatchObject({ sentFrom: "hello@safeaialliance.us", fromName: "Safe AI Alliance US" });
+    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "Safe AI Alliance US" });
     expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 

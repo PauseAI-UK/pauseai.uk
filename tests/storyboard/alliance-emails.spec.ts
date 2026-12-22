@@ -50,7 +50,7 @@ function danasCopy(database: string): string {
     filter: { list: "supporters", params: {} },
     body: { type: "doc", content: [] },
     created_by: "admin@pauseai.uk",
-    sent_from: "hello@safeaialliance.us",
+    sent_from: "hello@marchtofreeze.ai",
     from_name: "Safe AI Alliance US",
     provider: "postmark",
     due_at: sentAt,
@@ -118,12 +118,12 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
   const lists = page.getByRole("group", { name: copy.facts.list });
   await frame(page, "New broadcast, by email alone");
 
-  story("Choosing Updates makes the draft: from Safe AI Alliance US at hello@safeaialliance.us, signed with its name.");
+  story("Choosing Updates makes the draft: from Safe AI Alliance US at hello@marchtofreeze.ai, signed with its name.");
   await lists
     .getByRole("radio", { name: supportersCopy.supporters.filters.lists["updates-events"], exact: true })
     .click();
   await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
-  await expect(page.getByText("hello@safeaialliance.us").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("hello@marchtofreeze.ai").filter({ visible: true }).first()).toBeVisible();
   await frame(page, "The new email, from Safe AI Alliance US");
 
   story(
@@ -138,7 +138,7 @@ test("An email to Safe AI Alliance US's Updates", async ({ page, flowDatabase })
   await preview.getByRole("button", { name: copy.sendTest }).click();
   await expect(preview.getByText(copy.testSent(staffEmail()))).toBeVisible();
   const email = newestEmail((one) => one.To.includes(`<${staffEmail()}>`))!;
-  expect(email.From).toBe('"Safe AI Alliance US" <hello@safeaialliance.us>');
+  expect(email.From).toBe('"Safe AI Alliance US" <hello@marchtofreeze.ai>');
   expect(email.TextBody).toContain(settingsCopy.postalAddress(alliance.name, alliance.email.postalAddress!));
   await emailFrame(page, email, "The test copy, with Safe AI Alliance US's address");
 
@@ -224,9 +224,9 @@ test("Safe AI Alliance US's blocked addresses", async ({ page, flowDatabase }) =
 
 test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
   story(
-    "Someone logs in to Safe AI Alliance US's staff pages as its shared mailbox, hello@safeaialliance.us, and opens Your account. It offers to connect the mailbox's Gmail.",
+    "Someone logs in to Safe AI Alliance US's staff pages as its shared mailbox, hello@marchtofreeze.ai, and opens Your account. It offers to connect the mailbox's Gmail.",
   );
-  const hello = "hello@safeaialliance.us";
+  const hello = "hello@marchtofreeze.ai";
   addStaffAccountAt(flowDatabase, alliance, hello, []);
   await logInAsStaff(page, addressOf(alliance), hello, "/staff/me");
   const gmail = emailCopy.gmail;
@@ -240,7 +240,7 @@ test("Safe AI Alliance US's mailbox", async ({ page, flowDatabase }) => {
   await frame(page, "Its Gmail, connected");
 
   story(
-    "A PauseAI UK staff member working at Safe AI Alliance US opens Your account there. It has no Gmail, as only a safeaialliance.us mailbox connects there.",
+    "A PauseAI UK staff member working at Safe AI Alliance US opens Your account there. It has no Gmail, as only a marchtofreeze.ai mailbox connects there.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters/people"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/me");

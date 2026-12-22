@@ -932,7 +932,7 @@ INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;
 
 -- Safe AI Alliance US's email to its Updates, sent a week ago by Postmark from
--- hello@safeaialliance.us, with Dana's copy, whose unsubscribe link the public
+-- hello@marchtofreeze.ai, with Dana's copy, whose unsubscribe link the public
 -- pages open at its address; and a link to Dana's contact preferences
 -- there (tests/routes.ts).
 WITH sent AS (
@@ -941,14 +941,14 @@ WITH sent AS (
   VALUES ('March news', 'March news', 'supporters', 'email', 'postmark', 'newsletter', ARRAY['events'],
     '{"list": "supporters", "params": {"contact": ["email:newsletter:yes", "email:events:yes"]}}',
     '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "See you in San Francisco."}]}]}',
-    'admin@pauseai.uk', 'hello@safeaialliance.us', 'Safe AI Alliance US', now() - interval '7 days', 'sent', 2)
+    'admin@pauseai.uk', 'hello@marchtofreeze.ai', 'Safe AI Alliance US', now() - interval '7 days', 'sent', 2)
   RETURNING id
 )
 INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at,
   rfc_message_id, merge_values, org_id)
 SELECT sent.id, l.supporter_id, l.matched_value, 'delivered',
   encode(sha256(convert_to('seed-unsubscribe-treaty', 'UTF8')), 'hex'), ARRAY['newsletter', 'events'],
-  now() - interval '7 days', 'seed-treaty-copy@safeaialliance.us', '{"name": "Dana Treaty", "values": {}, "meets": []}', 2
+  now() - interval '7 days', 'seed-treaty-copy@marchtofreeze.ai', '{"name": "Dana Treaty", "values": {}, "meets": []}', 2
 FROM sent JOIN supporter_links l ON l.matched_by = 'email' AND l.matched_value = 'dana.treaty@example.com' AND l.org_id = 2;
 INSERT INTO preference_links (token_hash, address, created_at, expires_at, org_id)
 VALUES (encode(sha256('seed-settings-treaty'::bytea), 'hex'), 'dana.treaty@example.com', now() - interval '1 hour',

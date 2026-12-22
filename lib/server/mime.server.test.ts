@@ -51,7 +51,7 @@ describe("toMime", () => {
 
   it("makes a new Message-ID each time, at the organisation's domain", () => {
     expect(newMessageId(PAUSEAI_UK_ORGANISATION)).toMatch(/^[0-9a-f-]{36}@pauseai\.uk$/);
-    expect(newMessageId(ALLIANCE_ORGANISATION)).toMatch(/^[0-9a-f-]{36}@safeaialliance\.us$/);
+    expect(newMessageId(ALLIANCE_ORGANISATION)).toMatch(/^[0-9a-f-]{36}@marchtofreeze\.ai$/);
     expect(newMessageId(PAUSEAI_UK_ORGANISATION)).not.toBe(newMessageId(PAUSEAI_UK_ORGANISATION));
   });
 });

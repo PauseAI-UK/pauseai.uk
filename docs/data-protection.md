@@ -318,7 +318,7 @@ form with a country's cities that match the letters someone has typed,
 and keeps nothing of who asked.
 
 - **Its email broadcasts go by Postmark**, on its own Postmark server, from
-  "Safe AI Alliance US" <hello@safeaialliance.us>, to those its yeses allow: anyone who
+  "Safe AI Alliance US" <hello@marchtofreeze.ai>, to those its yeses allow: anyone who
   gave it an email, till they unsubscribe. No text goes to them, as it has
   no text sender. Each copy's unsubscribe link and the link at its foot go
   to its contact preferences page at marchtofreeze.ai, which shows its Updates,
@@ -352,7 +352,7 @@ and keeps nothing of who asked.
     stopped events by email, or every bulk email.
   - Postmark, on Safe AI Alliance US's own server, sends its staff the site's
     emails to them, about its scheduled jobs and its events, from
-    noreply@safeaialliance.us; sends its email broadcasts, with each copy's name,
+    noreply@marchtofreeze.ai; sends its email broadcasts, with each copy's name,
     address and words, and the links to its contact preferences page; and
     tells us of deliveries, bounces and complaints.
   - GeoNames is sent nothing about anyone. Nothing of its supporters' goes
