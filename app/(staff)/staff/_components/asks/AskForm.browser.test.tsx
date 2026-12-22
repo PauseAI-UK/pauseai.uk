@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { chooseDay } from "@/tests/browser/date-picker";
@@ -10,6 +10,10 @@ import AskForm from "./AskForm";
 import { AskFormExample } from "./AskForm.gallery.client";
 import { exampleEditableAsk } from "./AsksList.examples";
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("AskForm", () => {
   const copy = asksCopy.asks;
   /** A field by the start of its label: a select's name also holds its choice. */
@@ -20,6 +24,8 @@ describe("AskForm", () => {
   const done = () => vi.fn<(form: FormData) => Promise<FormResult<AskRefusal>>>().mockResolvedValue({ ok: true });
 
   it("a new ask: the kind first, the rest in its words, previewed as typed; PauseAI asking, and no slug or Delete", async () => {
+    // The calendar opens on today, and chooseDay() only moves later, so today is before the day chosen.
+    vi.useFakeTimers({ now: new Date("2026-11-20T10:00:00Z"), toFake: ["Date"] });
     const save = done();
     await render(<AskForm ask={null} back="/staff/politicians/mailings/4" save={save} remove={vi.fn()} />);
     expect(page.getByRole("button", { name: copy.delete }).query()).toBeNull();
