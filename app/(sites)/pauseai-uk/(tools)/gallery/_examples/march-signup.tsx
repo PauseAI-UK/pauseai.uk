@@ -32,6 +32,7 @@ import {
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
 import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
+import FreezeFilm from "@/app/(sites)/safeai-us/_components/FreezeFilm";
 import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
 import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
 import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
@@ -155,11 +156,21 @@ export const marchSignup: Group = {
       ],
     },
     {
+      name: "FreezeFilm",
+      file: "app/(sites)/safeai-us/_components/FreezeFilm.tsx",
+      variants: [
+        {
+          label: "The march's film, which plays by itself, without sound, while it's on screen",
+          render: () => inAlliance(<FreezeFilm />),
+        },
+      ],
+    },
+    {
       name: "FreezeMarching",
       file: "app/(sites)/safeai-us/_components/FreezeMarching.tsx",
       variants: [
         {
-          label: "The groups marching, each by its logo on a black band",
+          label: "The groups marching, each by its logo on a black band, under the march's film",
           render: () => inAlliance(<FreezeMarching />),
         },
       ],

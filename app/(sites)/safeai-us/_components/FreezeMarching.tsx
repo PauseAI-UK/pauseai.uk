@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { readyLogo } from "@/lib/content/safeai-us/photos";
 import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
 import styles from "../freeze.module.css";
+import FreezeFilm from "./FreezeFilm";
 
 /**
  * The groups marching, each by its logo, drawn on black, its size, and how
@@ -100,12 +101,13 @@ const GROUPS: {
 /**
  * Who's marching: the groups behind the March to Freeze AI, by their
  * logos alone, on a black band under the hero, as most of the logos are
- * drawn on black.
+ * drawn on black, with the march’s film above them.
  */
 export default function FreezeMarching() {
   return (
     <section id="marching" className={styles["logo-band"]} aria-label="Who’s marching">
       <div className="container">
+        <FreezeFilm />
         <ul className={styles.groups}>
           {GROUPS.map(({ name, src, width, height, shown, phone, phoneOrder, href }) => (
             <li

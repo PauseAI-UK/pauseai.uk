@@ -96,6 +96,7 @@ async function picture(
   // ready to be drawn is only what's pictured, the element `of` when there is
   // one, so a frame of one example costs the same however big its page.
   const root = of ? await of.elementHandle() : null;
+  await filmsAtStart(page);
   const inWindow = await page
     .evaluate(async (root) => {
       const pictured = root ?? document.body;
@@ -246,6 +247,24 @@ async function repaint(page: Page, hovered: boolean): Promise<void> {
       }
       await tick();
     }, hovered)
+    // A page that navigated away: take the picture anyway.
+    .catch(() => {});
+}
+
+/**
+ * Puts each film that plays by itself (FreezeFilm) back to how it was before
+ * it played, and keeps it there, so its picture is always of its still. A
+ * page pictured whole is made as tall as it is, which would bring the film
+ * on screen and set it going. A flow checks it plays before its frame.
+ */
+async function filmsAtStart(page: Page): Promise<void> {
+  await page
+    .evaluate(() => {
+      for (const film of document.querySelectorAll<HTMLVideoElement>("video[data-plays-itself]")) {
+        film.play = () => Promise.reject(new DOMException("Held still for a picture", "NotAllowedError"));
+        film.load();
+      }
+    })
     // A page that navigated away: take the picture anyway.
     .catch(() => {});
 }
