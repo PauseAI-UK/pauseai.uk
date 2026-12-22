@@ -150,7 +150,7 @@ describe("proxy, by the organisation a request is for", () => {
     const res = visitAt("pauseai.uk", "/march?utm_source=flyer");
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
-      "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27?utm_source=flyer",
+      "https://pauseai.uk/demonstrations/march-to-freeze-ai-mar-27?utm_source=flyer",
     );
     expect(visitAt("pauseai.uk", "/stories/jane").status).toBe(308);
     expect(visitAt("pauseai.uk", "/stories/jane").headers.get("location")).toBe("https://pauseai.uk/people/jane");

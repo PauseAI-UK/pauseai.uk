@@ -61,7 +61,7 @@ Left for people: the words of the city box and of the line by the button outside
 
 ## Phase 4: London's march renamed and moved
 
-London's page has its new name and date. What's left is its address, which says `march-against-ai-extinction-apr-27`. It can move to one with the new name, with the old address and `/march` leading there. London's Luma event's own address says `pauseai-april-27`: if it changes on Luma, `lumaUrl` in `MARCHES` changes with it.
+Built: London's page has its new name and date, at `/demonstrations/march-to-freeze-ai-mar-27`, and its old address and `/march` lead there. London's Luma event's own address says `pauseai-april-27`. If it changes on Luma, `lumaUrl` in `MARCHES` changes with it.
 
 ## Phase 5: new marches from the Luma calendar
 

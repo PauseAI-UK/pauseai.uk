@@ -446,7 +446,7 @@ briefings", "The march sign-up").
   then boxes ruled in a topic's colour with the heading on a tab, and
   charts of their own. The sizes are the design's, scaled so the text is
   16px, and the topic colours are the `--briefing-*` tokens.
-- **The march sign-up** (`/demonstrations/march-against-ai-extinction-apr-27`,
+- **The march sign-up** (`/demonstrations/march-to-freeze-ai-mar-27`,
   and the pages of past marches) uses the site's header, footer, type,
   colours and buttons, with three looks of its own, from the march's
   roll-up banner and flyers:

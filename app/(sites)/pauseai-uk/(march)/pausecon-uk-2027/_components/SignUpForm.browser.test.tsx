@@ -323,7 +323,7 @@ describe("SignUpForm", () => {
     await expect.element(page.getByText(copy.march.hint)).toBeVisible();
     // The march's own page, in a new tab, so the form isn't lost.
     const link = page.getByRole("link", { name: copy.march.link });
-    await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
+    await expect.element(link).toHaveAttribute("href", "/demonstrations/march-to-freeze-ai-mar-27");
     await expect.element(link).toHaveAttribute("target", "_blank");
     // Sent without an answer, the form says so, until they choose one.
     await send();
