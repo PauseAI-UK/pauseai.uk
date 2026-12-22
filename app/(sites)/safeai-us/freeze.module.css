@@ -73,23 +73,33 @@
   color: var(--text);
 }
 
-/* The groups marching, their logos in a row on a slim black band, each as
-   tall as it says, where the row fits them all. Narrower, they're in
-   columns, three on a tablet and two on a phone, each in the middle of its
-   own; on a phone, each as tall as it says for a phone, as their shapes
-   differ too much for one scale to fit them all in half the screen. */
+/* The groups marching, their logos on a slim black band, each as tall as it
+   says, in rows, each in the middle, with the same gap between any two:
+   four and three, or on a phone two, three and two, in the order and as tall
+   as each says for a phone, all in proportion to a screen under 390px. The list's ::before and ::after are where a row ends, each a
+   line of its own with no height, so the gap above and below one adds up to
+   the gap between two rows. */
 .logo-band {
-  padding-block: 32px;
+  padding-block: 40px;
   background: var(--black);
 }
 .groups {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  justify-content: center;
+  gap: 18px clamp(24px, 8vw - 37px, 72px);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.groups::before {
+  content: "";
+  order: 1;
+  flex-basis: 100%;
+}
+.groups > li:nth-child(n + 5) {
+  order: 2;
 }
 .group-link {
   display: block;
@@ -103,23 +113,28 @@
   width: auto;
   height: var(--logo-h);
 }
-@media (max-width: 1139px) {
-  .groups {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    justify-items: center;
-    gap: 32px 24px;
-  }
-}
 @media (max-width: 767px) {
+  .logo-band {
+    padding-block: 32px;
+  }
   .groups {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px 16px;
+    --phone-px: min(1px, 100vw / 390);
+
+    gap: calc(12 * var(--phone-px)) calc(24 * var(--phone-px));
+  }
+  .groups > li:nth-child(n) {
+    order: var(--logo-phone-order);
+  }
+  .groups::before {
+    order: 2;
+  }
+  .groups::after {
+    content: "";
+    order: 6;
+    flex-basis: 100%;
   }
   .group-logo {
-    max-width: 100%;
-    height: var(--logo-phone-h);
-    object-fit: contain;
+    height: calc(var(--logo-phone-h) * var(--phone-px));
   }
 }
 
@@ -133,7 +148,7 @@
   color: var(--text);
 }
 
-/* The bar across the top, all white: the march's name, and the links to
+/* The bar across the top, all white: the march's logo, and the links to
    the page's sections and the form at the other end. It starts over the
    page, out of sight above the screen, as the page with the hero has it
    until the hero's title has gone (FreezeHeader), when it drops in: the
@@ -176,24 +191,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-block: 8px;
+  padding-block: 4px;
 }
-/* The march's name, in the hero title's type on one line: "Freeze AI" in
-   the blue, the rest dark on the bar's white. */
-.name {
-  color: var(--text);
-  font-family: var(--font-display), "Lato", system-ui, sans-serif;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
+.logo,
+.logo img {
+  display: block;
 }
-.name-hit {
-  color: var(--freeze-blue);
-}
-
 .header-links {
   display: flex;
   gap: 4px;
