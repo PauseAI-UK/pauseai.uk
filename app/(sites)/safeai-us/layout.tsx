@@ -3,6 +3,7 @@ import { freezeDescription, freezeSite } from "@/lib/content/safeai-us/march";
 import { marchNow } from "@/lib/events/march.server";
 import { iconsOf } from "@/lib/organisation-icons";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
 import { m } from "../_components/classes";
 import MarchSignupFrame from "../_components/MarchSignupFrame";
 import FreezeHeader from "./_components/FreezeHeader";
@@ -27,8 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       url: "/",
       siteName: freezeSite.name,
+      // The wide one first, as that's the one an app takes if it shows only one.
+      images: [previewPicture(1200, 630), previewPicture(1080, 1080)],
     },
-    twitter: { card: "summary", title: march.name, description },
+    twitter: { card: "summary_large_image", title: march.name, description, images: [previewPicture(1600, 840)] },
     icons: iconsOf(ALLIANCE_ORGANISATION),
     manifest: null,
     other: { "apple-mobile-web-app-title": freezeSite.name },
@@ -50,4 +53,17 @@ export default function FreezeLayout({ children }: { children: React.ReactNode }
       <MarchSignupFrame>{children}</MarchSignupFrame>
     </div>
   );
+}
+
+// The link preview's picture at each size, all crops of one 1920×1080 picture:
+// the whole width for Open Graph's 1200×630 and X's 1600×840, and the middle
+// for a square. The march's name, date and cities are drawn in it, so it
+// doesn't follow Luma.
+function previewPicture(width: number, height: number) {
+  return {
+    url: `${ALLIANCE_IMAGES}/open-graph/open-graph-${width}-${height}.jpg`,
+    width,
+    height,
+    alt: "March to Freeze AI. March 13th. Join us in San Francisco, London and more.",
+  };
 }
