@@ -1,3 +1,4 @@
+import type { Shape } from "@/lib/server/outside-services/outside-failure.server";
 import type { PoliticianImportJob } from "@/lib/import-runs";
 import { housesOf, type Body, type House } from "@/lib/politician-houses";
 import type { OfficialMember } from "./import-changes";
@@ -12,10 +13,14 @@ import type { TitlePlace } from "./salutation";
 // ./body-imports.server.ts each one's own steps of its import, which only
 // the server runs.
 
-/** One of the lists a body publishes: where it is, and whether it answers JSON or XML. */
-export type BodyList = { url: string; as: "json" | "xml" };
+/**
+ * One of the lists a body publishes: where it is, whether it answers JSON or
+ * XML, and the shape of its answer, which for XML is its text.
+ */
+export type BodyList<Answer = unknown> = { url: string; as: "json" | "xml"; shape: Shape<Answer> };
 
-export abstract class BodyDefinition {
+/** A body, whose lists answer with `Answers`, in their order. */
+export abstract class BodyDefinition<Answers extends readonly unknown[] = readonly unknown[]> {
   /** Which body this is. */
   abstract readonly body: Body;
 
@@ -23,13 +28,13 @@ export abstract class BodyDefinition {
   abstract readonly job: PoliticianImportJob;
 
   /** The lists its import reads, each asked of its own site (BODY_IMPORTS' `answer`). */
-  abstract readonly lists: readonly BodyList[];
+  abstract readonly lists: { readonly [Each in keyof Answers]: BodyList<Answers[Each]> };
 
   /**
    * Its sitting members as of `now`, from what each of `lists` answered,
-   * in their order: JSON as it parsed, XML as text.
+   * in their order: JSON of its shape, XML as text.
    */
-  abstract members(answers: readonly unknown[], now: Date): OfficialMember[];
+  abstract members(answers: Answers, now: Date): OfficialMember[];
 
   /** A member's page on its site, which staff follow from theirs: by the ID it gives them, or by their name. */
   abstract profile(member: { officialId: number; name: string }): string;

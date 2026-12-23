@@ -23,6 +23,15 @@ const ANSWERS = {
   "ni-assembly": [NI_ASSEMBLY.members, NI_ASSEMBLY.contacts],
 };
 
+/** The members a body's definition reads from those answers, each first of its list's shape, as the import reads them. */
+function read(body: (typeof BODIES)[number]) {
+  const { lists } = BODY_DEFINITIONS[body];
+  return BODY_DEFINITIONS[body].members(
+    lists.map(({ shape }, i) => shape.parse(ANSWERS[body][i])),
+    NOW,
+  );
+}
+
 describe("each body's definition", () => {
   it("is filed under its own name, and has a job of its own, each a body's import", () => {
     for (const body of BODIES) expect(BODY_DEFINITIONS[body].body).toBe(body);
@@ -46,7 +55,6 @@ describe("each body's definition", () => {
   });
 
   it("reads its members from its lists' answers, each into one of its houses, by the ID it gives them", () => {
-    const read = (body: (typeof BODIES)[number]) => BODY_DEFINITIONS[body].members(ANSWERS[body], NOW);
     expect(read("parliament").map((m) => [m.house, m.name])).toEqual([
       ["commons", "Ms Dora Dummy"],
       ["commons", "Polly Placeholder"],
@@ -68,7 +76,7 @@ describe("each body's definition", () => {
     for (const body of BODIES) {
       const { photoHosts } = BODY_DEFINITIONS[body];
       expect(photoHosts.length, body).toBeGreaterThan(0);
-      const photos = BODY_DEFINITIONS[body].members(ANSWERS[body], NOW).flatMap((member) => member.photo ?? []);
+      const photos = read(body).flatMap((member) => member.photo ?? []);
       expect(photos.length, body).toBeGreaterThan(0);
       for (const photo of photos) expect(photoHosts, photo).toContain(new URL(photo).hostname);
     }
@@ -82,7 +90,7 @@ describe("each body's definition", () => {
   it("records a title for a member only where its list has titles, and otherwise leaves the salutation to be made", () => {
     for (const body of BODIES) {
       const { salutations } = BODY_DEFINITIONS[body];
-      const members = BODY_DEFINITIONS[body].members(ANSWERS[body], NOW);
+      const members = read(body);
       const titled = members.filter((member) => member.titled);
       if (salutations.titles === null) {
         expect(titled, body).toEqual([]);
