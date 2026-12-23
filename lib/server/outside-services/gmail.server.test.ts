@@ -164,15 +164,16 @@ describe("logging in", () => {
     expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toEqual({ email: "jo@pauseai.uk", name: "" });
   });
 
-  it("gives no address Google hasn't verified, or for a token without one", async () => {
+  it("gives no address Google hasn't verified, and fails on a token that names none", async () => {
     idToken({ email: "jo@pauseai.uk", email_verified: false });
     expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toBeUndefined();
+    const refused = { service: "gmail", kind: "refused" };
     idToken({ email_verified: true });
-    expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toBeUndefined();
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
     idToken(null, { id_token: "not-a-token" });
-    expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toBeUndefined();
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
     idToken(null, { access_token: "a" });
-    expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toBeUndefined();
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
   });
 
   it("fails when Google refuses the code", async () => {
@@ -202,18 +203,16 @@ describe("tokens", () => {
 
   it("refuses an answer with no refresh token", async () => {
     server.use(http.post(TOKEN, () => HttpResponse.json({ access_token: "a" })));
-    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
+    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("refresh_token: ");
     server.use(http.post(TOKEN, () => new HttpResponse("not json")));
-    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("gave no refresh token");
+    await expect(exchangeGmailCode("c", "https://pauseai.uk/cb")).rejects.toThrow("isn't JSON");
   });
 
-  it("gets an access token from a refresh token, an hour's if Google doesn't say", async () => {
+  it("gets an access token from a refresh token, with how long it lasts", async () => {
     expect(await gmailAccessToken("fixture-refresh:jo@pauseai.uk")).toEqual({
       token: "fixture-access:jo@pauseai.uk",
       expiresIn: 3599,
     });
-    server.use(http.post(TOKEN, () => HttpResponse.json({ access_token: "a" })));
-    expect(await gmailAccessToken("r")).toEqual({ token: "a", expiresIn: 3600 });
   });
 
   it("says a refresh token was revoked when Google calls it an invalid grant", async () => {
@@ -258,12 +257,15 @@ describe("the Gmail API", () => {
           },
         }),
       ),
-      http.get(`${API}/messages/m2`, () => HttpResponse.json({ id: "m2", threadId: "t2", internalDate: "6" })),
+      // One with nothing in it, not even a header.
+      http.get(`${API}/messages/m2`, () =>
+        HttpResponse.json({ id: "m2", threadId: "t2", internalDate: "6", payload: {} }),
+      ),
     );
+    expect(await gmailFullMessage("tok", "m2")).toMatchObject({ plain: "", html: "", files: [], headers: new Map() });
     const message = await gmailFullMessage("tok", "m1");
     expect(message).toMatchObject({ id: "m1", plain: "Hi", html: "<b>Hi</b>", files: ["a.pdf"], labelIds: [] });
     expect(message.headers.get("subject")).toBe("Hello");
-    expect(await gmailFullMessage("tok", "m2")).toMatchObject({ plain: "", html: "", files: [] });
   });
 
   it("reads a part in the charset its own headers name", async () => {
@@ -317,7 +319,10 @@ describe("the Gmail API", () => {
     try {
       vi.stubEnv("DATA_FIXTURES", "1");
       vi.stubEnv("OUTBOX_DIR", dir);
-      expect(await sendGmail("fixture-access:jo@pauseai.uk", EMAIL)).toMatchObject({ labelIds: ["SENT"] });
+      expect(await sendGmail("fixture-access:jo@pauseai.uk", EMAIL)).toEqual({
+        id: expect.any(String),
+        threadId: expect.any(String),
+      });
       expect(readOutbox(dir)).toMatchObject([{ To: '"Polly" <polly@example.org>', Subject: "Hello" }]);
       vi.stubEnv("OUTBOX_DIR", "");
       await sendGmail("fixture-access:jo@pauseai.uk", EMAIL);
@@ -442,7 +447,9 @@ describe("the Gmail API", () => {
     });
     expect(asked).toBe("?format=metadata&metadataHeaders=In-Reply-To&metadataHeaders=From");
     server.use(
-      http.get(`${API}/messages/m2`, () => HttpResponse.json({ id: "m2", threadId: "t2", internalDate: "1" })),
+      http.get(`${API}/messages/m2`, () =>
+        HttpResponse.json({ id: "m2", threadId: "t2", internalDate: "1", payload: {} }),
+      ),
     );
     expect(await gmailMessageHeaders("tok", "m2", [])).toMatchObject({ labelIds: [], headers: new Map() });
   });
@@ -514,7 +521,7 @@ describe("the Gmail API", () => {
     expect(asked.at(-1)).toMatchObject({ method: "POST", path: "/labels", body: { name: "Relayed" } });
     labels = [{ id: "Label_9", name: "Relayed", type: "user" }];
     expect(await gmailLabel("tok", "Relayed")).toBe("Label_9");
-    server.use(http.get(`${API}/labels`, () => HttpResponse.json({})));
+    server.use(http.get(`${API}/labels`, () => HttpResponse.json({ labels: [] })));
     expect(await gmailLabel("tok", "Noted")).toBe("Label_9");
     await labelGmailMessage("tok", "m1", ["Label_9"], ["INBOX", "UNREAD"]);
     expect(asked.at(-1)).toEqual({

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { config } from "@/lib/server/config.server";
 import { saveRawToOutbox, saveToOutbox } from "@/lib/server/fixtures/outbox";
 import { flowDatabase } from "../flow-database.server";
@@ -7,8 +8,16 @@ import { decodedText, messageIds } from "@/lib/email-parsing/mime.server";
 import { googleFake } from "@/lib/server/fixtures/fakes/google";
 import { type Ask, OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
-import { type FailureKind, kindOfStatus, OutsideFailure, retryAfterOf, type SendFault } from "./outside-failure.server";
-import { fieldText, parseJsonIfAny, readJsonIfAny } from "../json.server";
+import {
+  type FailureKind,
+  kindOfStatus,
+  OutsideFailure,
+  retryAfterOf,
+  type SendFault,
+  type Shape,
+  shaped,
+} from "./outside-failure.server";
+import { parseJsonIfAny, readJsonIfAny } from "../json.server";
 import { gmailProblems } from "@/lib/server/outside-services/gmail-copy";
 
 // The only file that talks to Google: logging staff in with their Google
@@ -93,6 +102,12 @@ export class GmailError extends OutsideFailure {
   }
 }
 
+/** What Google says of a token it won't give: OAuth's code. */
+const TOKEN_REFUSAL = z.object({ error: z.string() });
+
+/** What Google says of a call to one of its APIs it refuses. */
+const API_REFUSAL = z.object({ error: z.object({ message: z.string() }) });
+
 class Google extends OutsideBinding {
   readonly service = "gmail";
   readonly hosts = ["oauth2.googleapis.com", "gmail.googleapis.com", "openidconnect.googleapis.com"];
@@ -109,19 +124,19 @@ class Google extends OutsideBinding {
    * words, which say which limit it was.
    */
   override async refusal(res: Response, url: string, { asked }: Ask): Promise<GmailError> {
-    const body = (await readJsonIfAny(res)) as { error?: unknown } | undefined;
+    const body = await readJsonIfAny(res);
     const retryAfter = retryAfterOf(res);
     if (url === TOKEN_URL) {
       return new GmailError(
-        `Google refused the token request: ${res.status} ${fieldText(body?.error)}`.trim(),
+        `Google refused the token request: ${res.status} ${TOKEN_REFUSAL.safeParse(body).data?.error ?? ""}`.trim(),
         res.status,
-        body?.error === "invalid_grant",
+        TOKEN_REFUSAL.safeParse(body).data?.error === "invalid_grant",
         { retryAfter },
       );
     }
     if (url.startsWith(REVOKE_URL))
       return new GmailError(`Google refused to revoke the token: ${res.status}`, res.status);
-    const said = (body?.error as { message?: string } | undefined)?.message;
+    const said = API_REFUSAL.safeParse(body).data?.error.message;
     // Past its limit a minute Gmail answers 429, or 403 with words naming the quota or the rate.
     const limited = res.status === 429 || (res.status === 403 && /quota|rate/i.test(said ?? ""));
     return new GmailError(`Gmail answered ${res.status} for ${asked}${said ? `: ${said}` : ""}`, res.status, false, {
@@ -200,6 +215,14 @@ export function googleLoginUrl(
   })}`;
 }
 
+/** What an ID token says of its account (https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload). */
+const CLAIMS = z.object({
+  email: z.string(),
+  email_verified: z.boolean(),
+  /** None for an account with no name. */
+  name: z.string().optional(),
+});
+
 /**
  * The account someone chose on Google's page, from the code it came back
  * with: its address, if Google says it's verified, in lower case, and its
@@ -212,14 +235,18 @@ export async function googleLoginAccount(
   code: string,
   redirectUri: string,
 ): Promise<{ email: string; name: string } | undefined> {
-  const data = await tokenRequest({ code, redirect_uri: redirectUri, grant_type: "authorization_code" });
-  const payload = Buffer.from(String(data.id_token).split(".")[1] ?? "", "base64url").toString();
-  const claims = (parseJsonIfAny(payload) ?? {}) as { email?: unknown; email_verified?: unknown; name?: unknown };
-  if (claims.email_verified !== true || typeof claims.email !== "string") return undefined;
-  return { email: claims.email.toLowerCase(), name: typeof claims.name === "string" ? claims.name.trim() : "" };
+  const { id_token } = await tokenRequest(z.object({ id_token: z.string() }), {
+    code,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+  const payload = Buffer.from(id_token.split(".")[1] ?? "", "base64url").toString();
+  const claims = shaped("gmail", CLAIMS, parseJsonIfAny(payload), { asked: "the ID token" });
+  return claims.email_verified ? { email: claims.email.toLowerCase(), name: claims.name?.trim() ?? "" } : undefined;
 }
 
-async function tokenRequest(params: Record<string, string>): Promise<Record<string, unknown>> {
+/** What Google's token endpoint answers to `params`, of `shape`. */
+async function tokenRequest<T>(shape: Shape<T>, params: Record<string, string>): Promise<T> {
   const id = clientId();
   const res = await google.ask(TOKEN_URL, {
     method: "POST",
@@ -228,20 +255,26 @@ async function tokenRequest(params: Record<string, string>): Promise<Record<stri
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...params, client_id: id, client_secret: await google.key() }).toString(),
   });
-  return ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
+  return google.json(res, shape, "/token");
 }
 
 /** Trades the code consent came back with for a refresh token. */
 export async function exchangeGmailCode(code: string, redirectUri: string): Promise<string> {
-  const data = await tokenRequest({ code, redirect_uri: redirectUri, grant_type: "authorization_code" });
-  if (typeof data.refresh_token !== "string") throw new GmailError("Google gave no refresh token", 200);
-  return data.refresh_token;
+  const { refresh_token } = await tokenRequest(z.object({ refresh_token: z.string() }), {
+    code,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+  return refresh_token;
 }
 
 /** An access token, good for an hour, from a refresh token, and how many seconds it lasts. */
 export async function gmailAccessToken(refreshToken: string): Promise<{ token: string; expiresIn: number }> {
-  const data = await tokenRequest({ refresh_token: refreshToken, grant_type: "refresh_token" });
-  return { token: String(data.access_token), expiresIn: Number(data.expires_in) || 3600 };
+  const data = await tokenRequest(z.object({ access_token: z.string(), expires_in: z.number() }), {
+    refresh_token: refreshToken,
+    grant_type: "refresh_token",
+  });
+  return { token: data.access_token, expiresIn: data.expires_in };
 }
 
 /** Tells Google the site no longer wants the token. A token Google had already dropped is no matter. */
@@ -254,20 +287,40 @@ export async function revokeGmail(refreshToken: string): Promise<void> {
   });
 }
 
-async function api<T>(accessToken: string, path: string, init: Ask = {}): Promise<T> {
+/** What the Gmail API answers at `path`, of `shape`, asked as `init` says. */
+async function api<T>(accessToken: string, path: string, shape: Shape<T>, init: Ask = {}): Promise<T> {
+  const asked = path.split("?")[0];
   const res = await google.ask(`${API}${path}`, {
     ...init,
-    asked: path.split("?")[0],
+    asked,
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json", ...init.headers },
     cache: "no-store",
   });
-  return (await google.json(res)) as T;
+  return google.json(res, shape, asked);
 }
 
 /** The account's address, and its mailbox's history ID now. */
 export async function gmailProfile(accessToken: string): Promise<{ emailAddress: string; historyId: string }> {
-  return api(accessToken, "/profile");
+  return api(accessToken, "/profile", z.object({ emailAddress: z.string(), historyId: z.string() }));
 }
+
+/** The addresses an account can send as (https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.settings.sendAs). */
+const SEND_AS = z.object({
+  sendAs: z.array(
+    z.object({
+      /** Gmail leaves out a field that's false. */
+      isPrimary: z.boolean().optional(),
+      /** None for an address with no name of its own. */
+      displayName: z.string().optional(),
+    }),
+  ),
+});
+
+/** The Google account's profile, as far as we read it. */
+const PROFILE = z.object({
+  /** None for an account with no name. */
+  name: z.string().optional(),
+});
 
 /**
  * The name the account's mail goes out under: its primary "Send mail as"
@@ -276,10 +329,7 @@ export async function gmailProfile(accessToken: string): Promise<{ emailAddress:
  * site asked to see the account's name.
  */
 export async function gmailSendName(accessToken: string): Promise<string> {
-  const { sendAs } = await api<{ sendAs: { isPrimary?: boolean; displayName?: string }[] }>(
-    accessToken,
-    "/settings/sendAs",
-  );
+  const { sendAs } = await api(accessToken, "/settings/sendAs", SEND_AS);
   const own = sendAs.find((address) => address.isPrimary)?.displayName;
   if (own) return own;
   // A token given before the site asked to see the account's name is refused it.
@@ -289,8 +339,11 @@ export async function gmailSendName(accessToken: string): Promise<string> {
     cache: "no-store",
     answers: unseen,
   });
-  return unseen.includes(res.status) ? "" : (((await google.json(res)) as { name?: string }).name ?? "");
+  return unseen.includes(res.status) ? "" : ((await google.json(res, PROFILE, "the account's profile")).name ?? "");
 }
+
+/** What Gmail says of an email it sent. */
+const SENT = z.object({ id: z.string(), threadId: z.string() });
 
 /**
  * Sends an email as the account: Gmail sends it from the account's own
@@ -306,7 +359,7 @@ export async function sendGmail(
 ): Promise<{ id: string; threadId: string }> {
   const outbox = config.outboxDir;
   if (config.fixtures && outbox) saveToOutbox(outbox, { ...email, Tag: "gmail" }, await flowDatabase());
-  return api(accessToken, "/messages/send", {
+  return api(accessToken, "/messages/send", SENT, {
     method: "POST",
     repeat: "once",
     headers: { "Content-Type": "application/json" },
@@ -322,7 +375,7 @@ export async function sendGmail(
 export async function sendRawGmail(accessToken: string, raw: Buffer): Promise<{ id: string; threadId: string }> {
   const outbox = config.outboxDir;
   if (config.fixtures && outbox) saveRawToOutbox(outbox, raw, await flowDatabase());
-  return api(accessToken, "/messages/send", {
+  return api(accessToken, "/messages/send", SENT, {
     method: "POST",
     repeat: "once",
     headers: { "Content-Type": "application/json" },
@@ -330,17 +383,20 @@ export async function sendRawGmail(accessToken: string, raw: Buffer): Promise<{ 
   });
 }
 
+/** An account's labels: every one has Gmail's own, such as INBOX. */
+const LABELS = z.object({ labels: z.array(z.object({ id: z.string(), name: z.string(), type: z.string() })) });
+
 /** The account's labels of its own, by name, with their IDs. */
 async function userLabels(accessToken: string): Promise<Map<string, string>> {
-  const { labels } = await api<{ labels?: { id: string; name: string; type?: string }[] }>(accessToken, "/labels");
-  return new Map((labels ?? []).filter((l) => l.type !== "system").map((l) => [l.name, l.id]));
+  const { labels } = await api(accessToken, "/labels", LABELS);
+  return new Map(labels.filter((l) => l.type !== "system").map((l) => [l.name, l.id]));
 }
 
 /** The ID of the account's label `name`, made if it has none yet. */
 export async function gmailLabel(accessToken: string, name: string): Promise<string> {
   const existing = (await userLabels(accessToken)).get(name);
   if (existing) return existing;
-  const made = await api<{ id: string }>(accessToken, "/labels", {
+  const made = await api(accessToken, "/labels", z.object({ id: z.string() }), {
     method: "POST",
     // A second label of the same name is refused.
     repeat: "once",
@@ -357,7 +413,7 @@ export async function labelGmailMessage(
   add: string[],
   remove: string[],
 ): Promise<void> {
-  await api(accessToken, `/messages/${id}/modify`, {
+  await api(accessToken, `/messages/${id}/modify`, z.object({}), {
     method: "POST",
     repeat: "same-result",
     headers: { "Content-Type": "application/json" },
@@ -378,17 +434,27 @@ export function unlessGone(error: unknown): undefined {
 /** Moves a message to Trash, which Gmail empties after 30 days. One already gone is no matter. */
 export async function trashGmailMessage(accessToken: string, id: string): Promise<void> {
   try {
-    await api(accessToken, `/messages/${id}/trash`, { method: "POST", repeat: "same-result" });
+    await api(accessToken, `/messages/${id}/trash`, z.object({}), { method: "POST", repeat: "same-result" });
   } catch (error) {
     if (!(error instanceof GmailError && error.status === 404)) throw error;
   }
 }
 
-type HistoryPage = {
-  history?: { messagesAdded?: { message: { id: string } }[] }[];
-  nextPageToken?: string;
-  historyId: string;
-};
+/** A page of what changed in a mailbox (https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.history/list). */
+const HISTORY = z.object({
+  history: z
+    .array(
+      z.object({
+        /** None for a change that added no message. */
+        messagesAdded: z.array(z.object({ message: z.object({ id: z.string() }) })).optional(),
+      }),
+    )
+    /** Gmail leaves out a list that's empty. */
+    .optional(),
+  /** None on the last page. */
+  nextPageToken: z.string().optional(),
+  historyId: z.string(),
+});
 
 /**
  * The messages added to the mailbox since `startHistoryId`, and its history
@@ -405,9 +471,9 @@ export async function gmailHistory(
   do {
     const params = new URLSearchParams({ startHistoryId, historyTypes: "messageAdded" });
     if (pageToken) params.set("pageToken", pageToken);
-    let page: HistoryPage;
+    let page: z.infer<typeof HISTORY>;
     try {
-      page = await api<HistoryPage>(accessToken, `/history?${params}`);
+      page = await api(accessToken, `/history?${params}`, HISTORY);
     } catch (error) {
       if (error instanceof GmailError && error.status === 404) return undefined;
       throw error;
@@ -428,6 +494,32 @@ export type GmailMessageHeaders = {
   headers: Map<string, string>;
 };
 
+const HEADERS = z.array(z.object({ name: z.string(), value: z.string() }));
+
+/** A part of a message, which can hold parts of its own (https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages). */
+const PART = z.object({
+  // Gmail leaves out what a part hasn't got, and what the format asked for leaves out.
+  mimeType: z.string().optional(),
+  filename: z.string().optional(),
+  body: z.object({ data: z.string().optional() }).optional(),
+  headers: HEADERS.optional(),
+  get parts() {
+    /** None for a part that holds no others. */
+    return z.array(PART).optional();
+  },
+});
+type GmailPart = z.infer<typeof PART>;
+
+/** A message, as far as we read it, its content as its top part. */
+const MESSAGE = z.object({
+  id: z.string(),
+  threadId: z.string(),
+  /** None for a message with no labels, as an archived one that's been read. */
+  labelIds: z.array(z.string()).optional(),
+  internalDate: z.string(),
+  payload: PART,
+});
+
 /** Only the `names` headers of a message, and its IDs and labels, without its content. */
 export async function gmailMessageHeaders(
   accessToken: string,
@@ -436,19 +528,13 @@ export async function gmailMessageHeaders(
 ): Promise<GmailMessageHeaders> {
   const params = new URLSearchParams({ format: "metadata" });
   for (const name of names) params.append("metadataHeaders", name);
-  const message = await api<{
-    id: string;
-    threadId: string;
-    labelIds?: string[];
-    internalDate: string;
-    payload?: { headers?: { name: string; value: string }[] };
-  }>(accessToken, `/messages/${id}?${params}`);
+  const message = await api(accessToken, `/messages/${id}?${params}`, MESSAGE);
   return {
     id: message.id,
     threadId: message.threadId,
     labelIds: message.labelIds ?? [],
     internalDate: message.internalDate,
-    headers: new Map((message.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value])),
+    headers: new Map((message.payload.headers ?? []).map((h) => [h.name.toLowerCase(), h.value])),
   };
 }
 
@@ -466,31 +552,17 @@ export async function gmailMessageId(accessToken: string, id: string): Promise<s
 
 /** A whole message, as it arrived. */
 export async function gmailRawMessage(accessToken: string, id: string): Promise<Buffer> {
-  const message = await api<{ raw: string }>(accessToken, `/messages/${id}?format=raw`);
+  const message = await api(accessToken, `/messages/${id}?format=raw`, z.object({ raw: z.string() }));
   return Buffer.from(message.raw, "base64url");
 }
 
 /** A message's headers and text parts, without its attachments, which `format=full` leaves out; the names of those. */
 export type GmailFullMessage = GmailMessageHeaders & { plain: string; html: string; files: string[] };
 
-type GmailPart = {
-  mimeType?: string;
-  filename?: string;
-  body?: { data?: string };
-  parts?: GmailPart[];
-  headers?: { name: string; value: string }[];
-};
-
 /** A message's headers and its text, as the API gives them without its attachments. */
 export async function gmailFullMessage(accessToken: string, id: string): Promise<GmailFullMessage> {
-  const message = await api<{
-    id: string;
-    threadId: string;
-    labelIds?: string[];
-    internalDate: string;
-    payload?: GmailPart;
-  }>(accessToken, `/messages/${id}?format=full`);
-  const found = { plain: "", html: "", files: [] as string[] };
+  const message = await api(accessToken, `/messages/${id}?format=full`, MESSAGE);
+  const found: { plain: string; html: string; files: string[] } = { plain: "", html: "", files: [] };
   const walk = (part: GmailPart) => {
     const contentType = part.headers?.find((header) => header.name.toLowerCase() === "content-type")?.value;
     const text = part.body?.data ? decodedText(Buffer.from(part.body.data, "base64url"), contentType) : "";
@@ -499,28 +571,31 @@ export async function gmailFullMessage(accessToken: string, id: string): Promise
     else if (part.mimeType === "text/html") found.html += text;
     (part.parts ?? []).forEach(walk);
   };
-  if (message.payload) walk(message.payload);
+  walk(message.payload);
   return {
     id: message.id,
     threadId: message.threadId,
     labelIds: message.labelIds ?? [],
     internalDate: message.internalDate,
-    headers: new Map((message.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value])),
+    headers: new Map((message.payload.headers ?? []).map((h) => [h.name.toLowerCase(), h.value])),
     ...found,
   };
 }
 
+/** The messages of a thread or a search, by their IDs. */
+const MESSAGE_LIST = z.object({
+  /** Gmail leaves out a list that's empty. */
+  messages: z.array(z.object({ id: z.string() })).optional(),
+});
+
 /** The IDs of every message in a thread. */
 export async function gmailThreadMessageIds(accessToken: string, threadId: string): Promise<string[]> {
-  const thread = await api<{ messages?: { id: string }[] }>(accessToken, `/threads/${threadId}?format=minimal`);
+  const thread = await api(accessToken, `/threads/${threadId}?format=minimal`, MESSAGE_LIST);
   return (thread.messages ?? []).map((message) => message.id);
 }
 
 /** The IDs of the messages a Gmail search finds, as many as `max`. */
 export async function searchGmail(accessToken: string, q: string, max = 100): Promise<string[]> {
-  const page = await api<{ messages?: { id: string }[] }>(
-    accessToken,
-    `/messages?${new URLSearchParams({ q, maxResults: String(max) })}`,
-  );
+  const page = await api(accessToken, `/messages?${new URLSearchParams({ q, maxResults: String(max) })}`, MESSAGE_LIST);
   return (page.messages ?? []).map((message) => message.id);
 }
