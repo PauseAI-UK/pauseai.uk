@@ -7,10 +7,11 @@ import { OutsideBinding, REDIRECTS, type Repeat } from "./outside-binding.server
 // The only file that talks to Global's CRM, CiviCRM, through its chapter
 // contacts API, with our UK chapter's key, CIVICRM_CHAPTER_KEY, and our
 // Cloudflare Access service token, which gets each call past the Cloudflare
-// Access in front of the CRM (PauseAI/pauseai-civicrm's
-// docs/api-access-tokens.md). Its spec is
-// https://github.com/PauseAI/pauseai-civicrm/blob/main/docs/chapter-contacts-api.md,
-// in a private repo. Three actions: `get`,
+// Access in front of the CRM
+// (https://github.com/PauseAI/pauseai-civicrm/blob/main/docs/api-access-tokens.md).
+// Its spec is
+// https://github.com/PauseAI/pauseai-civicrm/blob/main/docs/chapter-contacts-api.md.
+// Both are in a private repo. Three actions: `get`,
 // every UK chapter contact a page at a time, or those with some addresses;
 // `checkSuppression`, whether PauseAI may email each of some addresses at
 // all, or call or text each of some numbers; and `updateSubscriptions`, our opt-outs, and lifts of "No bulk

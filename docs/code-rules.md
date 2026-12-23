@@ -647,8 +647,10 @@ what changed, which plan brought it), which is for commit messages.
 - **A reference in the docs has to lead somewhere**
   (`tests/checks/doc-references.test.ts`), in Markdown or a comment. So
   name a file by its whole path from the top of the repo, and cite a
-  heading or bold lead-in in its exact words. Plans and investments may
-  name files they propose.
+  heading or bold lead-in in its exact words. A path that starts with
+  `docs/` is one of our own docs, so another project's doc is cited by its
+  full link. Plans and investments may name files they propose, and
+  migrations aren't checked, as one can't be edited once it's pushed.
 
 Keep comments short, as readers skip a long one whole, including the part
 that mattered. Do give the reason for anything a reader might simplify
