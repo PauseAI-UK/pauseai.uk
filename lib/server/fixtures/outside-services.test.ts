@@ -141,7 +141,7 @@ describe("fixtureResponse", () => {
     });
     const bristol = await fixtureResponse("https://api.postcodes.io/postcodes/BS11AA")!.json();
     expect(bristol.result).toMatchObject({ admin_district: "Bristol, City of", latitude: 51.4545 });
-    expect(bristol.result.parliamentary_constituency).toBeUndefined();
+    expect(bristol.result.parliamentary_constituency).toBeNull();
     expect(fixtureResponse("https://api.postcodes.io/postcodes/XX11XX")!.status).toBe(404);
   });
 
