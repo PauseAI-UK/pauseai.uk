@@ -4,6 +4,7 @@ import { marchEventJsonLd } from "@/lib/content/pauseai-uk/march";
 import { pageMetadata } from "@/lib/metadata";
 import { freezeSignupCount, marchGuests, marchNow } from "@/lib/events/march.server";
 import { marchSaid } from "@/lib/marches";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDay from "../../../../_components/SignupDay";
 import SignupDemand from "../../../../_components/SignupDemand";
@@ -11,6 +12,7 @@ import MarchSignups from "../../../../_components/MarchSignups";
 import SignupHero from "../../../../_components/SignupHero";
 import SignupPhotos from "../../../../_components/SignupPhotos";
 import SignupRegister from "../../../../_components/SignupRegister";
+import SignupWhere from "../../../../_components/SignupWhere";
 import { CASE, DAY, DEMAND, HERO, PHOTOS, REGISTER } from "../../_components/march-words";
 import SignupFlow from "../../_components/SignupFlow";
 import SignupTurnout from "../../_components/SignupTurnout";
@@ -48,7 +50,7 @@ export default async function MarchSignupPage() {
     <main id="main">
       <JsonLd data={marchEventJsonLd(march)} />
       <MarchSignups signups={signups}>
-        <SignupHero march={march} guests={guests} {...HERO} />
+        <SignupHero march={march} guests={guests} where={<SignupWhere here={PAUSEAI_UK_ORGANISATION} />} {...HERO} />
         <SignupCase {...CASE} />
         <SignupDemand {...DEMAND} />
         <SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />

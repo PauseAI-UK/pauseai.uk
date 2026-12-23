@@ -1,3 +1,4 @@
+import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import type { Page } from "@playwright/test";
 import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { marchSignupCopy } from "@/lib/content/pauseai-uk/march-signup";
@@ -367,7 +368,7 @@ test("Signing up with “No bulk emails”", { tag: "@phone" }, async ({ page, r
   await importCivicrm(request, BASE);
   await page.goto(`${BASE}/demonstrations/march-to-freeze-ai-mar-27`);
   await hydrated(page);
-  await page.getByRole("link", { name: "Register now" }).click();
+  await page.getByRole("link", { name: `${marchPlaceNames.london} ${marchPlacesCopy.register}` }).click();
   await page.getByLabel(marchSignupCopy.form.name).fill("Rhea Member");
   await page.getByLabel(marchSignupCopy.form.email).fill(RHEA);
   await page.getByLabel(marchSignupCopy.form.consent).check();

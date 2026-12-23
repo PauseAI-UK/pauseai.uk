@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { marchPlacesCopy } from "@/lib/content/march-places";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { freezeLaw, freezeMarch, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../pauseai-uk/(march)/_components/march-words";
@@ -13,6 +14,10 @@ import SignupDemand from "./SignupDemand";
 import SignupHero from "./SignupHero";
 import SignupPhotos from "./SignupPhotos";
 import SignupRegister from "./SignupRegister";
+
+/** A stand-in for a page's choice of where to march. */
+const where = <p>Where to march</p>;
+const { going } = marchPlacesCopy;
 
 describe("m", () => {
   it("gives the stylesheet's own names for its classes", () => {
@@ -37,43 +42,34 @@ describe("the sign-up's sections", () => {
     expect(heading.closest(`.${m("frame")}`)).not.toBeNull();
   });
 
-  it("has the hero's buttons go to the form and the day's details", async () => {
-    await render(<SignupHero march={march} {...HERO} />);
+  it("says when the march is in the hero, over the page's own choice of where, with no place", async () => {
+    await render(<SignupHero march={march} where={where} {...HERO} />);
     await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
-    await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
     await expect.element(page.getByText(march.dateLong)).toBeVisible();
-    // Its route isn't settled, so the hero shows none.
-    expect(page.getByRole("img", { name: "to" }).query()).toBeNull();
+    await expect.element(page.getByText("Where to march")).toBeVisible();
+    expect(page.getByText(march.city).query()).toBeNull();
     // Nothing around it says how many have registered, so it says nothing.
-    expect(page.getByText(/already registered/).query()).toBeNull();
-  });
-
-  it("shows a march's route in the hero once it has one", async () => {
-    await render(<SignupHero march={novemberMarch} {...HERO} />);
-    await expect.element(page.getByText("Saturday 21st November, 2026")).toBeVisible();
-    await expect.element(page.getByRole("img", { name: "to" })).toBeVisible();
-    await expect.element(page.getByText(/All Souls' Place/)).toBeVisible();
+    expect(page.getByText(marchPlacesCopy.going.after).query()).toBeNull();
   });
 
   it("says how many have registered under the buttons, with the first three faces", async () => {
     const guests = ["Jane Smith", "Sam Jones", "Alex Brown", "Kim Lee"].map((name) => ({ name, avatar: null }));
     const { container } = await render(
       <MarchSignups signups={1234}>
-        <SignupHero march={march} guests={guests} {...HERO} />
+        <SignupHero march={march} guests={guests} where={where} {...HERO} />
       </MarchSignups>,
     );
-    await expect.element(page.getByText("Join 1,234+ people already registered")).toBeVisible();
+    await expect.element(page.getByText(`${going.before} 1,234+ ${going.after}`)).toBeVisible();
     expect(container.querySelectorAll(`.${m("hero-going")} li`)).toHaveLength(3);
   });
 
   it("shows no faces when Luma features no one", async () => {
     const { container } = await render(
       <MarchSignups signups={1234}>
-        <SignupHero march={march} {...HERO} />
+        <SignupHero march={march} where={where} {...HERO} />
       </MarchSignups>,
     );
-    await expect.element(page.getByText("Join 1,234+ people already registered")).toBeVisible();
+    await expect.element(page.getByText(`${going.before} 1,234+ ${going.after}`)).toBeVisible();
     expect(container.querySelector(`.${m("hero-going")} ul`)).toBeNull();
   });
 
@@ -125,7 +121,7 @@ describe("the sign-up's sections", () => {
     ]);
   });
 
-  it("says when, and no route until it's settled, where See all details goes", async () => {
+  it("says when, and no route until it's settled", async () => {
     const { container } = await render(<SignupDay march={march} {...DAY} />);
     expect(container.querySelector("#on-the-day")).not.toBeNull();
     await expect.element(page.getByText(march.dateLong)).toBeVisible();
@@ -154,34 +150,20 @@ describe("the sign-up's sections", () => {
 
 describe("the sections with another site's march's words", () => {
   it("names the march in the hero, in two parts, the second marked", async () => {
-    await render(<SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} />);
+    await render(<SignupHero march={freezeMarch} where={where} {...HERO} title={["March to", "Freeze AI"]} />);
     await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     expect(page.getByText("Freeze AI").element().className).toBe(m("hero-title-hit"));
-    await expect.element(page.getByText("San Francisco")).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
-    await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
-  });
-
-  it("leaves the place out of the hero, and takes a page's own actions in place of its buttons", async () => {
-    const shown = await render(
-      <SignupHero
-        march={freezeMarch}
-        {...HERO}
-        title={["March to", "Freeze AI"]}
-        place={false}
-        actions={<a href="#register">Its own way to the form</a>}
-      />,
-    );
-    expect(shown.container.querySelectorAll(`.${m("hero-fact")}`)).toHaveLength(1);
-    expect(page.getByText("San Francisco").query()).toBeNull();
-    await expect.element(page.getByRole("link", { name: "Its own way to the form" })).toBeVisible();
-    expect(page.getByRole("link", { name: "Register now" }).query()).toBeNull();
-    expect(page.getByRole("link", { name: "See all details" }).query()).toBeNull();
   });
 
   it("puts its own photos behind the hero, in place of the London march's", async () => {
     const shown = await render(
-      <SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} photo={<i data-photos />} />,
+      <SignupHero
+        march={freezeMarch}
+        where={where}
+        {...HERO}
+        title={["March to", "Freeze AI"]}
+        photo={<i data-photos />}
+      />,
     );
     expect(shown.container.querySelector("[data-photos]")).not.toBeNull();
     expect(shown.container.querySelector(`.${m("hero-photo")}`)).toBeNull();
@@ -209,6 +191,8 @@ describe("the sections with another site's march's words", () => {
   it("puts its own form in the register band", async () => {
     await render(<SignupRegister form={<p>Its own form</p>} movement="We are" />);
     await expect.element(page.getByText("Its own form")).toBeVisible();
+    // A link to the form lands on it, not on the words before it.
+    expect(document.getElementById("register")?.textContent).toBe("Its own form");
     expect(page.getByRole("button", { name: "Register" }).query()).toBeNull();
     await expect.element(page.getByText(/We are a big tent movement/)).toBeVisible();
   });

@@ -1,7 +1,7 @@
 // The March to Freeze AI in San Francisco, a site of its own
 // (app/(sites)/safeai-us/), on the marches' pages' sections: its facts, and the words
 // it says in place of the UK march's.
-import type { FreezeLozengeId, FreezeSignupId } from "@/lib/events/freeze-signups";
+import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES, marchSaid, type March, type MarchSaid } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
@@ -109,24 +109,14 @@ const registeredFor = (march: MarchSaid) => ({
     `We’ll send updates about the march to ${email}. See you on ${march.dateLong} in ${march.city}!`,
 });
 
-/** London's march, PauseAI UK's next, which the form signs people up for too. */
-const londonMarch = MARCHES["uk-2027-04"];
+/** PauseAI UK, whose the sign-ups for no march from the UK are. */
+const { organisation: pauseAiUk } = MARCHES["uk-2027-04"];
 
-/**
- * The marches the form signs people up for, as its words say each: as they
- * stand, when the page that draws the form asks Luma (freezeMarchesNow(),
- * lib/events/march.server.ts).
- */
-export type FreezeMarches = { sanFrancisco: MarchSaid; london: MarchSaid };
-
-/** Those marches as they're written (MARCHES), which is when each is unless its Luma event says otherwise. */
-export const freezeMarchesWritten: FreezeMarches = {
-  sanFrancisco: marchSaid(freezeMarch),
-  london: marchSaid(londonMarch),
-};
+/** San Francisco's march as it's written (MARCHES), which is when it is unless its Luma event says otherwise. */
+export const freezeMarchWritten: MarchSaid = marchSaid(freezeMarch);
 
 /** What takes the form's place once someone has registered for San Francisco's march, as it's written. */
-export const freezeRegisteredCopy = registeredFor(freezeMarchesWritten.sanFrancisco);
+export const freezeRegisteredCopy = registeredFor(freezeMarchWritten);
 
 /**
  * Which march a lozenge's sign-up is for, and when and where it is, under
@@ -136,9 +126,8 @@ export const freezeRegisteredCopy = registeredFor(freezeMarchesWritten.sanFranci
 const aboutMarch = (march: MarchSaid) =>
   `${march.name}, ${march.city}. ${march.dateLong}, ${march.time} ${march.zone}.`;
 
-/** The words of the form's choice of where to march, above its fields: its question, which is the form's heading, and its country field's. */
+/** The words of the form's country field, under its choice of where to march. */
 export const freezeChoiceCopy = {
-  where: "Where will you march?",
   country: "Country",
   countryHint: "Type to search, or pick from the list.",
   noCountry: "No country found.",
@@ -160,13 +149,6 @@ export const freezeCityCopy = {
   change: "Change",
 };
 
-/** Each lozenge's name: a march's city, or anywhere else. */
-export const freezeLozengeNames = {
-  "san-francisco": freezeMarch.city,
-  london: londonMarch.city,
-  elsewhere: "My city",
-} satisfies Record<FreezeLozengeId, string>;
-
 /**
  * What a sign-up for no march says: its title, what it calls the name, as
  * the country is asked above it, and what's wrong with one it won't take,
@@ -186,7 +168,7 @@ const noMarch = {
 };
 
 /** PauseAI UK's privacy policy, at its own address. */
-const pauseAiUkPrivacy = `${londonMarch.organisation.origin}/privacy`;
+const pauseAiUkPrivacy = `${pauseAiUk.origin}/privacy`;
 
 /** March to Freeze AI's privacy policy, a page of the form's own site. */
 export const freezePrivacyPath = "/privacy";
@@ -210,25 +192,18 @@ export type FreezeSignupWords = {
  * Francisco's are the form's own, and in the US one for no march has them
  * too, but that its ZIP code's hint says what it's for there. So has one
  * for no march in any other country, which has no tick: its line by the
- * button says they'll get March to Freeze AI's emails. London's are PauseAI UK's marches' form's, and so are the UK's for
- * no march. Each names the organisation whose sign-up it is, with its
- * privacy policy. A march's say when `marches` has it.
+ * button says they'll get March to Freeze AI's emails. The UK's are PauseAI
+ * UK's marches' form's. Each names the organisation whose sign-up it is,
+ * with its privacy policy. San Francisco's say when `march` has it.
  */
-export const freezeSignupWordsAt = (marches: FreezeMarches) =>
+export const freezeSignupWordsAt = (march: MarchSaid) =>
   ({
     "san-francisco": {
-      about: aboutMarch(marches.sanFrancisco),
+      about: aboutMarch(march),
       title: null,
       form: freezeFormCopy,
       privacyHref: freezePrivacyPath,
-      done: registeredFor(marches.sanFrancisco),
-    },
-    london: {
-      about: aboutMarch(marches.london),
-      title: null,
-      form: { ...marchFormCopy, privacy: keptBy(londonMarch.organisation) },
-      privacyHref: pauseAiUkPrivacy,
-      done: registeredFor(marches.london),
+      done: registeredFor(march),
     },
     "elsewhere-us": {
       about: null,
@@ -252,7 +227,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         name: noMarch.name,
         submit: noMarch.submit,
         submitting: noMarch.submitting,
-        privacy: keptBy(londonMarch.organisation),
+        privacy: keptBy(pauseAiUk),
         // It has to have a postcode, which nothing checks against a list, so one is never unknown.
         wrong: {
           ...marchFormCopy.wrong,
@@ -283,8 +258,8 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
     },
   }) satisfies Record<FreezeSignupId, FreezeSignupWords>;
 
-/** The words of each sign-up, with each march when it's written to be. */
-export const freezeSignupWords = freezeSignupWordsAt(freezeMarchesWritten);
+/** The words of each sign-up, with its march when it's written to be. */
+export const freezeSignupWords = freezeSignupWordsAt(freezeMarchWritten);
 
 /**
  * The photo staircase's four columns, of two photos each, from Ban RSI's and

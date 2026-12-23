@@ -138,8 +138,8 @@ within five minutes, with no deploy:
   two parts (`marchTitle()`);
 - On the day, and the goal's date among the turnouts;
 - the event listing for search engines, and the share card;
-- on March to Freeze AI's form, the line under a march's lozenge and the note
-  after registering.
+- on March to Freeze AI's form, the line under San Francisco's lozenge and the
+  note after registering.
 
 These are written by hand, so they have to be changed too:
 
@@ -174,17 +174,28 @@ next one, which `/march` leads to. The sub-site's exceptions to those rules:
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
   `freeze.module.css`, turns the orange, the accent and the buttons to its blue.
+- **Where to march is asked on both sites' pages.** Each hero has a button
+  for each place (`SignupWhere`): London, San Francisco, and someone's own
+  city, to be told of a march near them. Each place is signed up for on one
+  site alone, that of the organisation that keeps the sign-up: London on
+  pauseai.uk, and the rest on marchtofreeze.ai. `MARCH_PLACES`
+  (`lib/events/march-places.ts`) says which. A button for a place on the page's
+  own site goes down to its form, and one for the other site's opens that
+  site's form in a new tab, with `?where=` in the address where its form has to
+  start on another place. The links lead to the live sites, whatever build
+  they're on. How many have registered, under the buttons, is of every
+  city's march together, on both.
 - **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in its
   folder), so its look can change without the marches' form's changing. It
   asks where someone will march, as a row of lozenges: San Francisco, London,
-  or somewhere else, which asks the country, any with a city in the list of
-  the world's cities. Each choice makes one of the sign-ups in
+  which is a link to PauseAI UK's form, or somewhere else, which asks the
+  country, any with a city in the list of the world's cities. Each choice but
+  London makes one of the sign-ups in
   `FREEZE_SIGNUPS` (`lib/events/freeze-signups.ts`), whose entry says whose it
   is, the form it's kept as, the Luma event it registers for or none, what it
   asks and the route it's sent to, beside the march's page: `/register` for
-  San Francisco's, and `/register/<the rest's own>`. A march's is that march's
-  own sign-up, from `MARCHES`, so one made here for London's is PauseAI UK's,
-  kept and registered as one made on pauseai.uk is. One for no march, to be
+  San Francisco's, and `/register/<the rest's own>`. San
+  Francisco's is that march's own sign-up, from `MARCHES`. One for no march, to be
   told of one, is kept as `march-interest` by the organisation of the country
   chosen, and from any other country as `march-interest-city` by March to
   Freeze AI, with the city they pick (`FreezeCityField`) in place of a postal

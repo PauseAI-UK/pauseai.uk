@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { http, HttpResponse } from "msw";
-import { MARCHES } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { serverProblems } from "@/lib/server/copy";
 import { query, transaction } from "@/lib/server/db.server";
@@ -8,7 +6,6 @@ import { inOrganisation } from "@/lib/server/organisation.server";
 import { folderOf } from "@/lib/site-hosts";
 import { storePostalCodes } from "@/lib/supporters/postal-codes.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { server } from "@/tests/fixtures/msw";
 import { POST } from "./route";
 
 /** Where the routes are in the app, which the proxy puts a post to marchtofreeze.ai/register/… into. */
@@ -58,50 +55,6 @@ afterEach(() => {
 
 describeWithDatabase("POST /register/… at March to Freeze AI's address", () => {
   useTestDatabase();
-
-  it("keeps a sign-up for London's march as PauseAI UK's, read by the UK's rules, and registers it on that march's Luma event", async () => {
-    let asked: unknown;
-    server.use(
-      http.post("https://public-api.luma.com/v1/events/guests/add", async ({ request }) => {
-        asked = await request.json();
-        return HttpResponse.json({});
-      }),
-    );
-    // A city sent is left out, as no march's form asks one.
-    const full = { ...person, phone: "07700 900123", city: "Camden", postcode: "nw1 7aa", consent: true };
-    expect(await register("london", { ...full, utmSource: "freeze" })).toEqual({ ok: true });
-    expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([
-      {
-        form: MARCHES["uk-2027-04"].form,
-        name: "Jane Smith",
-        email: "jane.smith@example.com",
-        phone: "+447700900123",
-        city: null,
-        postcode: "NW1 7AA",
-        consent: true,
-        utmSource: "freeze",
-      },
-    ]);
-    expect(asked).toMatchObject({ event_id: MARCHES["uk-2027-04"].lumaEventId });
-    expect(await registered(PAUSEAI_UK_ORGANISATION)).toEqual([
-      { event_id: MARCHES["uk-2027-04"].lumaEventId, status: "added" },
-    ]);
-    // She's PauseAI UK's supporter, and nothing of her is March to Freeze AI's.
-    expect(await query("SELECT matched_value FROM supporter_links")).toEqual([
-      { matched_value: "jane.smith@example.com" },
-    ]);
-    expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
-    expect(await inOrganisation(ALLIANCE_ORGANISATION, () => query("SELECT 1 FROM supporters"))).toEqual([]);
-  });
-
-  it("takes London's without the spam check, as its own page does, and refuses a number it can't read", async () => {
-    expect(await register("london", { ...person, turnstileToken: undefined })).toEqual({ ok: true });
-    expect(await register("london", { ...person, phone: "12345" })).toEqual({
-      ok: false,
-      reason: "invalid",
-      fields: { phone: "invalid" },
-    });
-  });
 
   it("keeps a sign-up for no march in the US as March to Freeze AI's, registered for no Luma event, its ZIP code one of the list's", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, () =>
@@ -274,17 +227,13 @@ describeWithDatabase("POST /register/… at March to Freeze AI's address", () =>
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });
 
-  it("takes a body that isn't JSON as an empty form, and reports it", async () => {
-    expect(await register("london", "not JSON")).toEqual({
-      ok: false,
-      reason: "invalid",
-      fields: { name: "missing", email: "missing" },
-    });
+  it("takes a body that isn't JSON as an empty form, which the spam check refuses, and reports it", async () => {
+    expect(await register("elsewhere-gb", "not JSON")).toEqual({ ok: false, reason: "spam-wait" });
     expect(console.error).toHaveBeenCalledWith(serverProblems.badBody({ from: "The march form" }).what);
   });
 
-  it("is a 404 at a path that's no sign-up's, San Francisco's among them, whose route is its own", async () => {
-    expect((await post("paris", person)).status).toBe(404);
+  it("is a 404 at a path that's no sign-up's: London's, signed up for on PauseAI UK's site, and San Francisco's, whose route is its own", async () => {
+    expect((await post("london", person)).status).toBe(404);
     expect((await post("san-francisco", person)).status).toBe(404);
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
   });

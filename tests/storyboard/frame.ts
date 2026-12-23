@@ -255,14 +255,17 @@ async function repaint(page: Page, hovered: boolean): Promise<void> {
  * Puts each film that plays by itself (FreezeFilm) back to how it was before
  * it played, and keeps it there, so its picture is always of its still. A
  * page pictured whole is made as tall as it is, which would bring the film
- * on screen and set it going. A flow checks it plays before its frame.
+ * on screen and set it going. None of it is fetched for the picture, as its
+ * controls show how much has been, which differs between runs: setting `src`
+ * starts it over by its `preload`, which is none, where `load()` fetches it
+ * whatever that says. A flow checks it plays before its frame.
  */
 async function filmsAtStart(page: Page): Promise<void> {
   await page
     .evaluate(() => {
       for (const film of document.querySelectorAll<HTMLVideoElement>("video[data-plays-itself]")) {
         film.play = () => Promise.reject(new DOMException("Held still for a picture", "NotAllowedError"));
-        film.load();
+        if (film.currentSrc) film.src = film.currentSrc;
       }
     })
     // A page that navigated away: take the picture anyway.

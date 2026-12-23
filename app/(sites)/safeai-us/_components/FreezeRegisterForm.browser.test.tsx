@@ -4,11 +4,11 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import {
   freezeFormCopy,
-  freezeLozengeNames,
   freezeRegisteredCopy,
   freezeSignupWords,
-  freezeMarchesWritten,
+  freezeMarchWritten,
 } from "@/lib/content/safeai-us/march";
+import { marchPlaceNames } from "@/lib/content/march-places";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeChoice from "./FreezeChoice";
 import { exampleCities, exampleCountries } from "./FreezeCityField.examples";
@@ -20,10 +20,10 @@ import FreezeRegisterForm, {
   registerPath,
 } from "./FreezeRegisterForm";
 
-/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be, and a few countries. */
-const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "counts" | "countries">) => (
+/** The form, in the page's choice of where to march, which it reads, with its march when it's written to be, and a few countries. */
+const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "march" | "counts" | "countries">) => (
   <FreezeChoice>
-    <FreezeRegisterForm marches={freezeMarchesWritten} counts={noCounts} countries={exampleCountries} {...props} />
+    <FreezeRegisterForm march={freezeMarchWritten} counts={noCounts} countries={exampleCountries} {...props} />
   </FreezeChoice>
 );
 
@@ -86,7 +86,7 @@ describe("FreezeRegisterForm", () => {
 
   it("says so in the words of the sign-up they made, for one that's for no march", async () => {
     await render(<Form register={async () => ({ ok: true })} />);
-    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await page.getByRole("radio", { name: marchPlaceNames.elsewhere }).click();
     const elsewhere = freezeSignupWords["elsewhere-us"];
     await fillIn(elsewhere.form.name);
     await page.getByRole("button", { name: elsewhere.form.submit }).click();
@@ -119,8 +119,8 @@ describe("FreezeRegisterForm", () => {
 
   it("sends the form to the sign-up's own route, beside its page", async () => {
     const fetch = vi.spyOn(window, "fetch").mockResolvedValue(Response.json({ ok: true }));
-    expect(await registerForFreezeMarch("london", { name: "Jane Smith" })).toEqual({ ok: true });
-    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname, "london"), {
+    expect(await registerForFreezeMarch("elsewhere-gb", { name: "Jane Smith" })).toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname, "elsewhere-gb"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
@@ -145,7 +145,7 @@ describe("FreezeRegisterForm", () => {
         }}
       />,
     );
-    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await page.getByRole("radio", { name: marchPlaceNames.elsewhere }).click();
     await page.getByRole("combobox", { name: "Country" }).click();
     await page.getByRole("option", { name: "Germany" }).click();
     const words = freezeSignupWords["elsewhere-world"];
@@ -161,7 +161,7 @@ describe("FreezeRegisterForm", () => {
   it("finds San Francisco's route at /register where the page is at the top, and under its folder elsewhere, and the others' under it", () => {
     expect(registerPath("/", "san-francisco")).toBe("/register");
     expect(registerPath("/safeai-us", "san-francisco")).toBe("/safeai-us/register");
-    expect(registerPath("/", "london")).toBe("/register/london");
+    expect(registerPath("/", "elsewhere-us")).toBe("/register/elsewhere-us");
     expect(registerPath("/safeai-us", "elsewhere-gb")).toBe("/safeai-us/register/elsewhere-gb");
   });
 });

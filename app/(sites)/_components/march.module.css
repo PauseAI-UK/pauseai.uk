@@ -263,6 +263,9 @@ svg:has(+ .marked-highlight) path {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+  .register .register-form {
+    scroll-margin-top: 0;
+  }
   .pair {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -375,12 +378,6 @@ svg:has(+ .marked-highlight) path {
   font-size: clamp(20px, 1.67vw, 24px);
   line-height: 1.3;
 }
-/* A hero's actions to the right of when and where, on a desktop. */
-.hero-facts-beside {
-  display: flex;
-  align-items: flex-start;
-  gap: 64px;
-}
 /* When and where, each under its icon: the first line in bold, all in a
    warm light neutral, a step back from the white headline. */
 .hero-facts {
@@ -427,6 +424,72 @@ svg:has(+ .marked-highlight) path {
   display: flex;
   gap: 16px;
   margin-top: 16px;
+}
+/* The hero's choice of where to march (SignupWhere): its question, over a
+   button for each place, all one size, side by side. The site's own march
+   is filled in its colour, and the rest are outlined in white on the dark
+   of the photo. */
+.where {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: stretch;
+  margin-top: 8px;
+}
+.where-question {
+  font-size: clamp(17px, 1.39vw, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.where-places {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 176px));
+  gap: 10px;
+}
+.where-place,
+.where-place:hover {
+  color: var(--white);
+}
+.where-place {
+  display: flex;
+  flex-direction: column;
+  padding: 13px 18px 14px;
+  border: 2px solid var(--white);
+  border-radius: var(--radius-md);
+  background: rgb(var(--text-rgb) / 0.5);
+  font-size: 15px;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+.where-place:hover {
+  background: rgb(var(--white-rgb) / 0.15);
+  transform: translateY(-1px);
+}
+.where-own,
+.where-own:hover {
+  border-color: var(--march-button, var(--march-orange));
+  background: var(--march-button, var(--march-orange));
+  color: var(--march-button-text, var(--text));
+}
+.where-name {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.where-does {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.where-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The mark that a link opens another site. */
+.out-mark {
+  width: 14px;
+  height: 14px;
 }
 /* Some of those going, and how many. */
 .hero-going {
@@ -593,16 +656,21 @@ svg:has(+ .marked-highlight) path {
     flex-direction: column;
     gap: 16px;
   }
-  .hero-facts-beside {
-    flex-direction: column;
-    gap: 20px;
-  }
   .hero-fact {
     flex-direction: row;
     gap: 12px;
   }
   .hero-cta {
     align-self: stretch;
+  }
+  /* The places one under another, what each does at its end. */
+  .where-places {
+    grid-template-columns: 1fr;
+  }
+  .where-place {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
   .hero-cta .btn {
     flex: 1 1 0;
@@ -925,6 +993,12 @@ svg:has(+ .marked-highlight) path {
 .register-list {
   margin: 0;
   padding-left: 26px;
+}
+
+/* Beside the words, the form starts at the band's padding, so a link to it
+   lands on the band's top. */
+.register-form {
+  scroll-margin-top: clamp(48px, 5.56vw, 80px);
 }
 
 /* The form: a white card. */
