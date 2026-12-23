@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { askClaude } from "@/lib/server/outside-services/anthropic.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
@@ -9,15 +10,15 @@ import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 // the old waiting room group's, from short sincere ones to adverts and
 // gibberish. Claude Haiku, as anthropic.server.ts asks it, is enough.
 
-/** What the check says of a reply: pass, hold for staff, or only a postcode or email, with no reason yet. */
-export type Checked = {
-  verdict: "pass" | "hold" | "details";
-  /** One sentence for staff on why. */
-  reason: string;
+/** What the check says of a reply, which Claude is asked to answer with: pass, hold for staff, or only a postcode or email, with no reason yet. */
+const CHECKED = z.object({
+  verdict: z.enum(["pass", "hold", "details"]),
+  reason: z.string().describe("One short sentence for staff on why."),
   /** A UK postcode, whole or its first half alone, if they gave one. */
-  postcode: string | null;
-  email: string | null;
-};
+  postcode: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type Checked = z.infer<typeof CHECKED>;
 
 const SYSTEM = `You check replies to PauseAI UK's WhatsApp waiting room.
 
@@ -39,26 +40,14 @@ Say "details" instead when the reply is only a postcode, an email address or bot
 
 Also pull out, only if they gave them: their UK postcode, whole ("LS6 1AA") or its first half alone ("LS6", "E15"), and their email address. An MP's or a town's name is not a postcode.`;
 
-const SCHEMA = {
-  type: "object",
-  properties: {
-    verdict: { type: "string", enum: ["pass", "hold", "details"] },
-    reason: { type: "string", description: "One short sentence for staff on why." },
-    postcode: { type: ["string", "null"] },
-    email: { type: ["string", "null"] },
-  },
-  required: ["verdict", "reason", "postcode", "email"],
-  additionalProperties: false,
-};
-
 /** What Claude says of `reply`, their messages since our welcome; null if it couldn't be asked, which is reported. */
 export function checkReply(reply: string): Promise<Checked | null> {
   return orFallback(waitingRoomProblems.checkFailed(), null, async () => {
-    const answer = (await askClaude({
+    const answer = await askClaude({
       system: SYSTEM,
       prompt: `Their reply:\n<reply>\n${reply}\n</reply>`,
-      schema: SCHEMA,
-    })) as Checked;
+      shape: CHECKED,
+    });
     return { ...answer, postcode: answer.postcode?.trim().toUpperCase() || null, email: answer.email?.trim() || null };
   });
 }
