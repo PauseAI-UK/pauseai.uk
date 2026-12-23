@@ -2,8 +2,7 @@ import { expect, it } from "vitest";
 import {
   freezeCityCopy,
   freezeDescription,
-  freezeLozengeNames,
-  freezeMarchesWritten,
+  freezeMarchWritten,
   freezePrivacyPath,
   freezeSignupWords,
   freezeSignupWordsAt,
@@ -15,29 +14,18 @@ import { FORMS } from "@/lib/supporters/forms";
 import {
   asksCountry,
   countriesOf,
-  isForAMarch,
   FREEZE_LOZENGES,
   FREEZE_SIGNUP_IDS,
   FREEZE_SIGNUPS,
   freezeSignupAt,
   signupIn,
-  startsIn,
+  startingOn,
   type FreezeSignup,
 } from "./freeze-signups";
 
 const signups: Record<string, FreezeSignup> = FREEZE_SIGNUPS;
 
 it("makes a march's sign-up that march's own: its organisation's, kept as its form, for its Luma event", () => {
-  const london = MARCHES["uk-2027-04"];
-  expect(FREEZE_SIGNUPS.london).toMatchObject({
-    organisation: PAUSEAI_UK_ORGANISATION,
-    form: london.form,
-    lumaEventId: london.lumaEventId,
-    lumaUrl: london.lumaUrl,
-    asks: { phone: true, city: false, ...marchFormAsks },
-    guard: london.signup.guard,
-    bulkNotice: london.signup.bulkNotice,
-  });
   const sanFrancisco = MARCHES["freeze-2027-02"];
   expect(FREEZE_SIGNUPS["san-francisco"]).toMatchObject({
     organisation: ALLIANCE_ORGANISATION,
@@ -98,15 +86,17 @@ it("starts on San Francisco's lozenge, and reaches every sign-up from one lozeng
   expect(anywhereElse).toEqual(["elsewhere-world"]);
 });
 
-const [sanFrancisco, , elsewhere] = FREEZE_LOZENGES;
+const [sanFrancisco, elsewhere] = FREEZE_LOZENGES;
 const all = [
   { code: "DE", name: "Germany" },
   { code: "GB", name: "United Kingdom" },
   { code: "US", name: "United States" },
 ];
 
-it("starts each lozenge in its first country", () => {
-  expect(FREEZE_LOZENGES.map(startsIn)).toEqual(["US", "GB", "US"]);
+it("starts on a place's lozenge, in its first country, and on San Francisco for none, or one the form hasn't got", () => {
+  expect(startingOn("elsewhere")).toEqual({ lozenge: elsewhere, country: "US" });
+  for (const place of ["san-francisco", null, "london", "atlantis"])
+    expect(startingOn(place), String(place)).toEqual({ lozenge: sanFrancisco, country: "US" });
 });
 
 it("offers a lozenge in its own countries, in its order, and one with a sign-up for anywhere else in every other after them", () => {
@@ -124,47 +114,33 @@ it("makes a country's own sign-up there, the one for anywhere else in any other,
   expect(signupIn(sanFrancisco, "DE")).toBe("san-francisco");
 });
 
-it("says which lozenges are for a march: a city's, and not anywhere else's", () => {
-  expect(FREEZE_LOZENGES.map((lozenge) => [lozenge.id, isForAMarch(lozenge)])).toEqual([
-    ["san-francisco", true],
-    ["london", true],
-    ["elsewhere", false],
-  ]);
-});
-
 it("asks the country of a lozenge offered in more than one, and of no other", () => {
   expect(FREEZE_LOZENGES.map((lozenge) => [lozenge.id, asksCountry(lozenge)])).toEqual([
     ["san-francisco", false],
-    ["london", false],
     ["elsewhere", true],
   ]);
 });
 
-it("has words for every lozenge and every sign-up, a march's saying which march, when and where", () => {
-  expect(Object.keys(freezeLozengeNames)).toEqual(FREEZE_LOZENGES.map((lozenge) => lozenge.id));
+it("has words for every sign-up, a march's saying which march, when and where", () => {
   expect(Object.keys(freezeSignupWords)).toEqual(FREEZE_SIGNUP_IDS);
-  const london = MARCHES["uk-2027-04"];
-  // Its times say their zone, as the form is for marches in more than one.
-  expect(freezeSignupWords.london.about).toBe(
-    `${london.name}, ${london.city}. ${london.dateLong}, ${london.time} ${london.zone}.`,
+  const march = MARCHES["freeze-2027-02"];
+  // Its times say their zone, as the march is at those times in more than one.
+  expect(freezeSignupWords["san-francisco"].about).toBe(
+    `${march.name}, ${march.city}. ${march.dateLong}, ${march.time} ${march.zone}.`,
   );
-  expect(freezeSignupWords["san-francisco"].about).toMatch(/PM PT\.$/);
-  expect(freezeSignupWords.london.done.detail("jane.smith@example.com")).toContain(london.dateLong);
+  expect(freezeSignupWords["san-francisco"].done.detail("jane.smith@example.com")).toContain(march.dateLong);
   expect(freezeSignupWords["elsewhere-us"].done.detail("jane.smith@example.com")).toContain("jane.smith@example.com");
 });
 
-it("says when each march is as the page that draws the form has it, in its line and in the note after registering", () => {
-  const moved = {
-    ...freezeMarchesWritten,
-    london: { ...freezeMarchesWritten.london, dateLong: "Saturday 10th April, 2027", zone: "BST" },
-  };
+it("says when its march is as the page that draws the form has it, in its line and in the note after registering", () => {
+  const moved = { ...freezeMarchWritten, dateLong: "Saturday, March 20, 2027", zone: "PDT" };
   const words = freezeSignupWordsAt(moved);
-  expect(words.london.about).toContain("Saturday 10th April, 2027, 12:00 PM - 3:00 PM BST.");
-  expect(words.london.done.detail("jane.smith@example.com")).toContain(
-    "See you on Saturday 10th April, 2027 in London!",
+  expect(words["san-francisco"].about).toBe(
+    `${moved.name}, San Francisco. Saturday, March 20, 2027, ${moved.time} PDT.`,
   );
-  expect(words["san-francisco"].about).toBe(freezeSignupWords["san-francisco"].about);
-  expect(freezeSignupWordsAt(freezeMarchesWritten).london.about).toBe(freezeSignupWords.london.about);
+  expect(words["san-francisco"].done.detail("jane.smith@example.com")).toContain(
+    "See you on Saturday, March 20, 2027 in San Francisco!",
+  );
   expect(freezeDescription({ dateLong: "Saturday, March 20, 2027", city: "San Francisco" })).toBe(
     "Join the biggest ever demonstration for AI safety. Saturday, March 20, 2027, San Francisco.",
   );
@@ -186,7 +162,7 @@ it("calls the name theirs on a sign-up for no march, in its label and in what's 
       check: "Please check your name.",
     });
   }
-  for (const id of ["san-francisco", "london"] as const) expect(freezeSignupWords[id].form.name).toBe("Full name");
+  expect(freezeSignupWords["san-francisco"].form.name).toBe("Full name");
   expect(freezeSignupWords["elsewhere-us"].form.postcodeHint).toBe("So we know when a march is near you");
   expect(freezeSignupWords["san-francisco"].form.postcodeHint).toBe("For district-based campaigns");
 });
@@ -195,8 +171,6 @@ it("has words for a postcode the UK's sign-up for no march won't take, which has
   const { postcode } = freezeSignupWords["elsewhere-gb"].form.wrong;
   expect(postcode.missing).toMatch(/postcode/);
   expect(postcode.invalid).toMatch(/postcode/);
-  // London's, which needn't have one, has none.
-  expect(freezeSignupWords.london.form.wrong.postcode).toEqual({ missing: "", invalid: "", unknown: "" });
 });
 
 it("names who keeps each sign-up, the organisation whose it is, with that organisation's privacy policy: PauseAI UK's at its own address, and March to Freeze AI's a page of the form's site", () => {

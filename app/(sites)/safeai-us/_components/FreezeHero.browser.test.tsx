@@ -3,7 +3,8 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { m } from "../../_components/classes";
 import styles from "../freeze.module.css";
-import { freezeChoiceCopy, freezeMarch } from "@/lib/content/safeai-us/march";
+import { marchPlacesCopy } from "@/lib/content/march-places";
+import { freezeMarch } from "@/lib/content/safeai-us/march";
 import FreezeChoice from "./FreezeChoice";
 import FreezeHero from "./FreezeHero";
 
@@ -39,14 +40,12 @@ describe("FreezeHero", () => {
     expect(facts[0].textContent).not.toContain(freezeMarch.city);
   });
 
-  it("offers the choice of where to march in place of a hero's buttons", async () => {
+  it("offers the choice of where to march", async () => {
     await render(
       <FreezeChoice>
         <FreezeHero march={freezeMarch} />
       </FreezeChoice>,
     );
-    await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
-    expect(page.getByRole("link", { name: "Register now" }).query()).toBeNull();
-    expect(page.getByRole("link", { name: "See all details" }).query()).toBeNull();
+    await expect.element(page.getByRole("group", { name: marchPlacesCopy.where })).toBeVisible();
   });
 });

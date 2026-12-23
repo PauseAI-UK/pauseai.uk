@@ -1,8 +1,8 @@
 // The endpoint of each sign-up the March to Freeze AI's form makes but San
-// Francisco's march's, whose own is beside this (../route.ts): London's
-// march's, and each country's for no march (FREEZE_SIGNUPS), by the path
+// Francisco's march's, whose own is beside this (../route.ts): each
+// country's for no march (FREEZE_SIGNUPS), by the path
 // the form sends it to. Each is answered for the organisation whose sign-up
-// it is, whatever address it was sent to, so one for London is PauseAI
+// it is, whatever address it was sent to, so one from the UK is PauseAI
 // UK's. A route rather than a Server Action, as ../route.ts is.
 import { NextResponse } from "next/server";
 import { freezeSignupAt } from "@/lib/events/freeze-signups";

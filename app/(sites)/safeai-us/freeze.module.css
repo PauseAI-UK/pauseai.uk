@@ -41,22 +41,10 @@
   display: inline-block;
   margin-top: 0.1em;
 }
-/* On a desktop the title is a little bigger, and the space between its
-   two lines a little above the middle of the hero's height: that space is
-   1.054em below the title's top. The rest sits a little lower than in
-   another march's hero. In a hero too short for that, the title stays the
-   hero's gap above the line under it, which starts at most 274px above
-   the hero's foot, with the count of those registered under the buttons. */
+/* On a desktop the title is a little bigger. */
 @media (min-width: 768px) {
-  section:has(.title-hit) {
-    padding-bottom: 72px;
-  }
   h1:has(.title-hit) {
-    position: absolute;
-    left: var(--hero-edge);
-    top: min(50%, calc(100% - 282px - 1.006em));
     font-size: clamp(50px, 6.7vw, 97px);
-    transform: translateY(calc(-1.054em - 16px));
   }
 }
 
@@ -320,9 +308,9 @@
   }
 }
 
-/* The form's choice of where to march: a row of lozenges, each a radio
-   button under its name, outlined in the blue and filled with it once
-   chosen. Its legend is the form's heading. */
+/* The form's choice of where to march: a row of lozenges, outlined in the
+   blue, each a radio button under its name, filled with the blue once
+   chosen, or a link to the form on another site. Its legend is the form's heading. */
 .places {
   display: flex;
   flex-direction: column;
@@ -362,33 +350,11 @@
   font-size: 13px;
   line-height: 1.3;
 }
-/* A link from a lozenge to its march's own page, on another site, in a
-   new tab (FreezeMarchPage): a small mark after its name, in its words'
-   colour, with room round it for a finger. */
-.lozenge-out {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  margin: -8px -8px -8px 4px;
-  padding: 8px;
-  color: inherit;
-}
-.lozenge-out svg {
-  width: 16px;
-  height: 16px;
-}
-/* Under the pointer it keeps its colour, rather than a link's hover's, which
-   is the blue a chosen lozenge is filled with, and sits on a faint disc of
-   it. */
-.lozenge-out:hover {
-  border-radius: 50%;
-  background: color-mix(in srgb, currentColor 18%, transparent);
-  color: inherit;
-}
 .lozenge {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 6px;
   /* As tall as a finger needs. */
   min-height: 44px;
   padding: 0 16px;
@@ -397,6 +363,7 @@
   background: var(--surface);
   color: var(--freeze-blue);
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -411,8 +378,7 @@
   margin: 0;
   opacity: 0;
 }
-.lozenge:has(input:checked),
-.lozenge-filled {
+.lozenge:has(input:checked) {
   background: var(--freeze-blue);
   color: var(--white);
 }
@@ -421,96 +387,24 @@
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
-/* Under the pointer, but not on the link to its march's own page, which
-   has its own: one not chosen takes a tint of the blue, a filled one
-   darkens, and one outlined in white on the photo a tint of the white.
-   Pressed, each sinks a little. */
-.lozenge:hover:not(:has(.lozenge-out:hover)) {
+/* Under the pointer, one not chosen takes a tint of the blue, and the one
+   chosen darkens. Pressed, each sinks a little. */
+.lozenge:hover {
   background: var(--freeze-blue-light);
+  color: var(--freeze-blue);
 }
-.lozenge:has(input:checked):hover:not(:has(.lozenge-out:hover)),
-.lozenge-filled:hover:not(:has(.lozenge-out:hover)) {
+.lozenge:has(input:checked):hover {
   border-color: color-mix(in srgb, var(--freeze-blue) 82%, var(--black));
   background: color-mix(in srgb, var(--freeze-blue) 82%, var(--black));
+  color: var(--white);
 }
-.lozenge-light:hover:not(:has(.lozenge-out:hover)) {
-  background: rgb(var(--white-rgb) / 0.15);
-}
-.lozenge:active:not(:has(.lozenge-out:active)) {
+.lozenge:active {
   transform: scale(0.97);
 }
 @media (prefers-reduced-motion: reduce) {
-  .lozenge:active:not(:has(.lozenge-out:active)) {
+  .lozenge:active {
     transform: none;
   }
-}
-
-/* The hero's choice of where to march (FreezeWhere), in place of a hero's
-   buttons: the form's question, in white, over its lozenges as links, each
-   as tall as a hero's button. One for no march is outlined in white, on
-   the dark of the photo. */
-.hero-where {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.hero-question {
-  color: var(--white);
-  font-size: clamp(17px, 1.39vw, 20px);
-  font-weight: 600;
-  line-height: 1.3;
-}
-/* What a lozenge holds that chooses it, beside the link to its march's own
-   page: in the hero a link down to the form, covering the whole lozenge,
-   under that link; in the form a label, filling the lozenge to the link. */
-.lozenge-main {
-  color: inherit;
-  text-decoration: none;
-}
-.lozenge-main:hover {
-  color: inherit;
-}
-label.lozenge-main {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  margin-inline: -16px;
-  padding-inline: 16px;
-  border-radius: inherit;
-  cursor: pointer;
-}
-label.lozenge-main:not(:last-child) {
-  margin-inline-end: 0;
-  padding-inline-end: 0;
-}
-a.lozenge-main::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.lozenge-main:focus-visible {
-  outline: none;
-}
-.lozenge-split:has(.lozenge-main:focus-visible) {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-.lozenge-large {
-  min-height: 56px;
-  padding: 0 28px;
-  font-size: 16px;
-  text-decoration: none;
-}
-.lozenge-light {
-  border-color: var(--white);
-  background: transparent;
-  color: var(--white);
-}
-/* Under the pointer each keeps its white, as a button keeps its words' colour. */
-.lozenge-filled:hover,
-.lozenge-light:hover {
-  color: var(--white);
 }
 
 /* The country field: its box, a mark at its end that says it has a list,

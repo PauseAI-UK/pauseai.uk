@@ -7,7 +7,7 @@
 // March to Freeze AI's form's stand-in takes the sign-up, so its note
 // that they're registered takes the form's place.
 import { marchSaid } from "@/lib/marches";
-import { freezeMarchesWritten } from "@/lib/content/safeai-us/march";
+import { freezeMarchWritten } from "@/lib/content/safeai-us/march";
 import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
 import { march } from "@/lib/content/pauseai-uk/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
@@ -119,7 +119,7 @@ export function FreezeRegisterFormExample() {
           {card(
             <FreezeChoice>
               <FreezeRegisterForm
-                marches={freezeMarchesWritten}
+                march={freezeMarchWritten}
                 counts={exampleCounts}
                 countries={exampleCountries}
                 findCities={findExampleCities}
@@ -145,7 +145,7 @@ export function FreezeSignupFormExample() {
           {card(
             <FreezeChoice>
               <FreezeSignupForm
-                marches={freezeMarchesWritten}
+                march={freezeMarchWritten}
                 counts={exampleCounts}
                 countries={exampleCountries}
                 findCities={findExampleCities}
@@ -181,7 +181,7 @@ export function FreezeWhereExample() {
             <div id="register">
               {card(
                 <FreezeSignupForm
-                  marches={freezeMarchesWritten}
+                  march={freezeMarchWritten}
                   counts={exampleCounts}
                   countries={exampleCountries}
                   findCities={findExampleCities}

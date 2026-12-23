@@ -2,37 +2,32 @@
 
 import { Fragment, useRef, useState, type FormEvent } from "react";
 import Turnstile from "@/components/ui/Turnstile";
-import {
-  freezeChoiceCopy,
-  freezeLozengeNames,
-  freezeSignupWordsAt,
-  type FreezeMarches,
-  type FreezeSignupWords,
-} from "@/lib/content/safeai-us/march";
+import { freezeChoiceCopy, freezeSignupWordsAt, type FreezeSignupWords } from "@/lib/content/safeai-us/march";
+import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import {
   asksCountry,
   countriesOf,
-  FREEZE_LOZENGES,
   FREEZE_SIGNUPS,
-  isForAMarch,
   signupIn,
-  startsIn,
+  startingOn,
+  type FreezeChosen,
   type FreezeSignup,
   type FreezeSignupId,
 } from "@/lib/events/freeze-signups";
+import { placesAt, type MarchPlaceId } from "@/lib/events/march-places";
+import type { MarchSaid } from "@/lib/marches";
 import { asksPostcode, mustHavePostcode, type MarchInvalid, type MarchRegisterResult } from "@/lib/march-registration";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { ListedCountry, OfferedCity } from "@/lib/supporters/cities";
 import { track } from "../../_components/analytics.client";
 import { cardMotionProps, type CardMotion } from "../../_components/card-motion";
 import { m } from "../../_components/classes";
+import OutMark from "../../_components/OutMark";
 import styles from "../freeze.module.css";
-import { useFreezeChoice, type FreezeChosen } from "./FreezeChoice";
+import { useFreezeChoice } from "./FreezeChoice";
 import FreezeCityField, { type FindCities } from "./FreezeCityField";
-import FreezeMarchPage from "./FreezeMarchPage";
 import FreezeCountryField from "./FreezeCountryField";
-
-type FormError = { message: string; offerLuma: boolean };
 
 /** What to fix, a sentence for each field that's wrong, in the form's order, in the sign-up's own words. */
 function toFix(
@@ -53,29 +48,29 @@ function toFix(
 /**
  * What to say of a form that wasn't taken. A field to fix is said as is, and
  * so is the spam check's refusal; a form that didn't reach the site is the
- * sign-up's `failed`, offering its march's page on Luma instead, where it
- * has one.
+ * sign-up's `failed`.
  */
 function errorFor(
   result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable",
   copy: FreezeSignupWords["form"],
-): FormError {
-  if (result === "unreachable") return { message: copy.failed, offerLuma: true };
-  if (result.reason === "invalid") return { message: toFix(result.fields, copy.wrong), offerLuma: false };
-  return { message: spamCheckCopy.refused[result.reason], offerLuma: false };
+): string {
+  if (result === "unreachable") return copy.failed;
+  if (result.reason === "invalid") return toFix(result.fields, copy.wrong);
+  return spamCheckCopy.refused[result.reason];
 }
 
 /**
  * The March to Freeze AI's form, the register band's first card: its own,
  * so its look can change without the marches' form's changing
  * (../../_components/SignupForm.tsx). It asks where they'll march, which is
- * its heading, over a row of lozenges (FREEZE_LOZENGES), starting on the
- * first, and one offered in more than one country asks which, of
+ * its heading, over a row of lozenges, one for each place (placesAt()). A
+ * place another site signs people up for is a link to that site's form, and
+ * the rest are the form's own (FREEZE_LOZENGES), of which one offered in more than one country asks which, of
  * `countries`, every country there is. The choice
  * is the page's (FreezeChoice), so one made in its hero is made here. That chooses the sign-up it makes
  * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
  * the sign-up, and where it's sent. A march's sign-up says which march,
- * and when and where, as `marches` has it, in small under the lozenges; one for no march has a
+ * and when and where, as `march` has it, in small under the lozenges; one for no march has a
  * title there, over what it asks. One that asks a city has them pick it
  * from their country's, which `findCities` asks the site for, and sent
  * without one it says so at the city's box, and sends nothing. A name and an email stay as typed from one choice
@@ -86,7 +81,7 @@ function errorFor(
  * the spam check.
  */
 export default function FreezeSignupForm({
-  marches,
+  march,
   counts,
   countries,
   register,
@@ -96,8 +91,8 @@ export default function FreezeSignupForm({
   onLeft,
   turnstileSiteKey,
 }: {
-  marches: FreezeMarches;
-  counts: Record<FreezeSignupId, number | null>;
+  march: MarchSaid;
+  counts: Record<MarchPlaceId, number | null>;
   countries: readonly ListedCountry[];
   register: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
   findCities: FindCities;
@@ -113,15 +108,15 @@ export default function FreezeSignupForm({
   const [cityMissing, setCityMissing] = useState(false);
   const cityBox = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<FormError | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState("");
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
 
-  const lozenge = FREEZE_LOZENGES[chosen.lozenge];
+  const { lozenge } = chosen;
   const id: FreezeSignupId = signupIn(lozenge, chosen.country);
   const signup: FreezeSignup = FREEZE_SIGNUPS[id];
-  const words: FreezeSignupWords = freezeSignupWordsAt(marches)[id];
+  const words: FreezeSignupWords = freezeSignupWordsAt(march)[id];
   const copy = words.form;
   const { asks } = signup;
   const needsPostcode = mustHavePostcode(asks);
@@ -211,31 +206,30 @@ export default function FreezeSignupForm({
       {...cardMotionProps(motion, onLeft)}
     >
       <fieldset className={styles.places}>
-        <legend className={m("signup-head")}>{freezeChoiceCopy.where}</legend>
+        <legend className={m("signup-head")}>{marchPlacesCopy.where}</legend>
         <div className={styles.lozenges}>
           {/* Firefox puts a radio's choice back on a reload, before the page's own choice, which starts on the
               first, is drawn; "off" keeps it from doing so, so the lozenge ticked is the form shown. */}
-          {FREEZE_LOZENGES.map((each, at) => {
-            const signup = isForAMarch(each) ? each.places[0].signup : null;
-            const count = signup === null ? null : counts[signup];
-            const page = signup === null ? null : FREEZE_SIGNUPS[signup].marchPage;
+          {placesAt(ALLIANCE_ORGANISATION).map(({ id: place, away, href }) => {
+            const count = counts[place];
             return (
-              <div key={each.id} className={styles["lozenge-place"]}>
-                {/* The lozenge's shape around its label, which covers it, and the link to its march's own page, over
-                    that, kept out of the label so it isn't part of the choice's name. */}
-                <div className={styles.lozenge}>
-                  <label className={styles["lozenge-main"]}>
+              <div key={place} className={styles["lozenge-place"]}>
+                {away ? (
+                  <a className={styles.lozenge} href={href} target="_blank" rel="noreferrer">
+                    {marchPlaceNames[place]} <OutMark />
+                  </a>
+                ) : (
+                  <label className={styles.lozenge}>
                     <input
                       type="radio"
                       name="where"
                       autoComplete="off"
-                      checked={at === chosen.lozenge}
-                      onChange={() => choose({ lozenge: at, country: startsIn(each) })}
+                      checked={place === lozenge.id}
+                      onChange={() => choose(startingOn(place))}
                     />
-                    {freezeLozengeNames[each.id]}
+                    {marchPlaceNames[place]}
                   </label>
-                  {page !== null && <FreezeMarchPage page={page} name={freezeLozengeNames[each.id]} />}
-                </div>
+                )}
                 {count !== null && <p className={styles["lozenge-count"]}>{count.toLocaleString("en-US")} going</p>}
               </div>
             );
@@ -253,7 +247,7 @@ export default function FreezeSignupForm({
           none={freezeChoiceCopy.noCountry}
           options={offered.map((each) => each.name)}
           chosen={country}
-          onChoose={(at) => choose({ lozenge: chosen.lozenge, country: offered[at].code })}
+          onChoose={(at) => choose({ lozenge, country: offered[at].code })}
         />
       )}
 
@@ -306,18 +300,7 @@ export default function FreezeSignupForm({
       </div>
 
       <div className={m("signup-error")} role="alert" hidden={!error}>
-        {error && (
-          <>
-            <p>{error.message}</p>
-            {error.offerLuma && signup.lumaUrl && (
-              <p>
-                <a className={m("inline-link")} href={signup.lumaUrl} target="_blank" rel="noreferrer">
-                  {copy.lumaFallback}
-                </a>
-              </p>
-            )}
-          </>
-        )}
+        {error && <p>{error}</p>}
       </div>
 
       {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}

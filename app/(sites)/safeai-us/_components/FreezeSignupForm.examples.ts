@@ -1,20 +1,16 @@
 // How many are going to each of the March to Freeze AI's marches, as its
 // form is given them, for the component gallery and the components' tests:
 // a count for each march, and none Luma could say of.
-import type { FreezeSignupId } from "@/lib/events/freeze-signups";
+import type { MarchPlaceId } from "@/lib/events/march-places";
 
-export const exampleCounts: Record<FreezeSignupId, number | null> = {
+export const exampleCounts: Record<MarchPlaceId, number | null> = {
   "san-francisco": 820,
   london: 420,
-  "elsewhere-us": null,
-  "elsewhere-gb": null,
-  "elsewhere-world": null,
+  elsewhere: null,
 };
 
-export const noCounts: Record<FreezeSignupId, number | null> = {
+export const noCounts: Record<MarchPlaceId, number | null> = {
   "san-francisco": null,
   london: null,
-  "elsewhere-us": null,
-  "elsewhere-gb": null,
-  "elsewhere-world": null,
+  elsewhere: null,
 };

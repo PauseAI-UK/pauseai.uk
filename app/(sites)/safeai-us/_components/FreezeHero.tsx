@@ -10,9 +10,8 @@ import HeroPhotos from "./HeroPhotos";
  * The March to Freeze AI's first screen, for `march`, its march as it
  * stands: the marches' hero, with its
  * name, "Freeze AI" in its blue, over its photos,
- * when it is, with no place and no time zone, as it's at those times in
- * more than one city, the choice of where to march in place of the hero's
- * buttons (FreezeWhere), and how many have registered, with the faces of
+ * when it is, with no time zone, as it's at those times in more than one
+ * city, the choice of where to march (FreezeWhere), and how many have registered, with the faces of
  * the `guests` Luma features.
  */
 export default function FreezeHero({ march, guests }: { march: March; guests?: FeaturedGuest[] }) {
@@ -20,9 +19,7 @@ export default function FreezeHero({ march, guests }: { march: March; guests?: F
     <SignupHero
       march={march}
       guests={guests}
-      place={false}
-      actions={<FreezeWhere />}
-      besideFacts
+      where={<FreezeWhere />}
       title={[
         "March to",
         <span key="hit" className={styles["title-hit"]}>

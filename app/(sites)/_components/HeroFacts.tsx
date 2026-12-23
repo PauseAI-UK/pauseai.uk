@@ -13,20 +13,12 @@ export function HeroFact({ icon, children }: { icon: "calendar" | "map-pin"; chi
 }
 
 /**
- * A march's when and where, as its hero gives them: the date and time, and
- * the city, with its route once that's settled. For a march that's `past`,
- * the date is labelled as when it took place. Without `place`, it says
- * when alone, for a page that isn't one city's.
+ * A march's when and where, as its hero gives them: the date and time, and,
+ * for a march that's `past`, that it took place then, and the city, with its
+ * route. One to come says when alone, as its hero asks where someone will
+ * march (SignupWhere).
  */
-export default function HeroFacts({
-  march,
-  past = false,
-  place = true,
-}: {
-  march: March;
-  past?: boolean;
-  place?: boolean;
-}) {
+export default function HeroFacts({ march, past = false }: { march: March; past?: boolean }) {
   return (
     <div className={m("hero-facts")}>
       <HeroFact icon="calendar">
@@ -39,7 +31,7 @@ export default function HeroFacts({
           </p>
         </div>
       </HeroFact>
-      {place && (
+      {past && (
         <HeroFact icon="map-pin">
           <p className={m("hero-fact-words")}>
             {march.city}

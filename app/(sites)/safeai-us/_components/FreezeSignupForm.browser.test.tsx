@@ -1,19 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import type { TurnstileApi } from "@/components/ui/Turnstile";
 import { marchFormCopy } from "@/lib/content/march-form";
+import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import {
   freezeChoiceCopy,
   freezeCityCopy,
   freezeFormCopy,
-  freezeLozengeNames,
   freezePrivacyPath,
   freezeSignupWords as words,
-  freezeMarchesWritten,
+  freezeMarchWritten,
 } from "@/lib/content/safeai-us/march";
 import { spamCheckCopy } from "@/lib/content/spam-check";
-import { FREEZE_SIGNUPS, type FreezeSignupId } from "@/lib/events/freeze-signups";
+import type { FreezeSignupId } from "@/lib/events/freeze-signups";
+import type { MarchPlaceId } from "@/lib/events/march-places";
 import { MARCHES } from "@/lib/marches";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
@@ -29,12 +30,12 @@ const form = (
   register: Register,
   more: {
     onRegistered?: (email: string, id: FreezeSignupId) => void;
-    counts?: Record<FreezeSignupId, number | null>;
+    counts?: Record<MarchPlaceId, number | null>;
   } = {},
 ) => (
   <FreezeChoice>
     <FreezeSignupForm
-      marches={freezeMarchesWritten}
+      march={freezeMarchWritten}
       counts={noCounts}
       countries={exampleCountries}
       findCities={findExampleCities}
@@ -50,8 +51,9 @@ const form = (
 const taken: Register = async () => ({ ok: true });
 
 const lozenge = (name: string) => page.getByRole("radio", { name });
-const london = () => lozenge(freezeLozengeNames.london);
-const elsewhere = () => lozenge(freezeLozengeNames.elsewhere);
+const sanFrancisco = () => lozenge(marchPlaceNames["san-francisco"]);
+const london = () => page.getByRole("link", { name: new RegExp(`^${marchPlaceNames.london}`) });
+const elsewhere = () => lozenge(marchPlaceNames.elsewhere);
 const country = () => page.getByRole("combobox", { name: freezeChoiceCopy.country });
 const city = () => page.getByRole("combobox", { name: freezeCityCopy.label });
 
@@ -99,13 +101,13 @@ afterEach(() => {
 describe("FreezeSignupForm", () => {
   it("starts on San Francisco's march: a ZIP code it needn't have, no country, a tick for texts under the phone number, and that March to Freeze AI keeps the sign-up, with its privacy policy", async () => {
     await render(form(taken));
-    await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: marchPlacesCopy.where })).toBeVisible();
     // Its question is its heading, in the look of the marches' form's, whose own it hasn't.
-    const question = page.getByText(freezeChoiceCopy.where).element();
+    const question = page.getByText(marchPlacesCopy.where).element();
     expect(question.tagName).toBe("LEGEND");
     expect(getComputedStyle(question).fontWeight).toBe("600");
     expect(page.getByText(freezeFormCopy.head).query()).toBeNull();
-    await expect.element(lozenge(freezeLozengeNames["san-francisco"])).toBeChecked();
+    await expect.element(lozenge(marchPlaceNames["san-francisco"])).toBeChecked();
     // No lozenge is put back by the browser on a reload, out of step with what the form shows.
     for (const each of page.getByRole("radio").elements()) expect(each).toHaveAttribute("autocomplete", "off");
     await expect.element(page.getByText(words["san-francisco"].about)).toBeVisible();
@@ -133,10 +135,10 @@ describe("FreezeSignupForm", () => {
 
   it("says how many are going to each march under its lozenge, and none under the one for anywhere else", async () => {
     await render(form(taken, { counts: exampleCounts }));
-    const under = (name: string) => lozenge(name).element().closest("div")!.parentElement!.textContent;
-    expect(under(freezeLozengeNames["san-francisco"])).toBe(`${freezeLozengeNames["san-francisco"]}820 going`);
-    expect(under(freezeLozengeNames.london)).toBe(`${freezeLozengeNames.london}420 going`);
-    expect(under(freezeLozengeNames.elsewhere)).toBe(freezeLozengeNames.elsewhere);
+    const under = (place: Locator) => place.element().closest("div")!.textContent;
+    expect(under(sanFrancisco())).toBe(`${marchPlaceNames["san-francisco"]}820 going`);
+    expect(under(london())).toBe(`${marchPlaceNames.london} 420 going`);
+    expect(under(elsewhere())).toBe(marchPlaceNames.elsewhere);
   });
 
   it("says nothing under a march's lozenge when Luma can't say how many are going", async () => {
@@ -144,44 +146,17 @@ describe("FreezeSignupForm", () => {
     expect(page.getByText(/going/).query()).toBeNull();
   });
 
-  it("links London's lozenge to its march's own page on PauseAI UK's site, in a new tab, outside the choice's name", async () => {
+  it("makes London a link to its own form on PauseAI UK's site, in a new tab, and no choice of this form's", async () => {
     await render(form(taken));
-    await expect.element(page.getByRole("radio", { name: freezeLozengeNames.london, exact: true })).toBeInTheDocument();
-    const out = page.getByRole("link", { name: /opens in a new tab/ });
-    await expect.element(out).toHaveAttribute("href", FREEZE_SIGNUPS.london.marchPage!);
-    await expect.element(out).toHaveAttribute("target", "_blank");
-    expect(FREEZE_SIGNUPS.london.marchPage).toBe(`${PAUSEAI_UK_ORGANISATION.origin}${MARCHES["uk-2027-04"].path}`);
-    expect(FREEZE_SIGNUPS["san-francisco"].marchPage).toBeNull();
-    expect(page.getByRole("link", { name: /opens in a new tab/ }).elements()).toHaveLength(1);
+    await expect
+      .element(london())
+      .toHaveAttribute("href", `${PAUSEAI_UK_ORGANISATION.origin}${MARCHES["uk-2027-04"].path}#register`);
+    await expect.element(london()).toHaveAttribute("target", "_blank");
+    await expect.element(london()).toHaveAccessibleName(`${marchPlaceNames.london} ${marchPlacesCopy.newTab}`);
+    expect(page.getByRole("radio").elements()).toHaveLength(2);
   });
 
-  it("asks what London's march's own form asks, and says PauseAI UK keeps the sign-up, with its privacy policy", async () => {
-    await render(form(taken));
-    await london().click();
-    await expect.element(london()).toBeChecked();
-    await expect.element(page.getByText(words.london.about)).toBeVisible();
-    // No march's form asks a city.
-    expect(page.getByLabelText(/City/).query()).toBeNull();
-    await expect.element(page.getByLabelText(/Postcode/)).toHaveAccessibleName("Postcode (Optional)");
-    expect(page.getByLabelText(/Postcode/).element()).not.toBeRequired();
-    await expect.element(page.getByText("For local and constituency campaigns")).toBeVisible();
-    await expect.element(page.getByText(marchFormCopy.phoneHint)).toBeVisible();
-    const box = page.getByRole("checkbox", { name: marchFormCopy.consent }).element();
-    // After the postcode, as the last thing asked.
-    expect(
-      page
-        .getByLabelText(/Postcode/)
-        .element()
-        .compareDocumentPosition(box),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(country().query()).toBeNull();
-    await expect.element(page.getByText(new RegExp(PAUSEAI_UK_ORGANISATION.name))).toBeVisible();
-    const policy = page.getByRole("link", { name: marchFormCopy.privacyLink });
-    await expect.element(policy).toHaveAttribute("href", `${PAUSEAI_UK_ORGANISATION.origin}/privacy`);
-    await expect.element(policy).toHaveAttribute("target", "_blank");
-  });
-
-  it("asks the country somewhere else, starting on the United States with what San Francisco's asks, and the UK with what London's asks, but each a postal code it must have", async () => {
+  it("asks the country somewhere else, starting on the United States with what San Francisco's asks, and the UK with what PauseAI UK's march's form asks, but each a postal code it must have", async () => {
     await render(form(taken));
     await elsewhere().click();
     await expect.element(country()).toHaveValue("United States");
@@ -215,7 +190,7 @@ describe("FreezeSignupForm", () => {
       .element(page.getByRole("link", { name: marchFormCopy.privacyLink }))
       .toHaveAttribute("href", `${PAUSEAI_UK_ORGANISATION.origin}/privacy`);
     // Another lozenge and back starts on the first country again.
-    await london().click();
+    await sanFrancisco().click();
     await elsewhere().click();
     await expect.element(country()).toHaveValue("United States");
   });
@@ -350,20 +325,19 @@ describe("FreezeSignupForm", () => {
         ),
       );
       await fillIn();
-      await london().click();
-      await page.getByLabelText(/Postcode/).fill("NW1 7AA");
-      await page.getByRole("checkbox", { name: marchFormCopy.consent }).click();
-      await page.getByRole("button", { name: marchFormCopy.submit }).click();
-      await expect.element(page.getByRole("button", { name: marchFormCopy.submitting })).toBeDisabled();
+      await page.getByLabelText(/ZIP code/).fill("94103");
+      await page.getByRole("checkbox", { name: freezeFormCopy.consent }).click();
+      await page.getByRole("button", { name: freezeFormCopy.submit }).click();
+      await expect.element(page.getByRole("button", { name: freezeFormCopy.submitting })).toBeDisabled();
       expect(sent).toEqual([
         [
-          "london",
+          "san-francisco",
           {
             name: "Jane Smith",
             email: "jane.smith@example.com",
             phone: "",
-            postcode: "NW1 7AA",
-            country: "GB",
+            postcode: "94103",
+            country: "US",
             city: null,
             consent: true,
             utmSource: "nl",
@@ -374,7 +348,7 @@ describe("FreezeSignupForm", () => {
       ]);
       expect(gtagCalls).toEqual([]);
       finish({ ok: true });
-      await expect.poll(() => onRegistered.mock.calls).toEqual([["jane.smith@example.com", "london"]]);
+      await expect.poll(() => onRegistered.mock.calls).toEqual([["jane.smith@example.com", "san-francisco"]]);
       expect(gtagCalls).toEqual([["event", "march_signup", {}]]);
     } finally {
       window.history.replaceState(null, "", window.location.pathname);
@@ -420,10 +394,9 @@ describe("FreezeSignupForm", () => {
       );
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
     await expect.element(page.getByRole("button", { name: freezeFormCopy.submit })).toBeEnabled();
-    await london().click();
-    expect(page.getByRole("alert").query()).toBeNull();
     // Somewhere else, the name it won't take is "your name", as its label says.
     await elsewhere().click();
+    expect(page.getByRole("alert").query()).toBeNull();
     await page.getByLabelText(/ZIP code/).fill("00000");
     await page.getByRole("button", { name: words["elsewhere-us"].form.submit }).click();
     const us = words["elsewhere-us"].form.wrong;
@@ -441,7 +414,7 @@ describe("FreezeSignupForm", () => {
       .toHaveTextContent([uk.name.check, uk.email.invalid, uk.phone.invalid].join(" "));
   });
 
-  it("offers London's march's page on Luma when the site can't be reached, and San Francisco's none", async () => {
+  it("says so when the site can't be reached, offering no page on Luma, as its march has none", async () => {
     await render(
       form(async () => {
         throw new Error("offline");
@@ -452,11 +425,6 @@ describe("FreezeSignupForm", () => {
     await page.getByRole("button", { name: freezeFormCopy.submit }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(freezeFormCopy.failed);
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
-    await london().click();
-    await page.getByRole("button", { name: marchFormCopy.submit }).click();
-    await expect
-      .element(page.getByRole("link", { name: marchFormCopy.lumaFallback }))
-      .toHaveAttribute("href", MARCHES["uk-2027-04"].lumaUrl);
   });
 
   it("keeps the honeypot off-screen, out of reach of people, and has no spam check without a site key", async () => {
@@ -475,7 +443,7 @@ describe("FreezeSignupForm", () => {
     await render(
       <FreezeChoice>
         <FreezeSignupForm
-          marches={freezeMarchesWritten}
+          march={freezeMarchWritten}
           counts={noCounts}
           countries={exampleCountries}
           findCities={findExampleCities}

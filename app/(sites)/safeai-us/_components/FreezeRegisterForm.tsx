@@ -6,8 +6,10 @@ import { m } from "../../_components/classes";
 import SignupCards from "../../_components/SignupCards";
 import SignupDone from "../../_components/SignupDone";
 import { getJson, postJson } from "@/lib/ask-server";
-import { freezeSignupWordsAt, type FreezeMarches } from "@/lib/content/safeai-us/march";
+import { freezeSignupWordsAt } from "@/lib/content/safeai-us/march";
 import { FREEZE_LOZENGES, FREEZE_SIGNUPS, type FreezeSignupId } from "@/lib/events/freeze-signups";
+import type { MarchPlaceId } from "@/lib/events/march-places";
+import type { MarchSaid } from "@/lib/marches";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import type { CitiesOffered, ListedCountry, OfferedCity } from "@/lib/supporters/cities";
 import styles from "../freeze.module.css";
@@ -47,22 +49,22 @@ export async function findFreezeCities(country: string, typed: string): Promise<
  * so in its place, large, in the words of the sign-up they made, with the
  * address they gave, over the room the form had, as it's far shorter. Its
  * cards are light, whatever band they're in. Under each march's lozenge
- * is how many have registered for it, as `counts` has it. Its words say when each march is as `marches` has it, and
+ * is how many have registered for it, as `counts` has it. Its words say when its own march is as `march` has it, and
  * `countries` is every country a lozenge that asks one offers.
  * `register` sends the form, each sign-up's own route, and `findCities`
  * asks for a country's cities, the site's own route, unless a test gives
  * one.
  */
 export default function FreezeRegisterForm({
-  marches,
+  march,
   counts,
   countries,
   turnstileSiteKey,
   register = registerForFreezeMarch,
   findCities = findFreezeCities,
 }: {
-  marches: FreezeMarches;
-  counts: Record<FreezeSignupId, number | null>;
+  march: MarchSaid;
+  counts: Record<MarchPlaceId, number | null>;
   countries: readonly ListedCountry[];
   turnstileSiteKey?: string;
   register?: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
@@ -70,14 +72,14 @@ export default function FreezeRegisterForm({
 }) {
   // The sign-up last made, whose words the card after the form says.
   const [made, setMade] = useState<FreezeSignupId>(FREEZE_LOZENGES[0].places[0].signup);
-  const done = freezeSignupWordsAt(marches)[made].done;
+  const done = freezeSignupWordsAt(march)[made].done;
   return (
     <div className={styles.light}>
       <SignupCards
         holdHeight
         form={({ onRegistered, ...card }) => (
           <FreezeSignupForm
-            marches={marches}
+            march={march}
             counts={counts}
             countries={countries}
             register={register}
