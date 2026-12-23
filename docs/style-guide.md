@@ -344,7 +344,7 @@ an amber "Calculating…" pulses until the server's answer is on the page
 (`SaveState`'s `calculating`). Meanwhile what the answer decides is
 faint, such as a count, a button that goes by it is off, and another
 press does nothing. A broadcast's Consent does this: who it goes to is
-counted again for each list (`BroadcastWriter`, `BroadcastConsent`).
+counted again for each list (`WriterWho`, `BroadcastConsent`).
 
 ### Deleting, pressed twice
 

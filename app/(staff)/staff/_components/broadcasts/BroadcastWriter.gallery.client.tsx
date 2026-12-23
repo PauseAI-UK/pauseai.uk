@@ -3,7 +3,8 @@
 // BroadcastWriter's examples, which log what the writer's actions send (BroadcastWriter.gallery.tsx), and the actions BroadcastFor's uses.
 import { Muted } from "@/components/ui/Text";
 import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
-import BroadcastWriter, { type BroadcastWriterActions } from "./BroadcastWriter";
+import BroadcastWriter from "./BroadcastWriter";
+import type { BroadcastWriterActions } from "./useBroadcastDraft";
 import ChannelWriter from "./ChannelWriter";
 import {
   exampleBroadcastData,
