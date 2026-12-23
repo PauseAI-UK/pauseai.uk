@@ -11,6 +11,7 @@ import {
   type OutsideService,
   passes,
   refusal,
+  type Shape,
 } from "./outside-failure.server";
 import { OUTSIDE_TIMEOUT_MS, outsideFetch, type OutsideInit } from "./outside-fetch.server";
 import { deadline } from "./time-left.server";
@@ -22,7 +23,8 @@ import { deadline } from "./time-left.server";
 // failure that passes by itself, where that's safe and there's time; and
 // throws for an answer that isn't ok, unless the caller names the statuses
 // it takes as answers, so no binding takes a refusal for an empty answer;
-// and its json() fails as the service's for a body that isn't JSON. tests/checks/outside-bindings.test.ts checks
+// and its json() fails as the service's for a body that isn't JSON, or isn't
+// the shape its caller describes. tests/checks/outside-bindings.test.ts checks
 // the bindings against OUTSIDE_SERVICES, the fakes and Oxlint's SERVICES.
 
 /**
@@ -241,11 +243,16 @@ export abstract class OutsideBinding {
     return new URL(location, url);
   }
 
-  /** An answer's body as JSON, past any byte-order mark, or an OutsideFailure for one that isn't JSON. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as Response.json() gives it, for the binding to read.
-  async json(res: Response): Promise<any> {
-    const text = (await res.text()).replace(/^﻿/, "");
-    return outsideJson(this.service, new Response(text, { status: res.status }));
+  /**
+   * An answer's body as JSON of `shape`, past any byte-order mark, or an
+   * OutsideFailure for one that isn't JSON or isn't that shape. It's the only
+   * way a binding reads JSON, so no answer's fields are taken on trust
+   * (ANSWER_RULES in oxlint.config.mts). `asked` is what was asked for, for
+   * the failure's words: never anything that names a person.
+   */
+  async json<T>(res: Response, shape: Shape<T>, asked?: string): Promise<T> {
+    const text = (await res.text()).replace(/^\uFEFF/, "");
+    return outsideJson(this.service, shape, text, { status: res.status, asked });
   }
 
   /**

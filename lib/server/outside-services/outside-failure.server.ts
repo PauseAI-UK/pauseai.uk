@@ -1,4 +1,5 @@
 import "server-only";
+import type { z } from "zod";
 
 // One error for every outside service (docs/code-rules.md, "Errors"):
 // whatever a binding in this folder throws is an OutsideFailure, or its own
@@ -167,21 +168,82 @@ export function notSet(service: OutsideService, setting: string): OutsideFailure
   return new OutsideFailure(service, "unauthorised", { message: `${setting} is not set` });
 }
 
+/** What an outside service's JSON has to look like, as zod describes it: the fields the site reads, each with what it can be. */
+export type Shape<T> = z.ZodType<T>;
+
+/** How many of an answer's faults its failure names: a list whose every row lacks a field has as many as it has rows. */
+const FAULTS_NAMED = 5;
+
 /**
- * A response's body as JSON, or an OutsideFailure for one that isn't: a
- * service answering with a page of HTML where its JSON should be has
- * failed, as surely as one that answers 500. Typed as Response.json() is.
+ * Each fault zod found, and where. For a union, whose own fault says only
+ * that no shape in it matched, those of the shape that came closest.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as Response.json() gives it, for the binding to read.
-export async function outsideJson(service: OutsideService, res: Response): Promise<any> {
-  const text = await res.text();
+function faultsIn(issues: readonly z.core.$ZodIssue[]): { path: PropertyKey[]; message: string }[] {
+  return issues.flatMap(({ path, message, ...issue }) => {
+    const closest =
+      issue.code === "invalid_union" ? issue.errors.toSorted((one, other) => one.length - other.length)[0] : undefined;
+    return closest
+      ? faultsIn(closest).map((fault) => ({ ...fault, path: [...path, ...fault.path] }))
+      : [{ path, message }];
+  });
+}
+
+/**
+ * `body`, once it matches `shape`, with the fields the shape names alone;
+ * or the failure naming each field that doesn't, as when a service has
+ * renamed one. It says where each is and what was expected, never the value
+ * that was there, which can be someone's.
+ */
+export function readShape<T>(
+  service: OutsideService,
+  shape: Shape<T>,
+  body: unknown,
+  { status, asked }: Pick<FailureDetails, "status" | "asked"> = {},
+): { data: T } | { failure: OutsideFailure } {
+  const read = shape.safeParse(body);
+  if (read.success) return { data: read.data };
+  const found = faultsIn(read.error.issues);
+  const faults = found
+    .slice(0, FAULTS_NAMED)
+    .map(({ path, message }) => `${path.join(".") || "the whole"}: ${message}`);
+  const more = found.length > FAULTS_NAMED ? `; and ${found.length - FAULTS_NAMED} more` : "";
+  const message = `${OUTSIDE_SERVICES[service]}'s JSON${asked ? ` for ${asked}` : ""} isn't the shape we read: ${faults.join("; ")}${more}`;
+  return { failure: new OutsideFailure(service, "refused", { status, message }) };
+}
+
+/** `body` of `shape`, as readShape gives it, or throws its failure. */
+export function shaped<T>(
+  service: OutsideService,
+  shape: Shape<T>,
+  body: unknown,
+  details: Pick<FailureDetails, "status" | "asked"> = {},
+): T {
+  const read = readShape(service, shape, body, details);
+  if ("failure" in read) throw read.failure;
+  return read.data;
+}
+
+/**
+ * `text` as JSON of `shape`, or an OutsideFailure for text that isn't JSON,
+ * or is JSON of another shape: a service answering with a page of HTML
+ * where its JSON should be, or without a field the site reads, has failed,
+ * as surely as one that answers 500.
+ */
+export function outsideJson<T>(
+  service: OutsideService,
+  shape: Shape<T>,
+  text: string,
+  { status, asked }: Pick<FailureDetails, "status" | "asked"> = {},
+): T {
+  let body: unknown;
   try {
-    return JSON.parse(text);
+    body = JSON.parse(text);
   } catch (error) {
     throw new OutsideFailure(service, "refused", {
-      status: res.status,
-      message: `${OUTSIDE_SERVICES[service]} answered ${res.status} with a body that isn't JSON`,
+      status,
+      message: `${OUTSIDE_SERVICES[service]} answered ${status ?? "us"} with a body that isn't JSON`,
       cause: error,
     });
   }
+  return shaped(service, shape, body, { status, asked });
 }
