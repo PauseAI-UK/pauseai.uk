@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { plain, readJudgements, reviewPrompt, RULES, VERDICT_SCHEMA, type Candidate } from "./review";
+import { schemaOf } from "@/lib/server/outside-services/anthropic.server";
+import { plain, readJudgements, reviewPrompt, RULES, VERDICTS_ANSWER, type Candidate } from "./review";
 
 const candidate: Candidate = {
   id: "7",
@@ -19,9 +20,10 @@ it("reviewPrompt gives the rules, then the finds as untrusted data", () => {
 });
 
 it("the schema asks for a reason, an org and a verdict for each find, the reason first so the verdict follows it", () => {
-  const item = VERDICT_SCHEMA.properties.verdicts.items;
-  expect(item.required).toEqual(["id", "reason", "org", "verdict"]);
-  expect(Object.keys(item.properties)).toEqual(["id", "reason", "org", "verdict"]);
+  const fields = ["id", "reason", "org", "verdict"];
+  const schema = schemaOf(VERDICTS_ANSWER);
+  expect(schema).toHaveProperty("properties.verdicts.items.required", fields);
+  expect(Object.keys(VERDICTS_ANSWER.shape.verdicts.element.shape)).toEqual(fields);
 });
 
 describe("plain", () => {
@@ -30,17 +32,17 @@ describe("plain", () => {
     expect(plain("abcdef", 4)).toBe("abc…");
   });
 
-  it("gives nothing for what isn't text, or is only spaces", () => {
-    expect(plain(3, 10)).toBeUndefined();
+  it("gives nothing for text that's only spaces", () => {
     expect(plain(" \n", 10)).toBeUndefined();
   });
 });
 
 describe("readJudgements", () => {
+  type Answer = Parameters<typeof readJudgements>[0];
   const ids = new Set(["7", "8"]);
 
   it("keeps each judgement of a find asked about, with every field as the schema has it", () => {
-    const answer = {
+    const answer: Answer = {
       verdicts: [
         { id: "7", verdict: "ours", org: "uk", reason: " A caption names\nPauseAI UK. " },
         { id: "8", verdict: "not ours", org: "none", reason: "Only the phrase." },
@@ -52,21 +54,13 @@ describe("readJudgements", () => {
     ]);
   });
 
-  it("leaves out a find not asked about, or a field the schema doesn't allow", () => {
-    const answer = {
+  it("leaves out a find not asked about, or one given no reason", () => {
+    const answer: Answer = {
       verdicts: [
         { id: "9", verdict: "ours", org: "uk", reason: "Not asked." },
-        { id: "7", verdict: "maybe", org: "uk", reason: "Odd verdict." },
-        { id: "8", verdict: "ours", org: "mars", reason: "Odd org." },
-        { id: "8", verdict: "ours", org: "uk" },
-        null,
+        { id: "8", verdict: "ours", org: "uk", reason: " " },
       ],
     };
     expect(readJudgements(answer, ids)).toEqual([]);
-  });
-
-  it("gives none for an answer without verdicts", () => {
-    expect(readJudgements({}, ids)).toEqual([]);
-    expect(readJudgements(null, ids)).toEqual([]);
   });
 });

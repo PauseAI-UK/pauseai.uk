@@ -3,7 +3,7 @@ import { query, type Queryable } from "@/lib/server/db.server";
 import { askClaude, CAREFUL_MODEL } from "@/lib/server/outside-services/anthropic.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { pressProblems } from "./copy";
-import { readSources, SOURCES_SCHEMA, SOURCES_SYSTEM, sourcesPrompt, type Source, type Tier } from "./sources";
+import { readSources, SOURCES_ANSWER, SOURCES_SYSTEM, sourcesPrompt, type Source, type Tier } from "./sources";
 
 // The news sites the press survey meets (press_sources): each asked of
 // Claude once, the first time it turns up, for its kind, and so its tier, and the outlet on
@@ -33,7 +33,7 @@ export async function judgeSources(sources: Source[]): Promise<void> {
       await askClaude({
         system: SOURCES_SYSTEM,
         prompt: sourcesPrompt(asked, outlets),
-        schema: SOURCES_SCHEMA,
+        shape: SOURCES_ANSWER,
         model: CAREFUL_MODEL,
       }),
       asked,

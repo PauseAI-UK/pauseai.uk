@@ -36,15 +36,12 @@ describe("readGoogleNews", () => {
     });
   });
 
-  it("copes with an item missing its source, date or link", () => {
+  it("copes with an item missing its source or date", () => {
     const xml = `<rss><channel>
       <item><title><![CDATA[Pause AI &amp; more]]></title><link>https://news.google.com/rss/articles/x</link></item>
       <item><title>Odd</title><link>https://news.google.com/rss/articles/y</link><pubDate>not a date</pubDate><source>Odd Times</source></item>
-      <item><title>No link</title></item>
-      <item><link>https://news.google.com/rss/articles/z</link></item>
     </channel></rss>`;
-    expect(readGoogleNews(xml).found.at(-1)?.title).toBe("");
-    expect(readGoogleNews(xml).found.slice(0, 2)).toEqual([
+    expect(readGoogleNews(xml).found).toEqual([
       { title: "Pause AI & more", googleLink: "https://news.google.com/rss/articles/x", domain: "news.google.com" },
       {
         title: "Odd",
@@ -58,6 +55,17 @@ describe("readGoogleNews", () => {
   it("says what's wrong when the answer isn't a feed", () => {
     expect(readGoogleNews("<html>Too many requests</html>").error).toBe("<html>Too many requests</html>");
     expect(readGoogleNews("").error).toBe("an empty answer");
+  });
+
+  it("says so when an item has no link or no title, as when Google renames them", () => {
+    const feed = (item: string) => `<rss><channel><item>${item}</item></channel></rss>`;
+    expect(readGoogleNews(feed("<title>Odd</title><url>https://news.google.com/rss/articles/x</url>"))).toEqual({
+      found: [],
+      error: "an item with no link",
+    });
+    expect(readGoogleNews(feed("<link>https://news.google.com/rss/articles/x</link>")).error).toBe(
+      "an item with no title",
+    );
   });
 });
 

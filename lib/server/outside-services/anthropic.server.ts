@@ -1,7 +1,8 @@
 import "server-only";
+import { z } from "zod";
 import { anthropicFake } from "@/lib/server/fixtures/fakes/anthropic";
 import { config } from "@/lib/server/config.server";
-import { OutsideFailure, outsideJson } from "./outside-failure.server";
+import { OutsideFailure, outsideJson, type Shape } from "./outside-failure.server";
 import { OutsideBinding } from "./outside-binding.server";
 
 class Anthropic extends OutsideBinding {
@@ -38,18 +39,36 @@ const API_VERSION = "2026-10-21";
 /** Enough for a verdict on each of a night's finds, with Claude's thinking, which counts towards it. */
 const MAX_TOKENS = 16_000;
 
-/** What Claude answers `prompt` with, under `system`, as JSON that matches `schema`; asked of `model`, else Haiku. */
-export async function askClaude({
+/** A message of Claude's, as far as we read it (https://platform.claude.com/docs/en/api/messages/create). */
+const MESSAGE = z.object({
+  stop_reason: z.string().nullable(),
+  content: z.array(
+    z.object({
+      type: z.string(),
+      /** None for a block that isn't text, such as Claude's thinking. */
+      text: z.string().optional(),
+    }),
+  ),
+});
+
+/** `shape` as the JSON schema Claude is asked to answer to, without the draft of JSON Schema it's in. */
+export function schemaOf(shape: Shape<unknown>): object {
+  const { $schema: _draft, ...schema } = z.toJSONSchema(shape);
+  return schema;
+}
+
+/** What Claude answers `prompt` with, under `system`, as JSON of `shape`, which it's asked for; asked of `model`, else Haiku. */
+export async function askClaude<T>({
   system,
   prompt,
-  schema,
+  shape,
   model = CLAUDE_MODEL,
 }: {
   system: string;
   prompt: string;
-  schema: object;
+  shape: Shape<T>;
   model?: string;
-}): Promise<unknown> {
+}): Promise<T> {
   const res = await anthropic.ask("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -62,20 +81,17 @@ export async function askClaude({
       max_tokens: MAX_TOKENS,
       system,
       messages: [{ role: "user", content: prompt }],
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(shape) } },
     }),
     cache: "no-store",
     // Asking again asks again, and changes nothing.
     repeat: "reads",
   });
-  const message = (await anthropic.json(res)) as {
-    stop_reason?: string;
-    content?: { type: string; text?: string }[];
-  };
+  const message = await anthropic.json(res, MESSAGE, "/v1/messages");
   // A refusal, or an answer cut short, isn't the JSON asked for.
   if (message.stop_reason !== "end_turn") {
     throw new OutsideFailure("anthropic", "refused", { message: `Claude stopped: ${message.stop_reason}` });
   }
-  const text = message.content?.find((block) => block.type === "text")?.text ?? "";
-  return outsideJson("anthropic", new Response(text));
+  const text = message.content.find((block) => block.type === "text")?.text ?? "";
+  return outsideJson("anthropic", shape, text);
 }

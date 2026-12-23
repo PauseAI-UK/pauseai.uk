@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { askClaude, CAREFUL_MODEL, CLAUDE_MODEL } from "./anthropic.server";
+import { askClaude, CAREFUL_MODEL, CLAUDE_MODEL, schemaOf } from "./anthropic.server";
 
 const MESSAGES = "https://api.anthropic.com/v1/messages";
 
 /** A question with no candidates in it, which the fake answers with no verdicts. */
-const QUESTION = { system: "Judge each find.", prompt: "<candidates>[]</candidates>", schema: { type: "object" } };
+const QUESTION = {
+  system: "Judge each find.",
+  prompt: "<candidates>[]</candidates>",
+  shape: z.object({ verdicts: z.array(z.number()) }),
+};
 
 beforeEach(() => vi.stubEnv("ANTHROPIC_API_KEY", "key"));
 afterEach(() => vi.unstubAllEnvs());
@@ -15,7 +20,7 @@ afterEach(() => vi.unstubAllEnvs());
 const answering = (message: object) => http.post(MESSAGES, () => HttpResponse.json(message));
 
 describe("askClaude", () => {
-  it("asks with our key, the model, the system prompt and the schema, and gives Claude's JSON", async () => {
+  it("asks with our key, the model, the system prompt and its shape's schema, and gives Claude's JSON", async () => {
     let asked: { key: string | null; body: Record<string, unknown> } | undefined;
     server.use(
       http.post(MESSAGES, async ({ request }) => {
@@ -32,7 +37,7 @@ describe("askClaude", () => {
       model: CLAUDE_MODEL,
       system: "Judge each find.",
       messages: [{ role: "user", content: QUESTION.prompt }],
-      output_config: { format: { type: "json_schema", schema: { type: "object" } } },
+      output_config: { format: { type: "json_schema", schema: schemaOf(QUESTION.shape) } },
     });
   });
 
@@ -41,7 +46,7 @@ describe("askClaude", () => {
     server.use(
       http.post(MESSAGES, async ({ request }) => {
         ({ model } = (await request.json()) as { model: unknown });
-        return HttpResponse.json({ stop_reason: "end_turn", content: [{ type: "text", text: "{}" }] });
+        return HttpResponse.json({ stop_reason: "end_turn", content: [{ type: "text", text: '{"verdicts":[]}' }] });
       }),
     );
     await askClaude({ ...QUESTION, model: CAREFUL_MODEL });
@@ -78,16 +83,28 @@ describe("askClaude", () => {
     await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "refused" });
   });
 
-  it("is refused when the answer has no text, or text that isn't JSON", async () => {
+  it("is refused when the answer has no text, or text that isn't JSON of the shape asked for", async () => {
     for (const content of [
       undefined,
       [],
       [{ type: "thinking" }],
       [{ type: "text" }],
       [{ type: "text", text: "No." }],
+      [{ type: "text", text: '{"judgements":[]}' }],
     ]) {
       server.use(answering({ stop_reason: "end_turn", content }));
       await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "refused" });
     }
+  });
+});
+
+describe("schemaOf", () => {
+  it("is the shape as the JSON schema Anthropic takes, each object with no fields but its own", () => {
+    expect(schemaOf(z.object({ why: z.string().describe("In a sentence."), sure: z.boolean() }))).toEqual({
+      type: "object",
+      properties: { why: { type: "string", description: "In a sentence." }, sure: { type: "boolean" } },
+      required: ["why", "sure"],
+      additionalProperties: false,
+    });
   });
 });

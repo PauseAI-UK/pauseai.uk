@@ -100,7 +100,10 @@ describeWithDatabase("judgeSources", () => {
         HttpResponse.json({
           stop_reason: "end_turn",
           content: [
-            { type: "text", text: JSON.stringify({ sources: [{ id: "1", tier: "1", sameAs: null, why: "" }] }) },
+            {
+              type: "text",
+              text: JSON.stringify({ sources: [{ id: "1", kind: "news-agency", sameAs: null, why: "" }] }),
+            },
           ],
         }),
       ),
