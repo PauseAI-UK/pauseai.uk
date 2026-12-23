@@ -59,35 +59,20 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   gave with that postcode, on a form or to an event on Luma. One given with
   another postcode is taken to be an address they've left.
 
-- **A text's words** are its WhatsApp template's: the broadcast has none of
-  its own, and points at its template (`whatsapp_templates`). A template is
-  what staff name and pick. It has one variant, for everyone; or, with a
-  condition, a variant for those who meet it and a default one for
-  everyone else (`whatsapp_template_variants`). A variant is what WhatsApp
-  has and approves. Two templates can share a variant, and words an
-  approved variant has are that variant, so they never go for approval
-  twice. Every text has the same footer (`TEMPLATE_FOOTER`), so any
-  template can go under any topics. A text can be scheduled before
-  WhatsApp has approved its words, and goes once they're approved. Once
-  approved, WhatsApp can pause or disable a template for its quality,
-  which stops every text on it
-  (`lib/broadcasts/whatsapp-templates.server.ts`).
+- **A text's words** are its WhatsApp template's (`whatsapp_templates`), which
+  staff name and pick. A template has one variant, for everyone, or a second
+  for those who meet a condition. WhatsApp approves each variant's words. A
+  text can be scheduled before that, and goes once they're approved. WhatsApp
+  can later pause or disable a template for its quality, which stops every
+  text on it (`lib/broadcasts/whatsapp-templates.server.ts`).
 
-- **What sends it.** An email is always from `hello@pauseai.uk`
-  (`BROADCAST_SENDER`), where its replies are read. It goes by Postmark's
-  broadcast stream, apart from the site's transactional mail, unless its
-  writer chooses `hello@`'s own Gmail (`mailings.provider`). Postmark doesn't
-  manage unsubscribes for us. Each copy's own link and headers, and the check
-  before each send, do all of it. Gmail sends up to the account's daily limit
-  (`GMAIL_DAILY_LIMIT`), which leaves room under Google's for answers to
-  replies, and the rest go over the following days.
-
-  A text goes by WhatsApp's Cloud API
-  (`lib/server/outside-services/whatsapp.server.ts`), from our number, on
-  the live site alone. Texts go to as many people a day as Meta's
-  messaging limit for our business allows. Meta doesn't say how much of
-  the limit is used, so the site counts those it texted in the last day,
-  as nothing else sends from our number.
+- **What sends it** (`lib/providers.ts`,
+  `lib/broadcasts/providers.server.ts`). An email goes from the
+  organisation's `hello@`, where its replies are read, by Postmark, or by
+  that mailbox's own Gmail if its writer chooses. Gmail sends up to a daily
+  limit and the rest over the following days. A text goes by WhatsApp's Cloud
+  API, from our number, on the live site alone, to as many people a day as
+  Meta allows us.
 
 - **Nothing goes unchecked.** Just before each copy goes, the site looks up
   the person's answer again, and skips the copy, saying why, if it's now no.
@@ -99,49 +84,25 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
 
 - **When it can't all go.** A copy whose send broke off with no answer is
   never sent again, as it may have gone. A broadcast whose copies keep
-  failing rests and then stops, so whatever fails every copy fails a few
-  people, not everyone (`FAILURES_TO_STOP`). A limit or an outage that
-  passes by itself never counts toward that. A broadcast keeps trying to
-  reach those it hasn't until its finish, which staff choose
-  (`FINISH_CHOICES`). The shortest, half a day, is under the day WhatsApp
-  holds a text back, so a text that mustn't arrive late never does. One
-  that stops tells its watchers why and how many it didn't reach, and
-  Resume sending sets it going again.
+  failing stops, so whatever fails every copy fails a few people, not
+  everyone (`FAILURES_TO_STOP`). It keeps trying to reach those it hasn't
+  until its finish, which staff choose (`FINISH_CHOICES`). One that stops
+  tells its watchers why, and Resume sending sets it going again.
 
-- **What the channels report.** Postmark can take a copy and then say nothing
-  more of it for hours. Such a copy, or one soft-bounced, is delayed
-  (`docs/concepts/letters.md`, "How a copy went"), and doesn't stop the
-  broadcast: it's sent once every copy has gone to its channel, as stopping
-  can't help those Postmark already has. Gmail says nothing of what arrives,
-  so a delay notice it sends back is only in the copy's history, never delayed
-  or an error, as the copy may have arrived since. A spam complaint is an
-  opt-out of every bulk email. A broadcast whose provider can't send now, as a
-  Gmail no longer connected, waits, and its page says why.
-
-  Which provider sends a broadcast, and what each does, is in
-  `lib/providers.ts` and `lib/broadcasts/providers.server.ts`.
-
-  WhatsApp reports by its webhook, `/api/whatsapp`
-  (`lib/broadcasts/whatsapp-webhooks.server.ts`), and each report is applied
-  once, however often it's sent. A message to us that says "stop" or
-  "unsubscribe" is a stop of the topics its text went under. One answering no
-  text of ours becomes a chat in the waiting room ("The waiting room", below).
-  When WhatsApp can't deliver to a number, its error doesn't say whether that
-  will last, so texts skip the number only for a while
-  (`lib/broadcasts/unreachable.server.ts`). A refusal it reports by the
-  webhook does what the same refusal does when its send says it
-  (`applyRefusal`).
+- **What the channels report.** Postmark and WhatsApp say what became of each
+  copy ("How a copy went" in `docs/concepts/letters.md`). Gmail says nothing
+  of what arrives. Marking an email as spam opts the person out of every bulk
+  email. A message to us that says "stop" opts them out of the topics its
+  text went under (`lib/broadcasts/whatsapp-webhooks.server.ts`). A number
+  WhatsApp can't deliver to is skipped only for a while, as its error doesn't
+  say whether it will last (`lib/broadcasts/unreachable.server.ts`).
 
 - **Replies and answers** (`lib/broadcasts/replies.server.ts`,
-  `lib/broadcasts/answers.server.ts`). A person's reply waits for staff,
-  who answer it, record it as an opt-out or say there's nothing to do; an
-  automatic one never waits. An answer to an email goes by Gmail from the
-  mailbox the reply came to, and is transactional, as it answers what the
-  person wrote. An answer to a text goes by WhatsApp, as words of our own,
-  which WhatsApp takes only within a day of the person's message. So a
-  broadcast's replies waiting are emailed to staff when the first waits.
-  An answer whose send broke off with no answer may have gone, so it's
-  kept as sending, and Send doesn't send it again.
+  `lib/broadcasts/answers.server.ts`). A person's reply waits for staff, who
+  answer it, record it as an opt-out or say there's nothing to do. An answer
+  goes back the way the reply came. WhatsApp takes our own words only within
+  a day of the person's message, so staff are emailed as soon as the first
+  reply waits.
 
 ## The waiting room
 
@@ -152,51 +113,30 @@ number, a message asking to join typed in it, ending with the code of the
 button they came by in brackets: "… I'd like to join (parents)". Our number
 is in no page, so a bot reading the site doesn't find it.
 
-The webhook (`lib/broadcasts/whatsapp-webhooks.server.ts`) gives the waiting
-room (`lib/broadcasts/waiting-room.server.ts`) every message from someone in
-it, unless it quotes a broadcast's message; and, from a number not in it,
-one asking to join. From a number we've sent a broadcast, only the
-button's own message, its code in brackets at its end, will do, as their
-"join" may be a reply to the broadcast, which goes to its replies.
-Anything else that answers no text of ours is a stray message, kept in the
-waiting room too, for staff to answer there.
+Any other message to our number that answers no text of ours is kept here
+too, for staff to answer (`lib/broadcasts/waiting-room.server.ts`).
 
 Someone in it (`waiting_room`, one row per number) is in one of five states:
 
 - **asked**: welcomed by our number, which asked why they're interested,
-  and for their postcode and email if they like. They wrote first, so we
-  can answer in words of our own for a day, with no template. A message
-  that's only the button's words is the button pressed again, not a reply
-  (`onlyTheButtons`).
-- **held**: their reply went to the check, which held it, or couldn't be
-  asked, or there was no community link to send. Staff decide on the
-  waiting room page, under Supporters.
-- **let-in**: their reply passed the check (Claude Haiku, leniently: any
-  sincere reason passes, an empty one, an advert or gibberish is held;
-  `lib/broadcasts/waiting-room-check.server.ts`), or staff let them in.
-  They become a form entry (`whatsapp-join`), so a supporter, and are sent
-  the community's link, and nothing more. If WhatsApp won't take it, as
-  it's over a day since they last wrote, asking to join again sends it.
+  and for their postcode and email if they like.
+- **held**: their reply went to the check, which held it or couldn't be
+  asked. Staff decide on the waiting room page, under Supporters.
+- **let-in**: their reply passed the check, or staff let them in. The check
+  is Claude Haiku, and lenient: any sincere reason passes, and an empty one,
+  an advert or gibberish is held. They become a form entry
+  (`whatsapp-join`), so a supporter, and are sent the community's link.
 - **dismissed**: by staff, for good. Their messages are kept, unanswered,
   and reach neither the check nor staff.
 - **stray**: a number not in the waiting room wrote to ours without
   answering a text or asking to join. Its messages wait for staff, with no
   check.
 
-Only those waiting for staff are counted: those held, and those let in or
-stray whose newest message came after our newest and after they were last
-answered. Staff can reply to anyone only while WhatsApp takes our words,
-within a day of their newest message.
+Staff can reply to anyone only within a day of their newest message.
 
-Each reply, Nothing to do, letting in and dismissing by staff is logged in
-the audit log, which links to the waiting room opened on the person's row.
-
-Every message both ways is kept (`waiting_room_messages`), and ours says
-who sent it (`sent_by`): a staff member, or Sent automatically for the
-site's own. Someone let in who replied has their reply, in their own
-words, shown on their supporter page as the oldest of their notes, read
-from the chat. It isn't a note anyone wrote, so it can't be changed, and
-isn't kept twice.
+Every message both ways is kept (`waiting_room_messages`). What someone let in
+wrote shows on their supporter page as the oldest of their notes. It isn't a
+note anyone wrote, so it can't be changed.
 
 The community's link is the newest staff set on the waiting room page
 (`waiting_room_links`). They reset it in WhatsApp when there's reason to,

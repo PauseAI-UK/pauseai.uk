@@ -21,8 +21,8 @@ import { connectedAccounts, readPoliticianBook } from "./book.server";
 
 // Relinking: whose each one-off thread is, worked out afresh from its
 // messages' addresses, and the addresses and names they quote, against the
-// politician book as it is now. Run after the nightly MP check, and when staff
-// change a politician's addresses, as either can change whose a thread is.
+// politician book as it is now. Run at the end of each body's import, and when
+// staff change a politician's addresses, as either can change whose a thread is.
 
 /** The houses whose members share an inbox, which forwards a message to the member its subject names. */
 const SHARED_INBOX_HOUSES = housesWhere((house) => house.sharedInbox !== null);

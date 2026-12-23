@@ -7,8 +7,8 @@ import { ORGANISATIONS } from "@/lib/organisations";
 import { queryAsOwner } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 
-// No code asks which organisation it's running for (plans/organisations.md,
-// "The list of organisations"): it asks whether the organisation has a
+// No code asks which organisation it's running for (docs/code-rules.md,
+// "Organisations"): it asks whether the organisation has a
 // part, or reads one of its settings, so a new organisation needs only its
 // entry in lib/organisations.ts. This fails on the site's code anywhere else
 // that compares an organisation, its id or its name: with one of the

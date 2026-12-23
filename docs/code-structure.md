@@ -60,7 +60,7 @@ instrumentation-client.ts runs in the browser before the site: lets React carry 
 tests/                    the storyboard, the checks of the whole repo, test helpers
   storyboard/             the Playwright suite (docs/storyboard.md, "The storyboard")
   checks/                 tests that read the whole repo (docs/code-rules.md, "Rules")
-scripts/                  the gate, and database, storyboard and worktree scripts (scripts/README.md)
+scripts/                  the gate, and database, storyboard and worktree scripts, each saying what it does at its top
 plans/                    plans for work in progress, deleted when done (plans/README.md)
 investments/              what would make working here faster or safer (investments/README.md)
 ```

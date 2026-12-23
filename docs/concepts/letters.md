@@ -74,11 +74,8 @@ A condition about where a politician stands on an ask is
 `<ask>:<level>`, a level being one the politicians list's Ask filter
 offers, such as `frontier-ai-letter:signed`. In a mailing the politician
 is the reader, in a campaign's letter the MP, and in a broadcast the
-reader's MP. The menu's choices and words are the lists' filters', and so
-is the SQL that finds who meets what (`standings()` in
-`lib/asks/invited.ts`, and `GOING_TO` and `WROTE_IN` in
-`lib/supporters/records.server.ts`). The list's filter finds people with
-it, and a letter reads each reader's with it, so the two can't disagree.
+reader's MP. A condition uses the list filter's own words and SQL, so the
+two can't disagree about who meets it.
 
 A part about a broadcast reader's MP never goes to a reader with no MP, with
 Only or with Except (`bodyFor()`). Readers with no MP are reached with "Except
@@ -111,44 +108,26 @@ keyed by their email address, so it's the same in every letter. A proxy's
 address is easy to guess, which is harmless, as only mail that Google
 found is from one of a letter's two parties is relayed.
 
-- **Sending** (`lib/letters/sending.server.ts`): a letter that passes the
-  form's checks is kept, `queued`, and never deleted for failing to send. The
-  letter goes from the supporter's proxy to the MP alone, then the supporter's
-  copy from their proxy to them, with Reply-To the MP's proxy, so Reply and
-  Reply all reach only our proxies. What can't go at once waits, with its
-  reason, for the `send-mailings` job (`lib/letters/queue.server.ts`). A
-  letter that can be sent and has waited for hours turns the "letters-queue"
-  health check red. A letter, copy or relay whose send broke off with no
-  answer doesn't wait: Gmail may have taken it, so it's left `sending` and a
-  later run marks it uncertain, for a person to check. That run reports it as
-  an amber problem, which tells staff whose Sent mail to look in: the letters
-  inbox's, or for a mailing's letter, the mailbox the mailing went from. The
-  supporter's page says we have the letter, and that someone will check it
-  reaches their MP.
+- **Sending** (`lib/letters/sending.server.ts`). A letter that passes the
+  form's checks is kept, and never deleted for failing to send. It goes to
+  the MP alone. The supporter's copy has Reply-To the MP's proxy, so Reply
+  and Reply all reach only our proxies. What can't go at once waits for the
+  `send-mailings` job. A letter whose send broke off with no answer may have
+  gone, so it's never sent again, and staff are told to check.
 
 - **Reading and relaying** (`lib/letters/letters-inbox-reading.server.ts`,
-  `lib/letters/relays.server.ts`): the `read-gmail` job reads the letters
-  inbox, Spam included, as all of its mail is ours, and relays each message
-  from one side to the other, the same message, byte for byte. Nobody the
-  office copied in gets it. Mail the read can't account for, such as one from
-  a stranger or a forgery, is labelled "Not understood" and left in the inbox,
-  so the inbox holds only what needs a person. It's a problem of the run,
-  which emails staff once (`docs/concepts/staff-and-jobs.md`, "Notifications").
+  `lib/letters/relays.server.ts`). The `read-gmail` job relays each message
+  from one side to the other, unchanged. Nobody the office copied in gets
+  it. Mail it can't account for is left in the inbox, labelled "Not
+  understood", so the inbox holds only what needs a person.
 
-- **Bounces**: when the letter, or a relay to the MP, bounces hard, the site
-  blocks the MP's address, emails staff, and tells the supporter, in our own
-  words, in their copy's thread. If that notice can't go as the bounce comes,
-  a later run of the queue sends it (`tellOfBounces` in
-  `lib/letters/queue.server.ts`). Once staff unblock the address, or the MP's
-  address changes, what bounced goes again and the supporter is told
-  (`resendAfterFix`). That lasts a week (`RESEND_DAYS`). After that, what
-  bounced never goes again, and the supporter is told so, once. Otherwise a
-  letter could go months late, on the day someone corrected an address.
-
-  When the supporter's copy, or a relay to them, bounces, the site blocks
-  their address and holds later relays to them, in case staff unblock it.
-  If a relay is still held a day on, the MP's office is told once that it
-  can't be passed on (`lib/letters/held-replies.server.ts`).
+- **Bounces.** When a letter to an MP bounces, the site blocks the address,
+  emails staff and tells the supporter. Once the address works again the
+  letter goes again, but only for a week (`RESEND_DAYS`): otherwise it could
+  go months late, on the day someone corrected an address. The supporter is
+  told either way. When mail to the supporter bounces, their MP's replies
+  are held for staff to unblock the address, and after a day the MP's office
+  is told they can't be passed on.
 
 ## How a copy went
 
@@ -186,25 +165,12 @@ The principles:
 - **The tag says why after a colon** where there's a why: "Not sent:
   consent ended", "Didn't reach: not on WhatsApp". The copy's own page
   keeps the whole story, with the provider's own words.
-- **Delayed, by what.** A broadcast's held copy is delayed, its tag saying
-  by what: WhatsApp turned it away for now, Postmark soft-bounced it, or
-  Postmark took it and has said nothing of it since. One still delayed at
-  its broadcast's finish is an error, saying the same, as it never will
-  arrive.
 - **Expected isn't bad.** A copy not sent for a reason we knew before it
   went (an earlier opt-out, a blocked address, no address) is grey, not
   red. Red is for what this send itself broke or caused.
 
-The states, their colours and their words are one set
-(`lib/letters/copy-states.ts`, `lettersCopy.copyStates` in
-`lib/letters/copy.ts`), and each copy's tag and the counts come from it
-(`CopyStatus.tsx` in `app/(staff)/staff/_components/letters/` and
-`CopyCounts.tsx` in `app/(staff)/staff/_components/mailings/`). A broadcast
-works its copies' states out in SQL (`COPY_STATE` in
-`lib/broadcasts/copy-states.server.ts`). A letter's state is worked out twice,
-in TypeScript for its tag wherever it's shown (`letterState`) and in SQL for
-counting and listing by state (`letterStateSql`), and a test checks they agree
-for every status.
+The states are one set (`lib/letters/copy-states.ts`), with their words in
+`lib/letters/copy.ts`, and every tag and count comes from it.
 
 A letter is to check while a politician's reply to it waits for staff
 (`replyToCheck`). For a mailing's letter, staff answer the reply. A
@@ -226,46 +192,25 @@ pauseai.info's as well as pauseai.uk's, can grant access, and the site
 takes only the logged-in staff member's own address. The refresh token is
 kept encrypted (`GMAIL_TOKEN_KEY`), and deleted on disconnecting.
 
-- **From name.** A mailing goes in a name of its own, or with none, the name
-  the Gmail sends as. It always goes from the account's own address. Gmail
-  could send as the account's other "Send mail as" addresses, but some may be
-  a Google Group's, which the API can't tell from an alias. Replies to a Group
-  don't reach the mailbox the site reads.
-- **Scheduling** needs the Gmail the mailing is from to be connected, and
-  no more recipients than one account sends in a day. The site sends fewer
-  a day from an account than Gmail allows, counting every mailing
-  (`GMAIL_DAILY_LIMIT`), so the person's own email still goes.
-- **Sending** (`lib/mailings/sending.server.ts`): the `send-mailings` job
-  sends each due mailing's letters at Gmail's pace, checking each just before
-  it goes. A mailing's time is one of the job's runs (`SENDING` in
-  `lib/staff-time.ts`). A letter a run left marked sending, or whose send
-  broke off with no answer, is marked `uncertain`, not sent again, as it may
-  have gone: a person checks (`uncertainLetters` in
-  `lib/letters/sending.server.ts`). A mailing doesn't wait for an uncertain
-  letter, so it finishes, and its page shows the letter in red.
-- **Message-IDs.** Every letter of a mailing goes with a Message-ID of ours,
-  so a reply is matched by the IDs it names. Gmail sometimes sends a letter
-  with one of its own instead, so the site asks which it went with, and keeps
-  that (`email_sends.rfc_message_id`).
-- **Reading** (`lib/jobs/gmail-reading.server.ts`): the `read-gmail` job
-  fetches only the reply headers of each mailbox's new messages. It
-  fetches whole only the messages in our letters' threads, and bounces. A
-  reply is kept on its letter (`letter_replies`, the message in Netlify
-  Blobs, which the backup Worker copies; `backup/README.md`). A Gmail
-  thread is in one place: once a message of it is on a letter, every other
-  message in it is the letter's too, whoever wrote it, and any kept as a
-  one-off email moves onto the letter (`claimOneOffs`,
-  `lib/letters/replies.server.ts`).
-- **Replies to check** (`lib/mailings/replies.server.ts`). A reply from the
-  politician's side, not automatic, waits for staff until something at or
-  after it in the thread deals with it (`replyToCheck` in
-  `lib/letters/copy-states.ts`). Only Nothing to do is kept; the rest is
-  worked out each time. A staff member setting the politician's answer to the
-  mailing's ask deals with it; an import setting the answer doesn't. Only the
-  policy team's shared mailbox (`POLICY_INBOX`) can be answered from by any
-  staff member; a reply that came to a person's own mailbox has Reply only for
-  them. An answer whose send broke off with no answer isn't sent again, and
-  the reply says under it to check the mailbox's Sent mail.
+- **From name.** A mailing goes in a name of its own, or in the name the
+  Gmail sends as, but always from the account's own address. Gmail's other
+  "Send mail as" addresses aren't offered, as one may be a Google Group's,
+  whose replies don't reach the mailbox the site reads.
+- **How many.** The site sends fewer a day from an account than Gmail allows
+  (`GMAIL_DAILY_LIMIT`), so the person's own email still goes. A mailing to
+  more people than that can't be scheduled.
+- **When a send breaks off** with no answer, the letter may have gone, so it
+  isn't sent again. The mailing finishes without it, and its page shows the
+  letter in red for a person to check (`lib/mailings/sending.server.ts`).
+- **Reading** (`lib/jobs/gmail-reading.server.ts`). The site reads only the
+  headers of a mailbox's new messages, and fetches whole only bounces and
+  messages in our letters' threads. A Gmail thread is in one place: once a
+  message of it is on a letter, all of it is the letter's, whoever wrote it.
+- **Replies to check** (`lib/mailings/replies.server.ts`). A politician's
+  reply waits for staff until someone answers it, presses Nothing to do or
+  sets the politician's answer to the mailing's ask. Any staff member can
+  answer from the policy team's shared mailbox. A reply that came to a
+  person's own mailbox can be answered only by them.
 
 ## Old letters
 
@@ -275,20 +220,10 @@ page. What was read was joined to the letters copied from Airtable, or added
 as letters of mailings made for it, each with a key in `old_letters_key`.
 Replies were kept on their letters, and the rest as one-off emails.
 
-- **What's stored.**
-  - For a mailing: its template in `imported_text`, in `body`'s format, its
-    subject and who it went from.
-  - For each letter that fits the template: its greeting and own paragraph, in
-    `merge_values`. For one that doesn't: its whole text, in `own_text`.
-  - For a letter's sent email: an `email_sends` row with `imported`, its real
-    date, Message-ID and Gmail thread, so the site's regular read joins later
-    replies and bounces to it. As the row keeps its date, it doesn't count against
-    `GMAIL_DAILY_LIMIT`.
-- **Letters whose text we can't read.** The August 2025 DeepMind letters went from
-  Joseph's personal Gmail, which the site can't read. Their template is another
-  mailing's, and each letter's own paragraph is that of the person's latest
-  letter before it. The mailing is marked `imported_text_approximate`, and a
-  letter's page says it's not exactly what they received.
+The August 2025 DeepMind letters went from Joseph's personal Gmail, which the
+site can't read. So their text is put together from another mailing's template
+and each person's latest letter before it, and a letter's page says it's not
+exactly what they received.
 
 ## One-off emails
 
@@ -305,58 +240,37 @@ supporter's pages.
   - an address on a politician's own domain; or
   - an address on a parliament's domain.
 
-  Whose it is, the politicians a thread shows under, goes by the politician
-  book (`lib/letters/book.server.ts`): each address a politician has or
-  has had, those in `politician_addresses`, each domain of their own
-  (`politician_domains`), and the forms of parliament address their name
-  or seat makes (`addressForms`). A form two politicians make is no one's.
+- **Whose it is.** A thread shows under each politician it's with, going by
+  the politician book (`lib/letters/book.server.ts`): every address a
+  politician has or has had, their own domains, the forms of parliament
+  address their name or seat makes, and those that look to be their
+  office's, such as a caseworker's. This is worked out again after each
+  import of politicians, and whenever staff change a politician's addresses,
+  so correcting an address also corrects old threads.
 
-  An office's address is a parliament address that's no politician's but reads
-  as a person's own (`first.last@`), seen only in threads with one politician,
-  such as their caseworker's. Relinking works these out again each time.
-
-- **Relinking** (`lib/letters/one-off-relink.server.ts`) works out every
-  thread's politicians (`one_off_thread_people`) afresh from its messages'
-  addresses, the addresses and names they quote, and the book as it is. It
-  runs at the end of each body's import, and when staff add or remove an
-  address, or set a politician's email. Outlook quotes a colleague in
-  Parliament by name alone ("HILLIER, Meg"), so a quoted name with no
-  address links the politician it names. A thread through the House of
-  Lords' shared inbox, which the House forwards to the Lord its subject
-  names ("For Baroness Verma: …"), links that Lord.
-
-- **Aliases.** Staff add an address to a politician by hand, in the bubble
-  their email opens on their page. The site passed over that address's mail
-  before it was known, so the next read of Gmail searches policy@ and joseph@
-  for it, and keeps what counts. Staff can remove an address they added, or
-  one guessed to be their office's, which is then kept as `rejected` so it
+- **Adding an address.** Staff can add an address to a politician, on their
+  page. The next read of Gmail then finds that address's old mail. Staff can
+  also remove one they added, or one guessed to be their office's, which
   isn't guessed again.
 
-- **Forwards.** A forward is shown as the messages it carries, each rebuilt from
-  its quoted headers and marked so (`lib/email-parsing/forwards.ts`).
-  This is worked out as the page is shown, from the kept message, so every
-  forward gets better as the parser does.
+- **Forwards** are shown as the messages they carry, worked out as the page is
+  shown, so old ones get better as the parser does
+  (`lib/email-parsing/forwards.ts`).
 
-- **What's kept.** A message is kept once, by its Message-ID, and threaded across
-  mailboxes by In-Reply-To and References, as each mailbox has its own Gmail
-  thread IDs. A thread that counts is kept whole, within the mailbox it was found
-  in: what came before the message that counts and what comes after, whoever
-  wrote it. A message in a letter's thread is the letter's instead ("Mailings to
-  politicians", above). A message we sent, Postmark's included, isn't kept.
+- **What's kept.** A thread that counts is kept whole, whoever wrote each
+  message. A message in a letter's thread is the letter's instead ("Mailings
+  to politicians", above). A message we sent isn't kept.
 
 - **Quotes.** The From, Sent, To and Cc of a forwarded or quoted message also say
   a thread is with a politician. Volunteers forward their emails to us, so policy@
   and the group's archive, which are shared mail, are searched this way. Joseph's
   other mail isn't. It's found by its headers alone, so that the rest of his mail,
   apart from the threads found, stays private.
-- **New threads.** The regular read keeps policy@'s and joseph@'s threads by the
-  same rule (`keepsPoliticianThreads`). Everyone else copies policy@ into
-  their own emails with politicians.
+- **New threads** are kept from policy@'s and joseph@'s mail alone. Everyone
+  else copies policy@ into their own emails with politicians.
 - **Mail that matches nothing,** in policy@ and the group's archive, isn't
-  kept unless its thread comes to be kept. Only its Gmail ID is
-  (`unmatched_mail`). A notification counts these, and uses the IDs to read
-  each sender and subject again when its email is sent
-  (`docs/concepts/staff-and-jobs.md`, "Notifications").
+  kept. Only its Gmail ID is, for a notification that asks staff to look at
+  it in Gmail (`docs/concepts/staff-and-jobs.md`, "Notifications").
 - **Someone else on a thread.** A thread with anyone on it who's neither a
   politician, on a parliament's domain, nor at PauseAI is marked so
   (`threadsWithSomeoneElse()`). A politician's page names such a thread
@@ -375,29 +289,13 @@ the letters inbox", above). An `imported` row is a letter Joseph sent, read
 from his Sent mail.
 
 Every email has its words as HTML as well as text, so a mail app shows it in
-its own font, wrapped to its window. Postmark is told to leave links as
-written (`TrackLinks`), so a link to a page of someone's own never goes
-through Postmark's address.
+its own font. Its links are left as written, so a link to a page of someone's
+own never goes through Postmark's address.
 
-An email that doesn't go comes to one of four things (`UnsentEmail` in
-`lib/email/email.server.ts`), and what sent it says what it does about
-each:
-
-- **blocked**: its address is blocked or has "Do not email" (below), or
-  Postmark had suppressed it;
-- **refused**: Gmail or Postmark answered that it won't take this email;
-- **later**: nothing went, for a reason that isn't the email's, so it's tried
-  again. Some of these pass by themselves, such as a sending limit or an
-  outage. Others last until someone fixes the account, such as a refused or
-  missing token, a disconnected Gmail, or a Postmark account not yet approved.
-  Each provider's binding says which, from its own statuses and codes
-  (`sendFault`);
-- **may have gone**: the send broke off with no answer once the email was
-  handed over, so the provider may have taken it. It's never sent again.
-  What was being sent is left as it was taken, for a person to check, and
-  reported: a letter, its copy and a relay become uncertain, a broadcast's
-  copy fails as never finished, and staff's answer to a reply is kept as
-  sent.
+An email that doesn't go is blocked, refused, to try again later, or may have
+gone (`UnsentEmail` in `lib/email/email.server.ts` says what each means). The
+last is when the send broke off with no answer. **An email that may have gone
+is never sent again**, whatever it was: it's left for a person to check.
 
 Admins read the log at `/staff/admin/sent-emails`
 (`lib/oversight/sent-emails.server.ts`). A row never shows the email's
@@ -430,17 +328,12 @@ the address is a politician's now:
 - every other (supporters', staff's and unknown ones), and every number
   WhatsApp couldn't deliver to, on `/staff/supporters/blocked-addresses`.
 
-Staff can unblock an address that bounced, which asks Postmark to send to it
-again, on both its streams (`unsuppress`). A complaint can't be unblocked.
-Unblocking a number forgets that WhatsApp couldn't deliver to it, so the
-next text tries it. Either goes in the audit log, with the note of why.
+Staff can unblock an address that bounced, but not one that complained. The
+audit log keeps their note of why.
 
-What a bounce means depends on the email's purpose, so each purpose can
-have a hook, which its feature hands the sending layer
-(`lib/email/delivery-problems.server.ts`; letters' are in
-`lib/letters/bounces.server.ts`). A letter's hook marks the
-letter bounced and tells staff. A purpose without a hook needs nothing
-beyond the block.
+What a bounce means depends on the email's purpose, so a purpose can have a
+hook (`lib/email/delivery-problems.server.ts`). A letter's marks it bounced
+and tells staff. Most purposes need nothing beyond the block.
 
 An address with "Do not email", in CiviCRM or as an opt-out of all email,
 gets only what the person just asked for or did: a link to the contact

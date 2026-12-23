@@ -20,27 +20,15 @@ more, so `jane+luma@` and `jane@` are two people. A form entry with no
 email is matched by its number: to a supporter who gave the number
 anywhere, or else to a new one, known by the number alone.
 
-`linkSupporters()` (`lib/supporters/records.server.ts`) only adds links. It
-runs at the end of each Luma and CiviCRM import and when a form entry is kept,
-and it's set-based, so running it again does nothing. Then supporters who gave
-the same phone number are made one person, whatever their emails and whatever
-the number (`merge_supporters_by_phone()`). `supporter_merges` keeps the ID of
-the one deleted, so its old page redirects to the supporter it went into.
+Then supporters who gave the same phone number are made one person, whatever
+their emails (`lib/supporters/records.server.ts`). The old page of the one
+that went redirects to the other's.
 
-**Views.** Each source gives views in one shape, for the matcher, the
-history, and contact details and places, and `supporter_identity`,
-`supporter_activity` and `supporter_contact` union them by supporter
-(`lib/supporters/sources.server.ts`).
-
-The list reads the view `supporters_listed`, which is two things together:
-`supporters_list`, the organisation's rows of a materialized view of every
-supporter's summary and place (`supporters_list_all`), and anyone added since,
-worked out as the list is read. `refreshSupportersList()` refreshes the
-materialized view at the end of each import that links supporters, and after
-an erasure. So a supporter's counts, tags and place in the list are as of the
-last import, up to an hour old. The exception is whether they're a Luma
-contact, which is looked up as the list is read (`optedOutOfLuma()`). A
-supporter's own page is always as they are now.
+**The list can be an hour behind.** Working out every supporter's counts, tags
+and place takes too long to do for each view, so the list reads a kept copy
+(`supporters_list_all`), made again at the end of each import and after an
+erasure. Anyone added since shows too. A supporter's own page is always as
+they are now.
 
 Staff write notes on a supporter, as on a politician (`notes`,
 `lib/notes/`), and the audit log says who added, edited or deleted which
@@ -54,13 +42,9 @@ Where they come from:
   Luma's own IDs are the keys, and only the import writes these tables. The
   public events pages read Luma live.
 
-  A run has a budget of seconds and shares Luma's limit on requests with
-  the site. So the first copy of the calendar takes a few runs.
-
-  The import also tags events on Luma. An upcoming event with no tags
-  gets the calendar's tags that its name, city and region clearly say
-  (`lib/events/tags.ts`). Where they don't, whoever deals with events is
-  asked, once. The import makes no new tags.
+  The import also tags an upcoming event on Luma that has no tags, by what
+  its name, city and region clearly say (`lib/events/tags.ts`). Where they
+  don't, whoever deals with events is asked, once.
 
 - **Our forms.** Each form entry is a record ("Form entries", below). Its
   source in the union views is its form, so staff see which form it was. A
@@ -86,45 +70,25 @@ they have:
    on a form;
 3. the newest event they registered for that isn't a big day or online.
 
-Each postcode and town is looked up at postcodes.io once, at the end of each
-Luma import (`lib/supporters/places.server.ts`), and a big import catches up
-over a few runs. A postcode is kept with its constituency, and a
-supporter's MP is the one for their postcode's constituency. A postcode's
-first half alone ("SE15") says roughly where someone is but not their
-constituency, so it gives no MP.
+A UK supporter's postcode and town are looked up at postcodes.io
+(`lib/supporters/places.server.ts`). Their MP is the one for their postcode's
+constituency. A postcode's first half alone ("SE15") says roughly where
+someone is but not their constituency, so it gives no MP.
 
-An organisation outside the UK has its country's postal codes as a list,
-loaded whole into its own `postcode_places` by the monthly job "Import postal
-codes" (`lib/jobs/postal-codes-import.server.ts`), from GeoNames' file for the
-country. A form that must have a real postal code, as the March to Freeze AI's
-must a ZIP code from someone in the US who is signing up for no march, refuses
-one that isn't in the list (`inPostalCodeList()` in
-`lib/supporters/postal-codes.server.ts`). While the list is empty, before the
-job's first run, it takes any code of the right shape. The same form asks
-someone in the UK for a postcode, and takes any of the right shape, as there's
-no such list for the UK. A town is found in the list only when it was given
-with its region, as "Lexington, Kentucky" or "Austin, TX".
+An organisation outside the UK has its country's postal codes as a list, which
+a monthly job loads (`lib/jobs/postal-codes-import.server.ts`). A form can
+refuse a code that isn't in it, as the March to Freeze AI's does. A town is
+found in the list only when it was given with its region, as "Austin, TX".
 
-The world's cities are a list too, kept in the repo
-(`data/geonames-cities.json`): GeoNames' cities of more than 15,000 people,
-and every country's capital, each with its id there, its region, where it is
-and, where it has one that isn't its name, its name in English, as "Cologne"
-is Köln's. `npm run data:cities` makes it from GeoNames' files
-(`scripts/geonames-cities.mjs`). Only the server holds it. The March to Freeze
-AI's form asks the server for the cities that match what someone types, and
-sends back the id of the one they pick (`lib/supporters/cities.server.ts`). A
-form entry keeps the city's id (`form_entries.geonames_id`), with its name in
-`city`. The id is what tells Paris in France from Paris in Texas. The database
-can't read the list, so the first time someone picks a city, its place is
-copied into a row of `city_places`, which everyone who picks that city shares.
+The world's cities are a list too, in the repo (`lib/supporters/cities.ts`).
+Someone outside the US and the UK picks theirs from it on the March to Freeze
+AI's form. The city is kept by its id, which tells Paris in France from Paris
+in Texas.
 
-The supporters list's Near filter finds what's typed by the organisation's
-place source (`findPlace()`). postcodes.io finds a postcode or a UK town. A
-list of postal codes finds one of its codes, or else the biggest city in the
-world with that name, so "Paris" is France's and "Paris, US" is the one in
-Texas (`cityNamed()` has the rules). The filter's chip says what it found, a
-city with its region and its country, as the form that offers it does, so
-staff can see which Vancouver it took and type "Vancouver, WA" for the other.
+The supporters list's Near filter finds a postcode or UK town for PauseAI UK,
+and a ZIP code or any city in the world for March to Freeze AI. Its chip says
+which place it found, so staff can see which Vancouver it took, and type
+"Vancouver, WA" for the other.
 
 **Erasure.** When someone asks to be forgotten, staff erase the supporter
 from their page (`lib/erasure/erase.server.ts`), under the request's reference.
@@ -135,15 +99,9 @@ on it. A letter's row in the send log keeps only that a letter went to
 that MP, and its mail in the letters inbox is moved to Trash.
 
 What stays is what exists to stop us mailing the address: `email_problems`,
-`email_blocks` and `opt_outs`. Some IDs are kept too, so that what was erased
-doesn't come back:
-
-- the Luma user's (`luma_erased`);
-- their CiviCRM contacts' (`civicrm_erased`);
-- a one-off email's Gmail ID and hashed Message-ID (`one_off_erased`);
-- each number they gave, hashed (`whatsapp_erased`), so a WhatsApp group's
-  next upload holds it back;
-- each email they gave, hashed (`email_erased`), so a bulk upload holds it back.
+`email_blocks` and `opt_outs`. Some IDs are kept too, and hashes of their
+emails and numbers, so that the imports, a WhatsApp group's upload and a bulk
+upload don't bring back what was erased.
 
 A paper sign-up or a form still takes an erased person's email, and a new Luma
 account later is a new supporter. The audit log entry carries the supporter's
@@ -174,8 +132,7 @@ A form entry is one person filling in one of our forms once (`form_entries`).
 It holds what they gave, as they gave it, with their phone number in
 international format ("Phone numbers", below), whether they said yes to
 hearing from us (`contact_consent`), where they came from (`utm_source`) and
-when. A city picked from the list of the world's cities is kept by its id
-there too (`geonames_id`; "Where they are", above). `form` says which form,
+when. `form` says which form,
 one of `FORMS` in `lib/supporters/forms.ts`: Email your MP, each march's
 sign-up, a conference's sign-up (`docs/concepts/events.md`, "Conferences"),
 each kind of upload ("Paper sign-ups", "WhatsApp groups" and "Bulk uploads",
@@ -221,27 +178,19 @@ sign-up, the waiting room and an upload of the WhatsApp community have no
 box: signing up is the yes. So was writing a letter on pauseai.info's form
 before it had a box.
 
-What a yes then means is the form's row of `forms`, one row a form, which the
-consent rules read (`docs/concepts/consent.md`, "Whether we'd contact
-someone"), so they name no form:
+What a yes then means is the form's row of `forms`, which the consent rules
+read (`docs/concepts/consent.md`, "Whether we'd contact someone"), so they
+name no form. It says:
 
-- `yes_email` and `yes_text`: whether a yes covers PauseAI UK Updates by
-  email, to the entry's email, and by text, to its number. A form that asks
-  nothing about hearing from us has neither, and its entries give no
-  answer;
-- `number_gives_event_texts`: whether a number given on it is a yes to texts
-  about events, whatever the entry said to Updates. The forms for London's
-  2027 march and for PauseCon UK 2027 both ask for it "for text updates about
-  events", and PauseCon's requires it;
-- `email_gives_newsletter`: whether an email given on it is a yes to the
-  newsletter by email, whatever its box said, as March to Freeze AI's march
-  sign-up's is: in the US anyone who gives an email can be emailed until
-  they unsubscribe, and its box is for texts;
-- `stop_always_wins`: whether an opt-out of Updates beats its yes, by
-  email or by text, however old the opt-out. The WhatsApp community's
-  uploads and bulk uploads aren't dated when their people said yes, so
-  their yes never beats an opt-out. A paper form's does, if it's newer, as
-  signing a form is saying yes again.
+- whether a yes covers Updates by email, and by text;
+- whether giving a number is a yes to texts about events, as on a form that
+  asks for it "for text updates about events";
+- whether giving an email is a yes to the newsletter, whatever the box said.
+  It is on March to Freeze AI's march sign-up, as in the US anyone who gives
+  an email can be emailed until they unsubscribe, and its box is for texts;
+- whether an opt-out always beats its yes, however old the opt-out. It does
+  for uploads of the WhatsApp community and bulk uploads, as they aren't
+  dated when their people said yes.
 
 A form whose questions change, so that a yes means something else, becomes
 a new form, as each march's sign-up is its own, and its old entries keep
@@ -282,17 +231,13 @@ itself isn't kept. Each import is a row of `signup_uploads`, and
 `signup_upload_entries` ties each entry to its import, with what the
 import did for that person as it did it.
 
-The reading is liberal about separators, encodings, how a heading is spelt
-and ways of saying yes, and about nothing else. A column whose heading
-isn't on its list is ignored, so a doubt in a file is settled before it's
-imported. A row the reading can't be sure of is held back, with nothing
-kept.
+A column whose heading the site doesn't know is ignored, and a row it can't be
+sure of is held back, so a doubt in a file is settled before it's imported.
 
-The entry is dated midday on the date collected, in the organisation's time
-zone. That date is also what makes an import safe to repeat: an email with a
-paper entry of that date, at any time of it, gets no other.
-Every entry has its box ticked, as signing the paper form is joining the mailing
-list. The form has no mailing list box, and a file's column for one is ignored.
+The entry is dated midday on the date collected. That date is also what makes
+an import safe to repeat: an email with a paper entry of that date gets no
+other. Every entry is a yes, as signing the paper form is joining the mailing
+list.
 
 Staff may link one column of yes and blank to one event to come. A yes then
 registers the person on Luma, who emails them, unless they're already going.
@@ -337,15 +282,6 @@ comes in uses the rule:
 - the Luma and CiviCRM imports bring the person in without it, and say how
   many on the run's page, as it's theirs to fix.
 
-The database refuses any other. Its `phone` domain is the same rule as
-`isInternational()`, which a test checks on the same numbers
-(`tests/phone-numbers.ts`). A new column of numbers is declared `phone`,
-which `tests/checks/phone-columns.test.ts` makes sure of. Where a column
-holds an email or a number, the rows that hold a number are checked by a
-cast to it. Code that keeps a number takes a `PhoneNumber`, which only
-`phoneNumber()` and `isInternational()` make, so a number as typed doesn't
-compile. Queries match numbers as they're kept, on plain indexes.
-
-A text's copy (`broadcast_messages.address`) isn't checked: its number
-comes from a consent, so from a checked column, and the copy is a record of
-what went.
+The database refuses any other: a column of numbers has the type `phone`,
+which `tests/checks/phone-columns.test.ts` makes sure of. Code that keeps a
+number takes a `PhoneNumber`, so a number as typed doesn't compile.
