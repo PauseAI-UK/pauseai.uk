@@ -1,8 +1,10 @@
 import "server-only";
+import { z } from "zod";
 import { config } from "@/lib/server/config.server";
 import { stripeFake } from "@/lib/server/fixtures/fakes/stripe";
 import { OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
+import type { Shape } from "./outside-failure.server";
 import { stripeProblems } from "@/lib/server/outside-services/stripe-copy";
 
 class Stripe extends OutsideBinding {
@@ -21,21 +23,32 @@ export const WALL_OF_THANKS_FIELD = "areyouhappytobenamedonourwallofthanks";
 /** A donor who said yes, as the donate page shows them. */
 export type ThankedDonor = { name: string; givenAt: string };
 
-type CheckoutSession = {
-  id: string;
-  created: number;
-  customer: string | null;
-  customer_details: { name: string | null; email: string | null } | null;
-  custom_fields: { key: string; dropdown?: { value: string | null } | null }[];
-};
+/** A completed checkout, as far as we read it (https://docs.stripe.com/api/checkout/sessions/object). */
+const CHECKOUT_SESSION = z.object({
+  id: z.string(),
+  created: z.number(),
+  customer: z.string().nullable(),
+  customer_details: z.object({ name: z.string().nullable(), email: z.string().nullable() }).nullable(),
+  custom_fields: z.array(
+    z.object({
+      key: z.string(),
+      /** None for a question answered in words or numbers. */
+      dropdown: z.object({ value: z.string().nullable() }).nullish(),
+    }),
+  ),
+});
+type CheckoutSession = z.infer<typeof CHECKOUT_SESSION>;
 
-type PaymentIntent = {
-  id: string;
-  created: number;
-  status: string;
-  customer: string | null;
-  payment_details?: { order_reference: string | null } | null;
-};
+/** A payment, as far as we read it (https://docs.stripe.com/api/payment_intents/object). */
+const PAYMENT_INTENT = z.object({
+  id: z.string(),
+  created: z.number(),
+  status: z.string(),
+  customer: z.string().nullable(),
+  /** None for a payment with no details of its own. */
+  payment_details: z.object({ order_reference: z.string().nullable() }).nullish(),
+});
+type PaymentIntent = z.infer<typeof PAYMENT_INTENT>;
 
 /**
  * Everyone who said yes to the wall of thanks at checkout, newest gift first,
@@ -55,16 +68,21 @@ export async function getThankedDonors(): Promise<ThankedDonor[]> {
   if (!key) return [];
 
   return orFallback(stripeProblems.stripeDown(), [], async () => {
-    const sessions = await list<CheckoutSession>(key, "checkout/sessions", { status: "complete" });
+    const sessions = await list(key, "checkout/sessions", CHECKOUT_SESSION, { status: "complete" });
     const payments = await orFallback(stripeProblems.stripeDown(), [], () =>
-      list<PaymentIntent>(key, "payment_intents", {}),
+      list(key, "payment_intents", PAYMENT_INTENT, {}),
     );
     return thanked(sessions, monthlyPayments(payments));
   });
 }
 
-/** Every page of one of Stripe's lists. */
-async function list<T extends { id: string }>(key: string, path: string, query: Record<string, string>): Promise<T[]> {
+/** Every page of one of Stripe's lists, whose items are each of the shape `item`. */
+async function list<T extends { id: string }>(
+  key: string,
+  path: string,
+  item: Shape<T>,
+  query: Record<string, string>,
+): Promise<T[]> {
   const items: T[] = [];
   let after: string | undefined;
   do {
@@ -75,7 +93,7 @@ async function list<T extends { id: string }>(key: string, path: string, query: 
       headers: { authorization: `Bearer ${key}` },
       next: { revalidate: 3600 },
     });
-    const page: { data: T[]; has_more: boolean } = await stripe.json(res);
+    const page = await stripe.json(res, z.object({ data: z.array(item), has_more: z.boolean() }), path);
     items.push(...page.data);
     after = page.has_more ? page.data.at(-1)?.id : undefined;
   } while (after);

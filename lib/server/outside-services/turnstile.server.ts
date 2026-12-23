@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { config } from "@/lib/server/config.server";
 import type { SpamReason } from "@/lib/content/spam-check";
 import { orFallback } from "./fallback.server";
@@ -22,6 +23,13 @@ const turnstile = new Turnstile();
 // test secrets outside development, it fails closed and refuses every form.
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/** What Cloudflare says of a token (https://developers.cloudflare.com/turnstile/get-started/server-side-validation/). */
+const VERDICT = z.object({
+  success: z.boolean(),
+  /** Why it failed: none for one that passed. */
+  "error-codes": z.array(z.string()).optional(),
+});
 
 /** Cloudflare's dummy secrets (1x…, 2x…, 3x… then zeros), which pass or fail every token. */
 const TEST_SECRET = /^[123]x0{10}/;
@@ -59,9 +67,9 @@ async function verifyTurnstile(token: string | undefined): Promise<SpamReason | 
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
     });
-    const result = await turnstile.json(res);
-    if (result?.success !== true) {
-      note("Turnstile rejected a submission:", result?.["error-codes"]);
+    const result = await turnstile.json(res, VERDICT);
+    if (!result.success) {
+      note("Turnstile rejected a submission:", result["error-codes"]);
       return "spam-failed" as const;
     }
     // No check of the host Turnstile names: on Netlify, the request's own
