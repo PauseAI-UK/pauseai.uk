@@ -4,7 +4,7 @@ The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San
 
 ## Today
 
-A new city's march needs a developer, to add it to `MARCHES` (`lib/marches.ts`). Then staff tell the people near it themselves: on Supporters' People they choose the "Wants a march nearby" tag and Near, within 50 miles, and send those people a broadcast.
+A new city's march needs a developer, to add it to `MARCHES` (`lib/marches.ts`) and `MARCH_PLACES` (`lib/events/march-places.ts`). Then staff tell the people near it themselves: on Supporters' People they choose the "Wants a march nearby" tag and Near, within 50 miles, and send those people a broadcast.
 
 ## New marches from the Luma calendar
 

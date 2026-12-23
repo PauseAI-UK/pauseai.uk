@@ -263,6 +263,9 @@ svg:has(+ .marked-highlight) path {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+  .register .register-form {
+    scroll-margin-top: 0;
+  }
   .pair {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -990,6 +993,12 @@ svg:has(+ .marked-highlight) path {
 .register-list {
   margin: 0;
   padding-left: 26px;
+}
+
+/* Beside the words, the form starts at the band's padding, so a link to it
+   lands on the band's top. */
+.register-form {
+  scroll-margin-top: clamp(48px, 5.56vw, 80px);
 }
 
 /* The form: a white card. */

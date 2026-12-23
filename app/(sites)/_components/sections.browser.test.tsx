@@ -191,6 +191,8 @@ describe("the sections with another site's march's words", () => {
   it("puts its own form in the register band", async () => {
     await render(<SignupRegister form={<p>Its own form</p>} movement="We are" />);
     await expect.element(page.getByText("Its own form")).toBeVisible();
+    // A link to the form lands on it, not on the words before it.
+    expect(document.getElementById("register")?.textContent).toBe("Its own form");
     expect(page.getByRole("button", { name: "Register" }).query()).toBeNull();
     await expect.element(page.getByText(/We are a big tent movement/)).toBeVisible();
   });
