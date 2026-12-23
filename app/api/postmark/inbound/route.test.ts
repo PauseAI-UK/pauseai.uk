@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
-import { webhookRequest } from "@/tests/postmark-webhooks";
+import { inboundEmail, webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
 import { emailCopy } from "@/lib/email/copy";
 import { serverProblems } from "@/lib/server/copy";
@@ -19,14 +19,11 @@ afterEach(() => vi.unstubAllEnvs());
 describeWithDatabase("POST /api/postmark/inbound", () => {
   useTestDatabase();
 
-  // Postmark's inbound webhook payload, trimmed to what we read.
-  const inbound = {
+  const inbound = inboundEmail({
     FromFull: { Email: "test-mp@parliament.example", Name: "Testy McTestface MP" },
     ToFull: [{ Email: "jane.482913@letters.pauseai.uk", Name: "" }],
-    CcFull: [],
-    Subject: "Re: S",
     TextBody: "Thanks.",
-  };
+  });
 
   it("forwards a reply to a letter, and records who it came from, not its text", async () => {
     const mp = await addTestMp();
@@ -52,7 +49,7 @@ describeWithDatabase("POST /api/postmark/inbound", () => {
         details: expect.objectContaining({
           from: "test-mp@parliament.example",
           name: "Testy McTestface MP",
-          messageId: null,
+          messageId: "inbound-1",
         }),
       },
     ]);
@@ -79,6 +76,11 @@ describeWithDatabase("POST /api/postmark/inbound", () => {
 
   it("throws what goes wrong as it forwards one, for Next to answer 500, so Postmark tries again", async () => {
     await expect(withDatabaseDown(() => POST(webhookRequest("/api/postmark/inbound", inbound)))).rejects.toThrow();
+  });
+
+  it("throws for an email without what it reads, for Next to answer 500, so Postmark sends it again", async () => {
+    const renamed = { ...inbound, ToFull: undefined, Recipients: inbound.ToFull };
+    await expect(POST(webhookRequest("/api/postmark/inbound", renamed))).rejects.toThrow("ToFull: ");
   });
 
   it("refuses requests without the right credentials", async () => {

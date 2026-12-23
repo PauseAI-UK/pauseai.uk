@@ -1,15 +1,16 @@
 import "server-only";
+import { z } from "zod";
 import { isMachineReply } from "@/lib/email-parsing/subjects";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { isBlocked } from "@/lib/email/email.server";
-import { isAutoResponder, type PostmarkProblem } from "@/lib/email/postmark-webhooks.server";
+import type { PostmarkBounce } from "@/lib/email/postmark-webhooks.server";
 import { send } from "@/lib/email/sending.server";
 import type { HandlingReason, ReplyHandling } from "./records.server";
 import { mailbox } from "@/lib/email/mailbox";
-import { lettersDomain, type Attachment } from "@/lib/server/outside-services/postmark.server";
+import { lettersDomain } from "@/lib/server/outside-services/postmark.server";
 import { isSiteNoreply, siteMailbox } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { gzipSync } from "node:zlib";
@@ -24,12 +25,11 @@ import { emailCopy } from "@/lib/email/copy";
 
 /**
  * Adds an 'auto_reply' event to the letter an automatic reply that Postmark
- * reported as a bounce answers, once per bounce. Returns whether it was one.
+ * reported as a bounce answers, once per bounce.
  */
-export async function recordAutoResponder(payload: PostmarkProblem): Promise<boolean> {
-  if (!isAutoResponder(payload)) return false;
+export async function recordAutoResponder(payload: PostmarkBounce): Promise<void> {
   const handling: ReplyHandling[] = [{ outcome: "not_forwarded", reason: "bounce_address" }];
-  const details = { from: payload.Email ?? "", bounceId: payload.ID ?? null, handling };
+  const details = { from: payload.Email, bounceId: payload.ID, handling };
   await query(
     `INSERT INTO letter_events (letter_id, status, details)
      SELECT s.letter_id, 'auto_reply', $2 FROM email_sends s
@@ -37,19 +37,16 @@ export async function recordAutoResponder(payload: PostmarkProblem): Promise<boo
        AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = s.letter_id AND e.status = 'auto_reply'
                        AND e.details->>'bounceId' = $3)
      LIMIT 1`,
-    [payload.MessageID ?? null, JSON.stringify(details), String(details.bounceId)],
+    [payload.MessageID, JSON.stringify(details), String(details.bounceId)],
   );
-  return true;
 }
 
-type Address = { Email?: string; Name?: string };
+const ADDRESS = z.object({ Email: z.string(), Name: z.string() });
+type Address = z.infer<typeof ADDRESS>;
 
 /** isMachineReply(), for an inbound email in Postmark's form. */
 export function isAutoReply(email: InboundEmail): boolean {
-  return isMachineReply(
-    (name) => email.Headers?.find((h) => h.Name?.toLowerCase() === name)?.Value,
-    email.Subject ?? "",
-  );
+  return isMachineReply((name) => email.Headers.find((h) => h.Name.toLowerCase() === name)?.Value, email.Subject);
 }
 
 /**
@@ -59,28 +56,26 @@ export function isAutoReply(email: InboundEmail): boolean {
  * thread, marks the letter as replied to.
  */
 async function recordReply(letter: { id: number; senderEmail: string }, email: InboundEmail): Promise<number> {
-  const from = email.FromFull?.Email ?? "";
+  const from = email.FromFull.Email;
   const status = isAutoReply(email) ? "auto_reply" : "replied";
   const details = {
     from,
-    name: email.FromFull?.Name ?? "",
+    name: email.FromFull.Name,
     to: addresses(email.ToFull),
     cc: addresses(email.CcFull),
     replyTo: email.ReplyTo || undefined,
-    messageId: email.MessageID ?? null,
+    messageId: email.MessageID,
     // What received it, as every email's event says (sentBy in email.server.ts).
     backend: "postmark",
   };
   return transaction(async (db) => {
     await query("SELECT 1 FROM letters WHERE id = $1 FOR UPDATE", [letter.id], db);
-    if (details.messageId) {
-      const [seen] = await query<{ id: number }>(
-        "SELECT id::int AS id FROM letter_events WHERE letter_id = $1 AND status IN ('replied', 'auto_reply') AND details->>'messageId' = $2",
-        [letter.id, details.messageId],
-        db,
-      );
-      if (seen) return seen.id;
-    }
+    const [seen] = await query<{ id: number }>(
+      "SELECT id::int AS id FROM letter_events WHERE letter_id = $1 AND status IN ('replied', 'auto_reply') AND details->>'messageId' = $2",
+      [letter.id, details.messageId],
+      db,
+    );
+    if (seen) return seen.id;
     const [event] = await query<{ id: number }>(
       "INSERT INTO letter_events (letter_id, status, details) VALUES ($1, $2, $3) RETURNING id::int AS id",
       [letter.id, status, JSON.stringify(details)],
@@ -105,14 +100,14 @@ async function keepWhole(
   letter: { id: number; senderEmail: string; mailbox: string },
   email: InboundEmail,
 ): Promise<void> {
-  if (!email.RawEmail || !email.MessageID) return;
-  const header = email.Headers?.find((h) => h.Name?.toLowerCase() === "message-id")?.Value;
+  if (!email.RawEmail) return;
+  const header = email.Headers.find((h) => h.Name.toLowerCase() === "message-id")?.Value;
   const rfc = messageIds(header)[0] ?? null;
   if (await hasMessage(letter.id, rfc)) return;
   const raw = Buffer.from(email.RawEmail, "utf8");
   const key = `postmark/${email.MessageID}.eml.gz`;
   await saveLetterReply(key, gzipSync(raw));
-  const from = (email.FromFull?.Email ?? "").toLowerCase();
+  const from = email.FromFull.Email.toLowerCase();
   await query(
     `INSERT INTO letter_replies (letter_id, account, rfc_message_id, from_address, from_name, subject, at, from_us,
        blob_key, size, from_supporter)
@@ -122,8 +117,8 @@ async function keepWhole(
       `${letter.mailbox}@${lettersDomain()}`.toLowerCase(),
       rfc,
       from,
-      email.FromFull?.Name ?? "",
-      email.Subject ?? "",
+      email.FromFull.Name,
+      email.Subject,
       now(),
       key,
       raw.length,
@@ -134,13 +129,8 @@ async function keepWhole(
 }
 
 /** The addresses of a list of them, as a line: "a@example.com, b@example.com"; none for an empty list. */
-function addresses(list: Address[] | undefined): string | undefined {
-  return (
-    list
-      ?.map((a) => a.Email)
-      .filter(Boolean)
-      .join(", ") || undefined
-  );
+function addresses(list: Address[]): string | undefined {
+  return list.map((a) => a.Email).join(", ") || undefined;
 }
 
 /** Adds to a reply's event how it was handled, replacing any from an earlier try. */
@@ -151,23 +141,25 @@ async function noteHandling(eventId: number, handling: ReplyHandling[]): Promise
   ]);
 }
 
-export type InboundEmail = {
-  MessageID?: string;
-  OriginalRecipient?: string;
-  FromFull?: Address;
-  ToFull?: Address[];
-  CcFull?: Address[];
-  BccFull?: Address[];
-  Subject?: string;
-  Date?: string;
-  Headers?: { Name?: string; Value?: string }[];
+/** An email Postmark took in, as its inbound webhook gives it (https://postmarkapp.com/developer/webhooks/inbound-webhook). */
+export const INBOUND_EMAIL = z.object({
+  MessageID: z.string(),
+  OriginalRecipient: z.string(),
+  FromFull: ADDRESS,
+  ToFull: z.array(ADDRESS),
+  CcFull: z.array(ADDRESS),
+  BccFull: z.array(ADDRESS),
+  Subject: z.string(),
+  Date: z.string(),
+  Headers: z.array(z.object({ Name: z.string(), Value: z.string() })),
   /** The Reply-To line, as it came. */
-  ReplyTo?: string;
-  TextBody?: string;
-  Attachments?: Attachment[];
-  /** The whole message, as it came, which the server sends with RawEmailEnabled on. */
-  RawEmail?: string;
-};
+  ReplyTo: z.string(),
+  TextBody: z.string(),
+  Attachments: z.array(z.object({ Name: z.string(), Content: z.string(), ContentType: z.string() })),
+  /** The whole message, as it came: none where the server doesn't have RawEmailEnabled on. */
+  RawEmail: z.string().optional(),
+});
+export type InboundEmail = z.infer<typeof INBOUND_EMAIL>;
 
 /**
  * The mailboxes an email may be a reply to: each of our addresses it was
@@ -176,8 +168,8 @@ export type InboundEmail = {
  */
 function letterMailboxes(email: InboundEmail): string[] {
   const suffix = `@${lettersDomain()}`;
-  return [email.OriginalRecipient, ...[email.ToFull, email.CcFull, email.BccFull].flat().map((a) => a?.Email)]
-    .map((address) => address?.toLowerCase() ?? "")
+  return [email.OriginalRecipient, ...[email.ToFull, email.CcFull, email.BccFull].flat().map((a) => a.Email)]
+    .map((address) => address.toLowerCase())
     .filter((address) => address.endsWith(suffix))
     .map((address) => address.slice(0, -suffix.length).replace(/^reply\+/, ""));
 }
@@ -192,7 +184,7 @@ function letterMailboxes(email: InboundEmail): string[] {
  * (keepWhole). Returns who it went to.
  */
 export async function forwardReply(email: InboundEmail): Promise<string[]> {
-  const from = email.FromFull?.Email ?? "";
+  const from = email.FromFull.Email;
   // Our own mail coming back round, such as a forwarded copy: never forward it again.
   const ours = from.toLowerCase().endsWith(`@${lettersDomain()}`) || isSiteNoreply(from);
   const mailboxes = letterMailboxes(email);
@@ -219,7 +211,7 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
   // Who it might go to, and why: the shared inbox, then the sender, each
   // left out if they already have it, and the sender if they wrote it.
   const fromSender = from.toLowerCase() === letter.senderEmail.toLowerCase();
-  const copied = [...(email.ToFull ?? []), ...(email.CcFull ?? [])].map((a) => a.Email?.toLowerCase());
+  const copied = [...email.ToFull, ...email.CcFull].map((a) => a.Email.toLowerCase());
   const plan = (
     [
       [config.policyInbox, "policy_inbox"],
@@ -253,13 +245,13 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
       .map((a) => (a.Name ? `${a.Name} <${a.Email}>` : a.Email))
       .join(", ");
   const original = [
-    `From: ${email.FromFull?.Name ?? ""} <${from}>`,
+    `From: ${email.FromFull.Name} <${from}>`,
     ...[
       ["To", named(email.ToFull)],
       ["Cc", named(email.CcFull)],
     ].flatMap(([field, list]) => (list ? [`${field}: ${list}`] : [])),
-    `Date: ${email.Date ?? ""}`,
-    `Subject: ${email.Subject ?? ""}`,
+    `Date: ${email.Date}`,
+    `Subject: ${email.Subject}`,
   ].join("\n");
   // Why the sender won't get a copy, for the shared inbox's: their own follow-up says so already.
   const senderNote = fromSender
@@ -283,21 +275,21 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
         // Answering it reaches whoever wrote, and the letter's address, so it's kept with the letter: each
         // named, whoever wrote as their email named them, the letter's address as the letter's From did.
         ReplyTo: [
-          from && mailbox(email.FromFull?.Name, from),
+          from && mailbox(email.FromFull.Name, from),
           mailbox(letter.senderName, `${letter.mailbox}@${lettersDomain()}`),
         ]
           .filter(Boolean)
           .join(", "),
-        Subject: email.Subject ?? "",
+        Subject: email.Subject,
         TextBody: `${
           fromSender
             ? copy.forwardedReply.followUp(letter.senderName, letter.mpName)
             : to === letter.senderEmail
               ? copy.forwardedReply.toSender(letter.mpName)
               : [copy.forwardedReply.toInbox(letter.mpName, letter.senderName), senderNote].filter(Boolean).join("\n\n")
-        }\n\n${original}\n\n${email.TextBody ?? ""}`,
+        }\n\n${original}\n\n${email.TextBody}`,
         Headers: threading,
-        Attachments: email.Attachments?.map(({ Name, Content, ContentType }) => ({ Name, Content, ContentType })),
+        Attachments: email.Attachments.map(({ Name, Content, ContentType }) => ({ Name, Content, ContentType })),
         Tag: "forwarded-reply",
       },
       "forwarded-reply",
