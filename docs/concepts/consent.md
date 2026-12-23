@@ -87,14 +87,9 @@ stops every bulk email to it: "No bulk emails" or "Do not email", whoever
 set it (`CALENDAR_STOPS` in `lib/supporters/opt-outs.server.ts`, from
 `consent_stops`). A block alone doesn't.
 
-The site takes the address off Luma's list of contacts as a person or staff
-records the stop (`offCalendarAfter`). The Luma import's next full pass over
-the contacts takes off anyone it still lists, so a flag ticked in CiviCRM
-reaches Luma within a few hours. Once we've taken someone off, Luma stops
-listing them, which the pass after records as a stop of Luma's own
-(`luma-contacts`). A supporter's page gives the reason we took them off, not
-Luma's record of it. They stay off after the stop is lifted, as only following
-the calendar again puts someone back.
+A person or staff recording the stop takes them off at once, and a flag ticked
+in CiviCRM does within a few hours. They stay off after the stop is lifted, as
+only following the calendar again puts someone back.
 
 **How an answer is picked.** Each answer is yes or no, with a reason from
 a short list, when, and which source said so. It's the first of these:
@@ -146,23 +141,13 @@ An opt-out is only ever a real stop, told us by its own sender. Leaving a
 box unticked isn't one, nor is CiviCRM's `not_opted_in`: neither undoes a
 yes from another source.
 
-What tells us is the row's `source`. Most are plain from the code that
-records them: a broadcast's unsubscribe link or a mail app's own
-Unsubscribe button, a reply or anything else staff record, the contact
-preferences page, CiviCRM's lists and its check before a broadcast, and
-WhatsApp. What isn't:
+What told us is the row's `source`, such as an unsubscribe link, a reply, the
+contact preferences page, CiviCRM or WhatsApp. Two aren't what they seem:
 
-- **Luma's webhook**, `calendar.person.unsubscribed` (`/api/luma/webhook`,
-  `lib/events/luma-webhooks.server.ts`), is a stop to events by email, as
-  the calendar's emails are about events. Luma doesn't say whether it was
-  an unsubscribe, a block or a spam report. `calendar.person.subscribed`
-  closes the row, but Luma sends it for a new follower, not for one coming
-  back.
-- **The Luma import's pass over the calendar's contacts**
-  (`recordContactsPass`) catches what the webhook doesn't: returns,
-  removals, blocks, and anyone who left before the webhook was set up. A
-  contact a full pass doesn't list is opted out, as `luma-contacts`, and
-  an open opt-out of Luma's begun before it listed them again is closed.
+- **Luma** tells us by its webhook when someone leaves the calendar, but not
+  whether they unsubscribed, were blocked or reported spam. It misses some,
+  so the import looks through the calendar's contacts as well
+  (`recordContactsPass`).
 - **A spam complaint** (`postmark-complaint`), from anyone, about any
   email, is an opt-out of every bulk email, beside the block it makes
   (`docs/concepts/letters.md`, "Email").
@@ -181,10 +166,7 @@ its `updateSubscriptions` too, so Global's records and mail honour it, and
 so do the opt-ins a person makes on the contact preferences page
 (`lib/supporters/civicrm-updates.server.ts`, whose comments say which go
 and why the rest don't). We never set "Do not email", "Do not SMS" or "Do
-not phone". Those are a person's word to Global, which we honour
-("Whether we'd contact someone", above), and nothing of ours could lift
-them again. CiviCRM can refuse a resubscribe, which only Global's own
-pages can change; the yes stays ours either way.
+not phone", which are a person's word to Global.
 
 ## The contact preferences page
 
@@ -240,10 +222,6 @@ all, and keeps each contact's member details, its flags (on hold, "No bulk
 emails", "Do not email", "Do not phone" and "Do not SMS") and its status on
 the two UK lists, `newsletter` and `volunteer_updates`.
 
-The only date CiviCRM gives is the day they joined. So each flag's and list's
-`_since` is when a pull saw it change. Where that's the same as
-`first_seen_at`, it was already so when we first saw the contact.
-
 A contact a complete pull doesn't return has left the UK chapter, often by
 saying no to sharing with us, though Global doesn't say why: it may have
 moved abroad, been deleted or been merged into another contact. It's marked
@@ -251,11 +229,8 @@ moved abroad, been deleted or been merged into another contact. It's marked
 fewer contacts than were there, nobody is marked gone, as that's more
 likely CiviCRM's mistake, and the run says so, to tell Global.
 
-A new hold blocks the address (`email_blocks`; `docs/concepts/letters.md`,
-"Email"), as a problem of the kind `hold`, which staff can lift with a note on
-the blocked addresses page. CiviCRM lifting the hold lifts the block too. The
-chapter contacts API has no way to lift a hold, so staff lifting a block
-leaves the hold there.
+An address CiviCRM has on hold is blocked here too, until CiviCRM lifts the
+hold or staff lift the block. Staff lifting it leaves the hold in CiviCRM.
 
 Two more of its actions are used: `updateSubscriptions`, for our opt-outs
 and the opt-ins made on our page ("Opt-outs", above), and

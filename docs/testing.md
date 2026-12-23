@@ -395,8 +395,8 @@ schema, so the type check finds every row that names a changed column.
 
 ## Commands
 
-The ones used most while working. `package.json` has the rest, and
-`scripts/README.md` says what each script does.
+The ones used most while working. `package.json` has the rest, and each
+script in `scripts/` says what it does at its top.
 
 ```bash
 npm run gate              # the CI gate: the fast checks on the changed files, then everything CI runs (below)

@@ -21,6 +21,8 @@ import { render, Sql } from "./sql.server";
 // The opening and the query are sent together, so they cost one trip to the
 // database, as the query alone would. Both settings end with the
 // transaction, so the connection goes back to the pool as the owner's.
+// They can't be given as the connection is made, as Netlify's pooler refuses
+// a setting given then.
 
 let pool: postgres.Sql | undefined;
 

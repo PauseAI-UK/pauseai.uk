@@ -15,10 +15,8 @@ a leaver's is suspended or deleted, so Google won't sign them in. A
 session they already have lasts until it ends, or an admin ends it on
 `/staff/admin/accounts`.
 
-Google sends people back only to the live site, so a deploy preview's login
-goes through it: the live site passes the login on to the preview, signed
-with a key only it holds, and the preview logs them in to its own database
-(`docs/operations.md`, "Gmail and logging in").
+A deploy preview's login goes through the live site, as Google sends people
+back only there (`docs/operations.md`, "Gmail and logging in").
 
 The first login gives an address a staff account (`staff_accounts`), and
 what it can open at the organisation it logged in to
@@ -43,18 +41,12 @@ organisation at whose address it began. So logging someone out everywhere, or
 removing them, ends only their sessions at that organisation.
 
 Every page, download and button names its part when it calls `requireStaff()`,
-which can't be called without one. Someone who can't open the part gets a page
-at the same address naming the part they'd need and the admins who can tick it
-(`forbidden.tsx`, beside the signed-in pages' layout). A button used on pages
-in two parts names the part of what it changes. A note on a supporter needs
-the supporters part, and one on a politician the politicians part. Unblocking
-a politician's address needs Addresses to fix, and any other needs Blocked
-addresses. `canOpen()`, and `canOpenSql()` for a query, say whether someone
-can open a part, for the sidebar, the pages and who a notification is for.
+which can't be called without one. Someone who can't open the part is told
+which they'd need, and which admins can tick it. A button names the part of
+what it changes, whatever page it's on: a note on a supporter needs the
+supporters part, and one on a politician the politicians part.
 `tests/checks/staff-auth.test.ts` checks every page and download names its
-folder's part. The `permissions` storyboard section checks that a new account
-opens only the dashboard, Your account, Press and Asks, and that none of those
-holds a supporter's name or email.
+folder's part.
 
 A page shows the same to everyone who can open it. So what a supporter
 wrote stays in Supporters: their name and words on their letter to their
@@ -117,12 +109,7 @@ Each kind is declared in `NOTIFICATION_KINDS`
 (`lib/email/notification-kinds.ts`), with a comment saying what it is and
 when it ends. The feature that opens it says when it's still true, and
 gives its words (`OpenKind`), one set that's the same on the strip and in
-the email. One job sweeps them for each organisation: it ends those that
-are no longer true and tries again the emails that failed
-(`sweepNotifications`). It's the one of the organisation's jobs that can
-sweep and runs most often (`sweeperOf()` in `lib/import-runs.ts`): the
-sending, every quarter hour, for PauseAI UK, and the nightly tidying for
-March to Freeze AI, which doesn't run the sending.
+the email. One of the organisation's jobs ends those no longer true.
 
 **Where it shows.** The sidebar counts what waits beside each part: orange
 for the staff member's own, grey for others'. Each notification is a strip
@@ -171,14 +158,8 @@ The lists that have saved filters (`SAVED_LISTS`) aren't `FILTER_LISTS`
 (`lib/stored-filters.ts`), which is the lists a mailing or a broadcast can
 be to.
 
-Filters live in the URL, so loading one is a link to its parameters and
-`saved=<id>`, which every link in the bar keeps. Nothing is held in the
-browser: each page compares its URL with the filter it names to know
-whether it's been edited.
-
-A saved filter can hold a value that has since gone, such as a deleted
-ask (its list's `filter-problems.server.ts`). The list leaves that value
-out, the page says so over the list, and it doesn't count as an edit.
+A saved filter can hold a value that has since gone, such as a deleted ask.
+The list leaves that value out, and the page says so.
 
 Erasing a supporter takes their exact names, emails, phone numbers and
 postcode, ignoring case, out of every saved filter's name and typed
@@ -246,24 +227,18 @@ staff to tidy, as a contact's badly formatted phone number. A run with a
 red problem is red, "Not working"; one whose problems are all amber is
 amber, "Problems".
 
-Staff are told of a failure, or of a problem the run before didn't have, by
-its code ("Notifications", above). So a job that keeps going wrong in the same
-way says so only once until a run goes right, even if it's about a different
-letter or event each time (`lib/server/import-runs.server.ts`). A problem with
-an alert of its own, such as a Gmail account Google disconnected, is marked
-told, so the run's notification leaves it out. A run that went wrong only
-because a service was slow or down for a moment is tried again a few minutes
-later, and staff are told only if the last try goes wrong too
-(`docs/operations.md`, "When a service fails for a while"). A run can be held
-for staff to decide on, as a body's import that would change too much is.
+Staff are told of a failure, or of a problem the run before didn't have. So a
+job that keeps going wrong in the same way says so only once until a run goes
+right, even if it's about a different letter each time. A run that went wrong
+only because a service was slow or down is tried again a few minutes later,
+and staff are told only if the last try goes wrong too (`docs/operations.md`,
+"When a service fails for a while"). A run can be held for staff to decide on,
+as a body's import that would change too much is.
 
 `/staff/admin/scheduled-jobs` shows each job's newest run on a card, and
 each job's own page (`/staff/admin/scheduled-jobs/<slug>`) has its button
-and every run it keeps. How long runs are kept is in
-`lib/jobs/log-retention.server.ts`: never less than the health check's
-rule looks back, three scheduled times in a row, so a monthly job's are
-kept three months. How a job's page gathers its many
-runs is in `docs/staff-pages.md`, "A job's log".
+and every run it keeps. How a job's
+page gathers its many runs is in `docs/staff-pages.md`, "A job's log".
 
 One run of a job goes at a time, whoever starts it, its schedule or a staff
 member's press (`runJob()` in `lib/jobs/jobs.server.ts`). A run started
@@ -325,31 +300,19 @@ are kept:
   a listener for anything else thrown from our own scripts
   (`components/layout/ErrorReporter.tsx`, `lib/browser-errors.ts`).
 
-**One row an error.** Two happenings are the same error when their key
-matches: what was running, where, the error's class, and its words with what
-varies taken out, so "No politician 4127" and "No politician 4128" are one
-(`lib/oversight/error-key.ts`). Where it was is the route's pattern, never the
-request's path, which can hold an ID or a token. A Postgres error is known by
-its code and constraint, and nothing of its message, which can quote the value
-it refused. The key is coarse on purpose, for the reason at the top of that file.
+**One row an error.** Two happenings are the same error when they differ only
+in what varies, so "No politician 4127" and "No politician 4128" are one
+(`lib/oversight/error-key.ts`).
 
-**Who's told.** Each error to do is a notification, counted beside Errors
-("Notifications", above). It's emailed when it's new, and at most once a day
-while it goes on, with a limit on how many go in an hour. An email holds the
-error's words with what varies taken out, never as thrown, as what's sent to
-Gmail can't be erased from here. What a browser throws that doesn't lose the
-page is kept and never emailed about, as much of it isn't ours (extensions,
-in-app browsers), unless its words have earned an email
-(`BROWSER_WORDS_EMAILED`). Nothing is kept in development, where the error is
-on the screen. Three things never reach the hook, as Next answers them itself,
-so none is kept: a missing page, a redirect, and a Server Action posted from a
-browser still on an older deploy.
+**Who's told.** An error is emailed when it's new, and at most once a day while
+it goes on, with a limit on how many go in an hour. An email never quotes the
+error as thrown, as it may hold someone's details, and what's sent to Gmail
+can't be erased from here. What a browser throws that doesn't lose the page is
+kept and never emailed about, as much of it isn't ours, such as extensions'.
 
-**What a browser posts is whatever anyone sends.** So the route guards
-itself. It takes only a page of the site's own, caps what it keeps, and
-keeps only so many new errors from browsers in an hour. Their emails have
-an hour's limit of their own, so junk can't use up the server's and hide a
-real error, and an email about one says which page, and quotes none of it.
+**What a browser posts is whatever anyone sends.** So the route takes only a
+page of the site's own, caps what it keeps, and has an hourly limit of its own
+for emails, so junk can't hide a real error.
 
 **What people see.** Admins see every error at `/staff/admin/errors`, and
 mark one done from its page; happening again moves it back to To do.

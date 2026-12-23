@@ -106,24 +106,12 @@ its check has passed is the same, `conferenceTaking()`
 signed up for the conference already, registers them on Luma for each event
 they chose, and keeps the sign-up, whatever Luma said.
 
-A row of `conference_signups` is one person's sign-up to one conference.
-Who they are is its form entry. It adds only what nothing else holds:
-
-- `bed`: empty if they asked for none, else where the request stands, with
-  who decided and when;
-- `nights`, the nights they chose once the bed was approved, and
-  `nights_link_hash`, the hash of the token in their link to choose them
-  (below). Nothing reads or writes `hotel_confirmed_at`;
-- `answers`, every answer the site only shows, each with its question as
-  the person saw it, the form it was on and when it was sent. So a
-  question reworded needs no migration, and an old answer stays beside the
-  question that was asked;
-- `note`, which staff write.
-
-The days they're coming aren't in the row. Where a sign-up stands for each
-event is as Luma has its guests (`luma_guests`), or, until the import has
-copied a new registration, what the form asked of Luma and whether Luma
-took them.
+A row of `conference_signups` is one person's sign-up to one conference. Who
+they are is its form entry. The row adds where their request for a bed stands,
+the nights they chose, and their answers, each with its question as they saw
+it. So a question can be reworded, and an old answer stays beside the question
+that was asked. The days they're coming aren't in the row, as those are
+Luma's.
 
 **One row is one registration.** Every list of people at our events keeps
 this rule, as an event's page has a row for each of Luma's guests

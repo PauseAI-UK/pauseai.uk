@@ -6,7 +6,8 @@ import { queryAsOwner } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 
 // Every row belongs to an organisation, and the site's queries see only
-// their organisation's (plans/organisations.md, "Database"). These read
+// their organisation's (docs/database.md, "Each organisation's
+// rows"). These read
 // Postgres's own catalogue of the schema the migrations make, so a new
 // table fails until it has the column, its default and its policy, and the
 // site's role can read it; and they fail on the site's code querying as the

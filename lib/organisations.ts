@@ -13,7 +13,7 @@ import {
 } from "./staff-sections";
 
 // The organisations the site serves, each with its own public site, staff
-// pages and data (plans/organisations.md). Every row in the database belongs
+// pages and data (docs/code-rules.md, "Organisations"). Every row in the database belongs
 // to one, by its `id` (the organisations table holds the same ids), and a
 // query sees only its organisation's rows (lib/server/db.server.ts).
 //
@@ -55,8 +55,7 @@ export type PlaceSource = keyof typeof PLACE_SOURCES;
 export type NearTakes = "code or town" | "code or city";
 
 /**
- * What differs by country (plans/organisations.md, "What differs by
- * country"): how its dates, times and numbers are written, whether it has
+ * What differs by country: how its dates, times and numbers are written, whether it has
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with

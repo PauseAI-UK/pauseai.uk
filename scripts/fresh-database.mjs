@@ -331,7 +331,7 @@ export function addFixtureData(url) {
   psql(url, "-1", "-f", FIXTURE_DATA_LINKED);
 }
 
-/** The mailbox broadcasts go from and their replies come to (BROADCAST_SENDER in lib/broadcasts/broadcasts.ts). */
+/** The mailbox broadcasts go from and their replies come to (broadcastSenderOf() in lib/organisations.ts). */
 const BROADCAST_MAILBOX = "hello@pauseai.uk";
 
 /**

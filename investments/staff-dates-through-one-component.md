@@ -6,7 +6,7 @@ Size: M. Kind: architecture.
 
 A date or a time on the staff pages is written in the organisation's time zone and its country's way (`lib/staff-time.ts`). The formatters are plain functions, called from several hundred places: components, copy files, emails and downloads. Each call now hands in the organisation, so every component that shows a date takes an `organisation` prop, or asks `useOrganisation()`, only to pass it on. A page's column list that formats a date became a function of the organisation for the same reason.
 
-So a change to how a date is shown, such as the plan's time shown in the viewer's own zone on hover (`plans/organisations.md`, "Later"), means the same edit in each of those places again.
+So a change to how a date is shown, such as showing a time in the viewer's own zone on hover, means the same edit in each of those places again.
 
 ## Fix
 
