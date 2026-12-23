@@ -84,15 +84,15 @@ written:
   to the rows it applies to. The index is written exactly as the query
   writes the expression, casts included, or Postgres won't use it
   (`audit_log_status_sets`, for a politician's history).
-- **One that builds a row for each of many things from several sources**
-  (a list of supporters, each with their name, emails, counts and latest
+- **One that builds a row for each of many things from several sources** (a
+  list of supporters, each with their name, emails, counts and latest
   activity). It groups each source once and joins the results, rather than
-  running a subquery per column for every row (`supporters_summary`). A
-  list sorted or filtered by a value such a query works out can't use an
-  index on that value. So keep the query's rows (a materialized view, as
-  `supporters_list`) and read the kept rows. And take the page's rows
-  before building their columns, or the columns are built for every row
-  the sort reads.
+  running a subquery per column for every row (`supporters_summary`). A list
+  sorted or filtered by a value such a query works out can't use an index on
+  that value. So keep the query's rows (a materialized view, as
+  `supporters_list_all`) and read the kept rows. And take the page's rows
+  before building their columns, or the columns are built for every row the
+  sort reads.
 
 For either, check it before calling it done, on a database filled to about
 the size the real data will reach in a year:

@@ -1,5 +1,5 @@
 // Our forms: each one's name, as a form entry's `form` has it, and every phrase
-// that mentions it, for staff and for the person (docs/domain-concepts.md,
+// that mentions it, for staff and for the person (docs/concepts/supporters.md,
 // "Form entries"). Every list of the forms and of their words is made from
 // this one. What a yes on a form means is its row of the `forms` table, which
 // the consent rules read: a form is in both, or

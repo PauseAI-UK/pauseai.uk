@@ -34,9 +34,8 @@ wrong.
 
 ## Styling
 
-The look itself (colours, type, buttons, cards) is in the rest of this
-guide. Look in the component gallery before writing a
-component or CSS, as the piece may exist, or need only a variant.
+These are the rules for writing CSS. What the site looks like is in the rest
+of this guide.
 
 - **Global CSS is two files**, which the root layout imports and nothing
   else does: `styles/tokens.css` and `styles/base.css`.
@@ -55,17 +54,9 @@ component or CSS, as the piece may exist, or need only a variant.
 - **`.container` sets only its sides** (its width, side margins and side
   padding), so a module class on the same element can set its top and
   bottom.
-- **Every colour is a token.** No hex, `rgb()`/`hsl()` with numbers, or
-  named colour outside `styles/tokens.css`, which Stylelint refuses. An
-  alpha uses the `-rgb` channels: `rgb(var(--white-rgb) / 0.1)`.
-- **In `components/ui/`, sizes are tokens too**, and Stylelint refuses a
-  raw `px` or `rem` in a margin, padding, gap, font size or corner there
-  ("Using the spacing" and "When a value isn't a token", below). The kit's files not converted yet are listed in
-  `stylelint.config.mjs`, to be converted, not added to.
-- **Density is a container's.** A screen of tables and filters sets
-  `data-density="compact"` on itself, and the kit's pieces inside it are
-  tighter. Components take no density prop ("Density",
-  below).
+- **Colours are tokens, and so are the kit's sizes** ("Colours" and "Spacing,
+  type sizes and corners", below).
+- **Density is a container's**, never a component's prop ("Density", below).
 - **Fields are the kit's.** Every `<input>`, `<select>` and `<textarea>` is
   one of those in `components/ui/Controls.tsx`
   (`tests/checks/form-controls.test.ts`).
@@ -142,10 +133,9 @@ page (`/gallery/tokens`) draws them. Spacing is an 8px grid, with 4px and
 fields, notes, tables, tags).
 
 In `components/ui/`, Stylelint refuses a raw `px` or `rem` in a margin,
-padding, gap, font size or corner: they're tokens there. The kit's files
-whose sizes aren't tokens yet are listed in `stylelint.config.mjs`. They
-are there to be converted, and the list isn't to be added to. Elsewhere,
-use the tokens where they fit.
+padding, gap, font size or corner: they're tokens there. The kit's files whose
+sizes aren't tokens yet are listed in `stylelint.config.mjs`, to be converted,
+not added to. Elsewhere, use the tokens where they fit.
 
 ### Using the spacing
 
@@ -216,8 +206,7 @@ take whatever value they need:
 
 Outside `components/ui/`, an off-scale space or type size is allowed when
 nothing on the scale looks right, with a comment saying why. Inside
-`components/ui/`, Stylelint refuses one. For one of the cases above, use
-`/* stylelint-disable-next-line declaration-property-value-disallowed-list -- why */`.
+`components/ui/`, only the cases above are allowed, each after `/* stylelint-disable-next-line declaration-property-value-disallowed-list -- why */`.
 
 Don't add a token for a one-off. A new token is for a value two or more
 components share, and it goes in `styles/tokens.css` with what it's for.
@@ -231,12 +220,12 @@ Cards have a thin border in `--border`. There are no heavy or coloured
 borders, except for active and focus states and the feature card's accent
 edge.
 
-A box that shows a state says so with its tint. The background is the
-status colour's `-bg` token (`--status-red-bg`, `--status-amber-bg`,
-`--status-green-bg`), and the words can take the status colour. On staff
-pages that box is a strip, with no border (`docs/staff-pages.md`, "Strips, not alerts").
-A state never has a thick edge on one side, which bends into a wedge on a
-rounded corner.
+A box that shows a state says so with its tint. The background is the status
+colour's `-bg` token (`--status-red-bg`, `--status-amber-bg`,
+`--status-green-bg`), and the words can take the status colour. On staff pages
+that box is a strip, with no border (`docs/staff-pages.md`, "Strips, not
+alerts"). A state never has a thick edge on one side, which bends into a wedge
+on a rounded corner.
 
 Only the current state is tinted. A history of past events is plain, so
 the one thing in colour is the thing that's true. A past run in a job's
@@ -430,9 +419,9 @@ inside a section are `Callout`. A page that ends by asking people to join
 ends with `Closing`. A page of plain prose, a reading column wide, such as
 the privacy policy, is `ProsePage`.
 
-The public site's cards are in `components/ui/`, and an area's own cards
-are built on the same look. All of them are white with the card border,
-the card's corners and the slight shadow. A staff page's cards are a different component
+The public site's cards are in `components/ui/`, and an area's own cards are
+built on the same look. All of them are white with the card border, the card's
+corners and the slight shadow. A staff page's cards are a different component
 (`Card` in `ui/Grid`, in `docs/staff-pages.md`, "Surfaces").
 
 ## Parts with a look of their own
@@ -472,11 +461,34 @@ briefings", "The march sign-up").
 
 ## Interface text
 
-- **Sentence case** for labels, buttons and headings: "Your name", "Find my MP", "Send email". Not "Your Name" or "Find My MP". Proper nouns keep their capitals: "MP", "PauseAI", "Airtable".
-- **Full stops** on messages that are sentences: errors, notices, hints and confirmations. "Please enter your name.", "Postcode not found."
-- **No full stops** on labels, buttons, headings, or a word or two of status: "Your email", "Preview", "Sending".
-- **No colon to set something up**: not "sends its own emails: mainly Critical Alerts…", but a plain sentence, "may email you Critical Alerts when something urgent happens, and other news now and then". The colon version reads as machine-written. A tag's colon before its why ("Not sent: no consent"; `docs/staff-pages.md`, "Status colours") stays.
-- **WhatsApp approves the template**: "the template is waiting for WhatsApp to approve it", "WhatsApp rejected the template", never "its words" or "these words", though the code calls a template's text its words.
-- **Dates as people say them**, the way the organisation's country writes them (`localeOf()` in `lib/organisations.ts`): in the UK "23 Oct 2026", and with a time, "23 Oct 2026, 10:34"; in the US "Oct 23, 2026" and "Oct 23, 2026, 10:34 AM PT". Never "2026-10-23". A time says its zone where the country has more than one.
-- **The organisation's time.** Every date and time on the staff pages, and in the emails staff get, is in the organisation's time zone, summer time included, through the functions in `lib/staff-time.ts`. So is the day anything is put under, counted as today, or dated. A time is never cut to its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL). No staff code names a time zone or a locale: `tests/checks/organisation-times.test.ts` fails on one that does.
-- **Dates in a download** are for a spreadsheet to read and sort. A CSV's times are "2026-10-23 10:34", in the organisation's time zone, or "2026-10-23" in a column the list shows as days. JSON has each in full, as ISO 8601.
+- **Sentence case** for labels, buttons and headings: "Your name", "Find my
+  MP", "Send email". Not "Your Name" or "Find My MP". Proper nouns keep their
+  capitals: "MP", "PauseAI", "Airtable".
+- **Full stops** on messages that are sentences: errors, notices, hints and
+  confirmations. "Please enter your name.", "Postcode not found."
+- **No full stops** on labels, buttons, headings, or a word or two of status:
+  "Your email", "Preview", "Sending".
+- **No colon to set something up**: not "sends its own emails: mainly Critical
+  Alerts…", but a plain sentence, "may email you Critical Alerts when
+  something urgent happens, and other news now and then". The colon version
+  reads as machine-written. A tag's colon before its why ("Not sent: no
+  consent"; `docs/staff-pages.md`, "Status colours") stays.
+- **WhatsApp approves the template**: "the template is waiting for WhatsApp to
+  approve it", "WhatsApp rejected the template", never "its words" or "these
+  words", though the code calls a template's text its words.
+- **Dates as people say them**, the way the organisation's country writes them
+  (`localeOf()` in `lib/organisations.ts`): in the UK "23 Oct 2026", and with
+  a time, "23 Oct 2026, 10:34"; in the US "Oct 23, 2026" and "Oct 23, 2026,
+  10:34 AM PT". Never "2026-10-23". A time says its zone where the country has
+  more than one.
+- **The organisation's time.** Every date and time on the staff pages, and in
+  the emails staff get, is in the organisation's time zone, summer time
+  included, through the functions in `lib/staff-time.ts`. So is the day
+  anything is put under, counted as today, or dated. A time is never cut to
+  its day in UTC (`toISOString().slice(0, 10)`, or `::date` in SQL). No staff
+  code names a time zone or a locale:
+  `tests/checks/organisation-times.test.ts` fails on one that does.
+- **Dates in a download** are for a spreadsheet to read and sort. A CSV's
+  times are "2026-10-23 10:34", in the organisation's time zone, or
+  "2026-10-23" in a column the list shows as days. JSON has each in full, as
+  ISO 8601.

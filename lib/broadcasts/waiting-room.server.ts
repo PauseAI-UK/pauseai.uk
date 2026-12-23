@@ -28,7 +28,7 @@ import { rowId } from "@/lib/list-params";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { SITE_ACTOR } from "./broadcasts";
 
-// The waiting room (docs/domain-concepts.md, "The waiting room"): a message
+// The waiting room (docs/concepts/broadcasts.md, "The waiting room"): a message
 // asking to join, from a number we don't have in it, starts a chat, and our
 // number asks why they're interested. Their reply goes to the check
 // (./waiting-room-check.server.ts): one that passes is let in, made a form entry and sent

@@ -44,7 +44,7 @@ import { letterProblems } from "./copy";
 // or mailing, read from a mailbox and kept whole, in Netlify Blobs with a row
 // in one_off_messages. A message is kept once by its Message-ID, and threaded
 // across mailboxes by the IDs it answers, as each has its own Gmail threads.
-// docs/domain-concepts.md says what counts, and who sees what.
+// docs/concepts/letters.md says what counts, and who sees what.
 
 /** The headers that say who a message is from and to, and what it answers. */
 export const ONE_OFF_HEADERS = [

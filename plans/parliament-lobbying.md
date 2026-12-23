@@ -35,7 +35,7 @@ letter seriously, so the campaign's public page asks for the first
 line of it before the letter. The lobby's Luma event asks for it, as
 it asks for the postcode, and so does PauseCon's form for those who
 tick the lobby. The site keeps it from each, and the link to write to
-their MP (#515) fills it in (`docs/domain-concepts.md`, "The questions
+their MP (#515) fills it in (`docs/concepts/events.md`, "The questions
 an event asks").
 
 ## Still to build

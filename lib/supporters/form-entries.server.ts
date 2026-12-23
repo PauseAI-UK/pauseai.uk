@@ -6,7 +6,7 @@ import { linkSupporters } from "./records.server";
 import type { PhoneNumber } from "@/lib/phone";
 
 // Keeping a form entry: one person filling in one of our forms once
-// (form_entries; docs/domain-concepts.md, "Form entries"), and its sender
+// (form_entries; docs/concepts/supporters.md, "Form entries"), and its sender
 // linked to a supporter in the same transaction.
 
 export type FormEntry = {

@@ -30,14 +30,13 @@ named `site/…`, as in a comment that turns one off for a line
   JSX. Nothing in the site's code imports `tests/`, as what a fixture
   build needs is in `lib/server/fixtures/`. Tests, the gallery and the
   examples beside components may reach across.
-- **A staff feature imports only the features it's listed with**
-  (`FEATURES` in `oxlint.config.mts`; `docs/code-structure.md`, "Which
-  feature uses which"),
-  and what every feature stands on.
-- **What every feature stands on imports no feature's code**, only its
-  types (`belowFeaturesLayer` in `oxlint.config.mts`;
-  `docs/code-structure.md`, "What every feature stands on"). `tests/checks/feature-imports.test.ts` tests both
-  rules.
+- **A staff feature imports only the features it's listed with** (`FEATURES`
+  in `oxlint.config.mts`; `docs/code-structure.md`, "Which feature uses
+  which"), and what every feature stands on.
+- **What every feature stands on imports no feature's code**, only its types
+  (`belowFeaturesLayer` in `oxlint.config.mts`; `docs/code-structure.md`,
+  "What every feature stands on"). `tests/checks/feature-imports.test.ts`
+  tests both rules.
 - **Only feature folders**: a file at the top of `_components/`, `lib/` or
   `lib/server/` is on `STAYS` (`tests/checks/staff-components.test.ts`).
 - **No import cycles**: no module imports itself, however far round, type
@@ -121,7 +120,7 @@ named `site/…`, as in a comment that turns one off for a line
   problems, with the error. Every way out of a catch reports first. A
   Server Action that catches an error so that its page carries on keeps it
   with `keepCaught()` (`lib/oversight/errors-seen.server.ts`). A thrown
-  error needs no catch to be noticed (`docs/domain-concepts.md`,
+  error needs no catch to be noticed (`docs/concepts/staff-and-jobs.md`,
   "Errors"). `tests/checks/caught-errors.test.ts` holds this, and lists
   the files with a `catch` of their own. A new one uses `orFallback()` or
   `sendWithCare()`, both below, or lets the error be thrown, or its file
@@ -291,21 +290,21 @@ named `site/…`, as in a comment that turns one off for a line
   `OUTSIDE_SERVICES`, the fakes and `SERVICES`.
 - **Email** goes out only through `sendWith()`
   (`lib/email/email.server.ts`), which skips blocked addresses and records
-  each send (`docs/domain-concepts.md`, "Email"). The site's code calls it
+  each send (`docs/concepts/letters.md`, "Email"). The site's code calls it
   as `send()` (`lib/email/sending.server.ts`). Oxlint lets nothing else
   import Postmark's and Gmail's sending.
 - **Reading email** is all in `lib/email-parsing/`. A message is read from
   its HTML when it has any, as that's what its writer and reader saw.
-- **Never jsdom.** Netlify runs the server on AWS Lambda, whose Node
-  refuses `require()` of an ES module
-  ([AWS's docs](https://docs.aws.amazon.com/lambda/latest/dg/lambda-nodejs.html#nodejs-experimental-features)).
-  A package Next keeps out of the server's bundle (`serverExternalPackages`
-  in `next.config.ts`, and Next's own list) that does so fails on Netlify,
-  though it loads on any other Node. jsdom is one. To parse HTML into a
-  document, use linkedom, which is bundled (`lib/press/page.ts`), and to
-  read HTML as text, `htmlparser2`. Oxlint fails on importing jsdom, and
-  `tests/checks/lambda-require.test.ts` loads each of our packages that
-  Next leaves out of the bundle with Lambda's flag on.
+- **Never jsdom.** Netlify runs the server on AWS Lambda, whose Node refuses
+  `require()` of an ES module ([AWS's
+  docs](https://docs.aws.amazon.com/lambda/latest/dg/lambda-nodejs.html#nodejs-experimental-features)).
+  A package Next keeps out of the server's bundle (`serverExternalPackages` in
+  `next.config.ts`, and Next's own list) that does so fails on Netlify, though
+  it loads on any other Node. jsdom is one. To parse HTML into a document, use
+  linkedom, which is bundled (`lib/press/page.ts`), and to read HTML as text,
+  `htmlparser2`. Oxlint fails on importing jsdom, and
+  `tests/checks/lambda-require.test.ts` loads each of our packages that Next
+  leaves out of the bundle with Lambda's flag on.
 - **The database** is reached only through `lib/server/db.server.ts`
   (Oxlint). Queries are plain SQL. One built from parts, such as a list's
   filters, uses the `sql` tagged template (`lib/server/sql.server.ts`),
@@ -346,11 +345,10 @@ named `site/…`, as in a comment that turns one off for a line
   `netlify/functions/run-job-background/`, which POSTs to `/api/cron/<job>`
   with `CRON_SECRET`, and again while the job has more to do, for up to 12
   minutes (`netlify/scheduled.ts`). Each job's scheduled function, in its
-  folder in `netlify/functions/`, only starts it, and so does the job's
-  button on its page. The work stays in the app, where
-  `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run
-  of the import log, whatever the job does
-  (`tests/checks/cron-runs.test.ts`).
+  folder in `netlify/functions/`, only starts it, and so does the job's button
+  on its page. The work stays in the app, where `lib/jobs/jobs.server.ts` says
+  what runs each job, and runs it as a run of the import log, whatever the job
+  does (`tests/checks/cron-runs.test.ts`).
   - **The function is started at, and calls back to, the address that
     serves the jobs' routes**, never an organisation's own, which may not
     (`apiAddressIfKnown()` in `lib/site-url.server.ts`): whoever starts it
@@ -361,7 +359,7 @@ named `site/…`, as in a comment that turns one off for a line
     `JobResults` (`lib/import-run-types.ts`). No code compares a job with
     a name written out (`tests/checks/job-names.test.ts`): it reads a
     field of the declaration, or a table with an entry for every job
-    (`docs/domain-concepts.md`, "Imports", lists what a new job needs).
+    (`docs/concepts/staff-and-jobs.md`, "Imports", lists what a new job needs).
 - **A webhook's route is a spec handed to `webhookRoute()`**
   (`lib/server/webhook-route.server.ts`), never a handler written out. The
   spec says every part, with `null` or a named choice where it has nothing
@@ -444,12 +442,12 @@ organisation's rows", is how its data is kept apart.
   design is otherwise the same for every organisation. A picture every
   organisation's staff pages show is in `public/shared/images/`.
 - **Its public site is in folders named by its slug**: its pages in
-  `app/(sites)/<slug>/`, its content in `lib/content/<slug>/` and its
-  files in `public/<slug>/` (`tests/checks/site-folders.test.ts`). What
-  two sites share is beside the folders: the marches' sections in
-  `app/(sites)/_components/`, which read no organisation's content
-  (`docs/briefings-and-marches.md`, "The march sign-up"), and the words of components any site or the
-  staff pages use, at the top of `lib/content/`.
+  `app/(sites)/<slug>/`, its content in `lib/content/<slug>/` and its files in
+  `public/<slug>/` (`tests/checks/site-folders.test.ts`). What two sites share
+  is beside the folders: the marches' sections in `app/(sites)/_components/`,
+  which read no organisation's content (`docs/briefings-and-marches.md`, "The
+  march sign-up"), and the words of components any site or the staff pages
+  use, at the top of `lib/content/`.
 - **Its address.** `proxy.ts` answers a request to an organisation's
   address from that organisation's folder, so `pauseai.uk/donate` is
   `app/(sites)/pauseai-uk/(site)/donate/`. The API's routes that are no
@@ -491,14 +489,15 @@ serve` has each at a port, whose proxy names the organisation's address
   `lib/content/pauseai-uk/` in a feature's logic or components marks one
   to look at. A part no other organisation has is left as it is.
 - **Its keys to outside services are its own**, pasted into its Keys page
-  (`admin/keys`), or made or set up there by the site, and kept encrypted. Code asks for one with
-  `organisationKey(service)` (`lib/server/organisation-keys.server.ts`),
-  never from `config`; a binding reads it with `key()` (`OutsideBinding`,
-  "Server code" above). Luma's key and webhook secret are kept this way. A
-  public page that reads Luma, such as the events list or a march's count,
-  names its organisation rather than reading it from the request, so it
-  can still be built ahead of time, and leaves Luma out, reporting it, if
-  the key isn't set or can't be read, rather than failing the build.
+  (`admin/keys`), or made or set up there by the site, and kept encrypted.
+  Code asks for one with `organisationKey(service)`
+  (`lib/server/organisation-keys.server.ts`), never from `config`; a binding
+  reads it with `key()` (`OutsideBinding`, "Server code" above). Luma's key
+  and webhook secret are kept this way. A public page that reads Luma, such as
+  the events list or a march's count, names its organisation rather than
+  reading it from the request, so it can still be built ahead of time, and
+  leaves Luma out, reporting it, if the key isn't set or can't be read, rather
+  than failing the build.
 - **Its name is what the site calls itself to a service** that asks each
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
   do: "March to Freeze AI (https://marchtofreeze.ai)" (`introduction()` on
@@ -616,14 +615,13 @@ gets a contract first").
   `netlify/database/consent-views.test.ts` for the topics and ways the
   consent views write out, and `tests/checks/organisations.test.ts` for the
   organisations' table.
-- **A new contract gets a check in the same change**, in `tests/checks/`,
-  that fails on comparing its kind outside its module, where that's
-  practical, as `tests/checks/organisations.test.ts` does for an
-  organisation, `tests/checks/campaign-kinds.test.ts` for a kind of
-  campaign, and `tests/checks/providers.test.ts` for a provider. A kind
-  whose names are distinct enough to find by name alone, such as the
-  purposes of an email, is an entry in
-  `tests/checks/kind-comparisons.test.ts` instead.
+- **A new contract gets a check in the same change**, in `tests/checks/`, that
+  fails on comparing its kind outside its module, where that's practical, as
+  `tests/checks/organisations.test.ts` does for an organisation,
+  `tests/checks/campaign-kinds.test.ts` for a kind of campaign, and
+  `tests/checks/providers.test.ts` for a provider. A kind whose names are
+  distinct enough to find by name alone, such as the purposes of an email, is
+  an entry in `tests/checks/kind-comparisons.test.ts` instead.
 
 ## Comments
 
@@ -649,8 +647,10 @@ what changed, which plan brought it), which is for commit messages.
 - **A reference in the docs has to lead somewhere**
   (`tests/checks/doc-references.test.ts`), in Markdown or a comment. So
   name a file by its whole path from the top of the repo, and cite a
-  heading or bold lead-in in its exact words. Plans and investments may
-  name files they propose.
+  heading or bold lead-in in its exact words. A path that starts with
+  `docs/` is one of our own docs, so another project's doc is cited by its
+  full link. Plans and investments may name files they propose, and
+  migrations aren't checked, as one can't be edited once it's pushed.
 
 Keep comments short, as readers skip a long one whole, including the part
 that mattered. Do give the reason for anything a reader might simplify

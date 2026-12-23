@@ -49,13 +49,12 @@ To work on a branch beside another, give it a worktree of its own:
 npm run worktree -- fix-footer
 ```
 
-That adds `tmp/worktrees/fix-footer` under the main checkout, as a new
-branch from `origin/main`, with its dependencies installed. Each checkout
-has its own databases, outboxes and ports for the storyboard
-(`tests/checkout.mjs`), so worktrees can run it at the same time. They
-share main's frames, in the main checkout's
-`test-results/storyboard-frames/` (`docs/storyboard.md`, "They're kept by
-tree").
+That adds `tmp/worktrees/fix-footer` under the main checkout, as a new branch
+from `origin/main`, with its dependencies installed. Each checkout has its own
+databases, outboxes and ports for the storyboard (`tests/checkout.mjs`), so
+worktrees can run it at the same time. They share main's frames, in the main
+checkout's `test-results/storyboard-frames/` (`docs/storyboard.md`, "They're
+kept by tree").
 
 The branch tracks nothing, so push it the first time with
 `git push -u origin fix-footer`.
@@ -66,9 +65,9 @@ it. Instead:
 
 1. `gh pr list --head fix-footer --state merged` confirms it merged.
 2. Check the branch holds nothing the merge lacks, by comparing the two
-   patches, where `<merge>` is the squashed commit on main:
-   `diff <(git diff $(git merge-base fix-footer <merge>^) fix-footer) <(git diff <merge>^ <merge>)`.
-   If they differ, keep the branch.
+   patches, where `<merge>` is the squashed commit on main: `diff <(git diff
+$(git merge-base fix-footer <merge>^) fix-footer) <(git diff <merge>^
+<merge>)`. If they differ, keep the branch.
 3. If it's being served, stop that first (`npm run serve -- fix-footer --stop`).
 4. `git worktree remove tmp/worktrees/fix-footer`, without `--force`: if
    it has uncommitted work, git refuses, and the work is kept.
@@ -269,9 +268,9 @@ dictionary order, and a server you install may have another.
 
 So every database the repo makes has production's collation, whatever its
 server's default (`PRODUCTION_LOCALE` in `scripts/fresh-database.mjs`), and
-CI's Postgres is started with it too. A test that sorts text therefore
-gets what production gets. No query names a collation, so on the live site
-a list sorted by name is in code-point order, not dictionary order.
+CI's Postgres is started with it too. A test that sorts text therefore gets
+what production gets. So a query that sorts names says `COLLATE english`,
+which puts them in dictionary order (`docs/database.md`, "SQL").
 
 To see a database's collation:
 
@@ -415,9 +414,10 @@ is at `/safeai-us`.
 
 None of these run under `npm run dev` by themselves. Call them by hand.
 
-**The scheduled jobs.** Each job is a route under `/api/cron/`, which Netlify calls at the job's time. Locally, a
-job's button on `/staff/admin/scheduled-jobs` runs it in the site itself, and a call by hand, with `CRON_SECRET=dev`
-in `.env.local`, runs it as its schedule would:
+**The scheduled jobs.** Each job is a route under `/api/cron/`, which Netlify
+calls at the job's time. Locally, a job's button on
+`/staff/admin/scheduled-jobs` runs it in the site itself, and a call by hand,
+with `CRON_SECRET=dev` in `.env.local`, runs it as its schedule would:
 
 ```bash
 curl -X POST -H "Authorization: Bearer dev" localhost:3000/api/cron/import-luma
@@ -455,7 +455,8 @@ letter as its MP:
 
 1. Write the reply as a mail file in that subfolder. Address it to the
    supporter's proxy, and give it, as its first such header,
-   `Authentication-Results: mx.google.com; dmarc=pass header.from=<the From's domain>`.
+   `Authentication-Results: mx.google.com; dmarc=pass header.from=<the From's
+domain>`.
 2. Run the `read-gmail` job, as above.
 
 **Luma's webhook.** Set `LUMA_WEBHOOK_SECRET=whsec_dev`, which is PauseAI
@@ -596,11 +597,11 @@ changing it:
   `HomeHero.tsx`).
 - **While the page loads, only what its first screen needs is fetched.** An
   inline script puts `data-loading` on `<html>` until the page's load event
-  (`app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts`), and styles hold back the
-  images further down while it's there. A browser left to itself fetches a
-  CSS background at once, and any lazy image within a couple of screens. A
-  new image below the first screen should wait the same way, if its place
-  keeps its size without it.
+  (`app/(sites)/pauseai-uk/(site)/_components/whileLoading.ts`), and styles
+  hold back the images further down while it's there. A browser left to itself
+  fetches a CSS background at once, and any lazy image within a couple of
+  screens. A new image below the first screen should wait the same way, if its
+  place keeps its size without it.
 - **A page's styles are in its HTML, and are only its own**
   (`inlineCss` and `cssChunking` in `next.config.ts`), so the first paint
   doesn't wait on a second request.
@@ -609,7 +610,8 @@ changing it:
 
 ## Centring a person's photo
 
-The People page crops each photo to a square. `imageStyle` in `lib/content/pauseai-uk/people.ts` sets which part shows, as a
+The People page crops each photo to a square. `imageStyle` in
+`lib/content/pauseai-uk/people.ts` sets which part shows, as a
 `background-position`. A script can find the face and set it for you:
 
 ```bash

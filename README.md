@@ -21,7 +21,7 @@ The [pauseai.uk](https://pauseai.uk) website. It's built with Next.js 16 and Rea
   - Admin: the scheduled jobs, sent emails, the audit log, errors on the site, the organisation's keys to outside services and staff accounts.
 - **Component gallery:** `/gallery`, fixture builds only.
 
-What each is made of is in [docs/domain-concepts.md](docs/domain-concepts.md).
+What each is made of is in [docs/concepts/domain-concepts.md](docs/concepts/domain-concepts.md) and the docs beside it.
 
 ## Run it locally
 
@@ -39,7 +39,13 @@ Try Email your MP with postcode ZZ99ZZ; the letter lands in `tmp/outbox/`. The r
 
 ## Docs
 
-- [docs/domain-concepts.md](docs/domain-concepts.md): the concepts the features are built from, and how to extend them
+- [docs/concepts/domain-concepts.md](docs/concepts/domain-concepts.md): the concepts the features are built from, and how to extend them. It has politicians, asks and campaigns, and says which doc has each of the rest:
+  - [docs/concepts/letters.md](docs/concepts/letters.md): letters and mailings to politicians, one-off emails, and how email is sent
+  - [docs/concepts/broadcasts.md](docs/concepts/broadcasts.md): broadcasts to supporters, and the WhatsApp waiting room
+  - [docs/concepts/supporters.md](docs/concepts/supporters.md): supporters, and the forms and imports they come from
+  - [docs/concepts/consent.md](docs/concepts/consent.md): whether we may contact someone, opt-outs, and CiviCRM
+  - [docs/concepts/events.md](docs/concepts/events.md): events, their owners and conferences
+  - [docs/concepts/staff-and-jobs.md](docs/concepts/staff-and-jobs.md): staff accounts, notifications, the audit log, the jobs and errors
 - [docs/development.md](docs/development.md): setting up local development in full
 - [docs/operations.md](docs/operations.md): deploying, what's set up outside the code, the scheduled jobs and the health checks
 - [docs/global-kpi-report.md](docs/global-kpi-report.md): answering PauseAI Global's quarterly KPI form, with the queries for its numbers

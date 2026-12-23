@@ -3,7 +3,7 @@ import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Redirects", part: "Tools and checks", order: 20 };
 
-// Every redirect in next.config.ts exists because a link that other people
+// Every redirect in lib/redirects.ts exists because a link that other people
 // control was already broken once: story permalinks shared before the /stories
 // → /people rename, a backlink with a space in the PDF filename, a crawled URL
 // that concatenated the destination onto itself. Nothing else asserts they
