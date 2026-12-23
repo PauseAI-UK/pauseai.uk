@@ -103,7 +103,11 @@ describe("marchGuests", () => {
     server.use(
       http.get("https://api.lu.ma/event/get", ({ request }) => {
         asked = new URL(request.url).searchParams.get("event_api_id");
-        return HttpResponse.json({ guest_count: 1, featured_guests: [{ name: "Jane Fixture", avatar_url: null }] });
+        return HttpResponse.json({
+          event: { name: "", start_at: "", end_at: "", timezone: "" },
+          guest_count: 1,
+          featured_guests: [{ name: "Jane Fixture", avatar_url: null }],
+        });
       }),
     );
     expect(await marchGuests(id)).toEqual([{ name: "Jane Fixture", avatar: null }]);
@@ -116,12 +120,16 @@ describe("marchGuests", () => {
   });
 });
 
-/** Answers Luma's page for an event with `event`, keeping the event it was asked about in `asked`. */
-function pageOf(event: unknown, asked: { event?: string | null } = {}) {
+/** Answers Luma's page for an event with `event`, its name and zone empty unless it gives them, keeping the event it was asked about in `asked`. */
+function pageOf(event: object | undefined, asked: { event?: string | null } = {}) {
   server.use(
     http.get("https://api.lu.ma/event/get", ({ request }) => {
       asked.event = new URL(request.url).searchParams.get("event_api_id");
-      return HttpResponse.json({ event, guest_count: 1 });
+      return HttpResponse.json({
+        event: event && { name: "", timezone: "", ...event },
+        guest_count: 1,
+        featured_guests: [],
+      });
     }),
   );
 }
@@ -160,7 +168,7 @@ describe("marchNow", () => {
   });
 
   it("takes the event's name where its times can't be taken, and is called what's written where Luma gives no name", async () => {
-    pageOf({ name: "March for a Pause 2027", start_at: "soon" });
+    pageOf({ name: "March for a Pause 2027", start_at: "soon", end_at: "later" });
     expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March for a Pause" });
     pageOf({ name: " ", start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" });
     expect(await marchNow("uk-2027-04")).toMatchObject({ name: london.name, dateShort: "Sat 10 Apr 2027" });
@@ -209,7 +217,15 @@ describe("freezeMarchesNow", () => {
       http.get("https://api.lu.ma/event/get", ({ request }) =>
         HttpResponse.json(
           new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
-            ? { event: { start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z", timezone: "Europe/London" } }
+            ? {
+                event: {
+                  name: "",
+                  start_at: "2027-04-10T11:00:00Z",
+                  end_at: "2027-04-10T14:00:00Z",
+                  timezone: "Europe/London",
+                },
+                featured_guests: [],
+              }
             : {},
         ),
       ),

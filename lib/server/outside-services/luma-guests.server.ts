@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
 import { LUMA_PAGE_SIZE, luma, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
@@ -14,24 +15,28 @@ import { currentOrganisation } from "../organisation.server";
 // going, for the march's count; adding one, for the march's sign-up; and
 // deciding one's place at an event that needs approval.
 
-/** A guest as Luma lists them, as far as we read them: bare, or wrapped as { guest }. */
-type ApiGuest = {
-  id?: string;
-  api_id?: string;
-  user_id?: string;
-  user_api_id?: string;
-  user_email?: string;
-  email?: string;
-  user_name?: string | null;
-  name?: string | null;
-  approval_status?: string;
-  registered_at?: string | null;
-  invited_at?: string | null;
-  phone_number?: string | null;
-  utm_source?: string | null;
-  registration_answers?: { label?: string; answer?: unknown; value?: unknown }[] | null;
-};
-type ApiGuestEntry = (ApiGuest & { guest?: ApiGuest }) | null;
+/** A guest as Luma lists them, as far as we read them (https://public-api.luma.com/openapi.json, /v1/events/guests/list). */
+const GUEST = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  user_email: z.string(),
+  user_name: z.string().nullable(),
+  approval_status: z.string(),
+  registered_at: z.string().nullable(),
+  invited_at: z.string().nullable(),
+  phone_number: z.string().nullable(),
+  utm_source: z.string().nullable(),
+  registration_answers: z
+    .array(
+      z.object({
+        label: z.string(),
+        // Text for a question answered in words, which are all the site keeps; else a tick, a list or a company.
+        value: z.unknown(),
+      }),
+    )
+    .nullable(),
+});
+type ApiGuest = z.infer<typeof GUEST>;
 
 /**
  * One page of an event's guests with Luma's status `status`, as Luma lists
@@ -55,9 +60,7 @@ async function guestsPage(
     pagination_limit: String(LUMA_PAGE_SIZE),
   });
   if (cursor) params.set("pagination_cursor", cursor);
-  const page = await lumaList<ApiGuestEntry>("/v1/events/guests/list", params, revalidate);
-  // Entries come as { api_id, guest } or as bare guests, depending on version.
-  return { ...page, entries: page.entries.flatMap((entry) => (entry ? [entry.guest ?? entry] : [])) };
+  return lumaList("/v1/events/guests/list", GUEST, params, revalidate);
 }
 
 /** The statuses a tracker counts: every registration but a declined one. */
@@ -109,6 +112,12 @@ export function getRaceCounts(
 /** How long Next keeps an event's guest count before asking Luma again, in seconds. */
 const GUEST_COUNT_REVALIDATE = 60;
 
+/** An event's counts of its guests, by their status. */
+const EVENT_COUNTS = z.object({
+  /** None for an event another calendar runs. */
+  guest_counts: z.object({ approved: z.object({ guests: z.number() }) }).optional(),
+});
+
 /**
  * How many guests are going to an event: those Luma has approved, as its
  * event page counts them, from the event's details
@@ -124,9 +133,8 @@ export async function getEventGuestCount(eventId: string): Promise<number | null
     const res = await luma.api(`/v1/events/get?${new URLSearchParams({ event_id: eventId })}`, {
       next: { revalidate: GUEST_COUNT_REVALIDATE },
     });
-    const data = (await luma.json(res)) as { guest_counts?: { approved?: { guests?: unknown } } } | null;
-    const going = data?.guest_counts?.approved?.guests;
-    return typeof going === "number" ? going : null;
+    const { guest_counts } = await luma.json(res, EVENT_COUNTS, "/v1/events/get");
+    return guest_counts?.approved.guests ?? null;
   });
 }
 
@@ -171,34 +179,27 @@ export function questionKept(label: string, country: Country): AnswerKept | null
 /** The guest's answer to the first question kept as `kept`, if the event asked one and they gave it, as typed. */
 function answerKept(guest: ApiGuest, kept: AnswerKept, country: Country): string | null {
   for (const answer of guest.registration_answers ?? []) {
-    if (questionKept(answer.label ?? "", country) !== kept) continue;
-    const given = typeof answer.answer === "string" ? answer.answer : answer.value;
-    if (typeof given === "string" && given.trim()) return given.trim();
+    if (questionKept(answer.label, country) !== kept) continue;
+    if (typeof answer.value === "string" && answer.value.trim()) return answer.value.trim();
   }
   return null;
 }
 
-/** A guest as the import keeps them, in `country`, or none for one without an ID, user or email. */
-function eventGuest(guest: ApiGuest, country: Country): EventGuest[] {
-  const id = guest.id ?? guest.api_id;
-  const userId = guest.user_id ?? guest.user_api_id;
-  const email = guest.user_email ?? guest.email;
-  if (!id || !userId || !email) return [];
-  return [
-    {
-      id,
-      userId,
-      email,
-      name: guest.user_name ?? guest.name ?? "",
-      approvalStatus: guest.approval_status ?? "",
-      registeredAt: guest.registered_at ?? null,
-      invitedAt: guest.invited_at ?? null,
-      phone: guest.phone_number || null,
-      postcode: keptCode(answerKept(guest, "postcode", country), country),
-      addressFirstLine: answerKept(guest, "addressFirstLine", country),
-      utmSource: guest.utm_source || null,
-    },
-  ];
+/** A guest as the import keeps them, in `country`. */
+function eventGuest(guest: ApiGuest, country: Country): EventGuest {
+  return {
+    id: guest.id,
+    userId: guest.user_id,
+    email: guest.user_email,
+    name: guest.user_name ?? "",
+    approvalStatus: guest.approval_status,
+    registeredAt: guest.registered_at,
+    invitedAt: guest.invited_at,
+    phone: guest.phone_number || null,
+    postcode: keptCode(answerKept(guest, "postcode", country), country),
+    addressFirstLine: answerKept(guest, "addressFirstLine", country),
+    utmSource: guest.utm_source || null,
+  };
 }
 
 /** A postal code answered, as `country` keeps one, or null. */
@@ -219,7 +220,7 @@ export async function listEventGuests(
 ): Promise<LumaPage<EventGuest>> {
   const page = await guestsPage(eventId, status, cursor);
   const country = await countryNow();
-  return { ...page, entries: page.entries.flatMap((guest) => eventGuest(guest, country)) };
+  return { ...page, entries: page.entries.map((guest) => eventGuest(guest, country)) };
 }
 
 /**
@@ -229,11 +230,12 @@ export async function listEventGuests(
  * the requests left in this minute either way. Throws as lumaGetIfFound does.
  */
 export async function getEventGuest(eventId: string, guestId: string): Promise<LumaPage<EventGuest>> {
-  const { data, remaining } = await lumaGetIfFound<ApiGuest>(
+  const { data, remaining } = await lumaGetIfFound(
     "/v1/events/guests/get",
+    GUEST,
     new URLSearchParams({ event_id: eventId, id: guestId }),
   );
-  return { entries: data ? eventGuest(data, await countryNow()) : [], remaining };
+  return { entries: data ? [eventGuest(data, await countryNow())] : [], remaining };
 }
 
 /** How long adding a guest may take, Luma's answers and any waits included, before the sign-up gives up and says so. */
@@ -319,6 +321,9 @@ export async function addLumaGuests(
   return statuses;
 }
 
+/** What Luma answers to guests added: those it skipped. */
+const ADDED = z.object({ skipped: z.array(z.object({ email: z.string() })) });
+
 const ADD_GUESTS_URL = "https://public-api.luma.com/v1/events/guests/add";
 
 /**
@@ -353,12 +358,19 @@ async function addGuests(eventId: string, guests: NewGuest[], key: string, timeo
     }),
     until: deadline,
   });
-  const data = (await luma.json(res)) as { skipped?: { email?: unknown }[] } | null;
-  return new Set((data?.skipped ?? []).flatMap((s) => (typeof s.email === "string" ? [s.email.toLowerCase()] : [])));
+  const { skipped } = await luma.json(res, ADDED, "/v1/events/guests/add");
+  return new Set(skipped.map(({ email }) => email.toLowerCase()));
 }
 
 /** What adding guests needs to know of an event: whether it needs approval, and the questions it asks. */
 type EventForGuests = { requireApproval: boolean; questions: { id: string; label: string }[] };
+
+/** An event, as far as adding guests reads it. */
+const EVENT_FOR_GUESTS = z.object({
+  require_approval: z.boolean(),
+  /** None where the event asks nothing, or another calendar runs it. */
+  registration_questions: z.array(z.object({ id: z.string(), label: z.string() })).nullish(),
+});
 
 /** How long Next keeps an event's details for adding guests, in seconds, so a busy form asks Luma about once a minute. */
 const EVENT_REVALIDATE = 60;
@@ -371,15 +383,10 @@ async function eventForGuests(eventId: string, key: string, deadline: number): P
     next: { revalidate: EVENT_REVALIDATE },
     until: deadline,
   });
-  const data = (await luma.json(res)) as {
-    require_approval?: unknown;
-    registration_questions?: { id?: unknown; label?: unknown }[] | null;
-  } | null;
+  const event = await luma.json(res, EVENT_FOR_GUESTS, "/v1/events/get");
   return {
-    requireApproval: data?.require_approval === true,
-    questions: (data?.registration_questions ?? []).flatMap(({ id, label }) =>
-      typeof id === "string" && typeof label === "string" ? [{ id, label }] : [],
-    ),
+    requireApproval: event.require_approval,
+    questions: event.registration_questions ?? [],
   };
 }
 
@@ -409,5 +416,10 @@ export async function decideLumaGuest(
   status: "approved" | "declined",
 ): Promise<void> {
   // Luma emails the guest each change of status, so a second may email them again.
-  await lumaPost("/v1/events/guests/update-status", { event_id: eventId, guest_id: guestId, status }, "once");
+  await lumaPost(
+    "/v1/events/guests/update-status",
+    z.object({}),
+    { event_id: eventId, guest_id: guestId, status },
+    "once",
+  );
 }

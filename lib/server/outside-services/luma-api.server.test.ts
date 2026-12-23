@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { z } from "zod";
 import { server } from "@/tests/fixtures/msw";
 import { LUMA_NOT_A_CONTACT, luma, lumaList, lumaPost } from "./luma-api.server";
 import { OutsideFailure } from "./outside-failure.server";
@@ -14,6 +15,8 @@ vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
 });
 
 const LIST = "https://public-api.luma.com/v1/things/list";
+/** What the list of things is asked to hold. */
+const THING = z.number();
 
 describe("lumaList", () => {
   beforeEach(() => vi.stubEnv("LUMA_API_KEY", "k"));
@@ -30,7 +33,7 @@ describe("lumaList", () => {
         );
       }),
     );
-    const page = await lumaList<number>("/v1/things/list", new URLSearchParams({ a: "1" }));
+    const page = await lumaList("/v1/things/list", THING, new URLSearchParams({ a: "1" }));
     expect(page).toEqual({ entries: [1, 2], nextCursor: "c2", remaining: 150 });
     expect(request!.headers.get("x-luma-api-key")).toBe("k");
     expect(new URL(request!.url).searchParams.get("a")).toBe("1");
@@ -38,28 +41,33 @@ describe("lumaList", () => {
 
   it("throws an OutsideFailure for an answer that's ok but isn't JSON, as Luma failing", async () => {
     server.use(http.get(LIST, () => new HttpResponse("<html>Bad gateway</html>", { status: 200 })));
-    const thrown = await lumaList("/v1/things/list", new URLSearchParams()).catch((error: unknown) => error);
+    const thrown = await lumaList("/v1/things/list", THING, new URLSearchParams()).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(OutsideFailure);
     expect(thrown).toMatchObject({ service: "luma", kind: "refused", status: 200 });
   });
 
-  it("gives no cursor on the last page, or when has_more comes without one, and no rate limit without the header", async () => {
-    server.use(http.get(LIST, () => HttpResponse.json({ has_more: true })));
-    expect(await lumaList("/v1/things/list", new URLSearchParams())).toEqual({
+  it("fails when there's another page and Luma doesn't say where it starts, rather than stop at this one", async () => {
+    server.use(http.get(LIST, () => HttpResponse.json({ entries: [], has_more: true, cursor: "c2" })));
+    await expect(lumaList("/v1/things/list", THING, new URLSearchParams())).rejects.toThrow("next_cursor: missing");
+  });
+
+  it("gives no cursor on the last page, and no rate limit without the header", async () => {
+    server.use(http.get(LIST, () => HttpResponse.json({ entries: [], has_more: false })));
+    expect(await lumaList("/v1/things/list", THING, new URLSearchParams())).toEqual({
       entries: [],
       nextCursor: undefined,
       remaining: undefined,
     });
     server.use(http.get(LIST, () => HttpResponse.json({ entries: [1], has_more: false, next_cursor: "stale" })));
-    expect((await lumaList("/v1/things/list", new URLSearchParams())).nextCursor).toBeUndefined();
+    expect((await lumaList("/v1/things/list", THING, new URLSearchParams())).nextCursor).toBeUndefined();
   });
 
   it("asks Luma afresh each time, unless told how long Next may keep the answer", async () => {
-    server.use(http.get(LIST, () => HttpResponse.json({ entries: [] })));
+    server.use(http.get(LIST, () => HttpResponse.json({ entries: [], has_more: false })));
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    await lumaList("/v1/things/list", new URLSearchParams());
+    await lumaList("/v1/things/list", THING, new URLSearchParams());
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
-    await lumaList("/v1/things/list", new URLSearchParams(), 60);
+    await lumaList("/v1/things/list", THING, new URLSearchParams(), 60);
     expect(fetchSpy.mock.calls[1][1]).toMatchObject({ next: { revalidate: 60 } });
     expect(fetchSpy.mock.calls[1][1]).not.toHaveProperty("cache");
     fetchSpy.mockRestore();
@@ -67,16 +75,16 @@ describe("lumaList", () => {
 
   it("says a 429 is a rate limit, with Luma's retry-after or a minute", async () => {
     server.use(http.get(LIST, () => new HttpResponse(null, { status: 429, headers: { "retry-after": "30" } })));
-    await expect(lumaList("/v1/things/list", new URLSearchParams())).rejects.toMatchObject({ retryAfter: 30 });
+    await expect(lumaList("/v1/things/list", THING, new URLSearchParams())).rejects.toMatchObject({ retryAfter: 30 });
     server.use(http.get(LIST, () => new HttpResponse(null, { status: 429 })));
-    const error = await lumaList("/v1/things/list", new URLSearchParams()).catch((e: unknown) => e);
+    const error = await lumaList("/v1/things/list", THING, new URLSearchParams()).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(OutsideFailure);
     expect(error).toMatchObject({ service: "luma", kind: "rate-limited", status: 429, retryAfter: 60 });
   });
 
   it("throws on any other answer that isn't ok, and without the key, without calling Luma", async () => {
     server.use(http.get(LIST, () => new HttpResponse(null, { status: 401 })));
-    await expect(lumaList("/v1/things/list", new URLSearchParams())).rejects.toThrow("Luma answered 401");
+    await expect(lumaList("/v1/things/list", THING, new URLSearchParams())).rejects.toThrow("Luma answered 401");
     vi.stubEnv("LUMA_API_KEY", "");
     let called = false;
     server.use(
@@ -85,7 +93,7 @@ describe("lumaList", () => {
         return HttpResponse.json({});
       }),
     );
-    const unset = await lumaList("/v1/things/list", new URLSearchParams()).catch((e: unknown) => e);
+    const unset = await lumaList("/v1/things/list", THING, new URLSearchParams()).catch((e: unknown) => e);
     expect(unset).toMatchObject({ kind: "unauthorised", status: 0, message: "Luma's key is not set" });
     expect(called).toBe(false);
   });
@@ -93,6 +101,7 @@ describe("lumaList", () => {
 
 describe("lumaPost", () => {
   const POST = "https://public-api.luma.com/v1/things/do";
+  const DONE = z.object({ done: z.boolean().optional() });
   beforeEach(() => vi.stubEnv("LUMA_API_KEY", "k"));
   afterEach(() => vi.unstubAllEnvs());
 
@@ -106,37 +115,37 @@ describe("lumaPost", () => {
         return HttpResponse.json({ done: true });
       }),
     );
-    await expect(lumaPost("/v1/things/do", { a: 1 }, "once")).resolves.toEqual({ done: true });
+    await expect(lumaPost("/v1/things/do", DONE, { a: 1 }, "once")).resolves.toEqual({ done: true });
     expect(sent).toEqual({ a: 1 });
     expect(key).toBeTruthy();
   });
 
   it("throws an OutsideFailure for an answer that's ok but isn't JSON, as Luma failing", async () => {
     server.use(http.post(POST, () => new HttpResponse("<html>Bad gateway</html>", { status: 200 })));
-    const thrown = await lumaPost("/v1/things/do", {}, "once").catch((error: unknown) => error);
+    const thrown = await lumaPost("/v1/things/do", DONE, {}, "once").catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(OutsideFailure);
     expect(thrown).toMatchObject({ service: "luma", kind: "refused", status: 200 });
   });
 
   it("throws on a 429, with Luma's retry-after or a minute, on any other refusal, and without the key", async () => {
     server.use(http.post(POST, () => new HttpResponse(null, { status: 429, headers: { "retry-after": "30" } })));
-    await expect(lumaPost("/v1/things/do", {}, "once")).rejects.toMatchObject({ retryAfter: 30 });
+    await expect(lumaPost("/v1/things/do", DONE, {}, "once")).rejects.toMatchObject({ retryAfter: 30 });
     server.use(http.post(POST, () => new HttpResponse(null, { status: 429 })));
-    await expect(lumaPost("/v1/things/do", {}, "once")).rejects.toMatchObject({ retryAfter: 60 });
+    await expect(lumaPost("/v1/things/do", DONE, {}, "once")).rejects.toMatchObject({ retryAfter: 60 });
     server.use(http.post(POST, () => new HttpResponse(null, { status: 500 })));
-    await expect(lumaPost("/v1/things/do", {}, "once")).rejects.toThrow("Luma answered 500");
+    await expect(lumaPost("/v1/things/do", DONE, {}, "once")).rejects.toThrow("Luma answered 500");
     vi.stubEnv("LUMA_API_KEY", "");
-    await expect(lumaPost("/v1/things/do", {}, "once")).rejects.toThrow("Luma's key is not set");
+    await expect(lumaPost("/v1/things/do", DONE, {}, "once")).rejects.toThrow("Luma's key is not set");
   });
 
   it("gives a refusal's status, and Luma's message when its answer has one", async () => {
     server.use(http.post(POST, () => HttpResponse.json({ message: "No such thing." }, { status: 404 })));
-    const error = await lumaPost("/v1/things/do", {}, "once").catch((e: unknown) => e);
+    const error = await lumaPost("/v1/things/do", DONE, {}, "once").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(OutsideFailure);
     expect(error).toMatchObject({ kind: "not-found", status: 404, said: "No such thing.", serviceCode: undefined });
     expect((error as Error).message).toBe("Luma answered 404 for /v1/things/do: No such thing.");
     server.use(http.post(POST, () => HttpResponse.json({ message: { text: "odd" } }, { status: 400 })));
-    expect(await lumaPost("/v1/things/do", {}, "once").catch((e: unknown) => e)).toMatchObject({
+    expect(await lumaPost("/v1/things/do", DONE, {}, "once").catch((e: unknown) => e)).toMatchObject({
       kind: "refused",
       status: 400,
       said: undefined,
@@ -145,7 +154,7 @@ describe("lumaPost", () => {
     // A 404 whose message says the address isn't a contact has a code of its own, so nothing reads the message.
     const notAContact = { message: "We couldn’t find that contact." };
     server.use(http.post(POST, () => HttpResponse.json(notAContact, { status: 404 })));
-    expect(await lumaPost("/v1/things/do", {}, "once").catch((e: unknown) => e)).toMatchObject({
+    expect(await lumaPost("/v1/things/do", DONE, {}, "once").catch((e: unknown) => e)).toMatchObject({
       kind: "not-found",
       serviceCode: LUMA_NOT_A_CONTACT,
     });

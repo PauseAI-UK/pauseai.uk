@@ -195,7 +195,9 @@ E,e@example.com,020 7946 0000`),
     let sent: unknown;
     server.use(
       // The event asks nothing of those who register.
-      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
+      http.get("https://public-api.luma.com/v1/events/get", () =>
+        HttpResponse.json({ require_approval: false, hosts: [], registration_questions: [] }),
+      ),
       http.post(ADD, async ({ request }) => {
         sent = await request.json();
         return HttpResponse.json({ skipped: [{ email: "skip@example.com" }] });
@@ -331,8 +333,8 @@ Bad,bad,,,,,Y`,
       http.get("https://public-api.luma.com/v1/events/get", ({ request }) =>
         HttpResponse.json(
           new URL(request.url).searchParams.get("event_id") === "evt-social"
-            ? { require_approval: true, registration_questions: [{ id: "q-postcode", label: "Postcode" }] }
-            : {},
+            ? { require_approval: true, hosts: [], registration_questions: [{ id: "q-postcode", label: "Postcode" }] }
+            : { require_approval: false, hosts: [], registration_questions: [] },
         ),
       ),
       http.post(ADD, async ({ request }) => {

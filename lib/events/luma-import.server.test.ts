@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { wholeLumaEvent, wholeLumaGuest } from "@/lib/server/fixtures/luma-shapes";
 import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
@@ -79,9 +80,6 @@ function page(fake: FakeLuma, list: unknown[], cursor: string | null) {
   );
 }
 
-/** A guest's status, bare or wrapped as { guest }. */
-const statusOf = (g: Guest) => ((g.guest as Guest | undefined) ?? g).approval_status;
-
 /** The requests for each status's list of an event's guests, one page each. */
 const guestLists = (id: string) => GUEST_STATUSES.map(() => `guests:${id}`);
 
@@ -132,7 +130,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       if (luma.deleted.includes(id)) return notFound();
       if (luma.failGuests.includes(id)) return new HttpResponse(null, { status: 500 });
       if (luma.rateLimitGuests.includes(id)) return new HttpResponse(null, { status: 429 });
-      const guests = (luma.guests[id] ?? []).filter((g) => !status || statusOf(g) === status);
+      const guests = (luma.guests[id] ?? []).filter((g) => !status || g.approval_status === status);
       return page(luma, guests, cursor);
     }),
     http.get(`${API}/events/guests/get`, ({ request }) => {
@@ -140,9 +138,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       const [id, guestId] = [params.get("event_id")!, params.get("id")!];
       note(`guest:${id}:${guestId}`, null);
       if (luma.lookupsLeft !== undefined && luma.lookupsLeft-- <= 0) return new HttpResponse(null, { status: 429 });
-      const found = [...(luma.guests[id] ?? []), ...(luma.unlisted[id] ?? [])]
-        .map((g) => (g.guest as Guest | undefined) ?? g)
-        .find((g) => g.id === guestId);
+      const found = [...(luma.guests[id] ?? []), ...(luma.unlisted[id] ?? [])].find((g) => g.id === guestId);
       // Luma's requests left, on a 404 as on any answer.
       const headers: Record<string, string> =
         luma.lookupRemaining === undefined ? {} : { "x-ratelimit-remaining": String(luma.lookupRemaining) };
@@ -159,7 +155,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       const headers: Record<string, string> =
         luma.remaining === undefined ? {} : { "x-ratelimit-remaining": String(luma.remaining) };
       return HttpResponse.json(
-        { hosts: luma.hosts[id] ?? [], registration_questions: luma.questions[id] },
+        { require_approval: false, hosts: luma.hosts[id] ?? [], registration_questions: luma.questions[id] },
         { headers },
       );
     }),
@@ -180,28 +176,27 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
   return luma;
 }
 
-const event = (id: string, startAt: string, more: Record<string, unknown> = {}) => ({
-  id,
-  url: `https://luma.com/${id}`,
-  name: `Event ${id}`,
-  start_at: startAt,
-  visibility: "public",
-  access: "manage",
-  geo_address_json: { city: "London", address: "Somewhere" },
-  coordinate: { latitude: 51.5, longitude: -0.1 },
-  ...more,
-});
+const event = (id: string, startAt: string, more: Record<string, unknown> = {}) =>
+  wholeLumaEvent({
+    id,
+    url: `https://luma.com/${id}`,
+    name: `Event ${id}`,
+    start_at: startAt,
+    visibility: "public",
+    access: "manage",
+    geo_address_json: { city: "London", address: "Somewhere" },
+    coordinate: { latitude: 51.5, longitude: -0.1 },
+    ...more,
+  });
 
 const guest = (n: number, more: Guest = {}): Guest => ({
+  ...wholeLumaGuest({}),
   id: `gst-${n}`,
   user_id: `usr-${n}`,
   user_email: `Person${n}@Example.com`,
   user_name: `Person ${n}`,
   approval_status: "approved",
   registered_at: "2026-10-01T10:00:00.000Z",
-  phone_number: null,
-  utm_source: null,
-  registration_answers: [],
   ...more,
 });
 
@@ -287,13 +282,21 @@ describeWithDatabase("importLuma", () => {
     expect((await rows())[1]).toMatchObject({ location: moved, city: "Guildford", location_visibility: "public" });
   });
 
-  it("keeps each event's own time zone, as Luma names it, or none where Luma gives none, and a new one as a change", async () => {
-    const zoned = (timezone: string | undefined) => [event("evt-teach-in", days(1), { timezone })];
-    fakeLuma({ events: zoned(undefined), guests: {}, contacts: [] });
+  it("keeps an event on another site, which Luma says little of, as private and of no known kind of place", async () => {
+    fakeLuma({ events: [event("evt-elsewhere", days(1), { platform: "external" })], guests: {}, contacts: [] });
+    await importLuma("jo@pauseai.uk");
+    expect(await query("SELECT id, visibility, location_type FROM luma_events")).toEqual([
+      { id: "evt-elsewhere", visibility: "private", location_type: null },
+    ]);
+  });
+
+  it("keeps each event's own time zone, as Luma names it, and a new one as a change", async () => {
+    const zoned = (timezone: string) => [event("evt-teach-in", days(1), { timezone })];
+    fakeLuma({ events: zoned("Europe/London"), guests: {}, contacts: [] });
     await importLuma("jo@pauseai.uk");
     const zone = async () =>
       (await query<{ time_zone: string | null }>("SELECT time_zone FROM luma_events"))[0].time_zone;
-    expect(await zone()).toBeNull();
+    expect(await zone()).toBe("Europe/London");
     fakeLuma({ events: zoned("America/New_York"), guests: {}, contacts: [] });
     expect((await importLuma("jo@pauseai.uk")).events).toBe(1);
     expect(await zone()).toBe("America/New_York");
@@ -303,8 +306,8 @@ describeWithDatabase("importLuma", () => {
     const jane = guest(1, {
       phone_number: "+447700900001",
       registration_answers: [
-        { label: "Your postcode", answer: "M1 1AE" },
-        { label: "First line of your address", answer: "1 Example Street" },
+        { label: "Your postcode", value: "M1 1AE" },
+        { label: "First line of your address", value: "1 Example Street" },
       ],
       utm_source: "flyer",
     });
@@ -313,7 +316,7 @@ describeWithDatabase("importLuma", () => {
       guests: {
         "evt-live": [
           jane,
-          { api_id: "gst-2", guest: guest(2, { approval_status: "waitlist" }) },
+          guest(2, { approval_status: "waitlist" }),
           guest(3, { approval_status: "invited", registered_at: null }),
           guest(4, { approval_status: "session" }),
           // Luma never lists a guest twice; if it did, the row would be written once.
@@ -821,7 +824,9 @@ describeWithDatabase("importLuma", () => {
   it("copies when each event was made on Luma, and counts a change to it as a change to the event", async () => {
     const luma = fakeLuma({ events: [event("evt-1", days(1))] });
     await importLuma("jo@pauseai.uk");
-    expect(await query("SELECT created_at FROM luma_events")).toEqual([{ created_at: null }]);
+    expect(await query("SELECT created_at FROM luma_events")).toEqual([
+      { created_at: new Date("2026-01-01T00:00:00.000Z") },
+    ]);
     luma.events[0] = event("evt-1", days(1), { created_at: "2026-09-01T10:00:00.000Z" });
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 1 });
     expect(await query("SELECT created_at FROM luma_events")).toEqual([

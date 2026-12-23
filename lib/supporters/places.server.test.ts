@@ -25,7 +25,7 @@ function guest(
     {
       ...lumaGuest(eventId, { name: id, email: `${id}@example.com`, user: id }, `2026-09-${10 + i}T10:00:00Z`),
       approval_status: status,
-      ...(i === 0 && postcode && { registration_answers: [{ label: "What's your postcode?", answer: postcode }] }),
+      ...(i === 0 && postcode && { registration_answers: [{ label: "What's your postcode?", value: postcode }] }),
     },
   ]);
 }

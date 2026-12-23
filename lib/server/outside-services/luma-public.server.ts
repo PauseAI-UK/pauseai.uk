@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { isAllowedEventImage } from "@/lib/event-image-hosts";
 import type { EventGoing } from "@/lib/going";
 import { orFallback } from "./fallback.server";
@@ -12,50 +13,55 @@ import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 /** An event's page on luma.com, as far as the site reads it. */
 export type PublicEvent = {
-  /** What it's called; null where Luma gives no name, or an empty one. */
+  /** What it's called; null where Luma gives an empty name. */
   name: string | null;
-  /** When it starts and ends, as ISO timestamps; null where Luma gives none, or one that isn't a moment. */
+  /** When it starts and ends, as ISO timestamps; null where Luma gives one that isn't a moment. */
   startAt: string | null;
   endAt: string | null;
-  /** The zone its times are in, as the IANA database names it; null where Luma names none, or none the clocks know. */
+  /** The zone its times are in, as the IANA database names it; null where Luma names none the clocks know. */
   timeZone: string | null;
   /** Null when Luma gives no count, so the page shows nothing rather than a misleading zero. */
   going: EventGoing | null;
 };
 
-type ApiGuest = { name?: string | null; avatar_url?: string | null } | null;
-
-type ApiEvent = {
-  guest_count?: unknown;
-  featured_guests?: ApiGuest[];
-  event?: { name?: unknown; start_at?: unknown; end_at?: unknown; timezone?: unknown };
-};
+/** The data an event's page on luma.com loads, as far as the site reads it. Luma doesn't document it. */
+const EVENT_PAGE = z.object({
+  event: z.object({
+    name: z.string(),
+    start_at: z.string(),
+    end_at: z.string(),
+    timezone: z.string(),
+  }),
+  /** None for an event whose hosts hide how many are going. */
+  guest_count: z.number().nullish(),
+  featured_guests: z.array(z.object({ name: z.string().nullable(), avatar_url: z.string().nullable() })),
+});
 
 /** How long Next keeps an event's page before asking Luma again, in seconds. */
 const EVENT_REVALIDATE = 300;
 
-/** The event's name, if Luma gave one with anything in it. */
-function named(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
+/** The event's name, if it has anything in it. */
+function named(value: string): string | null {
+  return value.trim() || null;
 }
 
-/** The timestamp, if Luma gave one that reads as a moment. */
-function timestamp(value: unknown): string | null {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null;
+/** The timestamp, if it reads as a moment. */
+function timestamp(value: string): string | null {
+  return !Number.isNaN(Date.parse(value)) ? value : null;
 }
 
-/** The time zone, if Luma named one of the IANA database's. */
-function timeZone(value: unknown): string | null {
-  return typeof value === "string" && Intl.supportedValuesOf("timeZone").includes(value) ? value : null;
+/** The time zone, if it's one of the IANA database's. */
+function timeZone(value: string): string | null {
+  return Intl.supportedValuesOf("timeZone").includes(value) ? value : null;
 }
 
 /** How many are going and who Luma features, a featured guest without a name left out. */
-function going(data: ApiEvent): EventGoing | null {
-  if (typeof data.guest_count !== "number") return null;
+function going(data: z.infer<typeof EVENT_PAGE>): EventGoing | null {
+  if (data.guest_count == null) return null;
   return {
     count: data.guest_count,
-    guests: (data.featured_guests ?? []).flatMap((guest) =>
-      guest?.name
+    guests: data.featured_guests.flatMap((guest) =>
+      guest.name
         ? [
             {
               name: guest.name,
@@ -78,12 +84,12 @@ export async function getPublicEvent(eventId: string): Promise<PublicEvent | nul
       headers: { accept: "application/json" },
       next: { revalidate: EVENT_REVALIDATE },
     });
-    const data = ((await luma.json(res)) ?? {}) as ApiEvent;
+    const data = await luma.json(res, EVENT_PAGE, "/event/get");
     return {
-      name: named(data.event?.name),
-      startAt: timestamp(data.event?.start_at),
-      endAt: timestamp(data.event?.end_at),
-      timeZone: timeZone(data.event?.timezone),
+      name: named(data.event.name),
+      startAt: timestamp(data.event.start_at),
+      endAt: timestamp(data.event.end_at),
+      timeZone: timeZone(data.event.timezone),
       going: going(data),
     };
   });

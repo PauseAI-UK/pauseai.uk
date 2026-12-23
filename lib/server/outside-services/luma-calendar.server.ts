@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import type { Organisation } from "@/lib/organisations";
 import type { LumaEvent } from "@/lib/site-events";
 import { now } from "@/lib/now";
@@ -15,42 +16,53 @@ export type EventPeriod = "future" | "past";
  * venue's name (`address`), its `full_address`, city, region and country,
  * and more the site keeps without reading, such as the maps' place IDs.
  */
-export type LumaLocation = {
-  address?: string | null;
-  full_address?: string | null;
-  city?: string | null;
-  region?: string | null;
-  country?: string | null;
-  [more: string]: unknown;
-};
+const LOCATION = z.looseObject({
+  address: z.string().nullable(),
+  full_address: z.string().nullable(),
+  city: z.string().nullable(),
+  region: z.string().nullable(),
+  country: z.string().nullable(),
+});
+export type LumaLocation = z.infer<typeof LOCATION>;
 
 /** Who Luma shows an event's location to: everyone, or only those registered. */
 export type LocationVisibility = "public" | "guests-only";
 
-/** An event as Luma's official API lists it. Only the fields the site reads. */
-type ApiEvent = {
-  id?: string;
-  api_id?: string;
-  access?: string;
-  url?: string;
-  name?: string;
-  start_at?: string;
+/** What the site reads of any event on the calendar, whoever runs it (https://public-api.luma.com/openapi.json, CalendarEvent). */
+const ANY_EVENT = {
+  id: z.string(),
+  url: z.string(),
+  name: z.string(),
+  start_at: z.string(),
   /** When it was made on Luma. */
-  created_at?: string;
-  timezone?: string;
-  cover_url?: string;
-  location_type?: string;
-  /** "public", "members-only" or "private". */
-  visibility?: string;
-  /** Whether the hosts approve each guest. */
-  require_approval?: boolean;
-  geo_address_json?: LumaLocation | null;
-  coordinate?: { latitude?: number; longitude?: number } | null;
-  /** "guests-only" when only those registered should see where it is. */
-  location_visibility?: string;
+  created_at: z.string(),
+  timezone: z.string(),
+  geo_address_json: LOCATION.nullable(),
+  coordinate: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
   /** The calendar's tags on it: a local group, Big events, Online. */
-  tags?: ({ name?: string } | null)[] | null;
+  tags: z.array(z.object({ name: z.string() })),
 };
+
+/** An event as Luma's official API lists it: only the fields the site reads. */
+const EVENT = z.discriminatedUnion("platform", [
+  z.object({
+    ...ANY_EVENT,
+    platform: z.literal("luma"),
+    /** "manage" for our own events, "view" for one another calendar runs. */
+    access: z.string(),
+    cover_url: z.string(),
+    location_type: z.string(),
+    /** "public", "members-only" or "private". */
+    visibility: z.string(),
+    /** Whether the hosts approve each guest. */
+    require_approval: z.boolean(),
+    /** "guests-only" when only those registered should see where it is. */
+    location_visibility: z.string(),
+  }),
+  // An event on another site, which the calendar only links to: Luma knows nothing more of it.
+  z.object({ ...ANY_EVENT, platform: z.literal("external") }),
+]);
+type ApiEvent = z.infer<typeof EVENT>;
 
 /** `date` moved back to midnight UTC. */
 function startOfDay(date: Date): Date {
@@ -102,13 +114,12 @@ export async function eventsOrNone(organisation: Organisation, period: EventPeri
 /** The calendar's public events that `params` asks for; null, reported, if Luma fails. */
 async function publicEvents(params: URLSearchParams): Promise<LumaEvent[] | null> {
   return orFallback(lumaProblems.lumaEventsDown(), null, async () => {
-    const { entries } = await lumaList<ApiEvent | null>("/v1/calendars/events/list", params, 3600);
+    const { entries } = await lumaList("/v1/calendars/events/list", EVENT, params, 3600);
     return entries.flatMap((event) => {
       // The API key can see members-only and private events too; the site
-      // lists only public ones. Rendering also assumes a url and start time
-      // (EventList key, links, date formatting).
-      if (event?.visibility !== "public" || !event.url || !event.start_at) return [];
-      return [toLumaEvent(event, event.url, event.start_at)];
+      // lists only public ones, and says nothing of who may see an event
+      // on another site, so those are left out.
+      return event.platform === "luma" && event.visibility === "public" ? [toLumaEvent(event)] : [];
     });
   });
 }
@@ -120,17 +131,16 @@ async function publicEvents(params: URLSearchParams): Promise<LumaEvent[] | null
  * The API key sees the venue even when it's for guests only; then the site
  * gives just the town, so the event still shows as in person, and no place.
  */
-function toLumaEvent(event: ApiEvent, url: string, start_at: string): LumaEvent {
-  const geo = event.geo_address_json;
-  const guestsOnly = event.location_visibility === "guests-only";
+function toLumaEvent(event: ApiEvent): LumaEvent {
+  const { url, geo_address_json: geo } = event;
+  const guestsOnly = event.platform === "luma" && event.location_visibility === "guests-only";
   const coordinate = guestsOnly ? undefined : event.coordinate;
   return {
     url: /^https?:\/\//.test(url) ? new URL(url).pathname.replace(/^\//, "") : url,
-    name: event.name ?? "",
-    start_at,
+    name: event.name,
+    start_at: event.start_at,
     timezone: event.timezone,
-    cover_url: event.cover_url,
-    location_type: event.location_type,
+    ...(event.platform === "luma" && { cover_url: event.cover_url, location_type: event.location_type }),
     geo_address_info: geo
       ? {
           address: guestsOnly ? undefined : (geo.address ?? undefined),
@@ -139,10 +149,7 @@ function toLumaEvent(event: ApiEvent, url: string, start_at: string): LumaEvent 
           country: geo.country ?? undefined,
         }
       : undefined,
-    place:
-      typeof coordinate?.latitude === "number" && typeof coordinate.longitude === "number"
-        ? { latitude: coordinate.latitude, longitude: coordinate.longitude }
-        : undefined,
+    place: coordinate ?? undefined,
   };
 }
 
@@ -159,8 +166,8 @@ export type CalendarEvent = LumaEvent & {
   /** 'manage' for our own events; 'view' for one another calendar runs, whose guests Luma doesn't show us. */
   access: "manage" | "view";
   tags: string[];
-  /** When it was made on Luma, if Luma says. */
-  createdAt: string | null;
+  /** When it was made on Luma. */
+  createdAt: string;
   visibility: EventVisibility;
   requireApproval: boolean;
   /** Luma's location, whole: none for one online or with no location set. */
@@ -169,7 +176,7 @@ export type CalendarEvent = LumaEvent & {
 };
 
 /** Luma's visibility as the import keeps it: one it doesn't know is taken as private, so it's never shown as public. */
-function visibilityOf(visibility: string | undefined): EventVisibility {
+function visibilityOf(visibility: string): EventVisibility {
   return visibility === "public" || visibility === "members-only" ? visibility : "private";
 }
 
@@ -188,33 +195,37 @@ export async function listCalendarEvents(cursor?: string): Promise<LumaPage<Cale
   params.append("access", "manage");
   params.append("access", "view");
   if (cursor) params.set("pagination_cursor", cursor);
-  const page = await lumaList<ApiEvent | null>("/v1/calendars/events/list", params);
+  const page = await lumaList("/v1/calendars/events/list", EVENT, params);
   return {
     ...page,
-    entries: page.entries.flatMap((event) => {
-      const id = event?.id ?? event?.api_id;
-      if (!event || !id || !event.url || !event.start_at) return [];
-      return [
-        {
-          ...toLumaEvent(event, event.url, event.start_at),
-          id,
-          access: event.access === "view" ? "view" : "manage",
-          tags: (event.tags ?? []).flatMap((tag) => (tag?.name ? [tag.name] : [])),
-          createdAt: event.created_at ?? null,
-          visibility: visibilityOf(event.visibility),
-          requireApproval: event.require_approval === true,
-          location: event.geo_address_json ?? null,
-          locationVisibility: event.location_visibility === "guests-only" ? "guests-only" : "public",
-        },
-      ];
+    entries: page.entries.map((event) => {
+      // One on another site is taken as private, as Luma doesn't say who may see it, with no guests to approve.
+      const { access, visibility, require_approval, location_visibility } =
+        event.platform === "luma"
+          ? event
+          : { access: "manage", visibility: "private", require_approval: false, location_visibility: "public" };
+      return {
+        ...toLumaEvent(event),
+        id: event.id,
+        access: access === "view" ? "view" : "manage",
+        tags: event.tags.map((tag) => tag.name),
+        createdAt: event.created_at,
+        visibility: visibilityOf(visibility),
+        requireApproval: require_approval,
+        location: event.geo_address_json,
+        locationVisibility: location_visibility === "guests-only" ? "guests-only" : "public",
+      };
     }),
   };
 }
 
+/** A tag of the calendar's, as far as we read it. */
+const TAG = z.object({ name: z.string() });
+
 /** The names of the calendar's event tags (https://docs.luma.com/reference/get_v1-calendars-event-tags-list). Throws as lumaList does. */
 export async function listEventTags(): Promise<string[]> {
-  const page = await lumaList<{ name?: string } | null>("/v1/calendars/event-tags/list", new URLSearchParams());
-  return page.entries.flatMap((tag) => (tag?.name ? [tag.name] : []));
+  const page = await lumaList("/v1/calendars/event-tags/list", TAG, new URLSearchParams());
+  return page.entries.map((tag) => tag.name);
 }
 
 /**
@@ -224,8 +235,9 @@ export async function listEventTags(): Promise<string[]> {
  * event isn't on the calendar.
  */
 export async function applyEventTag(tag: string, eventId: string): Promise<void> {
-  const { skipped_count } = await lumaPost<{ skipped_count?: number }>(
+  const { skipped_count } = await lumaPost(
     "/v1/calendars/event-tags/apply",
+    z.object({ skipped_count: z.number() }),
     { tag, event_ids: [eventId] },
     // A tag applied again does nothing.
     "same-result",
@@ -240,7 +252,12 @@ export async function applyEventTag(tag: string, eventId: string): Promise<void>
 /** A contact of the calendar, and since when. */
 export type CalendarContact = { userId: string; email: string; name: string; createdAt: string };
 
-type ApiContact = { id?: string; user_id?: string; email?: string; name?: string | null; created_at?: string } | null;
+const CONTACT = z.object({
+  user_id: z.string(),
+  email: z.string(),
+  name: z.string().nullable(),
+  created_at: z.string(),
+});
 
 /** One page of the calendar's contacts, newest first, for the import. Throws as lumaList does. */
 export async function listCalendarContacts(cursor?: string): Promise<LumaPage<CalendarContact>> {
@@ -250,14 +267,15 @@ export async function listCalendarContacts(cursor?: string): Promise<LumaPage<Ca
     pagination_limit: String(LUMA_PAGE_SIZE),
   });
   if (cursor) params.set("pagination_cursor", cursor);
-  const page = await lumaList<ApiContact>("/v1/calendars/contacts/list", params);
+  const page = await lumaList("/v1/calendars/contacts/list", CONTACT, params);
   return {
     ...page,
-    entries: page.entries.flatMap((contact) => {
-      const userId = contact?.user_id ?? contact?.id;
-      if (!userId || !contact?.email || !contact.created_at) return [];
-      return [{ userId, email: contact.email, name: contact.name ?? "", createdAt: contact.created_at }];
-    }),
+    entries: page.entries.map((contact) => ({
+      userId: contact.user_id,
+      email: contact.email,
+      name: contact.name ?? "",
+      createdAt: contact.created_at,
+    })),
   };
 }
 
@@ -272,7 +290,7 @@ export async function listCalendarContacts(cursor?: string): Promise<LumaPage<Ca
  */
 export async function removeCalendarContact(email: string): Promise<void> {
   try {
-    await lumaPost("/v1/calendars/contacts/remove", { email }, "same-result");
+    await lumaPost("/v1/calendars/contacts/remove", z.object({}), { email }, "same-result");
   } catch (error) {
     if (!(error instanceof OutsideFailure && error.serviceCode === LUMA_NOT_A_CONTACT)) throw error;
   }
@@ -284,9 +302,10 @@ export async function removeCalendarContact(email: string): Promise<void> {
  * Keys page asks to show the key works. Throws as lumaGet does.
  */
 export async function lumaCalendar(): Promise<{ name: string; url: string }> {
-  const { data } = await lumaGet<{ calendar?: { name?: string; url?: string } }>(
+  const { data } = await lumaGet(
     "/v1/calendar/get",
+    z.object({ calendar: z.object({ name: z.string(), url: z.string() }) }),
     new URLSearchParams(),
   );
-  return { name: data.calendar?.name ?? "", url: data.calendar?.url ?? "" };
+  return { name: data.calendar.name, url: data.calendar.url };
 }
