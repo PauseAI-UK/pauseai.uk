@@ -99,7 +99,7 @@ async function importPeople(people: OnLuma[], events: FlowLumaEvent[] = []) {
     ...lumaGuest(event!, { name, email, user }, registeredAt ?? "2026-09-20T10:00:00Z"),
     approval_status: status ?? "approved",
     ...(phone && { phone_number: phone }),
-    ...(postcode && { registration_answers: [{ label: "What's your postcode?", answer: postcode }] }),
+    ...(postcode && { registration_answers: [{ label: "What's your postcode?", value: postcode }] }),
   });
   const ids = [...new Set(people.flatMap(({ event }) => event ?? []))];
   await importFromLuma({
@@ -801,7 +801,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(await names({ event: ["evt-none", "evt-1"] })).toEqual(["Sam", "Jane", "Old"]);
     expect(await names({ event: ["evt-none"] })).toEqual([]);
     expect((await supporterChoices()).events).toEqual([
-      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
+      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: "Europe/London" },
     ]);
     // The activities its supporters can have, which March to Freeze AI's are fewer of: no members, letters or WhatsApp
     // community.

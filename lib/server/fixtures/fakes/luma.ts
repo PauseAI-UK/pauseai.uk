@@ -6,6 +6,7 @@ import lumaContacts from "../luma-contacts.json";
 import { MARCHES, type March } from "@/lib/marches";
 import { now } from "@/lib/now";
 import { addGuests, addWebhook, flowLuma } from "../flow-luma";
+import { wholeLumaEvent, wholeLumaGuest } from "../luma-shapes";
 
 // Luma's API and its event pages, as a fixture build's calendar, guests,
 // contacts and tags.
@@ -151,15 +152,15 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // "before", upcoming with "after", and keeps the public ones; the import
     // asks for every event, and gets both, and those that aren't public, and
     // the test's own (flow-luma.ts), or its own alone.
-    if (searchParams.has("before")) return json(lumaPast);
-    if (searchParams.has("after")) return json(lumaFuture);
+    if (searchParams.has("before")) return json({ ...lumaPast, entries: lumaPast.entries.map(wholeLumaEvent) });
+    if (searchParams.has("after")) return json({ ...lumaFuture, entries: lumaFuture.entries.map(wholeLumaEvent) });
     // With their guests, which the site doesn't read from a list of events.
     const own = flow.events.map((event) => ({ ...event, access: "manage", platform: "luma" }));
     const calendar = allianceKey(init)
       ? ALLIANCE_EVENTS
       : [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS];
     const fixture = flow.alone ? [] : calendar;
-    return json({ entries: [...fixture, ...own], has_more: false });
+    return json({ entries: [...fixture, ...own].map(wholeLumaEvent), has_more: false });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/list") {
     // A flow's own event's guests; or else the same guests for every event,
@@ -173,7 +174,9 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
         ...lumaGuests.entries.map((guest) => ({ ...guest, id: `${guest.id}-${eventId}`, api_id: undefined })),
         ...(flow.guests[eventId] ?? []),
       ]
-    ).filter((guest) => !status || guest.approval_status === status);
+    )
+      .map(wholeLumaGuest)
+      .filter((guest) => !status || guest.approval_status === status);
     return json(pageOf(guests, searchParams.get("pagination_cursor"), 3));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/get") {
@@ -181,7 +184,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     const id = searchParams.get("id");
     const eventId = searchParams.get("event_id") ?? "";
     const guest = (flowEvent?.guests ?? flow.guests[eventId] ?? []).find((one) => one.id === id);
-    return guest ? json(guest) : new Response('{"message":"Guest not found"}', { status: 404 });
+    return guest ? json(wholeLumaGuest(guest)) : new Response('{"message":"Guest not found"}', { status: 404 });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/get") {
     // Any event's details, as far as the site reads them: its guest counts,
@@ -190,10 +193,17 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     const status = (guests: number) => ({ guests, tickets: guests });
     const eventId = searchParams.get("event_id") ?? "";
     if (flowEvent)
-      return json({ id: eventId, access: "manage", hosts: flowEvent.hosts ?? [], registration_questions: [] });
+      return json({
+        id: eventId,
+        access: "manage",
+        require_approval: flowEvent.require_approval,
+        hosts: flowEvent.hosts ?? [],
+        registration_questions: [],
+      });
     return json({
       id: eventId,
       access: "manage",
+      require_approval: LUMA_HIDDEN_EVENTS.some((event) => event.id === eventId && event.require_approval),
       hosts: LUMA_HOSTS[eventId] ?? [LUMA_HOST.alex],
       registration_questions: LUMA_QUESTIONS[eventId] ?? [],
       guest_counts: {
@@ -214,11 +224,12 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // and one with no name. A march's event is called what the march is
     // written to be (MARCHES) with its year after, as Luma's are, and is
     // when it's written to be, so its pages say what's written; any other
-    // has no name, and is an evening in London. Over either is what the
+    // has an empty name, and is an evening in London. Over either is what the
     // test says its page says (flow-luma.ts).
     const eventId = searchParams.get("event_api_id") ?? "";
     const march = Object.values<March>(MARCHES).find((one) => one.lumaEventId === eventId);
     const evening = {
+      name: "",
       start_at: "2026-11-20T18:00:00.000Z",
       end_at: "2026-11-20T21:00:00.000Z",
       timezone: "Europe/London",
@@ -236,7 +247,6 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
         { name: "Jane Fixture", avatar_url: "https://cdn.lu.ma/avatars-default/avatar_1.png" },
         { name: "Sam Fixture", avatar_url: null },
         { name: null, avatar_url: null },
-        null,
       ],
     });
   }

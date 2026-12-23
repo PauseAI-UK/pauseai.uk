@@ -77,7 +77,9 @@ function lumaAdds(fails: string[] = []) {
     http.post(ADD, async ({ request }) => {
       const body = (await request.json()) as { event_id: string; guests: { email: string }[] };
       added.push({ event: body.event_id, email: body.guests[0].email });
-      return fails.includes(body.event_id) ? new HttpResponse("Down", { status: 500 }) : HttpResponse.json({});
+      return fails.includes(body.event_id)
+        ? new HttpResponse("Down", { status: 500 })
+        : HttpResponse.json({ skipped: [] });
     }),
   );
   return added;
@@ -272,7 +274,7 @@ describeWithDatabase("signing up for a conference", () => {
         asked += 1;
         if (asked === calls) answer();
         await bothAsked;
-        return HttpResponse.json({});
+        return HttpResponse.json({ skipped: [] });
       }),
     );
     const results = await Promise.all([signUp(conference, FORM, jane()), signUp(conference, FORM, jane())]);

@@ -1,6 +1,8 @@
 import "server-only";
+import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { LUMA_WEBHOOK_TYPES } from "@/lib/keys/keys";
+import type { HandlersOf } from "@/lib/server/webhook-route.server";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { organisationKey } from "@/lib/server/organisation-keys.server";
@@ -58,38 +60,33 @@ export async function signedByLuma(request: Request, body: string): Promise<Luma
   return undefined;
 }
 
-/** Luma's webhook payload, as far as we read it. */
-export type LumaWebhook = {
-  type?: string;
-  data?: { email?: string; user?: { email?: string } };
-};
+/** Luma's webhook of someone subscribing or unsubscribing, as far as we read it (https://public-api.luma.com/openapi.json, webhooks). */
+const PERSON = z.object({ data: z.object({ email: z.string() }) });
+
+/** What each type of webhook carries. */
+export const LUMA_SHAPES = {
+  "calendar.person.unsubscribed": PERSON,
+  "calendar.person.subscribed": PERSON,
+} satisfies Record<(typeof LUMA_WEBHOOK_TYPES)[number], unknown>;
 
 /** The call a webhook came in, as far as its handler reads it: Luma's ID for the delivery, and when it was signed. */
 type LumaCall = { id: string; by: Pick<LumaSigner, "at"> };
-
-/** The address a webhook is about, if it gives one. */
-function addressOf(payload: LumaWebhook): string | undefined {
-  return payload.data?.email ?? payload.data?.user?.email;
-}
 
 /**
  * What each type of webhook records: an opt-out from the calendar's emails,
  * kept by the delivery's ID, so once however often Luma sends it; or the
  * end of one when the address subscribes again. Each says whether it kept
- * anything: not for a redelivery, a subscription with no opt-out to close,
- * or a webhook that gives no address.
+ * anything: not for a redelivery, or a subscription with no opt-out to
+ * close.
  */
-export const lumaWebhookHandlers: Record<
-  (typeof LUMA_WEBHOOK_TYPES)[number],
-  (payload: LumaWebhook, call: LumaCall) => Promise<boolean>
-> = {
-  "calendar.person.unsubscribed": async (payload, { id, by }) => {
-    const address = addressOf(payload);
-    if (!address) return false;
-    return recordOptOut({ address, list: "events", source: "luma-webhook", sourceRef: id, unsubscribedAt: by.at });
-  },
-  "calendar.person.subscribed": async (payload, { by }) => {
-    const address = addressOf(payload);
-    return !!address && recordResubscribe(address, "events", by.at);
-  },
+export const lumaWebhookHandlers: HandlersOf<typeof LUMA_SHAPES, boolean, LumaCall> = {
+  "calendar.person.unsubscribed": ({ data }, { id, by }) =>
+    recordOptOut({
+      address: data.email,
+      list: "events",
+      source: "luma-webhook",
+      sourceRef: id,
+      unsubscribedAt: by.at,
+    }),
+  "calendar.person.subscribed": ({ data }, { by }) => recordResubscribe(data.email, "events", by.at),
 };
