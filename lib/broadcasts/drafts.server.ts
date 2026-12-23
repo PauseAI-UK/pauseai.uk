@@ -925,7 +925,7 @@ async function sendForApproval(template: ForApproval): Promise<TemplateNotTaken 
           example: await uploadExample(backend.keys, config.whatsappAppId!, {
             name: `${template.metaName}.${picture.type === "image/png" ? "png" : "jpg"}`,
             type: picture.type,
-            content: picture.content,
+            content: new Uint8Array(picture.content),
           }),
         }
       : template.header === "location"

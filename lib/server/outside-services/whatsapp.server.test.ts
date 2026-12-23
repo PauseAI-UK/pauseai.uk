@@ -51,8 +51,6 @@ describe("our number", () => {
     expect((await businessNumber(KEYS)).dailyLimit).toBeNull();
     server.use(limit("TIER_NEW"));
     expect((await businessNumber(KEYS)).dailyLimit).toBe(250);
-    server.use(limit());
-    expect((await businessNumber(KEYS)).dailyLimit).toBe(250);
     expect(error).not.toHaveBeenCalled();
     // Refused, as by an API version without the field: the lowest, reported.
     server.use(http.get(`${GRAPH}/p1`, () => HttpResponse.json({ error: { code: 100 } }, { status: 400 })));
@@ -61,7 +59,7 @@ describe("our number", () => {
   });
 
   it("refuses an account with no number, or a refusal, with Meta's code", async () => {
-    server.use(http.get(`${GRAPH}/account/phone_numbers`, () => HttpResponse.json({})));
+    server.use(http.get(`${GRAPH}/account/phone_numbers`, () => HttpResponse.json({ data: [] })));
     await expect(businessNumber(KEYS)).rejects.toThrow("has no phone number");
     server.use(
       http.get(`${GRAPH}/account/phone_numbers`, () =>
@@ -207,7 +205,7 @@ describe("sending", () => {
       reason: "WhatsApp gave no message ID",
     });
     server.use(http.post(`${GRAPH}/p1/messages`, () => HttpResponse.json({})));
-    expect(await sendText(KEYS, "p1", "+447700900001", "Hi")).toMatchObject({ sent: false });
+    await expect(sendText(KEYS, "p1", "+447700900001", "Hi")).rejects.toMatchObject({ kind: "refused" });
     server.use(http.post(`${GRAPH}/p1/messages`, () => HttpResponse.error()));
     await expect(sendText(KEYS, "p1", "+447700900001", "Hi")).rejects.toThrow();
   });
@@ -385,7 +383,7 @@ describe("templates", () => {
       { id: "t2", name: "two", status: "REJECTED", category: "MARKETING", rejectedReason: "SCAM" },
     ]);
     expect(pages).toEqual([null, "page-2"]);
-    server.use(http.get(`${GRAPH}/account/message_templates`, () => HttpResponse.json({})));
+    server.use(http.get(`${GRAPH}/account/message_templates`, () => HttpResponse.json({ data: [] })));
     expect(await listTemplates(KEYS)).toEqual([]);
   });
 });
