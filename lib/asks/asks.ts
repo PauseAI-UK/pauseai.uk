@@ -139,6 +139,8 @@ export const askAnswersHref = (slug: string, answer: string, anyStatus: boolean)
 
 /** PauseAI's frontier AI letter to the Prime Minister. */
 export const FRONTIER_AI_LETTER_ASK = "frontier-ai-letter";
+/** Our open letter to Sir Demis Hassabis of August 2025, whose signatories its page lists. */
+export const DEEPMIND_LETTER_ASK = "deepmind-letter";
 /** ControlAI's letter to the Prime Minister backing the Artificial Superintelligence Bill. */
 export const CONTROLAI_LETTER_ASK = "controlai-letter";
 /** ControlAI's UK campaign statement, which politicians back on its page. */
@@ -152,6 +154,7 @@ export const EDM_ASK = "superintelligence-edm";
  */
 export const NAMED_ASKS: readonly string[] = [
   FRONTIER_AI_LETTER_ASK,
+  DEEPMIND_LETTER_ASK,
   CONTROLAI_LETTER_ASK,
   CONTROLAI_STATEMENT_ASK,
   EDM_ASK,
