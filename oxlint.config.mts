@@ -248,6 +248,36 @@ const NOT_OK_RULES = [
   },
 ];
 
+// Every field a binding reads of an answer is one its shape describes (the
+// class's json(), outside-binding.server.ts), so a service that renames one
+// fails as it's read, naming the field, rather than reading as empty. So
+// nothing in a binding reads JSON past the class, or tells TypeScript what
+// an answer has. The three files a binding asks
+// through are where that's done, once (`trusted`).
+const ANSWER_RULES = [
+  {
+    selector: "CallExpression[callee.property.name='json'][arguments.length=0]",
+    message: "Read an answer's JSON with the binding's json(res, shape), which checks it has the fields we read.",
+  },
+  {
+    selector: "CallExpression[callee.object.name='JSON'][callee.property.name='parse']",
+    message:
+      "Read an answer's JSON with the binding's json(res, shape), which checks it has the fields we read, or, for JSON inside an answer, parseJsonIfAny() and a shape (shaped(), outside-failure.server.ts).",
+  },
+  {
+    selector: "TSAsExpression:not([typeAnnotation.typeName.name='const'])",
+    message:
+      "A binding doesn't say what an answer has with `as`: describe its fields in a shape, which checks they're there (json(), outside-binding.server.ts).",
+  },
+];
+
+// A shape that takes anything as a type of our choosing checks nothing.
+// z.unknown() takes anything too, but as unknown, so the code has to look.
+const SHAPE_RULE = {
+  selector: "MemberExpression[object.name='z'][property.name=/^(any|custom)$/]",
+  message: "Say what the field holds: z.any() and z.custom() check nothing. For one that can be anything, z.unknown().",
+};
+
 // Nothing calls fetch() itself. The server calls an outside service through
 // its binding, so a fixture build can answer instead. The browser asks the
 // site's own routes through lib/ask-server.ts, which throws on an answer
@@ -424,6 +454,7 @@ function siteCodeRules({
   asyncHandlers = false,
   staff = false,
   binding = false,
+  trusted = false,
   undici = false,
 }: Allowances): Rules {
   return {
@@ -438,6 +469,8 @@ function siteCodeRules({
       ...(console ? [] : [CONSOLE_RULE]),
       ...(asyncHandlers ? [] : SAVE_RULES),
       ...(binding ? [OUTSIDE_THROW_RULE, ...NOT_OK_RULES] : []),
+      ...(binding && !trusted ? ANSWER_RULES : []),
+      SHAPE_RULE,
       ACTION_RULE,
       ...EXTERNAL_LINK_RULES,
       ...(staff ? [...STAFF_BUTTON_LINK_RULES, ...STAFF_FORM_RULES] : []),
@@ -477,6 +510,8 @@ type Allowances = {
   asyncHandlers?: boolean;
   staff?: boolean;
   binding?: boolean;
+  /** One of the files a binding asks through, which alone read an answer as it comes (ANSWER_RULES). */
+  trusted?: boolean;
   undici?: boolean;
 };
 export type SiteCodeBlock = Allowances & { files: string[] };
@@ -989,6 +1024,8 @@ const SITE_CODE = [
   { files: ["lib/server/config.server.ts"], env: true, siteUrl: true },
   // Every binding, each service's with its own API below.
   { files: [`${OUTSIDE}/*.ts`], binding: true },
+  // The class every binding asks through, and what it reads an answer with.
+  { files: ["binding", "failure", "fetch"].map((part) => `${OUTSIDE}/outside-${part}.server.ts`), trusted: true },
   // The one way a binding asks, and outsideFetch's own tests.
   { files: [`${OUTSIDE}/outside-binding.server.ts`, `${OUTSIDE}/*.test.ts`], outsideFetch: true },
   ...SERVICES.map((service) => ({ files: service.files, service })),
