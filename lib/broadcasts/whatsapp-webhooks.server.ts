@@ -15,11 +15,19 @@ import { whatsAppAlert } from "./broadcast-notifications.server";
 import { config } from "@/lib/server/config.server";
 import { sendText, signedByMeta } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
-import type { WebhookEvent } from "@/lib/server/webhook-route.server";
+import type { HandlersOf, WebhookEvent } from "@/lib/server/webhook-route.server";
+import { shaped } from "@/lib/server/outside-services/outside-failure.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
 import { textRefusal } from "./whatsapp-texts.server";
 import { applyTemplateQuality, applyTemplateStatus } from "./whatsapp-templates.server";
-import { messageWords, type WhatsAppMessage } from "./whatsapp-messages";
+import { messageWords } from "./whatsapp-messages";
+import {
+  ENVELOPE,
+  type Preference,
+  type Status,
+  WHATSAPP_SHAPES,
+  type WhatsAppMessage as Message,
+} from "./whatsapp-payloads.server";
 import { broadcastProblems } from "./copy";
 import { keepStray, receiveWaitingRoomMessage } from "./waiting-room.server";
 
@@ -37,37 +45,15 @@ export function isMeta(request: Request, body: string): boolean {
   return !!secret && signedByMeta(secret, body, request.headers.get("x-hub-signature-256"));
 }
 
-/** What one change a webhook carries says changed (its `value`), in the shape its field has. */
-type Change = Record<string, unknown>;
-
-/** What a webhook's body is, as far as we read it. */
-export type WhatsAppWebhook = { entry?: { changes?: { field?: string; value?: Change }[] }[] };
-
-/** The changes a webhook's body carries that say anything, each an event of its field's type. */
-export function whatsAppChanges(body: object): WebhookEvent<Change>[] {
-  const { entry = [] } = body as WhatsAppWebhook;
-  return entry
-    .flatMap(({ changes = [] }) => changes)
-    .flatMap(({ field, value }) => (value ? [{ type: field, event: value }] : []));
+/** The changes a webhook's body carries, each an event of its field's type. */
+export function whatsAppChanges(body: unknown): WebhookEvent[] {
+  return shaped("whatsapp", ENVELOPE, body, { asked: "a webhook" })
+    .entry.flatMap(({ changes }) => changes)
+    .map(({ field, value }) => ({ type: field, event: value }));
 }
 
-type Status = {
-  id: string;
-  status: string;
-  timestamp: string;
-  recipient_id: string;
-  errors?: { code?: number; title?: string }[];
-};
-
-type Message = WhatsAppMessage;
-
-type Preference = { wa_id: string; category?: string; value?: string; timestamp?: string | number };
-
-/** Who a message is from, as WhatsApp names them: their number, and their profile's name. */
-type Contact = { wa_id?: string; profile?: { name?: string } };
-
 /** A time WhatsApp gives, in seconds since 1970. */
-const timeOf = (seconds: string | number | undefined): Date => new Date(Number(seconds ?? 0) * 1000);
+const timeOf = (seconds: string | number): Date => new Date(Number(seconds) * 1000);
 
 /** The words a person sends to stop, as a text's footer says: compared in lower case, trimmed. */
 const STOP_WORDS = ["stop", "unsubscribe"];
@@ -262,7 +248,7 @@ async function removeReaction(number: string, to: string | null, at: Date): Prom
 async function applyMessage(message: Message, profileName?: string): Promise<boolean> {
   const number = numberOf(message.from);
   const at = timeOf(message.timestamp);
-  const reactionTo = message.type === "reaction" ? (message.reaction?.message_id ?? null) : null;
+  const reactionTo = message.reaction?.message_id ?? null;
   const kept = messageWords(message);
   if (message.type === "reaction" && !kept.body) return removeReaction(number, reactionTo, at);
   const copyId = await copyAnswered(number, reactionTo ?? message.context?.id);
@@ -315,22 +301,10 @@ async function applyPreference(preference: Preference): Promise<boolean> {
   return preference.value === "resume" && recordWhatsAppResume(number, at);
 }
 
-/**
- * The fields of a change that the site handles, as Meta names them, which
- * are the ones its webhook is subscribed to (docs/operations.md).
- */
-export const WHATSAPP_FIELDS = [
-  "messages",
-  "user_preferences",
-  "message_template_status_update",
-  "template_category_update",
-  "message_template_quality_update",
-  "phone_number_quality_update",
-  "account_update",
-] as const;
-
 /** Tells staff of a change in `field`, to our number's quality or limit or to our account, each time it's sent. */
-function alertStaff(field: (typeof WHATSAPP_FIELDS)[number]): (value: Change) => Promise<number> {
+function alertStaff(
+  field: "phone_number_quality_update" | "account_update",
+): (value: Record<string, unknown>) => Promise<number> {
   return async (value) => {
     await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } });
     return 1;
@@ -338,34 +312,29 @@ function alertStaff(field: (typeof WHATSAPP_FIELDS)[number]): (value: Change) =>
 }
 
 /** What applies a change, by its field: each says how many things it changed. */
-export const whatsAppHandlers: Record<(typeof WHATSAPP_FIELDS)[number], (value: Change) => Promise<number>> = {
+export const whatsAppHandlers: HandlersOf<typeof WHATSAPP_SHAPES, number> = {
   messages: async (value) => {
     let applied = 0;
-    for (const status of (value.statuses ?? []) as Status[]) applied += Number(await applyStatus(status));
-    const names = new Map(
-      ((value.contacts ?? []) as Contact[]).map((contact) => [contact.wa_id, contact.profile?.name]),
-    );
-    for (const message of (value.messages ?? []) as Message[]) {
+    for (const status of value.statuses ?? []) applied += Number(await applyStatus(status));
+    const names = new Map((value.contacts ?? []).map((contact) => [contact.wa_id, contact.profile?.name]));
+    for (const message of value.messages ?? []) {
       applied += Number(await applyMessage(message, names.get(message.from)));
     }
     return applied;
   },
   user_preferences: async (value) => {
     let applied = 0;
-    for (const preference of (value.user_preferences ?? []) as Preference[]) {
+    for (const preference of value.user_preferences) {
       applied += Number(await applyPreference(preference));
     }
     return applied;
   },
-  message_template_status_update: async (value) => {
-    const reason = typeof value.reason === "string" ? value.reason : null;
-    return Number(await applyTemplateStatus(String(value.message_template_name), String(value.event), reason));
-  },
+  message_template_status_update: async (value) =>
+    Number(await applyTemplateStatus(value.message_template_name, value.event, value.reason ?? null)),
   template_category_update: async (value) =>
-    Number(await applyTemplateStatus(String(value.message_template_name), "", null, String(value.new_category))),
-  // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/message_template_quality_update
+    Number(await applyTemplateStatus(value.message_template_name, "", null, value.new_category)),
   message_template_quality_update: async (value) =>
-    Number(await applyTemplateQuality(String(value.message_template_name), String(value.new_quality_score))),
+    Number(await applyTemplateQuality(value.message_template_name, value.new_quality_score)),
   phone_number_quality_update: alertStaff("phone_number_quality_update"),
   account_update: alertStaff("account_update"),
 };

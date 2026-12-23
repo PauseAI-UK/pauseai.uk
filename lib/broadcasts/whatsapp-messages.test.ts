@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { broadcastsCopy } from "./copy";
-import { kindWords, messageWords, type WhatsAppMessage } from "./whatsapp-messages";
+import { kindWords, messageWords } from "./whatsapp-messages";
+import type { WhatsAppMessage } from "./whatsapp-payloads.server";
 
 const replies = broadcastsCopy.broadcastPages.replies;
 
@@ -72,18 +73,10 @@ describe("messageWords", () => {
       kind: "location",
       body: "Parliament Square\nLondon SW1P 3JX\nhttps://www.google.com/maps/search/?api=1&query=51.5007,-0.1268",
     });
-    // A pin dropped, with no name; and one missing half of where it is, or all of it.
+    // A pin dropped, with no name.
     expect(messageWords(message("location", { location: { latitude: 0, longitude: 0 } }))).toEqual({
       kind: "location",
       body: "https://www.google.com/maps/search/?api=1&query=0,0",
-    });
-    expect(messageWords(message("location", { location: { name: "Home", latitude: 51.5 } }))).toEqual({
-      kind: "location",
-      body: "Home",
-    });
-    expect(messageWords(message("location", { location: { longitude: -0.1 } }))).toEqual({
-      kind: "location",
-      body: null,
     });
     expect(messageWords(message("location"))).toEqual({ kind: "location", body: null });
   });
@@ -99,7 +92,7 @@ describe("messageWords", () => {
               emails: [{ email: "jane.smith@example.com" }],
             },
             { name: { formatted_name: "Sam Jones" } },
-            { phones: [{}], emails: [{}] },
+            { name: { formatted_name: "" }, phones: [{}], emails: [{}] },
           ],
         }),
       ),

@@ -10,20 +10,29 @@ import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
 import { linkPage } from "@/lib/supporters/email-settings.server";
-import { WHATSAPP_FIELDS, whatsAppApplied, whatsAppChanges, whatsAppHandlers } from "./whatsapp-webhooks.server";
+import { WHATSAPP_SHAPES } from "./whatsapp-payloads.server";
+import { whatsAppApplied, whatsAppChanges, whatsAppHandlers } from "./whatsapp-webhooks.server";
+import { webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 
-/**
- * Applies a webhook's body as its route does (app/api/whatsapp/route.ts): each change by its field's handler,
- * then what the call answers. How many things it changed.
- */
+/** The webhook's route (app/api/whatsapp/route.ts), but for who may call it. */
+const route = webhookRoute({
+  from: "WhatsApp",
+  service: "whatsapp",
+  verify: () => ({ organisation: WHOSE_ADDRESS }),
+  id: null,
+  body: "json",
+  events: whatsAppChanges,
+  shapes: WHATSAPP_SHAPES,
+  handlers: whatsAppHandlers,
+  problems: { unreadable: broadcastProblems.whatsAppWebhookNotRecorded() },
+  answer: whatsAppApplied,
+});
+
+/** Sends the route a webhook's body. How many things it changed. */
 async function recordWhatsAppWebhook(body: object): Promise<number> {
-  const applied: number[] = [];
-  for (const { type, event } of whatsAppChanges(body)) {
-    const field = WHATSAPP_FIELDS.find((each) => each === type);
-    if (field) applied.push(await whatsAppHandlers[field](event));
-  }
-  return (await whatsAppApplied(applied)).applied;
+  const request = new Request("https://pauseai.uk/api/whatsapp", { method: "POST", body: JSON.stringify(body) });
+  return ((await (await route(request)).json()) as { applied: number }).applied;
 }
 
 /** A webhook carrying one change. */
@@ -151,7 +160,9 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("stops every text to someone who stopped marketing messages", async () => {
     const id = await sentCopy();
-    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131050 }] }))).toBe(1);
+    expect(
+      await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131050, title: "Not sent" }] })),
+    ).toBe(1);
     expect(await copyOf(id)).toMatchObject({
       status: "skipped",
       skip: "unsubscribed",
@@ -162,28 +173,36 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("holds a day one WhatsApp held back while its text is sending, and fails it once the text has finished", async () => {
     const id = await sentCopy();
-    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131049 }] }))).toBe(1);
+    expect(
+      await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131049, title: "Not sent" }] })),
+    ).toBe(1);
     expect(await copyOf(id)).toEqual({ status: "scheduled", skip: null, held: true, events: [] });
     const done = await sentCopy("wamid.out-2", "sent");
-    expect(await recordWhatsAppWebhook(status("wamid.out-2", "failed", { errors: [{ code: 131049 }] }))).toBe(1);
+    expect(
+      await recordWhatsAppWebhook(status("wamid.out-2", "failed", { errors: [{ code: 131049, title: "Not sent" }] })),
+    ).toBe(1);
     expect(await copyOf(done)).toMatchObject({
       status: "failed",
-      events: [{ kind: "failed", details: { code: 131049, title: null } }],
+      events: [{ kind: "failed", details: { code: 131049, title: "Not sent" } }],
     });
   });
 
   it("fails one that failed for any other reason, or none given, each failure in its history", async () => {
     const id = await sentCopy();
     expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed"))).toBe(1);
-    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131000 }] }))).toBe(1);
+    expect(
+      await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 131000, title: "Not sent" }] })),
+    ).toBe(1);
     // One WhatsApp can't take for now, which a send would put back, has gone as far as it will: it's failed too.
-    expect(await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 130429 }] }))).toBe(1);
+    expect(
+      await recordWhatsAppWebhook(status("wamid.out-1", "failed", { errors: [{ code: 130429, title: "Not sent" }] })),
+    ).toBe(1);
     expect(await copyOf(id)).toMatchObject({
       status: "failed",
       events: [
         { kind: "failed", details: { code: null, title: null } },
-        { kind: "failed", details: { code: 131000, title: null } },
-        { kind: "failed", details: { code: 130429, title: null } },
+        { kind: "failed", details: { code: 131000, title: "Not sent" } },
+        { kind: "failed", details: { code: 130429, title: "Not sent" } },
       ],
     });
   });
@@ -560,11 +579,6 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await stops()).toEqual([]);
     expect(await recordWhatsAppWebhook(preference("something"))).toBe(0);
     expect(await recordWhatsAppWebhook(preference("stop", { category: "other" }))).toBe(0);
-    // One with no time is kept from 1970: a resume after it lifts it.
-    expect(await recordWhatsAppWebhook(preference("stop", { timestamp: undefined }))).toBe(1);
-    expect(await query("SELECT DISTINCT unsubscribed_at AS at FROM opt_outs WHERE resubscribed_at IS NULL")).toEqual([
-      { at: new Date(0) },
-    ]);
   });
 
   it("applies what WhatsApp decided of a template, and the category it gave it", async () => {
@@ -624,37 +638,32 @@ describeWithDatabase("WhatsApp's webhook", () => {
     vi.unstubAllEnvs();
   });
 
-  it("reads each change that says anything as an event of its field's type, whatever entry it's in", () => {
+  it("reads each change as an event of its field's type, whatever entry it's in, and fails on a body of another shape", () => {
     const body = {
       entry: [
-        {
-          changes: [
-            { field: "messages", value: { statuses: [] } },
-            { field: "security", value: { event: "PIN" } },
-          ],
-        },
-        // A change with nothing in it says nothing, and one with no field has no type.
-        { changes: [{ field: "messages" }, { value: { odd: true } }] },
-        {},
+        { changes: [{ field: "messages", value: { statuses: [] } }] },
+        { changes: [{ field: "security", value: { event: "PIN" } }] },
       ],
     };
     expect(whatsAppChanges(body)).toEqual([
       { type: "messages", event: { statuses: [] } },
       { type: "security", event: { event: "PIN" } },
-      { type: undefined, event: { odd: true } },
     ]);
-    expect(whatsAppChanges({})).toEqual([]);
-    // Entries that are no list can't be read.
-    expect(() => whatsAppChanges({ entry: 5 })).toThrow(TypeError);
+    for (const odd of [{}, { entry: 5 }, { entry: [{}] }, { entry: [{ changes: [{ field: "messages" }] }] }]) {
+      expect(() => whatsAppChanges(odd), JSON.stringify(odd)).toThrow("WhatsApp's JSON for a webhook isn't the shape");
+    }
   });
 
-  it("changes nothing for a field it doesn't read, or a webhook with nothing in it", async () => {
+  it("changes nothing for a field it doesn't read, or messages with nothing in them", async () => {
     expect(await recordWhatsAppWebhook(hook("security", { event: "PIN_CHANGED" }))).toBe(0);
     expect(await recordWhatsAppWebhook(hook("messages", {}))).toBe(0);
-    expect(await recordWhatsAppWebhook(hook("user_preferences", {}))).toBe(0);
-    expect(await recordWhatsAppWebhook({})).toBe(0);
-    expect(await recordWhatsAppWebhook({ entry: [{}] })).toBe(0);
-    expect(await recordWhatsAppWebhook({ entry: [{ changes: [{ field: "messages" }, { value: {} }] }] })).toBe(0);
     expect(sent).toEqual([]);
+  });
+
+  it("throws for a change without what it reads, such as a message from someone whose number Meta leaves out, so it's sent again", async () => {
+    await expect(recordWhatsAppWebhook(message({ from: undefined, from_user_id: "GB.1" }))).rejects.toThrow(
+      "messages.0.from: ",
+    );
+    await expect(recordWhatsAppWebhook(hook("user_preferences", {}))).rejects.toThrow("user_preferences: ");
   });
 });
