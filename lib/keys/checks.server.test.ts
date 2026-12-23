@@ -7,7 +7,7 @@ import { forgetKeys, keySource } from "@/lib/server/organisation-keys.server";
 import { luma } from "@/lib/server/outside-services/luma-api.server";
 import { checkKey, keyCards, setUpKey } from "./checks.server";
 
-const CALENDAR = "https://public-api.luma.com/v1/calendar/get";
+const CALENDAR = "https://public-api.luma.com/v1/calendars/get";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -21,7 +21,7 @@ describe("checking a key", () => {
     server.use(
       http.get(CALENDAR, ({ request }) => {
         key = request.headers.get("x-luma-api-key");
-        return HttpResponse.json({ calendar: { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" } });
+        return HttpResponse.json({ name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" });
       }),
     );
     expect(await checkKey("luma")).toEqual({
@@ -47,7 +47,7 @@ describe("checking a key", () => {
   it("throws on a bug of ours, which isn't Luma failing", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     vi.spyOn(luma, "json").mockRejectedValueOnce(new TypeError("Ours"));
-    server.use(http.get(CALENDAR, () => HttpResponse.json({ calendar: { name: "", url: "" } })));
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "", url: "" })));
     await expect(checkKey("luma")).rejects.toThrow(TypeError);
   });
 
@@ -152,11 +152,7 @@ describeWithDatabase("the Keys page's cards", () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     vi.stubEnv("POSTMARK_WEBHOOK_USER", "webhook");
     vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "pw");
-    server.use(
-      http.get(CALENDAR, () =>
-        HttpResponse.json({ calendar: { name: "PauseAI UK", url: "https://luma.com/pauseai" } }),
-      ),
-    );
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "PauseAI UK", url: "https://luma.com/pauseai" })));
     lumaServes([]);
     const address = "https://pauseai.uk/api/postmark/bounce";
     postmarkServes({
@@ -253,7 +249,7 @@ describeWithDatabase("the Keys page's cards", () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     vi.stubEnv("LUMA_WEBHOOK_SECRET", secret);
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
-    server.use(http.get(CALENDAR, () => HttpResponse.json({ calendar: { name: "PauseAI UK", url: "" } })));
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "PauseAI UK", url: "" })));
     lumaServes(webhooks);
     const [luma] = await keyCards(PAUSEAI_UK_ORGANISATION, "admin@pauseai.uk");
     return luma.setup;

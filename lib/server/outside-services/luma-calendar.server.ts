@@ -298,14 +298,14 @@ export async function removeCalendarContact(email: string): Promise<void> {
 
 /**
  * The calendar the organisation's key is for, by its name and its page on
- * luma.com (https://docs.luma.com/reference/get_v1-calendar-get), which the
+ * luma.com (https://docs.luma.com/reference/get_v1-calendars-get), which the
  * Keys page asks to show the key works. Throws as lumaGet does.
  */
 export async function lumaCalendar(): Promise<{ name: string; url: string }> {
   const { data } = await lumaGet(
-    "/v1/calendar/get",
-    z.object({ calendar: z.object({ name: z.string(), url: z.string() }) }),
+    "/v1/calendars/get",
+    z.object({ name: z.string(), url: z.string() }),
     new URLSearchParams(),
   );
-  return { name: data.calendar.name, url: data.calendar.url };
+  return data;
 }

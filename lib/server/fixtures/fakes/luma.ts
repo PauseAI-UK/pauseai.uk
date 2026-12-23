@@ -104,7 +104,7 @@ const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get(
 const allianceKey = (init: RequestInit | undefined) => /alliance/i.test(keyOf(init));
 
 /**
- * Whose calendar's webhooks a call is about, by its key as calendar/get takes it: PauseAI UK's ("uk") with the
+ * Whose calendar's webhooks a call is about, by its key as calendars/get takes it: PauseAI UK's ("uk") with the
  * fixture's own key or one with "uk" in it, else March to Freeze AI's ("alliance").
  */
 const webhookCalendar = (init: RequestInit | undefined) =>
@@ -250,21 +250,20 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
       ],
     });
   }
-  if (hostname === "public-api.luma.com" && pathname === "/v1/calendar/get") {
+  if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/get") {
     // The calendar a key is for: the fixture's own key's, and any key pasted in with "uk" in it, is PauseAI
     // UK's; any other is March to Freeze AI's; and one starting "wrong" is no calendar's, as Luma refuses a key it
     // doesn't know.
     const key = keyOf(init);
     if (key.startsWith("wrong")) return new Response('{"message":"Invalid API key"}', { status: 401 });
-    return json({
-      calendar:
-        key === "fixture" || /uk/i.test(key)
-          ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
-          : { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" },
-    });
+    return json(
+      key === "fixture" || /uk/i.test(key)
+        ? { name: "PauseAI UK", url: "https://luma.com/pauseai" }
+        : { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" },
+    );
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/webhooks/list") {
-    // The calendar's webhooks that were made through the API, as Luma lists no other, by the key as calendar/get
+    // The calendar's webhooks that were made through the API, as Luma lists no other, by the key as calendars/get
     // takes it: PauseAI UK's has its webhook to the site, signed with the fixtures' secret (fixture-env.mjs);
     // March to Freeze AI's has none yet, as a new calendar hasn't. Then those the test made (flow-luma.ts).
     const calendar = webhookCalendar(init);
