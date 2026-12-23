@@ -9,6 +9,7 @@ import { broadcastConsentGallery } from "@/app/(staff)/staff/_components/broadca
 import { broadcastSupportersGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastSupporters.gallery";
 import { channelWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/ChannelWriter.gallery";
 import { broadcastWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastWriter.gallery";
+import { templateWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/TemplateWriter.gallery";
 import { textTopGallery } from "@/app/(staff)/staff/_components/broadcasts/TextTop.gallery";
 import { textButtonsGallery } from "@/app/(staff)/staff/_components/broadcasts/TextButtons.gallery";
 import { placeMapGallery } from "@/app/(staff)/staff/_components/broadcasts/PlaceMap.gallery";
@@ -44,6 +45,7 @@ export const staffBroadcasts: Group = {
     ...broadcastSupportersGallery,
     ...channelWriterGallery,
     ...broadcastWriterGallery,
+    ...templateWriterGallery,
     ...textTopGallery,
     ...textButtonsGallery,
     ...placeMapGallery,

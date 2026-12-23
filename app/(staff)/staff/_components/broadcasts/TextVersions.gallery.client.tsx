@@ -3,7 +3,8 @@
 // TextVersions' examples, whose tabs switch and whose × logs (TextVersions.gallery.tsx).
 import { useState } from "react";
 import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
-import TextVersions, { type VersionSide } from "./TextVersions";
+import type { VersionSide } from "@/lib/broadcasts/template-choice";
+import TextVersions from "./TextVersions";
 
 export function TextVersionsExample({ templates }: { templates: number }) {
   const [open, setOpen] = useState<VersionSide>("only");
