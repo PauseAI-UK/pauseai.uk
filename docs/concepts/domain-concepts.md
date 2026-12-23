@@ -8,22 +8,15 @@ is a new purpose of the one email concept, not a second email system.
 This doc has the concepts the rest build on. The others are in a doc for
 each subject:
 
-| Doc                      | Its sections                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| This one                 | A full history of everyone; Notable people and politicians; Asks; Campaigns; The public site's content; Press            |
-| `docs/letters.md`        | Letters; Letters through the letters inbox; How a copy went; Mailings to politicians; Old letters; One-off emails; Email |
-| `docs/broadcasts.md`     | Broadcasts to supporters; The waiting room                                                                               |
-| `docs/supporters.md`     | Supporters; Form entries; Phone numbers                                                                                  |
-| `docs/consent.md`        | Whether we'd contact someone; Opt-outs; The contact preferences page; CiviCRM                                            |
-| `docs/events.md`         | Events and their owners; The questions an event asks; Conferences                                                        |
-| `docs/staff-and-jobs.md` | Staff; Watching; Notifications; Saved filters; The audit log; Imports; Errors                                            |
-
-Some migrations name this doc for a section that's in one of the others, as a
-migration can't be edited once it's pushed:
-
-- **Supporters** is in `docs/supporters.md`.
-- **Form entries** is in `docs/supporters.md`.
-- **The waiting room** is in `docs/broadcasts.md`.
+| Doc                               | Its sections                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| This one                          | A full history of everyone; Notable people and politicians; Asks; Campaigns; The public site's content; Press            |
+| `docs/concepts/letters.md`        | Letters; Letters through the letters inbox; How a copy went; Mailings to politicians; Old letters; One-off emails; Email |
+| `docs/concepts/broadcasts.md`     | Broadcasts to supporters; The waiting room                                                                               |
+| `docs/concepts/supporters.md`     | Supporters; Form entries; Phone numbers                                                                                  |
+| `docs/concepts/consent.md`        | Whether we'd contact someone; Opt-outs; The contact preferences page; CiviCRM                                            |
+| `docs/concepts/events.md`         | Events and their owners; The questions an event asks; Conferences                                                        |
+| `docs/concepts/staff-and-jobs.md` | Staff; Watching; Notifications; Saved filters; The audit log; Imports; Errors                                            |
 
 What each module does, step by step, is in the comments on its code. Where
 code goes is in `docs/code-structure.md`, whose "Feature folders" says
@@ -44,18 +37,19 @@ exception is erasure: a supporter who asks to be forgotten is removed
 What a letter said is kept where we need it to do the job:
 
 - A supporter's letter to their MP, and every message between them and the
-  MP's office, are kept whole, as the site relays them (`docs/letters.md`,
-  "Letters"). They can show the supporter's political opinions and personal
-  circumstances, so they show only on the Supporters pages
-  (`docs/staff-and-jobs.md`, "Staff"), and erasure deletes them.
+  MP's office, are kept whole, as the site relays them
+  (`docs/concepts/letters.md`, "Letters"). They can show the supporter's
+  political opinions and personal circumstances, so they show only on the
+  Supporters pages (`docs/concepts/staff-and-jobs.md`, "Staff"), and erasure
+  deletes them.
 - Letters sent before the letters inbox have their text too, copied once from
-  Airtable's copy or the one Bcc'd to the policy team (`docs/letters.md`, "Old
-  letters").
+  Airtable's copy or the one Bcc'd to the policy team
+  (`docs/concepts/letters.md`, "Old letters").
 - A letter PauseAI sends a politician, and their reply, are kept in full,
   since they're our own words and a public figure's answer in their public
   role.
 - Every other thread with a politician in the policy team's mailboxes is
-  kept in full too (`docs/letters.md`, "One-off emails").
+  kept in full too (`docs/concepts/letters.md`, "One-off emails").
 
 ## Notable people and politicians
 
@@ -104,7 +98,7 @@ Where they come from:
   shared inbox, which most Lords list as their only address, is never anyone's
   (`SHARED_INBOXES` in `lib/politician-houses.ts`). Staff set an email by hand
   saying why, and the old address stays theirs, for linking emails
-  (`docs/letters.md`, "One-off emails").
+  (`docs/concepts/letters.md`, "One-off emails").
 - **Airtable's UK Parliamentarians**, which the policy team kept, isn't
   read. A politician who was in it keeps that record's ID (`airtable_id`),
   and the salutation, markers and notes copied from it.
@@ -190,7 +184,7 @@ Its subject and letter are staff's, written on the staff site and kept in
 version, published or the draft staff are working on, at most one draft a
 campaign. The database refuses any change to a version once it's published.
 The letter is a mailing's (`lib/mailings/doc.ts`), with fields and parts only
-for MPs who stand somewhere on an ask (`docs/letters.md`, "Who a part is
+for MPs who stand somewhere on an ask (`docs/concepts/letters.md`, "Who a part is
 for").
 
 Supporters start from the latest published version, and the campaign isn't
@@ -256,7 +250,7 @@ The press survey, a nightly job, searches Google News for our name and keeps
 each piece it finds (`press_finds`). It reads the article where it can, and
 asks Claude whether the piece is about us. A find that may be ours waits on
 the Press page until staff add it to `/press` or remove it, and a notification
-counts those waiting (`docs/staff-and-jobs.md`, "Notifications").
+counts those waiting (`docs/concepts/staff-and-jobs.md`, "Notifications").
 
 Each news site the survey meets gets a tier, once (`press_sources`,
 `lib/press/sources.ts`), from UK national news down to what isn't

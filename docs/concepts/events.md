@@ -29,7 +29,7 @@ a row, linked to their supporter where the site has made one, and never merged
 with another guest of the same supporter's: the rule every list of people at
 our events keeps ("Conferences", below). The page's button starts an event
 message to those going to it (`lib/broadcasts/event-audience.server.ts`;
-`docs/broadcasts.md`, "Broadcasts to supporters").
+`docs/concepts/broadcasts.md`, "Broadcasts to supporters").
 
 **Owners.** Each event can have one owner on staff (`event_owners`,
 `lib/events/staff-events.server.ts`), kept apart from `luma_events` as
@@ -69,10 +69,11 @@ for an event (`addLumaGuest()`, in the same file).
 own MPs, and are asked beforehand to write to them. The postcode finds each
 guest's MP. An MP's office wants a constituent's address before it takes their
 letter seriously, so the link to write to their MP fills in the first line the
-guest gave (`docs/broadcasts.md`, "Fields and parts"), and without it each of
-them is stopped to type it. So whoever sets up a lobbying day's event on Luma
-adds two questions, one with "postcode" in its label and one with "First line
-of your address", then checks the event's page here says both are kept.
+guest gave (`docs/concepts/broadcasts.md`, "Fields and parts"), and without it
+each of them is stopped to type it. So whoever sets up a lobbying day's event
+on Luma adds two questions, one with "postcode" in its label and one with
+"First line of your address", then checks the event's page here says both are
+kept.
 
 ## Conferences
 

@@ -2,7 +2,7 @@
 
 How we write to many supporters at once, by email or WhatsApp, and how
 someone joins our WhatsApp community. Who may be written to is in
-`docs/consent.md`.
+`docs/concepts/consent.md`.
 
 ## Broadcasts to supporters
 
@@ -18,9 +18,9 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
 
 - **Channel and list.** A broadcast has one channel, email or text, and the
   list it goes under, which together are its Consent (`broadcastTerms` in
-  `lib/broadcasts/broadcasts.ts`; the lists are in `docs/consent.md`, "Whether
-  we'd contact someone"). It goes to those who answered yes to any of the
-  list's topics by that channel. "Not sure" isn't enough.
+  `lib/broadcasts/broadcasts.ts`; the lists are in `docs/concepts/consent.md`,
+  "Whether we'd contact someone"). It goes to those who answered yes to any of
+  the list's topics by that channel. "Not sure" isn't enough.
 
 - **Who.** A broadcast goes to those the supporters list's filter finds. The
   filter is kept as its URL parameters, and there are no ticks. Scheduling
@@ -51,7 +51,7 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   a name, which a mailing to politicians can't. The reader's MP's name and
   constituency, and the link to write to that MP in each campaign, have no
   fallback. So those can be used only where every reader has an MP
-  (`docs/letters.md`, "Who a part is for").
+  (`docs/concepts/letters.md`, "Who a part is for").
 
   The link opens the campaign's form with their name, the postcode that places
   them and the first line of their address filled in, each if known
@@ -92,7 +92,7 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
 - **Nothing goes unchecked.** Just before each copy goes, the site looks up
   the person's answer again, and skips the copy, saying why, if it's now no.
   It also asks CiviCRM's `checkSuppression`, which drops anyone PauseAI
-  mustn't bulk email or text (`docs/consent.md`, "Opt-outs"). A broadcast
+  mustn't bulk email or text (`docs/concepts/consent.md`, "Opt-outs"). A broadcast
   waits while no CiviCRM pull has completed for a day, or CiviCRM doesn't
   answer its check, and goes by itself when it can. An event message doesn't
   wait for CiviCRM or ask it who has stopped.
@@ -110,13 +110,13 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
 
 - **What the channels report.** Postmark can take a copy and then say nothing
   more of it for hours. Such a copy, or one soft-bounced, is delayed
-  (`docs/letters.md`, "How a copy went"), and doesn't stop the broadcast: it's
-  sent once every copy has gone to its channel, as stopping can't help those
-  Postmark already has. Gmail says nothing of what arrives, so a delay notice
-  it sends back is only in the copy's history, never delayed or an error, as
-  the copy may have arrived since. A spam complaint is an opt-out of every
-  bulk email. A broadcast whose provider can't send now, as a Gmail no longer
-  connected, waits, and its page says why.
+  (`docs/concepts/letters.md`, "How a copy went"), and doesn't stop the
+  broadcast: it's sent once every copy has gone to its channel, as stopping
+  can't help those Postmark already has. Gmail says nothing of what arrives,
+  so a delay notice it sends back is only in the copy's history, never delayed
+  or an error, as the copy may have arrived since. A spam complaint is an
+  opt-out of every bulk email. A broadcast whose provider can't send now, as a
+  Gmail no longer connected, waits, and its page says why.
 
   Which provider sends a broadcast, and what each does, is in
   `lib/providers.ts` and `lib/broadcasts/providers.server.ts`.

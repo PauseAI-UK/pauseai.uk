@@ -866,7 +866,7 @@ asked (4 June 2026) count as no.
 ## Who has said yes
 
 Which yes covers which topic, by email, text or call, is in
-`docs/consent.md`, "Whether we'd contact someone". Here is why a
+`docs/concepts/consent.md`, "Whether we'd contact someone". Here is why a
 yes counts where it didn't come from a box of ours, and why one kind of
 message needs none.
 
@@ -946,7 +946,7 @@ erase them from their page, giving the request's reference. The reference
 goes in the audit log without the name or address. Erasing them does this
 by itself:
 
-- it deletes what each source holds here (`docs/supporters.md`,
+- it deletes what each source holds here (`docs/concepts/supporters.md`,
   "Supporters"), and staff's notes on them;
 - it takes their exact details, ignoring case, out of saved filters, and
   out of the search and Near filter of each broadcast that will send no

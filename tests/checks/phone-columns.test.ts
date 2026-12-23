@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Every phone number is in international format, and the database refuses
-// any other: the `phone` domain is the rule (docs/supporters.md, "Phone
+// any other: the `phone` domain is the rule (docs/concepts/supporters.md, "Phone
 // numbers"). A column of numbers is declared `phone`, or checked by a cast to
 // it. This fails on a column named as a number that's neither, so a new one
 // can't miss the rule, and on a column that holds an email or a number, by

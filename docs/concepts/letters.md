@@ -3,7 +3,7 @@
 How letters and emails go out and how their replies come back: supporters'
 letters to their MPs, our mailings to politicians, one-off emails, and the
 sending that every email shares. Broadcasts to supporters are in
-`docs/broadcasts.md`.
+`docs/concepts/broadcasts.md`.
 
 ## Letters
 
@@ -16,9 +16,9 @@ letter's ask is its campaign's or its mailing's, never its own.
 
 **A supporter's letter** (`letters_from_supporters`) has its campaign and
 subject, and the form entry of the person who sent it (`entry_id`;
-`docs/supporters.md`, "Form entries"), which holds who they are. Each sender
-email can send one letter per campaign, except to a test MP. A letter goes
-through the letters inbox, and its row names the supporter's proxy
+`docs/concepts/supporters.md`, "Form entries"), which holds who they are. Each
+sender email can send one letter per campaign, except to a test MP. A letter
+goes through the letters inbox, and its row names the supporter's proxy
 (`proxy_id`; "Letters through the letters inbox", below).
 
 Two older kinds are kept, and nothing sends more of either:
@@ -133,7 +133,7 @@ found is from one of a letter's two parties is relayed.
   office copied in gets it. Mail the read can't account for, such as one from
   a stranger or a forgery, is labelled "Not understood" and left in the inbox,
   so the inbox holds only what needs a person. It's a problem of the run,
-  which emails staff once (`docs/staff-and-jobs.md`, "Notifications").
+  which emails staff once (`docs/concepts/staff-and-jobs.md`, "Notifications").
 
 - **Bounces**: when the letter, or a relay to the MP, bounces hard, the site
   blocks the MP's address, emails staff, and tells the supporter, in our own
@@ -356,7 +356,7 @@ supporter's pages.
   kept unless its thread comes to be kept. Only its Gmail ID is
   (`unmatched_mail`). A notification counts these, and uses the IDs to read
   each sender and subject again when its email is sent
-  (`docs/staff-and-jobs.md`, "Notifications").
+  (`docs/concepts/staff-and-jobs.md`, "Notifications").
 - **Someone else on a thread.** A thread with anyone on it who's neither a
   politician, on a parliament's domain, nor at PauseAI is marked so
   (`threadsWithSomeoneElse()`). A politician's page names such a thread
@@ -410,12 +410,12 @@ The exception is staff: we don't know a staff account's name, nor a shared
 inbox's, so a notification or an event owner's email goes to the address
 alone.
 
-When something needs a person, it's a notification (`docs/staff-and-jobs.md`,
-"Notifications"), emailed to the staff it's for. Two alarms go another way.
-Letters to MPs waiting too long to go turn the "letters-queue" health check
-red, which the outside monitor posts in Discord (`docs/operations.md`, "The
-health checks"). And the backup Worker emails its own problems, to its
-`ALERT_TO` (`backup/README.md`).
+When something needs a person, it's a notification
+(`docs/concepts/staff-and-jobs.md`, "Notifications"), emailed to the staff
+it's for. Two alarms go another way. Letters to MPs waiting too long to go
+turn the "letters-queue" health check red, which the outside monitor posts in
+Discord (`docs/operations.md`, "The health checks"). And the backup Worker
+emails its own problems, to its `ALERT_TO` (`backup/README.md`).
 
 When an email bounces or its recipient marks it as spam, the problem is
 recorded against the address (`email_problems`). A bounce or complaint is

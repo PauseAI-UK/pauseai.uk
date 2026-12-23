@@ -40,7 +40,7 @@ A consent is a topic, what we'd send, by a way (`CONSENTS` in
 
 - **Newsletter**, PauseAI UK Updates. A yes is any of these:
   - a yes on one of our forms, by each way its form's row says a yes
-    covers (`docs/supporters.md`, "Form entries");
+    covers (`docs/concepts/supporters.md`, "Form entries");
   - being a UK chapter member in CiviCRM, for email, as giving their
     details to the UK chapter is the yes, unless they unsubscribed from
     its `newsletter` list;
@@ -100,20 +100,20 @@ the calendar again puts someone back.
 a short list, when, and which source said so. It's the first of these:
 
 1. Whatever stops every topic by the way. That's a blocked address
-   (`email_blocks`; `docs/letters.md`, "Email"); CiviCRM's "Do not email" and
-   "No bulk emails" for email, "Do not SMS" for texts and "Do not phone" for
-   calls, on any contact with the address or number, or of a member who gave
-   the number; and our own stop of every text or every call to the number
-   (`all`), from Stop everything, WhatsApp's setting or a text it refused. An
-   opt-out of every bulk email or all email is the stop "No bulk emails" or
-   "Do not email" is. CiviCRM's "No bulk emails" stops nothing once the person
-   lifted it on the contact preferences page since we saw it, unless CiviCRM
-   refused the lift.
+   (`email_blocks`; `docs/concepts/letters.md`, "Email"); CiviCRM's "Do not
+   email" and "No bulk emails" for email, "Do not SMS" for texts and "Do not
+   phone" for calls, on any contact with the address or number, or of a member
+   who gave the number; and our own stop of every text or every call to the
+   number (`all`), from Stop everything, WhatsApp's setting or a text it
+   refused. An opt-out of every bulk email or all email is the stop "No bulk
+   emails" or "Do not email" is. CiviCRM's "No bulk emails" stops nothing once
+   the person lifted it on the contact preferences page since we saw it,
+   unless CiviCRM refused the lift.
 2. The latest thing the person said about the consent, a stop or a yes, a
    stop winning a tie. So a box ticked after an unsubscribe opens it
    again, and a box ticked on the contact preferences page is a yes
    (`chose`). The exception is a yes on a form whose stops always win
-   (`docs/supporters.md`, "Form entries").
+   (`docs/concepts/supporters.md`, "Form entries").
 3. If they said nothing that counts, why not: a box left unticked, not on
    the calendar, a member who didn't choose to volunteer, gone from the
    chapter.
@@ -165,7 +165,7 @@ WhatsApp. What isn't:
   an open opt-out of Luma's begun before it listed them again is closed.
 - **A spam complaint** (`postmark-complaint`), from anyone, about any
   email, is an opt-out of every bulk email, beside the block it makes
-  (`docs/letters.md`, "Email").
+  (`docs/concepts/letters.md`, "Email").
 
 A new source is a name in the `CHECK` on `source`, and whatever records it.
 
@@ -251,9 +251,9 @@ moved abroad, been deleted or been merged into another contact. It's marked
 fewer contacts than were there, nobody is marked gone, as that's more
 likely CiviCRM's mistake, and the run says so, to tell Global.
 
-A new hold blocks the address (`email_blocks`; `docs/letters.md`, "Email"), as a
-problem of the kind `hold`, which staff can lift with a note on the
-blocked addresses page. CiviCRM lifting the hold lifts the block too. The
+A new hold blocks the address (`email_blocks`; `docs/concepts/letters.md`,
+"Email"), as a problem of the kind `hold`, which staff can lift with a note on
+the blocked addresses page. CiviCRM lifting the hold lifts the block too. The
 chapter contacts API has no way to lift a hold, so staff lifting a block
 leaves the hold there.
 
@@ -261,4 +261,4 @@ Two more of its actions are used: `updateSubscriptions`, for our opt-outs
 and the opt-ins made on our page ("Opt-outs", above), and
 `checkSuppression`, which says whether PauseAI may email each of some
 addresses at all, whoever has them, just before a broadcast's copies go
-(`docs/broadcasts.md`, "Broadcasts to supporters").
+(`docs/concepts/broadcasts.md`, "Broadcasts to supporters").

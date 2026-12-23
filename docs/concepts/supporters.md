@@ -2,7 +2,7 @@
 
 Who a supporter is, where what we know of them comes from, and how the
 forms they fill in are kept. Whether we may contact them is in
-`docs/consent.md`, and what personal data we hold, and why, is in
+`docs/concepts/consent.md`, and what personal data we hold, and why, is in
 `docs/data-protection.md`.
 
 ## Supporters
@@ -65,14 +65,15 @@ Where they come from:
 - **Our forms.** Each form entry is a record ("Form entries", below). Its
   source in the union views is its form, so staff see which form it was. A
   letter is activity of the entry that sent it.
-- **CiviCRM.** Global's UK chapter contacts, pulled hourly (`docs/consent.md`,
-  "CiviCRM"), are the members: a member is a contact the latest complete pull
-  returns. Staff see the source as "Member". CiviCRM returns the UK members
-  whom we may hold: those who joined before July 2026, and those who shared
-  their details with PauseAI UK. The join form asks that as a question of its
-  own. From 30 June to 4 October 2026 it ticked the share box for everyone
-  with its required privacy checkbox, so someone who joined then counts only
-  if they also ticked "Keep me informed" or chose to volunteer or lead.
+- **CiviCRM.** Global's UK chapter contacts, pulled hourly
+  (`docs/concepts/consent.md`, "CiviCRM"), are the members: a member is a
+  contact the latest complete pull returns. Staff see the source as "Member".
+  CiviCRM returns the UK members whom we may hold: those who joined before
+  July 2026, and those who shared their details with PauseAI UK. The join form
+  asks that as a question of its own. From 30 June to 4 October 2026 it ticked
+  the share box for everyone with its required privacy checkbox, so someone
+  who joined then counts only if they also ticked "Keep me informed" or chose
+  to volunteer or lead.
 
 **Where they are.** The `supporter_place` view gives each supporter's
 best-known place, with its coordinates and country. It's the first of these
@@ -176,11 +177,11 @@ hearing from us (`contact_consent`), where they came from (`utm_source`) and
 when. A city picked from the list of the world's cities is kept by its id
 there too (`geonames_id`; "Where they are", above). `form` says which form,
 one of `FORMS` in `lib/supporters/forms.ts`: Email your MP, each march's
-sign-up, a conference's sign-up (`docs/events.md`, "Conferences"), each kind
-of upload ("Paper sign-ups", "WhatsApp groups" and "Bulk uploads", below), the
-WhatsApp waiting room (`docs/broadcasts.md`, "The waiting room") and
-pauseai.info's old letter form. That form's letters from before it had a
-consent box, 23 September 2026, are a form of their own
+sign-up, a conference's sign-up (`docs/concepts/events.md`, "Conferences"),
+each kind of upload ("Paper sign-ups", "WhatsApp groups" and "Bulk uploads",
+below), the WhatsApp waiting room (`docs/concepts/broadcasts.md`, "The waiting
+room") and pauseai.info's old letter form. That form's letters from before it
+had a consent box, 23 September 2026, are a form of their own
 (`web-form-before-box`).
 
 The form on March to Freeze AI's site asks where someone will march, and their
@@ -221,8 +222,8 @@ box: signing up is the yes. So was writing a letter on pauseai.info's form
 before it had a box.
 
 What a yes then means is the form's row of `forms`, one row a form, which the
-consent rules read (`docs/consent.md`, "Whether we'd contact someone"), so
-they name no form:
+consent rules read (`docs/concepts/consent.md`, "Whether we'd contact
+someone"), so they name no form:
 
 - `yes_email` and `yes_text`: whether a yes covers PauseAI UK Updates by
   email, to the entry's email, and by text, to its number. A form that asks

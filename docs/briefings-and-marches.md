@@ -188,9 +188,9 @@ next one, which `/march` leads to. The sub-site's exceptions to those rules:
   told of one, is kept as `march-interest` by the organisation of the country
   chosen, and from any other country as `march-interest-city` by March to
   Freeze AI, with the city they pick (`FreezeCityField`) in place of a postal
-  code (`docs/supporters.md`, "Form entries"). The country and city fields are
-  one box with a list under it (`FreezeCombo`). Each sign-up's words are
-  beside the march's (`lib/content/safeai-us/march.tsx`), and what happens
-  once one is sent is what every march's form does (`answerSignupForm()`). A
-  new place to march, or a new country, is an entry in those tables, and
-  whatever it lacks is a type error.
+  code (`docs/concepts/supporters.md`, "Form entries"). The country and city
+  fields are one box with a list under it (`FreezeCombo`). Each sign-up's
+  words are beside the march's (`lib/content/safeai-us/march.tsx`), and what
+  happens once one is sent is what every march's form does
+  (`answerSignupForm()`). A new place to march, or a new country, is an entry
+  in those tables, and whatever it lacks is a type error.
