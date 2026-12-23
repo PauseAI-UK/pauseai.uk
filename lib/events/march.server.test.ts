@@ -215,19 +215,17 @@ describe("freezeMarchesNow", () => {
   it("says of each march the March to Freeze AI's form signs people up for what its words say, as it stands", async () => {
     server.use(
       http.get("https://api.lu.ma/event/get", ({ request }) =>
-        HttpResponse.json(
-          new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
-            ? {
-                event: {
-                  name: "",
-                  start_at: "2027-04-10T11:00:00Z",
-                  end_at: "2027-04-10T14:00:00Z",
-                  timezone: "Europe/London",
-                },
-                featured_guests: [],
-              }
-            : {},
-        ),
+        new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
+          ? HttpResponse.json({
+              event: {
+                name: "",
+                start_at: "2027-04-10T11:00:00Z",
+                end_at: "2027-04-10T14:00:00Z",
+                timezone: "Europe/London",
+              },
+              featured_guests: [],
+            })
+          : new HttpResponse(null, { status: 500 }),
       ),
     );
     expect(await freezeMarchesNow()).toEqual({
