@@ -1,9 +1,11 @@
 import "server-only";
+import { z } from "zod";
 import type { FormResult } from "@/lib/form-result";
 import type { Place } from "@/lib/site-events";
 import { postcodesFake } from "@/lib/server/fixtures/fakes/postcodes";
 import { type Ask, OutsideBinding } from "./outside-binding.server";
 import { orFallback } from "./fallback.server";
+import type { Shape } from "./outside-failure.server";
 import { postcodesProblems } from "@/lib/server/outside-services/postcodes-copy";
 
 class Postcodes extends OutsideBinding {
@@ -13,14 +15,13 @@ class Postcodes extends OutsideBinding {
   readonly keyFrom = null;
 
   /**
-   * postcodes.io's status and JSON at `path`, its JSON null for a 404, which
-   * `ask` may take as an answer. A refusal's words never say the path, which
-   * can be someone's postcode.
+   * postcodes.io's result at `path`, of the shape `result`, or null for a
+   * 404, which `ask` may take as an answer. A failure's words never say the
+   * path, which can be someone's postcode.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as json() gives it, for the caller to read.
-  async answer(path: string, ask: Ask = {}): Promise<{ status: number; data: any }> {
+  async result<T>(path: string, result: Shape<T>, ask: Ask = {}): Promise<T | null> {
     const res = await this.ask(`https://api.postcodes.io/${path}`, ask);
-    return { status: res.status, data: res.status === 404 ? null : await this.json(res) };
+    return res.status === 404 ? null : (await this.json(res, z.object({ result }))).result;
   }
 }
 
@@ -40,22 +41,44 @@ export type ConstituencyResult = FormResult<
   { constituency: PostcodeConstituency; place?: Place }
 >;
 
+/** A postcode, as far as we read it (https://postcodes.io/docs/postcode/lookup). The Channel Islands' and the Isle of Man's have no point and no constituency. */
+const POSTCODE = z.object({
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  admin_district: z.string().nullable(),
+  country: z.string(),
+  parliamentary_constituency: z.string().nullable(),
+  codes: z.object({ parliamentary_constituency: z.string().nullable() }),
+});
+
+/** The first half of a postcode, as far as we read it: its middle, and every district and nation it reaches into. */
+const OUTCODE = z.object({
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  admin_district: z.array(z.string()),
+  country: z.array(z.string()),
+});
+
+/** The point of what postcodes.io answered, or undefined for one without. */
+function pointOf({ latitude, longitude }: { latitude: number | null; longitude: number | null }): Place | undefined {
+  return latitude === null || longitude === null ? undefined : { latitude, longitude };
+}
+
 /** A postcode's constituency in postcodes.io's result; null for none. */
-function constituencyOf(result: Record<string, unknown> | undefined): PostcodeConstituency | null {
-  const name = result?.parliamentary_constituency;
-  if (typeof name !== "string" || !name) return null;
-  const code = (result!.codes as Record<string, unknown> | undefined)?.parliamentary_constituency;
-  return typeof code === "string" ? { name, code } : { name };
+function constituencyOf(result: z.infer<typeof POSTCODE>): PostcodeConstituency | null {
+  const name = result.parliamentary_constituency;
+  if (!name) return null;
+  const code = result.codes.parliamentary_constituency;
+  return code ? { name, code } : { name };
 }
 
 export async function constituencyForPostcode(postcode: string): Promise<ConstituencyResult> {
   return orFallback(postcodesProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
-    const { status, data } = await postcodes.answer(`postcodes/${encodeURIComponent(postcode)}`, { answers: [404] });
-    if (status === 404) return { ok: false, reason: "not-found" };
-    const constituency = constituencyOf(data?.result);
+    const found = await postcodes.result(`postcodes/${encodeURIComponent(postcode)}`, POSTCODE, { answers: [404] });
+    if (!found) return { ok: false, reason: "not-found" };
+    const constituency = constituencyOf(found);
     if (!constituency) return { ok: false, reason: "no-constituency" };
-    const { latitude, longitude } = data.result;
-    const place = typeof latitude === "number" && typeof longitude === "number" ? { latitude, longitude } : undefined;
+    const place = pointOf(found);
     return {
       ok: true,
       constituency,
@@ -75,24 +98,15 @@ export type PostcodePlaceResult = FormResult<"not-found" | "failed", { place: Pl
 export async function placeForPostcode(postcode: string): Promise<PostcodePlaceResult> {
   const code = postcode.trim();
   return orFallback(postcodesProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
-    const full = await placeAt(`postcodes/${encodeURIComponent(code)}`, code);
-    if (full.ok || full.reason === "failed") return full;
-    return await placeAt(`outcodes/${encodeURIComponent(code)}`, code);
+    const asked = encodeURIComponent(code);
+    const full = await postcodes.result(`postcodes/${asked}`, POSTCODE, { answers: [404] });
+    const place = full && pointOf(full);
+    if (place) return { ok: true, place, name: full.admin_district || code.toUpperCase() };
+    const half = await postcodes.result(`outcodes/${asked}`, OUTCODE, { answers: [404] });
+    const middle = half && pointOf(half);
+    if (middle) return { ok: true, place: middle, name: half.admin_district[0] || code.toUpperCase() };
+    return { ok: false, reason: "not-found" };
   });
-}
-
-async function placeAt(path: string, code: string): Promise<PostcodePlaceResult> {
-  const { status, data } = await postcodes.answer(path, { answers: [404] });
-  if (status === 404) return { ok: false, reason: "not-found" };
-  const result = data?.result;
-  const { latitude, longitude } = result ?? {};
-  if (typeof latitude !== "number" || typeof longitude !== "number") return { ok: false, reason: "not-found" };
-  const district = [result.admin_district].flat()[0];
-  return {
-    ok: true,
-    place: { latitude, longitude },
-    name: typeof district === "string" && district ? district : code.toUpperCase(),
-  };
 }
 
 /** Where a postcode or town is: its point, its name (a council area, or the town), and its region, a nation, if one of ours. */
@@ -106,18 +120,21 @@ export type FoundPlace = {
 };
 
 /** postcodes.io's nation, as the site names them ("northern-ireland"); null for one outside the four. */
-function nation(country: unknown): string | null {
+function nation(country: string | undefined): string | null {
   const names: Record<string, string> = {
     England: "england",
     Scotland: "scotland",
     Wales: "wales",
     "Northern Ireland": "northern-ireland",
   };
-  return typeof country === "string" ? (names[country] ?? null) : null;
+  return names[country ?? ""] ?? null;
 }
 
 /** How many postcodes postcodes.io looks up at once: more, and it refuses the lot. */
 export const POSTCODES_AT_ONCE = 100;
+
+/** What a bulk lookup answers: each postcode as it was sent, and what it is, or null for one postcodes.io doesn't know. */
+const LOOKED_UP = z.array(z.object({ query: z.string(), result: POSTCODE.nullable() }));
 
 /**
  * Where each of up to POSTCODES_AT_ONCE postcodes is, in one request: a
@@ -125,27 +142,28 @@ export const POSTCODES_AT_ONCE = 100;
  * fails, so nothing is recorded as unknown that wasn't.
  */
 export async function placesForPostcodes(codes: string[]): Promise<Map<string, FoundPlace | null>> {
-  const { data } = await postcodes.answer("postcodes", {
+  const results = await postcodes.result("postcodes", LOOKED_UP, {
     method: "POST",
     // It only looks the postcodes up, though it's a POST, as they're too many for an address.
     repeat: "reads",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ postcodes: codes }),
   });
-  const results: { query: string; result: Record<string, unknown> | null }[] = data?.result;
   return new Map(
-    results.map(({ query, result }) => [
-      query,
-      result && typeof result.latitude === "number" && typeof result.longitude === "number"
-        ? {
-            latitude: result.latitude,
-            longitude: result.longitude,
-            place: String(result.admin_district ?? query),
-            region: nation(result.country),
-            constituency: constituencyOf(result),
-          }
-        : null,
-    ]),
+    results!.map(({ query, result }) => {
+      const point = result && pointOf(result);
+      return [
+        query,
+        point
+          ? {
+              ...point,
+              place: result.admin_district ?? query,
+              region: nation(result.country),
+              constituency: constituencyOf(result),
+            }
+          : null,
+      ];
+    }),
   );
 }
 
@@ -155,18 +173,25 @@ export async function placesForPostcodes(codes: string[]): Promise<Map<string, F
  * know. It spans constituencies, so it has none. Throws if the request fails.
  */
 export async function placeForOutcode(outcode: string): Promise<FoundPlace | null> {
-  const { status, data } = await postcodes.answer(`outcodes/${encodeURIComponent(outcode)}`, { answers: [404] });
-  if (status === 404) return null;
-  const result = data?.result;
-  if (typeof result?.latitude !== "number" || typeof result?.longitude !== "number") return null;
+  const found = await postcodes.result(`outcodes/${encodeURIComponent(outcode)}`, OUTCODE, { answers: [404] });
+  const point = found && pointOf(found);
+  if (!point) return null;
   return {
-    latitude: result.latitude,
-    longitude: result.longitude,
-    place: String([result.admin_district].flat()[0] ?? outcode),
-    region: nation([result.country].flat()[0]),
+    ...point,
+    place: found.admin_district[0] ?? outcode,
+    region: nation(found.country[0]),
     constituency: null,
   };
 }
+
+/** A place of Ordnance Survey's names, as far as we read it (https://postcodes.io/docs/place/query). */
+const NAMED_PLACE = z.object({
+  name_1: z.string(),
+  local_type: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  country: z.string(),
+});
 
 /**
  * A town or city by its name, at postcodes.io's places (Ordnance Survey's
@@ -175,14 +200,13 @@ export async function placeForOutcode(outcode: string): Promise<FoundPlace | nul
  * fails.
  */
 export async function placeNamed(name: string): Promise<FoundPlace | null> {
-  const { data } = await postcodes.answer(`places?q=${encodeURIComponent(name)}&limit=10`);
-  const places: Record<string, unknown>[] = data?.result ?? [];
-  const best = places.find((p) => p.local_type === "City" || p.local_type === "Town") ?? places[0];
-  if (!best || typeof best.latitude !== "number" || typeof best.longitude !== "number") return null;
+  const places = await postcodes.result(`places?q=${encodeURIComponent(name)}&limit=10`, z.array(NAMED_PLACE));
+  const best = places!.find((p) => p.local_type === "City" || p.local_type === "Town") ?? places![0];
+  if (!best) return null;
   return {
     latitude: best.latitude,
     longitude: best.longitude,
-    place: String(best.name_1),
+    place: best.name_1,
     region: nation(best.country),
   };
 }

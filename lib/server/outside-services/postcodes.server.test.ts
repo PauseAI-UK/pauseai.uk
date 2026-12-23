@@ -15,6 +15,19 @@ import {
 const POSTCODES = "https://api.postcodes.io/postcodes/:postcode";
 const OUTCODES = "https://api.postcodes.io/outcodes/:outcode";
 
+/** A postcode's result, but for what `more` says: nowhere, with no constituency, as Jersey's have. */
+const postcode = (more: object = {}) => ({
+  latitude: null,
+  longitude: null,
+  admin_district: null,
+  country: "Channel Islands",
+  parliamentary_constituency: null,
+  codes: { parliamentary_constituency: null },
+  ...more,
+});
+/** An outcode's, in the same way. */
+const outcode = (more: object = {}) => ({ latitude: null, longitude: null, admin_district: [], country: [], ...more });
+
 describe("constituencyForPostcode", () => {
   it("finds the constituency, and where the postcode is", async () => {
     expect(await constituencyForPostcode("SW1A 1AA")).toEqual({
@@ -25,22 +38,20 @@ describe("constituencyForPostcode", () => {
   });
 
   it("leaves out where the postcode is if postcodes.io doesn't say", async () => {
-    for (const where of [{}, { latitude: null, longitude: null }, { latitude: 51.5 }]) {
-      server.use(
-        http.get(POSTCODES, () => HttpResponse.json({ result: { parliamentary_constituency: "Somewhere", ...where } })),
-      );
-      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: { name: "Somewhere" } });
-    }
+    const result = postcode({ parliamentary_constituency: "Somewhere" });
+    server.use(http.get(POSTCODES, () => HttpResponse.json({ result })));
+    // A constituency postcodes.io gives no code for is its name alone.
+    expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: { name: "Somewhere" } });
   });
 
   it("gives the constituency's name as postcodes.io spells it, with its code", async () => {
     server.use(
       http.get(POSTCODES, () =>
         HttpResponse.json({
-          result: {
+          result: postcode({
             parliamentary_constituency: "Montgomeryshire and Glyndwr",
             codes: { parliamentary_constituency: "W07000102" },
-          },
+          }),
         }),
       ),
     );
@@ -50,27 +61,16 @@ describe("constituencyForPostcode", () => {
     });
   });
 
-  it("gives the name alone if the code is missing", async () => {
-    for (const codes of [undefined, {}, { parliamentary_constituency: 7 }]) {
-      server.use(
-        http.get(POSTCODES, () => HttpResponse.json({ result: { parliamentary_constituency: "Somewhere", codes } })),
-      );
-      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: { name: "Somewhere" } });
-    }
-  });
-
   it("says when the postcode doesn't exist", async () => {
     expect(await constituencyForPostcode("XX1 1XX")).toEqual({ ok: false, reason: "not-found" });
   });
 
   it("says when the postcode has no constituency", async () => {
-    server.use(http.get(POSTCODES, () => HttpResponse.json({ result: { parliamentary_constituency: null } })));
-    expect(await constituencyForPostcode("GY1 1AA")).toEqual({ ok: false, reason: "no-constituency" });
-    server.use(http.get(POSTCODES, () => HttpResponse.json({})));
+    server.use(http.get(POSTCODES, () => HttpResponse.json({ result: postcode() })));
     expect(await constituencyForPostcode("GY1 1AA")).toEqual({ ok: false, reason: "no-constituency" });
   });
 
-  it("fails on a server error or a network error, and reports each", async () => {
+  it("fails on a server error, a network error or an answer of another shape, and reports each", async () => {
     const looked = () =>
       inRun(async (run) => ({
         result: await constituencyForPostcode("SW1A 1AA"),
@@ -80,6 +80,9 @@ describe("constituencyForPostcode", () => {
     server.use(http.get(POSTCODES, () => new HttpResponse(null, { status: 500 })));
     expect(await looked()).toEqual(failed);
     server.use(http.get(POSTCODES, () => HttpResponse.error()));
+    expect(await looked()).toEqual(failed);
+    // So is an answer without a field it reads.
+    server.use(http.get(POSTCODES, () => HttpResponse.json({ result: postcode({ codes: undefined }) })));
     expect(await looked()).toEqual(failed);
   });
 });
@@ -102,18 +105,15 @@ describe("placeForPostcode", () => {
   });
 
   it("names the place by the postcode as typed, without a district", async () => {
-    for (const district of [undefined, "", [], [""], 7]) {
-      server.use(
-        http.get(POSTCODES, () =>
-          HttpResponse.json({ result: { latitude: 51.5, longitude: -0.1, admin_district: district } }),
-        ),
-      );
-      expect(await placeForPostcode("ab1 2cd")).toEqual({
-        ok: true,
-        place: { latitude: 51.5, longitude: -0.1 },
-        name: "AB1 2CD",
-      });
-    }
+    const point = { latitude: 51.5, longitude: -0.1 };
+    const unnamed = { ok: true, place: point, name: "AB1 2CD" };
+    server.use(http.get(POSTCODES, () => HttpResponse.json({ result: postcode(point) })));
+    expect(await placeForPostcode("ab1 2cd")).toEqual(unnamed);
+    server.use(
+      http.get(POSTCODES, () => new HttpResponse(null, { status: 404 })),
+      http.get(OUTCODES, () => HttpResponse.json({ result: outcode(point) })),
+    );
+    expect(await placeForPostcode("ab1 2cd")).toEqual(unnamed);
   });
 
   it("says when neither a postcode nor an outcode is found", async () => {
@@ -123,10 +123,8 @@ describe("placeForPostcode", () => {
   it("says it's not found when postcodes.io doesn't say where it is", async () => {
     server.use(
       http.get(POSTCODES, () => new HttpResponse(null, { status: 404 })),
-      http.get(OUTCODES, () => HttpResponse.json({ result: { latitude: null } })),
+      http.get(OUTCODES, () => HttpResponse.json({ result: outcode() })),
     );
-    expect(await placeForPostcode("AB1")).toEqual({ ok: false, reason: "not-found" });
-    server.use(http.get(OUTCODES, () => HttpResponse.json({})));
     expect(await placeForPostcode("AB1")).toEqual({ ok: false, reason: "not-found" });
   });
 
@@ -169,17 +167,16 @@ describe("placesForPostcodes", () => {
       http.post(BULK, () =>
         HttpResponse.json({
           result: [
-            { query: "IM1 1AA", result: { latitude: 54.15, longitude: -4.48, country: "Isle of Man" } },
-            { query: "X1", result: { latitude: null, longitude: -1 } },
+            { query: "IM1 1AA", result: postcode({ latitude: 54.15, longitude: -4.48, country: "Isle of Man" }) },
+            { query: "X1", result: postcode() },
             {
               query: "X2",
-              result: {
+              result: postcode({
                 latitude: 51,
                 longitude: -1,
                 admin_district: "Somewhere",
-                country: 7,
                 parliamentary_constituency: "Somewhere North",
-              },
+              }),
             },
           ],
         }),
@@ -230,11 +227,7 @@ describe("placeNamed", () => {
     expect(await placeNamed("Newport")).toMatchObject({ region: "scotland" });
   });
 
-  it("finds nothing with no point or no results, and throws when postcodes.io fails", async () => {
-    server.use(http.get(PLACES, () => HttpResponse.json({ result: [{ name_1: "Nowhere", latitude: null }] })));
-    expect(await placeNamed("Nowhere")).toBeNull();
-    server.use(http.get(PLACES, () => HttpResponse.json({ result: null })));
-    expect(await placeNamed("Nowhere")).toBeNull();
+  it("throws when postcodes.io fails", async () => {
     server.use(http.get(PLACES, () => new HttpResponse(null, { status: 503 })));
     await expect(placeNamed("Leeds")).rejects.toThrow("postcodes.io answered 503");
   });
@@ -289,17 +282,15 @@ describe("placeForOutcode", () => {
   });
 
   it("names the place after the code without a district", async () => {
-    server.use(http.get(OUTCODES, () => HttpResponse.json({ result: { latitude: 1, longitude: 2 } })));
+    server.use(http.get(OUTCODES, () => HttpResponse.json({ result: outcode({ latitude: 1, longitude: 2 }) })));
     expect(await placeForOutcode("AB1")).toMatchObject({ place: "AB1", region: null });
   });
 
   it("is null for one it doesn't know, or that has no point", async () => {
     server.use(http.get(OUTCODES, () => new HttpResponse(null, { status: 404 })));
     expect(await placeForOutcode("ZZ1")).toBeNull();
-    for (const result of [null, { latitude: 1 }, { longitude: 1 }]) {
-      server.use(http.get(OUTCODES, () => HttpResponse.json({ result })));
-      expect(await placeForOutcode("ZZ1")).toBeNull();
-    }
+    server.use(http.get(OUTCODES, () => HttpResponse.json({ result: outcode() })));
+    expect(await placeForOutcode("ZZ1")).toBeNull();
   });
 
   it("throws if the request fails", async () => {
