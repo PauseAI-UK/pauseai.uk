@@ -22,12 +22,13 @@ import {
   type VersionSide,
   type WrittenText,
 } from "@/lib/broadcasts/template-choice";
+import { MOST_PICTURE_BYTES, type TextPlace } from "@/lib/broadcasts/text-parts";
 import type { WhatsAppTemplate, WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { useTellPage } from "../ui/ResultForm";
 
 const copy = broadcastsCopy.broadcastPages;
 
-/** The Server Actions that send a text's template to WhatsApp, take it back and delete it. */
+/** The Server Actions for a text's template: sending it to WhatsApp, taking it back and deleting it, and what its header shows. */
 export type TemplateActions = {
   /** Sends a text's new words to WhatsApp for approval, by the name they're given; says whether it took them. */
   submitTemplate: (id: number) => Promise<FormResult<TemplateRefusal | "not-taken", object, NotTaken>>;
@@ -35,6 +36,10 @@ export type TemplateActions = {
   withdrawTemplate: (id: number) => Promise<FormResult<"gone">>;
   /** Deletes an approved template no broadcast has, from WhatsApp too. */
   deleteTemplate: (templateId: number) => Promise<FormResult<Exclude<TemplateDeleteResult, "deleted">>>;
+  /** The places a Google Maps link or words point at, for a text's map. */
+  findPlaces: (input: string) => Promise<FormResult<never, { places: TextPlace[] }>>;
+  /** Keeps a picture for a text's top, from a form with its file. */
+  uploadPicture: (form: FormData) => Promise<FormResult<"not-picture" | "too-big", { pictureId: string }>>;
 };
 
 /**
@@ -147,6 +152,18 @@ export function useTemplateWriter({
     return { ok: true };
   };
 
+  // The places a link or words point at, for a text's map: none on a page gone out of date, which says so over the draft.
+  const findPlaces = async (input: string) => (await unlessStale(actions.findPlaces(input)))?.places ?? [];
+  // A picture kept for a text's top: its ID, or why it can't be one; nothing on a page gone out of date. One too big
+  // isn't sent, as more than a form can send never reaches the site to be refused.
+  const uploadPicture = async (file: File) => {
+    if (file.size > MOST_PICTURE_BYTES) return { refused: "too-big" as const };
+    const form = new FormData();
+    form.set("file", file);
+    const kept = await unlessStale(actions.uploadPicture(form));
+    return kept && (kept.ok ? { pictureId: kept.pictureId } : { refused: kept.reason });
+  };
+
   // The preview's toggle switches the variants' tabs above it too, changing how tall Write is: the Preview card, which
   // the toggle is in, is kept where it was on the screen, so the page doesn't jump under the pointer.
   const { side } = writing;
@@ -205,6 +222,8 @@ export function useTemplateWriter({
     withdraw,
     deleteChosen,
     deleteError,
+    findPlaces,
+    uploadPicture,
     /** Sending the new words for approval: whether it's under way, or done and waiting for the page; and why it wasn't. */
     approval: {
       submit: () => {

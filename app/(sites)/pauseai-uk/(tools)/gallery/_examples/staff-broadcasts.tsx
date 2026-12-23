@@ -9,6 +9,12 @@ import { broadcastConsentGallery } from "@/app/(staff)/staff/_components/broadca
 import { broadcastSupportersGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastSupporters.gallery";
 import { channelWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/ChannelWriter.gallery";
 import { broadcastWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastWriter.gallery";
+import { writerWhoGallery } from "@/app/(staff)/staff/_components/broadcasts/WriterWho.gallery";
+import { writerFromGallery } from "@/app/(staff)/staff/_components/broadcasts/WriterFrom.gallery";
+import { emailWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/EmailWriter.gallery";
+import { broadcastPreviewGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastPreview.gallery";
+import { writerWhenGallery } from "@/app/(staff)/staff/_components/broadcasts/WriterWhen.gallery";
+import { writerSendGallery } from "@/app/(staff)/staff/_components/broadcasts/WriterSend.gallery";
 import { templateWriterGallery } from "@/app/(staff)/staff/_components/broadcasts/TemplateWriter.gallery";
 import { textTopGallery } from "@/app/(staff)/staff/_components/broadcasts/TextTop.gallery";
 import { textButtonsGallery } from "@/app/(staff)/staff/_components/broadcasts/TextButtons.gallery";
@@ -45,7 +51,13 @@ export const staffBroadcasts: Group = {
     ...broadcastSupportersGallery,
     ...channelWriterGallery,
     ...broadcastWriterGallery,
+    ...writerWhoGallery,
+    ...writerFromGallery,
+    ...emailWriterGallery,
     ...templateWriterGallery,
+    ...broadcastPreviewGallery,
+    ...writerWhenGallery,
+    ...writerSendGallery,
     ...textTopGallery,
     ...textButtonsGallery,
     ...placeMapGallery,

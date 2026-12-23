@@ -16,7 +16,8 @@ import { EMPTY_MAILING_DOC, type MailingDoc } from "@/lib/mailings/doc";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import { MOST_PICTURE_BYTES } from "@/lib/broadcasts/text-parts";
 import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
-import BroadcastWriter, { type BroadcastWriterActions } from "./BroadcastWriter";
+import BroadcastWriter from "./BroadcastWriter";
+import type { BroadcastWriterActions } from "./useBroadcastDraft";
 import { templateOption } from "./TemplateWriter";
 import ChannelWriter from "./ChannelWriter";
 import {

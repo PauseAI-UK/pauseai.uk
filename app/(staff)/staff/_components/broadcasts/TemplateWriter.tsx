@@ -31,7 +31,7 @@ import { StaffSentence } from "../ui/StaffMember";
 import Strip from "../ui/Strip";
 import own from "./Broadcasts.module.css";
 import TextButtons from "./TextButtons";
-import TextTop, { type FindPlaces, type UploadPicture } from "./TextTop";
+import TextTop from "./TextTop";
 import TextVersions from "./TextVersions";
 import TwoVariants from "./TwoVariants";
 import type { TemplateWriting } from "./useTemplateWriter";
@@ -192,8 +192,6 @@ export default function TemplateWriter({
   draftTemplate,
   data,
   restored,
-  findPlaces,
-  uploadPicture,
 }: {
   text: TemplateWriting;
   /** The template the draft has saved, by its ID, which its uses count. */
@@ -201,8 +199,6 @@ export default function TemplateWriter({
   data: Pick<BroadcastWriterData, "templates" | "conditions" | "fields" | "count">;
   /** Counts what a reload put back, as an editor reads its words once, so is made anew for it (useDraftWriter). */
   restored: number;
-  findPlaces: FindPlaces;
-  uploadPicture: UploadPicture;
 }) {
   const organisation = useOrganisation();
   const picker = useId();
@@ -270,8 +266,8 @@ export default function TemplateWriter({
         pictureId={parts.pictureId}
         link={firstLink(parts.body.content)}
         onChange={change}
-        findPlaces={findPlaces}
-        uploadPicture={uploadPicture}
+        findPlaces={text.findPlaces}
+        uploadPicture={text.uploadPicture}
         fixed={fixed}
         pasted={pasted?.side === open ? pasted.file : null}
         onPastedTaken={pastedTaken}

@@ -4,13 +4,7 @@
 import { Controlled, Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import type { WrittenText } from "@/lib/broadcasts/template-choice";
 import { broadcastActions } from "./BroadcastWriter.gallery.client";
-import {
-  exampleBroadcastData,
-  exampleBroadcastText,
-  examplePictureId,
-  examplePlace,
-  exampleTextWords,
-} from "./BroadcastWriter.examples";
+import { exampleBroadcastData, exampleBroadcastText, exampleTextWords } from "./BroadcastWriter.examples";
 import TemplateWriter from "./TemplateWriter";
 import { useTemplateWriter, type TemplateActions } from "./useTemplateWriter";
 
@@ -32,16 +26,7 @@ function Wired({
     actions,
     unlessStale: (answer) => answer,
   });
-  return (
-    <TemplateWriter
-      text={text}
-      draftTemplate={undefined}
-      data={exampleBroadcastData}
-      restored={0}
-      findPlaces={async () => [examplePlace]}
-      uploadPicture={async () => ({ pictureId: examplePictureId })}
-    />
-  );
+  return <TemplateWriter text={text} draftTemplate={undefined} data={exampleBroadcastData} restored={0} />;
 }
 
 export function TemplateWriterExample() {
