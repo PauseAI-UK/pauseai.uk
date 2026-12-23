@@ -72,7 +72,9 @@ describeWithDatabase("the Keys page's Server Actions", () => {
     await addStaff("jo@pauseai.uk", ["admin"]);
     vi.stubEnv("LUMA_API_KEY", "k");
     server.use(
-      http.get("https://public-api.luma.com/v1/webhooks/list", () => HttpResponse.json({ entries: [] })),
+      http.get("https://public-api.luma.com/v1/webhooks/list", () =>
+        HttpResponse.json({ entries: [], has_more: false }),
+      ),
       http.post("https://public-api.luma.com/v2/webhooks/create", () =>
         HttpResponse.json({ id: "wh-new", url: "", event_types: [], status: "active", secret: "made-secret" }),
       ),

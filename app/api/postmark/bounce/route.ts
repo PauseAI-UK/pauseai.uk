@@ -1,13 +1,13 @@
 import {
   bounceProblem,
   complaintProblem,
-  POSTMARK_RECORD_TYPES,
-  type PostmarkRecord,
+  isAutoResponder,
+  POSTMARK_SHAPES,
   recordDelivery,
   signedByPostmark,
 } from "@/lib/email/postmark-webhooks.server";
 import { recordAutoResponder } from "@/lib/letters/inbound.server";
-import { handleIfDeliveryProblem } from "@/lib/oversight/delivery-problems.server";
+import { handleDeliveryProblem } from "@/lib/oversight/delivery-problems.server";
 import { serverProblems } from "@/lib/server/copy";
 import { oneEvent, webhookRoute } from "@/lib/server/webhook-route.server";
 
@@ -18,6 +18,7 @@ import { oneEvent, webhookRoute } from "@/lib/server/webhook-route.server";
  */
 export const POST = webhookRoute({
   from: "Postmark",
+  service: "postmark",
   // The webhook's user and password say which organisation's Postmark server sent it, whichever address it came to.
   verify: signedByPostmark,
   // Postmark's ID for a call (X-PM-Webhook-Trace-Id) isn't on every one, and nothing is kept by it. A delivery
@@ -25,15 +26,22 @@ export const POST = webhookRoute({
   // again is recorded again.
   id: null,
   body: "json",
-  events: oneEvent<PostmarkRecord>((record) => record.RecordType),
-  types: POSTMARK_RECORD_TYPES,
+  events: oneEvent("RecordType"),
+  shapes: POSTMARK_SHAPES,
   handlers: {
     Delivery: async (record) => {
       await recordDelivery(record);
       return true;
     },
-    Bounce: async (record) => (await recordAutoResponder(record)) || handleIfDeliveryProblem(bounceProblem(record)),
-    SpamComplaint: (record) => handleIfDeliveryProblem(complaintProblem(record)),
+    Bounce: async (record) => {
+      if (isAutoResponder(record)) await recordAutoResponder(record);
+      else await handleDeliveryProblem(bounceProblem(record));
+      return true;
+    },
+    SpamComplaint: async (record) => {
+      await handleDeliveryProblem(complaintProblem(record));
+      return true;
+    },
   },
   problems: { unreadable: serverProblems.badBody({ from: "Postmark" }) },
   answer: (recorded: boolean[]) => ({ recorded: recorded.some(Boolean) }),

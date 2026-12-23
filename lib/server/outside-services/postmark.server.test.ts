@@ -183,12 +183,12 @@ describe("sendEmail", () => {
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 300, Message: "Invalid email request" })));
     await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 200 300 Invalid email request");
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 0 })));
-    await expect(sendEmail(EMAIL)).rejects.toThrow(PostmarkError);
+    await expect(sendEmail(EMAIL)).rejects.toThrow("MessageID: ");
     server.use(http.post(POSTMARK, () => new HttpResponse("not json")));
-    await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 200");
-    await expect(sendEmail(EMAIL)).rejects.toMatchObject({ inactive: false });
+    await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark answered 200 with a body that isn't JSON");
     server.use(http.post(POSTMARK, () => new HttpResponse("not json", { status: 500 })));
     await expect(sendEmail(EMAIL)).rejects.toThrow("Postmark refused the email: 500");
+    await expect(sendEmail(EMAIL)).rejects.toMatchObject({ inactive: false });
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
     await expect(sendEmail(EMAIL)).rejects.toThrow("The organisation's Postmark server token is not set");
   });
@@ -290,13 +290,19 @@ describe("unsuppress", () => {
 describe("reading a server's setup", () => {
   beforeEach(() => vi.stubEnv("POSTMARK_SERVER_TOKEN", "t"));
 
-  it("takes an answer with no streams or webhooks as none", async () => {
+  it("reads a server with no streams or webhooks, and a webhook with no user and password, whose kinds of record it lists", async () => {
     server.use(
-      http.get("https://api.postmarkapp.com/message-streams", () => HttpResponse.json({})),
-      http.get("https://api.postmarkapp.com/webhooks", () => HttpResponse.json({})),
+      http.get("https://api.postmarkapp.com/message-streams", () => HttpResponse.json({ MessageStreams: [] })),
+      http.get("https://api.postmarkapp.com/webhooks", () => HttpResponse.json({ Webhooks: [] })),
     );
     expect(await postmarkStreams()).toEqual([]);
     expect(await postmarkWebhooks("broadcast")).toEqual([]);
+    const Triggers = { Bounce: { Enabled: true }, Open: { Enabled: false } };
+    const Webhooks = [{ Url: "https://example.org", HttpAuth: null, Triggers }];
+    server.use(http.get("https://api.postmarkapp.com/webhooks", () => HttpResponse.json({ Webhooks })));
+    expect(await postmarkWebhooks("broadcast")).toEqual([
+      { url: "https://example.org", credentials: ":", records: ["Bounce"] },
+    ]);
   });
 
   it("says what was asked when Postmark refuses", async () => {

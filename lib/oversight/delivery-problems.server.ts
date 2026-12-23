@@ -55,15 +55,6 @@ export async function handleDeliveryProblem(problem: DeliveryProblem): Promise<v
 }
 
 /**
- * Handles what a webhook's record was found to be, if a bounce or complaint
- * (handleDeliveryProblem); says whether it was one.
- */
-export async function handleIfDeliveryProblem(found: DeliveryProblem | undefined): Promise<boolean> {
-  if (found) await handleDeliveryProblem(found);
-  return found !== undefined;
-}
-
-/**
  * Unblocks an address for staff (liftBlock, which says when it's refused),
  * then sends what the letters inbox held for it (resendAfterFix); or a
  * number WhatsApp couldn't reach, so the next text tries it
