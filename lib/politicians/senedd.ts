@@ -7,7 +7,8 @@
 
 import { HOUSE_DEFINITIONS } from "@/lib/politician-houses";
 import { withoutLetters } from "@/lib/politician-names";
-import { BodyDefinition, type BodyList } from "./body-definition";
+import { z } from "zod";
+import { BodyDefinition } from "./body-definition";
 import { listedEmails, photoAddress, type OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
 
@@ -38,8 +39,12 @@ function text(xml: string): string {
 const elements = (xml: string, tag: string) =>
   [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => m[1]);
 
-/** The text of the first element named `tag` in `xml`, or "". */
-const field = (xml: string, tag: string) => text(elements(xml, tag)[0] ?? "");
+/** The text of the first element named `tag` in `xml`, which can be empty. The Senedd gives every element, so one that's missing has been renamed. */
+function field(xml: string, tag: string): string {
+  const [found] = elements(xml, tag);
+  if (found === undefined) throw new Error(`The Senedd's members list has no <${tag}> where it's expected`);
+  return text(found);
+}
 
 /** "Steve Bayliss MS" or "… AS", as the Senedd lists a member: their name without the letters after it, its house's. */
 export const seneddName = (listed: string) => withoutLetters(listed, HOUSE_DEFINITIONS.senedd.letters);
@@ -50,7 +55,9 @@ export function seneddMembers(xml: string): OfficialMember[] {
   if (wards.length === 0) throw new Error("The Senedd's members list has no constituencies");
   return wards.flatMap((ward) => {
     const constituency = field(ward, "wardtitle") || null;
-    return elements(ward, "councillor").map((member) => ({
+    const members = elements(ward, "councillor");
+    if (members.length === 0) throw new Error("The Senedd's members list has a constituency with no <councillor>");
+    return members.map((member) => ({
       officialId: Number(field(member, "councillorid")),
       house: "senedd" as const,
       name: seneddName(field(member, "fullusername")),
@@ -66,17 +73,17 @@ export function seneddMembers(xml: string): OfficialMember[] {
 }
 
 /** The Senedd: its members, read from one list of them by constituency. */
-export class Senedd extends BodyDefinition {
+export class Senedd extends BodyDefinition<readonly [string]> {
   readonly body = "senedd";
   readonly job = "import-senedd";
-  readonly lists: readonly BodyList[] = [{ url: SENEDD_MEMBERS_URL, as: "xml" }];
+  readonly lists = [{ url: SENEDD_MEMBERS_URL, as: "xml", shape: z.string() }] as const;
   /** By the ID the Senedd gives a member (P4651). */
   readonly wikidata = { property: "P4651", theyWorkForYouScheme: null };
   /** Its list gives neither a title nor a gender. */
   readonly salutations = { titles: null, genders: "wikidata" } as const;
 
-  members([xml]: readonly unknown[]): OfficialMember[] {
-    return seneddMembers(String(xml));
+  members([xml]: readonly [string]): OfficialMember[] {
+    return seneddMembers(xml);
   }
 
   profile({ officialId }: { officialId: number }): string {

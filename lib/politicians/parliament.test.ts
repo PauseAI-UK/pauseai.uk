@@ -1,6 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { PARLIAMENT_MEMBERS } from "@/lib/server/fixtures/politician-lists";
-import { memberUrl, parliamentEnding, parliamentMembers, parliamentMembersUrl, parliamentProfile } from "./parliament";
+import { memberUrl, Parliament, parliamentEnding, parliamentMembersUrl, parliamentProfile } from "./parliament";
+
+const parliament = new Parliament();
+const [{ shape }] = parliament.lists;
+
+/** The members in one House's answer, once it's of its shape. */
+const parliamentMembers = (answer: unknown) => parliament.members([shape.parse(answer), { Members: { Member: [] } }]);
+
+/** An MP as Parliament lists one, but for what `more` says. */
+const mp = (more: object) => ({
+  "@Member_Id": "1",
+  DisplayAs: "Sam Example",
+  ListAs: "Example, Sam",
+  Gender: "",
+  Party: { "#text": "" },
+  House: "Commons",
+  MemberFrom: "Nowhere",
+  Addresses: null,
+  ...more,
+});
+/** One of their addresses, but for what `more` says. */
+const address = (more: object) => ({ "@Type_Id": "4", IsPreferred: "False", Address1: null, Email: null, ...more });
 
 describe("parliamentMembers", () => {
   it("reads each MP: name, seat, party, nation, emails trimmed and lowercased, websites, salutation by rule, any title recorded", () => {
@@ -52,28 +73,15 @@ describe("parliamentMembers", () => {
   });
 
   it("puts the email a member prefers first, then their parliamentary office's, and drops what isn't an address", () => {
-    const [member] = parliamentMembers({
-      Members: {
-        Member: {
-          "@Member_Id": "1",
-          DisplayAs: "Sam Example",
-          ListAs: "Example, Sam",
-          Gender: null,
-          Party: null,
-          House: "Commons",
-          MemberFrom: "Nowhere",
-          Addresses: {
-            Address: [
-              { "@Type_Id": "4", Email: "constituency@example.org" },
-              { "@Type_Id": "1", Email: "office@parliament.uk" },
-              { "@Type_Id": "4", IsPreferred: "True", Email: "Preferred@Example.org" },
-              { "@Type_Id": "4", Email: "not an address" },
-              { "@Type_Id": "6", Address1: "Not a link" },
-            ],
-          },
-        },
-      },
-    });
+    const Address = [
+      address({ Email: "constituency@example.org" }),
+      address({ "@Type_Id": "1", Email: "office@parliament.uk" }),
+      address({ IsPreferred: "True", Email: "Preferred@Example.org" }),
+      address({ Email: "not an address" }),
+      // A website's address has no email.
+      { "@Type_Id": "6", IsPreferred: "False", Address1: "Not a link" },
+    ];
+    const [member] = parliamentMembers({ Members: { Member: mp({ Addresses: { Address } }) } });
     expect(member).toMatchObject({
       emails: ["preferred@example.org", "office@parliament.uk", "constituency@example.org"],
       websites: [],
@@ -84,38 +92,18 @@ describe("parliamentMembers", () => {
   });
 
   it("keeps only what's an email address", () => {
-    const [member] = parliamentMembers({
-      Members: {
-        Member: {
-          "@Member_Id": "1",
-          DisplayAs: "Sam Example",
-          ListAs: "Example, Sam",
-          House: "Commons",
-          Addresses: {
-            Address: ["n/a", "x@", "@", "a@senedd.wales; b@senedd.wales", " Sam@Parliament.uk "].map((Email) => ({
-              "@Type_Id": "1",
-              Email,
-            })),
-          },
-        },
-      },
-    });
+    const Address = ["n/a", "x@", "@", "a@senedd.wales; b@senedd.wales", " Sam@Parliament.uk "].map((Email) =>
+      address({ "@Type_Id": "1", Email }),
+    );
+    const [member] = parliamentMembers({ Members: { Member: mp({ Addresses: { Address } }) } });
     expect(member.emails).toEqual(["sam@parliament.uk"]);
   });
 
-  it("reads a member with no addresses, and refuses an answer with no members", () => {
-    const [member, mp] = parliamentMembers({
-      Members: {
-        Member: [
-          { "@Member_Id": "2", DisplayAs: "Lord Quiet", ListAs: "Quiet, L.", House: "Lords" },
-          { "@Member_Id": "3", DisplayAs: "Sam Seatless", ListAs: "Seatless, Sam", House: "Commons" },
-        ],
-      },
-    });
+  it("reads a member with no addresses, and refuses an answer with no members, or a field renamed", () => {
+    const [member] = parliamentMembers({ Members: { Member: [mp({ House: "Lords" })] } });
     expect(member).toMatchObject({ emails: [], websites: [], constituency: null });
-    expect(mp).toMatchObject({ constituency: null, country: null });
-    expect(() => parliamentMembers({})).toThrow("no members");
-    expect(() => parliamentMembers(null)).toThrow("no members");
+    expect(() => parliamentMembers({})).toThrow("Members");
+    expect(() => parliamentMembers({ Members: { Member: [mp({ Party: undefined })] } })).toThrow("Party");
   });
 
   it("knows where each House's list is, a member's page, and where to ask why they left", () => {
@@ -137,6 +125,5 @@ describe("parliamentEnding", () => {
 
   it("is simply left, when Parliament doesn't say", () => {
     expect(ending(null, null)).toEqual({ status: "left_office", date: null, reason: null });
-    expect(parliamentEnding(null)).toEqual({ status: "left_office", date: null, reason: null });
   });
 });

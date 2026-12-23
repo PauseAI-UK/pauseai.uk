@@ -2,12 +2,15 @@ import "server-only";
 import type { Body } from "@/lib/politician-houses";
 import { BODY_DEFINITIONS } from "./bodies";
 import type { Ending, Honour } from "./import-changes";
-import { memberUrl, parliamentEnding } from "./parliament";
+import { MEMBER_ENDING, memberUrl, parliamentEnding } from "./parliament";
 import {
+  HONOURED,
   honoursIn,
   honoursQuery,
+  PEOPLE,
   peopleIn,
   peopleQuery,
+  THEYWORKFORYOU,
   THEYWORKFORYOU_PEOPLE,
   theyWorkForYouIds,
   WIKIDATA_QUERY,
@@ -28,7 +31,7 @@ export async function parliamentEndings(ids: number[]): Promise<Map<number, Endi
   const endings = new Map<number, Ending>();
   for (let i = 0; i < ids.length; i += 5) {
     const batch = ids.slice(i, i + 5);
-    const answers = await Promise.all(batch.map((id) => parliamentJson(memberUrl(id))));
+    const answers = await Promise.all(batch.map((id) => parliamentJson(memberUrl(id), MEMBER_ENDING)));
     batch.forEach((id, j) => endings.set(id, parliamentEnding(answers[j])));
   }
   return endings;
@@ -50,7 +53,7 @@ async function byMember<T>(
   const theirs =
     theyWorkForYouScheme === null
       ? new Map(ids.map((id) => [id, String(id)]))
-      : theyWorkForYouIds(await wikidataJson(THEYWORKFORYOU_PEOPLE), theyWorkForYouScheme);
+      : theyWorkForYouIds(await wikidataJson(THEYWORKFORYOU_PEOPLE, THEYWORKFORYOU), theyWorkForYouScheme);
   const values = ids.flatMap((id) => (theirs.has(id) ? [theirs.get(id)!] : []));
   if (values.length === 0) return new Map();
   const found = await read(property, values);
@@ -62,14 +65,16 @@ async function byMember<T>(
   );
 }
 
-const ask = (sparql: string) => wikidataAnswer(WIKIDATA_QUERY, sparql);
-
 /** A body's members' genders and surnames, by the ID their body gives them. */
 export async function memberPeople(body: Body, ids: number[]): Promise<Map<number, WikidataPerson>> {
-  return byMember(body, ids, async (property, values) => peopleIn(await ask(peopleQuery(property, values))));
+  return byMember(body, ids, async (property, values) =>
+    peopleIn(await wikidataAnswer(WIKIDATA_QUERY, PEOPLE, peopleQuery(property, values))),
+  );
 }
 
 /** Which of a body's members Wikidata calls Sir or Dame, by the ID their body gives them. */
 export async function memberHonours(body: Body, ids: number[]): Promise<Map<number, Honour>> {
-  return byMember(body, ids, async (property, values) => honoursIn(await ask(honoursQuery(property, values))));
+  return byMember(body, ids, async (property, values) =>
+    honoursIn(await wikidataAnswer(WIKIDATA_QUERY, HONOURED, honoursQuery(property, values))),
+  );
 }

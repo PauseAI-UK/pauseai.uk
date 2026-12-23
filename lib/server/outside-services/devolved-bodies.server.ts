@@ -1,7 +1,9 @@
 import "server-only";
 import type { Body } from "@/lib/politician-houses";
+import type { BodyList } from "@/lib/politicians/body-definition";
 import { devolvedBodiesFake } from "@/lib/server/fixtures/fakes/devolved-bodies";
 import { OutsideBinding } from "./outside-binding.server";
+import { shaped } from "./outside-failure.server";
 
 // The Scottish Parliament's, the Senedd's and the Northern Ireland Assembly's
 // open data, no key needed. lib/politicians/scottish-parliament.ts, lib/politicians/senedd.ts and
@@ -31,24 +33,23 @@ export const DEVOLVED_BODIES: { [B in DevolvedBody]: DevolvedBodyData } = {
   "ni-assembly": new DevolvedBodyData("ni-assembly", ["data.niassembly.gov.uk"]),
 };
 
-/** How an answer is asked for and read, by what it's written in: JSON as it parses, XML as its text. */
-const FORMATS = {
-  json: { accept: "application/json", read: (data: DevolvedBodyData, res: Response) => data.json(res) },
-  xml: { accept: "text/xml", read: (_data: DevolvedBodyData, res: Response) => res.text() },
-};
+/** How an answer is asked for, by what it's written in. */
+const ACCEPT = { json: "application/json", xml: "text/xml" };
 
 /**
- * What a body's open data answers at `url`: JSON as it parses, or XML as its
- * text. Each asks with who we are, as the Senedd refuses some clients' own
- * User-Agents, curl's among them, with a 403.
+ * What a body's open data answers to one of its lists, of the list's shape:
+ * JSON as it parses, or XML as its text. Each asks with who we are, as the
+ * Senedd refuses some clients' own User-Agents, curl's among them, with a 403.
  */
-export async function devolvedBodyAnswer(body: DevolvedBody, url: string, as: keyof typeof FORMATS): Promise<unknown> {
-  const { accept, read } = FORMATS[as];
+export async function devolvedBodyAnswer<Answer>(
+  body: DevolvedBody,
+  { url, as, shape }: BodyList<Answer>,
+): Promise<Answer> {
   const data = DEVOLVED_BODIES[body];
   const res = await data.ask(url, {
     asked: url,
-    headers: { Accept: accept, "User-Agent": await data.introduction() },
+    headers: { Accept: ACCEPT[as], "User-Agent": await data.introduction() },
     cache: "no-store",
   });
-  return read(data, res);
+  return as === "json" ? data.json(res, shape, url) : shaped(body, shape, await res.text(), { asked: url });
 }
