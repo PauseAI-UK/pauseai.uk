@@ -123,11 +123,45 @@ async function picture(
       await Promise.all(images.map((img) => img.decode().catch(() => {})));
       // An image shown small and also, elsewhere, large (the gallery's post
       // cards) can show either file: Chromium takes a larger candidate of a
-      // srcset in place of the one it would pick if it has loaded it
-      // already, so which it shows turns on which loaded first. Chosen
-      // again now, with every image loaded, it takes the larger every time.
-      const chosen = images.filter((img) => img.hasAttribute("srcset"));
-      for (const img of chosen) img.setAttribute("srcset", img.getAttribute("srcset")!);
+      // srcset in place of the one it would pick if it has the larger in its
+      // cache, so which it shows turns on what loaded first. So each is left
+      // only the one Chromium picks with nothing cached: the first at least
+      // as dense as the screen, at the width its `sizes` gives.
+      const pick = (el: HTMLImageElement | HTMLSourceElement) => {
+        const candidates = el.srcset.split(/,\s+/).map((candidate) => {
+          const [address, size = "1x"] = candidate.trim().split(/\s+/);
+          return { address, size };
+        });
+        if (candidates.length < 2) return;
+        // How wide `sizes` says it's shown: the length after the first condition that holds, or the one with none.
+        const lengths = (el.sizes || "100vw").split(/,(?![^(]*\))/).map((entry) => {
+          const text = entry.trim();
+          // The length starts at the last space outside brackets, as a condition and a calc() have spaces in theirs.
+          let [depth, start] = [0, 0];
+          for (const [at, letter] of [...text].entries()) {
+            if (letter === "(") depth++;
+            else if (letter === ")") depth--;
+            else if (letter === " " && depth === 0) start = at;
+          }
+          return { condition: text.slice(0, start), length: text.slice(start).trim() };
+        });
+        const ruler = document.createElement("div");
+        ruler.style.cssText = `position: fixed; visibility: hidden; width: ${lengths.find(({ condition }) => !condition || matchMedia(condition).matches)!.length}`;
+        document.body.append(ruler);
+        const width = ruler.getBoundingClientRect().width;
+        ruler.remove();
+        const dense = candidates
+          .map(({ address, size }) => ({
+            only: `${address} ${size}`,
+            density: size.endsWith("w") ? parseFloat(size) / width : parseFloat(size),
+          }))
+          .sort((a, b) => a.density - b.density);
+        el.srcset = (dense.find(({ density }) => density >= devicePixelRatio) ?? dense.at(-1)!).only;
+      };
+      const chosen = images.filter((img) => img.srcset || img.closest("picture"));
+      for (const img of chosen) {
+        for (const el of [img, ...(img.closest("picture")?.querySelectorAll("source") ?? [])]) pick(el);
+      }
       // The choice is made a moment after the attribute is set.
       await new Promise((done) => setTimeout(done, 0));
       await Promise.all(
@@ -262,7 +296,9 @@ async function filmsAtStart(page: Page): Promise<void> {
     .evaluate(() => {
       for (const film of document.querySelectorAll<HTMLVideoElement>("video[data-plays-itself]")) {
         film.play = () => Promise.reject(new DOMException("Held still for a picture", "NotAllowedError"));
-        film.load();
+        // Not load(), which starts fetching a film whatever its preload says, so its controls would show how
+        // much had come by the time of the picture. Its address set again puts it back without fetching.
+        film.src = film.currentSrc;
       }
     })
     // A page that navigated away: take the picture anyway.
