@@ -38,11 +38,17 @@ export function serverSources(): ts.SourceFile[] {
   return files.map(([file, text]) => parse(file, text));
 }
 
-/** Every file of the site's code, the browser's too, parsed, named by its path from the repo's root. */
-export function siteSources(): ts.SourceFile[] {
+/**
+ * Every file of the site's code, the browser's too, parsed, named by its path
+ * from the repo's root: with `having`, only those whose text has it, as
+ * parsing them all takes seconds.
+ */
+export function siteSources(having = ""): ts.SourceFile[] {
   return ["app", "components", "lib", "netlify/functions"]
     .flatMap((dir) => codeFiles(join(ROOT, dir)))
-    .map((path) => parse(relative(ROOT, path), readFileSync(path, "utf8")));
+    .map((path) => [relative(ROOT, path), readFileSync(path, "utf8")] as const)
+    .filter(([, text]) => text.includes(having))
+    .map(([file, text]) => parse(file, text));
 }
 
 export function parse(file: string, text: string): ts.SourceFile {

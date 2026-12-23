@@ -38,7 +38,6 @@ function hasComment(field: ts.Node, text: string): boolean {
 /** The fields of `file` that can be left out and have no comment to say when, as "file:line". */
 function unexplained(file: ts.SourceFile): string[] {
   const text = file.getFullText();
-  if (!/from "zod"/.test(text)) return [];
   const missing: string[] = [];
   const visit = (node: ts.Node, covered: boolean): void => {
     if (!ts.isObjectLiteralExpression(node)) return void ts.forEachChild(node, (child) => visit(child, covered));
@@ -58,7 +57,10 @@ function unexplained(file: ts.SourceFile): string[] {
 }
 
 it("says in every shape when a service leaves out a field that's optional", () => {
-  expect(siteSources().flatMap(unexplained)).toEqual([]);
+  const shapes = siteSources('from "zod"');
+  // The services' shapes are found, so the rule has something to hold.
+  expect(shapes.map((file) => file.fileName)).toContain("lib/server/outside-services/stripe.server.ts");
+  expect(shapes.flatMap(unexplained)).toEqual([]);
 });
 
 it("finds an optional field with no comment, and takes one for the field, those in it and those straight after", () => {
@@ -73,5 +75,4 @@ it("finds an optional field with no comment, and takes one for the field, those 
   ).toEqual(["a.ts:6"]);
   // A comment on a field that's always there explains nothing of one in it.
   expect(shape("  // Who it is.", "  a: z.object({ b: z.string().optional() }),")).toEqual(["a.ts:4"]);
-  expect(unexplained(parse("a.ts", "const a = { b: c.optional() };"))).toEqual([]);
 });
