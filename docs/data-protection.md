@@ -1,16 +1,16 @@
 # Data protection
 
-What personal data the site holds, why, under which condition, who
-processes it, how long it's kept, and how someone gets it erased. This is
-the record of processing (UK GDPR Article 30) and, in "Assessment", the
-impact assessment for the supporters data. The public side is the privacy
-policy at `/privacy` (`app/(sites)/pauseai-uk/(site)/privacy/_components/PrivacyPolicy.tsx`).
+What personal data the site holds, why, under which condition, who processes
+it, how long it's kept, and how someone gets it erased. This is the record of
+processing (UK GDPR Article 30) and, in "Assessment", the impact assessment
+for the supporters data. The public side is the privacy policy at `/privacy`
+(`app/(sites)/pauseai-uk/(site)/privacy/_components/PrivacyPolicy.tsx`).
 
 The data controller is Safe AI Alliance Ltd, trading as PauseAI UK.
 
 This record is PauseAI UK's. The site also serves March to Freeze AI, whose
-data is kept apart from PauseAI UK's and is in a section of its own, "March to Freeze
-AI", below.
+data is kept apart from PauseAI UK's and is in a section of its own, "March to
+Freeze AI", below.
 
 ## The rule
 
@@ -26,45 +26,809 @@ which a check holds every new table to.
 
 ## What we hold
 
-Each row is one kind of data. Its condition is its lawful basis under UK
-GDPR, with the Article 9 condition where the data is special category.
-"Where" names the tables, and anywhere outside the database it's held.
+Each section is one kind of data, and says:
 
-| Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Condition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Kept                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Letters to MPs**: sender's name, email, the first line of their address and postcode, the campaign, the MP, the subject, the letter as sent and the draft the form started from (with the share of the letter that's the sender's own words), the status and events (queued, sent, bounced, relayed), the consent checkbox; the sender's proxy, an address on the letters inbox named from their name (`jane.smith`), keyed by their email; and every message the MP's office and the sender send each other through the proxies, whole                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | To send the letter from a proxy, so the MP never gets the sender's email address, relay the replies both ways (telling the MP's office when the sender's address stops working), and show staff what happened. The first line of their address is also filled in for them when a later link to write to their MP opens a campaign's form (Supporters, below). The send log (`email_sends`) keeps each email's subject and From address, for the list of sent emails only admins see | Legitimate interests (running the campaign the person took part in); the consent checkbox for contact about events; Article 9(2)(d) for the political opinion the letter shows (below)                                                                                                                                                                                                                                                                                                    | `letters`, `letters_from_supporters` (`draft`, `letter`), `proxies`, `form_entries`, `letter_events`, `letter_relays`, `email_sends`, `letter_replies` (each message in Netlify Blobs); the letters inbox in Gmail                                                                                                                                                                                                                                                                                                                                                                                                                                         | Until erased on request; the nightly backup archives the kept messages in R2 for 30 days. A letter's row in the send log stays after erasure, as a record that a letter went to that MP, with its `from_address`, which can contain the supporter's name, and `subject`, which they may have written, blanked. Nothing is copied to Airtable                                                                                                                                                                                                                        |
-| **Letters sent through pauseai.info's earlier form** (July 2025 to October 2026): sender's name, email and postcode, the campaign, the politician, the subject, when it was sent, the consent box (blank, before 23 September 2026, when writing counts as a yes to PauseAI UK Updates), and the letter's text, with the form's text it was written from and the share of the letter that's the sender's own words. Not "Attending Parliament 23 June 2026". Then the email as sent from the policy team's mailbox (its Message-ID and Gmail thread, not a second copy of its text), and every later message in its thread, whole                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | So each sender is one supporter with the rest of what they've done with us, staff can read what each letter said and what the politician answered, and later replies join it                                                                                                                                                                                                                                                                                                        | As letters to MPs. The senders gave these to PauseAI for the letter; they're copied once from Airtable's "Web form emails" and the policy team's mailbox                                                                                                                                                                                                                                                                                                                                  | `letters_from_supporters` (with `airtable_id`, `letter`, `draft`, `own_words`), `form_entries` (`web-form`), `letters`, `email_sends`, `letter_events`, `letter_replies` (each message in Netlify Blobs)                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Until erased on request, like any letter. The record stays in Airtable, which erasure reaches by hand (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Letters sent by Postmark before the letters inbox** (October and November 2026): as letters to MPs. Each went from its own address on `letters.pauseai.uk`, with a copy Bcc'd to the policy team's inbox (`POLICY_INBOX`), and its text is kept from that copy, where one is held                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | So staff can read what each letter said                                                                                                                                                                                                                                                                                                                                                                                                                                             | As letters to MPs                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `letters_from_supporters` (`letter`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Until erased on request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **One-off emails**: threads with a politician that aren't a letter of a campaign or mailing: Joseph's own emails, a volunteer or constituent copying policy@, a politician writing to us. Each message of the thread whole, whoever wrote it, with its account, Gmail IDs, Message-ID, sender, recipients, subject and time, the addresses and names in the mail it quotes, and the politician and supporter its addresses match. Volunteers' and constituents' messages can show their political opinions and personal circumstances                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | To see everything said to and by a politician, across the mailboxes it arrived in                                                                                                                                                                                                                                                                                                                                                                                                   | Legitimate interests; Article 9(2)(d) for the political opinion a message shows (below). A politician's own messages are a public figure's in their public role                                                                                                                                                                                                                                                                                                                           | `one_off_threads`, `one_off_messages` (each message in Netlify Blobs), `one_off_thread_people`; the mailbox it was read from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Until erased on request: erasing a supporter deletes every message with their address on it or in what it quotes, and its blob, keeping its Gmail ID and a hash of its Message-ID (`one_off_erased`) so that it isn't kept again. A thread's subject stays while the thread holds someone else's message. Staff without `supporters` see the name and text only of threads where everyone on them, as sender or on To or Cc, is a politician, on a parliament's domain or at PauseAI                                                                                |
-| **Mail that matches nothing, in policy@ and the group's archive**: its Gmail ID, so that it's reported once, and its sender's address and subject, which its notification to staff lists on the page and in its email                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | To notice a kind of mail that should have been kept, and widen the rule                                                                                                                                                                                                                                                                                                                                                                                                             | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `unmatched_mail`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Gmail IDs, kept. The sender and subject until staff dismiss the notification, or the sender is erased                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **March sign-ups**: name and email, a phone number in international format, and as given a postcode, the box to hear from us by email and phone, the `utm_source` of the link they came by, and whether Luma took them for each event the form registered them on. One made for our march on March to Freeze AI's site, whose form offers it ("March to Freeze AI", below), is ours, kept the same way, and never that organisation's. So is one made there by someone in the UK for no march, to be told of one near them (`march-interest`), which registers them for no event                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | To run the march (local groups, campaigns by constituency), to text the number about our events, and, where they ticked the box, to tell them about our campaigns                                                                                                                                                                                                                                                                                                                   | Legitimate interests (running the march they signed up for); the box, consent to hear from us; Article 9(2)(d) for the political opinion signing up shows (below)                                                                                                                                                                                                                                                                                                                         | `form_entries` (`march-2026-11`, `march-2027-04`, `march-interest`), `form_entry_luma`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Until erased on request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Conference sign-ups**: name and email, a phone number in international format, the box to hear from us, for someone who ticked a lobby of Parliament whether they live in the UK, and if so their postcode and the first line of their address, the `utm_source` of the link they came by, the days they ticked and whether Luma took them for each; whether they asked for a bed; any access needs they told us of; for someone who asked for a bed or a place that needs approval, their answers about themselves (that they're 18 or over, how they've been involved with PauseAI, why they're concerned about AI, and why they want to come); whether they want to come to the march, a Yes signing them up for it as the march's own form does; and where their request for a bed stands and who decided it; for someone whose bed is approved, the hash of their link to the accommodation form, and from that form the nights they chose, an emergency contact's name and number, who they'd like to stay with, any access needs for their room, and that they'll definitely come; and a note by staff | To run the conference: to register them on Luma for the days they chose, giving Luma their name and email and, for an event that asks, their postcode and the first line of their address; to decide who gets the limited places and beds; to meet access needs; to book beds, and to reach someone for them in an emergency while they stay; to text the number about our events; and, where they ticked the box, to tell them about our campaigns                                 | Legitimate interests (running the conference they signed up for); the box, consent to hear from us; Article 9(2)(d) for the political opinion signing up shows (below); and for access needs, which can be health data, Article 9(2)(a), their explicit consent, given by telling us of them so that we can meet them. The emergency contact is someone else's name and number, which they give us: legitimate interests, that person's and theirs, in being reached if something happens | `form_entries` (`pausecon-london-2027`), `form_entry_luma`, `conference_signups`. The answers and access needs go to no one outside the site: not Luma, a venue or a hotel. Staff who see supporters can download every sign-up, answers and all, as a spreadsheet to book beds; it goes to the staff member running the stay, never the hotel                                                                                                                                                                                                                                                                                                             | Until erased on request. A downloaded spreadsheet is deleted once the conference is over                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Paper sign-ups**: name and email, a phone number in international format, and as given a postcode, the date and place they were collected, and whether Luma took them for each event an import of the forms is linked to. A CSV of the forms, which is not kept, and whose other columns go nowhere                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | To run the event they signed up for, to know who signed up while flyering, and to tell them about our campaigns, by email and, with a number, by text                                                                                                                                                                                                                                                                                                                               | Legitimate interests (the event they signed up for); signing the form, consent to hear from us, as it has no box; Article 9(2)(d) for the political opinion signing up shows (below). The paper form has no wording of its own: volunteers make clear while canvassing that signing it joins our mailing list                                                                                                                                                                             | `form_entries` (`paper-signup`), `form_entry_luma`, `signup_upload_entries`; `signup_uploads` holds the import itself, with where collected, which shouldn't name anyone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Until erased on request. The upload's counts stay after erasure, with nothing about the person                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **WhatsApp community members**: the profile name and number of each member of our WhatsApp community, or of one of its local groups, as an admin exports them, which groups they were uploaded from and when, and the town on their row of the file. A CSV of them, which is not kept, and whose other columns go nowhere. The hash of every number of a supporter who was erased                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | To know who is in our community and its local groups, roughly where a local group's members are, and to send them our newsletter by text; the hash, so that a group's next upload doesn't add an erased person again                                                                                                                                                                                                                                                                | Consent: before joining, each person talks to an admin in the community's waiting room and agrees to be messaged. Article 9(2)(d) for the political opinion joining shows (below)                                                                                                                                                                                                                                                                                                         | `form_entries` (`whatsapp-community`), `signup_upload_entries`; `signup_uploads` holds the upload, with the group's name and town, which shouldn't name anyone; `whatsapp_erased`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Until erased on request. The upload's counts stay after erasure, with nothing about the person, and the hash of each of their numbers                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Bulk uploads**: the email of each person on a list from somewhere else, which staff import, and as the file gives them a name, a postcode and a town; what staff say the list is, and the day it was imported, which its entries are dated. A CSV of them, which is not kept, and whose other columns, a phone number's among them, go nowhere. The hash of every email of a supporter who was erased                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | To email them PauseAI UK Updates. An entry holds no number, so it's a yes to nothing by text or call; the hash, so that a later bulk upload doesn't add an erased person again                                                                                                                                                                                                                                                                                                      | Each entry is kept as a yes to PauseAI UK Updates by email. The site doesn't check where or how each person agreed, and keeps only what staff say the list is. The yes never beats an unsubscribe, however old, as an entry is dated the day it was imported, not the day the person agreed (`stop_always_wins`). Someone with "No bulk emails" stays stopped, and isn't emailed how to lift it, as someone on a paper sign-up is                                                         | `form_entries` (`bulk-upload`), `signup_upload_entries`; `signup_uploads` holds the import itself, with what staff say the list is, which shouldn't name anyone; `email_erased`                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Until erased on request. The upload's counts stay after erasure, with nothing about the person, and the hash of each of their emails                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **The WhatsApp waiting room**: the number and WhatsApp profile name of each person who asked to join our community by messaging our number, or who wrote to it without answering a text of ours, every message between us, where they came from, the check's verdict and why, who let them in or dismissed them and when, and who last answered them and when; for those let in, a form entry with their name, number, and the postcode and email they gave                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | To keep bots out of our community, to send those let in its link, to know who joined and from where, to send them our newsletter by text, and to answer those who write to our number                                                                                                                                                                                                                                                                                               | Consent, given by joining, as the page and our first message say, for the newsletter by text, and by email for an email given in the chat; legitimate interests for the check (keeping bots out), and for a message that answers no text of ours (answering people who write to us). Article 9(2)(d) for the political opinion asking to join shows (below)                                                                                                                               | `waiting_room`, `waiting_room_messages`, `form_entries` (`whatsapp-join`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Until erased on request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Politicians**: name, salutation, email, party, constituency, country, notes, whether in office and why they left, the ID their body gives them, their answers to our asks and whether staff marked them as asked, and PauseAI's emails to them (when, which mailing, whether personalised, and their text where it was read from Gmail), with which staff member sent an answer to a reply of theirs from its letter's page, and who marked a reply as needing nothing. Their other addresses, to know their emails: those their body lists, those staff add (a personal address among them, who added it and when), the domains of their own, and their office's, worked out from the threads it's in, which is often a member of their staff's work address at Parliament. An MSP's or Senedd member's gender is read from Wikidata, by the ID their body gives them, only to make their salutation, and never kept; so is whether a member is Sir or Dame, only to check their salutation                                                                                                                  | To campaign at them                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Legitimate interests; public figures in their public role                                                                                                                                                                                                                                                                                                                                                                                                                                 | `notable_people`, `politicians`, imported nightly from each body's public list of its members (Parliament's, the Scottish Parliament's, the Senedd's, the Northern Ireland Assembly's), and the markers and salutations copied from Airtable; their notes from Airtable, in `notes`, written by Airtable; `letters_from_pauseai`, copied from Airtable; `letter_answers`, and `dealt_by` in `letter_replies`; `politician_addresses`, `politician_domains`; the text in `mailings` (`imported_text`) and `letters_from_pauseai` (`own_text`, `merge_values`); `ask_statuses`, kept here, and those of ControlAI's letter and statement, from controlai.org | Kept, marked when they leave office                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Mailings to politicians written on the site**: the filter that chose the recipients, the subject, letter and files, who wrote it, and whose name and account it's from; for each recipient, a PauseAI letter with the values of its merge fields and the answers to asks that chose which parts they got, its status and why it was skipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | To write to many politicians at once, and see what happened                                                                                                                                                                                                                                                                                                                                                                                                                         | As above                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `mailings`, `mailing_attachments`, `letters_from_pauseai` (`merge_values`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Kept with the rest of the history                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Replies to PauseAI's letters**: each later message in a letter's thread, whole: the politician's reply, or our answer, with its sender, subject and when; a bounce's address and reason; that an automatic reply came                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | To see what politicians said, and answer them                                                                                                                                                                                                                                                                                                                                                                                                                                       | Legitimate interests; public figures in their public role. A reply may mention a constituent: it's kept, as part of what the politician said                                                                                                                                                                                                                                                                                                                                              | `letter_replies` (the message in Netlify Blobs), `email_problems`, `letter_events`; the sender's Gmail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kept with the rest of the history; the nightly backup archives them in R2 for 30 days                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Broadcasts to supporters written on the site**: the filter that chose who, the subject and words, who wrote it, and whose name and account it's from; for each recipient a copy with the address or number, name, place and merge values (their name, and their MP's name and constituency, found from the postcode that places them), the conditions they met that chose which parts of its words they got (the campaigns they wrote to their MP in, the events they're going to, and where their MP stands on the asks the words turn on, from the MP's public record), the topics it went under, the hash of its unsubscribe link's token, and its Message-ID, its status and why it was skipped, and what its provider reported (delivered, read, failed, replied, opted out); WhatsApp templates and their variants, with who made each, and the place or picture each variant's header shows in a broadcast; numbers WhatsApp couldn't deliver to, which texts skip for two months                                                                                                                      | To write to many supporters at once, those who said yes to it, and see what happened                                                                                                                                                                                                                                                                                                                                                                                                | The yes they gave, by the Consent filter's topic, checked again by `contact_permission()` and CiviCRM's `checkSuppression` just before each copy goes                                                                                                                                                                                                                                                                                                                                     | `mailings`, `broadcast_messages`, `broadcast_message_events`, `whatsapp_templates`, `whatsapp_template_variants`, `broadcast_headers`, `text_pictures`, `whatsapp_unreachable`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Kept with the rest of the history. Erasure deletes the copy's address, name, place and values, keeping that one was sent, so the broadcast's counts stay true, and the send log's rows of each copy; a copy not yet sent is skipped. Erasure deletes that a number of theirs isn't on WhatsApp. Emails go by Gmail or Postmark's broadcast stream; texts by Meta's WhatsApp Cloud API, a processor of the number, the words, and whether it was delivered and read. Each address or number is sent to Global's CiviCRM by `checkSuppression` before it goes (below) |
-| **Replies to broadcasts**: each reply to a copy of an email broadcast, whole, read from the Gmail inbox it went from, and each message to our WhatsApp number answering a text, its words, as WhatsApp's webhook gives them, and for one that's more than words, what it was and the words it came with (a photo's caption, a reaction's emoji, a place's name, address and where it is, a contact card's name, numbers and email addresses, which may be someone else's), never its files: its sender, subject, when, whether a machine sent it, and what staff made of it (an opt-out, nothing to do, or answered), who and when; and staff's answers to it: the words, who sent it and when, and Gmail's or WhatsApp's IDs for it, an answer written in the mailbox's Gmail read from it, its words without what it quotes; and the emoji staff put on a reply to a text, who and when, and when it was taken away. A WhatsApp message that answers no text is kept in the WhatsApp waiting room, below                                                                                                      | So a reply asking us to stop is honoured, and staff can see and answer what supporters say                                                                                                                                                                                                                                                                                                                                                                                          | Legitimate interests (answering people who write to us), and legal obligation for one that's an opt-out                                                                                                                                                                                                                                                                                                                                                                                   | `broadcast_replies` and `broadcast_answers`, and the message in Netlify Blobs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Erasure deletes their replies, our answers and the messages; the copies in hello@'s Gmail are deleted by hand; an opt-out made from one is kept, as every opt-out is                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Staff members' Gmail**: the refresh token Google gave, encrypted, when it was connected, the name it sends as, and where reading the mailbox got to                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | To send mailings from it and read the replies                                                                                                                                                                                                                                                                                                                                                                                                                                       | Legitimate interests; the staff member connects it                                                                                                                                                                                                                                                                                                                                                                                                                                        | `gmail_connections`, at the organisation it's connected at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Until they disconnect or are removed from that organisation, which deletes the token                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Luma registrations, hosts and contacts**: name, email, which events they registered for and with what status, which of our events they host, a phone number, and a postcode and the first line of their address where the event asked, `utm_source`, when they followed the calendar and when Luma last listed them as a contact; and where each of our events is, as Luma gives it, which for one whose location Luma shows only to those registered may be a host's home, kept for staff and never shown on the public site                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | To know who comes to our events and to run them, which includes writing to those going to an event about it (an event message, below), and who runs each event, linked to their supporter; the postcode to find their MP, and the first line of their address to fill in when they write to that MP (Supporters, below); and to tell people about events near them, in a broadcast (above)                                                                                          | Article 9(2)(d), as members and people in regular contact (below); legitimate interests for running events                                                                                                                                                                                                                                                                                                                                                                                | `luma_people`, `luma_guests`, `luma_event_hosts`, `luma_events`, copied every 5 minutes from Luma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Until erased on request, when their Luma ID goes in `luma_erased` so they're never copied back. A guest gone from Luma's list, or an event gone from the calendar's, is marked removed and kept; a host no longer listed is deleted. An event's place stays when its host is erased, as it's Luma's and the import copies it again                                                                                                                                                                                                                                  |
-| **UK chapter contacts in CiviCRM**, the members: each contact Global's CRM has in the UK chapter: its contact ID, Airtable ID and email address; its name, city, postcode, phone number, when it joined PauseAI and what it said on the join form it wanted to do; whether it's on the UK newsletter and volunteer lists, its "No bulk emails", "Do not email", "Do not phone", "Do not SMS" and hold, and when we saw each change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | To know who in the UK has joined PauseAI, and what they want to do; to call or text those who chose to volunteer about volunteering; to send only to those who said yes and haven't stopped, as the joint controller agreement asks; and so a contact whose address we have from nowhere else is a supporter too                                                                                                                                                                    | Article 9(2)(d), as members (below), and the joint controller agreement with Stichting PauseAI                                                                                                                                                                                                                                                                                                                                                                                            | `civicrm_contacts`, copied hourly from CiviCRM's chapter contacts API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Until erased on request; a contact a pull no longer returns is marked gone and kept, and its details are no longer used. An erased person's contact IDs stay in `civicrm_erased`, so the import never copies them back                                                                                                                                                                                                                                                                                                                                              |
-| **Supporters**: the link between a Luma user, a form entry (such as a letter's sender) and a member with the same email, or the same phone number; and roughly where each is, a place and a nation, from their newest postcode, else a city they gave, else their newest event that isn't a big day or online; and the constituency of the postcode that places them, for their MP; and the first line of their address, from each form entry or Luma registration that has it, shown to staff on their page with where it came from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | So staff see one person, not two records; to find supporters near somewhere, to invite them to things there; and so a link to write to their MP, in a broadcast to them, opens the campaign's form with their name, the postcode that places them and the latest first line of their address given with that postcode, to save typing them again. The link carries only its copy's token: the three are put after the `#` of the page it leads to, which browsers send nowhere      | As above                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `supporters`, `supporter_links`, `supporter_merges` (which supporter IDs were merged into which); places from `postcode_places` and `named_places`, which hold postcodes and towns alone, through the `supporter_place` view; the first line through the `supporter_contact` view, which keeps nothing of its own                                                                                                                                                                                                                                                                                                                                          | With the records it links                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Notes on supporters and politicians**: what staff write about one, who wrote it and when, and when it was last edited                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | So staff who meet or talk to someone can tell the rest of the team, and see it on their page                                                                                                                                                                                                                                                                                                                                                                                        | Legitimate interests. Staff are asked to write only what the person would be happy to read, and nothing special category (health, beliefs)                                                                                                                                                                                                                                                                                                                                                | `notes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | A supporter's until they're erased, and moved with them when merged; a politician's while they're here. Its writer can change or delete one for a day, and an admin can delete anyone's within that day; the audit log says who did, and on whom, not what it said                                                                                                                                                                                                                                                                                                  |
-| **Saved filters**: a staff list's search and filters under a name, who made it and when, who last changed it and when. A search or Near filter, and the name it starts with, can hold a supporter's name, email, phone number or postcode                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | So staff can go back to a list they use often, and share it                                                                                                                                                                                                                                                                                                                                                                                                                         | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `saved_filters`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Until someone deletes it; a supporter's exact details come out when they're erased                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Opt-outs**: an email address or number, what it stopped: a topic by a way, every bulk email ("No bulk emails") or all email ("Do not email"); where it came from (the Luma calendar's emails, Luma no longer listing it as a contact, a CiviCRM list, an email's unsubscribe link, a mail app's Unsubscribe button, a spam complaint, a reply, the contact preferences page, CiviCRM's suppression check, WhatsApp (its setting, a reply asking to stop, or a text it refused as they'd stopped), or staff told some other way), the copy of a broadcast it came from, the staff member who recorded one and how it was given, and when; and when it came back, if it did                                                                                                                                                                                                                                                                                                                                                                                                                                     | To never email an address that asked us not to, and to tell Global's CRM of our stops, so PauseAI's other mail honours them too                                                                                                                                                                                                                                                                                                                                                     | Legal obligation (PECR, the right to object), and the joint controller agreement with Stichting PauseAI                                                                                                                                                                                                                                                                                                                                                                                   | `opt_outs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Kept after erasure: it exists to honour the person's wish                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Our opt-outs sent to CiviCRM**: for each opt-out of the newsletter or volunteering by email, or of every bulk email, and each lift of "No bulk emails" or box ticked for the newsletter or volunteering by email on the contact preferences page: the address, the contact ID of its UK chapter contact, what changed, when and where the person did it, an opt-in's words, and what CiviCRM answered                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | So Global's CRM, and the mail PauseAI sends from it, honour what the person told us                                                                                                                                                                                                                                                                                                                                                                                                 | The joint controller agreement with Stichting PauseAI, a disclosure to a joint controller; legal obligation for an opt-out                                                                                                                                                                                                                                                                                                                                                                | `civicrm_updates`, sent hourly to CiviCRM's chapter contacts API (`updateSubscriptions`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kept after erasure while waiting to be sent, as an opt-out is; erasure deletes those CiviCRM has answered, and an opt-in of theirs                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **The contact preferences page**: links to it, each the hash of its token, the address or number it's for and when it stops working; each box ticked there, a yes to a topic by a way for the address or a number of its owner's, or "No bulk emails" lifted, with the words beside it and when, and whether CiviCRM refused a lift; when someone with "No bulk emails" who ticked a box on a form was emailed how to lift it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | So anyone can see and change what we send them, and a yes they give there is theirs, with its words                                                                                                                                                                                                                                                                                                                                                                                 | Consent (a yes given there), and legal obligation for what they stop                                                                                                                                                                                                                                                                                                                                                                                                                      | `preference_links`, `preference_choices`, `form_entries.bulk_notice_at`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | A link until erasure, though it works for 7 days, or 30 for a number's; erasure deletes their links and their yeses, and the send log's rows of each link and notice emailed them                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Email problems and blocks**: an address, that an email to it bounced or was reported as spam, and the provider's reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | To not send to it again                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Legal obligation and legitimate interests (deliverability)                                                                                                                                                                                                                                                                                                                                                                                                                                | `email_problems`, `email_blocks`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Kept after erasure, for the same reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Staff**: pauseai.uk addresses, the name on each Google account they log in with, sessions (with the User-Agent of the browser each began in, to say which browser and system it is), accounts and the sections and parts of the site each can open, when each account last logged in and was last seen, when each first saw each page in the navigation, which broadcasts, mailings and campaigns each watches and why, which of our events each owns and who gave it to them, which sections and parts of the site each is notified about all of and what's emailed to them for each, which notifications were emailed to each and who ended one, who pasted each key to an outside service into the Keys page, or set it up there, and when, and the audit log of what each staff member did (including which supporters they downloaded, by the list's filters, and whom they erased, by ID). Every pauseai.uk address that logs in gets an account, volunteers' included, and access ends when their Google account does                                                                                  | To run the staff interface and to be able to show who saw what                                                                                                                                                                                                                                                                                                                                                                                                                      | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `staff_sessions`, `staff_accounts`, `staff_permissions`, `staff_nav_seen`, `watchers`, `event_owners`, `deals_with`, `not_emailed`, `notifications`, `notification_sends`, `organisation_keys`, `audit_log`. An account is the same person's at March to Freeze AI, where what they can open and their sessions are kept apart ("March to Freeze AI", below)                                                                                                                                                                                                                                                                                               | Sessions a day, or 30 days renewed on use when kept; the audit log a month (`lib/jobs/log-retention.server.ts`), but a politician's history (edits, statuses, their address blocked) while they're here. The log gives a supporter by ID, not by name or address, but an opt-out staff recorded is logged with its address or number, a blocked address or number unblocked may be a supporter's and a download's filters may name one                                                                                                                              |
-| **Errors on the site**: nothing about a person on purpose, but an error's own words can hold some by accident (an address, an ID): the latest happening of each error as it was thrown, with its stack trace, and for one from a visitor's browser, the page's path with its IDs taken out and the browser's name and version. No IP address, no request's path, body or headers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | To find and fix what goes wrong on the site                                                                                                                                                                                                                                                                                                                                                                                                                                         | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `errors_seen`, which only admins see. The emails about them to the admins hold an error's words with numbers, addresses and anything quoted taken out, and for a browser's error none of its words                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The latest happening replaces the one before, and an error not seen for a month is deleted (`lib/jobs/log-retention.server.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Scheduled jobs' runs**: when each ran, who started it (a staff member's address, or its schedule), the job's own account of what it found, which for the read of Gmail includes the sender and subject of each message in the letters inbox it couldn't account for, and what went wrong along the way: each problem's code, its details, which the code's types hold to IDs, counts, public names and the staff mailbox it's about, and the words of the error behind it, which, as an outside service's own, can hold something of a person by accident                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | To see that the jobs run, and find and fix what goes wrong in one                                                                                                                                                                                                                                                                                                                                                                                                                   | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `import_runs`, which staff see on each job's page. The email about a run's problems to staff says the same                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | A run older than a month is deleted, or than three months for a job that runs monthly, and one of a job that runs hourly or more often after a week if nothing went wrong in it (`lib/jobs/log-retention.server.ts`)                                                                                                                                                                                                                                                                                                                                                |
-| **Postcodes typed on the home page** for events near you                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | To show nearby events                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Legitimate interests                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Nowhere: sent to postcodes.io, and the place it finds kept only in the open page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Not kept                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Analytics and Google Ads**: the pages visited, rough location, device and browser, by cookies set only once someone accepts them in the cookie banner, and cleared when they decline or change their mind with "Cookie settings" in the footer. The join form embedded from pauseai.info sets Stichting PauseAI's own Analytics cookies, which that setting doesn't reach                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | To see how the site is used, and how our Google Ads do                                                                                                                                                                                                                                                                                                                                                                                                                              | Consent, given in the cookie banner and withdrawn with "Cookie settings" in the footer. The join form's, Stichting PauseAI's own policy                                                                                                                                                                                                                                                                                                                                                   | Google Analytics and Google Ads, by Google Tag Manager, in Stichting PauseAI's Google account, for us                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Per Google's and Stichting PauseAI's terms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **Donations**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | To take and record donations                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Contract and legal obligation                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Stripe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 6 years, per the privacy policy                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **The wall of thanks**: the name a donor gave at checkout and the date they last gave (that checkout, or a later monthly payment on a gift they set up there), shown on `/donate` when they answered yes to "Are you happy to be named on our wall of thanks?"; their email, to count them once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | To thank donors in public                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Explicit consent, Article 9(2)(a): naming someone as a donor reveals a political opinion (below)                                                                                                                                                                                                                                                                                                                                                                                          | Read from Stripe's Checkout Sessions and Payment Intents, and held only in the site's cache of the page, for an hour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Until they answer no at a later checkout, or staff change their answer to No in Stripe                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+- **What** we hold.
+- **Why** we hold it.
+- **Condition**, its lawful basis under UK GDPR, with the Article 9 condition
+  where the data is special category.
+- **Where** it's held: the tables, and anywhere outside the database.
+- **Kept**, for how long.
+
+### Letters to MPs
+
+**What:**
+
+- Sender's name, email, the first line of their address and postcode, the
+  campaign, the MP, the subject, the letter as sent and the draft the form
+  started from (with the share of the letter that's the sender's own words),
+  the status and events (queued, sent, bounced, relayed), the consent
+  checkbox;
+- the sender's proxy, an address on the letters inbox named from their name
+  (`jane.smith`), keyed by their email;
+- every message the MP's office and the sender send each other through the
+  proxies, whole.
+
+**Why:** To send the letter from a proxy, so the MP never gets the sender's
+email address, relay the replies both ways (telling the MP's office when the
+sender's address stops working), and show staff what happened. The first line
+of their address is also filled in for them when a later link to write to
+their MP opens a campaign's form (Supporters, below). The send log
+(`email_sends`) keeps each email's subject and From address, for the list of
+sent emails only admins see.
+
+**Condition:**
+
+- Legitimate interests (running the campaign the person took part in);
+- the consent checkbox for contact about events;
+- Article 9(2)(d) for the political opinion the letter shows (below).
+
+**Where:** `letters`, `letters_from_supporters` (`draft`, `letter`),
+`proxies`, `form_entries`, `letter_events`, `letter_relays`, `email_sends`,
+`letter_replies` (each message in Netlify Blobs); the letters inbox in Gmail.
+
+**Kept:** Until erased on request; the nightly backup archives the kept
+messages in R2 for 30 days. A letter's row in the send log stays after
+erasure, as a record that a letter went to that MP, with its `from_address`,
+which can contain the supporter's name, and `subject`, which they may have
+written, blanked. Nothing is copied to Airtable.
+
+### Letters sent through pauseai.info's earlier form
+
+**What:** (July 2025 to October 2026): sender's name, email and postcode, the
+campaign, the politician, the subject, when it was sent, the consent box
+(blank, before 23 September 2026, when writing counts as a yes to PauseAI UK
+Updates), and the letter's text, with the form's text it was written from and
+the share of the letter that's the sender's own words. Not "Attending
+Parliament 23 June 2026". Then the email as sent from the policy team's
+mailbox (its Message-ID and Gmail thread, not a second copy of its text), and
+every later message in its thread, whole.
+
+**Why:** So each sender is one supporter with the rest of what they've done
+with us, staff can read what each letter said and what the politician
+answered, and later replies join it.
+
+**Condition:** As letters to MPs. The senders gave these to PauseAI for the
+letter; they're copied once from Airtable's "Web form emails" and the policy
+team's mailbox.
+
+**Where:** `letters_from_supporters` (with `airtable_id`, `letter`, `draft`,
+`own_words`), `form_entries` (`web-form`), `letters`, `email_sends`,
+`letter_events`, `letter_replies` (each message in Netlify Blobs).
+
+**Kept:** Until erased on request, like any letter. The record stays in
+Airtable, which erasure reaches by hand (below).
+
+### Letters sent by Postmark before the letters inbox
+
+**What:** (October and November 2026): as letters to MPs. Each went from its
+own address on `letters.pauseai.uk`, with a copy Bcc'd to the policy team's
+inbox (`POLICY_INBOX`), and its text is kept from that copy, where one is
+held.
+
+**Why:** So staff can read what each letter said.
+
+**Condition:** As letters to MPs.
+
+**Where:** `letters_from_supporters` (`letter`).
+
+**Kept:** Until erased on request.
+
+### One-off emails
+
+**What:** Threads with a politician that aren't a letter of a campaign or
+mailing: Joseph's own emails, a volunteer or constituent copying policy@, a
+politician writing to us. Each message of the thread whole, whoever wrote it,
+with its account, Gmail IDs, Message-ID, sender, recipients, subject and time,
+the addresses and names in the mail it quotes, and the politician and
+supporter its addresses match. Volunteers' and constituents' messages can show
+their political opinions and personal circumstances.
+
+**Why:** To see everything said to and by a politician, across the mailboxes
+it arrived in.
+
+**Condition:** Legitimate interests; Article 9(2)(d) for the political opinion
+a message shows (below). A politician's own messages are a public figure's in
+their public role.
+
+**Where:** `one_off_threads`, `one_off_messages` (each message in Netlify
+Blobs), `one_off_thread_people`; the mailbox it was read from.
+
+**Kept:** Until erased on request: erasing a supporter deletes every message
+with their address on it or in what it quotes, and its blob, keeping its Gmail
+ID and a hash of its Message-ID (`one_off_erased`) so that it isn't kept
+again. A thread's subject stays while the thread holds someone else's message.
+Staff without `supporters` see the name and text only of threads where
+everyone on them, as sender or on To or Cc, is a politician, on a parliament's
+domain or at PauseAI.
+
+### Mail that matches nothing, in policy@ and the group's archive
+
+**What:** Its Gmail ID, so that it's reported once, and its sender's address
+and subject, which its notification to staff lists on the page and in its
+email.
+
+**Why:** To notice a kind of mail that should have been kept, and widen the rule.
+
+**Condition:** Legitimate interests.
+
+**Where:** `unmatched_mail`.
+
+**Kept:** Gmail IDs, kept. The sender and subject until staff dismiss the
+notification, or the sender is erased.
+
+### March sign-ups
+
+**What:** Name and email, a phone number in international format, and as given
+a postcode, the box to hear from us by email and phone, the `utm_source` of
+the link they came by, and whether Luma took them for each event the form
+registered them on. One made for our march on March to Freeze AI's site, whose
+form offers it ("March to Freeze AI", below), is ours, kept the same way, and
+never that organisation's. So is one made there by someone in the UK for no
+march, to be told of one near them (`march-interest`), which registers them
+for no event.
+
+**Why:** To run the march (local groups, campaigns by constituency), to text
+the number about our events, and, where they ticked the box, to tell them
+about our campaigns.
+
+**Condition:**
+
+- Legitimate interests (running the march they signed up for);
+- the box, consent to hear from us;
+- Article 9(2)(d) for the political opinion signing up shows (below).
+
+**Where:** `form_entries` (`march-2026-11`, `march-2027-04`,
+`march-interest`), `form_entry_luma`.
+
+**Kept:** Until erased on request.
+
+### Conference sign-ups
+
+**What:**
+
+- Name and email, a phone number in international format, the box to hear from
+  us, for someone who ticked a lobby of Parliament whether they live in the
+  UK, and if so their postcode and the first line of their address, the
+  `utm_source` of the link they came by, the days they ticked and whether Luma
+  took them for each;
+- whether they asked for a bed;
+- any access needs they told us of;
+- for someone who asked for a bed or a place that needs approval, their
+  answers about themselves (that they're 18 or over, how they've been involved
+  with PauseAI, why they're concerned about AI, and why they want to come);
+- whether they want to come to the march, a Yes signing them up for it as the
+  march's own form does;
+- where their request for a bed stands and who decided it;
+- for someone whose bed is approved, the hash of their link to the
+  accommodation form, and from that form the nights they chose, an emergency
+  contact's name and number, who they'd like to stay with, any access needs
+  for their room, and that they'll definitely come;
+- a note by staff.
+
+**Why:**
+
+- To run the conference: to register them on Luma for the days they chose,
+  giving Luma their name and email and, for an event that asks, their postcode
+  and the first line of their address;
+- to decide who gets the limited places and beds;
+- to meet access needs;
+- to book beds, and to reach someone for them in an emergency while they stay;
+- to text the number about our events;
+- and, where they ticked the box, to tell them about our campaigns.
+
+**Condition:**
+
+- Legitimate interests (running the conference they signed up for);
+- the box, consent to hear from us;
+- Article 9(2)(d) for the political opinion signing up shows (below);
+- for access needs, which can be health data, Article 9(2)(a), their explicit
+  consent, given by telling us of them so that we can meet them. The emergency
+  contact is someone else's name and number, which they give us: legitimate
+  interests, that person's and theirs, in being reached if something happens.
+
+**Where:** `form_entries` (`pausecon-london-2027`), `form_entry_luma`,
+`conference_signups`. The answers and access needs go to no one outside the
+site: not Luma, a venue or a hotel. Staff who see supporters can download
+every sign-up, answers and all, as a spreadsheet to book beds; it goes to the
+staff member running the stay, never the hotel.
+
+**Kept:** Until erased on request. A downloaded spreadsheet is deleted once
+the conference is over.
+
+### Paper sign-ups
+
+**What:** Name and email, a phone number in international format, and as given
+a postcode, the date and place they were collected, and whether Luma took them
+for each event an import of the forms is linked to. A CSV of the forms, which
+is not kept, and whose other columns go nowhere.
+
+**Why:** To run the event they signed up for, to know who signed up while
+flyering, and to tell them about our campaigns, by email and, with a number,
+by text.
+
+**Condition:**
+
+- Legitimate interests (the event they signed up for);
+- signing the form, consent to hear from us, as it has no box;
+- Article 9(2)(d) for the political opinion signing up shows (below). The
+  paper form has no wording of its own: volunteers make clear while canvassing
+  that signing it joins our mailing list.
+
+**Where:** `form_entries` (`paper-signup`), `form_entry_luma`,
+`signup_upload_entries`; `signup_uploads` holds the import itself, with where
+collected, which shouldn't name anyone.
+
+**Kept:** Until erased on request. The upload's counts stay after erasure,
+with nothing about the person.
+
+### WhatsApp community members
+
+**What:** The profile name and number of each member of our WhatsApp
+community, or of one of its local groups, as an admin exports them, which
+groups they were uploaded from and when, and the town on their row of the
+file. A CSV of them, which is not kept, and whose other columns go nowhere.
+The hash of every number of a supporter who was erased.
+
+**Why:** To know who is in our community and its local groups, roughly where a
+local group's members are, and to send them our newsletter by text; the hash,
+so that a group's next upload doesn't add an erased person again.
+
+**Condition:** Consent: before joining, each person talks to an admin in the
+community's waiting room and agrees to be messaged. Article 9(2)(d) for the
+political opinion joining shows (below).
+
+**Where:** `form_entries` (`whatsapp-community`), `signup_upload_entries`;
+`signup_uploads` holds the upload, with the group's name and town, which
+shouldn't name anyone; `whatsapp_erased`.
+
+**Kept:** Until erased on request. The upload's counts stay after erasure,
+with nothing about the person, and the hash of each of their numbers.
+
+### Bulk uploads
+
+**What:** The email of each person on a list from somewhere else, which staff
+import, and as the file gives them a name, a postcode and a town; what staff
+say the list is, and the day it was imported, which its entries are dated. A
+CSV of them, which is not kept, and whose other columns, a phone number's
+among them, go nowhere. The hash of every email of a supporter who was erased.
+
+**Why:** To email them PauseAI UK Updates. An entry holds no number, so it's a
+yes to nothing by text or call; the hash, so that a later bulk upload doesn't
+add an erased person again.
+
+**Condition:** Each entry is kept as a yes to PauseAI UK Updates by email. The
+site doesn't check where or how each person agreed, and keeps only what staff
+say the list is. The yes never beats an unsubscribe, however old, as an entry
+is dated the day it was imported, not the day the person agreed
+(`stop_always_wins`). Someone with "No bulk emails" stays stopped, and isn't
+emailed how to lift it, as someone on a paper sign-up is.
+
+**Where:** `form_entries` (`bulk-upload`), `signup_upload_entries`;
+`signup_uploads` holds the import itself, with what staff say the list is,
+which shouldn't name anyone; `email_erased`.
+
+**Kept:** Until erased on request. The upload's counts stay after erasure,
+with nothing about the person, and the hash of each of their emails.
+
+### The WhatsApp waiting room
+
+**What:** The number and WhatsApp profile name of each person who asked to
+join our community by messaging our number, or who wrote to it without
+answering a text of ours, every message between us, where they came from, the
+check's verdict and why, who let them in or dismissed them and when, and who
+last answered them and when; for those let in, a form entry with their name,
+number, and the postcode and email they gave.
+
+**Why:** To keep bots out of our community, to send those let in its link, to
+know who joined and from where, to send them our newsletter by text, and to
+answer those who write to our number.
+
+**Condition:** Consent, given by joining, as the page and our first message
+say, for the newsletter by text, and by email for an email given in the chat;
+legitimate interests for the check (keeping bots out), and for a message that
+answers no text of ours (answering people who write to us). Article 9(2)(d)
+for the political opinion asking to join shows (below).
+
+**Where:** `waiting_room`, `waiting_room_messages`, `form_entries`
+(`whatsapp-join`).
+
+**Kept:** Until erased on request.
+
+### Politicians
+
+**What:** Name, salutation, email, party, constituency, country, notes,
+whether in office and why they left, the ID their body gives them, their
+answers to our asks and whether staff marked them as asked, and PauseAI's
+emails to them (when, which mailing, whether personalised, and their text
+where it was read from Gmail), with which staff member sent an answer to a
+reply of theirs from its letter's page, and who marked a reply as needing
+nothing. Their other addresses, to know their emails: those their body lists,
+those staff add (a personal address among them, who added it and when), the
+domains of their own, and their office's, worked out from the threads it's in,
+which is often a member of their staff's work address at Parliament. An MSP's
+or Senedd member's gender is read from Wikidata, by the ID their body gives
+them, only to make their salutation, and never kept; so is whether a member is
+Sir or Dame, only to check their salutation.
+
+**Why:** To campaign at them.
+
+**Condition:** Legitimate interests; public figures in their public role.
+
+**Where:** `notable_people`, `politicians`, imported nightly from each body's
+public list of its members (Parliament's, the Scottish Parliament's, the
+Senedd's, the Northern Ireland Assembly's), and the markers and salutations
+copied from Airtable; their notes from Airtable, in `notes`, written by
+Airtable; `letters_from_pauseai`, copied from Airtable; `letter_answers`, and
+`dealt_by` in `letter_replies`; `politician_addresses`, `politician_domains`;
+the text in `mailings` (`imported_text`) and `letters_from_pauseai`
+(`own_text`, `merge_values`); `ask_statuses`, kept here, and those of
+ControlAI's letter and statement, from controlai.org.
+
+**Kept:** Kept, marked when they leave office.
+
+### Mailings to politicians written on the site
+
+**What:** The filter that chose the recipients, the subject, letter and files,
+who wrote it, and whose name and account it's from; for each recipient, a
+PauseAI letter with the values of its merge fields and the answers to asks
+that chose which parts they got, its status and why it was skipped.
+
+**Why:** To write to many politicians at once, and see what happened.
+
+**Condition:** As for "Politicians", above.
+
+**Where:** `mailings`, `mailing_attachments`, `letters_from_pauseai`
+(`merge_values`).
+
+**Kept:** Kept with the rest of the history.
+
+### Replies to PauseAI's letters
+
+**What:**
+
+- Each later message in a letter's thread, whole: the politician's reply, or
+  our answer, with its sender, subject and when;
+- a bounce's address and reason;
+- that an automatic reply came.
+
+**Why:** To see what politicians said, and answer them.
+
+**Condition:** Legitimate interests; public figures in their public role. A
+reply may mention a constituent: it's kept, as part of what the politician
+said.
+
+**Where:** `letter_replies` (the message in Netlify Blobs), `email_problems`,
+`letter_events`; the sender's Gmail.
+
+**Kept:** Kept with the rest of the history; the nightly backup archives them
+in R2 for 30 days.
+
+### Broadcasts to supporters written on the site
+
+**What:**
+
+- The filter that chose who, the subject and words, who wrote it, and whose
+  name and account it's from;
+- for each recipient a copy with the address or number, name, place and merge
+  values (their name, and their MP's name and constituency, found from the
+  postcode that places them), the conditions they met that chose which parts
+  of its words they got (the campaigns they wrote to their MP in, the events
+  they're going to, and where their MP stands on the asks the words turn on,
+  from the MP's public record), the topics it went under, the hash of its
+  unsubscribe link's token, and its Message-ID, its status and why it was
+  skipped, and what its provider reported (delivered, read, failed, replied,
+  opted out);
+- WhatsApp templates and their variants, with who made each, and the place or
+  picture each variant's header shows in a broadcast;
+- numbers WhatsApp couldn't deliver to, which texts skip for two months.
+
+**Why:** To write to many supporters at once, those who said yes to it, and
+see what happened.
+
+**Condition:** The yes they gave, by the Consent filter's topic, checked again
+by `contact_permission()` and CiviCRM's `checkSuppression` just before each
+copy goes.
+
+**Where:** `mailings`, `broadcast_messages`, `broadcast_message_events`,
+`whatsapp_templates`, `whatsapp_template_variants`, `broadcast_headers`,
+`text_pictures`, `whatsapp_unreachable`.
+
+**Kept:** Kept with the rest of the history. Erasure deletes the copy's
+address, name, place and values, keeping that one was sent, so the broadcast's
+counts stay true, and the send log's rows of each copy; a copy not yet sent is
+skipped. Erasure deletes that a number of theirs isn't on WhatsApp. Emails go
+by Gmail or Postmark's broadcast stream; texts by Meta's WhatsApp Cloud API, a
+processor of the number, the words, and whether it was delivered and read.
+Each address or number is sent to Global's CiviCRM by `checkSuppression`
+before it goes (below).
+
+### Replies to broadcasts
+
+**What:**
+
+- Each reply to a copy of an email broadcast, whole, read from the Gmail inbox
+  it went from, and each message to our WhatsApp number answering a text, its
+  words, as WhatsApp's webhook gives them, and for one that's more than words,
+  what it was and the words it came with (a photo's caption, a reaction's
+  emoji, a place's name, address and where it is, a contact card's name,
+  numbers and email addresses, which may be someone else's), never its files:
+  its sender, subject, when, whether a machine sent it, and what staff made of
+  it (an opt-out, nothing to do, or answered), who and when;
+- staff's answers to it: the words, who sent it and when, and Gmail's or
+  WhatsApp's IDs for it, an answer written in the mailbox's Gmail read from
+  it, its words without what it quotes;
+- the emoji staff put on a reply to a text, who and when, and when it was
+  taken away. A WhatsApp message that answers no text is kept in the WhatsApp
+  waiting room, below.
+
+**Why:** So a reply asking us to stop is honoured, and staff can see and
+answer what supporters say.
+
+**Condition:** Legitimate interests (answering people who write to us), and
+legal obligation for one that's an opt-out.
+
+**Where:** `broadcast_replies` and `broadcast_answers`, and the message in
+Netlify Blobs.
+
+**Kept:** Erasure deletes their replies, our answers and the messages; the
+copies in hello@'s Gmail are deleted by hand; an opt-out made from one is
+kept, as every opt-out is.
+
+### Staff members' Gmail
+
+**What:** The refresh token Google gave, encrypted, when it was connected, the
+name it sends as, and where reading the mailbox got to.
+
+**Why:** To send mailings from it and read the replies.
+
+**Condition:** Legitimate interests; the staff member connects it.
+
+**Where:** `gmail_connections`, at the organisation it's connected at.
+
+**Kept:** Until they disconnect or are removed from that organisation, which
+deletes the token.
+
+### Luma registrations, hosts and contacts
+
+**What:** Name, email, which events they registered for and with what status,
+which of our events they host, a phone number, and a postcode and the first
+line of their address where the event asked, `utm_source`, when they followed
+the calendar and when Luma last listed them as a contact; and where each of
+our events is, as Luma gives it, which for one whose location Luma shows only
+to those registered may be a host's home, kept for staff and never shown on
+the public site.
+
+**Why:**
+
+- To know who comes to our events and to run them, which includes writing to
+  those going to an event about it (an event message, below), and who runs
+  each event, linked to their supporter;
+- the postcode to find their MP, and the first line of their address to fill
+  in when they write to that MP (Supporters, below);
+- to tell people about events near them, in a broadcast (above).
+
+**Condition:** Article 9(2)(d), as members and people in regular contact
+(below); legitimate interests for running events.
+
+**Where:** `luma_people`, `luma_guests`, `luma_event_hosts`, `luma_events`,
+copied every 5 minutes from Luma.
+
+**Kept:** Until erased on request, when their Luma ID goes in `luma_erased` so
+they're never copied back. A guest gone from Luma's list, or an event gone
+from the calendar's, is marked removed and kept; a host no longer listed is
+deleted. An event's place stays when its host is erased, as it's Luma's and
+the import copies it again.
+
+### UK chapter contacts in CiviCRM
+
+**What:**
+
+- The members: each contact Global's CRM has in the UK chapter: its contact
+  ID, Airtable ID and email address;
+- its name, city, postcode, phone number, when it joined PauseAI and what it
+  said on the join form it wanted to do;
+- whether it's on the UK newsletter and volunteer lists, its "No bulk emails",
+  "Do not email", "Do not phone", "Do not SMS" and hold, and when we saw each
+  change.
+
+**Why:**
+
+- To know who in the UK has joined PauseAI, and what they want to do;
+- to call or text those who chose to volunteer about volunteering;
+- to send only to those who said yes and haven't stopped, as the joint
+  controller agreement asks;
+- so a contact whose address we have from nowhere else is a supporter too.
+
+**Condition:** Article 9(2)(d), as members (below), and the joint controller
+agreement with Stichting PauseAI.
+
+**Where:** `civicrm_contacts`, copied hourly from CiviCRM's chapter contacts API.
+
+**Kept:** Until erased on request; a contact a pull no longer returns is
+marked gone and kept, and its details are no longer used. An erased person's
+contact IDs stay in `civicrm_erased`, so the import never copies them back.
+
+### Supporters
+
+**What:**
+
+- The link between a Luma user, a form entry (such as a letter's sender) and a
+  member with the same email, or the same phone number;
+- roughly where each is, a place and a nation, from their newest postcode,
+  else a city they gave, else their newest event that isn't a big day or
+  online;
+- the constituency of the postcode that places them, for their MP;
+- the first line of their address, from each form entry or Luma registration
+  that has it, shown to staff on their page with where it came from.
+
+**Why:**
+
+- So staff see one person, not two records;
+- to find supporters near somewhere, to invite them to things there;
+- so a link to write to their MP, in a broadcast to them, opens the campaign's
+  form with their name, the postcode that places them and the latest first
+  line of their address given with that postcode, to save typing them again.
+  The link carries only its copy's token: the three are put after the `#` of
+  the page it leads to, which browsers send nowhere.
+
+**Condition:** As above.
+
+**Where:** `supporters`, `supporter_links`, `supporter_merges` (which
+supporter IDs were merged into which); places from `postcode_places` and
+`named_places`, which hold postcodes and towns alone, through the
+`supporter_place` view; the first line through the `supporter_contact` view,
+which keeps nothing of its own.
+
+**Kept:** With the records it links.
+
+### Notes on supporters and politicians
+
+**What:** What staff write about one, who wrote it and when, and when it was
+last edited.
+
+**Why:** So staff who meet or talk to someone can tell the rest of the team,
+and see it on their page.
+
+**Condition:** Legitimate interests. Staff are asked to write only what the
+person would be happy to read, and nothing special category (health, beliefs).
+
+**Where:** `notes`.
+
+**Kept:** A supporter's until they're erased, and moved with them when merged;
+a politician's while they're here. Its writer can change or delete one for a
+day, and an admin can delete anyone's within that day; the audit log says who
+did, and on whom, not what it said.
+
+### Saved filters
+
+**What:** A staff list's search and filters under a name, who made it and
+when, who last changed it and when. A search or Near filter, and the name it
+starts with, can hold a supporter's name, email, phone number or postcode.
+
+**Why:** So staff can go back to a list they use often, and share it.
+
+**Condition:** Legitimate interests.
+
+**Where:** `saved_filters`.
+
+**Kept:** Until someone deletes it; a supporter's exact details come out when
+they're erased.
+
+### Opt-outs
+
+**What:**
+
+- An email address or number, what it stopped: a topic by a way, every bulk
+  email ("No bulk emails") or all email ("Do not email");
+- where it came from (the Luma calendar's emails, Luma no longer listing it as
+  a contact, a CiviCRM list, an email's unsubscribe link, a mail app's
+  Unsubscribe button, a spam complaint, a reply, the contact preferences page,
+  CiviCRM's suppression check, WhatsApp (its setting, a reply asking to stop,
+  or a text it refused as they'd stopped), or staff told some other way), the
+  copy of a broadcast it came from, the staff member who recorded one and how
+  it was given, and when;
+- when it came back, if it did.
+
+**Why:** To never email an address that asked us not to, and to tell Global's
+CRM of our stops, so PauseAI's other mail honours them too.
+
+**Condition:** Legal obligation (PECR, the right to object), and the joint
+controller agreement with Stichting PauseAI.
+
+**Where:** `opt_outs`.
+
+**Kept:** Kept after erasure: it exists to honour the person's wish.
+
+### Our opt-outs sent to CiviCRM
+
+**What:** For each opt-out of the newsletter or volunteering by email, or of
+every bulk email, and each lift of "No bulk emails" or box ticked for the
+newsletter or volunteering by email on the contact preferences page: the
+address, the contact ID of its UK chapter contact, what changed, when and
+where the person did it, an opt-in's words, and what CiviCRM answered.
+
+**Why:** So Global's CRM, and the mail PauseAI sends from it, honour what the
+person told us.
+
+**Condition:** The joint controller agreement with Stichting PauseAI, a
+disclosure to a joint controller; legal obligation for an opt-out.
+
+**Where:** `civicrm_updates`, sent hourly to CiviCRM's chapter contacts API
+(`updateSubscriptions`).
+
+**Kept:** Kept after erasure while waiting to be sent, as an opt-out is;
+erasure deletes those CiviCRM has answered, and an opt-in of theirs.
+
+### The contact preferences page
+
+**What:**
+
+- Links to it, each the hash of its token, the address or number it's for and
+  when it stops working;
+- each box ticked there, a yes to a topic by a way for the address or a number
+  of its owner's, or "No bulk emails" lifted, with the words beside it and
+  when, and whether CiviCRM refused a lift;
+- when someone with "No bulk emails" who ticked a box on a form was emailed
+  how to lift it.
+
+**Why:** So anyone can see and change what we send them, and a yes they give
+there is theirs, with its words.
+
+**Condition:** Consent (a yes given there), and legal obligation for what they
+stop.
+
+**Where:** `preference_links`, `preference_choices`,
+`form_entries.bulk_notice_at`.
+
+**Kept:** A link until erasure, though it works for 7 days, or 30 for a
+number's; erasure deletes their links and their yeses, and the send log's rows
+of each link and notice emailed them.
+
+### Email problems and blocks
+
+**What:** An address, that an email to it bounced or was reported as spam, and
+the provider's reason.
+
+**Why:** To not send to it again.
+
+**Condition:** Legal obligation and legitimate interests (deliverability).
+
+**Where:** `email_problems`, `email_blocks`.
+
+**Kept:** Kept after erasure, for the same reason.
+
+### Staff
+
+**What:** Pauseai.uk addresses, the name on each Google account they log in
+with, sessions (with the User-Agent of the browser each began in, to say which
+browser and system it is), accounts and the sections and parts of the site
+each can open, when each account last logged in and was last seen, when each
+first saw each page in the navigation, which broadcasts, mailings and
+campaigns each watches and why, which of our events each owns and who gave it
+to them, which sections and parts of the site each is notified about all of
+and what's emailed to them for each, which notifications were emailed to each
+and who ended one, who pasted each key to an outside service into the Keys
+page, or set it up there, and when, and the audit log of what each staff
+member did (including which supporters they downloaded, by the list's filters,
+and whom they erased, by ID). Every pauseai.uk address that logs in gets an
+account, volunteers' included, and access ends when their Google account does.
+
+**Why:** To run the staff interface and to be able to show who saw what.
+
+**Condition:** Legitimate interests.
+
+**Where:** `staff_sessions`, `staff_accounts`, `staff_permissions`,
+`staff_nav_seen`, `watchers`, `event_owners`, `deals_with`, `not_emailed`,
+`notifications`, `notification_sends`, `organisation_keys`, `audit_log`. An
+account is the same person's at March to Freeze AI, where what they can open
+and their sessions are kept apart ("March to Freeze AI", below).
+
+**Kept:** Sessions a day, or 30 days renewed on use when kept; the audit log a
+month (`lib/jobs/log-retention.server.ts`), but a politician's history (edits,
+statuses, their address blocked) while they're here. The log gives a supporter
+by ID, not by name or address, but an opt-out staff recorded is logged with
+its address or number, a blocked address or number unblocked may be a
+supporter's and a download's filters may name one.
+
+### Errors on the site
+
+**What:** Nothing about a person on purpose, but an error's own words can hold
+some by accident (an address, an ID): the latest happening of each error as it
+was thrown, with its stack trace, and for one from a visitor's browser, the
+page's path with its IDs taken out and the browser's name and version. No IP
+address, no request's path, body or headers.
+
+**Why:** To find and fix what goes wrong on the site.
+
+**Condition:** Legitimate interests.
+
+**Where:** `errors_seen`, which only admins see. The emails about them to the
+admins hold an error's words with numbers, addresses and anything quoted taken
+out, and for a browser's error none of its words.
+
+**Kept:** The latest happening replaces the one before, and an error not seen
+for a month is deleted (`lib/jobs/log-retention.server.ts`).
+
+### Scheduled jobs' runs
+
+**What:** When each ran, who started it (a staff member's address, or its
+schedule), the job's own account of what it found, which for the read of Gmail
+includes the sender and subject of each message in the letters inbox it
+couldn't account for, and what went wrong along the way: each problem's code,
+its details, which the code's types hold to IDs, counts, public names and the
+staff mailbox it's about, and the words of the error behind it, which, as an
+outside service's own, can hold something of a person by accident.
+
+**Why:** To see that the jobs run, and find and fix what goes wrong in one.
+
+**Condition:** Legitimate interests.
+
+**Where:** `import_runs`, which staff see on each job's page. The email about
+a run's problems to staff says the same.
+
+**Kept:** A run older than a month is deleted, or than three months for a job
+that runs monthly, and one of a job that runs hourly or more often after a
+week if nothing went wrong in it (`lib/jobs/log-retention.server.ts`).
+
+### Postcodes typed on the home page
+
+**What:** The postcode someone types to find events near them.
+
+**Why:** To show nearby events.
+
+**Condition:** Legitimate interests.
+
+**Where:** Nowhere: sent to postcodes.io, and the place it finds kept only in
+the open page.
+
+**Kept:** Not kept.
+
+### Analytics and Google Ads
+
+**What:** The pages visited, rough location, device and browser, by cookies
+set only once someone accepts them in the cookie banner, and cleared when they
+decline or change their mind with "Cookie settings" in the footer. The join
+form embedded from pauseai.info sets Stichting PauseAI's own Analytics
+cookies, which that setting doesn't reach.
+
+**Why:** To see how the site is used, and how our Google Ads do.
+
+**Condition:** Consent, given in the cookie banner and withdrawn with "Cookie
+settings" in the footer. The join form's, Stichting PauseAI's own policy.
+
+**Where:** Google Analytics and Google Ads, by Google Tag Manager, in
+Stichting PauseAI's Google account, for us.
+
+**Kept:** Per Google's and Stichting PauseAI's terms.
+
+### Donations
+
+**Why:** To take and record donations.
+
+**Condition:** Contract and legal obligation.
+
+**Where:** Stripe.
+
+**Kept:** 6 years, per the privacy policy.
+
+### The wall of thanks
+
+**What:** The name a donor gave at checkout and the date they last gave (that
+checkout, or a later monthly payment on a gift they set up there), shown on
+`/donate` when they answered yes to "Are you happy to be named on our wall of
+thanks?"; their email, to count them once.
+
+**Why:** To thank donors in public.
+
+**Condition:** Explicit consent, Article 9(2)(a): naming someone as a donor
+reveals a political opinion (below).
+
+**Where:** Read from Stripe's Checkout Sessions and Payment Intents, and held
+only in the site's cache of the page, for an hour.
+
+**Kept:** Until they answer no at a later checkout, or staff change their
+answer to No in Stripe.
 
 ## Political opinions
 
@@ -101,7 +865,7 @@ asked (4 June 2026) count as no.
 ## Who has said yes
 
 Which yes covers which topic, by email, text or call, is in
-`docs/domain-concepts.md`, "Whether we'd contact someone". Here is why a
+`docs/consent.md`, "Whether we'd contact someone". Here is why a
 yes counts where it didn't come from a box of ours, and why one kind of
 message needs none.
 
@@ -132,10 +896,10 @@ Many who left it unticked offered to volunteer.
 ### An earlier letter, and the Luma calendar
 
 Two other yeses don't come from a box. A letter to an MP written on
-pauseai.info's earlier form before it had a consent box (23 September 2026) is a yes to PauseAI UK Updates by email, as most came from Eko, whose
-members expect emails about causes. And being on our Luma calendar is a
-yes to Luma's own emails and, with the newsletter, to PauseAI UK Updates
-including Luma.
+pauseai.info's earlier form before it had a consent box (23 September 2026) is
+a yes to PauseAI UK Updates by email, as most came from Eko, whose members
+expect emails about causes. And being on our Luma calendar is a yes to Luma's
+own emails and, with the newsletter, to PauseAI UK Updates including Luma.
 
 ### Event messages
 
@@ -181,7 +945,7 @@ erase them from their page, giving the request's reference. The reference
 goes in the audit log without the name or address. Erasing them does this
 by itself:
 
-- it deletes what each source holds here (`docs/domain-concepts.md`,
+- it deletes what each source holds here (`docs/supporters.md`,
   "Supporters"), and staff's notes on them;
 - it takes their exact details, ignoring case, out of saved filters, and
   out of the search and Near filter of each broadcast that will send no
@@ -289,26 +1053,167 @@ organisation, and no query for one organisation reads another's rows
 (`docs/database.md`, "Each organisation's rows"). Someone who signs
 up with both is a supporter of each, separately.
 
-Two things are kept for both organisations together. A staff member's
-account (`staff_accounts`) is the same person's at each, with what they can
-open and their sessions kept for each apart. And an error on March to Freeze
-AI's pages is kept as no organisation's, as its staff pages have no Errors
-part, so PauseAI UK's admins see it (`errors_seen`).
+Two things are kept for both organisations together. A staff member's account
+(`staff_accounts`) is the same person's at each, with what they can open and
+their sessions kept for each apart. And an error on a page that's no one
+organisation's is kept as no organisation's, where the admins of each see it
+(`errors_seen`). An error on March to Freeze AI's own pages is its own, and
+its admins see it.
 
 What the site holds for it:
 
-| Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Where                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sign-ups for the March to Freeze AI**: name and email, a phone number in international format and a ZIP code where each was given, whether they ticked the box to get texts, the `utm_source` of the link they came by, when, and whether Luma took them for the march's event. Its form takes the same from someone in the US with no march near them, to be told of one (`march-interest`), always with a ZIP code, registered for no event. From someone in any other country it takes less (`march-interest-city`): name and email, the city they picked from the list of the world's cities, by its name and its GeoNames id. What the form takes for London's march, or from someone in the UK, is PauseAI UK's ("What we hold"), and none of it is kept here | To know how many to expect, to register them for the march's event on Luma, to email them its Updates till they unsubscribe, as giving an email is the yes to that in the US, and to text those who ticked the box, which is their written consent to texts. For one with no march near them, to tell them when one is set up. Someone outside the US and the UK signs up for its emails, which the line by the form's button says, so signing up is their consent. Nobody's details are passed to another group: when a march is set up near someone, March to Freeze AI tells them itself | `form_entries` (`march-2027-02`, `march-interest`), `form_entry_luma`                                                                                                                                                  |
-| **Paper sign-ups**: as PauseAI UK's ("What we hold"), name and email, a phone number in international format, and as given a ZIP code, a town and its state, the date and place they were collected, and whether Luma took them for each of its events an import of the forms is linked to. A CSV of the forms, which is not kept, and whose other columns go nowhere                                                                                                                                                                                                                                                                                                                                                                                                 | To run the event they signed up for, to know who signed up while flyering, and to tell them about its campaigns, by email and, with a number, by text. Signing the form is the yes to both, as its printed wording says                                                                                                                                                                                                                                                                                                                                                                     | `form_entries` (`paper-signup`), `form_entry_luma`, `signup_upload_entries`, `signup_uploads`                                                                                                                          |
-| **Bulk uploads**: the email of each person on a list staff import, such as its supporters from pauseai.info, and as the file gives them a name, a ZIP code, a town and its state; what staff say the list is, and the day it was imported, which its entries are dated. A CSV of them, which is not kept, and whose other columns, a phone number's among them, go nowhere                                                                                                                                                                                                                                                                                                                                                                                            | To tell them about its campaigns by email, which they agreed to hear about where they signed up. An entry is kept as a yes to email alone, which never beats an unsubscribe, however old. The hash of every email of a supporter who was erased, so that a later bulk upload doesn't add them again                                                                                                                                                                                                                                                                                         | `form_entries` (`bulk-upload`), `signup_upload_entries`, `signup_uploads`, `email_erased`                                                                                                                              |
-| **Luma registrations, hosts and contacts**, from its own calendar (`https://luma.com/marchtofreezeai`), as PauseAI UK's are from PauseAI UK's ("What we hold"): name, email, which of its events they registered for and with what status, which they host, a phone number, their answers to an event's questions that ask for a postcode or the first line of an address, `utm_source`, when they followed the calendar and when Luma last listed them as a contact; and where each of its events is, as Luma gives it                                                                                                                                                                                                                                               | To show its staff its events, with who registered for each and who hosts it, each linked to their supporter, and to register for the march's event anyone its form couldn't                                                                                                                                                                                                                                                                                                                                                                                                                 | `luma_people`, `luma_guests`, `luma_event_hosts`, `luma_events`, copied every 5 minutes from Luma, once an admin has pasted its Luma key into its Keys page, where it's kept encrypted (`organisation_keys`)           |
-| **Opt-outs**: an email address that unsubscribed from its Luma calendar's emails, or that Luma no longer lists as a contact, and what staff record on a supporter's page when someone asks them to stop, with who recorded it and how it was given                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | To honour it. Staff recording a stop of events by email, or of every bulk email, takes the address off its Luma calendar                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `opt_outs`                                                                                                                                                                                                             |
-| **Supporters**: the link between a Luma user and a person's sign-ups with the same email or the same mobile number; when each was first seen; and roughly where each is, a place and a state, from their ZIP code, else a town they gave or the city they picked on its form, else their newest event                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | So staff see each person once, and can find supporters near somewhere                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `supporters`, `supporter_links`, `supporter_merges`, and the kept list made from them; places from `postcode_places` and `named_places`, which hold ZIP codes and towns alone                                          |
-| **Broadcasts to its supporters**, by email alone: as PauseAI UK's ("What we hold"), the filter that chose who, the subject and words, who wrote it, and whose name and address it's from; for each recipient a copy with the address, name, place and merge values, the topics it went under, the hash of its unsubscribe link's token, its Message-ID, its status and why it was skipped, and what Postmark reported (delivered, bounced, complained). Each copy's foot has its unsubscribe link and March to Freeze AI's postal address, its fiscal sponsor's                                                                                                                                                                                                       | To write to many of its supporters at once, those it may email, and see what happened                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `mailings`, `broadcast_messages`, `broadcast_message_events`, `email_sends`, `email_blocks`                                                                                                                            |
-| **Contact preferences**: the links to its contact preferences page (marchtofreeze.ai/contact-preferences) emailed to someone who asked, by their hash, and each box someone ticks or unticks there, with the words beside it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | So someone can see and change what March to Freeze AI sends them, and to show what they said yes to                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `preference_links`, `preference_choices`, `opt_outs`                                                                                                                                                                   |
-| **Its staff**: what each account can open on its staff pages, when each last logged in there and was last seen, their sessions there, when each first saw each page in its navigation, which of its events each owns, what each is notified about and was emailed, their saved filters, who pasted each key into its Keys page or set it up there, their notes on a supporter, and the log of what each did, with each download of its supporters and each erasure                                                                                                                                                                                                                                                                                                    | As for PauseAI UK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `staff_permissions`, `staff_sessions`, `staff_nav_seen`, `event_owners`, `deals_with`, `not_emailed`, `notifications`, `notification_sends`, `email_sends`, `saved_filters`, `organisation_keys`, `notes`, `audit_log` |
-| **Its scheduled jobs' runs**: as PauseAI UK's ("What we hold"), for the jobs that run for it, which copy its Luma calendar, load the list of ZIP codes and tidy its logs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | As for PauseAI UK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `import_runs`                                                                                                                                                                                                          |
+#### Sign-ups for the March to Freeze AI
+
+**What:** Name and email, a phone number in international format and a ZIP
+code where each was given, whether they ticked the box to get texts, the
+`utm_source` of the link they came by, when, and whether Luma took them for
+the march's event. Its form takes the same from someone in the US with no
+march near them, to be told of one (`march-interest`), always with a ZIP code,
+registered for no event. From someone in any other country it takes less
+(`march-interest-city`): name and email, the city they picked from the list of
+the world's cities, by its name and its GeoNames id. What the form takes for
+London's march, or from someone in the UK, is PauseAI UK's ("What we hold"),
+and none of it is kept here.
+
+**Why:** To know how many to expect, to register them for the march's event on
+Luma, to email them its Updates till they unsubscribe, as giving an email is
+the yes to that in the US, and to text those who ticked the box, which is
+their written consent to texts. For one with no march near them, to tell them
+when one is set up. Someone outside the US and the UK signs up for its emails,
+which the line by the form's button says, so signing up is their consent.
+Nobody's details are passed to another group: when a march is set up near
+someone, March to Freeze AI tells them itself.
+
+**Where:** `form_entries` (`march-2027-02`, `march-interest`), `form_entry_luma`.
+
+#### Paper sign-ups
+
+**What:** As PauseAI UK's ("What we hold"), name and email, a phone number in
+international format, and as given a ZIP code, a town and its state, the date
+and place they were collected, and whether Luma took them for each of its
+events an import of the forms is linked to. A CSV of the forms, which is not
+kept, and whose other columns go nowhere.
+
+**Why:** To run the event they signed up for, to know who signed up while
+flyering, and to tell them about its campaigns, by email and, with a number,
+by text. Signing the form is the yes to both, as its printed wording says.
+
+**Where:** `form_entries` (`paper-signup`), `form_entry_luma`,
+`signup_upload_entries`, `signup_uploads`.
+
+#### Bulk uploads
+
+**What:** The email of each person on a list staff import, such as its
+supporters from pauseai.info, and as the file gives them a name, a ZIP code, a
+town and its state; what staff say the list is, and the day it was imported,
+which its entries are dated. A CSV of them, which is not kept, and whose other
+columns, a phone number's among them, go nowhere.
+
+**Why:** To tell them about its campaigns by email, which they agreed to hear
+about where they signed up. An entry is kept as a yes to email alone, which
+never beats an unsubscribe, however old. The hash of every email of a
+supporter who was erased, so that a later bulk upload doesn't add them again.
+
+**Where:** `form_entries` (`bulk-upload`), `signup_upload_entries`,
+`signup_uploads`, `email_erased`.
+
+#### Luma registrations, hosts and contacts
+
+**What:** From its own calendar (`https://luma.com/marchtofreezeai`), as
+PauseAI UK's are from PauseAI UK's ("What we hold"): name, email, which of its
+events they registered for and with what status, which they host, a phone
+number, their answers to an event's questions that ask for a postcode or the
+first line of an address, `utm_source`, when they followed the calendar and
+when Luma last listed them as a contact; and where each of its events is, as
+Luma gives it.
+
+**Why:** To show its staff its events, with who registered for each and who
+hosts it, each linked to their supporter, and to register for the march's
+event anyone its form couldn't.
+
+**Where:** `luma_people`, `luma_guests`, `luma_event_hosts`, `luma_events`,
+copied every 5 minutes from Luma, once an admin has pasted its Luma key into
+its Keys page, where it's kept encrypted (`organisation_keys`).
+
+#### Opt-outs
+
+**What:** An email address that unsubscribed from its Luma calendar's emails,
+or that Luma no longer lists as a contact, and what staff record on a
+supporter's page when someone asks them to stop, with who recorded it and how
+it was given.
+
+**Why:** To honour it. Staff recording a stop of events by email, or of every
+bulk email, takes the address off its Luma calendar.
+
+**Where:** `opt_outs`.
+
+#### Supporters
+
+**What:**
+
+- The link between a Luma user and a person's sign-ups with the same email or
+  the same mobile number;
+- when each was first seen;
+- roughly where each is, a place and a state, from their ZIP code, else a town
+  they gave or the city they picked on its form, else their newest event.
+
+**Why:** So staff see each person once, and can find supporters near somewhere.
+
+**Where:** `supporters`, `supporter_links`, `supporter_merges`, and the kept
+list made from them; places from `postcode_places` and `named_places`, which
+hold ZIP codes and towns alone.
+
+#### Broadcasts to its supporters
+
+**What:** By email alone: as PauseAI UK's ("What we hold"), the filter that
+chose who, the subject and words, who wrote it, and whose name and address
+it's from; for each recipient a copy with the address, name, place and merge
+values, the topics it went under, the hash of its unsubscribe link's token,
+its Message-ID, its status and why it was skipped, and what Postmark reported
+(delivered, bounced, complained). Each copy's foot has its unsubscribe link
+and March to Freeze AI's postal address, its fiscal sponsor's.
+
+**Why:** To write to many of its supporters at once, those it may email, and
+see what happened.
+
+**Where:** `mailings`, `broadcast_messages`, `broadcast_message_events`,
+`email_sends`, `email_blocks`.
+
+#### Contact preferences
+
+**What:** The links to its contact preferences page
+(marchtofreeze.ai/contact-preferences) emailed to someone who asked, by their
+hash, and each box someone ticks or unticks there, with the words beside it.
+
+**Why:** So someone can see and change what March to Freeze AI sends them, and
+to show what they said yes to.
+
+**Where:** `preference_links`, `preference_choices`, `opt_outs`.
+
+#### Its staff
+
+**What:** What each account can open on its staff pages, when each last logged
+in there and was last seen, their sessions there, when each first saw each
+page in its navigation, which of its events each owns, what each is notified
+about and was emailed, their saved filters, who pasted each key into its Keys
+page or set it up there, their notes on a supporter, and the log of what each
+did, with each download of its supporters and each erasure.
+
+**Why:** As for PauseAI UK.
+
+**Where:** `staff_permissions`, `staff_sessions`, `staff_nav_seen`,
+`event_owners`, `deals_with`, `not_emailed`, `notifications`,
+`notification_sends`, `email_sends`, `saved_filters`, `organisation_keys`,
+`notes`, `audit_log`.
+
+#### Its scheduled jobs' runs
+
+**What:** As PauseAI UK's ("What we hold"), for the jobs that run for it,
+which copy its Luma calendar, load the list of ZIP codes and tidy its logs.
+
+**Why:** As for PauseAI UK.
+
+**Where:** `import_runs`.
 
 It holds nothing else of theirs: no letters, no texts, and nothing from
 CiviCRM. The list of US ZIP codes its form checks one against comes
@@ -318,13 +1223,13 @@ form with a country's cities that match the letters someone has typed,
 and keeps nothing of who asked.
 
 - **Its email broadcasts go by Postmark**, on its own Postmark server, from
-  "March to Freeze AI" <hello@marchtofreeze.ai>, to those its yeses allow: anyone who
-  gave it an email, till they unsubscribe. No text goes to them, as it has
-  no text sender. Each copy's unsubscribe link and the link at its foot go
-  to its contact preferences page at marchtofreeze.ai, which shows its Updates,
-  and, for someone on its Luma calendar, Luma's own messages, which they can
-  leave there. Its foot gives Ban RSI's postal address, as US
-  law asks of a commercial email.
+  "March to Freeze AI" <hello@marchtofreeze.ai>, to those its yeses allow:
+  anyone who gave it an email, till they unsubscribe. No text goes to them, as
+  it has no text sender. Each copy's unsubscribe link and the link at its foot
+  go to its contact preferences page at marchtofreeze.ai, which shows its
+  Updates, and, for someone on its Luma calendar, Luma's own messages, which
+  they can leave there. Its foot gives Ban RSI's postal address, as US law
+  asks of a commercial email.
 - **The march's form sends no confirmation of its own.** The site
   registers each sign-up for the march's event on Luma, and Luma emails
   them its confirmation (`addLumaGuest()` in
@@ -332,14 +1237,13 @@ and keeps nothing of who asked.
   is pasted, nothing goes to Luma, and the Luma import registers them once
   one is.
 - **Its staff pages are open** at its own address, with Supporters, Import
-  sign-ups, Broadcasts, Blocked addresses, Events, Scheduled jobs, Sent emails, Staff accounts
-  and Keys (`parts` in
-  `lib/organisations.ts`). Anyone with a pauseai.uk Google account can log
-  in there (`staffDomains`). A first login opens only the dashboard and
-  Your account, and an admin of March to Freeze AI ticks what each person can
-  open. Whoever can open Supporters sees its sign-ups, can download them,
-  which the audit log records, and can erase a supporter. Its staff pages
-  have no Audit log part, so nothing on them shows that log.
+  sign-ups, Broadcasts, Blocked addresses, Events, Scheduled jobs, the Audit
+  log, Errors, Sent emails, Staff accounts and Keys (`parts` in
+  `lib/organisations.ts`). Anyone with a pauseai.uk Google account can log in
+  there (`staffDomains`). A first login opens only the dashboard and Your
+  account, and an admin of March to Freeze AI ticks what each person can open.
+  Whoever can open Supporters sees its sign-ups, can download them, which the
+  audit log records, and can erase a supporter.
 - **Processors:** each is in "Processors", above, with where it is.
   - Netlify hosts the site and its database.
   - Cloudflare holds the nightly backup, and runs Turnstile, the form's

@@ -125,26 +125,36 @@ its organisation's country's way.
 
 A march to come is called what its Luma event is called, and is when that
 event says it is. Its pages ask `marchNow()` (`lib/events/march.server.ts`),
-which reads the event's name, start, end and time zone from the page Luma
-shows anyone, the one its guests come from, kept for five minutes. Its name
-is Luma's without the year at its end: "March to Freeze AI 2027" there is
-the March to Freeze AI here. So a name, a date or a time changed on Luma
-reaches both sites within that, with no deploy: the page's title and
-description, its hero, whose title is the name in two parts
-(`marchTitle()`), On the day, the event listing for search engines, the
-goal's date among the turnouts, the share card, and on the March to Freeze
-AI's form the line under a march's lozenge and the note after registering.
-What's written in `MARCHES` is what they say when Luma can't, and what a
-march that's over says. These are written by hand, and don't follow: the
-page's own address, the link previews' pictures (`npm run march:preview`),
-the share message's line with the date
-(`lib/content/pauseai-uk/march-signup.ts`), PauseCon's words about the
-march, what a form's entry says of the march on the staff pages and the
-contact preferences page (`lib/supporters/forms.ts`), and the March to
-Freeze AI's own hero and bar, which are that site's words. Its form's spec, its count and its pages
-all read the table. `lib/content/pauseai-uk/march.ts` names PauseAI UK's,
-where `march` is the next one, which `/march` leads to. The sub-site's
-exceptions to those rules:
+which reads the event's name, start, end and time zone from its public page on
+Luma, where the guests come from too, and keeps them for five minutes. Its
+name is Luma's without the year at its end: "March to Freeze AI 2027" there is
+the March to Freeze AI here. What's written in `MARCHES` is used when Luma
+can't be reached, and for a march that's over.
+
+So when a name, date or time changes on Luma, these change on both sites
+within five minutes, with no deploy:
+
+- the page's title and description, and its hero, whose title is the name in
+  two parts (`marchTitle()`);
+- On the day, and the goal's date among the turnouts;
+- the event listing for search engines, and the share card;
+- on March to Freeze AI's form, the line under a march's lozenge and the note
+  after registering.
+
+These are written by hand, so they have to be changed too:
+
+- the page's own address;
+- the link previews' pictures (`npm run march:preview`);
+- the share message's line with the date
+  (`lib/content/pauseai-uk/march-signup.ts`);
+- PauseCon's words about the march;
+- what a form's entry says of the march on the staff pages and the contact
+  preferences page (`lib/supporters/forms.ts`);
+- the hero and bar of March to Freeze AI's own site.
+
+The form's spec, its count and its pages all read `MARCHES`.
+`lib/content/pauseai-uk/march.ts` names PauseAI UK's, where `march` is the
+next one, which `/march` leads to. The sub-site's exceptions to those rules:
 
 - **One stylesheet for the sub-site.** Its components share
   `march.module.css`, beside them, written in the order its rules cascade,
@@ -154,37 +164,33 @@ exceptions to those rules:
   outside it.
 - **Its own fields.** The march's form's controls are its own, drawn to
   match the site's, not the kit's (`tests/checks/form-controls.test.ts`).
-- **PauseCon's pages are in it.** PauseCon UK 2027's page and its
-  sign-up form (`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/`) share the frame, the
-  bands, the type, the orange button and the hero. What only they have is
-  in a stylesheet of their own beside their components, and the form's
-  fields are the kit's.
+- **PauseCon's pages are in it.** PauseCon UK 2027's page and its sign-up form
+  (`app/(sites)/pauseai-uk/(march)/pausecon-uk-2027/`) share the frame, the
+  bands, the type, the orange button and the hero. What only they have is in a
+  stylesheet of their own beside their components, and the form's fields are
+  the kit's.
 - **The March to Freeze AI.** Its site is in its own
   folder (`app/(sites)/safeai-us/`), with a layout that has none of
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
-  `freeze.module.css`, turns the orange and the accent to its red and the
-  buttons to its blue.
-- **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in
-  its folder), so its look can change without the marches' form's
-  changing. It asks where someone will march, as a row of lozenges: San
-  Francisco, London, or somewhere else, which asks the country, any with
-  a city in the list of the world's cities. Each
-  choice makes one of the sign-ups in `FREEZE_SIGNUPS`
-  (`lib/events/freeze-signups.ts`), whose entry says whose it is, the form
-  it's kept as, the Luma event it registers for or none, what it asks and
-  the route it's sent to, beside the march's page: `/register` for San
-  Francisco's, and `/register/<the rest's own>`. A march's is that march's
-  own sign-up, from `MARCHES`, so one made here for London's is PauseAI
-  UK's, kept and registered as one made on pauseai.uk is. One for no march,
-  to be told of one, is kept as `march-interest` by the organisation of the
-  country chosen, and from any other country as `march-interest-city` by
-  March to Freeze AI, with the city they pick (`FreezeCityField`) in
-  place of a postal code (`docs/domain-concepts.md`, "Form entries"). The
-  country and city fields are one box with a list under it
-  (`FreezeCombo`). Each
-  sign-up's words are beside the march's
-  (`lib/content/safeai-us/march.tsx`), and what happens once one is sent is
-  what every march's form does (`answerSignupForm()`). A new place to
-  march, or a new country, is an entry in those tables, and whatever it
-  lacks is a type error.
+  `freeze.module.css`, turns the orange, the accent and the buttons to its blue.
+- **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in its
+  folder), so its look can change without the marches' form's changing. It
+  asks where someone will march, as a row of lozenges: San Francisco, London,
+  or somewhere else, which asks the country, any with a city in the list of
+  the world's cities. Each choice makes one of the sign-ups in
+  `FREEZE_SIGNUPS` (`lib/events/freeze-signups.ts`), whose entry says whose it
+  is, the form it's kept as, the Luma event it registers for or none, what it
+  asks and the route it's sent to, beside the march's page: `/register` for
+  San Francisco's, and `/register/<the rest's own>`. A march's is that march's
+  own sign-up, from `MARCHES`, so one made here for London's is PauseAI UK's,
+  kept and registered as one made on pauseai.uk is. One for no march, to be
+  told of one, is kept as `march-interest` by the organisation of the country
+  chosen, and from any other country as `march-interest-city` by March to
+  Freeze AI, with the city they pick (`FreezeCityField`) in place of a postal
+  code (`docs/supporters.md`, "Form entries"). The country and city fields are
+  one box with a list under it (`FreezeCombo`). Each sign-up's words are
+  beside the march's (`lib/content/safeai-us/march.tsx`), and what happens
+  once one is sent is what every march's form does (`answerSignupForm()`). A
+  new place to march, or a new country, is an entry in those tables, and
+  whatever it lacks is a type error.

@@ -121,7 +121,7 @@ named `site/…`, as in a comment that turns one off for a line
   problems, with the error. Every way out of a catch reports first. A
   Server Action that catches an error so that its page carries on keeps it
   with `keepCaught()` (`lib/oversight/errors-seen.server.ts`). A thrown
-  error needs no catch to be noticed (`docs/domain-concepts.md`,
+  error needs no catch to be noticed (`docs/staff-and-jobs.md`,
   "Errors"). `tests/checks/caught-errors.test.ts` holds this, and lists
   the files with a `catch` of their own. A new one uses `orFallback()` or
   `sendWithCare()`, both below, or lets the error be thrown, or its file
@@ -291,7 +291,7 @@ named `site/…`, as in a comment that turns one off for a line
   `OUTSIDE_SERVICES`, the fakes and `SERVICES`.
 - **Email** goes out only through `sendWith()`
   (`lib/email/email.server.ts`), which skips blocked addresses and records
-  each send (`docs/domain-concepts.md`, "Email"). The site's code calls it
+  each send (`docs/letters.md`, "Email"). The site's code calls it
   as `send()` (`lib/email/sending.server.ts`). Oxlint lets nothing else
   import Postmark's and Gmail's sending.
 - **Reading email** is all in `lib/email-parsing/`. A message is read from
@@ -361,7 +361,7 @@ named `site/…`, as in a comment that turns one off for a line
     `JobResults` (`lib/import-run-types.ts`). No code compares a job with
     a name written out (`tests/checks/job-names.test.ts`): it reads a
     field of the declaration, or a table with an entry for every job
-    (`docs/domain-concepts.md`, "Imports", lists what a new job needs).
+    (`docs/staff-and-jobs.md`, "Imports", lists what a new job needs).
 - **A webhook's route is a spec handed to `webhookRoute()`**
   (`lib/server/webhook-route.server.ts`), never a handler written out. The
   spec says every part, with `null` or a named choice where it has nothing

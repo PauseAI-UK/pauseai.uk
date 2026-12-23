@@ -1,7 +1,7 @@
 import type { Refused } from "@/lib/form-result";
 import type { SpamReason } from "@/lib/content/spam-check";
 
-// The waiting room (docs/domain-concepts.md, "The waiting room"), in what
+// The waiting room (docs/broadcasts.md, "The waiting room"), in what
 // both the site and the server need: where someone is in it, the message the
 // /whatsapp page types for them, and how a message is known to be one
 // asking to join.

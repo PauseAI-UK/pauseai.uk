@@ -1,5 +1,5 @@
 // How a copy of something sent to many went: a broadcast's copy to a
-// supporter, or a letter to a politician (docs/domain-concepts.md, "How a
+// supporter, or a letter to a politician (docs/letters.md, "How a
 // copy went"). Each copy is in one state, which gives its tag, its colour and
 // the count it's in. A broadcast works its states out in
 // lib/broadcasts/pages.server.ts; a letter's are here, as its tag needs them

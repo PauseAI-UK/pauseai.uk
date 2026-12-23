@@ -33,7 +33,7 @@ import { linkSupporters } from "./records.server";
 // bulk upload's list: what it would do, for the preview, and doing it. Each
 // person becomes a form entry, with the town their row gives, and with a yes
 // for a paper upload's event, a guest on Luma. Nothing is kept of the file but its name.
-// docs/domain-concepts.md, "Form entries".
+// docs/supporters.md, "Form entries".
 
 /** An event a file can sign people up for: one to come, on a calendar we manage. */
 export type SignupEventChoice = { id: string; name: string; startAt: Date; url: string };

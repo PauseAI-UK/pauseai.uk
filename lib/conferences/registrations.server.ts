@@ -8,7 +8,7 @@ import { query } from "@/lib/server/db.server";
 // linked to its supporter where the site has made one, but a supporter
 // with two addresses has two rows, so nothing has to choose between them.
 // Every list and count of a conference's people reads these, so they agree
-// (docs/domain-concepts.md, "Conferences").
+// (docs/events.md, "Conferences").
 
 /**
  * The sign-up to conference `c` that gave Luma user `p`'s address, in SQL:

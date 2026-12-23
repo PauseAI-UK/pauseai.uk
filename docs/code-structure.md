@@ -5,19 +5,19 @@ it. The rules for writing it are in `docs/code-rules.md`, the database's
 in `docs/database.md`, and the weekly briefings' and the march sign-up's
 own in `docs/briefings-and-marches.md`. Testing is in `docs/testing.md`,
 the look and how styles are written in `docs/style-guide.md`, and what the
-features do in `docs/domain-concepts.md`.
+features do in `docs/domain-concepts.md` and the docs it lists.
 
 ## The parts
 
 The repo is one Next.js app with two faces, each a route group in `app/`:
 
 - **The public sites**, `app/(sites)/`, one folder for each organisation,
-  named by its slug (`docs/code-rules.md`, "Organisations"). PauseAI UK's is in three
-  groups, each with a layout of its own. `(site)/` is the public site,
-  `(march)/` is the marches' pages and PauseCon's
-  (`docs/briefings-and-marches.md`, "The march sign-up"), and `(tools)/` is the volunteer tools, the trackers and the
-  component gallery. What two sites' pages share is in
-  `app/(sites)/_components/`.
+  named by its slug (`docs/code-rules.md`, "Organisations"). PauseAI UK's is
+  in three groups, each with a layout of its own. `(site)/` is the public
+  site, `(march)/` is the marches' pages and PauseCon's
+  (`docs/briefings-and-marches.md`, "The march sign-up"), and `(tools)/` is
+  the volunteer tools, the trackers and the component gallery. What two sites'
+  pages share is in `app/(sites)/_components/`.
 - **The staff interface**, `app/(staff)/staff/`, behind Google login, made
   of features ("Feature folders", below). Every organisation that has
   staff pages shares it.
@@ -55,7 +55,7 @@ data/                     the survey figures and signatories lib/content/ import
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
 proxy.ts                  answers each organisation's address from its folder, with its redirects, and turns away /staff without a session cookie
-instrumentation.ts        keeps each error the server throws (docs/domain-concepts.md, "Errors")
+instrumentation.ts        keeps each error the server throws (docs/staff-and-jobs.md, "Errors")
 instrumentation-client.ts runs in the browser before the site: lets React carry on past nodes an extension or Google Translate moved
 tests/                    the storyboard, the checks of the whole repo, test helpers
   storyboard/             the Playwright suite (docs/storyboard.md, "The storyboard")

@@ -21,7 +21,7 @@ import { addRowTo } from "./rows";
 
 export const section: Section = { name: "The WhatsApp waiting room", part: "Public site", order: 45 };
 
-// The WhatsApp waiting room (docs/domain-concepts.md, "The waiting room"):
+// The WhatsApp waiting room (docs/broadcasts.md, "The waiting room"):
 // asking to join at /whatsapp, then the chat with our number, as
 // WhatsApp's webhook brings each message, which the fake Claude checks
 // (lib/server/fixtures/fakes/anthropic.ts: a reply of four words or more

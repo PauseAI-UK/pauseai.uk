@@ -1,6 +1,6 @@
 // A letter's status, where it is on its way to a politician, and the
 // events in its history. letters.status's CHECK allows these, a supporter's
-// letter some and PauseAI's others (docs/domain-concepts.md). A status
+// letter some and PauseAI's others (docs/letters.md). A status
 // changes only through transition() (lib/letters/lifecycle.server.ts), which
 // logs its event in the same statement.
 

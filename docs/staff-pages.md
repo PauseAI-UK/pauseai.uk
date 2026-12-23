@@ -184,7 +184,7 @@ counts (`ui/Counts`), so pressing a count lists tags all that colour, and
 each record has one tag, so it's in one count. A tag says why after a
 colon where there's a why: "Opted out: pressed Stop", "Not sent: consent
 ended". A broadcast's copies, a mailing's letters and a campaign's letters
-all follow this, from one set of states (`docs/domain-concepts.md`, "How a
+all follow this, from one set of states (`docs/letters.md`, "How a
 copy went"): on its page, its counts in two groups, those that went and
 those that didn't, each under its total (`CountGroups`); in a list, only
 the red, amber and blue counts as tags, the rest folded behind how many
@@ -241,14 +241,14 @@ something happened, which fades to plain.
 ### The dashboard's numbers
 
 A tile leads to a page that shows the same number (`TILES` in
-`lib/dashboard/dashboard.ts`): a tile saying 12 opens a list of 12. So a
-tile counts what its list has a row for, with a person or a politician
-counted once, and its link carries the window chosen. Every staff member
-sees every tile the organisation has, as stats, whatever parts they can
-open, so a tile's link may lead to a page they can't open, which says so.
-A filter added only for a tile's link is hidden ("Filters", below). A bar by campaign has a part for every
-campaign it counted, so its legend adds up to the number, the last few
-together once there are more than its colours.
+`lib/dashboard/dashboard.ts`): a tile saying 12 opens a list of 12. So a tile
+counts what its list has a row for, with a person or a politician counted
+once, and its link carries the window chosen. Every staff member sees every
+tile the organisation has, as stats, whatever parts they can open, so a tile's
+link may lead to a page they can't open, which says so. A filter added only
+for a tile's link is hidden ("Filters", below). A bar by campaign has a part
+for every campaign it counted, so its legend adds up to the number, the last
+few together once there are more than its colours.
 
 ### Tables
 
@@ -390,7 +390,7 @@ What the bar holds to, and when a filter is which kind:
   are `Pills` (`ui/Pills`): the chips' look without their menus.
 
 Politicians, Supporters, Events and the audit log have saved filters
-(`ui/SavedFilters`, and "Saved filters" in `docs/domain-concepts.md`), a
+(`ui/SavedFilters`, and `docs/staff-and-jobs.md`, "Saved filters"), a
 lozenge at the right of the bar's first row. It's named for the saved
 filter that's loaded, with "edited" after the name once it's been changed,
 and offers to save only when there's something to save. Clear filters

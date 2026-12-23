@@ -4,7 +4,7 @@ import { politiciansCopy } from "./copy";
 // A politician's merge fields, as the letters about them have them: a
 // mailing to politicians, a campaign's letter to an MP, and a broadcast,
 // which can name its reader's MP. Each letter offers some of them, by its
-// own names for them (docs/domain-concepts.md, "A field's name says whose
+// own names for them (docs/letters.md, "A field's name says whose
 // it is"), and they're labelled and filled in here for all three.
 
 /** A politician's merge fields, in the order a letter's editor offers them. */

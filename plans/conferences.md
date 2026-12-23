@@ -199,7 +199,7 @@ available as a condition inside a broadcast (#536).
 ## The tables
 
 `conferences`, `conference_events` and `conference_signups` are there
-(`docs/domain-concepts.md`, "Conferences"). A row of
+(`docs/events.md`, "Conferences"). A row of
 `conference_signups` is one person's sign-up to one conference, hung off
 their form entry. It holds only what nothing else does: where their bed
 stands, their nights, when they confirmed the hotel, their answers and

@@ -309,7 +309,7 @@ export const lettersCopy = {
     },
   },
   // How a copy of something sent to many went, a broadcast's to a supporter or a letter to a politician, in states
-  // (lib/letters/copy-states.ts; docs/domain-concepts.md, "How a copy went"). Each is one colour: red bad, amber sad, green
+  // (lib/letters/copy-states.ts; docs/letters.md, "How a copy went"). Each is one colour: red bad, amber sad, green
   // good, blue for staff to do, grey normal.
   copyStates: {
     // Over its recipients, how many are in each state, and the heading over those a count lists.
