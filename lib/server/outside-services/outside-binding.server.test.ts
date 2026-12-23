@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -96,7 +97,7 @@ describe("a binding's key", () => {
 describe("ask", () => {
   it("gives an answer that's ok", async () => {
     server.use(http.get(URL, () => HttpResponse.json({ found: true })));
-    expect(await bare.json(await bare.ask(URL))).toEqual({ found: true });
+    expect(await bare.json(await bare.ask(URL), z.object({ found: z.boolean() }))).toEqual({ found: true });
   });
 
   it("throws for one that isn't, saying what was asked only where told", async () => {
@@ -327,13 +328,25 @@ describe("methodOf", () => {
 
 describe("json", () => {
   it("reads JSON past a byte-order mark", async () => {
-    expect(await bare.json(new Response('﻿{"a":1}'))).toEqual({ a: 1 });
+    expect(await bare.json(new Response('﻿{"a":1}'), z.object({ a: z.number() }))).toEqual({ a: 1 });
   });
 
   it("fails as the service's for a page of HTML, even with a 200", async () => {
-    const failed = await bare.json(new Response("<html>Down for maintenance</html>")).catch((error: unknown) => error);
+    const failed = await bare
+      .json(new Response("<html>Down for maintenance</html>"), z.object({}))
+      .catch((error: unknown) => error);
     expect(failed).toBeInstanceOf(OutsideFailure);
     expect(failed).toMatchObject({ service: "photon", kind: "refused", status: 200 });
+  });
+
+  it("fails as the service's for JSON without a field that's described, saying what was asked", async () => {
+    const answer = new Response('{"renamed":1}');
+    await expect(bare.json(answer, z.object({ a: z.number() }), "/thing")).rejects.toMatchObject({
+      service: "photon",
+      kind: "refused",
+      status: 200,
+      message: expect.stringContaining("Photon's JSON for /thing isn't the shape we read: a:"),
+    });
   });
 });
 
