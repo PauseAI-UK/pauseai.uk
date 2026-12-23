@@ -343,7 +343,7 @@ test("A later step, opened from a link", async ({ page }) => {
 
 test("Bounces and replies only from Postmark", async ({ request }) => {
   story(
-    "Postmark tells the site of bounces and replies. Anyone else is turned away, and a bounce for an email that isn't a letter changes nothing.",
+    "Postmark tells the site of bounces and replies. Anyone else is turned away, and word of anything else, such as an email being opened, changes nothing.",
   );
   const wrong = `Basic ${Buffer.from("postmark:guess").toString("base64")}`;
   for (const path of ["/api/postmark/bounce", "/api/postmark/inbound"]) {
@@ -352,11 +352,11 @@ test("Bounces and replies only from Postmark", async ({ request }) => {
       401,
     );
   }
-  const bounce = await request.post(`${BASE}/api/postmark/bounce`, {
+  const opened = await request.post(`${BASE}/api/postmark/bounce`, {
     headers: { Authorization: WEBHOOK_AUTH },
-    data: { RecordType: "Bounce", MessageID: "not-a-letter", Type: "HardBounce" },
+    data: { RecordType: "Open", MessageID: "not-a-letter" },
   });
-  expect(await bounce.json()).toEqual({ recorded: false });
+  expect(await opened.json()).toEqual({ recorded: false });
 });
 
 test("An MP who has signed (ZZ99ZS)", async ({ page }) => {

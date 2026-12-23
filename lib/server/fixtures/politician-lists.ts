@@ -182,8 +182,11 @@ export const THEYWORKFORYOU_PEOPLE_DATA = {
 /**
  * Wikidata's answer to who has each ID asked for: Morag by her
  * TheyWorkForYou ID, Gwen by her Senedd ID, and Aoife by her Assembly ID.
+ * None of them is a Sir or Dame, so a query for honours (honoursQuery) finds
+ * nobody.
  */
 export function wikidataAnswer(query: string) {
+  if (query.includes("?honour")) return { results: { bindings: [] } };
   const people = [
     { id: "99001", gender: "Q6581072", surname: "Example" },
     { id: "92001", gender: "Q6581072", surname: "Example" },
