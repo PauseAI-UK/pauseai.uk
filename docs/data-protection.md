@@ -572,7 +572,8 @@ contact IDs stay in `civicrm_erased`, so the import never copies them back.
   The link carries only its copy's token: the three are put after the `#` of
   the page it leads to, which browsers send nowhere.
 
-**Condition:** As above.
+**Condition:** Article 9(2)(d), as members and people in regular contact
+(below); legitimate interests.
 
 **Where:** `supporters`, `supporter_links`, `supporter_merges` (which
 supporter IDs were merged into which); places from `postcode_places` and
