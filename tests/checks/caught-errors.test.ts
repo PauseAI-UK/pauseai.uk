@@ -62,11 +62,6 @@ const EXCEPTIONS = new Map([
     "lib/server/outside-services/link-pages.server.ts  linkCard",
     "a page that can't be reached is an answer: its link has no card",
   ],
-  // CiviCRM's refusal that isn't JSON is said as it came: the catch is the question.
-  [
-    "lib/server/outside-services/civicrm.server.ts  said",
-    "an answer that isn't JSON is an answer: it's said as it came",
-  ],
 ]);
 
 /**
@@ -152,8 +147,6 @@ const OWN_CATCHES = [
   "lib/server/import-runs.server.ts",
   // A body that isn't JSON, or isn't a form, is an answer the caller asked for.
   "lib/server/json.server.ts",
-  // CiviCRM's binding: a refusal that isn't JSON is said as it came.
-  "lib/server/outside-services/civicrm.server.ts",
   // The helper for carrying on without an outside service: orFallback() itself.
   "lib/server/outside-services/fallback.server.ts",
   // GeoNames' binding: turns an answer that isn't a ZIP archive into an OutsideFailure.
