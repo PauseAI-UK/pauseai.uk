@@ -111,7 +111,7 @@ describe("webhookRoute", () => {
     const events = [{ type: "made", n: "one" }, { type: "ended", n: 2 }, { type: "made" }];
     await expect(POST(call({ events }))).rejects.toMatchObject({
       service: "luma",
-      kind: "refused",
+      kind: "unreadable",
       message: expect.stringContaining("for a made webhook isn't the shape we read: n:"),
     });
     expect(handled.map(({ type }) => type)).toEqual(["ended", "made"]);

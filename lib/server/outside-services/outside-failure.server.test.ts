@@ -36,6 +36,9 @@ it("reads the seconds to wait from Retry-After, when the answer says", () => {
 it("writes a failure's words from its parts, whichever service it was", () => {
   expect(new OutsideFailure("luma", "unreachable").message).toBe("Luma couldn't be reached");
   expect(new OutsideFailure("gmail", "timeout").message).toBe("Gmail didn't answer in time");
+  expect(new OutsideFailure("geonames", "unreadable", { said: "No US.txt" }).message).toBe(
+    "GeoNames gave an answer that can't be read: No US.txt",
+  );
   expect(new OutsideFailure("postmark", "refused", { status: 422, said: "Bad address" }).message).toBe(
     "Postmark answered 422: Bad address",
   );
@@ -103,7 +106,7 @@ it("reads JSON of a shape, with the fields it names alone, and says a service wh
   const shape = z.object({ data: z.array(z.string()) });
   expect(outsideJson("stripe", shape, '{"data":["a"],"more":1}')).toEqual({ data: ["a"] });
   const html = "<html>Bad gateway</html>";
-  const failure = { service: "stripe", kind: "refused", status: 200 };
+  const failure = { service: "stripe", kind: "unreadable", status: 200 };
   expect(() => outsideJson("stripe", shape, html, { status: 200 })).toThrow(
     expect.objectContaining({ ...failure, message: "Stripe answered 200 with a body that isn't JSON" }),
   );
@@ -120,7 +123,7 @@ describe("shaped", () => {
     expect(() => shaped("luma", PERSON, body, { status: 200, asked: "/v1/people" })).toThrow(
       expect.objectContaining({
         service: "luma",
-        kind: "refused",
+        kind: "unreadable",
         status: 200,
         message:
           "Luma's JSON for /v1/people isn't the shape we read: email: Invalid input: expected string, received number; " +

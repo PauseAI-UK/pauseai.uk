@@ -57,8 +57,10 @@ export const FAILURE_KINDS = {
   unauthorised: { passes: false },
   /** What was asked for isn't there. */
   "not-found": { passes: false },
-  /** Any other answer that isn't what was asked for, such as a 400, or a body that isn't what the service sends. */
+  /** The service said no to what was asked, as a 400 does. */
   refused: { passes: false },
+  /** An answer the site can't read: not JSON where it should be, or without a field it reads. Our code needs to change. */
+  unreadable: { passes: false },
 } as const satisfies Record<string, { passes: boolean }>;
 
 export type FailureKind = keyof typeof FAILURE_KINDS;
@@ -122,6 +124,7 @@ function words(service: OutsideService, kind: FailureKind, { status, said, asked
   const detail = `${asked ? ` for ${asked}` : ""}${said ? `: ${said.slice(0, SAID_KEPT)}` : ""}`;
   if (kind === "unreachable") return `${name} couldn't be reached${detail}`;
   if (kind === "timeout") return `${name} didn't answer in time${detail}`;
+  if (kind === "unreadable") return `${name} gave an answer that can't be read${detail}`;
   return status ? `${name} answered ${status}${detail}` : `${name} refused${detail}`;
 }
 
@@ -208,7 +211,7 @@ export function readShape<T>(
     .map(({ path, message }) => `${path.join(".") || "the whole"}: ${message}`);
   const more = found.length > FAULTS_NAMED ? `; and ${found.length - FAULTS_NAMED} more` : "";
   const message = `${OUTSIDE_SERVICES[service]}'s JSON${asked ? ` for ${asked}` : ""} isn't the shape we read: ${faults.join("; ")}${more}`;
-  return { failure: new OutsideFailure(service, "refused", { status, message }) };
+  return { failure: new OutsideFailure(service, "unreadable", { status, message }) };
 }
 
 /** `body` of `shape`, as readShape gives it, or throws its failure. */
@@ -239,7 +242,7 @@ export function outsideJson<T>(
   try {
     body = JSON.parse(text);
   } catch (error) {
-    throw new OutsideFailure(service, "refused", {
+    throw new OutsideFailure(service, "unreadable", {
       status,
       message: `${OUTSIDE_SERVICES[service]} answered ${status ?? "us"} with a body that isn't JSON`,
       cause: error,

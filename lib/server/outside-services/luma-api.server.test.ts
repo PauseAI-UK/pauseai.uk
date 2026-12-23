@@ -43,7 +43,7 @@ describe("lumaList", () => {
     server.use(http.get(LIST, () => new HttpResponse("<html>Bad gateway</html>", { status: 200 })));
     const thrown = await lumaList("/v1/things/list", THING, new URLSearchParams()).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(OutsideFailure);
-    expect(thrown).toMatchObject({ service: "luma", kind: "refused", status: 200 });
+    expect(thrown).toMatchObject({ service: "luma", kind: "unreadable", status: 200 });
   });
 
   it("fails when there's another page and Luma doesn't say where it starts, rather than stop at this one", async () => {
@@ -124,7 +124,7 @@ describe("lumaPost", () => {
     server.use(http.post(POST, () => new HttpResponse("<html>Bad gateway</html>", { status: 200 })));
     const thrown = await lumaPost("/v1/things/do", DONE, {}, "once").catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(OutsideFailure);
-    expect(thrown).toMatchObject({ service: "luma", kind: "refused", status: 200 });
+    expect(thrown).toMatchObject({ service: "luma", kind: "unreadable", status: 200 });
   });
 
   it("throws on a 429, with Luma's retry-after or a minute, on any other refusal, and without the key", async () => {

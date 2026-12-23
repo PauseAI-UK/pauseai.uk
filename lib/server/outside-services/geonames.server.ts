@@ -24,7 +24,7 @@ export async function geonamesPostalCodes(country: string): Promise<string> {
   const url = `https://download.geonames.org/export/zip/${country}.zip`;
   const res = await geonames.ask(url, { asked: url, cache: "no-store" });
   const notTheFile = (cause?: unknown) =>
-    new OutsideFailure("geonames", "refused", { asked: url, said: `No ${country}.txt in the archive`, cause });
+    new OutsideFailure("geonames", "unreadable", { asked: url, said: `No ${country}.txt in the archive`, cause });
   const archive = await JSZip.loadAsync(await res.arrayBuffer()).catch((cause: unknown) => {
     throw notTheFile(cause);
   });

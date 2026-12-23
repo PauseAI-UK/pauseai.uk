@@ -92,7 +92,7 @@ describe("searchPhoton", () => {
     server.use(http.get(SEARCH, () => HttpResponse.json({ features: [] })));
     expect(await searchPhoton("x")).toEqual([]);
     server.use(http.get(SEARCH, () => HttpResponse.json({ places: [] })));
-    await expect(searchPhoton("x")).rejects.toMatchObject({ service: "photon", kind: "refused" });
+    await expect(searchPhoton("x")).rejects.toMatchObject({ service: "photon", kind: "unreadable" });
   });
 
   it("throws Photon's failure for an answer that isn't ok", async () => {

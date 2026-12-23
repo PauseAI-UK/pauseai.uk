@@ -69,7 +69,10 @@ function Stands({ outside, main, setup }: { outside: OutsideWithKeys; main: KeyV
       </RunState>
     );
   }
-  const said = check.kind === "unauthorised" || check.kind === "rate-limited" ? stands[check.kind] : stands.other;
+  const said =
+    check.kind === "unauthorised" || check.kind === "rate-limited" || check.kind === "unreadable"
+      ? stands[check.kind]
+      : stands.other;
   return <RunState tone="red">{said}</RunState>;
 }
 

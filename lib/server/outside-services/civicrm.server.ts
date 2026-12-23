@@ -59,7 +59,7 @@ export type CivicrmContact = {
 /** CiviCRM failing: refusing a request, or answering with something that isn't what it's asked for. */
 class CivicrmRequestError extends OutsideFailure {
   constructor(message: string, status = 0, retryAfter?: number) {
-    super("civicrm", status ? kindOfStatus(status) : "refused", { status, message, retryAfter });
+    super("civicrm", status ? kindOfStatus(status) : "unreadable", { status, message, retryAfter });
   }
 }
 

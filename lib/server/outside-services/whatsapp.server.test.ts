@@ -205,7 +205,7 @@ describe("sending", () => {
       reason: "WhatsApp gave no message ID",
     });
     server.use(http.post(`${GRAPH}/p1/messages`, () => HttpResponse.json({})));
-    await expect(sendText(KEYS, "p1", "+447700900001", "Hi")).rejects.toMatchObject({ kind: "refused" });
+    await expect(sendText(KEYS, "p1", "+447700900001", "Hi")).rejects.toMatchObject({ kind: "unreadable" });
     server.use(http.post(`${GRAPH}/p1/messages`, () => HttpResponse.error()));
     await expect(sendText(KEYS, "p1", "+447700900001", "Hi")).rejects.toThrow();
   });

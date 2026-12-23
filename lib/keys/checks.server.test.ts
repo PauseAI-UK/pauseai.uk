@@ -35,7 +35,7 @@ describe("checking a key", () => {
   it("takes an answer that doesn't say whose calendar it is as Luma failing", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     server.use(http.get(CALENDAR, () => HttpResponse.json({})));
-    expect(await checkKey("luma")).toEqual({ works: false, kind: "refused" });
+    expect(await checkKey("luma")).toEqual({ works: false, kind: "unreadable" });
   });
 
   it("says how Luma failed, as the answer", async () => {
@@ -124,7 +124,7 @@ describe("checking Postmark's server", () => {
   it("takes an answer that doesn't say which server it is as Postmark failing", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     server.use(http.get(`${POSTMARK}/server`, () => HttpResponse.json({})));
-    expect(await checkKey("postmark")).toEqual({ works: false, kind: "refused" });
+    expect(await checkKey("postmark")).toEqual({ works: false, kind: "unreadable" });
   });
 
   it("says Postmark refused the token", async () => {
