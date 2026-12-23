@@ -247,7 +247,9 @@ named `site/…`, as in a comment that turns one off for a line
     it can be. A service that renames a field, or sends a number where
     text was, has failed as one that answers 500 has, and the failure
     names the field (`luma.json(res, EVENTS)`: "event.start_at: expected
-    string, received undefined"), never the value there. What a service
+    string, received undefined"), never the value there. Its kind is
+    `unreadable`, as a body that isn't JSON is, rather than `refused`:
+    the service said yes, and our code has to change. What a service
     sends to our webhooks is read the same way (`shapes` in
     `lib/server/webhook-route.server.ts`), and what isn't JSON, such as
     the Senedd's XML, by code that throws where it can't find what it

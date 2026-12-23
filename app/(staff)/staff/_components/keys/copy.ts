@@ -6,7 +6,10 @@ import type { SetupCheck, SetupProblem } from "@/lib/keys/checks.server";
 import type { FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 
 /** How a service stands, in the strip at the top of its card, by what asking it with its main key came to. */
-type Stands = Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "none" | "other", string> & {
+type Stands = Record<
+  Extract<FailureKind, "unauthorised" | "rate-limited" | "unreadable"> | "none" | "other",
+  string
+> & {
   /** Before and after what the service named, a link to its page there. */
   works: { before: string; after: string };
 };
@@ -49,6 +52,7 @@ export const keysCopy = {
         none: "No key yet, so can't reach Luma",
         unauthorised: "Luma refuses this key",
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
+        unreadable: "⁂ Luma's answer wasn't one the site can read, so there's no telling whether the key works",
         other: "Luma couldn't be reached to check the key",
       },
       allSet: ", and its webhook is set up",
@@ -71,6 +75,7 @@ export const keysCopy = {
         none: "No Server API token yet, so nothing can be emailed",
         unauthorised: "Postmark refused this token",
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
+        unreadable: "⁂ Postmark's answer wasn't one the site can read, so there's no telling whether the token works",
         other: "Postmark couldn't be reached to check the token",
       },
       allSet: ", and its streams and webhooks are set up",

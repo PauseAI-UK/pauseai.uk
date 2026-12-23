@@ -294,7 +294,7 @@ describe("againAfter", () => {
   });
 
   it("never for one that needs someone", () => {
-    for (const kind of ["unauthorised", "not-found", "refused"] as const) {
+    for (const kind of ["unauthorised", "not-found", "refused", "unreadable"] as const) {
       expect(againAfter(failure(kind), "same-result", 0, 0, Infinity, half)).toBeNull();
     }
   });
@@ -336,14 +336,14 @@ describe("json", () => {
       .json(new Response("<html>Down for maintenance</html>"), z.object({}))
       .catch((error: unknown) => error);
     expect(failed).toBeInstanceOf(OutsideFailure);
-    expect(failed).toMatchObject({ service: "photon", kind: "refused", status: 200 });
+    expect(failed).toMatchObject({ service: "photon", kind: "unreadable", status: 200 });
   });
 
   it("fails as the service's for JSON without a field that's described, saying what was asked", async () => {
     const answer = new Response('{"renamed":1}');
     await expect(bare.json(answer, z.object({ a: z.number() }), "/thing")).rejects.toMatchObject({
       service: "photon",
-      kind: "refused",
+      kind: "unreadable",
       status: 200,
       message: expect.stringContaining("Photon's JSON for /thing isn't the shape we read: a:"),
     });

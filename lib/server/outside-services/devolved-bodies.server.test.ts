@@ -53,5 +53,5 @@ it("fails as the body's for a page of HTML in place of its JSON, even with a 200
   server.use(http.get(NI_MEMBERS.url, () => HttpResponse.html("<html><body>Down for maintenance</body></html>")));
   const failed = await devolvedBodyAnswer("ni-assembly", NI_MEMBERS).catch((error: unknown) => error);
   expect(failed).toBeInstanceOf(OutsideFailure);
-  expect(failed).toMatchObject({ service: "ni-assembly", kind: "refused", status: 200 });
+  expect(failed).toMatchObject({ service: "ni-assembly", kind: "unreadable", status: 200 });
 });

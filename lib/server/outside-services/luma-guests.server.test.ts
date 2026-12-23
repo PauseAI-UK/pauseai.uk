@@ -216,7 +216,7 @@ describe("listEventGuests", () => {
   it("fails, naming the field, when Luma lists a guest without one it reads", async () => {
     server.use(http.get(GUESTS, () => guestList({ user_email: undefined })));
     await expect(listEventGuests("evt-x", "approved")).rejects.toMatchObject({
-      kind: "refused",
+      kind: "unreadable",
       message: expect.stringContaining("entries.0.user_email:"),
     });
   });

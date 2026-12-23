@@ -79,11 +79,11 @@ describe("askClaude", () => {
   it("is refused when Claude stops other than at the end of its turn, as a refusal or an answer cut short", async () => {
     server.use(answering({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"verdicts":' }] }));
     await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "refused" });
-    server.use(answering({ content: [] }));
+    server.use(answering({ stop_reason: "refusal", content: [] }));
     await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "refused" });
   });
 
-  it("is refused when the answer has no text, or text that isn't JSON of the shape asked for", async () => {
+  it("can't read an answer with no text, or with text that isn't JSON of the shape asked for", async () => {
     for (const content of [
       undefined,
       [],
@@ -93,7 +93,7 @@ describe("askClaude", () => {
       [{ type: "text", text: '{"judgements":[]}' }],
     ]) {
       server.use(answering({ stop_reason: "end_turn", content }));
-      await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "refused" });
+      await expect(askClaude(QUESTION)).rejects.toMatchObject({ service: "anthropic", kind: "unreadable" });
     }
   });
 });

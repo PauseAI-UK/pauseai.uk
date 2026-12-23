@@ -31,5 +31,5 @@ it("fails as Parliament's for a page of HTML in place of its JSON, even with a 2
   server.use(http.get(memberUrl(9), () => HttpResponse.html("<html><body>Down for maintenance</body></html>")));
   const failed = await parliamentJson(memberUrl(9), MEMBER_ENDING).catch((error: unknown) => error);
   expect(failed).toBeInstanceOf(OutsideFailure);
-  expect(failed).toMatchObject({ service: "parliament", kind: "refused", status: 200 });
+  expect(failed).toMatchObject({ service: "parliament", kind: "unreadable", status: 200 });
 });

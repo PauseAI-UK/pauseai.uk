@@ -167,13 +167,13 @@ describe("logging in", () => {
   it("gives no address Google hasn't verified, and fails on a token that names none", async () => {
     idToken({ email: "jo@pauseai.uk", email_verified: false });
     expect(await googleLoginAccount("c", "https://pauseai.uk/cb")).toBeUndefined();
-    const refused = { service: "gmail", kind: "refused" };
+    const unreadable = { service: "gmail", kind: "unreadable" };
     idToken({ email_verified: true });
-    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(unreadable);
     idToken(null, { id_token: "not-a-token" });
-    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(unreadable);
     idToken(null, { access_token: "a" });
-    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(refused);
+    await expect(googleLoginAccount("c", "https://pauseai.uk/cb")).rejects.toMatchObject(unreadable);
   });
 
   it("fails when Google refuses the code", async () => {
@@ -362,15 +362,15 @@ describe("the Gmail API", () => {
     expect(await gmailSendName("tok")).toBe("");
   });
 
-  it("fails as Gmail's, refused, on an answer that's ok but isn't JSON", async () => {
+  it("fails as Gmail's, unreadable, on an answer that's ok but isn't JSON", async () => {
     const page = () => new HttpResponse("<html>Sorry</html>", { status: 200 });
     server.use(http.get(`${API}/profile`, page));
-    await expect(gmailProfile("tok")).rejects.toMatchObject({ service: "gmail", kind: "refused", status: 200 });
+    await expect(gmailProfile("tok")).rejects.toMatchObject({ service: "gmail", kind: "unreadable", status: 200 });
     server.use(
       http.get(`${API}/settings/sendAs`, () => HttpResponse.json({ sendAs: [] })),
       http.get("https://openidconnect.googleapis.com/v1/userinfo", page),
     );
-    await expect(gmailSendName("tok")).rejects.toMatchObject({ service: "gmail", kind: "refused", status: 200 });
+    await expect(gmailSendName("tok")).rejects.toMatchObject({ service: "gmail", kind: "unreadable", status: 200 });
   });
 
   it("says what Gmail refused", async () => {
