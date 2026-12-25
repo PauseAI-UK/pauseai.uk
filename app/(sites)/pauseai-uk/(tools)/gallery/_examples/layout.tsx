@@ -6,6 +6,7 @@ import FrameOnce from "@/components/layout/FrameOnce";
 import Footer from "@/components/layout/Footer";
 import FooterQr from "@/components/layout/FooterQr";
 import FooterYear from "@/components/layout/FooterYear";
+import SocialIcon from "@/components/ui/SocialIcon";
 import JsonLd from "@/components/layout/JsonLd";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
@@ -130,6 +131,21 @@ export const layout: Group = {
             <CookieConsent analytics={false}>
               <Footer />
             </CookieConsent>
+          ),
+        },
+      ],
+    },
+    {
+      name: "SocialIcon",
+      file: "components/ui/SocialIcon.tsx",
+      variants: [
+        {
+          label: "Instagram's and X's logos, in the colour of the words around them",
+          render: () => (
+            <div className="container" style={{ display: "flex", gap: 16, width: 120 }}>
+              <SocialIcon site="instagram" />
+              <SocialIcon site="x" />
+            </div>
           ),
         },
       ],

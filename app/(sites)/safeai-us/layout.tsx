@@ -6,6 +6,7 @@ import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
 import { m } from "../_components/classes";
 import MarchSignupFrame from "../_components/MarchSignupFrame";
+import FreezeFooter from "./_components/FreezeFooter";
 import FreezeHeader from "./_components/FreezeHeader";
 import styles from "./freeze.module.css";
 
@@ -40,17 +41,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // March to Freeze AI's site, at the root of its own address (proxy.ts): its own
 // bar across the top, with the march's name, then the marches' frame, in its own
-// colours. Nothing of PauseAI UK's, whose pages have their header, footer,
+// colours, and its own footer. Nothing of PauseAI UK's, whose pages have their header, footer,
 // analytics and cookie consent from their own sections' layouts. A skip link
 // comes first, to the page.
 export default function FreezeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={styles.colours}>
+    <div className={`${styles.colours} ${styles.site}`}>
       <a className={m("skip-link")} href="#main">
         Skip to content
       </a>
       <FreezeHeader />
       <MarchSignupFrame>{children}</MarchSignupFrame>
+      <FreezeFooter />
     </div>
   );
 }

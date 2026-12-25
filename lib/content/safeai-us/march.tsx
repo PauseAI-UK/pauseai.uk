@@ -3,7 +3,7 @@
 // it says in place of the UK march's.
 import type { FreezeLozengeId, FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCHES, marchSaid, type March, type MarchSaid } from "@/lib/marches";
-import { ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, siteMailbox, type Organisation } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "../march-form";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
@@ -13,6 +13,13 @@ export const freezeMarch = MARCHES["freeze-2027-02"];
 
 /** March to Freeze AI's site, whose page the march's is. */
 export const freezeSite = { name: "March to Freeze AI", url: ALLIANCE_ORIGIN };
+
+/** Where to follow and write to March to Freeze AI, at the foot of its pages: its accounts, and its staff's and the press's mailboxes. */
+export const freezeContacts = {
+  x: "https://x.com/marchtofreezeai",
+  instagram: "https://www.instagram.com/marchtofreezeai/",
+  emails: [siteMailbox(ALLIANCE_ORGANISATION, "hello"), `press@${ALLIANCE_ORGANISATION.email.domain}`],
+};
 
 /** What a search engine or a shared link says of the page, with when `march`, its march as it stands, is. */
 export const freezeDescription = (march: Pick<March, "dateLong" | "city">) =>
@@ -28,17 +35,6 @@ export const freezeHeroPhotos: HeroPanel[] = [
   { src: `${ALLIANCE_IMAGES}/hero/crowd-signs.jpg`, position: "62% 50%" },
   { src: `${ALLIANCE_IMAGES}/hero/stop-the-ai-race-march.avif`, position: "44% 50%" },
 ];
-
-/** The second of its demands, beside the global treaty. */
-export const freezeLaw = {
-  heading: "California’s AB 1 and SB 27",
-  body: (
-    <p>
-      We support California&rsquo;s AB 1 and SB 27 as a starting point. They aren&rsquo;t strong enough by themselves to
-      stop the danger, but they would be real steps forward.
-    </p>
-  ),
-};
 
 /** How to help before the day. */
 export const freezeInvolved = (
