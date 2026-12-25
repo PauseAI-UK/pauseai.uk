@@ -1,13 +1,14 @@
 import "server-only";
+import { z } from "zod";
 import { config } from "@/lib/server/config.server";
 import { randomUUID } from "node:crypto";
 import { saveToOutbox } from "@/lib/server/fixtures/outbox";
 import { flowDatabase } from "../flow-database.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
-import { kindOfStatus, OutsideFailure, retryAfterOf, type SendFault } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf, type SendFault, type Shape } from "./outside-failure.server";
 import { postmarkFake } from "@/lib/server/fixtures/fakes/postmark";
 import { OutsideBinding } from "./outside-binding.server";
-import { fieldText, readJsonIfAny } from "../json.server";
+import { readJsonIfAny } from "../json.server";
 import { note } from "../problems.server";
 
 // The only file that talks to Postmark, over its HTTP API, as its binding.
@@ -25,6 +26,19 @@ const SEND_URL = "https://api.postmarkapp.com/email";
 const STREAMS = { transactional: "outbound", broadcast: "broadcast" } as const;
 export type PostmarkStream = keyof typeof STREAMS;
 const unsuppressUrl = (stream: string) => `https://api.postmarkapp.com/message-streams/${stream}/suppressions/delete`;
+/** What Postmark's JSON says of a refusal: its code, and why. */
+const REFUSAL = z.object({ ErrorCode: z.number(), Message: z.string() });
+/** What Postmark's JSON says of an email it's asked to send: 0 for its code, with its ID, or a refusal, whose code never is. */
+const SENT = z.union([
+  z.object({ ErrorCode: z.literal(0), MessageID: z.string() }),
+  REFUSAL.refine(({ ErrorCode }) => ErrorCode !== 0),
+]);
+
+/** What `body`, a refusal's, says: nothing for one that isn't Postmark's JSON, as a proxy's page of HTML isn't. */
+function refusalIn(body: unknown): { ErrorCode?: number; Message?: string } {
+  return REFUSAL.safeParse(body).data ?? {};
+}
+
 /**
  * Whether Postmark's answer of 404 or 422 says there's no such stream: 404
  * for an entity that isn't there, or 422 with its error 1226, "The message stream for the
@@ -34,8 +48,7 @@ const unsuppressUrl = (stream: string) => `https://api.postmarkapp.com/message-s
  */
 async function noSuchStream(res: Response): Promise<boolean> {
   if (res.status === 404) return true;
-  const body = ((await readJsonIfAny(res.clone())) ?? {}) as Record<string, unknown>;
-  return body.ErrorCode === 1226;
+  return refusalIn(await readJsonIfAny(res.clone())).ErrorCode === 1226;
 }
 /** Postmark's error for an address on the stream's suppression list. */
 const INACTIVE_RECIPIENT = 406;
@@ -132,7 +145,7 @@ export class PostmarkError extends OutsideFailure {
 }
 
 /** Postmark refusing what was asked at `url`, by its status and what its answer, `result`, says. */
-function postmarkRefused(url: string, res: Response, result: Record<string, unknown>): PostmarkError {
+function postmarkRefused(url: string, res: Response, result: { ErrorCode?: number; Message?: string }): PostmarkError {
   const what =
     url === SEND_URL
       ? "the email"
@@ -140,10 +153,10 @@ function postmarkRefused(url: string, res: Response, result: Record<string, unkn
         ? "to unsuppress the address"
         : `what was asked of ${new URL(url).pathname}`;
   return new PostmarkError(
-    `Postmark refused ${what}: ${res.status} ${fieldText(result.ErrorCode)} ${fieldText(result.Message)}`.trim(),
-    result.ErrorCode as number | undefined,
+    `Postmark refused ${what}: ${res.status} ${result.ErrorCode ?? ""} ${result.Message ?? ""}`.trim(),
+    result.ErrorCode,
     res.status,
-    fieldText(result.Message),
+    result.Message,
     retryAfterOf(res),
   );
 }
@@ -155,7 +168,7 @@ class Postmark extends OutsideBinding {
   readonly keyFrom = { organisation: "postmark" } as const;
 
   override async refusal(res: Response, url: string): Promise<PostmarkError> {
-    return postmarkRefused(url, res, ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>);
+    return postmarkRefused(url, res, refusalIn(await readJsonIfAny(res)));
   }
 
   override notSet(): PostmarkError {
@@ -165,19 +178,20 @@ class Postmark extends OutsideBinding {
 
 const postmark = new Postmark();
 
-/** Asks Postmark for `path` with the organisation's server token, and reads its answer. */
-async function askPostmark(path: string): Promise<unknown> {
+/** Asks Postmark for `path` with the organisation's server token, and reads its answer, of `shape`. */
+async function askPostmark<T>(path: string, shape: Shape<T>): Promise<T> {
+  const asked = path.replace(/\?.*/, "");
   const res = await postmark.ask(`https://api.postmarkapp.com${path}`, {
     headers: { Accept: "application/json", "X-Postmark-Server-Token": await postmark.key() },
-    asked: path.replace(/\?.*/, ""),
+    asked,
   });
-  return postmark.json(res);
+  return postmark.json(res, shape, asked);
 }
 
 /** The server the organisation's token is for: its name, and its page on Postmark. */
 export async function postmarkServer(): Promise<{ name: string; link: string }> {
-  const server = (await askPostmark("/server")) as { Name?: string; ServerLink?: string };
-  return { name: server.Name ?? "", link: server.ServerLink ?? "" };
+  const server = await askPostmark("/server", z.object({ Name: z.string(), ServerLink: z.string() }));
+  return { name: server.Name, link: server.ServerLink };
 }
 
 /**
@@ -187,19 +201,23 @@ export async function postmarkServer(): Promise<{ name: string; link: string }> 
  */
 export type PostmarkStreamSetup = { ID: string; MessageStreamType: string; unsubscribes: string };
 
+const STREAM_LIST = z.object({
+  MessageStreams: z.array(
+    z.object({
+      ID: z.string(),
+      MessageStreamType: z.string(),
+      SubscriptionManagementConfiguration: z.object({ UnsubscribeHandlingType: z.string() }),
+    }),
+  ),
+});
+
 /** The server's streams. */
 export async function postmarkStreams(): Promise<PostmarkStreamSetup[]> {
-  const answer = (await askPostmark("/message-streams?MessageStreamType=All")) as {
-    MessageStreams?: {
-      ID: string;
-      MessageStreamType: string;
-      SubscriptionManagementConfiguration?: { UnsubscribeHandlingType?: string };
-    }[];
-  };
-  return (answer.MessageStreams ?? []).map((stream) => ({
+  const { MessageStreams } = await askPostmark("/message-streams?MessageStreamType=All", STREAM_LIST);
+  return MessageStreams.map((stream) => ({
     ID: stream.ID,
     MessageStreamType: stream.MessageStreamType,
-    unsubscribes: stream.SubscriptionManagementConfiguration?.UnsubscribeHandlingType ?? "",
+    unsubscribes: stream.SubscriptionManagementConfiguration.UnsubscribeHandlingType,
   }));
 }
 
@@ -210,19 +228,24 @@ export async function postmarkStreams(): Promise<PostmarkStreamSetup[]> {
  */
 export type PostmarkWebhookSetup = { url: string; credentials: string; records: string[] };
 
+const WEBHOOK_LIST = z.object({
+  Webhooks: z.array(
+    z.object({
+      Url: z.string(),
+      /** None for a webhook with no user and password. */
+      HttpAuth: z.object({ Username: z.string(), Password: z.string() }).nullish(),
+      Triggers: z.record(z.string(), z.object({ Enabled: z.boolean() })),
+    }),
+  ),
+});
+
 /** The webhooks of our stream `stream`. */
 export async function postmarkWebhooks(stream: PostmarkStream): Promise<PostmarkWebhookSetup[]> {
-  const answer = (await askPostmark(`/webhooks?MessageStream=${STREAMS[stream]}`)) as {
-    Webhooks?: {
-      Url: string;
-      HttpAuth?: { Username?: string; Password?: string } | null;
-      Triggers?: Record<string, { Enabled?: boolean }>;
-    }[];
-  };
-  return (answer.Webhooks ?? []).map((webhook) => ({
+  const { Webhooks } = await askPostmark(`/webhooks?MessageStream=${STREAMS[stream]}`, WEBHOOK_LIST);
+  return Webhooks.map((webhook) => ({
     url: webhook.Url,
     credentials: `${webhook.HttpAuth?.Username ?? ""}:${webhook.HttpAuth?.Password ?? ""}`,
-    records: Object.entries(webhook.Triggers ?? {})
+    records: Object.entries(webhook.Triggers)
       .filter(([, trigger]) => trigger.Enabled)
       .map(([record]) => record),
   }));
@@ -285,14 +308,15 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
     },
     body: JSON.stringify(body),
   });
-  const result = ((await readJsonIfAny(res)) ?? {}) as Record<string, unknown>;
-  if (result.ErrorCode !== 0 || typeof result.MessageID !== "string") throw postmarkRefused(SEND_URL, res, result);
+  const result = await postmark.json(res, SENT, "/email");
+  if (!("MessageID" in result)) throw postmarkRefused(SEND_URL, res, result);
+  const { MessageID } = result;
   log(
     unsent
       ? `${what}: not sent, as ${unsent}. ${fixtures ? saved() : ""}`.trim()
-      : `${what}: sent through Postmark, MessageID ${result.MessageID}`,
+      : `${what}: sent through Postmark, MessageID ${MessageID}`,
   );
-  return result.MessageID;
+  return MessageID;
 }
 
 /**

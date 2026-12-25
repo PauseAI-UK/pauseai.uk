@@ -245,7 +245,7 @@ test("March to Freeze AI's events", async ({ page, request, flowDatabase }) => {
                   { name: "Dana Treaty", email: "dana.alliance@example.com" },
                   "2030-01-10T18:00:00Z",
                 ),
-                registration_answers: [{ label: "What's your ZIP code?", answer: "94103-1234" }],
+                registration_answers: [{ label: "What's your ZIP code?", value: "94103-1234" }],
               },
             ],
           },

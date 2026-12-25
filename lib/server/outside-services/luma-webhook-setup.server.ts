@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { LUMA_PAGE_SIZE, lumaList, lumaPost } from "./luma-api.server";
 
 // The calendar's webhooks that were made through Luma's API, which the Keys
@@ -14,9 +15,15 @@ import { LUMA_PAGE_SIZE, lumaList, lumaPost } from "./luma-api.server";
 export type LumaWebhookSetup = { id: string; url: string; types: string[]; active: boolean; secret: string };
 
 /** A webhook as Luma's API gives it, listed or just made. */
-type ApiWebhook = { id: string; url: string; event_types: string[]; status: string; secret: string };
+const WEBHOOK = z.object({
+  id: z.string(),
+  url: z.string(),
+  event_types: z.array(z.string()),
+  status: z.string(),
+  secret: z.string(),
+});
 
-const setupOf = (webhook: ApiWebhook): LumaWebhookSetup => ({
+const setupOf = (webhook: z.infer<typeof WEBHOOK>): LumaWebhookSetup => ({
   id: webhook.id,
   url: webhook.url,
   types: webhook.event_types,
@@ -35,7 +42,7 @@ export async function lumaWebhooks(): Promise<LumaWebhookSetup[]> {
   do {
     const params = new URLSearchParams({ pagination_limit: String(LUMA_PAGE_SIZE) });
     if (cursor) params.set("pagination_cursor", cursor);
-    const page = await lumaList<ApiWebhook>("/v1/webhooks/list", params);
+    const page = await lumaList("/v1/webhooks/list", WEBHOOK, params);
     webhooks.push(...page.entries.map(setupOf));
     cursor = page.nextCursor;
   } while (cursor);
@@ -49,5 +56,5 @@ export async function lumaWebhooks(): Promise<LumaWebhookSetup[]> {
  * makes two. Throws as lumaPost does.
  */
 export async function makeLumaWebhook(url: string, types: readonly string[]): Promise<LumaWebhookSetup> {
-  return setupOf(await lumaPost<ApiWebhook>("/v2/webhooks/create", { url, event_types: types }, "once"));
+  return setupOf(await lumaPost("/v2/webhooks/create", WEBHOOK, { url, event_types: types }, "once"));
 }

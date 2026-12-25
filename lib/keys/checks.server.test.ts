@@ -4,9 +4,10 @@ import { server } from "@/tests/fixtures/msw";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { forgetKeys, keySource } from "@/lib/server/organisation-keys.server";
+import { luma } from "@/lib/server/outside-services/luma-api.server";
 import { checkKey, keyCards, setUpKey } from "./checks.server";
 
-const CALENDAR = "https://public-api.luma.com/v1/calendar/get";
+const CALENDAR = "https://public-api.luma.com/v1/calendars/get";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -20,7 +21,7 @@ describe("checking a key", () => {
     server.use(
       http.get(CALENDAR, ({ request }) => {
         key = request.headers.get("x-luma-api-key");
-        return HttpResponse.json({ calendar: { name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" } });
+        return HttpResponse.json({ name: "March to Freeze AI", url: "https://luma.com/marchtofreezeai" });
       }),
     );
     expect(await checkKey("luma")).toEqual({
@@ -31,10 +32,10 @@ describe("checking a key", () => {
     expect(key).toBe("k");
   });
 
-  it("takes an answer without a calendar as one with no name", async () => {
+  it("takes an answer that doesn't say whose calendar it is as Luma failing", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     server.use(http.get(CALENDAR, () => HttpResponse.json({})));
-    expect(await checkKey("luma")).toEqual({ works: true, said: "", link: "" });
+    expect(await checkKey("luma")).toEqual({ works: false, kind: "unreadable" });
   });
 
   it("says how Luma failed, as the answer", async () => {
@@ -45,8 +46,8 @@ describe("checking a key", () => {
 
   it("throws on a bug of ours, which isn't Luma failing", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
-    // JSON, but not an object: reading its calendar throws in our code.
-    server.use(http.get(CALENDAR, () => HttpResponse.json(null)));
+    vi.spyOn(luma, "json").mockRejectedValueOnce(new TypeError("Ours"));
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "", url: "" })));
     await expect(checkKey("luma")).rejects.toThrow(TypeError);
   });
 
@@ -76,21 +77,24 @@ function lumaServes(webhooks: Partial<LumaWebhook>[]) {
 
 const POSTMARK = "https://api.postmarkapp.com";
 
+/** A stream as Postmark lists it, whose unsubscribes `unsubscribes` handles. */
+const stream = (ID: string, MessageStreamType: string, unsubscribes: string) => ({
+  ID,
+  MessageStreamType,
+  SubscriptionManagementConfiguration: { UnsubscribeHandlingType: unsubscribes },
+});
+
 /** Postmark's answers for a server: its streams, and each stream's webhooks, as `webhooks` lists them. */
 function postmarkServes({
   broadcast = "Custom",
   webhooks,
 }: {
   broadcast?: string | null;
-  webhooks: Record<string, { Url: string; HttpAuth?: object | null; Triggers?: object }[]>;
+  webhooks: Record<string, { Url: string; HttpAuth?: object | null; Triggers: object }[]>;
 }) {
-  const streams = [{ ID: "outbound", MessageStreamType: "Transactional" }];
+  const streams = [stream("outbound", "Transactional", "None")];
   if (broadcast) {
-    streams.push({
-      ID: "broadcast",
-      MessageStreamType: "Broadcasts",
-      SubscriptionManagementConfiguration: { UnsubscribeHandlingType: broadcast },
-    } as (typeof streams)[number]);
+    streams.push(stream("broadcast", "Broadcasts", broadcast));
   }
   server.use(
     http.get(`${POSTMARK}/server`, () =>
@@ -117,10 +121,10 @@ describe("checking Postmark's server", () => {
     });
   });
 
-  it("takes a server with no name or page as one with neither", async () => {
+  it("takes an answer that doesn't say which server it is as Postmark failing", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     server.use(http.get(`${POSTMARK}/server`, () => HttpResponse.json({})));
-    expect(await checkKey("postmark")).toEqual({ works: true, said: "", link: "" });
+    expect(await checkKey("postmark")).toEqual({ works: false, kind: "unreadable" });
   });
 
   it("says Postmark refused the token", async () => {
@@ -148,11 +152,7 @@ describeWithDatabase("the Keys page's cards", () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     vi.stubEnv("POSTMARK_WEBHOOK_USER", "webhook");
     vi.stubEnv("POSTMARK_WEBHOOK_PASSWORD", "pw");
-    server.use(
-      http.get(CALENDAR, () =>
-        HttpResponse.json({ calendar: { name: "PauseAI UK", url: "https://luma.com/pauseai" } }),
-      ),
-    );
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "PauseAI UK", url: "https://luma.com/pauseai" })));
     lumaServes([]);
     const address = "https://pauseai.uk/api/postmark/bounce";
     postmarkServes({
@@ -205,7 +205,7 @@ describeWithDatabase("the Keys page's cards", () => {
         // At the address, but with another password, and another webhook elsewhere.
         outbound: [
           { Url: address, HttpAuth: { Username: "webhook", Password: "old" }, Triggers: on("Bounce") },
-          { Url: "https://example.org/hook", HttpAuth: null },
+          { Url: "https://example.org/hook", HttpAuth: null, Triggers: {} },
         ],
         // At the address, with no auth Postmark names, sending bounces alone.
         broadcast: [{ Url: address, Triggers: on("Bounce") }],
@@ -249,7 +249,7 @@ describeWithDatabase("the Keys page's cards", () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     vi.stubEnv("LUMA_WEBHOOK_SECRET", secret);
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
-    server.use(http.get(CALENDAR, () => HttpResponse.json({ calendar: { name: "PauseAI UK", url: "" } })));
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ name: "PauseAI UK", url: "" })));
     lumaServes(webhooks);
     const [luma] = await keyCards(PAUSEAI_UK_ORGANISATION, "admin@pauseai.uk");
     return luma.setup;

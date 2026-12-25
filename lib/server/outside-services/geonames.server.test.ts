@@ -38,7 +38,7 @@ it("fails when GeoNames refuses, has no such country, or sends something that is
   // The fake has only the US's file.
   await expect(geonamesPostalCodes("ZZ")).rejects.toMatchObject({ service: "geonames", kind: "not-found" });
   answers("<html>Down for maintenance</html>");
-  await expect(geonamesPostalCodes("US")).rejects.toMatchObject({ service: "geonames", kind: "refused" });
+  await expect(geonamesPostalCodes("US")).rejects.toMatchObject({ service: "geonames", kind: "unreadable" });
   answers(await new JSZip().file("readme.txt", "Nothing else").generateAsync({ type: "arraybuffer" }));
   await expect(geonamesPostalCodes("US")).rejects.toThrow("No US.txt in the archive");
 });

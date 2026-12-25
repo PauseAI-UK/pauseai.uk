@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { THEYWORKFORYOU_PEOPLE, WIKIDATA_QUERY } from "@/lib/politicians/wikidata";
+import { PEOPLE, THEYWORKFORYOU, THEYWORKFORYOU_PEOPLE, WIKIDATA_QUERY } from "@/lib/politicians/wikidata";
 import { wikidataAnswer, wikidataJson } from "./wikidata.server";
 
 it("gives TheyWorkForYou's people data", async () => {
-  expect(await wikidataJson(THEYWORKFORYOU_PEOPLE)).toHaveProperty("persons");
+  expect(await wikidataJson(THEYWORKFORYOU_PEOPLE, THEYWORKFORYOU)).toHaveProperty("persons");
 });
 
 it("sends the query service a query, as a form, saying who we are", async () => {
@@ -20,7 +20,7 @@ it("sends the query service a query, as a form, saying who we are", async () => 
       return HttpResponse.json({ results: { bindings: [] } });
     }),
   );
-  expect(await wikidataAnswer(WIKIDATA_QUERY, "SELECT ?id WHERE {}")).toEqual({ results: { bindings: [] } });
+  expect(await wikidataAnswer(WIKIDATA_QUERY, PEOPLE, "SELECT ?id WHERE {}")).toEqual({ results: { bindings: [] } });
   expect(asked).toEqual([
     {
       query: "SELECT ?id WHERE {}",
@@ -35,6 +35,6 @@ it("fails when either refuses", async () => {
     http.get(THEYWORKFORYOU_PEOPLE, () => new HttpResponse(null, { status: 500 })),
     http.post(WIKIDATA_QUERY, () => new HttpResponse(null, { status: 500 })),
   );
-  await expect(wikidataJson(THEYWORKFORYOU_PEOPLE)).rejects.toThrow("Wikidata answered 500");
-  await expect(wikidataAnswer(WIKIDATA_QUERY, "SELECT ?id WHERE {}")).rejects.toThrow("Wikidata answered 500");
+  await expect(wikidataJson(THEYWORKFORYOU_PEOPLE, THEYWORKFORYOU)).rejects.toThrow("Wikidata answered 500");
+  await expect(wikidataAnswer(WIKIDATA_QUERY, PEOPLE, "SELECT ?id WHERE {}")).rejects.toThrow("Wikidata answered 500");
 });

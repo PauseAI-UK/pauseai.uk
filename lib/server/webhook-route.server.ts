@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { Organisation } from "@/lib/organisations";
 import type { Reported } from "@/lib/problems";
 import { currentOrganisation, inOrganisation } from "./organisation.server";
+import { type OutsideService, type Shape, readShape } from "./outside-services/outside-failure.server";
 import { note, problem } from "./problems.server";
 
 // A webhook's route: an outside service calling the site to say what
@@ -13,11 +14,14 @@ import { note, problem } from "./problems.server";
 // 1. A call that isn't the service's is answered 401.
 // 2. One without the ID its service gives each call is answered 400.
 // 3. The rest is done as the organisation the call is for (inOrganisation()).
-// 4. A body that can't be read is reported as a problem and answered 200:
-//    it would read no better sent again, and a service sends a call again
+// 4. A body that isn't JSON is reported as a problem and answered 200: it
+//    would read no better sent again, and a service sends a call again
 //    until it's answered 2xx.
 // 5. Each event the body carries goes to the handler for its type. One of
 //    a type the site handles none of is noted in the log, and passed over.
+//    One that isn't the shape its type should be, as when the service has
+//    renamed a field, is thrown once the rest are handled, so it isn't lost:
+//    the service sends it again, by when the site may read it.
 // 6. What a handler throws is thrown on. Next answers 500, so the service
 //    sends the call again, and keeps the error under its own words
 //    (lib/oversight/errors-seen.server.ts).
@@ -47,8 +51,16 @@ const BODIES = {
   },
 };
 
-/** One thing a call's body says happened: its type, as the service names it, and the event as its handler takes it. */
-export type WebhookEvent<Event> = { type: unknown; event: Event };
+/** One thing a call's body says happened: its type, as the service names it, and the event as it came, not yet checked. */
+export type WebhookEvent = { type: unknown; event: unknown };
+
+/** The shape of each type of event a site's route handles, by the type. */
+type Shapes = Record<string, Shape<unknown>>;
+
+/** What handles each type of event `Each` describes: it's given the event once it's of its shape, and answers what it did. */
+export type HandlersOf<Each extends Shapes, Did, Call = unknown> = {
+  [Type in keyof Each]: (event: Each[Type]["_output"], call: Call) => Did | Promise<Did>;
+};
 
 /** The call a handler's event came in: its request, who sent it, and its ID where its service gives one. */
 export type WebhookCall<By extends WebhookSigner, Id extends IdReader = IdReader> = {
@@ -61,9 +73,11 @@ export type WebhookCall<By extends WebhookSigner, Id extends IdReader = IdReader
  * What a webhook's route says of its service. Every part is required: one
  * with nothing to say for a part says so, with `null` or a named choice.
  */
-export type WebhookSpec<Type extends string, By extends WebhookSigner, Id extends IdReader, Event, Did> = {
+export type WebhookSpec<Each extends Shapes, By extends WebhookSigner, Id extends IdReader, Did> = {
   /** The service, as the log names it: "Luma". */
   from: string;
+  /** The service, as an event of the wrong shape is reported. */
+  service: OutsideService;
   /**
    * Who sent the call, from its request and its body as it came, or
    * nothing for a call that isn't the service's. It names the organisation
@@ -79,35 +93,30 @@ export type WebhookSpec<Type extends string, By extends WebhookSigner, Id extend
   id: Id;
   /** How the body is read. */
   body: keyof typeof BODIES;
-  /** The events a body carries, each with its type (oneEvent(), for a body that is one). What it throws on is a body that can't be read. */
-  events: (body: object) => WebhookEvent<Event>[];
-  /** The types of event the site handles. */
-  types: readonly Type[];
-  /** What handles an event of each of `types`: it answers what it did. */
-  handlers: { [Each in NoInfer<Type>]: (event: NoInfer<Event>, call: WebhookCall<By, Id>) => Did | Promise<Did> };
-  /** The problems it reports, each one a feature declares: `unreadable`, a verified call whose body can't be read. */
+  /** The events a body carries, each with its type (oneEvent(), for a body that is one). */
+  events: (body: object) => WebhookEvent[];
+  /** The types of event the site handles, each with the shape it has to be. */
+  shapes: Each;
+  /** What handles an event of each of `shapes`: it answers what it did. */
+  handlers: HandlersOf<NoInfer<Each>, Did, WebhookCall<By, Id>>;
+  /** The problems it reports, each one a feature declares: `unreadable`, a verified call whose body isn't JSON. */
   problems: { unreadable: Reported };
   /** What the call answers, from what each event's handler did, in the body's order: none for a body it couldn't read. */
   answer: (did: Did[]) => object | Promise<object>;
 };
 
-/** A spec's `events` for a service whose call carries one event, the body itself: `typeOf` reads its type from it. */
-export function oneEvent<Event extends object>(
-  typeOf: (event: Event) => unknown,
-): (body: object) => WebhookEvent<Event>[] {
-  return (body) => [{ type: typeOf(body as Event), event: body as Event }];
+/** A spec's `events` for a service whose call carries one event, the body itself, whose type is its field `typeField`. */
+export function oneEvent(typeField: string): (body: object) => WebhookEvent[] {
+  return (body) => [{ type: new Map(Object.entries(body)).get(typeField), event: body }];
 }
 
-/** The events a call's body carries; none, having reported it with the reader's own error, if it can't be read. */
-function eventsOf<Event>(
-  spec: Pick<WebhookSpec<string, WebhookSigner, IdReader, Event, unknown>, "body" | "events" | "problems">,
-  raw: string,
-): WebhookEvent<Event>[] {
+/** A call's body; undefined, having reported it with the reader's own error, if it isn't of its kind. */
+function bodyOf(kind: keyof typeof BODIES, raw: string, unreadable: Reported): object | undefined {
   try {
-    return spec.events(BODIES[spec.body](raw));
+    return BODIES[kind](raw);
   } catch (error) {
-    problem(spec.problems.unreadable, error);
-    return [];
+    problem(unreadable, error);
+    return undefined;
   }
 }
 
@@ -121,9 +130,11 @@ function named(type: unknown): string {
  * top of this module. A new service's webhook is a spec handed to this,
  * never a handler written out (tests/checks/webhook-routes.test.ts).
  */
-export function webhookRoute<Type extends string, By extends WebhookSigner, Id extends IdReader, Event, Did>(
-  spec: WebhookSpec<Type, By, Id, Event, Did>,
+export function webhookRoute<Each extends Shapes, By extends WebhookSigner, Id extends IdReader, Did>(
+  spec: WebhookSpec<Each, By, Id, Did>,
 ): (request: Request) => Promise<Response> {
+  const handled = (type: unknown): type is keyof Each & string =>
+    typeof type === "string" && Object.hasOwn(spec.shapes, type);
   return async (request) => {
     const raw = await request.text();
     const by = await spec.verify(request, raw);
@@ -134,13 +145,20 @@ export function webhookRoute<Type extends string, By extends WebhookSigner, Id e
     return inOrganisation(organisation, async () => {
       const call = { request, by, id } as WebhookCall<By, Id>;
       const who = [`${spec.from} webhook`, ...(id ? [id] : [])].join(" ");
-      const events = eventsOf(spec, raw);
+      const body = bodyOf(spec.body, raw, spec.problems.unreadable);
+      const events = body ? spec.events(body) : [];
       const did: Did[] = [];
+      const misshapen: Error[] = [];
       for (const { type, event } of events) {
-        const handled = spec.types.find((each) => each === type);
-        if (handled === undefined) note(`${who}: no handler for ${named(type)}`);
-        else did.push(await spec.handlers[handled](event, call));
+        if (!handled(type)) {
+          note(`${who}: no handler for ${named(type)}`);
+          continue;
+        }
+        const read = readShape(spec.service, spec.shapes[type], event, { asked: `a ${type} webhook` });
+        if ("failure" in read) misshapen.push(read.failure);
+        else did.push(await spec.handlers[type](read.data, call));
       }
+      if (misshapen.length > 0) throw misshapen[0];
       const answer = await spec.answer(did);
       note(`${[who, ...events.map(({ type }) => named(type))].join(", ")}: ${JSON.stringify(answer)}`);
       return NextResponse.json(answer);

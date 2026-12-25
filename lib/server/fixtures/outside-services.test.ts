@@ -1,3 +1,4 @@
+import { HONOURED, honoursQuery, PEOPLE, peopleQuery } from "@/lib/politicians/wikidata";
 import { describe, expect, it } from "vitest";
 import { fixtureResponse } from "./outside-services";
 
@@ -141,7 +142,7 @@ describe("fixtureResponse", () => {
     });
     const bristol = await fixtureResponse("https://api.postcodes.io/postcodes/BS11AA")!.json();
     expect(bristol.result).toMatchObject({ admin_district: "Bristol, City of", latitude: 51.4545 });
-    expect(bristol.result.parliamentary_constituency).toBeUndefined();
+    expect(bristol.result.parliamentary_constituency).toBeNull();
     expect(fixtureResponse("https://api.postcodes.io/postcodes/XX11XX")!.status).toBe(404);
   });
 
@@ -187,6 +188,9 @@ describe("fixtureResponse", () => {
       })!.json();
     expect((await asked('VALUES ?id { "92001" }')).results.bindings).toHaveLength(1);
     expect((await asked("")).results.bindings).toEqual([]);
+    expect(PEOPLE.parse(await asked(peopleQuery("P1", ["92001"]))).results.bindings).toHaveLength(1);
+    // Nobody is a Sir or Dame, and the answer isn't the people, who have no honour to read.
+    expect(HONOURED.parse(await asked(honoursQuery("P1", ["92001"]))).results.bindings).toEqual([]);
     expect(
       (await fixtureResponse("https://query.wikidata.org/sparql", { method: "POST" })!.json()).results.bindings,
     ).toEqual([]);

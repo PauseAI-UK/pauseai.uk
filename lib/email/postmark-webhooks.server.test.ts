@@ -3,7 +3,7 @@ import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import {
   bounceProblem,
   complaintProblem,
-  deliveryProblem,
+  isAutoResponder,
   isPostmark,
   signedByPostmark,
 } from "./postmark-webhooks.server";
@@ -42,19 +42,21 @@ describe("signedByPostmark", () => {
   });
 });
 
-describe("deliveryProblem", () => {
+/** A bounce's record, as Postmark sends it. */
+const BOUNCE = {
+  RecordType: "Bounce" as const,
+  ID: 42,
+  MessageID: "msg-1",
+  Type: "HardBounce",
+  Description: "Unknown user",
+  Email: "Test-MP@parliament.example",
+  Inactive: true,
+  CanActivate: true,
+};
+
+describe("bounceProblem", () => {
   it("is a hard bounce when Postmark suppressed the address, with its reason, and whether it can be reset", () => {
-    expect(
-      deliveryProblem({
-        RecordType: "Bounce",
-        MessageID: "msg-1",
-        Type: "HardBounce",
-        Description: "Unknown user",
-        Email: "Test-MP@parliament.example",
-        Inactive: true,
-        CanActivate: true,
-      }),
-    ).toEqual({
+    expect(bounceProblem(BOUNCE)).toEqual({
       address: "Test-MP@parliament.example",
       messageId: "msg-1",
       kind: "hard",
@@ -65,43 +67,23 @@ describe("deliveryProblem", () => {
   });
 
   it("is a soft bounce when Postmark didn't suppress the address", () => {
-    expect(deliveryProblem({ RecordType: "Bounce", Type: "SoftBounce", Email: "a@example.org" })).toEqual({
-      address: "a@example.org",
-      messageId: null,
+    expect(bounceProblem({ ...BOUNCE, Type: "SoftBounce", Inactive: false, CanActivate: false })).toMatchObject({
       kind: "soft",
-      reason: "",
       canReset: false,
-      details: { type: "SoftBounce" },
     });
-  });
-
-  it("is a complaint for a spam complaint", () => {
-    expect(deliveryProblem({ RecordType: "SpamComplaint", MessageID: "m", Email: "a@example.org" })).toMatchObject({
-      kind: "complaint",
-    });
-  });
-
-  it("is nothing for other records, or one with no address", () => {
-    expect(deliveryProblem({ RecordType: "Delivery", Email: "a@example.org" })).toBeUndefined();
-    expect(deliveryProblem({ RecordType: "Bounce", MessageID: "msg-1" })).toBeUndefined();
-    expect(deliveryProblem({})).toBeUndefined();
-  });
-
-  it("is nothing for an automatic reply, which Postmark reports as a bounce", () => {
-    expect(
-      deliveryProblem({ RecordType: "Bounce", Type: "AutoResponder", Email: "a@example.org", MessageID: "msg-1" }),
-    ).toBeUndefined();
   });
 });
 
-describe("bounceProblem and complaintProblem", () => {
-  it("read a record of their own type, as the webhook's route hands each its own", () => {
-    const record = { MessageID: "m", Email: "a@example.org", Inactive: true };
-    expect(bounceProblem({ RecordType: "Bounce", ...record })).toMatchObject({ kind: "hard", messageId: "m" });
-    expect(bounceProblem({ RecordType: "Bounce", ...record, Inactive: false })).toMatchObject({ kind: "soft" });
-    expect(complaintProblem({ RecordType: "SpamComplaint", ...record })).toMatchObject({ kind: "complaint" });
-    // One that names no address is nothing, and so is an automatic reply.
-    expect(complaintProblem({ RecordType: "SpamComplaint" })).toBeUndefined();
-    expect(bounceProblem({ RecordType: "Bounce", Type: "AutoResponder", ...record })).toBeUndefined();
+it("tells an automatic reply, which Postmark reports as a bounce, from a bounce", () => {
+  expect(isAutoResponder({ ...BOUNCE, Type: "AutoResponder" })).toBe(true);
+  expect(isAutoResponder(BOUNCE)).toBe(false);
+});
+
+describe("complaintProblem", () => {
+  it("is a complaint, whether or not Postmark suppressed the address", () => {
+    expect(complaintProblem({ ...BOUNCE, RecordType: "SpamComplaint", Type: "SpamComplaint" })).toMatchObject({
+      kind: "complaint",
+      messageId: "msg-1",
+    });
   });
 });

@@ -3,7 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { LUMA_WEBHOOK_SECRET, lumaPersonWebhook, lumaSignature } from "@/tests/luma-webhooks";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
-import { type LumaWebhook, lumaWebhookHandlers, signedByLuma } from "./luma-webhooks.server";
+import { lumaWebhookHandlers, signedByLuma } from "./luma-webhooks.server";
 
 // PauseAI UK's webhook secret is the environment's; March to Freeze AI's, pasted into its Keys page, another.
 const ALLIANCE_SECRET = "alliance-webhook-secret";
@@ -73,8 +73,8 @@ describe("signedByLuma", () => {
 describeWithDatabase("lumaWebhookHandlers", () => {
   useTestDatabase();
   /** What the handler for the webhook's type records of it, delivered as `id`, signed at `at`. */
-  const recordLumaWebhook = (payload: LumaWebhook, id: string, at: Date) =>
-    lumaWebhookHandlers[payload.type as keyof typeof lumaWebhookHandlers](payload, { id, by: { at } });
+  const recordLumaWebhook = (payload: ReturnType<typeof lumaPersonWebhook>, id: string, at: Date) =>
+    lumaWebhookHandlers[payload.type](payload, { id, by: { at } });
   const optOuts = () =>
     query<{ address: string; source_ref: string; unsubscribed_at: Date; resubscribed_at: Date | null }>(
       "SELECT address, source_ref, unsubscribed_at, resubscribed_at FROM opt_outs ORDER BY id",
@@ -96,14 +96,5 @@ describeWithDatabase("lumaWebhookHandlers", () => {
     const later = new Date("2026-10-22T12:00:00Z");
     expect(await recordLumaWebhook(subscribed, "msg_3", later)).toBe(true);
     expect((await optOuts())[0].resubscribed_at).toEqual(later);
-  });
-
-  it("reads the address from the user when the person has none, and records nothing of one with no address", async () => {
-    const payload = lumaPersonWebhook("calendar.person.unsubscribed", "jane@example.com");
-    delete (payload.data as { email?: string }).email;
-    expect(await recordLumaWebhook(payload, "msg_1", NOW)).toBe(true);
-    expect(await recordLumaWebhook({ type: "calendar.person.unsubscribed", data: {} }, "msg_2", NOW)).toBe(false);
-    expect(await recordLumaWebhook({ type: "calendar.person.subscribed" }, "msg_3", NOW)).toBe(false);
-    expect(await optOuts()).toHaveLength(1);
   });
 });

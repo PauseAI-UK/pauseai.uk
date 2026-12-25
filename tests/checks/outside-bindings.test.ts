@@ -91,6 +91,29 @@ describe("Oxlint's rules for a binding", () => {
     expect(refused(files, "A binding doesn't")).toEqual([`${BINDING}:2`, `${BINDING}:7`, `${BINDING}:12`]);
   });
 
+  it("refuses reading an answer's JSON past its shape, or saying what it has, in a binding alone", () => {
+    const files = {
+      [BINDING]: [
+        ask("const body = await res.json();"),
+        ask("const body = JSON.parse(await res.text());"),
+        ask("const body = (await photon.json(res, SHAPE)) as Feature;"),
+        ask("const body = (await photon.json(res, SHAPE)) as unknown as Feature;"),
+        ask("const ways = [1, 2] as const;"),
+        ask("const body = await photon.json(res, SHAPE);"),
+      ].join(""),
+      "lib/server/outside-services/outside-failure.server.ts": ask("const body = JSON.parse(await res.text());"),
+      [ELSEWHERE]: ask("const body = await res.json();"),
+    };
+    expect(refused(files, "Read an answer's JSON")).toEqual([`${BINDING}:2`, `${BINDING}:6`]);
+    expect([...new Set(refused(files, "A binding doesn't say what"))]).toEqual([`${BINDING}:10`, `${BINDING}:14`]);
+  });
+
+  it("refuses a shape that checks nothing, in any file", () => {
+    const line =
+      'import { z } from "zod";\nexport const A = z.any();\nexport const B = z.custom<string>();\nexport const C = z.unknown();\n';
+    expect(refused({ [ELSEWHERE]: line }, "Say what the field holds")).toEqual([`${ELSEWHERE}:2`, `${ELSEWHERE}:3`]);
+  });
+
   it("refuses importing outsideFetch in any file but the class's", () => {
     const line = 'import { outsideFetch } from "./outside-fetch.server";\nexport const f = outsideFetch;\n';
     const files = {

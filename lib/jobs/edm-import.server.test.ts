@@ -30,6 +30,7 @@ const signedBy = (...ids: number[]) =>
             MemberId: id,
             Member: { Name: `Member ${id}` },
             CreatedWhen: "2026-11-20T10:00:00",
+            IsWithdrawn: false,
           })),
         },
       }),

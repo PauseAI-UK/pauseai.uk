@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { THEYWORKFORYOU_PEOPLE_DATA, wikidataAnswer } from "@/lib/server/fixtures/politician-lists";
-import { honoursIn, honoursQuery, peopleIn, peopleQuery, theyWorkForYouIds } from "./wikidata";
+import { honoursIn, honoursQuery, peopleIn, peopleQuery, THEYWORKFORYOU, theyWorkForYouIds } from "./wikidata";
 
 describe("Wikidata's people", () => {
   it("asks for the people with each ID, by its property", () => {
@@ -33,8 +33,6 @@ describe("Wikidata's people", () => {
     expect(people.get("1")).toEqual({ gender: "male", surname: undefined });
     expect(people.get("2")).toEqual({ gender: "other", surname: "Example" });
     expect(people.get("3")).toEqual({ gender: undefined, surname: "Later" });
-    expect(() => peopleIn({})).toThrow("no results");
-    expect(() => peopleIn(null)).toThrow("no results");
   });
 });
 
@@ -47,13 +45,13 @@ describe("Wikidata's honours", () => {
   });
 
   it("reads each Sir and Dame by their ID, and nothing else", () => {
-    const binding = (id: string, honour?: string) => ({
+    const binding = (id: string, honour: string) => ({
       id: { value: id },
-      ...(honour && { honour: { value: `http://www.wikidata.org/entity/${honour}` } }),
+      honour: { value: `http://www.wikidata.org/entity/${honour}` },
     });
     expect(
       honoursIn({
-        results: { bindings: [binding("1", "Q209690"), binding("2", "Q901407"), binding("3", "Q1"), binding("4")] },
+        results: { bindings: [binding("1", "Q209690"), binding("2", "Q901407"), binding("3", "Q1")] },
       }),
     ).toEqual(
       new Map([
@@ -61,18 +59,23 @@ describe("Wikidata's honours", () => {
         ["2", "Dame"],
       ]),
     );
-    expect(() => honoursIn({})).toThrow("no results");
-    expect(() => honoursIn(null)).toThrow("no results");
   });
 });
 
 describe("TheyWorkForYou's people", () => {
   it("gives each MSP's TheyWorkForYou ID by the Scottish Parliament's, and skips everyone else", () => {
-    const people = { persons: [...THEYWORKFORYOU_PEOPLE_DATA.persons, { id: "uk.org.publicwhip/person/1" }] };
-    expect(theyWorkForYouIds(people, "scotparl_id")).toEqual(new Map([[91001, "99001"]]));
+    // One with no ID of anyone else's, and one whose ID there is a number, not text.
+    const numbered = { id: "uk.org.publicwhip/person/2", identifiers: [{ scheme: "scotparl_id", identifier: 91002 }] };
+    const people = THEYWORKFORYOU.parse({
+      persons: [...THEYWORKFORYOU_PEOPLE_DATA.persons, { id: "uk.org.publicwhip/person/1" }, numbered],
+    });
+    expect(theyWorkForYouIds(people, "scotparl_id")).toEqual(
+      new Map([
+        [91001, "99001"],
+        [91002, "2"],
+      ]),
+    );
     // No one has an ID under a scheme it doesn't keep.
     expect(theyWorkForYouIds(people, "another_id")).toEqual(new Map());
-    expect(() => theyWorkForYouIds({}, "scotparl_id")).toThrow("no people");
-    expect(() => theyWorkForYouIds(null, "scotparl_id")).toThrow("no people");
   });
 });

@@ -1,6 +1,16 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { describeError } from "@/lib/server/problems.server";
-import { kindOfStatus, notSet, OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
+import {
+  kindOfStatus,
+  notSet,
+  OutsideFailure,
+  outsideJson,
+  readShape,
+  refusal,
+  retryAfterOf,
+  shaped,
+} from "./outside-failure.server";
 
 it("says what kind of failure a status is, by itself", () => {
   expect([429, 401, 403, 404, 400, 500, 503].map(kindOfStatus)).toEqual([
@@ -26,6 +36,9 @@ it("reads the seconds to wait from Retry-After, when the answer says", () => {
 it("writes a failure's words from its parts, whichever service it was", () => {
   expect(new OutsideFailure("luma", "unreachable").message).toBe("Luma couldn't be reached");
   expect(new OutsideFailure("gmail", "timeout").message).toBe("Gmail didn't answer in time");
+  expect(new OutsideFailure("geonames", "unreadable", { said: "No US.txt" }).message).toBe(
+    "GeoNames gave an answer that can't be read: No US.txt",
+  );
   expect(new OutsideFailure("postmark", "refused", { status: 422, said: "Bad address" }).message).toBe(
     "Postmark answered 422: Bad address",
   );
@@ -89,16 +102,50 @@ it("makes the failure for an answer that isn't ok, and for a key that isn't set"
   });
 });
 
-it("reads a body as JSON, and says a service whose body isn't has failed", async () => {
-  expect(await outsideJson("stripe", Response.json({ data: [] }))).toEqual({ data: [] });
-  const failed = await outsideJson("stripe", new Response("<html>Bad gateway</html>", { status: 200 })).catch(
-    (error: unknown) => error,
+it("reads JSON of a shape, with the fields it names alone, and says a service whose body isn't JSON has failed", () => {
+  const shape = z.object({ data: z.array(z.string()) });
+  expect(outsideJson("stripe", shape, '{"data":["a"],"more":1}')).toEqual({ data: ["a"] });
+  const html = "<html>Bad gateway</html>";
+  const failure = { service: "stripe", kind: "unreadable", status: 200 };
+  expect(() => outsideJson("stripe", shape, html, { status: 200 })).toThrow(
+    expect.objectContaining({ ...failure, message: "Stripe answered 200 with a body that isn't JSON" }),
   );
-  expect(failed).toBeInstanceOf(OutsideFailure);
-  expect(failed).toMatchObject({
-    service: "stripe",
-    kind: "refused",
-    status: 200,
-    message: "Stripe answered 200 with a body that isn't JSON",
+  expect(() => outsideJson("stripe", shape, html)).toThrow("Stripe answered us with a body that isn't JSON");
+});
+
+describe("shaped", () => {
+  const PERSON = z.object({ email: z.string(), user: z.object({ name: z.string() }) });
+
+  it("names each field that isn't as described, and never the value that's there", () => {
+    const body = { email: 5, user: { full_name: "Jane Smith" } };
+    const failed = readShape("luma", PERSON, body, { status: 200, asked: "/v1/people" });
+    expect(failed).toEqual({ failure: expect.any(OutsideFailure) });
+    expect(() => shaped("luma", PERSON, body, { status: 200, asked: "/v1/people" })).toThrow(
+      expect.objectContaining({
+        service: "luma",
+        kind: "unreadable",
+        status: 200,
+        message:
+          "Luma's JSON for /v1/people isn't the shape we read: email: Invalid input: expected string, received number; " +
+          "user.name: Invalid input: expected string, received undefined",
+      }),
+    );
+  });
+
+  it("says so of the whole when it's nothing like it, and counts the faults past the first five", () => {
+    expect(() => shaped("luma", PERSON, null)).toThrow(
+      "Luma's JSON isn't the shape we read: the whole: Invalid input: expected object, received null",
+    );
+    expect(() => shaped("luma", z.array(z.string()), [1, 2, 3, 4, 5, 6, 7])).toThrow(/ 4: [^;]*; and 2 more$/);
+  });
+
+  it("names the fields that keep it from the closest of a union's shapes, wherever the union is", () => {
+    const sent = z.union([
+      z.object({ ok: z.literal(true), id: z.string() }),
+      z.object({ why: z.string(), code: z.string() }),
+    ]);
+    expect(() => shaped("luma", z.object({ sends: z.array(sent) }), { sends: [{ ok: true }] })).toThrow(
+      /shape we read: sends\.0\.id: Invalid input: expected string, received undefined$/,
+    );
   });
 });

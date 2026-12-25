@@ -78,11 +78,13 @@ describe("KeyCard", () => {
     await expect.element(page.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   });
 
-  it("says how Luma failed: refusing the key, too busy, or anything else", async () => {
+  it("says how Luma failed: refusing the key, too busy, an answer the site can't read, or anything else", async () => {
     await card({ source: PASTED, check: { works: false, kind: "unauthorised" } });
     await expect.element(page.getByText(keysCopy.outside.luma.stands.unauthorised)).toBeVisible();
     await card({ source: PASTED, check: { works: false, kind: "rate-limited" } });
     await expect.element(page.getByText(keysCopy.outside.luma.stands["rate-limited"])).toBeVisible();
+    await card({ source: PASTED, check: { works: false, kind: "unreadable" } });
+    await expect.element(page.getByText(keysCopy.outside.luma.stands.unreadable)).toBeVisible();
     await card({ source: PASTED, check: { works: false, kind: "timeout" } });
     await expect.element(page.getByText(keysCopy.outside.luma.stands.other)).toBeVisible();
   });

@@ -142,7 +142,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     await importFromLuma({
       events: [
         lumaEvent("evt-2", "evt-2", "2026-10-08T18:00:00Z", null, {
-          guests: [{ ...later, registration_answers: [{ label: "What's your postcode?", answer: "LS1 1AA" }] }],
+          guests: [{ ...later, registration_answers: [{ label: "What's your postcode?", value: "LS1 1AA" }] }],
         }),
       ],
     });

@@ -18,7 +18,8 @@ describe("getPauseFestLive", () => {
   });
 
   it("gives no time when Luma gives no end", async () => {
-    server.use(http.get(EVENT, () => HttpResponse.json({ event: { start_at: "2026-11-20T18:00:00.000Z" } })));
+    const event = { name: "", start_at: "2026-11-20T18:00:00.000Z", timezone: "Europe/London" };
+    server.use(http.get(EVENT, () => HttpResponse.json({ event, guest_count: 1, featured_guests: [] })));
     expect((await getPauseFestLive())[events[0].lumaId]).toEqual({ time: null, going: null });
   });
 

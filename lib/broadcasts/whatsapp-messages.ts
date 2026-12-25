@@ -1,34 +1,11 @@
 import { broadcastsCopy } from "./copy";
+import type { WhatsAppMessage } from "./whatsapp-payloads.server";
 
 // What a message someone sent our WhatsApp number says, for what's kept of it
 // as a reply (broadcast_replies): its kind, where it's more than words, and
 // whatever words it came with. Its files aren't fetched, so a photo is kept
 // as its caption, a voice note as nothing but that it was one.
 // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages
-
-/** A message to us in WhatsApp's webhook, as far as we read it: its `type` says which of the rest it has. */
-export type WhatsAppMessage = {
-  id: string;
-  from: string;
-  timestamp: string;
-  type: string;
-  text?: { body?: string };
-  /** A button pressed on a template that has one, such as one made in WhatsApp Manager. */
-  button?: { text?: string };
-  /** A button or a row of a list pressed on a message of ours that offered them. */
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
-  image?: { caption?: string };
-  video?: { caption?: string };
-  document?: { caption?: string; filename?: string };
-  audio?: { voice?: boolean };
-  location?: { name?: string; address?: string; latitude?: number; longitude?: number };
-  contacts?: { name?: { formatted_name?: string }; phones?: { phone?: string }[]; emails?: { email?: string }[] }[];
-  /** The message of ours reacted to, and the emoji; no emoji when the reaction is taken back. */
-  reaction?: { message_id?: string; emoji?: string };
-  unsupported?: { type?: string };
-  /** The message this one quotes. */
-  context?: { id?: string };
-};
 
 /**
  * What's kept of a message: its kind, none for words alone, else WhatsApp's
@@ -68,14 +45,16 @@ export function messageWords(message: WhatsAppMessage): KeptWords {
     case "audio":
       return { kind: message.audio?.voice ? "voice" : "audio", body: null };
     case "location": {
-      const { name, address, latitude, longitude } = message.location ?? {};
-      const map = latitude === undefined || longitude === undefined ? undefined : mapLink(latitude, longitude);
-      return { kind: "location", body: lines(name, address, map) };
+      const place = message.location;
+      return {
+        kind: "location",
+        body: place ? lines(place.name, place.address, mapLink(place.latitude, place.longitude)) : null,
+      };
     }
     case "contacts": {
       const cards = (message.contacts ?? []).map((card) =>
         [
-          card.name?.formatted_name,
+          card.name.formatted_name,
           ...(card.phones ?? []).map((p) => p.phone),
           ...(card.emails ?? []).map((e) => e.email),
         ]

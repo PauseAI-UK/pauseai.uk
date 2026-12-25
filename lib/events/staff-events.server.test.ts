@@ -158,7 +158,7 @@ describeWithDatabase("staff events", () => {
         name: "Event evt-soon",
         url: "https://luma.com/evt-soon",
         startAt: new Date("2026-11-10T18:00:00.000Z"),
-        timeZone: null,
+        timeZone: "Europe/London",
         venue: "Friends House",
         city: "London",
         locationType: "offline",

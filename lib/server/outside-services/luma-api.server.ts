@@ -1,6 +1,7 @@
 import "server-only";
+import { z } from "zod";
 import { parseJsonIfAny } from "@/lib/server/json.server";
-import { type OutsideFailure, refusal, retryAfterOf } from "./outside-failure.server";
+import { type OutsideFailure, refusal, retryAfterOf, type Shape } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { type Ask, OutsideBinding, type Repeat } from "./outside-binding.server";
 
@@ -29,10 +30,22 @@ export type LumaPage<T> = {
  */
 export const LUMA_NOT_A_CONTACT = "not-a-contact";
 
-/** The message in Luma's JSON, if it gives one. */
-function messageOf(body: { message?: unknown } | null): string | undefined {
-  return typeof body?.message === "string" ? body.message : undefined;
-}
+/** What Luma's JSON says of a failure. */
+const FAILURE = z.object({ message: z.string() });
+
+/** A page of one of Luma's lists: its entries, each of the shape `entry`, whether there's another page, and where it starts. */
+const pageOf = <T>(entry: Shape<T>) =>
+  z
+    .object({
+      entries: z.array(entry),
+      has_more: z.boolean(),
+      /** None on the last page, or for a list that comes whole. */
+      next_cursor: z.string().optional(),
+    })
+    .refine((page) => !page.has_more || page.next_cursor, {
+      path: ["next_cursor"],
+      message: "missing, though there's another page",
+    });
 
 /** Where Luma's official API is. */
 const API = "https://public-api.luma.com";
@@ -54,8 +67,8 @@ class Luma extends OutsideBinding {
       return refusal("luma", res, { retryAfter, message: `Luma's rate limit reached: retry after ${retryAfter}s` });
     }
     const text = await res.text();
-    const body = parseJsonIfAny(text) as { message?: unknown } | null | undefined;
-    const said = body === undefined ? text.slice(0, 300) || undefined : messageOf(body);
+    const body = parseJsonIfAny(text);
+    const said = body === undefined ? text.slice(0, 300) || undefined : FAILURE.safeParse(body).data?.message;
     const notAContact = res.status === 404 && /couldn.t find that contact/i.test(said ?? "");
     return refusal("luma", res, { asked, said, ...(notAContact && { serviceCode: LUMA_NOT_A_CONTACT }) });
   }
@@ -73,14 +86,15 @@ class Luma extends OutsideBinding {
 export const luma = new Luma();
 
 /**
- * Fetches `path` with `params`: its JSON, and the requests left in this
+ * Fetches `path` with `params`: its JSON, as `shape` describes it, and the requests left in this
  * minute when Luma says. Uncached, unless `revalidate` says how many seconds
  * Next may keep the answer. Throws an OutsideFailure: rate-limited on a
  * 429, by its status on any other answer that isn't ok, refused for one
- * that's ok but isn't JSON, and unauthorised for a missing key.
+ * that's ok but isn't JSON of that shape, and unauthorised for a missing key.
  */
 export async function lumaGet<T>(
   path: string,
+  shape: Shape<T>,
   params: URLSearchParams,
   revalidate?: number,
 ): Promise<{ data: T; remaining?: number }> {
@@ -88,7 +102,7 @@ export async function lumaGet<T>(
     asked: path,
     ...(revalidate === undefined ? { cache: "no-store" } : { next: { revalidate } }),
   });
-  return { data: (await luma.json(res)) as T, remaining: remainingOf(res) };
+  return { data: await luma.json(res, shape, path), remaining: remainingOf(res) };
 }
 
 /** The requests left in this minute, by Luma's x-ratelimit-remaining header, which it sends on a 404 too. */
@@ -104,33 +118,31 @@ function remainingOf(res: Response): number | undefined {
  */
 export async function lumaGetIfFound<T>(
   path: string,
+  shape: Shape<T>,
   params: URLSearchParams,
 ): Promise<{ data: T | null; remaining?: number }> {
   const res = await luma.api(`${path}?${params}`, { asked: path, cache: "no-store", answers: [404] });
   if (res.status === 404) return { data: null, remaining: remainingOf(res) };
-  return { data: (await luma.json(res)) as T, remaining: remainingOf(res) };
+  return { data: await luma.json(res, shape, path), remaining: remainingOf(res) };
 }
 
-/** Fetches one page of `path` with `params`, as lumaGet does, as raw entries. */
-export async function lumaList<T>(path: string, params: URLSearchParams, revalidate?: number): Promise<LumaPage<T>> {
-  const { data, remaining } = await lumaGet<{ entries?: T[]; has_more?: boolean; next_cursor?: string }>(
-    path,
-    params,
-    revalidate,
-  );
-  return {
-    entries: data.entries ?? [],
-    nextCursor: data.has_more && data.next_cursor ? data.next_cursor : undefined,
-    remaining,
-  };
+/** Fetches one page of `path` with `params`, as lumaGet does: its entries, each of the shape `entry`. */
+export async function lumaList<T>(
+  path: string,
+  entry: Shape<T>,
+  params: URLSearchParams,
+  revalidate?: number,
+): Promise<LumaPage<T>> {
+  const { data, remaining } = await lumaGet(path, pageOf(entry), params, revalidate);
+  return { entries: data.entries, nextCursor: data.has_more ? data.next_cursor : undefined, remaining };
 }
 
 /**
  * Posts `body` to `path`, which does what `repeat` says when it's sent
- * twice: Luma's JSON answer. Throws as lumaGet does, for a missing key, a
+ * twice: Luma's JSON answer, as `shape` describes it. Throws as lumaGet does, for a missing key, a
  * 429 or any other answer that isn't ok.
  */
-export async function lumaPost<T>(path: string, body: unknown, repeat: Repeat): Promise<T> {
+export async function lumaPost<T>(path: string, shape: Shape<T>, body: unknown, repeat: Repeat): Promise<T> {
   const res = await luma.api(path, {
     asked: path,
     method: "POST",
@@ -139,5 +151,5 @@ export async function lumaPost<T>(path: string, body: unknown, repeat: Repeat): 
     body: JSON.stringify(body),
     cache: "no-store",
   });
-  return (await luma.json(res)) as T;
+  return luma.json(res, shape, path);
 }

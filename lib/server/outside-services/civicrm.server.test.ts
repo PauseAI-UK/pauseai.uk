@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { checkSuppression, fetchContactsPage, readContact, updateSubscriptions } from "./civicrm.server";
+import { checkSuppression, fetchContactsPage, updateSubscriptions } from "./civicrm.server";
 
 beforeEach(() => {
   vi.stubEnv("CIVICRM_ACCESS_CLIENT_ID", "id.access");
@@ -28,9 +28,20 @@ const ROW = {
   lists: { newsletter: "subscribed", volunteer_updates: "not_opted_in" },
 };
 
-describe("readContact", () => {
-  it("reads a row of get, its address trimmed and lowercased, and no Airtable ID as null", () => {
-    expect(readContact(ROW)).toEqual({
+/** The contact fetchContactsPage gives for this row of get. */
+async function readContact(row: object) {
+  server.use(
+    http.get("https://crm.pauseai.info/civicrm/ajax/api4/PauseaiChapterContact/get", () =>
+      HttpResponse.json({ values: [row] }),
+    ),
+  );
+  const [contact] = await fetchContactsPage("key", 0);
+  return contact;
+}
+
+describe("a contact", () => {
+  it("reads a row of get, its address trimmed and lowercased, and no Airtable ID as null", async () => {
+    expect(await readContact(ROW)).toEqual({
       contactId: 12345,
       airtableId: "recJane",
       email: "jane@example.org",
@@ -49,14 +60,14 @@ describe("readContact", () => {
       newsletter: "subscribed",
       volunteerUpdates: "not_opted_in",
     });
-    expect(readContact({ ...ROW, airtable_id: null }).airtableId).toBeNull();
-    expect(readContact({ ...ROW, airtable_id: "" }).airtableId).toBeNull();
+    expect((await readContact({ ...ROW, airtable_id: null })).airtableId).toBeNull();
+    expect((await readContact({ ...ROW, airtable_id: "" })).airtableId).toBeNull();
   });
 
-  it("reads a member detail CiviCRM has no value for, or a blank one, as null", () => {
+  it("reads a member detail CiviCRM has no value for, or a blank one, as null", async () => {
     const { first_name, last_name, city, postal_code, joined_date, intent, phone, ...without } = ROW;
     void [first_name, last_name, city, postal_code, joined_date, intent, phone];
-    expect(readContact(without)).toMatchObject({
+    expect(await readContact(without)).toMatchObject({
       firstName: null,
       lastName: null,
       city: null,
@@ -65,26 +76,26 @@ describe("readContact", () => {
       intent: null,
       phone: null,
     });
-    expect(readContact({ ...ROW, city: null, phone: " " })).toMatchObject({ city: null, phone: null });
+    expect(await readContact({ ...ROW, city: null, phone: " " })).toMatchObject({ city: null, phone: null });
   });
 
-  it("refuses a row it can't be sure of, rather than keep a guess", () => {
-    expect(() => readContact({ ...ROW, contact_id: "12345" })).toThrow("no contact ID");
-    expect(() => readContact({ ...ROW, contact_id: 0 })).toThrow("no contact ID");
-    expect(() => readContact({ ...ROW, email: " " })).toThrow("CiviCRM gave contact 12345 no email");
-    expect(() => readContact({ ...ROW, email: null })).toThrow("no email");
-    expect(() => readContact({ ...ROW, airtable_id: 5 })).toThrow("an Airtable ID that isn't text");
-    expect(() => readContact({ ...ROW, lists: null })).toThrow("no lists");
-    expect(() => readContact({ ...ROW, lists: "subscribed" })).toThrow("no lists");
-    expect(() => readContact({ ...ROW, on_hold: 1 })).toThrow("a on_hold that isn't true or false");
-    expect(() => readContact({ ...ROW, city: 5 })).toThrow("a city that isn't text");
-    expect(() => readContact({ ...ROW, joined_date: "14/03/2025" })).toThrow(
-      "a joined_date that isn't a day: 14/03/2025",
-    );
-    expect(() => readContact({ ...ROW, intent: "dance" })).toThrow("an intent we don't know: dance");
-    expect(() => readContact({ ...ROW, lists: { ...ROW.lists, newsletter: "maybe" } })).toThrow(
-      "a newsletter status we don't know: maybe",
-    );
+  it("refuses a row it can't be sure of, naming the field, rather than keep a guess", async () => {
+    const lists = (newsletter: string) => ({ ...ROW.lists, newsletter });
+    for (const [field, value] of Object.entries({
+      contact_id: "12345",
+      email: " ",
+      airtable_id: 5,
+      lists: null,
+      on_hold: 1,
+      city: 5,
+      joined_date: "14/03/2025",
+      intent: "dance",
+    })) {
+      await expect(readContact({ ...ROW, [field]: value }), field).rejects.toThrow(`values.0.${field}:`);
+    }
+    await expect(readContact({ ...ROW, contact_id: 0 })).rejects.toThrow("values.0.contact_id:");
+    await expect(readContact({ ...ROW, email: null })).rejects.toThrow("values.0.email:");
+    await expect(readContact({ ...ROW, lists: lists("maybe") })).rejects.toThrow("values.0.lists.newsletter:");
   });
 });
 
@@ -154,9 +165,11 @@ describe("fetchContactsPage", () => {
 
   it("refuses an answer with no list of contacts", async () => {
     server.use(http.get(GET, () => HttpResponse.json({ error_message: "Nope" })));
-    await expect(fetchContactsPage("key", 0)).rejects.toThrow("CiviCRM's answer to get had no list of values");
+    await expect(fetchContactsPage("key", 0)).rejects.toThrow(
+      "CiviCRM's JSON for get isn't the shape we read: values:",
+    );
     server.use(http.get(GET, () => HttpResponse.json(null)));
-    await expect(fetchContactsPage("key", 0)).rejects.toThrow("no list of values");
+    await expect(fetchContactsPage("key", 0)).rejects.toThrow("the whole:");
   });
 
   it("says what CiviCRM said of a request it refused: its error_message, or its answer as it came", async () => {
@@ -189,7 +202,6 @@ describe("checkSuppression", () => {
             { email: " A@Example.org", block: "none" },
             { email: "b@example.org", block: "bulk" },
             { email: "c@example.org", block: "all" },
-            { neither: true },
           ],
         });
       }),
@@ -228,7 +240,7 @@ describe("checkSuppression", () => {
 
   it("refuses a block it doesn't know, or an answer that leaves an address or a number out", async () => {
     server.use(http.post(CHECK, () => HttpResponse.json({ values: [{ email: "a@example.org", block: "some" }] })));
-    await expect(checkSuppression("key", ["a@example.org"])).rejects.toThrow("a block we don't know: some");
+    await expect(checkSuppression("key", ["a@example.org"])).rejects.toThrow("isn't the shape we read");
     server.use(http.post(CHECK, () => HttpResponse.json({ values: [] })));
     await expect(checkSuppression("key", ["a@example.org"])).rejects.toThrow("didn't say whether 1 addresses");
     await expect(checkSuppression("key", [], ["+447700900001"])).rejects.toThrow("didn't say whether 1 numbers");
@@ -260,8 +272,6 @@ describe("updateSubscriptions", () => {
             { event_id: "lift:2", status: "refused", reason: "not_in_chapter" },
             { event_id: "opt-out:3", status: "invalid", error: "unknown list" },
             { event_id: "opt-out:4", status: "invalid" },
-            { event_id: "opt-out:5", status: "pending" },
-            { status: "accepted" },
           ],
         });
       }),
@@ -312,5 +322,10 @@ describe("updateSubscriptions", () => {
       ["opt-out:3", { status: "invalid", reason: "unknown list" }],
       ["opt-out:4", { status: "invalid", reason: "" }],
     ]);
+  });
+
+  it("refuses an answer that gives an event a result it doesn't know", async () => {
+    server.use(http.post(UPDATE, () => HttpResponse.json({ values: [{ event_id: "opt-out:5", status: "pending" }] })));
+    await expect(updateSubscriptions("key", [])).rejects.toThrow("values.0.status:");
   });
 });

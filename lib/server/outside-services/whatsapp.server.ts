@@ -1,8 +1,9 @@
 import "server-only";
+import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseJsonIfAny } from "../json.server";
 import { orFallback } from "./fallback.server";
-import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf, type Shape } from "./outside-failure.server";
 import { GRAPH_VERSION } from "./graph-api";
 import { whatsAppFake } from "@/lib/server/fixtures/fakes/whatsapp";
 import { OutsideBinding, type Repeat } from "./outside-binding.server";
@@ -47,6 +48,17 @@ export class WhatsAppRequestError extends OutsideFailure {
   }
 }
 
+/** What Meta's JSON says of a refusal (https://developers.facebook.com/docs/graph-api/guides/error-handling). */
+const REFUSAL = z.object({
+  error: z.object({
+    // Meta says which of these a refusal has only by its kind, so each may be missing.
+    message: z.string().optional(),
+    code: z.number().optional(),
+    error_user_title: z.string().optional(),
+    error_user_msg: z.string().optional(),
+  }),
+});
+
 class WhatsApp extends OutsideBinding {
   readonly service = "whatsapp";
   readonly hosts = ["graph.facebook.com"];
@@ -56,18 +68,13 @@ class WhatsApp extends OutsideBinding {
 
   /** A call WhatsApp refused, with its code and its words for people, which say what to change. */
   override async refusal(res: Response): Promise<WhatsAppRequestError> {
-    const data = (parseJsonIfAny(await res.text()) ?? {}) as Record<string, unknown>;
-    const error = (data.error ?? {}) as {
-      message?: string;
-      code?: number;
-      error_user_title?: string;
-      error_user_msg?: string;
-    };
+    // Nothing for an answer that isn't Meta's JSON, as a proxy's page of HTML isn't.
+    const error = REFUSAL.safeParse(parseJsonIfAny(await res.text())).data?.error ?? {};
     // Meta's words for people, as "Invalid parameter" alone doesn't say which.
     const forPeople = [error.error_user_title, error.error_user_msg].filter(Boolean).join(": ");
     return new WhatsAppRequestError(
       `WhatsApp request failed with status ${res.status}: ${error.message ?? "no message"}${forPeople ? ` (${forPeople})` : ""}`,
-      typeof error.code === "number" ? error.code : null,
+      error.code ?? null,
       forPeople || error.message || null,
       res.status,
       retryAfterOf(res),
@@ -77,19 +84,20 @@ class WhatsApp extends OutsideBinding {
 
 const whatsApp = new WhatsApp();
 
-/** Calls `path` under the Graph API, with `body` as JSON, and gives its answer; throws on a refusal. */
-async function graph(
+/** Calls `path` under the Graph API, with `body` as JSON, and gives its answer, of `shape`; throws on a refusal. */
+async function graph<T>(
   keys: WhatsAppKeys,
   path: string,
+  shape: Shape<T>,
   {
     body,
     bytes,
     headers,
     ...sent
-  }: { body?: object; bytes?: Uint8Array; headers?: Record<string, string> } & (
+  }: { body?: object; bytes?: Uint8Array<ArrayBuffer>; headers?: Record<string, string> } & (
     { method?: "GET"; repeat?: undefined } | { method: "POST" | "DELETE"; repeat: Repeat }
   ) = {},
-): Promise<Record<string, unknown>> {
+): Promise<T> {
   const res = await whatsApp.ask(`${GRAPH}/${path}`, {
     ...sent,
     headers: {
@@ -98,10 +106,10 @@ async function graph(
       ...headers,
     },
     ...(body && { body: JSON.stringify(body) }),
-    ...(bytes && { body: bytes as BodyInit }),
+    ...(bytes && { body: bytes }),
     cache: "no-store",
   });
-  return (await whatsApp.json(res)) as Record<string, unknown>;
+  return whatsApp.json(res, shape, path.replace(/\?.*/, ""));
 }
 
 /**
@@ -121,6 +129,8 @@ const TIERS: Record<string, number | null> = {
 /** Our WhatsApp number: Meta's ID for it, which sends go to; the number, in international format; and its daily limit. */
 export type BusinessNumber = { id: string; number: string; dailyLimit: number | null };
 
+const LIMIT = z.object({ whatsapp_business_manager_messaging_limit: z.string() });
+
 /**
  * The business's messaging limit, as asked of its number: the business
  * portfolio's, shared by every number in it. Empty if Meta doesn't say,
@@ -128,20 +138,20 @@ export type BusinessNumber = { id: string; number: string; dailyLimit: number | 
  */
 async function messagingLimit(keys: WhatsAppKeys, numberId: string): Promise<string> {
   return orFallback(whatsAppProblems.whatsAppLimitUnknown(), "", async () => {
-    const data = await graph(keys, `${numberId}?fields=whatsapp_business_manager_messaging_limit`);
-    return typeof data.whatsapp_business_manager_messaging_limit === "string"
-      ? data.whatsapp_business_manager_messaging_limit
-      : "";
+    const data = await graph(keys, `${numberId}?fields=whatsapp_business_manager_messaging_limit`, LIMIT);
+    return data.whatsapp_business_manager_messaging_limit;
   });
 }
+
+const NUMBERS = z.object({ data: z.array(z.object({ id: z.string(), display_phone_number: z.string() })) });
 
 /**
  * The account's number, its first. Its daily limit is the lowest, 250, when
  * Meta gives none we know, so we never send more than it allows.
  */
 export async function businessNumber(keys: WhatsAppKeys): Promise<BusinessNumber> {
-  const data = await graph(keys, `${keys.accountId}/phone_numbers?fields=id,display_phone_number`);
-  const [first] = (data.data ?? []) as { id: string; display_phone_number: string }[];
+  const data = await graph(keys, `${keys.accountId}/phone_numbers?fields=id,display_phone_number`, NUMBERS);
+  const [first] = data.data;
   if (!first) throw new WhatsAppRequestError("The WhatsApp account has no phone number");
   const tier = await messagingLimit(keys, first.id);
   return {
@@ -157,15 +167,18 @@ export type TemplateParam = { name: string; text: string };
 /** What became of a send: WhatsApp's ID for the message, or its error code and why. */
 export type WhatsAppSend = { sent: true; id: string } | { sent: false; code: number | null; reason: string };
 
+/** What a send answers: the ID of the message it made. */
+const SENT = z.object({ messages: z.array(z.object({ id: z.string() })) });
+
 /** Sends `message` from our number to `to`, in international format. */
 async function send(keys: WhatsAppKeys, from: string, to: string, message: object): Promise<WhatsAppSend> {
   try {
-    const data = await graph(keys, `${from}/messages`, {
+    const data = await graph(keys, `${from}/messages`, SENT, {
       method: "POST",
       repeat: "once",
       body: { messaging_product: "whatsapp", recipient_type: "individual", to: to.replace(/^\+/, ""), ...message },
     });
-    const [sent] = (data.messages ?? []) as { id: string }[];
+    const [sent] = data.messages;
     if (!sent) return { sent: false, code: null, reason: "WhatsApp gave no message ID" };
     return { sent: true, id: sent.id };
   } catch (error) {
@@ -287,29 +300,35 @@ export type NewTemplate = {
 export async function uploadExample(
   keys: WhatsAppKeys,
   appId: string,
-  file: { name: string; type: string; content: Uint8Array },
+  file: { name: string; type: string; content: Uint8Array<ArrayBuffer> },
 ): Promise<string> {
   const query = new URLSearchParams({
     file_name: file.name,
     file_length: String(file.content.length),
     file_type: file.type,
   });
-  const session = await graph(keys, `${appId}/uploads?${query}`, { method: "POST", repeat: "once" });
-  const uploaded = await graph(keys, String(session.id), {
+  const session = await graph(keys, `${appId}/uploads?${query}`, z.object({ id: z.string() }), {
+    method: "POST",
+    repeat: "once",
+  });
+  const uploaded = await graph(keys, session.id, z.object({ h: z.string() }), {
     method: "POST",
     repeat: "once",
     bytes: file.content,
     headers: { Authorization: `OAuth ${keys.token}`, file_offset: "0" },
   });
-  return String(uploaded.h);
+  return uploaded.h;
 }
+
+/** What Meta says of a template just sent for approval. */
+const NEW_TEMPLATE = z.object({ id: z.string(), status: z.string(), category: z.string() });
 
 /** Sends new words for approval; gives WhatsApp's ID for the template, and its status and category so far. */
 export async function createTemplate(
   keys: WhatsAppKeys,
   template: NewTemplate,
 ): Promise<{ id: string; status: string; category: string }> {
-  const data = await graph(keys, `${keys.accountId}/message_templates`, {
+  return graph(keys, `${keys.accountId}/message_templates`, NEW_TEMPLATE, {
     method: "POST",
     // A second of the same name is refused.
     repeat: "once",
@@ -351,16 +370,20 @@ export async function createTemplate(
       ],
     },
   });
-  return { id: String(data.id), status: String(data.status), category: String(data.category) };
 }
 
 /** Deletes template `name`, taking back words still waiting for approval. */
 export async function deleteTemplate(keys: WhatsAppKeys, name: string): Promise<void> {
-  await graph(keys, `${keys.accountId}/message_templates?name=${encodeURIComponent(name)}`, {
-    method: "DELETE",
-    // Asked again, a template already deleted is a refusal, though the first did it.
-    repeat: "once",
-  });
+  await graph(
+    keys,
+    `${keys.accountId}/message_templates?name=${encodeURIComponent(name)}`,
+    z.object({ success: z.boolean() }),
+    {
+      method: "DELETE",
+      // Asked again, a template already deleted is a refusal, though the first did it.
+      repeat: "once",
+    },
+  );
 }
 
 /** A template as WhatsApp has it. */
@@ -372,6 +395,27 @@ export type MetaTemplate = {
   rejectedReason: string | null;
 };
 
+const TEMPLATES = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      status: z.string(),
+      category: z.string(),
+      /** None for one Meta hasn't rejected. */
+      rejected_reason: z.string().nullish(),
+    }),
+  ),
+  /** None for an account with no templates. */
+  paging: z
+    .object({
+      cursors: z.object({ after: z.string() }),
+      /** None on the last page. */
+      next: z.string().optional(),
+    })
+    .optional(),
+});
+
 /** Every template of the account, a page of 100 at a time. */
 export async function listTemplates(keys: WhatsAppKeys): Promise<MetaTemplate[]> {
   const templates: MetaTemplate[] = [];
@@ -380,19 +424,13 @@ export async function listTemplates(keys: WhatsAppKeys): Promise<MetaTemplate[]>
     const data = await graph(
       keys,
       `${keys.accountId}/message_templates?fields=id,name,status,category,rejected_reason&limit=100${after}`,
+      TEMPLATES,
     );
-    for (const row of (data.data ?? []) as Record<string, unknown>[]) {
-      templates.push({
-        id: String(row.id),
-        name: String(row.name),
-        status: String(row.status),
-        category: String(row.category),
-        rejectedReason: typeof row.rejected_reason === "string" ? row.rejected_reason : null,
-      });
+    for (const { rejected_reason, ...template } of data.data) {
+      templates.push({ ...template, rejectedReason: rejected_reason ?? null });
     }
-    const paging = data.paging as { next?: string; cursors?: { after?: string } } | undefined;
-    if (!paging?.next || !paging.cursors?.after) return templates;
-    after = `&after=${encodeURIComponent(paging.cursors.after)}`;
+    if (!data.paging?.next) return templates;
+    after = `&after=${encodeURIComponent(data.paging.cursors.after)}`;
   }
 }
 

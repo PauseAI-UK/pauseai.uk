@@ -29,7 +29,7 @@ export type AfterApplying = Pick<PoliticianImportResult, "vacant">;
 
 export type BodyImport = {
   /** What its site answers for one of its lists (`lists` in ./body-definition.ts), through its outside service's binding. */
-  answer: (list: BodyList) => Promise<unknown>;
+  answer: <Answer>(list: BodyList<Answer>) => Promise<Answer>;
   /** Why each of these members left, by the ID the body gives them: only those it says of. */
   endings: (ids: number[]) => Promise<Map<number, Ending>>;
   /** Its own step before its list is compared with ours and applied, in the same transaction, or null. */
@@ -101,7 +101,7 @@ const saysNoEndings = async (): Promise<Map<number, Ending>> => new Map();
 
 /** A devolved body's import: its lists through the binding they share, and no steps of its own. */
 const devolved = (body: DevolvedBody): BodyImport => ({
-  answer: (list) => devolvedBodyAnswer(body, list.url, list.as),
+  answer: (list) => devolvedBodyAnswer(body, list),
   endings: saysNoEndings,
   before: null,
   after: null,
@@ -110,7 +110,7 @@ const devolved = (body: DevolvedBody): BodyImport => ({
 export const BODY_IMPORTS: Record<Body, BodyImport> = {
   parliament: {
     // Every list of Parliament's is JSON.
-    answer: (list) => parliamentJson(list.url),
+    answer: (list) => parliamentJson(list.url, list.shape),
     endings: parliamentEndings,
     before: ensureTestMps,
     after: checkSeats,

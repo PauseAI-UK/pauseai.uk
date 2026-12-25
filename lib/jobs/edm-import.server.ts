@@ -1,6 +1,6 @@
 import "server-only";
 import { EDM_ASK } from "@/lib/asks/asks";
-import { EDM_API, edmSigners } from "@/lib/asks/edm";
+import { EDM_ANSWER, EDM_API, edmSigners } from "@/lib/asks/edm";
 import { BODY_HOUSES } from "@/lib/politicians/import-changes";
 import { parliamentJson } from "@/lib/server/outside-services/parliament.server";
 import { publicText } from "@/lib/problems";
@@ -20,7 +20,7 @@ export const importEdm = defineAskImport({
   job: "import-edm",
   ask: EDM_ASK,
   by: "parliament",
-  fetch: () => parliamentJson(EDM_API),
+  fetch: () => parliamentJson(EDM_API, EDM_ANSWER),
   parse: edmSigners,
   // The sponsor signs it as it's tabled, so none means the answer has changed shape.
   minimum: 1,

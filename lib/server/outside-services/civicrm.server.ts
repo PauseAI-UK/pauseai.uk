@@ -1,6 +1,8 @@
 import "server-only";
+import { z } from "zod";
 import { config } from "@/lib/server/config.server";
-import { kindOfStatus, OutsideFailure, retryAfterOf } from "./outside-failure.server";
+import { parseJsonIfAny } from "@/lib/server/json.server";
+import { kindOfStatus, OutsideFailure, retryAfterOf, type Shape } from "./outside-failure.server";
 import { civicrmFake } from "@/lib/server/fixtures/fakes/civicrm";
 import { OutsideBinding, REDIRECTS, type Repeat } from "./outside-binding.server";
 
@@ -57,7 +59,7 @@ export type CivicrmContact = {
 /** CiviCRM failing: refusing a request, or answering with something that isn't what it's asked for. */
 class CivicrmRequestError extends OutsideFailure {
   constructor(message: string, status = 0, retryAfter?: number) {
-    super("civicrm", status ? kindOfStatus(status) : "refused", { status, message, retryAfter });
+    super("civicrm", status ? kindOfStatus(status) : "unreadable", { status, message, retryAfter });
   }
 }
 
@@ -105,110 +107,78 @@ function accessHeaders(): Record<string, string> {
   return { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret };
 }
 
-/** A field that must be true or false. */
-function flag(row: Record<string, unknown>, field: string): boolean {
-  const value = row[field];
-  if (typeof value !== "boolean")
-    throw new CivicrmRequestError(`CiviCRM gave a contact a ${field} that isn't true or false`);
-  return value;
-}
+/** What CiviCRM says of a call it refuses. */
+const REFUSAL = z.object({ error_message: z.string() });
 
-/** A field that's text or null; blank text is null. */
-function detail(row: Record<string, unknown>, field: string): string | null {
-  const value = row[field] ?? null;
-  if (value !== null && typeof value !== "string") {
-    throw new CivicrmRequestError(`CiviCRM gave a contact a ${field} that isn't text`);
-  }
-  return value?.trim() || null;
-}
-
-/** The day they joined, which must be YYYY-MM-DD, or null. */
-function joinedDate(row: Record<string, unknown>): string | null {
-  const value = detail(row, "joined_date");
-  if (value !== null && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new CivicrmRequestError(`CiviCRM gave a contact a joined_date that isn't a day: ${value}`);
-  }
-  return value;
-}
-
-/** What they wanted to do, which must be one we know, or null. */
-function intent(row: Record<string, unknown>): Intent | null {
-  const value = detail(row, "intent");
-  if (value !== null && !(INTENTS as readonly string[]).includes(value)) {
-    throw new CivicrmRequestError(`CiviCRM gave a contact an intent we don't know: ${value}`);
-  }
-  return value as Intent | null;
-}
-
-/** A list's status, which must be one we know. */
-function status(lists: Record<string, unknown>, list: string): ListStatus {
-  const value = lists[list];
-  if (!(LIST_STATUSES as readonly unknown[]).includes(value)) {
-    throw new CivicrmRequestError(`CiviCRM gave a contact a ${list} status we don't know: ${String(value)}`);
-  }
-  return value as ListStatus;
-}
-
-/** A contact from a row of `get`; anything we don't expect throws, rather than store a guess. */
-export function readContact(row: Record<string, unknown>): CivicrmContact {
-  const { contact_id: contactId, airtable_id: airtableId, email, lists } = row;
-  if (!Number.isSafeInteger(contactId) || (contactId as number) <= 0) {
-    throw new CivicrmRequestError("CiviCRM gave a contact with no contact ID");
-  }
-  if (typeof email !== "string" || !email.trim()) {
-    throw new CivicrmRequestError(`CiviCRM gave contact ${String(contactId)} no email`);
-  }
-  if (airtableId !== null && typeof airtableId !== "string") {
-    throw new CivicrmRequestError(`CiviCRM gave contact ${String(contactId)} an Airtable ID that isn't text`);
-  }
-  if (typeof lists !== "object" || lists === null) {
-    throw new CivicrmRequestError(`CiviCRM gave contact ${String(contactId)} no lists`);
-  }
-  const listed = lists as Record<string, unknown>;
-  return {
-    contactId: contactId as number,
-    airtableId: airtableId || null,
-    email: email.trim().toLowerCase(),
-    firstName: detail(row, "first_name"),
-    lastName: detail(row, "last_name"),
-    city: detail(row, "city"),
-    postalCode: detail(row, "postal_code"),
-    joinedDate: joinedDate(row),
-    intent: intent(row),
-    phone: detail(row, "phone"),
-    onHold: flag(row, "on_hold"),
-    noBulkEmail: flag(row, "no_bulk_email"),
-    doNotEmail: flag(row, "do_not_email"),
-    doNotPhone: flag(row, "do_not_phone"),
-    doNotSms: flag(row, "do_not_sms"),
-    newsletter: status(listed, "newsletter"),
-    volunteerUpdates: status(listed, "volunteer_updates"),
-  };
-}
-
-/** What CiviCRM said of a request it refused: its error_message, where its answer is JSON with one, or the answer as it came. */
+/** The reason in CiviCRM's answer to a call it refused, or the whole answer if it isn't CiviCRM's JSON. */
 function said(answer: string): string {
-  try {
-    const message = (JSON.parse(answer) as { error_message?: unknown } | null)?.error_message;
-    return typeof message === "string" ? message : answer;
-  } catch {
-    return answer;
-  }
+  return REFUSAL.safeParse(parseJsonIfAny(answer)).data?.error_message ?? answer;
 }
+
+/** Text, trimmed, or null, which blank text is too, and which CiviCRM may leave out. */
+const DETAIL = z
+  .string()
+  .nullish()
+  .transform((text) => text?.trim() || null);
+
+/** An address, trimmed, which has to have something in it. */
+const EMAIL = z.string().trim().min(1);
+
+/** A contact, as `get` gives one: a field that isn't as described fails the page, rather than store a guess. */
+const CONTACT = z
+  .object({
+    contact_id: z.int().positive(),
+    airtable_id: z.string().nullable(),
+    email: EMAIL,
+    first_name: DETAIL,
+    last_name: DETAIL,
+    city: DETAIL,
+    postal_code: DETAIL,
+    joined_date: DETAIL.pipe(z.iso.date().nullable()),
+    intent: DETAIL.pipe(z.enum(INTENTS).nullable()),
+    phone: DETAIL,
+    on_hold: z.boolean(),
+    no_bulk_email: z.boolean(),
+    do_not_email: z.boolean(),
+    do_not_phone: z.boolean(),
+    do_not_sms: z.boolean(),
+    lists: z.object({ newsletter: z.enum(LIST_STATUSES), volunteer_updates: z.enum(LIST_STATUSES) }),
+  })
+  .transform((row): CivicrmContact => ({
+    contactId: row.contact_id,
+    airtableId: row.airtable_id || null,
+    email: row.email.toLowerCase(),
+    firstName: row.first_name,
+    lastName: row.last_name,
+    city: row.city,
+    postalCode: row.postal_code,
+    joinedDate: row.joined_date,
+    intent: row.intent,
+    phone: row.phone,
+    onHold: row.on_hold,
+    noBulkEmail: row.no_bulk_email,
+    doNotEmail: row.do_not_email,
+    doNotPhone: row.do_not_phone,
+    doNotSms: row.do_not_sms,
+    newsletter: row.lists.newsletter,
+    volunteerUpdates: row.lists.volunteer_updates,
+  }));
 
 /**
  * Calls `action` with `params`, by GET in the URL, or by POST in the body,
- * which keeps addresses out of URL logs, and gives its rows. A redirect
+ * which keeps addresses out of URL logs, and gives its rows, each of the
+ * shape `row`. A redirect
  * isn't followed, as it would take the key and the token with it to wherever
  * it leads: it fails the call, as Access answers a call it doesn't let
  * through with one to its login page.
  */
-async function call(
+async function call<T>(
   key: string,
   action: string,
+  row: Shape<T>,
   params: object,
   how: { method: "GET" } | { method: "POST"; repeat: Repeat },
-): Promise<Record<string, unknown>[]> {
+): Promise<T[]> {
   const { method } = how;
   const encoded = new URLSearchParams({ params: JSON.stringify(params) });
   const res = await civicrm.ask(method === "GET" ? `${API}/${action}?${encoded}` : `${API}/${action}`, {
@@ -227,15 +197,12 @@ async function call(
   if (REDIRECTS.includes(res.status)) {
     throw new CivicrmRequestError(`CiviCRM's ${action} answered with a redirect, status ${res.status}`, res.status);
   }
-  const data: unknown = await civicrm.json(res);
-  const values = (data as { values?: unknown })?.values;
-  if (!Array.isArray(values)) throw new CivicrmRequestError(`CiviCRM's answer to ${action} had no list of values`);
-  return values as Record<string, unknown>[];
+  return (await civicrm.json(res, z.object({ values: z.array(row) }), action)).values;
 }
 
 /** A page of the UK chapter's contacts: up to PAGE_SIZE, in order of contact ID, after `after`. */
 export async function fetchContactsPage(key: string, after: number): Promise<CivicrmContact[]> {
-  return (await call(key, "get", { limit: PAGE_SIZE, after_contact_id: after }, { method: "GET" })).map(readContact);
+  return call(key, "get", CONTACT, { limit: PAGE_SIZE, after_contact_id: after }, { method: "GET" });
 }
 
 /** The most addresses `checkSuppression` takes a call, and events `updateSubscriptions` does. */
@@ -258,6 +225,13 @@ export type NumberBlock = { doNotPhone: boolean; doNotSms: boolean };
 /** What `checkSuppression` says of each address and number it was asked about. */
 export type Suppressions = { emails: Map<string, Block>; phones: Map<string, NumberBlock> };
 
+/** What CiviCRM says of an address or a number it was asked about. */
+const SUPPRESSION = z.union([
+  // A flag is null for a number CiviCRM doesn't answer for.
+  z.object({ phone: z.string(), do_not_phone: z.boolean().nullable(), do_not_sms: z.boolean().nullable() }),
+  z.object({ email: EMAIL, block: z.enum(BLOCKS) }),
+]);
+
 /**
  * Whether PauseAI anywhere blocks email to each of `emails`, by "Do not
  * email" (`all`) or "No bulk emails" (`bulk`), across every contact with the
@@ -275,6 +249,7 @@ export async function checkSuppression(key: string, emails: string[], phones: st
   const rows = await call(
     key,
     "checkSuppression",
+    SUPPRESSION,
     { email: emails, phone: phones },
     {
       method: "POST",
@@ -285,15 +260,11 @@ export async function checkSuppression(key: string, emails: string[], phones: st
   const found: Suppressions = { emails: new Map(), phones: new Map() };
   const answered = new Map<string, Block>();
   for (const row of rows) {
-    if (typeof row.phone === "string") {
+    if ("phone" in row) {
       found.phones.set(row.phone, { doNotPhone: row.do_not_phone === true, doNotSms: row.do_not_sms === true });
-      continue;
+    } else {
+      answered.set(row.email.toLowerCase(), row.block);
     }
-    if (typeof row.email !== "string") continue;
-    if (!(BLOCKS as readonly unknown[]).includes(row.block)) {
-      throw new CivicrmRequestError(`CiviCRM gave an address a block we don't know: ${String(row.block)}`);
-    }
-    answered.set(row.email.trim().toLowerCase(), row.block as Block);
   }
   for (const email of emails) {
     const block = answered.get(email.trim().toLowerCase());
@@ -330,6 +301,15 @@ export type SubscriptionEvent = {
 export type SubscriptionResult =
   { status: "accepted"; reason?: undefined } | { status: "refused" | "invalid"; reason: string };
 
+/** What CiviCRM did with one event. */
+const UPDATED = z.object({
+  event_id: z.string(),
+  status: z.enum(["accepted", "refused", "invalid"]),
+  // Why an event wasn't accepted, in whichever of the two CiviCRM puts it.
+  reason: z.string().nullish(),
+  error: z.string().nullish(),
+});
+
 /**
  * Sends up to UPDATE_BATCH events, applied in order, and gives CiviCRM's
  * result for each by its ID. Throws if CiviCRM fails, so none has a result.
@@ -341,6 +321,7 @@ export async function updateSubscriptions(
   const rows = await call(
     key,
     "updateSubscriptions",
+    UPDATED,
     {
       events: events.map((event) => ({
         event_id: event.eventId,
@@ -358,12 +339,12 @@ export async function updateSubscriptions(
   );
   const results = new Map<string, SubscriptionResult>();
   for (const row of rows) {
-    const status = row.status;
-    if (typeof row.event_id !== "string") continue;
-    if (status === "accepted") results.set(row.event_id, { status });
-    else if (status === "refused" || status === "invalid") {
-      results.set(row.event_id, { status, reason: String(row.reason ?? row.error ?? "") });
-    }
+    results.set(
+      row.event_id,
+      row.status === "accepted"
+        ? { status: row.status }
+        : { status: row.status, reason: row.reason ?? row.error ?? "" },
+    );
   }
   return results;
 }
