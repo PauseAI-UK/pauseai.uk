@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { freezeLaw, freezeMarch, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
+import { freezeMarch, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../pauseai-uk/(march)/_components/march-words";
 import { m } from "./classes";
 import MarchSignupFrame from "./MarchSignupFrame";
@@ -192,10 +192,10 @@ describe("the sections with another site's march's words", () => {
     await expect.element(page.getByText(/Millions of people now believe/)).toBeVisible();
   });
 
-  it("asks for its own law beside the treaty, without the proposal's link or a call", async () => {
-    await render(<SignupDemand law={freezeLaw} call={null} proposal={false} />);
-    await expect.element(page.getByRole("heading", { name: freezeLaw.heading })).toBeVisible();
-    expect(page.getByRole("heading", { name: "Frontier AI legislation" }).query()).toBeNull();
+  it("asks for the treaty alone, without a law, the proposal's link or a call", async () => {
+    await render(<SignupDemand law={null} call={null} proposal={false} />);
+    await expect.element(page.getByRole("heading", { name: /^A global treaty/ })).toBeVisible();
+    expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(1);
     expect(page.getByText(/Prime Minister/).query()).toBeNull();
     expect(page.getByText("See the full proposal").query()).toBeNull();
   });

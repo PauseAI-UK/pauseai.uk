@@ -29,6 +29,14 @@
   --light-text-secondary: var(--text-secondary);
 }
 
+/* The whole site, at least as tall as the screen, so a short page's footer
+   is at the foot of it. */
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 /* A section whose highlights turn their words white as they draw in. */
 .white-on-marks {
   display: contents;
@@ -262,6 +270,53 @@
     margin-inline-start: auto;
     font-size: 14px;
   }
+}
+
+/* The footer: a slim black band, with the accounts' icons at one end and the
+   email addresses at the other, or under them on a phone. Each link is as
+   tall as a finger needs. */
+.footer {
+  margin-top: auto;
+  padding-block: 12px;
+  background: var(--black);
+}
+.footer-row,
+.footer-icons,
+.footer-emails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.footer-row {
+  justify-content: space-between;
+  gap: 0 24px;
+}
+/* The icons' links are wider than the icons, so the first starts level with
+   the page's words. */
+.footer-icons {
+  margin-inline-start: -12px;
+}
+.footer-emails {
+  gap: 0 24px;
+}
+.footer a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: rgb(var(--white-rgb) / 0.8);
+  font-size: 15px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.footer a:hover {
+  color: var(--white);
+}
+.footer-icons a {
+  padding-inline: 12px;
+}
+.footer svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* The hero's photos in quarters, behind the marches' dark over the words'

@@ -4,7 +4,7 @@ import SignupDemand from "../_components/SignupDemand";
 import SignupPhotos from "../_components/SignupPhotos";
 import SignupRegister from "../_components/SignupRegister";
 import MarchSignups from "../_components/MarchSignups";
-import { freezeInvolved, freezeLaw, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
+import { freezeInvolved, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import {
   freezeMarchesNow,
   freezeSignupCount,
@@ -45,7 +45,7 @@ export default async function FreezePage() {
           </div>
           <FreezeMarching />
           <div className={styles["blue-band"]}>
-            <SignupDemand law={freezeLaw} call={null} proposal={false} />
+            <SignupDemand law={null} call={null} proposal={false} />
           </div>
           <SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />
           <div className={styles["white-on-marks"]}>

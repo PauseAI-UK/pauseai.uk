@@ -7,8 +7,8 @@ export type MarchLaw = { heading: string; body: ReactNode };
 
 /**
  * What we want, as the march's Luma page puts it: a global treaty and the
- * march's `law` side by side, then its demand, `call`, highlighted, or none
- * for a `call` of null. The treaty links to PauseAI's full proposal where
+ * march's `law` side by side, or the treaty alone for a `law` of null, then
+ * its demand, `call`, highlighted, or none for a `call` of null. The treaty links to PauseAI's full proposal where
  * `proposal` is true.
  */
 export default function SignupDemand({
@@ -16,7 +16,7 @@ export default function SignupDemand({
   call,
   proposal,
 }: {
-  law: MarchLaw;
+  law: MarchLaw | null;
   call: string | null;
   proposal: boolean;
 }) {
@@ -27,7 +27,7 @@ export default function SignupDemand({
           <Marker type="highlight">What we want</Marker>
         </h2>
 
-        <div className={m("pair")}>
+        <div className={law ? m("pair") : undefined}>
           <div className={m("stack-tight prose")}>
             <h3 className={m("subheading")}>A global treaty to pause frontier AI development</h3>
             <p>
@@ -42,10 +42,12 @@ export default function SignupDemand({
               </p>
             )}
           </div>
-          <div className={m("stack-tight prose")}>
-            <h3 className={m("subheading")}>{law.heading}</h3>
-            {law.body}
-          </div>
+          {law && (
+            <div className={m("stack-tight prose")}>
+              <h3 className={m("subheading")}>{law.heading}</h3>
+              {law.body}
+            </div>
+          )}
         </div>
 
         <div className={m("statement")}>

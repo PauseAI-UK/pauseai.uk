@@ -22,14 +22,9 @@ import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import {
-  freezeHeroPhotos,
-  freezeLaw,
-  freezePress,
-  freezeStaircasePhotos,
-  freezeMarch,
-} from "@/lib/content/safeai-us/march";
+import { freezeHeroPhotos, freezePress, freezeStaircasePhotos, freezeMarch } from "@/lib/content/safeai-us/march";
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
+import FreezeFooter from "@/app/(sites)/safeai-us/_components/FreezeFooter";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
 import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
 import FreezeFilm from "@/app/(sites)/safeai-us/_components/FreezeFilm";
@@ -128,6 +123,16 @@ export const marchSignup: Group = {
         {
           label: "The March to Freeze AI's bar across the top, with its wide logo",
           render: () => inAlliance(<FreezeHeader />),
+        },
+      ],
+    },
+    {
+      name: "FreezeFooter",
+      file: "app/(sites)/safeai-us/_components/FreezeFooter.tsx",
+      variants: [
+        {
+          label: "The foot of the March to Freeze AI's pages: its accounts and email addresses",
+          render: () => inAlliance(<FreezeFooter />),
         },
       ],
     },
@@ -323,11 +328,11 @@ export const marchSignup: Group = {
       variants: [
         { label: "What we want", render: () => inFrame(<SignupDemand {...DEMAND} />) },
         {
-          label: "The March to Freeze AI's law and call, on its blue",
+          label: "The March to Freeze AI's, the treaty alone, on its blue",
           render: () =>
             inAlliance(
               <div className={freeze["blue-band"]}>
-                <SignupDemand law={freezeLaw} call={null} proposal={false} />
+                <SignupDemand law={null} call={null} proposal={false} />
               </div>,
             ),
         },
