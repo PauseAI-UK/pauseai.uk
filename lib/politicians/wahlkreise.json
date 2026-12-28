@@ -1,0 +1,1198 @@
+{
+  "1": {
+    "name": "Flensburg – Schleswig",
+    "land": "SH"
+  },
+  "2": {
+    "name": "Nordfriesland – Dithmarschen Nord",
+    "land": "SH"
+  },
+  "3": {
+    "name": "Steinburg – Dithmarschen Süd",
+    "land": "SH"
+  },
+  "4": {
+    "name": "Rendsburg-Eckernförde",
+    "land": "SH"
+  },
+  "5": {
+    "name": "Kiel",
+    "land": "SH"
+  },
+  "6": {
+    "name": "Plön – Neumünster",
+    "land": "SH"
+  },
+  "7": {
+    "name": "Pinneberg",
+    "land": "SH"
+  },
+  "8": {
+    "name": "Segeberg – Stormarn-Mitte",
+    "land": "SH"
+  },
+  "9": {
+    "name": "Ostholstein – Stormarn-Nord",
+    "land": "SH"
+  },
+  "10": {
+    "name": "Herzogtum Lauenburg – Stormarn-Süd",
+    "land": "SH"
+  },
+  "11": {
+    "name": "Lübeck",
+    "land": "SH"
+  },
+  "12": {
+    "name": "Schwerin – Ludwigslust-Parchim I – Nordwestmecklenburg I",
+    "land": "MV"
+  },
+  "13": {
+    "name": "Ludwigslust-Parchim II – Nordwestmecklenburg II – Landkreis Rostock I",
+    "land": "MV"
+  },
+  "14": {
+    "name": "Rostock – Landkreis Rostock II",
+    "land": "MV"
+  },
+  "15": {
+    "name": "Vorpommern-Rügen – Vorpommern-Greifswald I",
+    "land": "MV"
+  },
+  "16": {
+    "name": "Mecklenburgische Seenplatte I – Vorpommern-Greifswald II",
+    "land": "MV"
+  },
+  "17": {
+    "name": "Mecklenburgische Seenplatte II – Landkreis Rostock III",
+    "land": "MV"
+  },
+  "18": {
+    "name": "Hamburg-Mitte",
+    "land": "HH"
+  },
+  "19": {
+    "name": "Hamburg-Altona",
+    "land": "HH"
+  },
+  "20": {
+    "name": "Hamburg-Eimsbüttel",
+    "land": "HH"
+  },
+  "21": {
+    "name": "Hamburg-Nord",
+    "land": "HH"
+  },
+  "22": {
+    "name": "Hamburg-Wandsbek",
+    "land": "HH"
+  },
+  "23": {
+    "name": "Hamburg-Bergedorf – Harburg",
+    "land": "HH"
+  },
+  "24": {
+    "name": "Aurich – Emden",
+    "land": "NI"
+  },
+  "25": {
+    "name": "Unterems",
+    "land": "NI"
+  },
+  "26": {
+    "name": "Friesland – Wilhelmshaven – Wittmund",
+    "land": "NI"
+  },
+  "27": {
+    "name": "Oldenburg – Ammerland",
+    "land": "NI"
+  },
+  "28": {
+    "name": "Delmenhorst – Wesermarsch – Oldenburg-Land",
+    "land": "NI"
+  },
+  "29": {
+    "name": "Cuxhaven – Stade II",
+    "land": "NI"
+  },
+  "30": {
+    "name": "Stade I – Rotenburg II",
+    "land": "NI"
+  },
+  "31": {
+    "name": "Mittelems",
+    "land": "NI"
+  },
+  "32": {
+    "name": "Cloppenburg – Vechta",
+    "land": "NI"
+  },
+  "33": {
+    "name": "Diepholz – Nienburg I",
+    "land": "NI"
+  },
+  "34": {
+    "name": "Osterholz – Verden",
+    "land": "NI"
+  },
+  "35": {
+    "name": "Rotenburg I – Heidekreis",
+    "land": "NI"
+  },
+  "36": {
+    "name": "Harburg",
+    "land": "NI"
+  },
+  "37": {
+    "name": "Lüchow-Dannenberg – Lüneburg",
+    "land": "NI"
+  },
+  "38": {
+    "name": "Osnabrück-Land",
+    "land": "NI"
+  },
+  "39": {
+    "name": "Stadt Osnabrück",
+    "land": "NI"
+  },
+  "40": {
+    "name": "Nienburg II – Schaumburg",
+    "land": "NI"
+  },
+  "41": {
+    "name": "Stadt Hannover I",
+    "land": "NI"
+  },
+  "42": {
+    "name": "Stadt Hannover II",
+    "land": "NI"
+  },
+  "43": {
+    "name": "Hannover-Land I",
+    "land": "NI"
+  },
+  "44": {
+    "name": "Celle – Uelzen",
+    "land": "NI"
+  },
+  "45": {
+    "name": "Gifhorn – Peine",
+    "land": "NI"
+  },
+  "46": {
+    "name": "Hameln-Pyrmont – Holzminden",
+    "land": "NI"
+  },
+  "47": {
+    "name": "Hannover-Land II",
+    "land": "NI"
+  },
+  "48": {
+    "name": "Hildesheim",
+    "land": "NI"
+  },
+  "49": {
+    "name": "Salzgitter – Wolfenbüttel",
+    "land": "NI"
+  },
+  "50": {
+    "name": "Braunschweig",
+    "land": "NI"
+  },
+  "51": {
+    "name": "Helmstedt – Wolfsburg",
+    "land": "NI"
+  },
+  "52": {
+    "name": "Goslar – Northeim – Göttingen II",
+    "land": "NI"
+  },
+  "53": {
+    "name": "Göttingen I",
+    "land": "NI"
+  },
+  "54": {
+    "name": "Bremen I",
+    "land": "HB"
+  },
+  "55": {
+    "name": "Bremen II – Bremerhaven",
+    "land": "HB"
+  },
+  "56": {
+    "name": "Prignitz – Ostprignitz-Ruppin – Havelland I",
+    "land": "BB"
+  },
+  "57": {
+    "name": "Uckermark – Barnim I",
+    "land": "BB"
+  },
+  "58": {
+    "name": "Oberhavel – Havelland II",
+    "land": "BB"
+  },
+  "59": {
+    "name": "Märkisch-Oderland – Barnim II",
+    "land": "BB"
+  },
+  "60": {
+    "name": "Brandenburg an der Havel – Potsdam-Mittelmark I – Havelland III – Teltow-Fläming I",
+    "land": "BB"
+  },
+  "61": {
+    "name": "Potsdam – Potsdam-Mittelmark II – Teltow-Fläming II",
+    "land": "BB"
+  },
+  "62": {
+    "name": "Dahme-Spreewald – Teltow-Fläming III",
+    "land": "BB"
+  },
+  "63": {
+    "name": "Frankfurt (Oder) – Oder-Spree",
+    "land": "BB"
+  },
+  "64": {
+    "name": "Cottbus – Spree-Neiße",
+    "land": "BB"
+  },
+  "65": {
+    "name": "Elbe-Elster – Oberspreewald-Lausitz",
+    "land": "BB"
+  },
+  "66": {
+    "name": "Altmark – Jerichower Land",
+    "land": "ST"
+  },
+  "67": {
+    "name": "Börde – Salzlandkreis",
+    "land": "ST"
+  },
+  "68": {
+    "name": "Harz",
+    "land": "ST"
+  },
+  "69": {
+    "name": "Magdeburg",
+    "land": "ST"
+  },
+  "70": {
+    "name": "Anhalt – Dessau – Wittenberg",
+    "land": "ST"
+  },
+  "71": {
+    "name": "Halle",
+    "land": "ST"
+  },
+  "72": {
+    "name": "Burgenland – Saalekreis",
+    "land": "ST"
+  },
+  "73": {
+    "name": "Mansfeld",
+    "land": "ST"
+  },
+  "74": {
+    "name": "Berlin-Mitte",
+    "land": "BE"
+  },
+  "75": {
+    "name": "Berlin-Pankow",
+    "land": "BE"
+  },
+  "76": {
+    "name": "Berlin-Reinickendorf",
+    "land": "BE"
+  },
+  "77": {
+    "name": "Berlin-Spandau – Charlottenburg Nord",
+    "land": "BE"
+  },
+  "78": {
+    "name": "Berlin-Steglitz-Zehlendorf",
+    "land": "BE"
+  },
+  "79": {
+    "name": "Berlin-Charlottenburg-Wilmersdorf",
+    "land": "BE"
+  },
+  "80": {
+    "name": "Berlin-Tempelhof-Schöneberg",
+    "land": "BE"
+  },
+  "81": {
+    "name": "Berlin-Neukölln",
+    "land": "BE"
+  },
+  "82": {
+    "name": "Berlin-Friedrichshain-Kreuzberg – Prenzlauer Berg Ost",
+    "land": "BE"
+  },
+  "83": {
+    "name": "Berlin-Treptow-Köpenick",
+    "land": "BE"
+  },
+  "84": {
+    "name": "Berlin-Marzahn-Hellersdorf",
+    "land": "BE"
+  },
+  "85": {
+    "name": "Berlin-Lichtenberg",
+    "land": "BE"
+  },
+  "86": {
+    "name": "Aachen I",
+    "land": "NW"
+  },
+  "87": {
+    "name": "Aachen II",
+    "land": "NW"
+  },
+  "88": {
+    "name": "Heinsberg",
+    "land": "NW"
+  },
+  "89": {
+    "name": "Düren",
+    "land": "NW"
+  },
+  "90": {
+    "name": "Rhein-Erft-Kreis I",
+    "land": "NW"
+  },
+  "91": {
+    "name": "Euskirchen – Rhein-Erft-Kreis II",
+    "land": "NW"
+  },
+  "92": {
+    "name": "Köln I",
+    "land": "NW"
+  },
+  "93": {
+    "name": "Köln II",
+    "land": "NW"
+  },
+  "94": {
+    "name": "Köln III",
+    "land": "NW"
+  },
+  "95": {
+    "name": "Bonn",
+    "land": "NW"
+  },
+  "96": {
+    "name": "Rhein-Sieg-Kreis I",
+    "land": "NW"
+  },
+  "97": {
+    "name": "Rhein-Sieg-Kreis II",
+    "land": "NW"
+  },
+  "98": {
+    "name": "Oberbergischer Kreis",
+    "land": "NW"
+  },
+  "99": {
+    "name": "Rheinisch-Bergischer Kreis",
+    "land": "NW"
+  },
+  "100": {
+    "name": "Leverkusen – Köln IV",
+    "land": "NW"
+  },
+  "101": {
+    "name": "Wuppertal I",
+    "land": "NW"
+  },
+  "102": {
+    "name": "Solingen – Remscheid – Wuppertal II",
+    "land": "NW"
+  },
+  "103": {
+    "name": "Mettmann I",
+    "land": "NW"
+  },
+  "104": {
+    "name": "Mettmann II",
+    "land": "NW"
+  },
+  "105": {
+    "name": "Düsseldorf I",
+    "land": "NW"
+  },
+  "106": {
+    "name": "Düsseldorf II",
+    "land": "NW"
+  },
+  "107": {
+    "name": "Neuss I",
+    "land": "NW"
+  },
+  "108": {
+    "name": "Mönchengladbach",
+    "land": "NW"
+  },
+  "109": {
+    "name": "Krefeld I – Neuss II",
+    "land": "NW"
+  },
+  "110": {
+    "name": "Viersen",
+    "land": "NW"
+  },
+  "111": {
+    "name": "Kleve",
+    "land": "NW"
+  },
+  "112": {
+    "name": "Wesel I",
+    "land": "NW"
+  },
+  "113": {
+    "name": "Krefeld II – Wesel II",
+    "land": "NW"
+  },
+  "114": {
+    "name": "Duisburg I",
+    "land": "NW"
+  },
+  "115": {
+    "name": "Duisburg II",
+    "land": "NW"
+  },
+  "116": {
+    "name": "Oberhausen – Wesel III",
+    "land": "NW"
+  },
+  "117": {
+    "name": "Mülheim – Essen I",
+    "land": "NW"
+  },
+  "118": {
+    "name": "Essen II",
+    "land": "NW"
+  },
+  "119": {
+    "name": "Essen III",
+    "land": "NW"
+  },
+  "120": {
+    "name": "Recklinghausen I",
+    "land": "NW"
+  },
+  "121": {
+    "name": "Recklinghausen II",
+    "land": "NW"
+  },
+  "122": {
+    "name": "Gelsenkirchen",
+    "land": "NW"
+  },
+  "123": {
+    "name": "Steinfurt I – Borken I",
+    "land": "NW"
+  },
+  "124": {
+    "name": "Bottrop – Recklinghausen III",
+    "land": "NW"
+  },
+  "125": {
+    "name": "Borken II",
+    "land": "NW"
+  },
+  "126": {
+    "name": "Coesfeld – Steinfurt II",
+    "land": "NW"
+  },
+  "127": {
+    "name": "Steinfurt III",
+    "land": "NW"
+  },
+  "128": {
+    "name": "Münster",
+    "land": "NW"
+  },
+  "129": {
+    "name": "Warendorf",
+    "land": "NW"
+  },
+  "130": {
+    "name": "Gütersloh I",
+    "land": "NW"
+  },
+  "131": {
+    "name": "Bielefeld – Gütersloh II",
+    "land": "NW"
+  },
+  "132": {
+    "name": "Herford – Minden-Lübbecke II",
+    "land": "NW"
+  },
+  "133": {
+    "name": "Minden-Lübbecke I",
+    "land": "NW"
+  },
+  "134": {
+    "name": "Lippe I",
+    "land": "NW"
+  },
+  "135": {
+    "name": "Höxter – Gütersloh III – Lippe II",
+    "land": "NW"
+  },
+  "136": {
+    "name": "Paderborn",
+    "land": "NW"
+  },
+  "137": {
+    "name": "Hagen – Ennepe-Ruhr-Kreis I",
+    "land": "NW"
+  },
+  "138": {
+    "name": "Ennepe-Ruhr-Kreis II",
+    "land": "NW"
+  },
+  "139": {
+    "name": "Bochum I",
+    "land": "NW"
+  },
+  "140": {
+    "name": "Herne – Bochum II",
+    "land": "NW"
+  },
+  "141": {
+    "name": "Dortmund I",
+    "land": "NW"
+  },
+  "142": {
+    "name": "Dortmund II",
+    "land": "NW"
+  },
+  "143": {
+    "name": "Unna I",
+    "land": "NW"
+  },
+  "144": {
+    "name": "Hamm – Unna II",
+    "land": "NW"
+  },
+  "145": {
+    "name": "Soest",
+    "land": "NW"
+  },
+  "146": {
+    "name": "Hochsauerlandkreis",
+    "land": "NW"
+  },
+  "147": {
+    "name": "Siegen-Wittgenstein",
+    "land": "NW"
+  },
+  "148": {
+    "name": "Olpe – Märkischer Kreis I",
+    "land": "NW"
+  },
+  "149": {
+    "name": "Märkischer Kreis II",
+    "land": "NW"
+  },
+  "150": {
+    "name": "Nordsachsen",
+    "land": "SN"
+  },
+  "151": {
+    "name": "Leipzig I",
+    "land": "SN"
+  },
+  "152": {
+    "name": "Leipzig II",
+    "land": "SN"
+  },
+  "153": {
+    "name": "Leipzig-Land",
+    "land": "SN"
+  },
+  "154": {
+    "name": "Meißen",
+    "land": "SN"
+  },
+  "155": {
+    "name": "Bautzen I",
+    "land": "SN"
+  },
+  "156": {
+    "name": "Görlitz",
+    "land": "SN"
+  },
+  "157": {
+    "name": "Sächsische Schweiz-Osterzgebirge",
+    "land": "SN"
+  },
+  "158": {
+    "name": "Dresden I",
+    "land": "SN"
+  },
+  "159": {
+    "name": "Dresden II – Bautzen II",
+    "land": "SN"
+  },
+  "160": {
+    "name": "Mittelsachsen",
+    "land": "SN"
+  },
+  "161": {
+    "name": "Chemnitz",
+    "land": "SN"
+  },
+  "162": {
+    "name": "Chemnitzer Umland – Erzgebirgskreis II",
+    "land": "SN"
+  },
+  "163": {
+    "name": "Erzgebirgskreis I",
+    "land": "SN"
+  },
+  "164": {
+    "name": "Zwickau",
+    "land": "SN"
+  },
+  "165": {
+    "name": "Vogtlandkreis",
+    "land": "SN"
+  },
+  "166": {
+    "name": "Waldeck",
+    "land": "HE"
+  },
+  "167": {
+    "name": "Kassel",
+    "land": "HE"
+  },
+  "168": {
+    "name": "Werra-Meißner – Hersfeld-Rotenburg",
+    "land": "HE"
+  },
+  "169": {
+    "name": "Schwalm-Eder",
+    "land": "HE"
+  },
+  "170": {
+    "name": "Marburg",
+    "land": "HE"
+  },
+  "171": {
+    "name": "Lahn-Dill",
+    "land": "HE"
+  },
+  "172": {
+    "name": "Gießen",
+    "land": "HE"
+  },
+  "173": {
+    "name": "Fulda",
+    "land": "HE"
+  },
+  "174": {
+    "name": "Main-Kinzig – Wetterau II – Schotten",
+    "land": "HE"
+  },
+  "175": {
+    "name": "Hochtaunus",
+    "land": "HE"
+  },
+  "176": {
+    "name": "Wetterau I",
+    "land": "HE"
+  },
+  "177": {
+    "name": "Rheingau-Taunus – Limburg",
+    "land": "HE"
+  },
+  "178": {
+    "name": "Wiesbaden",
+    "land": "HE"
+  },
+  "179": {
+    "name": "Hanau",
+    "land": "HE"
+  },
+  "180": {
+    "name": "Main-Taunus",
+    "land": "HE"
+  },
+  "181": {
+    "name": "Frankfurt am Main I",
+    "land": "HE"
+  },
+  "182": {
+    "name": "Frankfurt am Main II",
+    "land": "HE"
+  },
+  "183": {
+    "name": "Groß-Gerau",
+    "land": "HE"
+  },
+  "184": {
+    "name": "Offenbach",
+    "land": "HE"
+  },
+  "185": {
+    "name": "Darmstadt",
+    "land": "HE"
+  },
+  "186": {
+    "name": "Odenwald",
+    "land": "HE"
+  },
+  "187": {
+    "name": "Bergstraße",
+    "land": "HE"
+  },
+  "188": {
+    "name": "Eichsfeld – Nordhausen – Kyffhäuserkreis",
+    "land": "TH"
+  },
+  "189": {
+    "name": "Eisenach – Wartburgkreis – Unstrut-Hainich-Kreis",
+    "land": "TH"
+  },
+  "190": {
+    "name": "Jena – Sömmerda – Weimarer Land I",
+    "land": "TH"
+  },
+  "191": {
+    "name": "Gotha – Ilm-Kreis",
+    "land": "TH"
+  },
+  "192": {
+    "name": "Erfurt – Weimar – Weimarer Land II",
+    "land": "TH"
+  },
+  "193": {
+    "name": "Gera – Greiz – Altenburger Land",
+    "land": "TH"
+  },
+  "194": {
+    "name": "Saalfeld-Rudolstadt – Saale-Holzland-Kreis – Saale-Orla-Kreis",
+    "land": "TH"
+  },
+  "195": {
+    "name": "Suhl – Schmalkalden-Meiningen – Hildburghausen – Sonneberg",
+    "land": "TH"
+  },
+  "196": {
+    "name": "Neuwied",
+    "land": "RP"
+  },
+  "197": {
+    "name": "Ahrweiler",
+    "land": "RP"
+  },
+  "198": {
+    "name": "Koblenz",
+    "land": "RP"
+  },
+  "199": {
+    "name": "Mosel/Rhein-Hunsrück",
+    "land": "RP"
+  },
+  "200": {
+    "name": "Kreuznach",
+    "land": "RP"
+  },
+  "201": {
+    "name": "Bitburg",
+    "land": "RP"
+  },
+  "202": {
+    "name": "Trier",
+    "land": "RP"
+  },
+  "203": {
+    "name": "Montabaur",
+    "land": "RP"
+  },
+  "204": {
+    "name": "Mainz",
+    "land": "RP"
+  },
+  "205": {
+    "name": "Worms",
+    "land": "RP"
+  },
+  "206": {
+    "name": "Ludwigshafen/Frankenthal",
+    "land": "RP"
+  },
+  "207": {
+    "name": "Neustadt – Speyer",
+    "land": "RP"
+  },
+  "208": {
+    "name": "Kaiserslautern",
+    "land": "RP"
+  },
+  "209": {
+    "name": "Pirmasens",
+    "land": "RP"
+  },
+  "210": {
+    "name": "Südpfalz",
+    "land": "RP"
+  },
+  "211": {
+    "name": "Altötting",
+    "land": "BY"
+  },
+  "212": {
+    "name": "Erding – Ebersberg",
+    "land": "BY"
+  },
+  "213": {
+    "name": "Freising",
+    "land": "BY"
+  },
+  "214": {
+    "name": "Fürstenfeldbruck",
+    "land": "BY"
+  },
+  "215": {
+    "name": "Ingolstadt",
+    "land": "BY"
+  },
+  "216": {
+    "name": "München-Nord",
+    "land": "BY"
+  },
+  "217": {
+    "name": "München-Ost",
+    "land": "BY"
+  },
+  "218": {
+    "name": "München-Süd",
+    "land": "BY"
+  },
+  "219": {
+    "name": "München-West/Mitte",
+    "land": "BY"
+  },
+  "220": {
+    "name": "München-Land",
+    "land": "BY"
+  },
+  "221": {
+    "name": "Rosenheim",
+    "land": "BY"
+  },
+  "222": {
+    "name": "Bad Tölz-Wolfratshausen – Miesbach",
+    "land": "BY"
+  },
+  "223": {
+    "name": "Starnberg – Landsberg am Lech",
+    "land": "BY"
+  },
+  "224": {
+    "name": "Traunstein",
+    "land": "BY"
+  },
+  "225": {
+    "name": "Weilheim",
+    "land": "BY"
+  },
+  "226": {
+    "name": "Deggendorf",
+    "land": "BY"
+  },
+  "227": {
+    "name": "Landshut",
+    "land": "BY"
+  },
+  "228": {
+    "name": "Passau",
+    "land": "BY"
+  },
+  "229": {
+    "name": "Rottal-Inn",
+    "land": "BY"
+  },
+  "230": {
+    "name": "Straubing",
+    "land": "BY"
+  },
+  "231": {
+    "name": "Amberg",
+    "land": "BY"
+  },
+  "232": {
+    "name": "Regensburg",
+    "land": "BY"
+  },
+  "233": {
+    "name": "Schwandorf",
+    "land": "BY"
+  },
+  "234": {
+    "name": "Weiden",
+    "land": "BY"
+  },
+  "235": {
+    "name": "Bamberg",
+    "land": "BY"
+  },
+  "236": {
+    "name": "Bayreuth",
+    "land": "BY"
+  },
+  "237": {
+    "name": "Coburg",
+    "land": "BY"
+  },
+  "238": {
+    "name": "Hof",
+    "land": "BY"
+  },
+  "239": {
+    "name": "Kulmbach",
+    "land": "BY"
+  },
+  "240": {
+    "name": "Ansbach",
+    "land": "BY"
+  },
+  "241": {
+    "name": "Erlangen",
+    "land": "BY"
+  },
+  "242": {
+    "name": "Fürth",
+    "land": "BY"
+  },
+  "243": {
+    "name": "Nürnberg-Nord",
+    "land": "BY"
+  },
+  "244": {
+    "name": "Nürnberg-Süd",
+    "land": "BY"
+  },
+  "245": {
+    "name": "Roth",
+    "land": "BY"
+  },
+  "246": {
+    "name": "Aschaffenburg",
+    "land": "BY"
+  },
+  "247": {
+    "name": "Bad Kissingen",
+    "land": "BY"
+  },
+  "248": {
+    "name": "Main-Spessart",
+    "land": "BY"
+  },
+  "249": {
+    "name": "Schweinfurt",
+    "land": "BY"
+  },
+  "250": {
+    "name": "Würzburg",
+    "land": "BY"
+  },
+  "251": {
+    "name": "Augsburg-Stadt",
+    "land": "BY"
+  },
+  "252": {
+    "name": "Augsburg-Land",
+    "land": "BY"
+  },
+  "253": {
+    "name": "Donau-Ries",
+    "land": "BY"
+  },
+  "254": {
+    "name": "Neu-Ulm",
+    "land": "BY"
+  },
+  "255": {
+    "name": "Memmingen – Unterallgäu",
+    "land": "BY"
+  },
+  "256": {
+    "name": "Oberallgäu",
+    "land": "BY"
+  },
+  "257": {
+    "name": "Ostallgäu",
+    "land": "BY"
+  },
+  "258": {
+    "name": "Stuttgart I",
+    "land": "BW"
+  },
+  "259": {
+    "name": "Stuttgart II",
+    "land": "BW"
+  },
+  "260": {
+    "name": "Böblingen",
+    "land": "BW"
+  },
+  "261": {
+    "name": "Esslingen",
+    "land": "BW"
+  },
+  "262": {
+    "name": "Nürtingen",
+    "land": "BW"
+  },
+  "263": {
+    "name": "Göppingen",
+    "land": "BW"
+  },
+  "264": {
+    "name": "Waiblingen",
+    "land": "BW"
+  },
+  "265": {
+    "name": "Ludwigsburg",
+    "land": "BW"
+  },
+  "266": {
+    "name": "Neckar-Zaber",
+    "land": "BW"
+  },
+  "267": {
+    "name": "Heilbronn",
+    "land": "BW"
+  },
+  "268": {
+    "name": "Schwäbisch Hall – Hohenlohe",
+    "land": "BW"
+  },
+  "269": {
+    "name": "Backnang – Schwäbisch Gmünd",
+    "land": "BW"
+  },
+  "270": {
+    "name": "Aalen – Heidenheim",
+    "land": "BW"
+  },
+  "271": {
+    "name": "Karlsruhe-Stadt",
+    "land": "BW"
+  },
+  "272": {
+    "name": "Karlsruhe-Land",
+    "land": "BW"
+  },
+  "273": {
+    "name": "Rastatt",
+    "land": "BW"
+  },
+  "274": {
+    "name": "Heidelberg",
+    "land": "BW"
+  },
+  "275": {
+    "name": "Mannheim",
+    "land": "BW"
+  },
+  "276": {
+    "name": "Odenwald – Tauber",
+    "land": "BW"
+  },
+  "277": {
+    "name": "Rhein-Neckar",
+    "land": "BW"
+  },
+  "278": {
+    "name": "Bruchsal – Schwetzingen",
+    "land": "BW"
+  },
+  "279": {
+    "name": "Pforzheim",
+    "land": "BW"
+  },
+  "280": {
+    "name": "Calw",
+    "land": "BW"
+  },
+  "281": {
+    "name": "Freiburg",
+    "land": "BW"
+  },
+  "282": {
+    "name": "Lörrach – Müllheim",
+    "land": "BW"
+  },
+  "283": {
+    "name": "Emmendingen – Lahr",
+    "land": "BW"
+  },
+  "284": {
+    "name": "Offenburg",
+    "land": "BW"
+  },
+  "285": {
+    "name": "Rottweil – Tuttlingen",
+    "land": "BW"
+  },
+  "286": {
+    "name": "Schwarzwald-Baar",
+    "land": "BW"
+  },
+  "287": {
+    "name": "Konstanz",
+    "land": "BW"
+  },
+  "288": {
+    "name": "Waldshut",
+    "land": "BW"
+  },
+  "289": {
+    "name": "Reutlingen",
+    "land": "BW"
+  },
+  "290": {
+    "name": "Tübingen",
+    "land": "BW"
+  },
+  "291": {
+    "name": "Ulm",
+    "land": "BW"
+  },
+  "292": {
+    "name": "Biberach",
+    "land": "BW"
+  },
+  "293": {
+    "name": "Bodensee",
+    "land": "BW"
+  },
+  "294": {
+    "name": "Ravensburg",
+    "land": "BW"
+  },
+  "295": {
+    "name": "Zollernalb – Sigmaringen",
+    "land": "BW"
+  },
+  "296": {
+    "name": "Saarbrücken",
+    "land": "SL"
+  },
+  "297": {
+    "name": "Saarlouis",
+    "land": "SL"
+  },
+  "298": {
+    "name": "St. Wendel",
+    "land": "SL"
+  },
+  "299": {
+    "name": "Homburg",
+    "land": "SL"
+  }
+}
