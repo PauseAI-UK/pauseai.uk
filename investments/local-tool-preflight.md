@@ -13,3 +13,4 @@ Add a prerequisite check to worktree setup and the gate. Report missing Postgres
 ## Hits
 
 - 2026-12-03: a fresh macOS worktree passed the fast checks, then tests and the storyboard could not start without Postgres; a separate browser run also found its browser executable missing.
+- 2026-12-28: in a container whose Postgres is reached only through `TEST_DATABASE_URL` in the local settings file, the gate can't pass. The `serverEnv` test in `scripts/fresh-database.test.ts` reads that file and expects no such setting, and `backup/`'s tests run `createdb` as the system's user, who has no role there. ~5 min to tell from a real failure.

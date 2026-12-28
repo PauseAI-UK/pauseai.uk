@@ -16,3 +16,4 @@ Catch it with a frame reporting when its connection starts, closes or is still c
 
 - 2026-12-07: `Breadcrumb.browser.test.tsx` couldn't connect during a gate whose storyboard ran 754 flows, load about 20 on 14 cores; passed with `--only test`, ~5 min
 - 2026-12-08: reproduced once in 34 runs of the browser project beside every desktop flow; no connection was slow in the others, ~2 hours
+- 2026-12-28: in one gate run, `ShareCard.browser.test.tsx` (the app row's fade) and `FreezeWhere.browser.test.tsx` (a lozenge's blue, read partway through its change) failed, and both passed alone, ~5 min
