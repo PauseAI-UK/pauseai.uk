@@ -1,6 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import Bubble from "@/components/ui/Bubble";
-import { ButtonAnchor, buttonClass } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { phoneWords } from "@/lib/phone";
@@ -13,6 +13,7 @@ import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadc
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
+import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
 import Shortened, { cutAtWord } from "../ui/Shortened";
@@ -55,16 +56,12 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
  */
 function MessageButton({ person, link }: { person: WaitingPerson; link?: CommunityLink }) {
   return (
-    <ButtonAnchor
+    <ExternalLink
       href={chatLink(person.number, link && waitingRoomCopy.texts.link(link.link))}
-      target="_blank"
-      rel="noopener noreferrer"
-      variant={person.state === "let-in" ? "ghost" : "primary"}
-      size="small"
-      fit
+      className={buttonClass({ variant: person.state === "let-in" ? "ghost" : "primary", size: "small", fit: true })}
     >
       {copy.message}
-    </ButtonAnchor>
+    </ExternalLink>
   );
 }
 
