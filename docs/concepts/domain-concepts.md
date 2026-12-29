@@ -241,17 +241,17 @@ the event's. To add a group, add it to its list and its content, and a
 
 ### The signatories API
 
-`GET /api/signatories` is public, for other tools such as campaign CRMs
-that want to know which parliamentarians signed our letters
-(`app/api/signatories/route.ts`). It answers a JSON list of whoever has
-signed the letter's ask in the database ("Asks", above), sorted by name,
-never the test MPs, and caches for an hour. `?campaign=` picks the
-letter, by its page's slug:
+The signatories API is public, for other tools such as campaign CRMs that
+want to know which parliamentarians signed our letters. It answers a JSON
+list of whoever has signed the letter's ask in the database ("Asks", above),
+sorted by name, never the test MPs, and caches for an hour:
 
-- `regulate-letter-pm`, the letter to the Prime Minister
-  (`frontier-ai-letter`), which is also what it gives without
-  `?campaign=` or with an empty one, for the list on `/campaigns`;
-- `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
+- `GET /api/signatories`: the letter to the Prime Minister, for the list on
+  `/campaigns` (`app/api/signatories/route.ts`).
+- `GET /api/signatories/<slug>`: a letter by its page's slug
+  (`app/api/signatories/[letter]/route.ts`), either `regulate-letter-pm`, the
+  letter to the Prime Minister (`frontier-ai-letter`), or
+  `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
   (`deepmind-letter`), which has a page but isn't a campaign. Its
   organisations aren't in it.
 
