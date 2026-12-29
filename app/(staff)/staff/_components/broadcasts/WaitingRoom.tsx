@@ -155,6 +155,7 @@ function Person({
           person={person}
           actions={actions}
           viewer={viewer}
+          closedNote={deciding ? (link ? copy.approveOpensChat : copy.refused["no-link"]) : undefined}
           decide={
             deciding ? (
               <Buttons person={person} link={link} actions={actions} />
@@ -171,9 +172,6 @@ function Person({
           {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided organisation={organisation} person={person} />}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
-          {deciding && !person.answerable && (
-            <p className={styles.quiet}>{link ? copy.approveOpensChat : copy.refused["no-link"]}</p>
-          )}
         </WaitingAnswer>
       </Card>
     </FoldRow>

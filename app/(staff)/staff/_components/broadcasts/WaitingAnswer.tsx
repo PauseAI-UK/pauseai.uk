@@ -64,6 +64,7 @@ export default function WaitingAnswer({
   actions,
   decide,
   viewer,
+  closedNote,
   children,
 }: {
   person: WaitingPerson;
@@ -71,6 +72,8 @@ export default function WaitingAnswer({
   /** The staff member looking, who sends what's written here. */
   viewer: string;
   decide?: ReactNode;
+  /** What `decide` does instead, said after why WhatsApp won't take a reply, while it won't. */
+  closedNote?: string;
   children?: ReactNode;
 }) {
   // Our replies sent from here, and how many messages the chat had then: once it has more, it has them.
@@ -112,7 +115,7 @@ export default function WaitingAnswer({
         <>
           <WaitingChat messages={messages} />
           {children}
-          {!person.answerable && <Muted>{replies.windowClosed}</Muted>}
+          {!person.answerable && <Muted>{[replies.windowClosed, closedNote].filter(Boolean).join(" ")}</Muted>}
           <div className={styles.buttons}>
             {/* Beside Approve and Reject, Reply comes last, and quieter, as deciding comes first. */}
             {/* Once a reply has gone from here, they're answered: Follow up, quiet, and nothing else to record. */}

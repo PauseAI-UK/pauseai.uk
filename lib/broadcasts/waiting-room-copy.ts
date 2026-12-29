@@ -48,7 +48,7 @@ export const waitingRoomCopy = {
     // In Approve's place once it's over a day since they last wrote, when WhatsApp won't take the link from our
     // number: it opens a chat with them in the staff member's own WhatsApp, the link typed, and approves them.
     approveInWhatsApp: "⁂ Approve and send link in WhatsApp",
-    // Above that button, what it does.
+    // After the line saying WhatsApp won't let us reply, what that button does.
     approveOpensChat: "⁂ Approving opens a chat from your own WhatsApp, with the community link typed for you to send.",
     // The same chat, for someone approved whom the site couldn't send the link.
     sendInWhatsApp: "⁂ Send link in WhatsApp",
