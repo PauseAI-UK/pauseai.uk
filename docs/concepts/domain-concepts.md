@@ -248,15 +248,17 @@ signed the letter's ask in the database ("Asks", above), sorted by name,
 never the test MPs, and caches for an hour. `?campaign=` picks the
 letter, by its page's slug:
 
-- any campaign with a page whose row has an ask, such as
-  `regulate-letter-pm`, the letter to the Prime Minister (its ask is
-  `frontier-ai-letter`), which is also what it gives without
+- `regulate-letter-pm`, the letter to the Prime Minister
+  (`frontier-ai-letter`), which is also what it gives without
   `?campaign=` or with an empty one, for the list on `/campaigns`;
 - `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
   (`deepmind-letter`), which has a page but isn't a campaign. Its
   organisations aren't in it.
 
-Any other slug, or a campaign without an ask, is a 404. Each entry has:
+Any other slug is a 404, a campaign's included: one staff are still
+preparing has a page, and who has signed it isn't public yet. To add a
+letter whose signatories are public, add it to `PUBLIC_LETTERS` in the
+route. Each entry has:
 
 - `name`, such as "Baroness Kidron".
 - `party`, as we hold it.

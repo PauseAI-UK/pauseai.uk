@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
+import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { setStatus } from "@/lib/politicians/records.server";
 import { addTestPolitician, describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { site } from "@/lib/content/pauseai-uk/site";
@@ -56,7 +57,7 @@ describeWithDatabase("GET /api/signatories", () => {
     expect((await res.json()).map((s: { name: string }) => s.name)).toEqual(["Baroness Badger"]);
   });
 
-  it("returns who signed a campaign's ask, by its slug", async () => {
+  it("returns who signed the letter to the Prime Minister, by its slug", async () => {
     const id = await addTestPolitician();
     await setStatus(id, "frontier-ai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
     expect((await (await get("?campaign=regulate-letter-pm")).json()).map((s: { name: string }) => s.name)).toEqual([
@@ -64,11 +65,17 @@ describeWithDatabase("GET /api/signatories", () => {
     ]);
   });
 
-  it("is not found for a campaign that asks nothing, or a slug that's no letter's", async () => {
-    const res = await get("?campaign=toString");
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "Not found" });
-    expect((await get("?campaign=support-sobel-bill")).status).toBe(404);
+  it("is not found for a slug that's no public letter's, such as a campaign staff are still preparing", async () => {
+    const id = await addTestPolitician();
+    await setStatus(id, "controlai-statement", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
+    const made = { title: "Not out yet", ask: "controlai-statement" };
+    expect(await createCampaign("not-out-yet", made, "jo@pauseai.uk")).toEqual({ saved: true });
+
+    for (const slug of ["not-out-yet", "support-sobel-bill", "toString"]) {
+      const res = await get(`?campaign=${slug}`);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "Not found" });
+    }
   });
 
   it("returns 500 when the database fails", async () => {
