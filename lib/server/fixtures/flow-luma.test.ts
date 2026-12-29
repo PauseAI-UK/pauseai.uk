@@ -109,13 +109,14 @@ describe("a test's part of the Luma calendar", () => {
     };
     expect(await page(london.lumaEventId)).toEqual(written);
     const evening = {
+      name: "",
       start_at: "2026-11-20T18:00:00.000Z",
       end_at: "2026-11-20T21:00:00.000Z",
       timezone: "Europe/London",
     };
     expect(await page("evt-any-other")).toEqual(evening);
     // Its date moved on Luma, then it's renamed: the newer in place of the older, what neither says kept, and another event's kept.
-    const moved = { start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" };
+    const moved = { name: "", start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" };
     addToLuma({ pages: { [london.lumaEventId]: moved, "evt-any-other": moved } });
     expect(await page(london.lumaEventId)).toEqual({ ...written, ...moved });
     const renamed = { ...moved, name: "March to Freeze AI 2027" };
@@ -167,6 +168,7 @@ describe("a test's part of the Luma calendar", () => {
     expect(await ask(`/events/get?event_id=${conference.id}`, "flow_c")).toEqual({
       id: conference.id,
       access: "manage",
+      require_approval: true,
       hosts: [],
       registration_questions: [],
     });

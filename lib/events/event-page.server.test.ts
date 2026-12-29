@@ -34,15 +34,15 @@ function guest(
   } = {},
 ): FlowLumaGuest {
   const answers = [
-    ...(more.postcode ? [{ label: "What's your postcode?", answer: more.postcode }] : []),
-    ...(more.addressFirstLine ? [{ label: "First line of your address", answer: more.addressFirstLine }] : []),
+    ...(more.postcode ? [{ label: "What's your postcode?", value: more.postcode }] : []),
+    ...(more.addressFirstLine ? [{ label: "First line of your address", value: more.addressFirstLine }] : []),
   ];
   return {
     ...lumaGuest(eventId, { name, email: `${id}@example.com`, user: `usr-${id}` }, REGISTERED),
     id,
     approval_status: more.status ?? "approved",
-    phone_number: more.phone,
-    utm_source: more.cameFrom,
+    ...(more.phone && { phone_number: more.phone }),
+    ...(more.cameFrom && { utm_source: more.cameFrom }),
     registration_answers: answers,
   };
 }

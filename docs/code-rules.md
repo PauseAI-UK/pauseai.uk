@@ -242,6 +242,29 @@ named `site/…`, as in a comment that turns one off for a line
     failing. Its `json()` fails as the service's for a body that isn't
     JSON, as a page of HTML served with a 200 is. Oxlint refuses `if
 (!res.ok) return` in a binding (`NOT_OK_RULES` in `oxlint.config.mts`).
+  - **A binding reads only fields its shape describes.** `json()` takes
+    the answer's shape, in zod: the fields the site reads, each with what
+    it can be. A service that renames a field, or sends a number where
+    text was, has failed as one that answers 500 has, and the failure
+    names the field (`luma.json(res, EVENTS)`: "event.start_at: expected
+    string, received undefined"), never the value there. Its kind is
+    `unreadable`, as a body that isn't JSON is, rather than `refused`:
+    the service said yes, and our code has to change. What a service
+    sends to our webhooks is read the same way (`shapes` in
+    `lib/server/webhook-route.server.ts`), and what isn't JSON, such as
+    the Senedd's XML, by code that throws where it can't find what it
+    reads.
+    - Describe only what's read, as a field nobody reads can go without
+      harm.
+    - Take what a field can be from the service's own docs. One it can
+      leave out is `optional()` or `nullish()` with a comment saying when
+      it does (`tests/checks/answer-shapes.test.ts`). Never make one
+      optional to quiet a failure.
+    - A service's own set of codes, such as a guest's status, is
+      `z.string()` where the code has an answer for one it doesn't know.
+    - Oxlint refuses the ways round it in a binding: `res.json()`,
+      `JSON.parse()` and `as` (`ANSWER_RULES` in `oxlint.config.mts`), and
+      anywhere, `z.any()` and `z.custom()`.
   - **A binding asks again after a failure that passes by itself.** Each
     kind of failure says whether it does (`FAILURE_KINDS`): no answer, too
     many requests and the service's own error (500 and up) do; a key

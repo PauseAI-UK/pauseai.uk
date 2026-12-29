@@ -1,14 +1,15 @@
 import { expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { memberUrl, parliamentMembersUrl } from "@/lib/politicians/parliament";
+import { MEMBER_ENDING, memberUrl, Parliament } from "@/lib/politicians/parliament";
 import { OutsideFailure } from "./outside-failure.server";
 import { parliamentJson } from "./parliament.server";
 
+const [COMMONS, LORDS] = new Parliament().lists;
 const LISTS = "https://data.parliament.uk/membersdataplatform/services/mnis/members/query/:query/Addresses/";
 
 it("reads an answer past the byte-order mark Parliament starts its JSON with", async () => {
-  expect(await parliamentJson(parliamentMembersUrl("Lords"))).toHaveProperty("Members");
+  expect(await parliamentJson(LORDS.url, LORDS.shape)).toHaveProperty("Members");
 });
 
 it("waits and tries again when Parliament is busy", async () => {
@@ -21,14 +22,14 @@ it("waits and tries again when Parliament is busy", async () => {
       ++calls === 3 ? new HttpResponse(null, { status: 503, headers: { "Retry-After": "0" } }) : undefined,
     ),
   );
-  expect(await parliamentJson(parliamentMembersUrl("Commons"))).toHaveProperty("Members");
-  expect(await parliamentJson(memberUrl(7))).toHaveProperty("value");
+  expect(await parliamentJson(COMMONS.url, COMMONS.shape)).toHaveProperty("Members");
+  expect(await parliamentJson(memberUrl(7), MEMBER_ENDING)).toHaveProperty("value");
   expect(calls).toBe(4);
 });
 
 it("fails as Parliament's for a page of HTML in place of its JSON, even with a 200", async () => {
   server.use(http.get(memberUrl(9), () => HttpResponse.html("<html><body>Down for maintenance</body></html>")));
-  const failed = await parliamentJson(memberUrl(9)).catch((error: unknown) => error);
+  const failed = await parliamentJson(memberUrl(9), MEMBER_ENDING).catch((error: unknown) => error);
   expect(failed).toBeInstanceOf(OutsideFailure);
-  expect(failed).toMatchObject({ service: "parliament", kind: "refused", status: 200 });
+  expect(failed).toMatchObject({ service: "parliament", kind: "unreadable", status: 200 });
 });

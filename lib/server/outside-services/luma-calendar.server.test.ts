@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { inRun } from "@/lib/server/run-store.server";
+import { wholeLumaEvent } from "@/lib/server/fixtures/luma-shapes";
 import { lumaProblems } from "./luma-copy";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import {
@@ -16,9 +17,9 @@ import {
 
 const CALENDAR = "https://public-api.luma.com/v1/calendars/events/list";
 
-/** Answers the calendar request with these events, as Luma's API lists them. */
-function calendar(...entries: unknown[]) {
-  server.use(http.get(CALENDAR, () => HttpResponse.json({ entries, has_more: false })));
+/** Answers the calendar request with these events, each with the rest of what Luma's API lists. */
+function calendar(...entries: Parameters<typeof wholeLumaEvent>[0][]) {
+  server.use(http.get(CALENDAR, () => HttpResponse.json({ entries: entries.map(wholeLumaEvent), has_more: false })));
 }
 
 describe("getEvents", () => {
@@ -112,6 +113,9 @@ describe("getEvents", () => {
         url: "pauseai-nov26",
         name: "March",
         start_at: "2030-01-01T12:00:00Z",
+        timezone: "Europe/London",
+        cover_url: "",
+        location_type: "offline",
         geo_address_info: {
           address: "All Souls' Place",
           city: "London",
@@ -119,23 +123,26 @@ describe("getEvents", () => {
           country: "United Kingdom",
         },
       },
-      { url: "already-a-slug", name: "Call", start_at: "2030-01-02T18:00:00Z" },
+      {
+        url: "already-a-slug",
+        name: "Call",
+        start_at: "2030-01-02T18:00:00Z",
+        timezone: "Europe/London",
+        cover_url: "",
+        location_type: "online",
+      },
     ]);
   });
 
-  it("gives an in-person event its place, when Luma has both coordinates", async () => {
+  it("gives an in-person event its place, when Luma has one", async () => {
     const event = { name: "E", start_at: "2030-01-01T00:00:00Z", visibility: "public" };
     calendar(
       { ...event, url: "placed", coordinate: { latitude: 51.5, longitude: -0.12 } },
       { ...event, url: "no-coordinate", coordinate: null },
-      { ...event, url: "no-latitude", coordinate: { longitude: -0.12 } },
-      { ...event, url: "no-longitude", coordinate: { latitude: 51.5 } },
     );
     expect((await listed()).map((e) => [e.url, e.place])).toEqual([
       ["placed", { latitude: 51.5, longitude: -0.12 }],
       ["no-coordinate", undefined],
-      ["no-latitude", undefined],
-      ["no-longitude", undefined],
     ]);
   });
 
@@ -149,31 +156,23 @@ describe("getEvents", () => {
       geo_address_json: { address: "12 Private Road", city: "Bristol", region: "England", country: "United Kingdom" },
       coordinate: { latitude: 51.45, longitude: -2.59 },
     });
-    expect(await listed()).toEqual([
+    expect(await listed()).toMatchObject([
       {
         url: "secret-venue",
         name: "Meeting",
         start_at: "2030-01-01T18:00:00Z",
-        geo_address_info: { city: "Bristol", region: "England", country: "United Kingdom" },
+        geo_address_info: { address: undefined, city: "Bristol", region: "England", country: "United Kingdom" },
+        place: undefined,
       },
     ]);
   });
 
-  it("copes with an event that has no name, and an address with no city or country", async () => {
+  it("leaves out what an address has none of", async () => {
     calendar({
-      url: "untitled",
-      start_at: "2030-01-01T12:00:00Z",
-      visibility: "public",
+      url: "unplaced",
       geo_address_json: { address: "Venue TBD", city: null, region: "Scotland", country: null },
     });
-    expect(await listed()).toEqual([
-      {
-        url: "untitled",
-        name: "",
-        start_at: "2030-01-01T12:00:00Z",
-        geo_address_info: { address: "Venue TBD", region: "Scotland" },
-      },
-    ]);
+    expect((await listed()).map((e) => e.geo_address_info)).toEqual([{ address: "Venue TBD", region: "Scotland" }]);
   });
 
   it("lists only public events", async () => {
@@ -185,20 +184,25 @@ describe("getEvents", () => {
     expect((await listed()).map((e) => e.url)).toEqual(["public"]);
   });
 
-  it("drops entries without a url or start time", async () => {
-    calendar(
-      { url: "ok", name: "Fine", start_at: "2030-01-01T00:00:00Z", visibility: "public" },
-      { name: "No url", start_at: "2030-01-01T00:00:00Z", visibility: "public" },
-      { url: "no-start", name: "No start", visibility: "public" },
-      {},
-      null,
-    );
-    expect((await listed()).map((e) => e.url)).toEqual(["ok"]);
+  it("gives no address for an event Luma has only the town of", async () => {
+    calendar({ url: "ours", geo_address_json: { address: null, city: "Leeds" } });
+    expect((await listed())[0].geo_address_info).toEqual({ city: "Leeds" });
   });
 
-  it("returns nothing when Luma sends no entries", async () => {
-    server.use(http.get(CALENDAR, () => HttpResponse.json({})));
-    expect(await listed()).toEqual([]);
+  it("leaves out an event on another site, which Luma says nothing of who may see", async () => {
+    calendar({ url: "ours" }, { url: "https://example.org/theirs", platform: "external" });
+    expect((await listed()).map((e) => e.url)).toEqual(["ours"]);
+  });
+
+  it("gives null, saying which field, when Luma leaves one out or renames it", async () => {
+    const { start_at: starts_at, ...rest } = wholeLumaEvent({});
+    server.use(http.get(CALENDAR, () => HttpResponse.json({ entries: [{ ...rest, starts_at }], has_more: false })));
+    expect(
+      await inRun(async (run) => ({
+        events: await getEvents(PAUSEAI_UK_ORGANISATION),
+        why: run.problems.map((problem) => problem.said),
+      })),
+    ).toEqual({ events: null, why: [expect.stringContaining("entries.0.start_at")] });
   });
 
   it("gives null when Luma rejects the key", async () => {
@@ -260,27 +264,30 @@ describe("listCalendarEvents", () => {
     expect(page.nextCursor).toBeUndefined();
   });
 
-  it("passes the cursor on, takes api_id and access view, reads who can see each, and drops entries that aren't events", async () => {
+  it("passes the cursor on, and reads who runs each, its tags, who can see it and whether it needs approval", async () => {
     let cursor: string | null = null;
     server.use(
       http.get(CALENDAR, ({ request }) => {
         cursor = new URL(request.url).searchParams.get("pagination_cursor");
         return HttpResponse.json({
           entries: [
+            wholeLumaEvent({ id: "evt-theirs", access: "view", tags: [{ name: "Online" }] }),
+            wholeLumaEvent({ id: "evt-private", visibility: "private", require_approval: true }),
+            wholeLumaEvent({ id: "evt-members", visibility: "members-only" }),
+            wholeLumaEvent({ id: "evt-unknown", visibility: "friends-of-friends" }),
+            // One on another site, of which Luma's API gives these fields alone.
             {
-              api_id: "evt-old",
-              url: "x",
-              name: "X",
+              platform: "external",
+              id: "evt-elsewhere",
+              url: "https://example.org/elsewhere",
+              name: "Elsewhere",
               start_at: "2026-01-01T00:00:00Z",
-              visibility: "public",
-              access: "view",
-              tags: [{ name: "Online" }, null, { id: "tag-unnamed" }],
+              created_at: "2026-01-01T00:00:00Z",
+              timezone: "Europe/London",
+              geo_address_json: null,
+              coordinate: null,
+              tags: [],
             },
-            { url: "no-id", name: "Y", start_at: "2026-01-01T00:00:00Z", visibility: "public" },
-            { id: "evt-private", url: "p", name: "P", start_at: "2026-01-01T00:00:00Z", visibility: "private" },
-            { id: "evt-members", url: "m", name: "M", start_at: "2026-01-01T00:00:00Z", visibility: "members-only" },
-            { id: "evt-unknown", url: "u", name: "U", start_at: "2026-01-01T00:00:00Z", require_approval: true },
-            null,
           ],
           has_more: true,
           next_cursor: "c3",
@@ -290,11 +297,12 @@ describe("listCalendarEvents", () => {
     const page = await listCalendarEvents("c2");
     expect(cursor).toBe("c2");
     expect(page.entries.map((e) => [e.id, e.access, e.tags, e.visibility, e.requireApproval])).toEqual([
-      ["evt-old", "view", ["Online"], "public", false],
-      ["evt-private", "manage", [], "private", false],
+      ["evt-theirs", "view", ["Online"], "public", false],
+      ["evt-private", "manage", [], "private", true],
       ["evt-members", "manage", [], "members-only", false],
-      // Luma not saying who can see it, it's taken as private.
-      ["evt-unknown", "manage", [], "private", true],
+      // One the site doesn't know is taken as private.
+      ["evt-unknown", "manage", [], "private", false],
+      ["evt-elsewhere", "manage", [], "private", false],
     ]);
     expect(page.nextCursor).toBe("c3");
   });
@@ -325,13 +333,11 @@ describe("listCalendarEvents", () => {
         geo_address_json: null,
         location_visibility: "public",
       },
-      { id: "evt-unsaid", url: "u", name: "U", start_at: "2026-01-01T00:00:00Z" },
     );
     const page = await listCalendarEvents();
     expect(page.entries.map((e) => [e.id, e.location, e.locationVisibility])).toEqual([
       ["evt-home", home, "guests-only"],
       ["evt-online", null, "public"],
-      ["evt-unsaid", null, "public"],
     ]);
     // What the site's own pages are given still leaves the address out.
     expect(page.entries[0].geo_address_info).toEqual({
@@ -378,16 +384,11 @@ describe("listCalendarContacts", () => {
     expect((await listCalendarContacts("page-2")).entries).toHaveLength(1);
   });
 
-  it("takes id for a contact without user_id and no name, and drops one without an email or a date", async () => {
+  it("gives an empty name to a contact Luma has none for", async () => {
     server.use(
       http.get(CONTACTS, () =>
         HttpResponse.json({
-          entries: [
-            { id: "usr-a", email: "a@example.com", name: null, created_at: "2026-01-01T00:00:00Z" },
-            { user_id: "usr-b", created_at: "2026-01-01T00:00:00Z" },
-            { user_id: "usr-c", email: "c@example.com" },
-            null,
-          ],
+          entries: [{ user_id: "usr-a", email: "a@example.com", name: null, created_at: "2026-01-01T00:00:00Z" }],
           has_more: false,
         }),
       ),
@@ -448,11 +449,9 @@ describe("event tags", () => {
   beforeEach(() => vi.stubEnv("LUMA_API_KEY", "key"));
   afterEach(() => vi.unstubAllEnvs());
 
-  it("lists the calendar's tags by name, leaving out any without one", async () => {
+  it("lists the calendar's tags by name", async () => {
     server.use(
-      http.get(`${TAGS}/list`, () =>
-        HttpResponse.json({ entries: [{ id: "t1", name: "London" }, { id: "t2" }, null], has_more: false }),
-      ),
+      http.get(`${TAGS}/list`, () => HttpResponse.json({ entries: [{ id: "t1", name: "London" }], has_more: false })),
     );
     await expect(listEventTags()).resolves.toEqual(["London"]);
   });

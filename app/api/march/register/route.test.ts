@@ -44,7 +44,9 @@ describeWithDatabase("POST /api/march/register", () => {
     let body: unknown;
     server.use(
       // The event asks nothing of those who register.
-      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
+      http.get("https://public-api.luma.com/v1/events/get", () =>
+        HttpResponse.json({ require_approval: false, hosts: [], registration_questions: [] }),
+      ),
       http.post(ADD, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ skipped: [] });
@@ -89,7 +91,11 @@ describeWithDatabase("POST /api/march/register", () => {
     let body: unknown;
     server.use(
       http.get("https://public-api.luma.com/v1/events/get", () =>
-        HttpResponse.json({ registration_questions: [{ id: "q-postcode", label: "Your postcode" }] }),
+        HttpResponse.json({
+          require_approval: false,
+          hosts: [],
+          registration_questions: [{ id: "q-postcode", label: "Your postcode" }],
+        }),
       ),
       http.post(ADD, async ({ request }) => {
         body = await request.json();

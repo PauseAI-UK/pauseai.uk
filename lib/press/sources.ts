@@ -6,6 +6,8 @@
 // (sources.server.ts). Nothing here asks: these are the request's words and
 // the check of its answer, which run in tests on stored answers.
 
+import { z } from "zod";
+
 /** A site the survey has met: its host, without "www.", and its name as Google News gives it. */
 export type Source = { site: string; name: string };
 
@@ -66,27 +68,17 @@ export const SOURCES_SYSTEM = `You sort news sources for PauseAI UK, a campaign 
 
 2. Whether it's one of the outlets already on the list, under another name: the same publication, as "BBC News" is "BBC" and "time.com" is "TIME". A different publication with a similar name isn't: "The Times" isn't "TIME", the Irish "Independent.ie" isn't the British "The Independent", and an edition in another country ("Wired Italia") isn't the main one. A photo agency's or distributor's page of another outlet's pictures isn't that outlet: "Reuters Connect (Anadolu Agency)" isn't Anadolu. Give the listed name exactly, or null.`;
 
-export const SOURCES_SCHEMA = {
-  type: "object",
-  properties: {
-    sources: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string" },
-          kind: { type: "string", enum: [...SOURCE_KINDS, "unknown"] },
-          sameAs: { anyOf: [{ type: "string" }, { type: "null" }] },
-          why: { type: "string" },
-        },
-        required: ["id", "kind", "sameAs", "why"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["sources"],
-  additionalProperties: false,
-} as const;
+/** What Claude is asked to answer with: a judgement of each source, by its place in the list. */
+export const SOURCES_ANSWER = z.object({
+  sources: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum([...SOURCE_KINDS, "unknown"]),
+      sameAs: z.string().nullable(),
+      why: z.string(),
+    }),
+  ),
+});
 
 /** The request about `sources`, each by its place in the list, beside the outlets on /press. */
 export function sourcesPrompt(sources: Source[], outlets: string[]): string {
@@ -96,25 +88,27 @@ export function sourcesPrompt(sources: Source[], outlets: string[]): string {
 
 /**
  * Claude's answer about `sources`, checked: a judgement for each source it
- * answered for, by its place in the list. A kind that isn't one of KINDS,
- * or an outlet that isn't one of `outlets`, is taken as none, and an answer
- * it gave twice as its first.
+ * answered for, by its place in the list. A kind of "unknown", or
+ * an outlet that isn't one of `outlets`, is taken as none, and an answer it
+ * gave twice as its first.
  */
-export function readSources(answer: unknown, sources: Source[], outlets: string[]): SourceJudgement[] {
-  const listed = (answer as { sources?: unknown })?.sources;
-  if (!Array.isArray(listed)) return [];
+export function readSources(
+  { sources: listed }: z.infer<typeof SOURCES_ANSWER>,
+  sources: Source[],
+  outlets: string[],
+): SourceJudgement[] {
   const judged = new Map<number, SourceJudgement>();
-  for (const item of listed as { id?: unknown; kind?: unknown; sameAs?: unknown; why?: unknown }[]) {
-    const source = sources[Number(item?.id)];
+  for (const item of listed) {
+    const source = sources[Number(item.id)];
     if (!source || judged.has(Number(item.id))) continue;
     const kind = SOURCE_KINDS.find((k) => k === item.kind) ?? null;
-    const sameAs = typeof item.sameAs === "string" && outlets.includes(item.sameAs) ? item.sameAs : null;
+    const sameAs = item.sameAs !== null && outlets.includes(item.sameAs) ? item.sameAs : null;
     judged.set(Number(item.id), {
       site: source.site,
       kind,
       tier: kind && KINDS[kind],
       sameAs,
-      reason: String(item.why ?? "").slice(0, 300),
+      reason: item.why.slice(0, 300),
     });
   }
   return [...judged.values()];

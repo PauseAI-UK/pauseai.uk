@@ -1,13 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "@/lib/server/config.server";
 import { webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
-import {
-  isMeta,
-  WHATSAPP_FIELDS,
-  whatsAppApplied,
-  whatsAppChanges,
-  whatsAppHandlers,
-} from "@/lib/broadcasts/whatsapp-webhooks.server";
+import { isMeta, whatsAppApplied, whatsAppChanges, whatsAppHandlers } from "@/lib/broadcasts/whatsapp-webhooks.server";
+import { WHATSAPP_SHAPES } from "@/lib/broadcasts/whatsapp-payloads.server";
 import { verifyToken } from "@/lib/broadcasts/whatsapp-verify-token.mjs";
 import { broadcastProblems } from "@/lib/broadcasts/copy";
 
@@ -33,6 +28,7 @@ export async function GET(request: NextRequest) {
  */
 export const POST = webhookRoute({
   from: "WhatsApp",
+  service: "whatsapp",
   // The Meta app's secret is the environment's, one for every call, so nothing in a call says whose it is.
   verify: (request: Request, body: string) => (isMeta(request, body) ? { organisation: WHOSE_ADDRESS } : undefined),
   // Meta gives a call no ID. Each status, message and decision is applied once by its own, but for a copy's
@@ -40,7 +36,7 @@ export const POST = webhookRoute({
   id: null,
   body: "json",
   events: whatsAppChanges,
-  types: WHATSAPP_FIELDS,
+  shapes: WHATSAPP_SHAPES,
   handlers: whatsAppHandlers,
   problems: { unreadable: broadcastProblems.whatsAppWebhookNotRecorded() },
   answer: whatsAppApplied,

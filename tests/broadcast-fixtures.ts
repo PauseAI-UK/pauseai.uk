@@ -63,8 +63,8 @@ export async function addFollowers(people: Follower[]): Promise<number[]> {
   const event = followersEvent();
   const guests = people.map((one): FlowLumaGuest => {
     const answers = [
-      ...(one.postcode ? [{ label: "What's your postcode?", answer: one.postcode }] : []),
-      ...(one.addressFirstLine ? [{ label: "First line of your address", answer: one.addressFirstLine }] : []),
+      ...(one.postcode ? [{ label: "What's your postcode?", value: one.postcode }] : []),
+      ...(one.addressFirstLine ? [{ label: "First line of your address", value: one.addressFirstLine }] : []),
     ];
     return {
       ...lumaGuest("evt-1", { name: one.name, email: one.email, user: one.id }, "2026-09-20T10:00:00Z"),

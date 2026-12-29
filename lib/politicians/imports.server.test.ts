@@ -70,6 +70,14 @@ function commonsHas(members: Member[]) {
 
 const [DORA, POLLY, MO] = PARLIAMENT_MEMBERS.Commons.Members.Member;
 
+/** A member's address at Parliament, with `email`. */
+const address = (Email: string | null) => ({ "@Type_Id": "1", IsPreferred: "True", Address1: null, Email });
+
+/** A member as the Senedd's XML lists them, with no party, email or photo. */
+const memberOfSenedd = (id: number, name: string) =>
+  `<councillor><councillorid>${id}</councillorid><fullusername>${name} MS</fullusername><politicalpartytitle></politicalpartytitle>` +
+  `<photobigurl></photobigurl><workaddress><email></email></workaddress></councillor>`;
+
 /** `count` made-up MPs, each in a seat of their own. */
 const many = (count: number): Member[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -78,7 +86,7 @@ const many = (count: number): Member[] =>
     DisplayAs: `Many ${i}`,
     ListAs: `${i}, Many`,
     MemberFrom: "Manchester Rusholme",
-    Addresses: { Address: { "@Type_Id": "1", Email: null } },
+    Addresses: { Address: address(null) },
   })) as Member[];
 
 beforeEach(() => vi.stubEnv("TEST_MP_EMAIL", "test-mp@parliament.example"));
@@ -156,7 +164,7 @@ describeWithDatabase("importPoliticians", () => {
     // A body that stops listing one: none, and the run changes nothing else.
     server.use(
       http.get("https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard", () =>
-        HttpResponse.text(SENEDD_MEMBERS.replace(/<photo\w+>[^<]*<\/photo\w+>/g, "")),
+        HttpResponse.text(SENEDD_MEMBERS.replace(/(<photo\w+>)[^<]*/g, "$1")),
       ),
     );
     expect((await importPoliticians("senedd", JO)).status).toBe("unchanged");
@@ -184,7 +192,7 @@ describeWithDatabase("importPoliticians", () => {
 
   it("moves to the body's new address once it stops listing ours, keeping the old one as theirs", async () => {
     await importPoliticians("parliament", JO);
-    commonsHas([{ ...POLLY, Addresses: { Address: { "@Type_Id": "1", Email: "polly.new@parliament.uk" } } }, DORA, MO]);
+    commonsHas([{ ...POLLY, Addresses: { Address: address("polly.new@parliament.uk") } }, DORA, MO]);
     await importPoliticians("parliament", JO);
     expect((await people()).find((p) => p.name === "Polly Placeholder")!.email).toBe("polly.new@parliament.uk");
     expect((await addresses()).filter((a) => a.name === "Polly Placeholder").map((a) => a.address)).toEqual([
@@ -215,8 +223,8 @@ describeWithDatabase("importPoliticians", () => {
 
   it("gives an address two members list to neither", async () => {
     commonsHas([
-      { ...DORA, Addresses: { Address: { "@Type_Id": "1", Email: "shared@parliament.uk" } } },
-      { ...POLLY, Addresses: { Address: { "@Type_Id": "1", Email: "shared@parliament.uk" } } },
+      { ...DORA, Addresses: { Address: address("shared@parliament.uk") } },
+      { ...POLLY, Addresses: { Address: address("shared@parliament.uk") } },
     ]);
     await importPoliticians("parliament", JO);
     expect((await addresses()).map((a) => a.address)).not.toContain("shared@parliament.uk");
@@ -506,12 +514,10 @@ describeWithDatabase("importPoliticians", () => {
     );
     expect((await importPoliticians("senedd", JO)).status).toBe("unchanged");
     expect(asked).toBe(0);
-    const member = (id: number, name: string) =>
-      `<councillor><councillorid>${id}</councillorid><fullusername>${name} MS</fullusername></councillor>`;
     server.use(
       http.get("https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard", () =>
         HttpResponse.text(
-          `<wards><ward><wardtitle>Ynys Môn</wardtitle>${member(92002, "Rhun ap Iorwerth")}${member(92003, "Sam Unknown")}</ward></wards>`,
+          `<wards><ward><wardtitle>Ynys Môn</wardtitle>${memberOfSenedd(92002, "Rhun ap Iorwerth")}${memberOfSenedd(92003, "Sam Unknown")}</ward></wards>`,
         ),
       ),
     );
@@ -549,9 +555,9 @@ describeWithDatabase("importPoliticians", () => {
       http.get("https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard", () =>
         HttpResponse.text(
           `<wards><ward><wardtitle>Ynys Môn</wardtitle>` +
-            `<councillor><councillorid>92004</councillorid><fullusername>Sarah Cooper-Lesadd MS</fullusername></councillor>` +
-            `<councillor><councillorid>92005</councillorid><fullusername>Jane Long Bailey MS</fullusername></councillor>` +
-            `<councillor><councillorid>92006</councillorid><fullusername>Rhun ap Iorwerth MS</fullusername></councillor>` +
+            memberOfSenedd(92004, "Sarah Cooper-Lesadd") +
+            memberOfSenedd(92005, "Jane Long Bailey") +
+            memberOfSenedd(92006, "Rhun ap Iorwerth") +
             `</ward></wards>`,
         ),
       ),

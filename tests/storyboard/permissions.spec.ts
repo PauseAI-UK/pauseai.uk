@@ -1,4 +1,4 @@
-import type { APIRequestContext, Browser, Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { IMPORT_JOBS, importPath } from "@/lib/import-runs";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
@@ -16,7 +16,7 @@ import {
   WITH_SUPPORTERS,
 } from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
-import { WEBHOOK_AUTH } from "./postmark-steps";
+import { postBounce } from "./postmark-steps";
 import { importCivicrm, importFromLuma, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, flowStorageState, madeUpAddress, frame, story, test } from "./fixtures";
@@ -52,25 +52,6 @@ async function writeLetter(page: Page, sender: string) {
   await sendLetter(page, testy);
 }
 
-/** Postmark's bounce webhook for an email to `address` that we can't place, as a forwarded reply's might be. */
-async function postBounce(request: APIRequestContext, address: string) {
-  const bounce = await request.post(`${BASE}/api/postmark/bounce`, {
-    headers: { Authorization: WEBHOOK_AUTH },
-    data: {
-      RecordType: "Bounce",
-      Type: "HardBounce",
-      TypeCode: 1,
-      Name: "Hard bounce",
-      Description: "The server was unable to deliver your message (ex: unknown user, mailbox not found).",
-      Email: address,
-      BouncedAt: "2026-10-16T12:00:00Z",
-      Inactive: true,
-      CanActivate: true,
-    },
-  });
-  expect(await bounce.json()).toEqual({ recorded: true });
-}
-
 /** The ID of the politician named `name` in the flow's database. */
 const politicianId = (database: string, name: string) =>
   runSql(database, `SELECT id FROM notable_people WHERE name = '${name}'`)[0];
@@ -87,7 +68,8 @@ test("A new account", async ({ page, request, flowDatabase }) => {
   await importCivicrm(request, BASE);
   const sender = madeUpAddress("Jane Smith", 31);
   await writeLetter(page, sender);
-  await postBounce(request, sender);
+  // Of an email we can't place, as a forwarded reply's might be.
+  await postBounce(request, { address: sender });
   // Everyone the flow's database knows of, by name and by every address.
   const secrets = runSql(
     flowDatabase,
@@ -227,22 +209,7 @@ test("Addresses to fix without Supporters", async ({ page, request, flowDatabase
   await fillLetter(page, madeUpAddress("Jane Smith", 32));
   await sendLetter(page, bouncy);
   const messageId = runSql(flowDatabase, "SELECT message_id FROM email_sends WHERE purpose = 'letter'")[0];
-  const bounce = await request.post(`${BASE}/api/postmark/bounce`, {
-    headers: { Authorization: WEBHOOK_AUTH },
-    data: {
-      RecordType: "Bounce",
-      MessageID: messageId,
-      Type: "HardBounce",
-      TypeCode: 1,
-      Name: "Hard bounce",
-      Description: "The server was unable to deliver your message (ex: unknown user, mailbox not found).",
-      Email: "no-such-mailbox@pauseai.uk",
-      BouncedAt: "2026-10-16T12:00:00Z",
-      Inactive: true,
-      CanActivate: true,
-    },
-  });
-  expect(await bounce.json()).toEqual({ recorded: true });
+  await postBounce(request, { messageId });
 
   await logIn(page, flowDatabase);
   story("Addresses to fix names the letter that bounced, and links to it, as it does for everyone.");
@@ -274,7 +241,7 @@ test("Unblocking a supporter's address", async ({ page, request, flowDatabase })
   );
   await importPoliticians(request, BASE, flowDatabase);
   await importLuma(request, BASE);
-  await postBounce(request, "jane.fixture@example.com");
+  await postBounce(request, { address: "jane.fixture@example.com" });
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);

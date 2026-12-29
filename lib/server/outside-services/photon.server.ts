@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { OutsideBinding } from "./outside-binding.server";
 import { photonFake } from "@/lib/server/fixtures/fakes/places";
 
@@ -23,19 +24,27 @@ export type PhotonPlace = { name: string; address: string; latitude: number; lon
 export type PhotonPoint = { name?: string; address: string };
 
 /** A feature's properties, as far as we read them (https://github.com/komoot/photon). */
-type Properties = {
-  name?: string;
-  housenumber?: string;
-  street?: string;
-  locality?: string;
-  district?: string;
-  city?: string;
-  postcode?: string;
-  country?: string;
-  countrycode?: string;
-};
+const PROPERTIES = z.object({
+  // Photon gives only what OpenStreetMap has of a place, so any of these can be missing.
+  name: z.string().optional(),
+  housenumber: z.string().optional(),
+  street: z.string().optional(),
+  locality: z.string().optional(),
+  district: z.string().optional(),
+  city: z.string().optional(),
+  postcode: z.string().optional(),
+  country: z.string().optional(),
+  countrycode: z.string().optional(),
+});
+type Properties = z.infer<typeof PROPERTIES>;
 
-type Feature = { geometry: { coordinates: [number, number] }; properties: Properties };
+/** What Photon answers: the places it found, each with its point, longitude first. */
+const FOUND = z.object({
+  features: z.array(
+    z.object({ geometry: z.object({ coordinates: z.tuple([z.number(), z.number()]) }), properties: PROPERTIES }),
+  ),
+});
+type Feature = z.infer<typeof FOUND>["features"][number];
 
 /** How many matches a search gives. */
 const MATCHES = 8;
@@ -70,7 +79,7 @@ async function features(url: string): Promise<Feature[]> {
     asked: new URL(url).pathname,
     headers: { accept: "application/json" },
   });
-  return ((await photon.json(res))?.features ?? []) as Feature[];
+  return (await photon.json(res, FOUND, new URL(url).pathname)).features;
 }
 
 /**

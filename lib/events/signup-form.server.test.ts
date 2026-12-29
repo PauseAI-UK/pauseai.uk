@@ -76,7 +76,7 @@ describeWithDatabase("a public form that signs someone up for Luma events", () =
     server.use(
       http.post(ADD, async ({ request }) => {
         asked.push(await request.json());
-        return HttpResponse.json({});
+        return HttpResponse.json({ skipped: [] });
       }),
     );
     const jane = { email: "jane.smith@example.com", turnstileToken: "t" };

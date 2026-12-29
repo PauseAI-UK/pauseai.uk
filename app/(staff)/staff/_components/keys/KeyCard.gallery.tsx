@@ -128,6 +128,10 @@ export const keyCardGallery: Example[] = [
         render: card({ source: PASTED, check: { works: false, kind: "rate-limited" } }, { source: PASTED }),
       },
       {
+        label: "Luma answering with something the site can't read",
+        render: card({ source: PASTED, check: { works: false, kind: "unreadable" } }, { source: PASTED }),
+      },
+      {
         label: "Luma not answering",
         render: card({ source: PASTED, check: { works: false, kind: "unreachable" } }, { source: PASTED }),
       },

@@ -86,7 +86,11 @@ the canned responses are each service's fake, in
 
 - **Vitest Node:** MSW (`tests/fixtures/msw.ts`) answers every outside
   request from the fakes. A request with no fake fails the test. To test a
-  different response, use `server.use(http.get(...))` in the test.
+  different response, use `server.use(http.get(...))` in the test, with
+  every field the service gives, as the binding fails on an answer without
+  one it reads. `wholeLumaEvent()` and `wholeLumaGuest()`
+  (`lib/server/fixtures/luma-shapes.ts`) and `inboundEmail()`
+  (`tests/postmark-webhooks.ts`) fill in the ones a test doesn't care about.
 - **Vitest Browser:** components receive data as props, so pass fixture data
   in. `next/navigation` is mocked in `tests/vitest.setup.browser.tsx`, since
   there is no Next router. Every test starts at the storyboard's moment,
@@ -353,6 +357,7 @@ in its opening comment. The ones a new piece of code meets most:
 | A page has no branches                                                                                                                 | `thin-pages.test.ts`                                                      |
 | The site's header and footer are drawn only by `SiteFrame`                                                                             | `site-frame.test.ts`                                                      |
 | A caught error is rethrown or reported with `problem()`, and every job runs as a run of the import log (`docs/code-rules.md`, "Rules") | `caught-errors.test.ts`, `problem-reporting.test.ts`, `cron-runs.test.ts` |
+| A field an outside service can leave out has a comment saying when (`docs/code-rules.md`, "Errors")                                    | `answer-shapes.test.ts`                                                   |
 | A module's name says where it runs (`docs/code-structure.md`, "Where code runs")                                                       | `runs-where.test.ts`                                                      |
 | A staff page, route handler or Server Action calls `requireStaff()` first, each exported action for itself                             | `staff-auth.test.ts`                                                      |
 | A staff component sets no width of its own (`docs/staff-pages.md`, "Staff pages")                                                      | `staff-widths.test.ts`                                                    |

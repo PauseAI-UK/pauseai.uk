@@ -51,7 +51,7 @@ describeWithDatabase("GET /staff/outreach/conferences/<id>/download", () => {
   beforeEach(async () => {
     requestCookies.clear();
     vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
+    server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({ skipped: [] })));
     await notifications();
   });
   afterEach(() => vi.unstubAllEnvs());

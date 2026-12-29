@@ -39,7 +39,7 @@ async function jane(organisation: Organisation, town: string) {
                   { name: "Jane Smith", email: "jane@example.com", user: "usr-1" },
                   "2026-09-20T10:00:00Z",
                 ),
-                registration_answers: [{ label: "Your postcode", answer: "SW1A 1AA" }],
+                registration_answers: [{ label: "Your postcode", value: "SW1A 1AA" }],
               },
             ],
           },

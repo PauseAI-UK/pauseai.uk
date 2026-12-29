@@ -185,7 +185,7 @@ async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolea
       event.visibility,
       event.requireApproval,
       event.locationVisibility,
-      event.timezone || null,
+      event.timezone,
     ],
     db,
   );

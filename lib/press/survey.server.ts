@@ -22,7 +22,7 @@ import {
   readJudgements,
   reviewPrompt,
   SYSTEM_PROMPT,
-  VERDICT_SCHEMA,
+  VERDICTS_ANSWER,
   plain,
   type Candidate,
   type Judgement,
@@ -267,7 +267,8 @@ async function readOne(find: Unread, known: Known): Promise<Judged | "known" | "
   // An excerpt is around a mention, so it's never blank.
   const mentions = excerpts(page.text, MENTION).map((excerpt) => plain(excerpt, 600) as string);
   const passage =
-    captions.find((caption) => /\bpause ?ai\b/i.test(caption)) ?? plain(excerpts(page.text, MENTION, 120, 1)[0], 300);
+    captions.find((caption) => /\bpause ?ai\b/i.test(caption)) ??
+    plain(excerpts(page.text, MENTION, 120, 1)[0] ?? "", 300);
   await query(
     `UPDATE press_finds SET url = $2, passage = $3, medium = $4, site = $5, reads = reads + 1, read_failure = NULL
      WHERE id = $1`,
@@ -282,8 +283,8 @@ async function readOne(find: Unread, known: Known): Promise<Judged | "known" | "
     date: find.date,
     patterns,
     page: {
-      title: plain(page.title, 300),
-      siteName: plain(page.siteName, 80),
+      title: plain(page.title ?? "", 300),
+      siteName: plain(page.siteName ?? "", 80),
       published: page.published,
       captions,
       excerpts: mentions,
@@ -332,7 +333,7 @@ async function read(
     ? await Promise.all([
         orFallback(pressProblems.notJudged({ finds: candidates.length }), [], async () =>
           readJudgements(
-            await askClaude({ system: SYSTEM_PROMPT, prompt: reviewPrompt(candidates), schema: VERDICT_SCHEMA }),
+            await askClaude({ system: SYSTEM_PROMPT, prompt: reviewPrompt(candidates), shape: VERDICTS_ANSWER }),
             new Set(candidates.map((candidate) => candidate.id)),
           ),
         ),

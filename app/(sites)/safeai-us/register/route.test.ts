@@ -93,7 +93,7 @@ describeWithDatabase("POST /register at March to Freeze AI's address", () => {
     server.use(
       http.post("https://public-api.luma.com/v1/events/guests/add", async ({ request }) => {
         asked = await request.json();
-        return HttpResponse.json({});
+        return HttpResponse.json({ skipped: [] });
       }),
     );
     expect(await register(person)).toEqual({ ok: true });

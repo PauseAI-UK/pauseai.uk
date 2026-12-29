@@ -10,6 +10,9 @@ import {
 } from "@/tests/database";
 import { findMp } from "./find-mp.server";
 
+/** What postcodes.io gives of where a postcode is when it knows only its constituency. */
+const NOWHERE = { latitude: null, longitude: null, admin_district: null };
+
 describeWithDatabase("findMp", () => {
   useTestDatabase();
   beforeEach(() => vi.restoreAllMocks());
@@ -37,6 +40,8 @@ describeWithDatabase("findMp", () => {
       http.get("https://api.postcodes.io/postcodes/:postcode", () =>
         HttpResponse.json({
           result: {
+            ...NOWHERE,
+            country: "Wales",
             parliamentary_constituency: "Montgomeryshire and Glyndwr",
             codes: { parliamentary_constituency: "W07000102" },
           },
@@ -50,7 +55,14 @@ describeWithDatabase("findMp", () => {
     await addTestPolitician();
     server.use(
       http.get("https://api.postcodes.io/postcodes/:postcode", () =>
-        HttpResponse.json({ result: { parliamentary_constituency: "Cities of London and Westminster" } }),
+        HttpResponse.json({
+          result: {
+            ...NOWHERE,
+            country: "England",
+            parliamentary_constituency: "Cities of London and Westminster",
+            codes: { parliamentary_constituency: null },
+          },
+        }),
       ),
     );
     expect(await findMp("SW1A 1AA")).not.toHaveProperty("place");

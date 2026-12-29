@@ -25,7 +25,7 @@ export type FlowLumaGuest = {
   registered_at: string;
   phone_number?: string;
   /** Their answers to the event's questions, such as a postcode. */
-  registration_answers?: { label: string; answer: string }[];
+  registration_answers?: { label: string; value: string }[];
   /** Where they came from, by the link they registered through. */
   utm_source?: string;
 };

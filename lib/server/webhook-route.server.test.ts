@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { serverProblems } from "./copy";
 import { currentOrganisation } from "./organisation.server";
 import { oneEvent, webhookRoute, WHOSE_ADDRESS } from "./webhook-route.server";
 
-const TYPES = ["made", "ended"] as const;
+const EVENT = z.object({ n: z.number().optional() });
+const SHAPES = { made: EVENT, ended: EVENT };
 const UNREADABLE = serverProblems.badBody({ from: "Postmark" });
 
 /** What a handler was called with, and for which organisation. */
@@ -28,12 +30,13 @@ const keep =
 /** A service whose body carries a list of events, sent with the header "secret: yes", and with no ID for a call. */
 const POST = webhookRoute({
   from: "Example",
+  service: "luma",
   verify: (request: Request) => (request.headers.get("secret") === "yes" ? { organisation: WHOSE_ADDRESS } : undefined),
   id: null,
   body: "json",
   events: (body: object) =>
     (body as { events: { type: unknown; n?: number }[] }).events.map((event) => ({ type: event.type, event })),
-  types: TYPES,
+  shapes: SHAPES,
   handlers: { made: keep("made"), ended: keep("ended") },
   problems: { unreadable: UNREADABLE },
   answer: (did: number[]) => ({ did }),
@@ -87,32 +90,42 @@ describe("webhookRoute", () => {
   });
 
   it("reports a body it can't read, with why, and answers 200 as having done nothing, so it isn't sent again", async () => {
-    // Not JSON; JSON that's no object; and an object its service's reader can't read.
-    for (const body of ["not json", "5", "null", { events: 5 }]) {
+    // Not JSON, and JSON that's no object.
+    for (const body of ["not json", "5", "null"]) {
       const res = await POST(call(body));
       expect(res.status, JSON.stringify(body)).toBe(200);
       expect(await res.json()).toEqual({ did: [] });
     }
     expect(handled).toEqual([]);
     const said = vi.mocked(console.error).mock.calls;
-    expect(said.map(([what]) => what)).toEqual(Array(4).fill(UNREADABLE.what));
+    expect(said.map(([what]) => what)).toEqual(Array(3).fill(UNREADABLE.what));
     expect(said.map(([, why]) => why)).toEqual([
       expect.stringContaining("JSON"),
       "Not a JSON object",
       "Not a JSON object",
-      expect.stringContaining("map is not a function"),
     ]);
     expect(console.info).toHaveBeenLastCalledWith('Example webhook: {"did":[]}');
+  });
+
+  it("throws for an event that isn't the shape its type should be, once the rest are handled, so it's sent again", async () => {
+    const events = [{ type: "made", n: "one" }, { type: "ended", n: 2 }, { type: "made" }];
+    await expect(POST(call({ events }))).rejects.toMatchObject({
+      service: "luma",
+      kind: "unreadable",
+      message: expect.stringContaining("for a made webhook isn't the shape we read: n:"),
+    });
+    expect(handled.map(({ type }) => type)).toEqual(["ended", "made"]);
   });
 
   it("throws on what a handler throws, reporting nothing, so Next answers 500 and keeps the error", async () => {
     const failing = webhookRoute({
       from: "Example",
+      service: "luma",
       verify: () => ({ organisation: WHOSE_ADDRESS }),
       id: null,
       body: "json",
-      events: oneEvent<{ type?: string }>((event) => event.type),
-      types: TYPES,
+      events: oneEvent("type"),
+      shapes: SHAPES,
       handlers: {
         made: () => {
           throw new Error("The database is down");
@@ -136,11 +149,12 @@ describe("webhookRoute", () => {
     /** A service that signs for March to Freeze AI, whatever address the call came to, and gives each call an ID. */
     const signed = webhookRoute({
       from: "Example",
+      service: "luma",
       verify: () => ({ organisation: ALLIANCE_ORGANISATION, at: 5 }),
       id: (request: Request) => request.headers.get("call-id"),
       body: "json",
-      events: oneEvent<{ type?: string; n?: number }>((event) => event.type),
-      types: TYPES,
+      events: oneEvent("type"),
+      shapes: SHAPES,
       handlers: {
         made: (event, { id, by }) => keep("made")({ n: by.at }, { id }),
         ended: keep("ended"),
@@ -172,11 +186,12 @@ describe("webhookRoute", () => {
   it("refuses, as it's compiled, a spec whose handlers miss a type it says it handles", () => {
     const spec = {
       from: "Example",
+      service: "luma",
       verify: () => ({ organisation: WHOSE_ADDRESS }),
       id: null,
       body: "json",
-      events: oneEvent<object>(() => "made"),
-      types: TYPES,
+      events: oneEvent("type"),
+      shapes: SHAPES,
       problems: { unreadable: UNREADABLE },
       answer: (did: number[]) => ({ did }),
     } as const;

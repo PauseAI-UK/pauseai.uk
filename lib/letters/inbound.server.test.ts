@@ -6,7 +6,8 @@ import { sql } from "@/tests/build";
 import { addRow, addRows, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
-import { forwardReply, isAutoReply } from "./inbound.server";
+import { forwardReply, type InboundEmail, isAutoReply } from "./inbound.server";
+import { inboundEmail } from "@/tests/postmark-webhooks";
 import { gunzipSync } from "node:zlib";
 import { letterReply } from "@/lib/server/outside-services/blobs.server";
 import { threadMessages } from "./threads.server";
@@ -65,16 +66,15 @@ describeWithDatabase("forwardReply", () => {
     return sent;
   }
 
-  const reply = (mailbox: string, extra = {}) => ({
-    MessageID: "inbound-1",
-    FromFull: { Email: "test-mp@parliament.example", Name: "Testy McTestface MP" },
-    ToFull: [{ Email: `${mailbox}@letters.pauseai.uk` }],
-    CcFull: [],
-    Subject: "Re: S",
-    Date: "Mon, 12 Oct 2026 10:00:00 +0100",
-    TextBody: "Thanks for your letter.",
-    ...extra,
-  });
+  const reply = (mailbox: string, extra: Partial<InboundEmail> = {}) =>
+    inboundEmail({
+      MessageID: "inbound-1",
+      FromFull: { Email: "test-mp@parliament.example", Name: "Testy McTestface MP" },
+      ToFull: [{ Email: `${mailbox}@letters.pauseai.uk`, Name: "" }],
+      Date: "Mon, 12 Oct 2026 10:00:00 +0100",
+      TextBody: "Thanks for your letter.",
+      ...extra,
+    });
 
   const events = () =>
     query<{ status: string; details: object }>("SELECT status, details FROM letter_events ORDER BY id");
@@ -88,7 +88,7 @@ describeWithDatabase("forwardReply", () => {
     expect(
       await forwardReply(
         reply(mailbox, {
-          Attachments: [{ Name: "a.pdf", Content: "QQ==", ContentType: "application/pdf", ContentLength: 1 }],
+          Attachments: [{ Name: "a.pdf", Content: "QQ==", ContentType: "application/pdf" }],
         }),
       ),
     ).toEqual(["replies@pauseai.uk", "Jane@Example.com"]);
@@ -192,8 +192,11 @@ describeWithDatabase("forwardReply", () => {
       await forwardReply(
         reply(mailbox, {
           // Her email gives no name: her address is bare where answering it reaches her.
-          FromFull: { Email: "jane@example.com" },
-          ToFull: [{ Email: "test-mp@parliament.example" }, { Email: `${mailbox}@letters.pauseai.uk` }],
+          FromFull: { Email: "jane@example.com", Name: "" },
+          ToFull: [
+            { Email: "test-mp@parliament.example", Name: "" },
+            { Email: `${mailbox}@letters.pauseai.uk`, Name: "" },
+          ],
         }),
       ),
     ).toEqual(["replies@pauseai.uk"]);
@@ -248,18 +251,29 @@ describeWithDatabase("forwardReply", () => {
     expect(
       await forwardReply(
         reply(mailbox, {
-          ToFull: [{ Email: "Replies@PauseAI.uk" }, { Email: `${mailbox}@letters.pauseai.uk` }],
+          ToFull: [
+            { Email: "Replies@PauseAI.uk", Name: "" },
+            { Email: `${mailbox}@letters.pauseai.uk`, Name: "" },
+          ],
         }),
       ),
     ).toEqual(["Jane@Example.com"]);
     expect(sent).toHaveLength(1);
   });
 
-  it("copes without a shared inbox, or with a reply missing its details", async () => {
+  it("copes without a shared inbox, or with a reply whose details are empty", async () => {
     vi.stubEnv("POLICY_INBOX", "");
     const mailbox = await sentLetter();
     const sent = postmark();
-    expect(await forwardReply({ OriginalRecipient: `${mailbox}@letters.pauseai.uk` })).toEqual(["Jane@Example.com"]);
+    expect(
+      await forwardReply(
+        inboundEmail({
+          OriginalRecipient: `${mailbox}@letters.pauseai.uk`,
+          FromFull: { Email: "", Name: "" },
+          Subject: "",
+        }),
+      ),
+    ).toEqual(["Jane@Example.com"]);
     expect(sent[0].Subject).toBe("");
     expect(sent[0].TextBody).toContain("From:  <>\nDate: \n");
     expect(sent[0].ReplyTo).toBe(`"Jane Smith" <${mailbox}@letters.pauseai.uk>`);
@@ -269,7 +283,7 @@ describeWithDatabase("forwardReply", () => {
         details: {
           from: "",
           name: "",
-          messageId: null,
+          messageId: "inbound-1",
           backend: "postmark",
           handling: [{ outcome: "forwarded", to: "Jane@Example.com", reason: "sender", at: expect.any(String) }],
         },
@@ -283,9 +297,11 @@ describeWithDatabase("forwardReply", () => {
     const address = "Jane.Smith.482913@Letters.PauseAI.uk";
     expect(await forwardReply(reply("other", { ToFull: [], OriginalRecipient: address }))).toHaveLength(2);
     expect(
-      await forwardReply(reply("other", { ToFull: [{ Name: "No address" }], CcFull: [{ Email: address }] })),
+      await forwardReply(
+        reply("other", { ToFull: [{ Email: "", Name: "No address" }], CcFull: [{ Email: address, Name: "" }] }),
+      ),
     ).toHaveLength(2);
-    expect(await forwardReply(reply("other", { ToFull: [], BccFull: [{ Email: address }] }))).toHaveLength(2);
+    expect(await forwardReply(reply("other", { ToFull: [], BccFull: [{ Email: address, Name: "" }] }))).toHaveLength(2);
     expect(sent).toHaveLength(6);
   });
 
@@ -359,7 +375,10 @@ describeWithDatabase("forwardReply", () => {
     postmark();
     const both = reply("jane.smith.482913", {
       OriginalRecipient: "sam.000001@letters.pauseai.uk",
-      ToFull: [{ Email: "jane.smith.482913@letters.pauseai.uk" }, { Email: "sam.000001@letters.pauseai.uk" }],
+      ToFull: [
+        { Email: "jane.smith.482913@letters.pauseai.uk", Name: "" },
+        { Email: "sam.000001@letters.pauseai.uk", Name: "" },
+      ],
     });
     expect(await forwardReply(both)).toEqual(["replies@pauseai.uk", "sam@example.com"]);
     expect(await query("SELECT letter_id::int AS id FROM letter_events WHERE status = 'replied'")).toEqual(sam);
@@ -380,7 +399,7 @@ describeWithDatabase("forwardReply", () => {
            from_supporter AS supporter, blob_key AS key FROM letter_replies ORDER BY id`,
       );
     const raw = "Message-ID: <office-1@parliament.example>\r\nSubject: Re: S\r\n\r\nThanks for your letter.";
-    const withRaw = (mailbox: string, extra = {}) =>
+    const withRaw = (mailbox: string, extra: Partial<InboundEmail> = {}) =>
       reply(mailbox, {
         RawEmail: raw,
         Headers: [{ Name: "Message-ID", Value: "<office-1@parliament.example>" }],
@@ -416,23 +435,27 @@ describeWithDatabase("forwardReply", () => {
       expect(await kept()).toHaveLength(1);
     });
 
-    it("keeps the sender's own follow-up as theirs, and one with no Message-ID or sender", async () => {
+    it("keeps the sender's own follow-up as theirs, and one with no Message-ID", async () => {
       const mailbox = await sentLetter();
       postmark();
       await forwardReply(withRaw(mailbox, { FromFull: { Email: "JANE@example.com", Name: "Jane" } }));
-      await forwardReply({ OriginalRecipient: `${mailbox}@letters.pauseai.uk`, MessageID: "inbound-2", RawEmail: raw });
+      await forwardReply(withRaw(mailbox, { MessageID: "inbound-2", Headers: [] }));
       expect(await kept()).toEqual([
         expect.objectContaining({ from: "jane@example.com", supporter: true }),
-        expect.objectContaining({ from: "", rfc: null, supporter: false, key: "postmark/inbound-2.eml.gz" }),
+        expect.objectContaining({
+          from: "test-mp@parliament.example",
+          rfc: null,
+          supporter: false,
+          key: "postmark/inbound-2.eml.gz",
+        }),
       ]);
     });
 
-    it("keeps nothing of an automatic reply, or without the whole message or Postmark's ID", async () => {
+    it("keeps nothing of an automatic reply, or without the whole message", async () => {
       const mailbox = await sentLetter();
       postmark();
       await forwardReply(withRaw(mailbox, { Headers: [{ Name: "Auto-Submitted", Value: "auto-replied" }] }));
       await forwardReply(reply(mailbox, { MessageID: "inbound-2" }));
-      await forwardReply(withRaw(mailbox, { MessageID: undefined }));
       expect(await kept()).toEqual([]);
     });
 
@@ -462,12 +485,16 @@ describeWithDatabase("forwardReply", () => {
   it("ignores mail for no letter, unknown letters, and our own mail coming back", async () => {
     const mailbox = await sentLetter();
     const sent = postmark();
-    expect(await forwardReply(reply("", { ToFull: [{ Email: "someone@example.org" }] }))).toEqual([]);
+    expect(await forwardReply(reply("", { ToFull: [{ Email: "someone@example.org", Name: "" }] }))).toEqual([]);
     expect(await forwardReply(reply(""))).toEqual([]);
     expect(await forwardReply(reply("nope"))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@PAUSEAI.uk" } }))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@marchtofreeze.ai" } }))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "reply+x@letters.pauseai.uk" } }))).toEqual([]);
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@PAUSEAI.uk", Name: "" } }))).toEqual([]);
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@marchtofreeze.ai", Name: "" } }))).toEqual(
+      [],
+    );
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "reply+x@letters.pauseai.uk", Name: "" } }))).toEqual(
+      [],
+    );
     expect(sent).toEqual([]);
   });
 
@@ -475,17 +502,17 @@ describeWithDatabase("forwardReply", () => {
     const mailbox = await sentLetter();
     const sent = postmark();
     for (const from of ["sam@pauseai.uk", "hello@pauseai.uk"]) {
-      expect(await forwardReply(reply(mailbox, { MessageID: from, FromFull: { Email: from } }))).not.toEqual([]);
+      expect(await forwardReply(reply(mailbox, { MessageID: from, FromFull: { Email: from, Name: "" } }))).not.toEqual(
+        [],
+      );
     }
     expect(sent.length).toBeGreaterThan(0);
   });
 });
 
 describe("isAutoReply", () => {
-  const email = (headers: Record<string, string>, Subject = "Re: Your letter") => ({
-    Subject,
-    Headers: Object.entries(headers).map(([Name, Value]) => ({ Name, Value })),
-  });
+  const email = (headers: Record<string, string>, Subject = "Re: Your letter") =>
+    inboundEmail({ Subject, Headers: Object.entries(headers).map(([Name, Value]) => ({ Name, Value })) });
 
   it("knows a machine's reply by its headers", () => {
     for (const headers of <Record<string, string>[]>[
@@ -519,7 +546,5 @@ describe("isAutoReply", () => {
       false,
     );
     expect(isAutoReply(email({}, "Re: Out of office hours support"))).toBe(false);
-    expect(isAutoReply({})).toBe(false);
-    expect(isAutoReply({ Headers: [{}, { Name: "Auto-Submitted" }] })).toBe(false);
   });
 });

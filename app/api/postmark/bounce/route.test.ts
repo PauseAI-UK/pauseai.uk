@@ -17,6 +17,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   // Postmark's bounce webhook payload, trimmed to what we read.
   const bounce = {
     RecordType: "Bounce",
+    ID: 1,
     Type: "HardBounce",
     MessageID: "msg-1",
     Description: "The server was unable to deliver your message",
@@ -52,7 +53,6 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
     const delivered = { RecordType: "Delivery", MessageID: "pm-1", DeliveredAt: "2026-11-02T10:00:00Z" };
     expect(await (await POST(webhookRequest("/api/postmark/bounce", delivered))).json()).toEqual({ recorded: true });
     await POST(webhookRequest("/api/postmark/bounce", { ...delivered, DeliveredAt: "not a time" }));
-    await POST(webhookRequest("/api/postmark/bounce", { RecordType: "Delivery" }));
     expect(await query("SELECT status FROM broadcast_messages")).toEqual([{ status: "delivered" }]);
     expect(await query("SELECT kind, at FROM broadcast_message_events")).toEqual([
       { kind: "delivered", at: new Date("2026-11-02T10:00:00Z") },
@@ -64,9 +64,6 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
     expect(await query("SELECT address FROM email_problems")).toEqual([{ address: "test-mp@parliament.example" }]);
     const opened = await POST(webhookRequest("/api/postmark/bounce", { ...bounce, RecordType: "Open" }));
     expect(await opened.json()).toEqual({ recorded: false });
-    // A bounce that names no address is nothing to record.
-    const nameless = await POST(webhookRequest("/api/postmark/bounce", { RecordType: "Bounce", Type: "HardBounce" }));
-    expect(await nameless.json()).toEqual({ recorded: false });
     expect(await query("SELECT address FROM email_problems")).toHaveLength(1);
   });
 
@@ -82,7 +79,14 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   });
 
   it("records a spam complaint, which blocks the address for good", async () => {
-    const complaint = { RecordType: "SpamComplaint", MessageID: "msg-2", Email: "jane@example.com", Inactive: true };
+    const complaint = {
+      ...bounce,
+      RecordType: "SpamComplaint",
+      Type: "SpamComplaint",
+      MessageID: "msg-2",
+      Email: "jane@example.com",
+      CanActivate: false,
+    };
     expect(await (await POST(webhookRequest("/api/postmark/bounce", complaint))).json()).toEqual({ recorded: true });
     expect(await query("SELECT address, kind, can_reset FROM email_problems")).toEqual([
       { address: "jane@example.com", kind: "complaint", can_reset: false },
@@ -100,13 +104,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
       message_id: "msg-1",
     });
     const [{ status }] = await query<{ status: string }>("SELECT status FROM letters");
-    const autoReply = {
-      RecordType: "Bounce",
-      Type: "AutoResponder",
-      ID: 42,
-      MessageID: "msg-1",
-      Email: "test-mp@parliament.example",
-    };
+    const autoReply = { ...bounce, Type: "AutoResponder", ID: 42 };
     for (let i = 0; i < 2; i++) {
       const res = await POST(webhookRequest("/api/postmark/bounce", autoReply));
       expect(await res.json()).toEqual({ recorded: true });
@@ -126,11 +124,16 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
     expect(await query("SELECT address FROM email_problems")).toEqual([]);
   });
 
-  it("takes an automatic reply for no letter of ours, or missing its details, as recorded, and records nothing", async () => {
-    const res = await POST(webhookRequest("/api/postmark/bounce", { RecordType: "Bounce", Type: "AutoResponder" }));
+  it("takes an automatic reply for no letter of ours as recorded, and records nothing", async () => {
+    const res = await POST(webhookRequest("/api/postmark/bounce", { ...bounce, Type: "AutoResponder" }));
     expect(await res.json()).toEqual({ recorded: true });
     expect(await query("SELECT 1 FROM letter_events")).toEqual([]);
     expect(await query("SELECT 1 FROM email_problems")).toEqual([]);
+  });
+
+  it("throws for a bounce without what it reads, for Next to answer 500, so Postmark sends it again", async () => {
+    const renamed = { ...bounce, Email: undefined, Address: bounce.Email };
+    await expect(POST(webhookRequest("/api/postmark/bounce", renamed))).rejects.toThrow("Email: ");
   });
 
   it("refuses requests without the right credentials", async () => {

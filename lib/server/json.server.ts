@@ -27,8 +27,3 @@ export async function readFormIfAny(request: Request): Promise<FormData | undefi
     return undefined;
   }
 }
-
-/** What a field of an API's answer says, if it's text or a number; nothing for anything else. */
-export function fieldText(value: unknown): string {
-  return typeof value === "string" || typeof value === "number" ? String(value) : "";
-}
