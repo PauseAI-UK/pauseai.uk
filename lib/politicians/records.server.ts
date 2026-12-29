@@ -11,7 +11,7 @@ import type { SortSpec } from "@/lib/staff-sort";
 import type { PoliticianSort } from "./list-search";
 import type { EmailState, House, Nation, PersonStatus } from "./filters";
 import { FLAG_CONDITIONS, type PoliticianFlag } from "@/lib/politician-flags";
-import { houseIsSql, housesWhere } from "@/lib/politician-houses";
+import { houseIsSql, housesOf, housesWhere } from "@/lib/politician-houses";
 import { HONOUR_LETTERS, MEMBER_LETTERS, oneOf, STYLE_WORDS, TITLE_WORDS } from "@/lib/politician-names";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import {
@@ -682,12 +682,22 @@ export async function setStatus(politicianId: number, ask: string, change: Statu
   });
 }
 
-export type Signatory = { name: string; party: string; constituency: string; house: House };
+/**
+ * One politician on a letter's public list. memberId is the UK Parliament's
+ * ID (members.parliament.uk/member/<id>), for an MP or peer whose ID we hold;
+ * a devolved parliament's member has none.
+ */
+export type Signatory = { name: string; party: string; constituency: string; house: House; memberId: number | null };
 
-/** Everyone who has signed a letter we asked them to, for the public list. Never the test MPs. */
+/**
+ * Everyone who has signed a letter we asked them to, for the public list.
+ * Never the test MPs. An official ID is a member's ID on their body's list,
+ * and Parliament's is the one members.parliament.uk uses.
+ */
 export async function signatories(ask: string): Promise<Signatory[]> {
   return query<Signatory>(
-    `SELECT n.name, p.party, coalesce(p.constituency, '') AS constituency, p.house
+    `SELECT n.name, p.party, coalesce(p.constituency, '') AS constituency, p.house,
+            CASE WHEN ${houseIsSql("p.house", housesOf("parliament"))} THEN p.official_id END AS "memberId"
      FROM ${POLITICIANS} JOIN ask_statuses s ON s.notable_person_id = n.id
      WHERE s.ask = $1 AND s.status = 'signed' AND NOT p.is_test
      ORDER BY n.name COLLATE english`,

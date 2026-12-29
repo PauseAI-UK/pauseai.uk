@@ -20,6 +20,7 @@ describeWithDatabase("GET /api/signatories", () => {
         party: "Labour (Co-op)",
         constituency: "Cities of London and Westminster",
         house: "commons",
+        memberId: null,
       },
     ]);
   });

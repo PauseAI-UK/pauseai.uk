@@ -673,15 +673,42 @@ describeWithDatabase("politicians", () => {
       await setStatus(id, PM, { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
 
     expect(await signatories(PM)).toEqual([
-      { name: "Lord Example", party: "Crossbench", constituency: "", house: "lords" },
+      { name: "Lord Example", party: "Crossbench", constituency: "", house: "lords", memberId: null },
       {
         name: "Polly Placeholder",
         party: "Labour (Co-op)",
         constituency: "Cities of London and Westminster",
         house: "commons",
+        memberId: null,
       },
     ]);
     expect(await signatories(BILL)).toEqual([]);
+  });
+
+  it("gives a signatory who's an MP or peer their Parliament member ID, and a devolved member none", async () => {
+    const mp = await addTestPolitician({ name: "Alice Aardvark", airtableId: "recA", email: null });
+    const peer = await addTestPolitician({
+      name: "Baroness Badger",
+      airtableId: "recB",
+      house: "lords",
+      constituency: null,
+      email: null,
+    });
+    const msp = await addTestPolitician({
+      name: "Carol Crane",
+      airtableId: "recC",
+      house: "scottish-parliament",
+      email: null,
+    });
+    await query("UPDATE politicians SET official_id = id + 1000 WHERE id = ANY($1::bigint[])", [[mp, peer, msp]]);
+    for (const id of [mp, peer, msp])
+      await setStatus(id, PM, { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
+
+    expect((await signatories(PM)).map((s) => [s.name, s.memberId])).toEqual([
+      ["Alice Aardvark", mp + 1000],
+      ["Baroness Badger", peer + 1000],
+      ["Carol Crane", null],
+    ]);
   });
 
   it("sorts names in English order: accented letters among the plain, lower case among the capitals", async () => {

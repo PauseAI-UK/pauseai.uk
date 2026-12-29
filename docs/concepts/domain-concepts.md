@@ -8,15 +8,15 @@ is a new purpose of the one email concept, not a second email system.
 This doc has the concepts the rest build on. The others are in a doc for
 each subject:
 
-| Doc                               | Its sections                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| This one                          | A full history of everyone; Notable people and politicians; Asks; Campaigns; The public site's content; Press            |
-| `docs/concepts/letters.md`        | Letters; Letters through the letters inbox; How a copy went; Mailings to politicians; Old letters; One-off emails; Email |
-| `docs/concepts/broadcasts.md`     | Broadcasts to supporters; The waiting room                                                                               |
-| `docs/concepts/supporters.md`     | Supporters; Form entries; Phone numbers                                                                                  |
-| `docs/concepts/consent.md`        | Whether we'd contact someone; Opt-outs; The contact preferences page; CiviCRM                                            |
-| `docs/concepts/events.md`         | Events and their owners; The questions an event asks; Conferences                                                        |
-| `docs/concepts/staff-and-jobs.md` | Staff; Watching; Notifications; Saved filters; The audit log; Imports; Errors                                            |
+| Doc                               | Its sections                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| This one                          | A full history of everyone; Notable people and politicians; Asks; Campaigns; The public site's content; The signatories API; Press |
+| `docs/concepts/letters.md`        | Letters; Letters through the letters inbox; How a copy went; Mailings to politicians; Old letters; One-off emails; Email           |
+| `docs/concepts/broadcasts.md`     | Broadcasts to supporters; The waiting room                                                                                         |
+| `docs/concepts/supporters.md`     | Supporters; Form entries; Phone numbers                                                                                            |
+| `docs/concepts/consent.md`        | Whether we'd contact someone; Opt-outs; The contact preferences page; CiviCRM                                                      |
+| `docs/concepts/events.md`         | Events and their owners; The questions an event asks; Conferences                                                                  |
+| `docs/concepts/staff-and-jobs.md` | Staff; Watching; Notifications; Saved filters; The audit log; Imports; Errors                                                      |
 
 What each module does, step by step, is in the comments on its code. Where
 code goes is in `docs/code-structure.md`, whose "Feature folders" says
@@ -238,6 +238,40 @@ address, which are the words the Luma import tags events by
 the event's. To add a group, add it to its list and its content, and a
 `page.tsx` for its path; for a local group, add its link to the menu too
 (`components/layout/Nav.tsx`).
+
+### The signatories API
+
+The signatories API is public, for other tools such as campaign CRMs that
+want to know which parliamentarians signed our letters. It answers a JSON
+list of whoever has signed the letter's ask in the database ("Asks", above),
+sorted by name, never the test MPs, and caches for an hour:
+
+- `GET /api/signatories`: the letter to the Prime Minister, for the list on
+  `/campaigns` (`app/api/signatories/route.ts`).
+- `GET /api/signatories/<slug>`: a letter by its page's slug
+  (`app/api/signatories/[letter]/route.ts`), either `regulate-letter-pm`, the
+  letter to the Prime Minister (`frontier-ai-letter`), or
+  `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
+  (`deepmind-letter`), which has a page but isn't a campaign. Its
+  organisations aren't in it.
+
+Any other slug is a 404, a campaign's included: one staff are still
+preparing has a page, and who has signed it isn't public yet. To add a
+letter whose signatories are public, add it to `PUBLIC_LETTERS` in the
+route. Each entry has:
+
+- `name`, such as "Baroness Kidron".
+- `party`, as we hold it.
+- `constituency`: an MP's or devolved member's seat, or empty for a peer.
+- `house`: `commons`, `lords`, `scottish-parliament`, `senedd`,
+  `ni-assembly` or `other`.
+- `memberId`: the UK Parliament's ID for an MP or peer, as in
+  `https://members.parliament.uk/member/<memberId>`, so another tool can
+  match them without going by name. It's the official ID the nightly
+  import from Parliament keeps ("Notable people and politicians", above).
+  It's null for a devolved parliament's member, whose official ID is their
+  own parliament's, and for an MP or peer we hold no ID for, such as one
+  who had left before the import first matched them.
 
 ### Press
 

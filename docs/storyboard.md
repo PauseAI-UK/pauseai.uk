@@ -525,6 +525,7 @@ nothing does.
   - `letters`, `mailings` and `permissions`: Postmark's bounce payloads, for a letter, a mailing's letters and an email we can't place.
   - `replies`: a reply to an old letter's own address.
 - `/api/signatories`: `staff-navigation`: setting a status, then reading the public list.
+- `/api/signatories/[letter]`: for other tools, not a person, so no flow drives it. Vitest-tested beside it.
 - `/robots.txt`, `/safeai-us/robots.txt`, `/safeai-us/sitemap.xml`: each site's `/robots.txt`, and March to Freeze AI's `/sitemap.xml`, which the proxy serves from its folder at its address. A crawler reads them, not a person, so no flow drives them; Vitest-tested beside them.
 - `/blog/feed.xml`, `/campaigns/briefings/feed.xml`: `public-pages`: each feed, its type and entries, and its link in the head of its section's index and a post's page.
 - `/api/cron/<job>`, each scheduled job's run, a route for each (`jobRoute()` in `lib/jobs/job-route.server.ts`), Vitest-tested beside them for every job:
