@@ -45,20 +45,17 @@ export const waitingRoomCopy = {
     // When the check couldn't be asked, or no community link was set.
     heldUnasked: "It couldn't be checked automatically.",
     letIn: "Approve",
-    // In Approve's place once it's over a day since they last wrote, when WhatsApp won't take the link from our
-    // number: it opens a chat with them in the staff member's own WhatsApp, the link typed, and approves them.
-    approveInWhatsApp: "⁂ Approve and send link in WhatsApp",
-    // After the line saying WhatsApp won't let us reply, what that button does.
-    approveOpensChat: "⁂ Approving opens a chat from your own WhatsApp, with the community link typed for you to send.",
-    // The same chat, for someone approved whom the site couldn't send the link.
-    sendInWhatsApp: "⁂ Send link in WhatsApp",
+    // In Approve's place once it's over a day since they last wrote, and for someone approved whom the link didn't
+    // reach: it opens a chat with them in the staff member's own WhatsApp, the link typed.
+    message: "Message from your WhatsApp",
+    // Beside that button in Approve's place, after the line saying WhatsApp won't let us reply.
+    messageInstead: "You can message them from your personal WhatsApp instead.",
     dismiss: "Reject",
     letInBy: (who: string, when: string) => `Approved by ${who}, ${when}`,
     letInByCheck: (when: string) => `Approved automatically, ${when}`,
     dismissedBy: (who: string, when: string) => `Rejected by ${who}, ${when}`,
     // Approved more than a day after they last wrote, when WhatsApp no longer takes our own words.
-    linkNotSent:
-      "⁂ The site couldn't send the link, as it's been over a day since they last wrote. Send it from your own WhatsApp.",
+    linkNotSent: "Link not sent, it's been over a day since they last wrote. DM them instead.",
     link: {
       title: "Community link",
       // The button while no link is set.

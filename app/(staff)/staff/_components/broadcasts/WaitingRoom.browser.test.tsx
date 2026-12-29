@@ -494,61 +494,37 @@ describe("WaitingRoom", () => {
   });
 });
 
-describe("sending the community's link in WhatsApp, once it's over a day since they last wrote", () => {
-  const text = encodeURIComponent(waitingRoomCopy.texts.link(exampleLink.link));
-  const room = (state: "held" | "let-in", person: typeof exampleHeld, sent = actions()) => (
-    <RefusalPlace>
-      <WaitingRoom
-        organisation={PAUSEAI_UK_ORGANISATION}
-        viewer="jo@pauseai.uk"
-        state={state}
-        people={[person]}
-        opened={person.id}
-        link={exampleLink}
-        counts={exampleCounts}
-        actions={sent}
-      />
-    </RefusalPlace>
+describe("messaging someone from a staff member's own WhatsApp, once it's over a day since they last wrote", () => {
+  const typed = `?text=${encodeURIComponent(waitingRoomCopy.texts.link(exampleLink.link))}`;
+  const room = (state: "held" | "let-in", person: typeof exampleHeld, link?: typeof exampleLink) => (
+    <WaitingRoom
+      organisation={PAUSEAI_UK_ORGANISATION}
+      viewer="jo@pauseai.uk"
+      state={state}
+      people={[person]}
+      opened={person.id}
+      link={link}
+      counts={exampleCounts}
+      actions={actions()}
+    />
   );
+  const button = page.getByRole("link", { name: copy.message });
 
-  it("takes Approve's place with a link to a chat with them, the link typed, that approves them as it's pressed", async () => {
-    const sent = actions();
-    await render(room("held", exampleHeld, sent));
-    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
-    await expect.element(page.getByText(copy.approveOpensChat, { exact: false })).toBeVisible();
-    const button = page.getByRole("link", { name: copy.approveInWhatsApp });
-    await expect.element(button).toHaveAttribute("href", `https://wa.me/447700900456?text=${text}`);
+  it("takes Approve's place, beside Reject, opening a chat with them, the community's link typed once one is set", async () => {
+    const { rerender } = await render(room("held", exampleHeld, exampleLink));
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/447700900456${typed}`);
     await expect.element(button).toHaveAttribute("target", "_blank");
-    // The browser is kept from leaving for WhatsApp.
-    const stay = (event: Event) => event.preventDefault();
-    window.addEventListener("click", stay);
-    await button.click();
-    window.removeEventListener("click", stay);
-    await expect.poll(() => sent.letIn.mock.calls.length).toBe(1);
-    expect(sent.letIn.mock.calls[0][0].get("id")).toBe("1");
-  });
-
-  it("asks for the community's link first while none is set, and still offers Reject", async () => {
-    await render(
-      <WaitingRoom
-        organisation={PAUSEAI_UK_ORGANISATION}
-        viewer="jo@pauseai.uk"
-        state="held"
-        people={[exampleHeld]}
-        counts={exampleCounts}
-        actions={actions()}
-      />,
-    );
-    await expect.element(page.getByText(copy.refused["no-link"], { exact: false })).toBeVisible();
-    expect(page.getByRole("link", { name: copy.approveInWhatsApp }).elements()).toHaveLength(0);
+    await expect.element(page.getByText(`${replies.windowClosed} ${copy.messageInstead}`)).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
     await expect.element(page.getByRole("button", { name: copy.dismiss })).toBeVisible();
+    await rerender(room("held", exampleHeld));
+    await expect.element(button).toHaveAttribute("href", "https://wa.me/447700900456");
   });
 
-  it("offers the chat alone for someone approved whom the link didn't reach, and not for one it did", async () => {
-    const { rerender } = await render(room("let-in", exampleLetInByStaff));
-    const button = page.getByRole("link", { name: copy.sendInWhatsApp });
-    await expect.element(button).toHaveAttribute("href", `https://wa.me/33612345678?text=${text}`);
-    await rerender(room("let-in", { ...exampleLetInByStaff, linkSentAt: exampleLetInByStaff.decidedAt }));
+  it("is there for someone approved whom the link didn't reach, and not for one it did", async () => {
+    const { rerender } = await render(room("let-in", exampleLetInByStaff, exampleLink));
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/33612345678${typed}`);
+    await rerender(room("let-in", { ...exampleLetInByStaff, linkSentAt: exampleLetInByStaff.decidedAt }, exampleLink));
     expect(button.elements()).toHaveLength(0);
   });
 });

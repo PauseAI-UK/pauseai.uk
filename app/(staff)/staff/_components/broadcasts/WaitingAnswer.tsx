@@ -72,7 +72,7 @@ export default function WaitingAnswer({
   /** The staff member looking, who sends what's written here. */
   viewer: string;
   decide?: ReactNode;
-  /** What `decide` does instead, said after why WhatsApp won't take a reply, while it won't. */
+  /** What staff can do instead, said after why WhatsApp won't take a reply, while it won't. */
   closedNote?: string;
   children?: ReactNode;
 }) {

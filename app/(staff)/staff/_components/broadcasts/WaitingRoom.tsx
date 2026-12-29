@@ -1,18 +1,17 @@
 import type { Organisation } from "@/lib/organisations";
 import Bubble from "@/components/ui/Bubble";
-import { buttonClass } from "@/components/ui/Button";
+import { ButtonAnchor, buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { phoneWords } from "@/lib/phone";
 import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
-import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import { chatLink, WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
-import SendLinkInWhatsApp from "./SendLinkInWhatsApp";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
@@ -49,10 +48,30 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
 }
 
 /**
+ * Opens a chat with them in the staff member's own WhatsApp, for someone
+ * WhatsApp won't let our number write to: the message that gives the
+ * community's link typed, once one is set. The site doesn't see what's sent,
+ * so nothing here changes.
+ */
+function MessageButton({ person, link }: { person: WaitingPerson; link?: CommunityLink }) {
+  return (
+    <ButtonAnchor
+      href={chatLink(person.number, link && waitingRoomCopy.texts.link(link.link))}
+      target="_blank"
+      rel="noopener noreferrer"
+      variant={person.state === "let-in" ? "ghost" : "primary"}
+      size="small"
+      fit
+    >
+      {copy.message}
+    </ButtonAnchor>
+  );
+}
+
+/**
  * Let in and Dismiss, for someone held or who hasn't replied; not a stray
  * number, which hasn't asked to join. Once WhatsApp won't take the link from
- * our number, letting them in opens a chat to send it from the staff
- * member's own, or, while no link is set, waits for one.
+ * our number, a message from the staff member's own is in Let in's place.
  */
 function Buttons({
   person,
@@ -74,7 +93,7 @@ function Buttons({
           <Refusal />
         </ResultForm>
       ) : (
-        link && <SendLinkInWhatsApp id={person.id} number={person.number} link={link.link} approve={actions.letIn} />
+        <MessageButton person={person} link={link} />
       )}
       <ResultForm action={actions.dismiss} says={{ gone: copy.refused.gone }} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
@@ -163,12 +182,12 @@ function Person({
           person={person}
           actions={actions}
           viewer={viewer}
-          closedNote={deciding ? (link ? copy.approveOpensChat : copy.refused["no-link"]) : undefined}
+          closedNote={deciding ? copy.messageInstead : undefined}
           decide={
             deciding ? (
               <Buttons person={person} link={link} actions={actions} />
             ) : (
-              link && needsLink(person) && <SendLinkInWhatsApp id={person.id} number={person.number} link={link.link} />
+              needsLink(person) && <MessageButton person={person} link={link} />
             )
           }
         >

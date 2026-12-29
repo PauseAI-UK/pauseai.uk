@@ -33,7 +33,6 @@ import { copyReplyGallery } from "@/app/(staff)/staff/_components/broadcasts/Cop
 import { supporterBroadcastsGallery } from "@/app/(staff)/staff/_components/broadcasts/SupporterBroadcasts.gallery";
 import { textBubbleGallery } from "@/app/(staff)/staff/_components/broadcasts/TextBubble.gallery";
 import { waitingRoomGallery } from "@/app/(staff)/staff/_components/broadcasts/WaitingRoom.gallery";
-import { sendLinkInWhatsAppGallery } from "@/app/(staff)/staff/_components/broadcasts/SendLinkInWhatsApp.gallery";
 import { waitingAnswerGallery } from "@/app/(staff)/staff/_components/broadcasts/WaitingAnswer.gallery";
 import { communityLinkFormGallery } from "@/app/(staff)/staff/_components/broadcasts/CommunityLinkForm.gallery";
 import { writtenTextGallery } from "@/app/(staff)/staff/_components/broadcasts/WrittenText.gallery";
@@ -84,7 +83,6 @@ export const staffBroadcasts: Group = {
     ...textFoldGallery,
     ...waitingRoomGallery,
     ...waitingAnswerGallery,
-    ...sendLinkInWhatsAppGallery,
     ...communityLinkFormGallery,
   ],
 };
