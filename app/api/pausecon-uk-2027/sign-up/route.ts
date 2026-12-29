@@ -10,5 +10,5 @@ import { readJsonIfAny } from "@/lib/server/json.server";
 
 /** Answers with a PauseConSignupResult, always 200. */
 export async function POST(request: Request) {
-  return NextResponse.json(await answerSignupForm(pauseConSignup, await readJsonIfAny(request), request));
+  return NextResponse.json(await answerSignupForm(pauseConSignup, await readJsonIfAny(request)));
 }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { sessionEmail } from "@/lib/accounts/auth.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { requestHeaders } from "@/tests/next-headers";
 import { GET, POST } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -20,10 +21,16 @@ async function ask(fields: Record<string, string>) {
 describeWithDatabase("/staff/api/local-login", () => {
   useTestDatabase();
   beforeEach(() => {
+    // A local build, which knows its own address only from the Host of the request in hand.
     vi.stubEnv("DEPLOY_CONTEXT", "local");
+    vi.stubEnv("SITE_ORIGIN", "");
     vi.stubEnv("DATA_FIXTURES", "");
+    requestHeaders.set("host", "localhost:3000");
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    requestHeaders.delete("host");
+  });
 
   it("prints a link for the address typed, and says to look for it, then the link logs in as asked", async () => {
     const { res, token } = await ask({

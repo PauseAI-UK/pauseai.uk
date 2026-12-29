@@ -97,7 +97,14 @@ export const SCOTTISH_PARLIAMENT: Record<string, unknown[]> = {
       IsCurrent: true,
       PhotoURL: "https://scottishparliament.chorus-mk.thirdlight.com/file/24/Example91001/_Morag%20Example.jpg",
     },
-    { PersonID: 91002, ParliamentaryName: "Former, Fiona", PreferredName: "Fiona", GenderTypeID: 3, IsCurrent: false },
+    {
+      PersonID: 91002,
+      ParliamentaryName: "Former, Fiona",
+      PreferredName: "Fiona",
+      GenderTypeID: 3,
+      IsCurrent: false,
+      PhotoURL: "https://scottishparliament.chorus-mk.thirdlight.com/file/24/Former91002/_Fiona%20Former.jpg",
+    },
   ],
   emailaddresses: [
     { ID: 1, PersonID: 91001, EmailAddressTypeID: 1, Address: "Morag.Example.msp@parliament.example", IsDefault: true },
@@ -175,8 +182,11 @@ export const THEYWORKFORYOU_PEOPLE_DATA = {
 /**
  * Wikidata's answer to who has each ID asked for: Morag by her
  * TheyWorkForYou ID, Gwen by her Senedd ID, and Aoife by her Assembly ID.
+ * None of them is a Sir or Dame, so a query for honours (honoursQuery) finds
+ * nobody.
  */
 export function wikidataAnswer(query: string) {
+  if (query.includes("?honour")) return { results: { bindings: [] } };
   const people = [
     { id: "99001", gender: "Q6581072", surname: "Example" },
     { id: "92001", gender: "Q6581072", surname: "Example" },

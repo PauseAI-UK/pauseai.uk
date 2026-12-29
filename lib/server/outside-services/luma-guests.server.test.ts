@@ -12,10 +12,12 @@ import {
   listEventGuests,
   questionKept,
 } from "./luma-guests.server";
+import { wholeLumaGuest } from "@/lib/server/fixtures/luma-shapes";
 import { inRun } from "../run-store.server";
 import { inOrganisation } from "../organisation.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { lumaProblems } from "./luma-copy";
+import { WAITS } from "./outside-binding.server";
 
 const { organisationKey } = vi.hoisted(() => ({ organisationKey: vi.fn() }));
 // The key as a test gives it, else the environment's, as every other test reads it.
@@ -30,6 +32,10 @@ vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
 const TAGS = ["stratford", "brixton"] as const;
 const GUESTS = "https://public-api.luma.com/v1/events/guests/list";
 const EVENT = "https://public-api.luma.com/v1/events/get";
+
+/** A page of guests, the last, each with the rest of what Luma lists. */
+const guestList = (...entries: object[]) =>
+  HttpResponse.json({ entries: entries.map((entry) => wholeLumaGuest({ ...entry })), has_more: false });
 
 // The page shows its "check the Luma access settings" note whenever this is null.
 describe("getSourceCounts", () => {
@@ -62,7 +68,7 @@ describe("getSourceCounts", () => {
     expect(await getSourceCounts("evt-x", TAGS)).toBeNull();
   });
 
-  it("pages through the guest list with the key, a counted status at a time, each page kept a minute, accepting both entry shapes", async () => {
+  it("pages through the guest list with the key, a counted status at a time, each page kept a minute", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const requests: URLSearchParams[] = [];
@@ -72,20 +78,19 @@ describe("getSourceCounts", () => {
         requests.push(params);
         expect(request.headers.get("x-luma-api-key")).toBe("k");
         if (params.get("approval_status") === "waitlist")
-          return HttpResponse.json({ entries: [{ utm_source: "brixton" }], has_more: false });
-        if (params.get("approval_status") !== "approved") return HttpResponse.json({});
+          return guestList({ utm_source: "brixton", registered_at: "2026-10-01T10:00:00.000Z" });
+        if (params.get("approval_status") !== "approved") return guestList();
         // A page that ends with someone who never registered isn't the last.
         return params.get("pagination_cursor") === null
           ? HttpResponse.json({
               entries: [
-                { api_id: "g1", guest: { utm_source: "brixton", registered_at: "2026-10-01T10:00:00.000Z" } },
-                null,
-                { registered_at: null },
+                wholeLumaGuest({ utm_source: "brixton", registered_at: "2026-10-01T10:00:00.000Z" }),
+                wholeLumaGuest({ registered_at: null }),
               ],
               has_more: true,
               next_cursor: "c2",
             })
-          : HttpResponse.json({ entries: [{ utm_source: "stratford" }], has_more: false });
+          : guestList({ utm_source: "stratford", registered_at: "2026-10-01T10:00:00.000Z" });
       }),
     );
 
@@ -102,9 +107,9 @@ describe("getSourceCounts", () => {
     fetchSpy.mockRestore();
   });
 
-  it("treats a response with no entries as nobody registered", async () => {
+  it("counts no one for an event with no guests", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
-    server.use(http.get(GUESTS, () => HttpResponse.json({ has_more: false })));
+    server.use(http.get(GUESTS, () => guestList()));
     expect(await getSourceCounts("evt-x", TAGS)).toEqual({ counts: { stratford: 0, brixton: 0 }, other: 0, total: 0 });
   });
 
@@ -170,42 +175,24 @@ describe("listEventGuests", () => {
     expect((await listEventGuests("evt-1", "declined")).entries.map((g) => g.id)).toEqual(["gst-4-evt-1"]);
   });
 
-  it("takes the older field names, a wrapped guest, an empty answer, and skips a guest with no ID, user or email", async () => {
+  it("reads one invited, with no name, phone or source, and their answers in words to the questions it keeps", async () => {
     server.use(
       http.get(GUESTS, () =>
-        HttpResponse.json({
-          entries: [
-            {
-              api_id: "gst-a",
-              guest: {
-                api_id: "gst-a",
-                user_api_id: "usr-a",
-                email: "a@example.com",
-                name: null,
-                approval_status: "invited",
-                invited_at: "2026-09-02T21:11:48.424Z",
-                phone_number: "",
-                utm_source: "",
-                registration_answers: [
-                  { answer: "no label" },
-                  { label: "Postcode", answer: " " },
-                  { label: "Your postcode", value: "SW1A 1AA" },
-                  { label: "FIRST LINE OF YOUR ADDRESS (MPs' offices ask)", value: " 1 High Street " },
-                  { label: "First line of your address, again", value: "2 Low Street" },
-                ],
-              },
-            },
-            {
-              id: "gst-b",
-              user_id: "usr-b",
-              user_email: "b@example.com",
-              registration_answers: [{ label: "Postcode", answer: 3 }],
-            },
-            { id: "gst-c", user_id: "usr-c" },
-            { id: "gst-d", user_email: "d@example.com" },
-            { user_id: "usr-e", user_email: "e@example.com" },
+        guestList({
+          id: "gst-a",
+          user_id: "usr-a",
+          user_email: "a@example.com",
+          approval_status: "invited",
+          invited_at: "2026-09-02T21:11:48.424Z",
+          phone_number: "",
+          utm_source: "",
+          registration_answers: [
+            { label: "Postcode", value: " " },
+            { label: "Postcode, ticked", value: true },
+            { label: "Your postcode", value: "SW1A 1AA" },
+            { label: "FIRST LINE OF YOUR ADDRESS (MPs' offices ask)", value: " 1 High Street " },
+            { label: "First line of your address, again", value: "2 Low Street" },
           ],
-          has_more: false,
         }),
       ),
     );
@@ -223,41 +210,27 @@ describe("listEventGuests", () => {
         addressFirstLine: "1 High Street",
         utmSource: null,
       },
-      {
-        id: "gst-b",
-        userId: "usr-b",
-        email: "b@example.com",
-        name: "",
-        approvalStatus: "",
-        registeredAt: null,
-        invitedAt: null,
-        phone: null,
-        postcode: null,
-        addressFirstLine: null,
-        utmSource: null,
-      },
     ]);
+  });
+
+  it("fails, naming the field, when Luma lists a guest without one it reads", async () => {
+    server.use(http.get(GUESTS, () => guestList({ user_email: undefined })));
+    await expect(listEventGuests("evt-x", "approved")).rejects.toMatchObject({
+      kind: "unreadable",
+      message: expect.stringContaining("entries.0.user_email:"),
+    });
   });
 
   it("finds the postal code question by the organisation's country's word for it, and keeps the code as the country does", async () => {
     const answering = (label: string, answer: string) =>
-      server.use(
-        http.get(GUESTS, () =>
-          HttpResponse.json({
-            entries: [
-              { id: "gst-a", user_id: "usr-a", user_email: "a@example.com", registration_answers: [{ label, answer }] },
-            ],
-            has_more: false,
-          }),
-        ),
-      );
+      server.use(http.get(GUESTS, () => guestList({ registration_answers: [{ label, value: answer }] })));
     const postcode = async () => (await listEventGuests("evt-x", "approved")).entries[0].postcode;
     answering("What's your ZIP code?", "94103-1234");
-    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBe("94103");
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, postcode)).toBe("94103");
     expect(await postcode()).toBeNull();
     answering("Your postcode", " sw1a 1aa ");
     expect(await postcode()).toBe("SW1A 1AA");
-    expect(await inOrganisation(TREATY_ORGANISATION, postcode)).toBeNull();
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, postcode)).toBeNull();
     // An answer that can't be one of the country's codes isn't kept.
     answering("Your postcode", "London");
     expect(await postcode()).toBeNull();
@@ -274,10 +247,9 @@ describe("getEventGuest", () => {
     server.use(
       http.get(GUEST, ({ request }) => {
         asked = new URL(request.url).searchParams;
-        return HttpResponse.json(
-          { id: "gst-1", user_id: "usr-1", user_email: "a@example.com", approval_status: "declined" },
-          { headers: { "x-ratelimit-remaining": "120" } },
-        );
+        return HttpResponse.json(wholeLumaGuest({ id: "gst-1", approval_status: "declined" }), {
+          headers: { "x-ratelimit-remaining": "120" },
+        });
       }),
     );
     expect(await getEventGuest("evt-1", "gst-1")).toEqual({
@@ -298,7 +270,7 @@ describe("getEventGuest", () => {
     );
     expect(await getEventGuest("evt-1", "gst-gone")).toEqual({ entries: [], remaining: 48 });
     server.use(http.get(GUEST, () => new HttpResponse(null, { status: 500 })));
-    await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "refused", status: 500 });
+    await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "server-error", status: 500 });
   });
 });
 
@@ -369,14 +341,8 @@ describe("addLumaGuest", () => {
   it("reports a guest Luma skipped, whatever the case of their email", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     expect(await addLumaGuest("evt-test", guest("luma-skips@example.org"))).toEqual({ status: "skipped" });
-    server.use(http.post(ADD, () => HttpResponse.json({ skipped: [{ email: "TESTY@example.org" }, {}] })));
+    server.use(http.post(ADD, () => HttpResponse.json({ skipped: [{ email: "TESTY@example.org" }] })));
     expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "skipped" });
-  });
-
-  it("counts a guest added when Luma lists no one skipped", async () => {
-    vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post(ADD, () => HttpResponse.json({})));
-    expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
   });
 
   it("says the key isn't set, without calling Luma", async () => {
@@ -420,11 +386,11 @@ describe("addLumaGuest", () => {
     server.use(
       http.get(EVENT, () =>
         HttpResponse.json({
+          require_approval: false,
           registration_questions: [
             { id: "q-postcode", label: "Your Postcode" },
             { id: "q-address", label: "First line of your address" },
             { id: "q-why", label: "Why are you coming?" },
-            { id: 7, label: "postcode, with no ID Luma would take" },
           ],
         }),
       ),
@@ -460,14 +426,16 @@ describe("addLumaGuest", () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     let sent: unknown;
     server.use(
-      http.get(EVENT, () => HttpResponse.json({ registration_questions: [{ id: "q-zip", label: "ZIP code" }] })),
+      http.get(EVENT, () =>
+        HttpResponse.json({ require_approval: false, registration_questions: [{ id: "q-zip", label: "ZIP code" }] }),
+      ),
       http.post(ADD, async ({ request }) => {
         sent = await request.json();
         return HttpResponse.json({ skipped: [] });
       }),
     );
     const jane = { ...guest("jane.smith@example.com"), postcode: "94103" };
-    await inOrganisation(TREATY_ORGANISATION, () => addLumaGuest("evt-test", jane));
+    await inOrganisation(ALLIANCE_ORGANISATION, () => addLumaGuest("evt-test", jane));
     expect(sent).toMatchObject({ guests: [{ registration_answers: [{ question_id: "q-zip", value: "94103" }] }] });
   });
 
@@ -483,20 +451,6 @@ describe("addLumaGuest", () => {
     );
     expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
     expect(sent).toMatchObject({ approval_status: "pending_approval" });
-  });
-
-  it("adds them as going when Luma says nothing of the event", async () => {
-    vi.stubEnv("LUMA_API_KEY", "key");
-    let sent: unknown;
-    server.use(
-      http.get(EVENT, () => HttpResponse.json(null)),
-      http.post(ADD, async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({ skipped: [] });
-      }),
-    );
-    expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
-    expect(sent).toEqual({ event_id: "evt-test", guests: [{ email: "testy@example.org", name: "Testy McTestface" }] });
   });
 
   it("fails without adding them when Luma won't say what the event needs", async () => {
@@ -523,7 +477,7 @@ describe("addLumaGuest", () => {
     let posts = 0;
     const overLimit = () => new HttpResponse("rate limit", { status: 429, headers: { "retry-after": "0" } });
     server.use(
-      http.get(EVENT, () => (++gets === 1 ? overLimit() : HttpResponse.json({}))),
+      http.get(EVENT, () => (++gets === 1 ? overLimit() : HttpResponse.json({ require_approval: false }))),
       http.post(ADD, () => (++posts < 3 ? overLimit() : HttpResponse.json({ skipped: [] }))),
     );
     expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
@@ -540,7 +494,8 @@ describe("addLumaGuest", () => {
       }),
     );
     expect((await addingReports(guest("testy@example.org"))).result).toEqual({ status: "failed" });
-    expect(posts).toBe(4);
+    // Once, and again after each of the binding's waits.
+    expect(posts).toBe(WAITS.length + 1);
 
     posts = 0;
     server.use(
@@ -637,10 +592,6 @@ describe("getEventGuestCount", () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     server.use(http.get(EVENT, () => HttpResponse.json({ access: "view" })));
     expect(await getEventGuestCount("evt-x")).toBeNull();
-    server.use(http.get(EVENT, () => HttpResponse.json({ guest_counts: { approved: {} } })));
-    expect(await getEventGuestCount("evt-x")).toBeNull();
-    server.use(http.get(EVENT, () => HttpResponse.json({ guest_counts: {} })));
-    expect(await getEventGuestCount("evt-x")).toBeNull();
   });
 });
 
@@ -658,7 +609,7 @@ describe("addLumaGuests", () => {
     server.use(
       http.post(ADD, async ({ request }) => {
         sent = { key: request.headers.get("x-luma-api-key"), body: await request.json() };
-        return HttpResponse.json({ skipped: [{ email: "SKIP@example.org" }, {}] });
+        return HttpResponse.json({ skipped: [{ email: "SKIP@example.org" }] });
       }),
     );
     const statuses = await addLumaGuests("evt-test", guests("Took@example.org", "skip@example.org"));
@@ -678,12 +629,6 @@ describe("addLumaGuests", () => {
     });
   });
 
-  it("counts everyone added when Luma lists no one skipped", async () => {
-    vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post(ADD, () => HttpResponse.json({})));
-    expect([...(await addLumaGuests("evt-test", guests("a@example.org")))]).toEqual([["a@example.org", "added"]]);
-  });
-
   it("calls Luma a batch at a time, a failed batch failing only its own guests", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     const sizes: number[] = [];
@@ -691,7 +636,7 @@ describe("addLumaGuests", () => {
       http.post(ADD, async ({ request }) => {
         const { guests: batch } = (await request.json()) as { guests: unknown[] };
         sizes.push(batch.length);
-        return sizes.length === 1 ? new HttpResponse("down", { status: 500 }) : HttpResponse.json({ skipped: [] });
+        return sizes.length === 1 ? new HttpResponse("refused", { status: 400 }) : HttpResponse.json({ skipped: [] });
       }),
     );
     const emails = Array.from({ length: 101 }, (_, i) => `g${i}@example.org`);
@@ -703,8 +648,15 @@ describe("addLumaGuests", () => {
 
   it("says a call that doesn't arrive failed", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post(ADD, () => HttpResponse.error()));
-    expect((await addLumaGuests("evt-test", guests("a@example.org"))).get("a@example.org")).toBe("failed");
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let posts = 0;
+    server.use(http.post(ADD, () => (posts++, HttpResponse.error())));
+    const adding = addLumaGuests("evt-test", guests("a@example.org"));
+    await vi.runAllTimersAsync();
+    expect((await adding).get("a@example.org")).toBe("failed");
+    // Asked again, as many times as there was time for.
+    expect(posts).toBeGreaterThan(1);
+    vi.useRealTimers();
   });
 
   it("says the key isn't set, without calling Luma", async () => {

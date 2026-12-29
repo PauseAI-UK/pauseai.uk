@@ -207,9 +207,8 @@ export async function setPermissions(
  * Takes `email` off this organisation, as `by`, logging it: what they could
  * open here goes, what they chose here and their sessions here, and logging
  * in here again gives them its newStaff. Once they're at no organisation,
- * the account goes too, with its Gmail (plans/organisations.md, "Staff
- * accounts"). Refuses for the last
- * admin here, and the last on All for a part here; nothing to do for an
+ * the account goes too, with its Gmail (docs/concepts/staff-and-jobs.md,
+ * "Staff"). Refuses for the last admin here, and the last on All for a part here; nothing to do for an
  * address with no account here.
  */
 export async function removeStaffAccount(email: string, by: string): Promise<AccountChange> {

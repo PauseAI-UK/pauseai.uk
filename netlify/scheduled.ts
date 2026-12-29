@@ -32,16 +32,35 @@ export const RUN_JOB = "run-job-background";
  * preview's job; the function goes by it alone, never by the address it
  * was itself called at.
  */
-export type JobStart = { job: ImportJob; org: number; startedBy: string; marked?: boolean; site: string };
+/**
+ * A job's run as the background function is asked to start it: `again`
+ * says another try comes after the call if its run goes wrong in ways that
+ * pass by themselves, which the background function says of each call.
+ */
+export type JobStart = {
+  job: ImportJob;
+  org: number;
+  startedBy: string;
+  marked?: boolean;
+  again?: boolean;
+  site: string;
+};
 
 const secret = () => `Bearer ${process.env.CRON_SECRET}`;
 
 /** Asks the site, at the start's `site`, to run a job, and gives its answer. Throws if the site fails, for Netlify's log. */
-export async function callSite({ job, org, startedBy, marked = false, site }: JobStart): Promise<string> {
+export async function callSite({
+  job,
+  org,
+  startedBy,
+  marked = false,
+  again = false,
+  site,
+}: JobStart): Promise<string> {
   const res = await fetch(new URL(`/api/cron/${job}`, site), {
     method: "POST",
     headers: { Authorization: secret(), "Content-Type": "application/json" },
-    body: JSON.stringify({ org, startedBy, marked }),
+    body: JSON.stringify({ org, startedBy, marked, again }),
   });
   const body = await res.text();
   if (!res.ok) throw new Error(`/api/cron/${job} returned ${res.status}: ${body}`);

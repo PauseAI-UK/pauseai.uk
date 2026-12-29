@@ -58,16 +58,16 @@ export const waitingRoomWaits = defineKind({
     action: notified.action,
     href: WAITING_ROOM_PATH,
   }),
-  sweep: (_open, request) => countWaitingRoom(request),
+  sweep: () => countWaitingRoom(),
 });
 
 /**
  * Counts those in To check: opening the waiting room's notification when
- * someone first waits, emailed with a link to the site `request` came to;
+ * someone first waits;
  * emailing it again once REMIND_HOURS have passed since it last was, while
  * anyone still waits; and ending it once nobody does.
  */
-export async function countWaitingRoom(request: Request | undefined): Promise<void> {
+export async function countWaitingRoom(): Promise<void> {
   const people = await toCheck();
   if (!people) return ended("waiting-room", { nothing: true });
   const [{ last }] = await query<{ last: Date | null }>(
@@ -75,5 +75,5 @@ export async function countWaitingRoom(request: Request | undefined): Promise<vo
      WHERE n.kind = 'waiting-room' AND n.ended_at IS NULL`,
   );
   const due = last !== null && now().getTime() - last.getTime() >= REMIND_HOURS * 60 * 60 * 1000;
-  await notify(waitingRoomWaits, { nothing: true }, { people }, request, { again: due });
+  await notify(waitingRoomWaits, { nothing: true }, { people }, { again: due });
 }

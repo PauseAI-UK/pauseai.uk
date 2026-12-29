@@ -19,7 +19,7 @@ import {
   signupEventChoices,
   signupKinds,
 } from "./signup-uploads.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
@@ -195,7 +195,9 @@ E,e@example.com,020 7946 0000`),
     let sent: unknown;
     server.use(
       // The event asks nothing of those who register.
-      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
+      http.get("https://public-api.luma.com/v1/events/get", () =>
+        HttpResponse.json({ require_approval: false, hosts: [], registration_questions: [] }),
+      ),
       http.post(ADD, async ({ request }) => {
         sent = await request.json();
         return HttpResponse.json({ skipped: [{ email: "skip@example.com" }] });
@@ -256,7 +258,8 @@ Bad,bad,,,,,Y`,
     );
     // Their town is kept with their postcode, which places them first.
     expect(entry).toMatchObject({ city: "Leeds", form: "paper-signup" });
-    expect(entry.created_at.toISOString()).toBe("2026-10-10T12:00:00.000Z");
+    // Midday in London on the date on the forms, in summer time.
+    expect(entry.created_at.toISOString()).toBe("2026-10-10T11:00:00.000Z");
 
     const [line] = await query<{ detail: string; href: string; luma: object; title: string }>(
       `SELECT a.detail, a.href, a.luma, a.title FROM supporter_activity_form a
@@ -303,6 +306,25 @@ Bad,bad,,,,,Y`,
     expect(later.rows[0]).toMatchObject({ pile: "going", newEntry: true });
   });
 
+  it("dates an entry midday in the organisation's zone, and finds one of that day however its time was kept", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      await imported(input("Email\njo@example.com"));
+      const [entry] = await query<{ at: Date }>(
+        "SELECT created_at AS at FROM form_entries WHERE email = 'jo@example.com'",
+      );
+      // Midday in Pacific time, in summer time.
+      expect(entry.at.toISOString()).toBe("2026-10-10T19:00:00.000Z");
+    });
+    // An entry kept at midday UTC, as PauseAI UK's older ones are, is of the same day's forms.
+    await addRow("form_entries", {
+      form: "paper-signup",
+      created_at: "2026-10-10T12:00:00Z",
+      email: "sam@example.com",
+      contact_consent: true,
+    });
+    expect(piles(await planOf(input("Email\nsam@example.com")))).toEqual(["done"]);
+  });
+
   it("registers the same forms for another event, keeping what Luma said for each, with the postcode where it's asked", async () => {
     await event(EVENT);
     await event("evt-social", "2099-12-01T12:00:00Z");
@@ -311,8 +333,8 @@ Bad,bad,,,,,Y`,
       http.get("https://public-api.luma.com/v1/events/get", ({ request }) =>
         HttpResponse.json(
           new URL(request.url).searchParams.get("event_id") === "evt-social"
-            ? { require_approval: true, registration_questions: [{ id: "q-postcode", label: "Postcode" }] }
-            : {},
+            ? { require_approval: true, hosts: [], registration_questions: [{ id: "q-postcode", label: "Postcode" }] }
+            : { require_approval: false, hosts: [], registration_questions: [] },
         ),
       ),
       http.post(ADD, async ({ request }) => {
@@ -448,17 +470,19 @@ describeWithDatabase("a bulk upload", () => {
   const bulk = (csv: string, more: Partial<SignupUploadInput> = {}) =>
     input(csv, { kind: "bulk", filename: "list.csv", note: "Sign-ups from pauseai.info", ...more });
 
-  it("is offered beside the others at PauseAI UK, and alone at AI Treaty Now, which is refused any other", async () => {
+  it("is offered beside the others at PauseAI UK, and beside paper forms at March to Freeze AI, which is refused a WhatsApp group", async () => {
     expect(await signupKinds()).toEqual(["paper", "whatsapp", "bulk"]);
-    await inOrganisation(TREATY_ORGANISATION, async () => {
-      expect(await signupKinds()).toEqual(["bulk"]);
-      expect(await planSignupUpload(input("Email\njo@example.com"))).toEqual({ ok: false, reason: "bad-choice" });
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      expect(await signupKinds()).toEqual(["paper", "bulk"]);
+      const group = input("Phone\n+14155550142", { kind: "whatsapp", filename: "group.csv", note: "A group" });
+      expect(await planSignupUpload(group)).toEqual({ ok: false, reason: "bad-choice" });
+      expect((await planOf(input("Email\njo@example.com"))).rows).toHaveLength(1);
       expect((await planOf(bulk("Email\njo@example.com"))).rows).toHaveLength(1);
     });
   });
 
-  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at AI Treaty Now", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+  it("imports each as a yes to email, without their number, with its description in their history, and a ZIP code at March to Freeze AI", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const id = await imported(
         bulk("Email,Name,Phone,ZIP,Place,State\nsam@example.com,Sam Jones,(415) 555-0123,02139,Lexington,Kentucky"),
       );

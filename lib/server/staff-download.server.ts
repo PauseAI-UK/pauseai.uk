@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 import type { DownloadAction } from "@/lib/audit-events";
 import { now } from "@/lib/now";
 import { staffNameOf } from "@/lib/organisation-names";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 import {
   downloadFormat,
   downloadName,
@@ -98,10 +98,9 @@ export async function staffDownload<Row>(
   const { what, filters, columns, rows, contact } = await load(params);
   if (format === "vcf" && !contact) return new Response(null, { status: 404 });
   const code = format === "vcf" ? vcardCode() : undefined;
+  const site = await currentSite();
   const cards =
-    contact && code
-      ? vcardFile(rows.map(contact), code, siteUrl("/", request).origin, staffNameOf(await currentOrganisation()))
-      : "";
+    contact && code ? vcardFile(rows.map(contact), code, site.url("/").origin, staffNameOf(site.organisation)) : "";
   if (log) await logChange(email, log, { filters, format, rows: rows.length, ...(code && { code }) });
   const organisation = await currentOrganisation();
   return downloadResponse(format, what, code ? [...filters, code] : filters, columns, rows, organisation, cards);

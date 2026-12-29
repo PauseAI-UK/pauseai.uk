@@ -55,7 +55,16 @@ describeWithDatabase("POST /api/email-your-mp/lookup", () => {
     await addTestPolitician();
     server.use(
       http.get("https://api.postcodes.io/postcodes/:postcode", () =>
-        HttpResponse.json({ result: { parliamentary_constituency: "Cities of London and Westminster" } }),
+        HttpResponse.json({
+          result: {
+            latitude: null,
+            longitude: null,
+            admin_district: null,
+            country: "England",
+            parliamentary_constituency: "Cities of London and Westminster",
+            codes: { parliamentary_constituency: null },
+          },
+        }),
       ),
     );
     expect(await (await lookup({ postcode: "SW1A 1AA" })).json()).toMatchObject({ ok: true, place: null });

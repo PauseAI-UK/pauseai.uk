@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  isOutcode,
   readSignupFile,
   signupEventColumns,
   signupFileText,
@@ -30,13 +29,6 @@ const bytes = (...values: number[]) => new Uint8Array(values).buffer;
 describe("signupHeading", () => {
   it("ignores case, accents, spaces and punctuation", () => {
     expect(signupHeading(" E-mail Addréss? ")).toBe("emailaddress");
-  });
-});
-
-describe("isOutcode", () => {
-  it("knows a postcode's first half from a whole one", () => {
-    for (const code of ["SE15", "se15", "M1", "EC1A"]) expect(isOutcode(code)).toBe(true);
-    for (const code of ["SE15 1AA", "SE151AA", "London", ""]) expect(isOutcode(code)).toBe(false);
   });
 });
 

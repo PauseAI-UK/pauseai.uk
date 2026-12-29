@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { deleteSession, endSession, requireStaff, sessionId } from "@/lib/accounts/auth.server";
 import { endStaffSessions } from "@/lib/accounts/staff-accounts.server";
 import { KEEP_COOKIE, LOGIN_PATH, SESSION_COOKIE } from "@/lib/accounts/session";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 import { readFormIfAny } from "@/lib/server/json.server";
 
 /** Where ending one of your other sessions goes: back to them, on your own page. */
@@ -18,17 +18,18 @@ const SESSIONS_PATH = "/staff/me#sessions";
  */
 export async function POST(request: Request) {
   const { email, token } = await requireStaff("me");
+  const here = await currentSite();
   const form = await readFormIfAny(request);
   const session = form?.get("session");
   const one = typeof session === "string" ? session : undefined;
   if (one && one !== sessionId(token)) {
     await endSession(email, one);
-    return NextResponse.redirect(siteUrl(SESSIONS_PATH, request), 303);
+    return NextResponse.redirect(here.url(SESSIONS_PATH), 303);
   }
   if (form?.get("everywhere")) await endStaffSessions(email, email);
   else if (one) await endSession(email, one);
   else await deleteSession(token);
-  const response = NextResponse.redirect(siteUrl(LOGIN_PATH, request), 303);
+  const response = NextResponse.redirect(here.url(LOGIN_PATH), 303);
   response.cookies.delete({ name: SESSION_COOKIE, path: "/staff" });
   response.cookies.delete({ name: KEEP_COOKIE, path: "/staff" });
   return response;

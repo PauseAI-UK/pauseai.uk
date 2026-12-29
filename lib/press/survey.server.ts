@@ -22,7 +22,7 @@ import {
   readJudgements,
   reviewPrompt,
   SYSTEM_PROMPT,
-  VERDICT_SCHEMA,
+  VERDICTS_ANSWER,
   plain,
   type Candidate,
   type Judgement,
@@ -267,7 +267,8 @@ async function readOne(find: Unread, known: Known): Promise<Judged | "known" | "
   // An excerpt is around a mention, so it's never blank.
   const mentions = excerpts(page.text, MENTION).map((excerpt) => plain(excerpt, 600) as string);
   const passage =
-    captions.find((caption) => /\bpause ?ai\b/i.test(caption)) ?? plain(excerpts(page.text, MENTION, 120, 1)[0], 300);
+    captions.find((caption) => /\bpause ?ai\b/i.test(caption)) ??
+    plain(excerpts(page.text, MENTION, 120, 1)[0] ?? "", 300);
   await query(
     `UPDATE press_finds SET url = $2, passage = $3, medium = $4, site = $5, reads = reads + 1, read_failure = NULL
      WHERE id = $1`,
@@ -282,8 +283,8 @@ async function readOne(find: Unread, known: Known): Promise<Judged | "known" | "
     date: find.date,
     patterns,
     page: {
-      title: plain(page.title, 300),
-      siteName: plain(page.siteName, 80),
+      title: plain(page.title ?? "", 300),
+      siteName: plain(page.siteName ?? "", 80),
       published: page.published,
       captions,
       excerpts: mentions,
@@ -332,7 +333,7 @@ async function read(
     ? await Promise.all([
         orFallback(pressProblems.notJudged({ finds: candidates.length }), [], async () =>
           readJudgements(
-            await askClaude({ system: SYSTEM_PROMPT, prompt: reviewPrompt(candidates), schema: VERDICT_SCHEMA }),
+            await askClaude({ system: SYSTEM_PROMPT, prompt: reviewPrompt(candidates), shape: VERDICTS_ANSWER }),
             new Set(candidates.map((candidate) => candidate.id)),
           ),
         ),
@@ -388,11 +389,11 @@ function decide({
  * counts those waiting into their notification (countPressFinds), which
  * tells them; how many it marked.
  */
-async function tellStaff(request: Request | undefined): Promise<number> {
+async function tellStaff(): Promise<number> {
   const finds = await query(
     "UPDATE press_finds SET notified_at = now() WHERE state = 'waiting' AND notified_at IS NULL RETURNING 1",
   );
-  await countPressFinds(request);
+  await countPressFinds();
   return finds.length;
 }
 
@@ -401,11 +402,10 @@ const gap = (): number => (config.fixtures && !config.realServices.includes("goo
 
 /**
  * One call of the press survey, kept as a run: search, read for the call's
- * budget, then, once nothing is left unread, tell staff. `request` is the
- * job's call, for the email's link; a staff member's run has none. `gapMs`
- * is the pause between requests to Google, which tests shorten.
+ * budget, then, once nothing is left unread, tell staff. `gapMs` is the
+ * pause between requests to Google, which tests shorten.
  */
-export async function runPressSurvey(startedBy: string, request?: Request, gapMs = gap()): Promise<PressSurveyResult> {
+export async function runPressSurvey(startedBy: string, gapMs = gap()): Promise<PressSurveyResult> {
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
     const searched = await search(until, gapMs);
@@ -413,7 +413,7 @@ export async function runPressSurvey(startedBy: string, request?: Request, gapMs
     const [{ left }] = await query<{ left: number }>(
       "SELECT count(*)::int AS left FROM press_finds WHERE state = 'unread'",
     );
-    const told = left === 0 ? await tellStaff(request) : 0;
+    const told = left === 0 ? await tellStaff() : 0;
     const result: PressSurveyResult = { ...searched, ...counts, left, told };
     return { status: "ok", result } as const;
   });

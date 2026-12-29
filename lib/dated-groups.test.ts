@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { monthsAndYears } from "./dated-groups";
 
@@ -41,7 +41,7 @@ describe("monthsAndYears", () => {
 
   it("reads months in the organisation's zone, a day alone still its own: on the west coast it's the month before for hours yet", () => {
     const at = ["2026-07-01T03:00:00Z", "2026-07-01", "2026-06-30"];
-    expect(monthsAndYears(at, (when) => when, new Date("2026-07-01T03:00:00Z"), TREATY_ORGANISATION)).toEqual([
+    expect(monthsAndYears(at, (when) => when, new Date("2026-07-01T03:00:00Z"), ALLIANCE_ORGANISATION)).toEqual([
       { key: "2026-07", heading: "July 2026", items: ["2026-07-01"] },
       { key: "2026-06", heading: "June 2026", items: ["2026-07-01T03:00:00Z", "2026-06-30"] },
     ]);

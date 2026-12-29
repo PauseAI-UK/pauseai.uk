@@ -34,7 +34,7 @@ describe("whereLinkLeads", () => {
     await expect(whereLinkLeads(SHORT)).rejects.toMatchObject({ service: "google-maps", status: 302 });
     server.use(http.get(SHORT, () => new HttpResponse(null, { status: 503 })));
     const failure = await whereLinkLeads(SHORT).catch((error: unknown) => error);
-    expect(failure).toMatchObject({ service: "google-maps", kind: "refused", status: 503 });
+    expect(failure).toMatchObject({ service: "google-maps", kind: "server-error", status: 503 });
     expect(String(failure)).toContain(`Google Maps answered 503 for ${SHORT}`);
   });
 });

@@ -2,7 +2,7 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { addFollower, addTemplate, EVENT_WORDS, startSending } from "@/tests/broadcast-fixtures";
+import { addFollower, addFollowers, addTemplate, EVENT_WORDS, startSending } from "@/tests/broadcast-fixtures";
 import { saveBroadcastDraft, scheduleBroadcast, stopBroadcast } from "./drafts.server";
 import { createBroadcastDraft } from "./new-draft.server";
 import { getWrittenBroadcast } from "./written.server";
@@ -86,11 +86,13 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("lists those scheduled, drafts, with who they'd go to now, and those sent, with their counts", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
-    await addFollower("usr-2", "sam@example.com", "Sam", { phone: "07700 900002" });
-    await addFollower("usr-3", "pat@example.com", "Pat", { phone: "07700 900003" });
-    await addFollower("usr-4", "bob@example.com", "Bob", { phone: "07700 900004" });
-    await addFollower("usr-5", "kim@example.com", "Kim", { phone: "07700 900005" });
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane", phone: "07700 900001" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam", phone: "07700 900002" },
+      { id: "usr-3", email: "pat@example.com", name: "Pat", phone: "07700 900003" },
+      { id: "usr-4", email: "bob@example.com", name: "Bob", phone: "07700 900004" },
+      { id: "usr-5", email: "kim@example.com", name: "Kim", phone: "07700 900005" },
+    ]);
     await createBroadcastDraft(JO, EMAIL_FILTER);
     const later = await scheduled(TEXT_FILTER, { templateId: await addTemplate("Event") });
     const onTemplate = await scheduled(TEXT_FILTER, {
@@ -128,9 +130,11 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("gives a draft's page what writing it needs, with one recipient for each mix of conditions", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane");
-    await addFollower("usr-2", "sam@example.com", "Sam");
-    await addFollower("usr-3", "nameless@example.com", "");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+      { id: "usr-3", email: "nameless@example.com", name: "" },
+    ]);
     const id = (await createBroadcastDraft(JO, EMAIL_FILTER))!;
     const data = await broadcastPageData(id, {}, JO);
     expect(data).toMatchObject({
@@ -153,8 +157,10 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("gives an event message's page how many going it reaches, and how many of them are on none of our lists", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane");
-    await addFollower("usr-2", "sam@example.com", "Sam", { follows: false });
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam", follows: false },
+    ]);
     const id = (await createBroadcastDraft(JO, { event: "evt-1" }, "email"))!;
     expect(await broadcastPageData(id, {}, JO)).toMatchObject({ kind: "draft", count: 2, offLists: 1 });
     // In the list of broadcasts, as many.
@@ -163,8 +169,10 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("counts a rolling draft in the list by those it would go to immediately", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane");
-    await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+    ]);
     // Sam signed up just now, so isn't a day past it yet.
     await query(
       "UPDATE luma_guests SET registered_at = CASE WHEN user_id = 'usr-2' THEN now() ELSE now() - interval '1 week' END",
@@ -381,8 +389,10 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("gives one sent's page its recipients, in a tab, a page at a time, and stops choosing for it", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: undefined });
-    await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane Smith", postcode: undefined },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+    ]);
     const id = await scheduled(EMAIL_FILTER, { subject: "Sent", body: EVENT_WORDS });
     await sent(id, [
       ["delivered", null],
@@ -409,9 +419,11 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("sorts one sent's recipients by name either way, or by when each last changed, those not gone last", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane Smith");
-    await addFollower("usr-2", "sam@example.com", "Sam");
-    await addFollower("usr-3", "pat@example.com", "Pat");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+      { id: "usr-3", email: "pat@example.com", name: "Pat" },
+    ]);
     const id = await scheduled(EMAIL_FILTER, { subject: "Sent", body: EVENT_WORDS });
     await sent(id, [
       ["delivered", null],
@@ -714,9 +726,11 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
   });
 
   it("lists who one scheduled would go to now, by name, a page at a time, each yet to be sent", async () => {
-    await addFollower("usr-1", "sam@example.com", "Sam");
-    await addFollower("usr-2", "jane@example.com", "Jane Smith");
-    await addFollower("usr-3", "nameless@example.com", "");
+    await addFollowers([
+      { id: "usr-1", email: "sam@example.com", name: "Sam" },
+      { id: "usr-2", email: "jane@example.com", name: "Jane Smith" },
+      { id: "usr-3", email: "nameless@example.com", name: "" },
+    ]);
     const id = await scheduled(EMAIL_FILTER, { subject: "Soon", body: EVENT_WORDS });
     const data = await broadcastPageData(id, {}, JO);
     // An email has no link cards.

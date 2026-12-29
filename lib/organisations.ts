@@ -1,4 +1,4 @@
-import type { ImportJob } from "./import-runs";
+import type { Body } from "./politician-houses";
 import { UK_NATIONS, US_STATES } from "./content/regions";
 import { PLACE_WORDS } from "./content/pauseai-uk/place-words";
 import type { ConsentSettings } from "./supporters/contact-permissions";
@@ -13,7 +13,7 @@ import {
 } from "./staff-sections";
 
 // The organisations the site serves, each with its own public site, staff
-// pages and data (plans/organisations.md). Every row in the database belongs
+// pages and data (docs/code-rules.md, "Organisations"). Every row in the database belongs
 // to one, by its `id` (the organisations table holds the same ids), and a
 // query sees only its organisation's rows (lib/server/db.server.ts).
 //
@@ -30,33 +30,38 @@ import {
  * run has waiting. Here are what the staff pages need to know of each:
  * whether a town is found only with its region beside it, "Lexington,
  * Kentucky", so a file of sign-ups can have a column for the region; and
- * what the Near filter takes, a postal code alone or a town too.
+ * what the Near filter takes, a postal code, and a town of the country's
+ * or a city anywhere.
  *
  * - `postcodes-io`: postcodes.io, the UK's, asked for each postcode and town
  *   as it comes, which knows a town by its name alone.
  * - `postal-code-list`: the organisation's list of its country's postal
  *   codes, loaded whole by the postal codes job, in which a town is found
- *   with its region.
+ *   with its region. Its Near filter finds a city anywhere in the world
+ *   too, by its name, in the list of the world's cities
+ *   (lib/supporters/cities.ts).
+ *
+ * And whether the postal codes job loads its list (`loaded`).
  */
 const PLACE_SOURCES = {
-  "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town" },
-  "postal-code-list": { townsNeedRegion: true, nearTakes: "code" },
-} as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes }>;
+  "postcodes-io": { townsNeedRegion: false, nearTakes: "code or town", loaded: false },
+  "postal-code-list": { townsNeedRegion: true, nearTakes: "code or city", loaded: true },
+} as const satisfies Record<string, { townsNeedRegion: boolean; nearTakes: NearTakes; loaded: boolean }>;
 
 /** Where a country's places are found (PLACE_SOURCES). */
 export type PlaceSource = keyof typeof PLACE_SOURCES;
 
-/** What the supporters list's Near filter takes: a postal code alone, or a town too. */
-export type NearTakes = "code" | "code or town";
+/** What the supporters list's Near filter takes: a postal code, and a town of the country's, or a city anywhere in the world. */
+export type NearTakes = "code or town" | "code or city";
 
 /**
- * What differs by country (plans/organisations.md, "What differs by
- * country"): how its dates, times and numbers are written, whether it has
+ * What differs by country: how its dates, times and numbers are written, whether it has
  * more than one time zone, so a time has to say which it's in, whether
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with
- * each one's name by its code (lib/content/regions.ts), and where its
- * supporters' places are found (PLACE_SOURCES).
+ * each one's name by its code (lib/content/regions.ts), where its
+ * supporters' places are found (PLACE_SOURCES), and its parliaments, whose
+ * members an organisation with Politicians keeps (lib/politician-houses.ts).
  */
 const COUNTRIES = {
   GB: {
@@ -66,6 +71,7 @@ const COUNTRIES = {
     postalCode: { one: "postcode", many: "postcodes" },
     region: { label: "Nation", names: UK_NATIONS },
     places: "postcodes-io",
+    parliaments: ["parliament", "scottish-parliament", "senedd", "ni-assembly"],
   },
   US: {
     locale: "en-US",
@@ -74,6 +80,7 @@ const COUNTRIES = {
     postalCode: { one: "ZIP code", many: "ZIP codes" },
     region: { label: "State", names: US_STATES },
     places: "postal-code-list",
+    parliaments: [],
   },
 } as const satisfies Record<
   string,
@@ -84,6 +91,7 @@ const COUNTRIES = {
     postalCode: { one: string; many: string };
     region: { label: string; names: Readonly<Record<string, string>> };
     places: PlaceSource;
+    parliaments: readonly Body[];
   }
 >;
 
@@ -111,25 +119,28 @@ export type Organisation = {
   /** The sections and parts of the staff pages it has, as an admin ticks them for a person: "all", or a list. */
   parts: "all" | readonly Permission[];
   /**
-   * The scheduled jobs that run for it (lib/import-runs.ts): a list, or
-   * every job but those in `allBut`. Named one by one, as a job reads an
-   * outside service with the organisation's own account there, which a
-   * part of the staff pages doesn't say it has.
+   * Whether it's a chapter of PauseAI Global, whose contacts for it the
+   * CiviCRM import reads, so Global's answers count for its people.
    */
-  jobs: readonly ImportJob[] | { allBut: readonly ImportJob[] };
-  /** Its calendar's page on Luma, which its Luma import reads. */
-  lumaCalendar: string;
+  globalChapter: boolean;
+  /**
+   * Its calendar's page on Luma, which its Luma import reads, so where it
+   * has one the import runs; none for an organisation that doesn't use
+   * Luma. One with Events has one (lib/organisations.test.ts).
+   */
+  lumaCalendar: string | null;
   /** What it asks people about, by which ways, and the lists staff send to (lib/supporters/contact-permissions.ts). */
   consent: ConsentSettings;
   /**
-   * Its email: the Gmail a new mailing is sent from where it's connected,
-   * its staff's shared account (`defaultSender`); and the postal address
-   * every email to its supporters gives, where its country's law asks for
-   * one, as the US's does of a commercial email (15 U.S.C. § 7704(a)(5)),
-   * or null where none is given. Who the site's own email is from is its
-   * address's domain's (siteMailbox()).
+   * Its email: the domain its mailboxes are at (`domain`), which the site's
+   * own email is from (siteMailbox()), and which may not be its website's;
+   * the Gmail a new mailing is sent from where it's connected, its staff's
+   * shared account (`defaultSender`); and the postal address every email to
+   * its supporters gives, where its country's law asks for one, as the US's
+   * does of a commercial email (15 U.S.C. § 7704(a)(5)), or null where none
+   * is given.
    */
-  email: { defaultSender: string; postalAddress: string | null };
+  email: { domain: string; defaultSender: string; postalAddress: string | null };
   /** Who owns its events, and what its calendar's tags mean, for its Events part. */
   events: EventSettings;
   /**
@@ -144,11 +155,10 @@ export type Organisation = {
   accentName: string;
   /**
    * What's at the top of its staff pages: its `mark`, a small square
-   * picture, which a folded sidebar shows alone, and either its `name`
-   * beside the mark, in words, or its `wordmark`, a picture of its name,
-   * in place of both.
+   * picture, which a folded sidebar shows alone, or null for none, and its
+   * `name` beside the mark, in words.
    */
-  staffTitle: { mark: Picture; name: string } | { mark: Picture; wordmark: Picture };
+  staffTitle: { mark: Picture | null; name: string };
 };
 
 /**
@@ -190,14 +200,13 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     timeZone: "Europe/London",
     staffDomains: ["pauseai.uk"],
     parts: "all",
-    // Not the list of postal codes: a UK postcode is looked up at postcodes.io when someone gives it.
-    jobs: { allBut: ["import-postal-codes"] },
+    globalChapter: true,
     lumaCalendar: "https://luma.com/pauseai.uk",
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email", "text"], volunteering: ["email", "text", "call"] },
       lists: ["updates", "updates-luma", "volunteering"],
     },
-    email: { defaultSender: "policy@pauseai.uk", postalAddress: null },
+    email: { domain: "pauseai.uk", defaultSender: "policy@pauseai.uk", postalAddress: null },
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
@@ -214,13 +223,24 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
   },
   {
     id: 2,
-    name: "AI Treaty Now",
-    slug: "ai-treaty-now",
-    origin: "https://aitreaty.now",
-    otherHosts: ["www.aitreaty.now"],
+    name: "March to Freeze AI",
+    slug: "safeai-us",
+    origin: "https://marchtofreeze.ai",
+    // The march's other domains, the alliance's own, and those of the names it had before, each redirecting to the march's.
+    otherHosts: [
+      "www.marchtofreeze.ai",
+      "marchtofreezeai.org",
+      "www.marchtofreezeai.org",
+      "marchtofreezeai.com",
+      "www.marchtofreezeai.com",
+      "safeaialliance.us",
+      "www.safeaialliance.us",
+      "aitreaty.now",
+      "www.aitreaty.now",
+    ],
     country: "US",
     timeZone: "America/Los_Angeles",
-    staffDomains: ["pauseai.uk", "aitreaty.now"],
+    staffDomains: ["pauseai.uk", "marchtofreeze.ai"],
     parts: [
       "supporters/people",
       "supporters/import-sign-ups",
@@ -234,21 +254,19 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       "admin/accounts",
       "admin/keys",
     ],
-    // Not the import from CiviCRM, which reads the UK chapter's contacts. The Luma import reads its own
-    // calendar, and registers again anyone its march's form couldn't. The sending sends its broadcasts, and reading
-    // Gmail reads their replies.
-    jobs: ["tidy-logs", "import-postal-codes", "import-luma", "send-mailings", "read-gmail"],
-    lumaCalendar: "https://luma.com/aitreaty.now",
+    globalChapter: false,
+    lumaCalendar: "https://luma.com/marchtofreezeai",
     // Texts are the march sign-up's tick alone: a number given to Luma isn't a yes to texts in the US. Following its
     // Luma calendar is a yes to events, so it puts someone on Updates.
     consent: {
       ways: { newsletter: ["email", "text"], events: ["email"], volunteering: [] },
       lists: ["updates-events"],
     },
-    // Its fiscal sponsor's address.
+    // Its email is at the march's domain, as its website is. The postal address is its fiscal sponsor's.
     email: {
-      defaultSender: "hello@aitreaty.now",
-      postalAddress: "Nightingale Action, 2108 N St, Ste N, Sacramento CA 95816",
+      domain: "marchtofreeze.ai",
+      defaultSender: "hello@marchtofreeze.ai",
+      postalAddress: "Ban RSI, 2108 N St, Ste N, Sacramento CA 95816",
     },
     // Its calendar has no tags, so its events aren't tagged.
     events: {
@@ -261,8 +279,8 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
     newStaff: [],
     accentName: "blue",
     staffTitle: {
-      mark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg", width: 62, height: 62 },
-      wordmark: { src: "/ai-treaty-now/images/logo/AI-Treaty-Now-Wordmark.svg", width: 320, height: 106 },
+      mark: null,
+      name: "March to Freeze AI",
     },
   },
 ];
@@ -271,10 +289,20 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
 export const FIXTURE_BUILD = process.env.FIXTURE_BUILD === "1";
 
 /**
- * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
- * AI Treaty Now, whose page is the treaty's (lib/site-hosts.ts).
+ * Where a build on fixture data serves each organisation but the one any
+ * address works as, by the organisation's own host: an address each, as the
+ * live site has, which whoever started the build chose (FIXTURE_ORIGINS,
+ * lib/server/fixtures/fixture-env.mjs). None on any other build.
  */
-export const [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION] = ORGANISATIONS;
+export const FIXTURE_ORIGINS: Readonly<Record<string, string>> = FIXTURE_BUILD
+  ? (JSON.parse(process.env.FIXTURE_ORIGINS || "{}") as Record<string, string>)
+  : {};
+
+/**
+ * Each by name: PauseAI UK, whose pages app/(sites)/pauseai-uk/ holds, and
+ * March to Freeze AI, whose page is its march's (lib/site-hosts.ts).
+ */
+export const [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION] = ORGANISATIONS;
 
 /**
  * The organisation an address that's no organisation's own works as, such
@@ -289,25 +317,40 @@ export function hostsOf(organisation: Organisation): string[] {
 
 /**
  * Where an organisation's pages are on a build whose own address is
- * `build`, its origin (SITE_ORIGIN, next.config.ts). The organisation any
- * address works as is at the build's own. Another is at its own origin on
- * the live site (`live`), and on any other build, such as a deploy preview
- * or one on fixture data, at the build's own, which serves every
+ * `build`, its origin (SITE_ORIGIN, next.config.ts). On the live site
+ * (`live`) each organisation is at its own origin. A build on fixture data
+ * serves each it was told of at an address of its own (`served`,
+ * FIXTURE_ORIGINS). Any other, and any other build, such as a deploy
+ * preview, has it at the build's own address, which serves every
  * organisation's pages.
  */
-export function addressOn(organisation: Organisation, build: string, live: boolean): string {
-  return live && organisation !== DEFAULT_ORGANISATION ? organisation.origin : build;
+export function addressOn(
+  organisation: Organisation,
+  build: string,
+  live: boolean,
+  served: Readonly<Record<string, string>> = FIXTURE_ORIGINS,
+): string {
+  return live ? organisation.origin : (served[new URL(organisation.origin).host] ?? build);
 }
 
 /**
- * The site's own mailboxes at an organisation, at its address's domain:
+ * The address of `path` on `organisation`'s site, as a link from a page of
+ * `from`'s: null when they're the same organisation, as the page is then
+ * on the site the link would be on.
+ */
+export function pageElsewhere(from: Organisation, organisation: Organisation, path: string): string | null {
+  return organisation === from ? null : `${organisation.origin}${path}`;
+}
+
+/**
+ * The site's own mailboxes at an organisation, at its email's domain:
  * `noreply`, which the site's alerts to staff and the replies it forwards
  * come from, and which nobody reads; and `hello`, its staff's shared
  * mailbox, which its broadcasts and the contact preferences page's emails
  * come from, so replies reach a person.
  */
 export function siteMailbox(organisation: Organisation, mailbox: "noreply" | "hello"): string {
-  return `${mailbox}@${new URL(organisation.origin).host}`;
+  return `${mailbox}@${organisation.email.domain}`;
 }
 
 /**
@@ -320,12 +363,12 @@ export function isSiteNoreply(address: string): boolean {
 }
 
 /**
- * Whether `address` is at the organisation's own domain, its address's, as
+ * Whether `address` is at the organisation's own domain, its email's, as
  * a mailbox must be to connect its Gmail there: @pauseai.uk at PauseAI UK,
- * @aitreaty.now at AI Treaty Now.
+ * @marchtofreeze.ai at March to Freeze AI.
  */
 export function isOwnAddress(organisation: Organisation, address: string): boolean {
-  return address.trim().toLowerCase().split("@")[1] === new URL(organisation.origin).host;
+  return address.trim().toLowerCase().split("@")[1] === organisation.email.domain;
 }
 
 /** Who an email to an organisation's supporters is from, where its replies come back: its name, at its `hello` mailbox. */
@@ -405,6 +448,27 @@ export function nearTakes(organisation: Organisation): NearTakes {
  */
 export function townsHaveRegions(country: Country): boolean {
   return PLACE_SOURCES[COUNTRIES[country].places].townsNeedRegion;
+}
+
+/** Whether the postal codes job loads an organisation's list of its country's postal codes (PLACE_SOURCES). */
+export function loadsPostalCodes(organisation: Organisation): boolean {
+  return PLACE_SOURCES[placeSourceOf(organisation)].loaded;
+}
+
+/** Whether `body` is one of the parliaments of an organisation's country, whose members it can keep. */
+export function hasParliament(organisation: Organisation, body: Body): boolean {
+  const parliaments: readonly Body[] = COUNTRIES[organisation.country].parliaments;
+  return parliaments.includes(body);
+}
+
+/**
+ * An organisation's Luma calendar, where only one that has it can be: its
+ * Events, its Luma import, and the Luma card of its contact preferences
+ * page, for someone on the calendar. Throws for one with none.
+ */
+export function lumaCalendarOf(organisation: Organisation): string {
+  if (organisation.lumaCalendar === null) throw new Error(`${organisation.name} has no Luma calendar`);
+  return organisation.lumaCalendar;
 }
 
 /** Whether an organisation has any staff pages: a part of them. */

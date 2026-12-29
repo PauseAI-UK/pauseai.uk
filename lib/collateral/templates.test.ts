@@ -2,7 +2,7 @@ import { existsSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
 import { CANVAS_FONTS } from "./canvasFonts.client";
-import { CAPTION_FONTS } from "./captionFonts";
+import { CAPTION_FONT } from "./captionFonts";
 import { defaultValues, FONT_LOADS, TEMPLATES } from "./templates";
 
 const root = process.cwd();
@@ -44,10 +44,9 @@ describe("canvas fonts", () => {
     expect(CANVAS_FONTS.map((f) => f.family)).toContain(family);
   });
 
-  it("gives the QR caption the canvas fonts' families and files", () => {
-    for (const { family, file } of Object.values(CAPTION_FONTS)) {
-      expect(CANVAS_FONTS).toContainEqual(expect.objectContaining({ family, file }));
-    }
+  it("gives the QR caption a canvas font's family and file", () => {
+    const { family, file } = CAPTION_FONT;
+    expect(CANVAS_FONTS).toContainEqual(expect.objectContaining({ family, file }));
   });
 
   it("only points at font files that exist in public/", () => {

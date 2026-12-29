@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { treatyLaw, treatyMarch, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
+import { freezeMarch, freezePress, freezeStaircasePhotos } from "@/lib/content/safeai-us/march";
 import { CASE, DAY, DEMAND, HERO, PHOTOS } from "../pauseai-uk/(march)/_components/march-words";
 import { m } from "./classes";
 import MarchSignupFrame from "./MarchSignupFrame";
@@ -39,7 +39,7 @@ describe("the sign-up's sections", () => {
 
   it("has the hero's buttons go to the form and the day's details", async () => {
     await render(<SignupHero march={march} {...HERO} />);
-    await expect.element(page.getByRole("heading", { level: 1, name: "March Against AI Extinction" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
     await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
     await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
     await expect.element(page.getByText(march.dateLong)).toBeVisible();
@@ -112,10 +112,10 @@ describe("the sign-up's sections", () => {
   });
 
   it("shows a march's own ready-made photos as they are, AVIF first, each fetched as it nears the window", async () => {
-    const { container } = await render(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />);
+    const { container } = await render(<SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />);
     const pictures = [...container.querySelectorAll(`.${m("staircase-photo")} picture`)];
     expect(pictures).toHaveLength(8);
-    const [first] = treatyStaircasePhotos.flat();
+    const [first] = freezeStaircasePhotos.flat();
     expect(pictures[0].querySelector("source")!.getAttribute("srcset")).toBe(first.avif);
     const image = pictures[0].querySelector("img")!;
     expect([image.getAttribute("src"), image.getAttribute("srcset"), image.getAttribute("loading")]).toEqual([
@@ -154,35 +154,54 @@ describe("the sign-up's sections", () => {
 
 describe("the sections with another site's march's words", () => {
   it("names the march in the hero, in two parts, the second marked", async () => {
-    await render(<SignupHero march={treatyMarch} {...HERO} title={["March for an", "AI Treaty"]} />);
-    await expect.element(page.getByRole("heading", { level: 1, name: "March for an AI Treaty" })).toBeVisible();
-    expect(page.getByText("AI Treaty").element().className).toBe(m("hero-title-hit"));
+    await render(<SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} />);
+    await expect.element(page.getByRole("heading", { level: 1, name: "March to Freeze AI" })).toBeVisible();
+    expect(page.getByText("Freeze AI").element().className).toBe(m("hero-title-hit"));
     await expect.element(page.getByText("San Francisco")).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#register");
+    await expect.element(page.getByRole("link", { name: "See all details" })).toHaveAttribute("href", "#on-the-day");
+  });
+
+  it("leaves the place out of the hero, and takes a page's own actions in place of its buttons", async () => {
+    const shown = await render(
+      <SignupHero
+        march={freezeMarch}
+        {...HERO}
+        title={["March to", "Freeze AI"]}
+        place={false}
+        actions={<a href="#register">Its own way to the form</a>}
+      />,
+    );
+    expect(shown.container.querySelectorAll(`.${m("hero-fact")}`)).toHaveLength(1);
+    expect(page.getByText("San Francisco").query()).toBeNull();
+    await expect.element(page.getByRole("link", { name: "Its own way to the form" })).toBeVisible();
+    expect(page.getByRole("link", { name: "Register now" }).query()).toBeNull();
+    expect(page.getByRole("link", { name: "See all details" }).query()).toBeNull();
   });
 
   it("puts its own photos behind the hero, in place of the London march's", async () => {
     const shown = await render(
-      <SignupHero march={treatyMarch} {...HERO} title={["March for an", "AI Treaty"]} photo={<i data-photos />} />,
+      <SignupHero march={freezeMarch} {...HERO} title={["March to", "Freeze AI"]} photo={<i data-photos />} />,
     );
     expect(shown.container.querySelector("[data-photos]")).not.toBeNull();
     expect(shown.container.querySelector(`.${m("hero-photo")}`)).toBeNull();
   });
 
   it("starts its lead with its own believers", async () => {
-    await render(<SignupCase believers="Millions of people across America" />);
-    await expect.element(page.getByText(/Millions of people across America believe/)).toBeVisible();
+    await render(<SignupCase believers="Millions of people now" />);
+    await expect.element(page.getByText(/Millions of people now believe/)).toBeVisible();
   });
 
-  it("asks for its own law beside the treaty, without the proposal's link or a call", async () => {
-    await render(<SignupDemand law={treatyLaw} call={null} proposal={false} />);
-    await expect.element(page.getByRole("heading", { name: treatyLaw.heading })).toBeVisible();
-    expect(page.getByRole("heading", { name: "Frontier AI legislation" }).query()).toBeNull();
+  it("asks for the treaty alone, without a law, the proposal's link or a call", async () => {
+    await render(<SignupDemand law={null} call={null} proposal={false} />);
+    await expect.element(page.getByRole("heading", { name: /^A global treaty/ })).toBeVisible();
+    expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(1);
     expect(page.getByText(/Prime Minister/).query()).toBeNull();
     expect(page.getByText("See the full proposal").query()).toBeNull();
   });
 
   it("says its own way to get involved", async () => {
-    await render(<SignupDay march={treatyMarch} involved={<p>Email the organisers.</p>} />);
+    await render(<SignupDay march={freezeMarch} involved={<p>Email the organisers.</p>} />);
     await expect.element(page.getByText("Email the organisers.")).toBeVisible();
     expect(page.getByText(/tabling and flyering/).query()).toBeNull();
   });

@@ -117,7 +117,7 @@ test("Registering for the march", { tag: "@phone" }, async ({ page }) => {
     "Someone opens the next march's page, under the site's own header. It says when the march is, but not yet where it starts and ends. Headings and the march's demand are highlighted in orange, and key words underlined, as with a marker pen.",
   );
   await openSignup(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("March Against AI Extinction");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("March to Freeze AI");
   await expect(header(page)).toBeInViewport();
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await allMarked(page, 7);

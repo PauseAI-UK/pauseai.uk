@@ -7,8 +7,8 @@ import { ORGANISATIONS } from "@/lib/organisations";
 import { queryAsOwner } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 
-// No code asks which organisation it's running for (plans/organisations.md,
-// "The list of organisations"): it asks whether the organisation has a
+// No code asks which organisation it's running for (docs/code-rules.md,
+// "Organisations"): it asks whether the organisation has a
 // part, or reads one of its settings, so a new organisation needs only its
 // entry in lib/organisations.ts. This fails on the site's code anywhere else
 // that compares an organisation, its id or its name: with one of the
@@ -20,7 +20,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 const SITE = ["app", "components", "lib", "netlify"];
 
 /** The organisations lib/organisations.ts names, which only it may compare with. */
-const NAMED = /\b(PAUSEAI_UK_ORGANISATION|TREATY_ORGANISATION|DEFAULT_ORGANISATION)\b/;
+const NAMED = /\b(PAUSEAI_UK_ORGANISATION|ALLIANCE_ORGANISATION|DEFAULT_ORGANISATION)\b/;
 
 /** An organisation's id or name, read off something named as one. */
 const ID_OR_NAME = /(organi[sz]ation|\borg)\w*\??\.(id|name)$/i;
@@ -90,10 +90,10 @@ describe("comparing organisations", () => {
 
   it("would spot each way of asking which organisation it is", () => {
     const code = [
-      "if (organisation === TREATY_ORGANISATION) a();",
+      "if (organisation === ALLIANCE_ORGANISATION) a();",
       "if (current.id !== PAUSEAI_UK_ORGANISATION.id) a();",
       "if (organisation.id === 2) a();",
-      'if (org.name == "AI Treaty Now") a();',
+      'if (org.name == "March to Freeze AI") a();',
       'if (name === "PauseAI UK") a();',
       "switch (organisation) { case DEFAULT_ORGANISATION: a(); }",
       'query("SELECT 1 FROM supporters WHERE org_id = 1");',
@@ -110,9 +110,34 @@ describe("comparing organisations", () => {
       "const found = ORGANISATIONS.find(({ id }) => id === org);",
       "if (person.name === 'Jane') a();",
       'query("SELECT 1 FROM supporters WHERE org_id = $1", [id]);',
-      "return TREATY_ORGANISATION;",
+      "return ALLIANCE_ORGANISATION;",
     ];
     expect(comparisons("a.ts", code.join("\n"))).toEqual([]);
+  });
+});
+
+// The organisation any address works as is never stood in for one nobody
+// named: work that isn't told whose it is asks currentOrganisation(), which
+// throws. So DEFAULT_ORGANISATION is named only where an address that's no
+// organisation's is what's being decided, each file here with why.
+const NAMES_DEFAULT: Record<string, string> = {
+  "lib/organisations.ts": "defines it, and where each organisation's pages and the API are on a build",
+  "lib/site-hosts.ts": "an address that's no organisation's, such as a deploy preview's, works as it",
+  "lib/oversight/errors-seen.server.ts":
+    "an error that's no organisation's is written in its transaction, with no org_id",
+  "components/layout/Organisation.tsx":
+    "a component drawn outside any organisation's pages, as an example in the gallery is",
+};
+
+/** An example for the component gallery, which is drawn as whichever organisation it shows. */
+const EXAMPLE = /\.(examples|gallery)(\.client)?\.tsx?$|\/gallery\//;
+
+describe("standing in the default organisation", () => {
+  it("happens only where an address that's no organisation's is decided", () => {
+    const naming = SITE.flatMap(siteFiles).filter(
+      (file) => !EXAMPLE.test(file) && /\bDEFAULT_ORGANISATION\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(naming.sort()).toEqual(Object.keys(NAMES_DEFAULT).sort());
   });
 });
 

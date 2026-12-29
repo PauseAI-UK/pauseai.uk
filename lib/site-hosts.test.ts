@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   folderOf,
   organisationFor,
@@ -6,23 +6,23 @@ import {
   pathInApp,
   pathOnAnyAddress,
   requestHost,
-  TREATY_HOST_PATTERN,
-  TREATY_HOSTS,
+  ALLIANCE_HOST_PATTERN,
+  ALLIANCE_HOSTS,
 } from "./site-hosts";
-import { DEFAULT_ORGANISATION, ORGANISATIONS, PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "./organisations";
-import { FIXTURE_HOSTS } from "./server/fixtures/fixture-env.mjs";
+import { DEFAULT_ORGANISATION, ORGANISATIONS, PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "./organisations";
+import { FIXTURE_HOSTS, loopbackOrigins } from "./server/fixtures/fixture-env.mjs";
 
 const at = (host?: string) => new Headers(host === undefined ? {} : { host });
 
 describe("requestHost", () => {
   it("is the address asked for, without its case or port", () => {
-    expect(requestHost(at("AITreaty.Now:443"))).toBe("aitreaty.now");
+    expect(requestHost(at("MarchToFreeze.AI:443"))).toBe("marchtofreeze.ai");
     expect(requestHost(at("localhost:3000"))).toBe("localhost");
     expect(requestHost(at())).toBe("");
   });
 
   it("goes by the Host alone, never a forwarded host someone could send", () => {
-    expect(requestHost(new Headers({ host: "pauseai.uk", "x-forwarded-host": "aitreaty.now" }))).toBe("pauseai.uk");
+    expect(requestHost(new Headers({ host: "pauseai.uk", "x-forwarded-host": "marchtofreeze.ai" }))).toBe("pauseai.uk");
     expect(requestHost(at("Localhost:3000"))).toBe("localhost");
   });
 
@@ -32,32 +32,66 @@ describe("requestHost", () => {
   });
 
   it("goes by the header that names an organisation's address in a build on fixture data, and in no other", () => {
-    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": "aitreaty.now" });
-    expect(requestHost(asked, true)).toBe("aitreaty.now");
+    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": "marchtofreeze.ai" });
+    expect(requestHost(asked, true)).toBe("marchtofreeze.ai");
     expect(requestHost(asked)).toBe("localhost");
     expect(requestHost(at("localhost:4278"), true)).toBe("localhost");
   });
 
-  it("gives next.config.ts a pattern that matches each of AI Treaty Now's hosts and nothing around them", () => {
-    const pattern = new RegExp(`^${TREATY_HOST_PATTERN}$`);
-    for (const host of TREATY_HOSTS) expect(pattern.test(host)).toBe(true);
-    expect(pattern.test("notaitreaty.now")).toBe(false);
-    expect(pattern.test("aitreaty.now.example.com")).toBe(false);
+  it("takes a request to the address a fixture build serves an organisation at as one to that organisation's", () => {
+    // As the storyboard's server is told: March to Freeze AI at a loopback address of its own, on the build's port.
+    const served = loopbackOrigins("http://localhost:4278");
+    expect(served).toEqual({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
+    expect(requestHost(at("127.0.0.2:4278"), true, served)).toBe("marchtofreeze.ai");
+    // The build's own address is no organisation's, nor the same address at another port, nor any on another build.
+    expect(requestHost(at("localhost:4278"), true, served)).toBe("localhost");
+    expect(requestHost(at("127.0.0.2:9999"), true, served)).toBe("127.0.0.2");
+    expect(requestHost(at("127.0.0.2:4278"), false, served)).toBe("127.0.0.2");
+    // Next asking itself, at localhost, for the page an action redirects to, passes on the address the browser asked.
+    const forwarded = new Headers({ host: "localhost:4278", "x-forwarded-host": "127.0.0.2:4278" });
+    expect(requestHost(forwarded, true, served)).toBe("marchtofreeze.ai");
+    expect(requestHost(forwarded, false, served)).toBe("localhost");
+    // The header, where `npm run serve`'s proxy sends it, says whatever the Host.
+    const proxied = new Headers({ host: "localhost:4278", "x-fixture-host": "marchtofreeze.ai" });
+    expect(requestHost(proxied, true, served)).toBe("marchtofreeze.ai");
+  });
+
+  it("has a fixture build that was told March to Freeze AI's address give it the same headers there", async () => {
+    vi.stubEnv("FIXTURE_BUILD", "1");
+    vi.stubEnv("FIXTURE_ORIGINS", JSON.stringify(loopbackOrigins("http://localhost:4278")));
+    vi.resetModules();
+    const fresh = await import("./site-hosts");
+    vi.unstubAllEnvs();
+    const pattern = new RegExp(`^${fresh.ALLIANCE_HOST_PATTERN}$`);
+    // Next matches a host without its port.
+    expect(pattern.test("127.0.0.2")).toBe(true);
+    expect(pattern.test("marchtofreeze.ai")).toBe(true);
+    expect(pattern.test("127.0.0.1")).toBe(false);
+    // Any other build has no such address.
+    expect(new RegExp(`^${ALLIANCE_HOST_PATTERN}$`).test("127.0.0.2")).toBe(false);
+  });
+
+  it("gives next.config.ts a pattern that matches each of March to Freeze AI's hosts and nothing around them", () => {
+    const pattern = new RegExp(`^${ALLIANCE_HOST_PATTERN}$`);
+    for (const host of ALLIANCE_HOSTS) expect(pattern.test(host)).toBe(true);
+    expect(pattern.test("notmarchtofreeze.ai")).toBe(false);
+    expect(pattern.test("marchtofreeze.ai.example.com")).toBe(false);
   });
 });
 
 describe("organisationFor", () => {
   it("is the organisation whose address it is, whatever the page", () => {
-    expect(organisationFor("aitreaty.now", "/donate")).toBe(TREATY_ORGANISATION);
-    expect(organisationFor("www.aitreaty.now")).toBe(TREATY_ORGANISATION);
-    expect(organisationFor("www.pauseai.uk", folderOf(TREATY_ORGANISATION))).toBe(PAUSEAI_UK_ORGANISATION);
+    expect(organisationFor("marchtofreeze.ai", "/donate")).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor("www.marchtofreeze.ai")).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor("aitreaty.now")).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor("www.pauseai.uk", folderOf(ALLIANCE_ORGANISATION))).toBe(PAUSEAI_UK_ORGANISATION);
   });
 
   it("is the one whose folder the page is in on any other address, and the default's elsewhere", () => {
-    const treaty = folderOf(TREATY_ORGANISATION);
-    expect(organisationFor("localhost", treaty)).toBe(TREATY_ORGANISATION);
-    expect(organisationFor("localhost", `${treaty}/register`)).toBe(TREATY_ORGANISATION);
-    expect(organisationFor("localhost", `${treaty}-not`)).toBe(DEFAULT_ORGANISATION);
+    const alliance = folderOf(ALLIANCE_ORGANISATION);
+    expect(organisationFor("localhost", alliance)).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor("localhost", `${alliance}/register`)).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor("localhost", `${alliance}-not`)).toBe(DEFAULT_ORGANISATION);
     expect(organisationFor("localhost", "/pauseai-uk/donate")).toBe(PAUSEAI_UK_ORGANISATION);
     expect(organisationFor("deploy-preview-1--pauseaiuk.netlify.app")).toBe(DEFAULT_ORGANISATION);
   });
@@ -66,8 +100,8 @@ describe("organisationFor", () => {
 describe("folderOf", () => {
   it("is each organisation's slug, the folder of its pages and of its files", () => {
     expect(folderOf(PAUSEAI_UK_ORGANISATION)).toBe("/pauseai-uk");
-    expect(folderOf(TREATY_ORGANISATION)).toBe("/ai-treaty-now");
-    expect(organisationOfPath("/ai-treaty-now/images/logo.svg")).toBe(TREATY_ORGANISATION);
+    expect(folderOf(ALLIANCE_ORGANISATION)).toBe("/safeai-us");
+    expect(organisationOfPath("/safeai-us/images/logo.svg")).toBe(ALLIANCE_ORGANISATION);
     expect(organisationOfPath("/donate")).toBeUndefined();
   });
 });
@@ -77,15 +111,15 @@ describe("pathOnAnyAddress", () => {
     expect(pathOnAnyAddress("/pauseai-uk")).toBe("/");
     expect(pathOnAnyAddress("/pauseai-uk/donate")).toBe("/donate");
     expect(pathOnAnyAddress("/pauseai-uk-not")).toBe("/pauseai-uk-not");
-    expect(pathOnAnyAddress("/ai-treaty-now")).toBe("/ai-treaty-now");
+    expect(pathOnAnyAddress("/safeai-us")).toBe("/safeai-us");
     expect(pathOnAnyAddress("/staff/supporters")).toBe("/staff/supporters");
   });
 });
 
 describe("pathInApp", () => {
   it("serves the staff pages as they are where an organisation has any, and from its folder, its 404, where it has none", () => {
-    expect(pathInApp(TREATY_ORGANISATION, "/staff/supporters/people", true)).toBe("/staff/supporters/people");
-    const none = { ...TREATY_ORGANISATION, parts: [] };
-    expect(pathInApp(none, "/staff/supporters/people", true)).toBe("/ai-treaty-now/staff/supporters/people");
+    expect(pathInApp(ALLIANCE_ORGANISATION, "/staff/supporters/people", true)).toBe("/staff/supporters/people");
+    const none = { ...ALLIANCE_ORGANISATION, parts: [] };
+    expect(pathInApp(none, "/staff/supporters/people", true)).toBe("/safeai-us/staff/supporters/people");
   });
 });

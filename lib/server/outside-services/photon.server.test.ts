@@ -88,18 +88,18 @@ describe("searchPhoton", () => {
     expect((await searchPhoton("x")).map((place) => place.address)).toEqual(["London", "Leeds"]);
   });
 
-  it("gives nothing for an answer without features", async () => {
-    server.use(http.get(SEARCH, () => HttpResponse.json({})));
+  it("gives nothing where Photon finds nothing, and fails on an answer without its list of finds", async () => {
+    server.use(http.get(SEARCH, () => HttpResponse.json({ features: [] })));
     expect(await searchPhoton("x")).toEqual([]);
-    server.use(http.get(SEARCH, () => HttpResponse.json(null)));
-    expect(await searchPhoton("x")).toEqual([]);
+    server.use(http.get(SEARCH, () => HttpResponse.json({ places: [] })));
+    await expect(searchPhoton("x")).rejects.toMatchObject({ service: "photon", kind: "unreadable" });
   });
 
   it("throws Photon's failure for an answer that isn't ok", async () => {
     server.use(http.get(SEARCH, () => new HttpResponse("Bad gateway", { status: 502 })));
     const failure = await searchPhoton("x").catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(OutsideFailure);
-    expect(failure).toMatchObject({ service: "photon", kind: "refused", status: 502 });
+    expect(failure).toMatchObject({ service: "photon", kind: "server-error", status: 502 });
     expect(String(failure)).toContain("Photon answered 502 for /api/");
   });
 });

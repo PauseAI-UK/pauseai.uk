@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import type { ReadyPhoto } from "@/lib/content/ai-treaty-now/photos";
+import type { ReadyPhoto } from "@/lib/content/safeai-us/photos";
 import { m } from "./classes";
 
 /*

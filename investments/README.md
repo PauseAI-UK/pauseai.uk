@@ -59,7 +59,7 @@ So weigh hits against size. Weigh an architecture item by the changes it would m
 
 Once a month, add the month's hits and choose what's next.
 
-`npm run friction-sweep` gives some of those hits. It counts, for each week, the sessions that did by hand what a tool should do, and the rebase conflicts in each file (`scripts/README.md`). Add each week's count as a hit to the item it bears on.
+`npm run friction-sweep` gives some of those hits. It counts, for each week, the sessions that did by hand what a tool should do, and the rebase conflicts in each file (`MEASURES` in `scripts/friction-sweep.mjs`). Add each week's count as a hit to the item it bears on.
 
 About one PR in five should be one of these, each in its own PR. The PR that finishes an item deletes its file. An architecture item done in steps keeps its file until the last step, and its Fix says what's left.
 

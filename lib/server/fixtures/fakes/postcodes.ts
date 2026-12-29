@@ -10,8 +10,8 @@ const POSTCODES: Record<string, { name: string; code: string }> = {
   M11AE: { name: "Manchester Central", code: "E14001352" },
 };
 // And one outcode, the first half of a postcode, in Manchester.
-const OUTCODES: Record<string, { latitude: number; longitude: number; admin_district: string[] }> = {
-  M1: { latitude: 53.4794, longitude: -2.2353, admin_district: ["Manchester"] },
+const OUTCODES: Record<string, { latitude: number; longitude: number; admin_district: string[]; country: string[] }> = {
+  M1: { latitude: 53.4794, longitude: -2.2353, admin_district: ["Manchester"], country: ["England"] },
 };
 
 // Where postcodes.io places the fixture's postcodes and towns: a council area or town, its point, its nation.
@@ -35,6 +35,12 @@ const PLACES: Record<string, { admin_district: string; latitude: number; longitu
   YO17HH: { admin_district: "York", latitude: 53.9617, longitude: -1.0817, country: "England" },
   SW1A1AA: { admin_district: "Westminster", latitude: 51.501009, longitude: -0.141588, country: "England" },
 };
+/** The constituency postcodes.io gives a postcode, by name and code, null for one the fixture says nothing of. */
+const constituencyOf = (postcode: string) => ({
+  parliamentary_constituency: POSTCODES[postcode]?.name ?? null,
+  codes: { parliamentary_constituency: POSTCODES[postcode]?.code ?? null },
+});
+
 const TOWNS: Record<
   string,
   { name_1: string; local_type: string; latitude: number; longitude: number; country: string }
@@ -58,11 +64,7 @@ export const postcodesFake: Fake = ({ hostname, pathname, searchParams }, init) 
       result: postcodes.map((query) => {
         const key = query.replace(/\s+/g, "").toUpperCase();
         const place = PLACES[key];
-        const constituency = POSTCODES[key] && {
-          parliamentary_constituency: POSTCODES[key].name,
-          codes: { parliamentary_constituency: POSTCODES[key].code },
-        };
-        return { query, result: place ? { postcode: query, ...place, ...constituency } : null };
+        return { query, result: place ? { postcode: query, ...place, ...constituencyOf(key) } : null };
       }),
     });
   }
@@ -74,17 +76,13 @@ export const postcodesFake: Fake = ({ hostname, pathname, searchParams }, init) 
     // A postcode the fixture places, at its own point and in its own district, with its constituency where we know it.
     const postcode = decodeURIComponent(pathname.slice("/postcodes/".length)).replace(/\s+/g, "").toUpperCase();
     const place = PLACES[postcode];
-    const constituency = POSTCODES[postcode];
     return place
       ? json({
           status: 200,
           result: {
             postcode,
             ...place,
-            ...(constituency && {
-              parliamentary_constituency: constituency.name,
-              codes: { parliamentary_constituency: constituency.code },
-            }),
+            ...constituencyOf(postcode),
           },
         })
       : new Response(JSON.stringify({ status: 404, error: "Postcode not found" }), { status: 404 });

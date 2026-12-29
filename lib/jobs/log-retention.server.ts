@@ -49,10 +49,9 @@ const POLITICIAN_HISTORY = `(
 /**
  * One run of the tidying, kept in the import log: the logs (below), the
  * mailing drafts nobody wrote anything in, and the errors not seen for a
- * month (errors-seen.server.ts). `request` is the job's call, for links in
- * the emails its sweep sends; a staff member's run has none.
+ * month (errors-seen.server.ts).
  */
-export async function runTidying(startedBy: string, request?: Request): Promise<TidyingResult> {
+export async function runTidying(startedBy: string): Promise<TidyingResult> {
   const { result } = await asRun(
     JOB,
     startedBy,
@@ -63,7 +62,7 @@ export async function runTidying(startedBy: string, request?: Request): Promise<
       const anything = result.importRuns + result.auditEntries + result.drafts + errors > 0;
       return { status: anything ? "ok" : "unchanged", result } as const;
     },
-    sweepEveryKind(request),
+    sweepEveryKind(),
   );
   return result;
 }

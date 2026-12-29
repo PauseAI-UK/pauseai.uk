@@ -3,7 +3,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-// The staff pages are every organisation's (plans/organisations.md), so
+// The staff pages are every organisation's (docs/code-rules.md, "Organisations"), so
 // their words name the organisation whose pages they are, never PauseAI UK:
 // its name (`organisation.name`, or staffNameOf()), its address (addressOf())
 // and its staff domains (`organisation.staffDomains`), which a copy

@@ -969,6 +969,8 @@ describe("this repo", { timeout: 120_000 }, () => {
       "lib/server/fixtures/fakes/google.ts: uses globalThis",
       "lib/server/fixtures/flow-luma.ts: uses globalThis",
       "lib/server/fixtures/letters-inbox.ts: uses globalThis",
+      // Handed the work's deadline by deadlines.server.ts (HANDED_OVER).
+      "lib/server/outside-services/deadlines.server.ts: calls registerDeadlines() as it loads",
       // Handed the run in progress by run-store.server.ts (HANDED_OVER), and the keeper of errors by
       // instrumentation.ts, which a flow that kept an error records as opened (ERRORS_KEPT).
       "lib/server/problems.server.ts: uses globalThis",

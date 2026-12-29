@@ -85,28 +85,32 @@ function element(xml: string, name: string): { text?: string; attributes: string
   return { text: decodeEntities(text).trim(), attributes: match[1] ?? "" };
 }
 
-/** Google News's RSS answer. Each item's title ends " - <outlet>", which is taken off. */
+/**
+ * Google News's RSS answer. Each item's title ends " - <outlet>", which is
+ * taken off. Google gives every item a link and a title, so an answer with
+ * one that has neither is an error: they've been renamed.
+ */
 export function readGoogleNews(xml: string): SearchAnswer {
   if (!xml.includes("<rss")) return { found: [], error: xml.trim().slice(0, 200) || "an empty answer" };
-  const found = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item]): Found[] => {
+  const found: Found[] = [];
+  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const link = element(item, "link").text;
+    const title = element(item, "title").text;
     const googleLink = link && cleanUrl(link);
-    if (!googleLink) return [];
+    if (!googleLink || title === undefined)
+      return { found: [], error: `an item with no ${googleLink ? "title" : "link"}` };
     const source = element(item, "source");
     const outlet = source.text || undefined;
     const sourceUrl = /url="([^"]+)"/.exec(source.attributes)?.[1];
-    const title = element(item, "title").text ?? "";
     const published = element(item, "pubDate").text;
     const time = published ? Date.parse(published) : NaN;
-    return [
-      {
-        title: outlet && title.endsWith(` - ${outlet}`) ? title.slice(0, -` - ${outlet}`.length) : title,
-        googleLink,
-        outlet,
-        domain: sourceUrl && URL.canParse(sourceUrl) ? hostOf(sourceUrl) : hostOf(googleLink),
-        date: Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10),
-      },
-    ];
-  });
+    found.push({
+      title: outlet && title.endsWith(` - ${outlet}`) ? title.slice(0, -` - ${outlet}`.length) : title,
+      googleLink,
+      outlet,
+      domain: sourceUrl && URL.canParse(sourceUrl) ? hostOf(sourceUrl) : hostOf(googleLink),
+      date: Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10),
+    });
+  }
   return { found };
 }

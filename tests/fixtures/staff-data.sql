@@ -835,7 +835,7 @@ SELECT c.id, e.id,
        (5, 'pat', 'How have you been involved with PauseAI before, if at all?', 'I came to the protest at Parliament.', false),
        (6, NULL, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.', false),
        (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.', false),
-       (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 10 April 2027, or I can''t be in London that day.', 'Yes', true)
+       (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 13 March 2027, or I can''t be in London that day.', 'Yes', true)
      ) a (n, who, question, answer, fixed) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
   -- Jane's nights are four of the five the conference offers, missing the
   -- third, so her list has a gap in it.
@@ -1121,7 +1121,7 @@ UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SE
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZH'))) WHERE action = 'set status' AND details->>'note' = 'Confirmed by their office';
 UPDATE audit_log SET details = jsonb_set(details, '{politicianId}', to_jsonb((SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'))) WHERE action = 'set status' AND actor = 'airtable';
 
--- -------------------------------------------------------- AI Treaty Now
+-- -------------------------------------------------------- March to Freeze AI
 
 -- The second organisation (lib/organisations.ts), whose rows name it, as
 -- every row above is PauseAI UK's. The admin opens every part it has, and
@@ -1156,7 +1156,7 @@ INSERT INTO audit_log (at, actor, action, details, org_id) VALUES
 -- whose times say so.
 INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at,
   guests_synced_at, location_type, time_zone, org_id) VALUES
-  ('evt-bIbpR6iCtyjwORE', 'March for an AI Treaty', 'march-for-an-ai-treaty',
+  ('evt-bIbpR6iCtyjwORE', 'March to Freeze AI', 'march-to-freeze-ai',
    (date_trunc('day', now() AT TIME ZONE 'America/Los_Angeles') + interval '60 days 12 hours') AT TIME ZONE 'America/Los_Angeles',
    'manage', '{"city": "San Francisco", "address": "Civic Center Plaza, San Francisco", "region": "California", "country": "United States"}',
    37.7793, -122.4193, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', 'offline',
@@ -1193,3 +1193,11 @@ WITH entries AS (
 )
 INSERT INTO form_entry_luma (entry_id, event_id, status, org_id)
 SELECT id, 'evt-bIbpR6iCtyjwORE', 'added', 2 FROM entries;
+
+-- One from outside the US and the UK, who asked on the march's form to be
+-- told of a march near her and picked her city, with where that city is,
+-- which places her.
+INSERT INTO city_places (geonames_id, name, country, latitude, longitude, org_id) VALUES
+  (2950159, 'Berlin', 'DE', 52.52437, 13.41053, 2);
+INSERT INTO form_entries (form, created_at, name, email, city, geonames_id, contact_consent, org_id) VALUES
+  ('march-interest-city', now() - interval '3 days', 'Lena Treaty', 'lena.treaty@example.com', 'Berlin', 2950159, false, 2);

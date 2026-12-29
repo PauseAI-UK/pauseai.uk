@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
@@ -99,7 +99,7 @@ async function importPeople(people: OnLuma[], events: FlowLumaEvent[] = []) {
     ...lumaGuest(event!, { name, email, user }, registeredAt ?? "2026-09-20T10:00:00Z"),
     approval_status: status ?? "approved",
     ...(phone && { phone_number: phone }),
-    ...(postcode && { registration_answers: [{ label: "What's your postcode?", answer: postcode }] }),
+    ...(postcode && { registration_answers: [{ label: "What's your postcode?", value: postcode }] }),
   });
   const ids = [...new Set(people.flatMap(({ event }) => event ?? []))];
   await importFromLuma({
@@ -801,23 +801,26 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(await names({ event: ["evt-none", "evt-1"] })).toEqual(["Sam", "Jane", "Old"]);
     expect(await names({ event: ["evt-none"] })).toEqual([]);
     expect((await supporterChoices()).events).toEqual([
-      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: null },
+      { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z"), timeZone: "Europe/London" },
     ]);
-    // The activities its supporters can have, which AI Treaty Now's are fewer of: no members, letters, paper forms
-    // or WhatsApp community.
+    // The activities its supporters can have, which March to Freeze AI's are fewer of: no members, letters or WhatsApp
+    // community.
     expect((await supporterChoices()).badges).toEqual([
       "member",
       "lumaContact",
       "registered",
       "letter",
       "march",
+      "marchNearby",
       "paper",
       "whatsapp",
     ]);
-    expect((await inOrganisation(TREATY_ORGANISATION, supporterChoices)).badges).toEqual([
+    expect((await inOrganisation(ALLIANCE_ORGANISATION, supporterChoices)).badges).toEqual([
       "lumaContact",
       "registered",
       "march",
+      "marchNearby",
+      "paper",
     ]);
     // Every campaign the campaigns table has, as staff make them too.
     expect((await supporterChoices()).campaigns).toContainEqual({
@@ -875,7 +878,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   });
 
   it("finds a place for the Near filter in the organisation's list of postal codes where its places aren't looked up", async () => {
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addRow("postcode_places", {
         postcode: "94103",
         place: "San Francisco",
@@ -885,8 +888,58 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       });
       const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "94103", miles: 25 } });
       expect(near).toMatchObject({ total: 0, near: { place: "San Francisco", region: "CA" } });
-      const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 25 } });
+      const nowhere = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Zzyzx", miles: 25 } });
       expect(nowhere).toMatchObject({ total: 0, near: null });
+    });
+  });
+
+  it("finds a city anywhere in the world for the Near filter there too, by its name, and those placed near it", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      await addRow("postcode_places", {
+        postcode: "94103",
+        place: "San Francisco",
+        region: "CA",
+        latitude: 37.7725,
+        longitude: -122.4147,
+      });
+      await addRow("form_entries", { form: "march-2027-02", email: "sam@example.com", name: "Sam", postcode: "94103" });
+      await linkSupporters();
+      await refreshSupportersList();
+      const list = (text: string) => listSupporters({ sort: "name", dir: "asc", page: 1, near: { text, miles: 25 } });
+      // The list of the world's cities says where each is, its region and its country.
+      const near = await list("san francisco");
+      expect(near.near).toEqual({
+        latitude: 37.77493,
+        longitude: -122.41942,
+        place: "San Francisco, California, United States",
+        region: null,
+      });
+      expect(near.supporters.map((s) => s.name)).toEqual(["Sam"]);
+      expect(await list("Leeds")).toMatchObject({ total: 0, near: { place: "Leeds, England, United Kingdom" } });
+      // Someone who picked a city on a form is found near it, and near nowhere else.
+      await addRow("city_places", {
+        geonames_id: 2950159,
+        name: "Berlin",
+        country: "DE",
+        latitude: 52.52437,
+        longitude: 13.41053,
+      });
+      await addRow("form_entries", {
+        form: "march-interest-city",
+        email: "lena.meyer@example.com",
+        name: "Lena",
+        city: "Berlin",
+        geonames_id: 2950159,
+      });
+      await linkSupporters();
+      await refreshSupportersList();
+      const berlin = await list("Berlin");
+      expect(berlin.near).toMatchObject({ place: "Berlin, State of Berlin, Germany" });
+      expect(berlin.supporters.map((s) => [s.name, s.place?.name])).toEqual([["Lena", "Berlin"]]);
+      expect((await list("san francisco")).supporters.map((s) => s.name)).toEqual(["Sam"]);
+      expect(await list("Paris, US")).toMatchObject({ total: 0, near: { place: "Paris, Texas, United States" } });
+      // A state after a comma, by its code, is one of the organisation's own.
+      expect(await list("Vancouver, WA")).toMatchObject({ near: { place: "Vancouver, Washington, United States" } });
     });
   });
 

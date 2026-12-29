@@ -15,7 +15,7 @@ const importing = (imports: string[]) =>
 
 const IMPORTS = [
   'import { x } from "@/lib/content/pauseai-uk/march";',
-  'import { x } from "@/lib/content/ai-treaty-now/march";',
+  'import { x } from "@/lib/content/safeai-us/march";',
   'import type { x } from "@/lib/content/pauseai-uk/march";',
   'import { x } from "@/lib/content/march-form";',
   'import { x } from "./classes";',

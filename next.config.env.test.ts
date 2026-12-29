@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
+import { ALLIANCE_HOST_PATTERN } from "@/lib/site-hosts";
 
-const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
+const ON_ALLIANCE = [{ type: "host", value: ALLIANCE_HOST_PATTERN }];
 
 // next.config.ts reads the environment once, when it's loaded, to decide
 // where CSP reports go. Each test loads a fresh copy under a given environment.
@@ -15,11 +15,11 @@ async function loadConfig(env: { URL?: string; NODE_ENV?: string; DATA_FIXTURES?
   return (await import("./next.config")).default;
 }
 
-/** PauseAI UK's headers on every page, or with `treaty` AI Treaty Now's. */
-async function headersFor(env: { URL?: string; NODE_ENV?: string }, treaty = false) {
+/** PauseAI UK's headers on every page, or with `alliance` March to Freeze AI's. */
+async function headersFor(env: { URL?: string; NODE_ENV?: string }, alliance = false) {
   const config = await loadConfig(env);
-  const [siteWide, treatyWide] = await config.headers!();
-  return Object.fromEntries((treaty ? treatyWide : siteWide).headers.map((h) => [h.key, h.value]));
+  const [siteWide, freezeWide] = await config.headers!();
+  return Object.fromEntries((alliance ? freezeWide : siteWide).headers.map((h) => [h.key, h.value]));
 }
 
 afterEach(() => {
@@ -48,16 +48,27 @@ describe("CSP reporting endpoint", () => {
   });
 });
 
-describe("AI Treaty Now's headers", () => {
+describe("March to Freeze AI's headers", () => {
   it("are on its addresses only, as PauseAI UK's and its pages' own are on every other", async () => {
     const config = await loadConfig({});
     const rules = await config.headers!();
-    expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_TREATY });
-    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_ALLIANCE });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
     const pages = ["/tools/qr", "/pauseai-uk/tools/qr", "/", "/pauseai-uk"];
-    expect(rules.filter((rule) => pages.includes(rule.source))).toEqual(
-      pages.map((source) => expect.objectContaining({ source, missing: ON_TREATY })),
+    expect(rules.filter((rule) => pages.includes(rule.source) && !rule.has)).toEqual(
+      pages.map((source) => expect.objectContaining({ source, missing: ON_ALLIANCE })),
     );
+  });
+
+  it("let its QR tool use the camera, at its address and under its folder at any other", async () => {
+    const config = await loadConfig({});
+    const camera = (await config.headers!()).filter(
+      (rule) => !rule.missing && rule.headers[0].value.startsWith("camera=(self)"),
+    );
+    expect(camera.map(({ source, has }) => ({ source, has }))).toEqual([
+      { source: "/tools/qr", has: ON_ALLIANCE },
+      { source: "/safeai-us/tools/qr", has: undefined },
+    ]);
   });
 
   it("let PauseAI UK's QR tool use the camera and its home page the location, at the page's address and its path in the app", async () => {
@@ -69,12 +80,12 @@ describe("AI Treaty Now's headers", () => {
   });
 
   it("are on a request a header names as its address too, in a build on fixture data alone", async () => {
-    const AS_TREATY = [{ type: "header", key: FIXTURE_HOST_HEADER, value: TREATY_HOST_PATTERN }];
+    const AS_ALLIANCE = [{ type: "header", key: FIXTURE_HOST_HEADER, value: ALLIANCE_HOST_PATTERN }];
     const config = await loadConfig({ DATA_FIXTURES: "1" });
     const rules = await config.headers!();
-    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_TREATY, ...AS_TREATY] });
-    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
-    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_TREATY });
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: [...ON_ALLIANCE, ...AS_ALLIANCE] });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_ALLIANCE });
+    expect(rules[2]).toMatchObject({ source: "/:path*", has: AS_ALLIANCE });
     expect(rules[2].headers).toEqual(rules[1].headers);
     expect(config.env).toMatchObject({ FIXTURE_BUILD: "1" });
     expect((await loadConfig({})).env).toMatchObject({ FIXTURE_BUILD: "" });
@@ -82,7 +93,7 @@ describe("AI Treaty Now's headers", () => {
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
     const headers = await headersFor({ URL: "https://pauseai.uk" }, true);
-    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://aitreaty.now/api/csp-report"');
+    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://marchtofreeze.ai/api/csp-report"');
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
     // Nothing from elsewhere but Turnstile, its form's spam check.
@@ -127,6 +138,21 @@ describe("SITE_ORIGIN, for staff login links", () => {
 
   it("is empty for a local build", async () => {
     expect(await siteOrigin({ CONTEXT: undefined, DEPLOY_PRIME_URL: undefined })).toBe("");
+  });
+});
+
+describe("FIXTURE_ORIGINS, each other organisation's address on a build on fixture data", () => {
+  async function fixtureOrigins(told: string | undefined) {
+    vi.resetModules();
+    vi.stubEnv("FIXTURE_ORIGINS", told ?? "");
+    if (told === undefined) delete process.env.FIXTURE_ORIGINS;
+    return (await import("./next.config")).default.env!.FIXTURE_ORIGINS;
+  }
+
+  it("is what the build was told, and nothing for one that wasn't", async () => {
+    const told = JSON.stringify({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
+    expect(await fixtureOrigins(told)).toBe(told);
+    expect(await fixtureOrigins(undefined)).toBe("");
   });
 });
 

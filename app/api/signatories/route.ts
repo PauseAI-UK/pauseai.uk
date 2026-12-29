@@ -18,7 +18,7 @@ async function askOf(slug: string): Promise<string | undefined> {
  * The parliamentarians who signed one of our letters, picked by its page's
  * slug with ?campaign=: a campaign that makes an ask, or the letter to Sir
  * Demis. Without one, or with an empty one, it's the letter to the Prime
- * Minister, for the list on /campaigns (docs/domain-concepts.md, "The
+ * Minister, for the list on /campaigns (docs/concepts/domain-concepts.md, "The
  * signatories API").
  */
 export async function GET(request: NextRequest) {

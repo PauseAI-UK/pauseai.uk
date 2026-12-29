@@ -260,7 +260,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await reviewOf(id, "s999")).toMatchObject({ person: priya, position: 1 });
     expect(await placesWaiting(id)).toBe(3);
     // The notification counts the four, Jane once for her place and her bed.
-    await countConferenceWaiting(undefined);
+    await countConferenceWaiting();
     expect(await open()).toEqual([{ conference: id, people: 4 }]);
   });
 
@@ -396,7 +396,7 @@ describeWithDatabase("people waiting at a conference", () => {
     const id = await pausecon();
     await addRow("watchers", { conference_id: id, email: SAM, why: "pressed watch" });
     // A conference with nobody waiting has none.
-    await countConferenceWaiting(undefined);
+    await countConferenceWaiting();
     expect(await open()).toEqual([]);
     const priya = guest(
       "gst-priya",
@@ -409,7 +409,7 @@ describeWithDatabase("people waiting at a conference", () => {
     const jane = (status: FlowLumaGuest["approval_status"]) =>
       guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", status, "2027-01-01T10:00:00Z");
     await importFromLumaLater({ events: calendar([jane("pending_approval"), priya]) });
-    await countConferenceWaiting(undefined);
+    await countConferenceWaiting();
     expect(await open()).toEqual([{ conference: id, people: 2 }]);
     expect(sent).toEqual([
       expect.objectContaining({
@@ -435,7 +435,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect((await waitingByPart(JO))["outreach/conferences"]).toEqual({ yours: 2, others: 0 });
     // Jane's place is approved on Luma. The sweep counts them again; deciding the last place ends it.
     await importFromLumaLater({ events: calendar([jane("approved"), priya]) });
-    await sweepNotifications([conferenceWaiting], undefined);
+    await sweepNotifications([conferenceWaiting]);
     expect(await open()).toEqual([{ conference: id, people: 1 }]);
     // One alone has nobody after them; once they're decided, the review has nobody.
     expect(await reviewOf(id)).toMatchObject({ position: 1, previous: null, next: null });

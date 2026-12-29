@@ -2,13 +2,14 @@ import { FIXTURE_HOST_HEADER } from "./server/fixtures/fixture-env.mjs";
 import {
   DEFAULT_ORGANISATION,
   FIXTURE_BUILD,
+  FIXTURE_ORIGINS,
   hasStaffPages,
   hostsOf,
   organisationOfHost,
   ORGANISATIONS,
   PAUSEAI_UK_ORGANISATION,
   servesApi,
-  TREATY_ORGANISATION,
+  ALLIANCE_ORGANISATION,
   type Organisation,
 } from "./organisations";
 
@@ -19,14 +20,26 @@ import {
 // proxy (proxy.ts) puts a request to an organisation's address into its
 // folder, and next.config.ts gives each address its own headers.
 
-/** AI Treaty Now's addresses. */
-export const TREATY_HOSTS = hostsOf(TREATY_ORGANISATION);
+/** March to Freeze AI's addresses. */
+export const ALLIANCE_HOSTS = hostsOf(ALLIANCE_ORGANISATION);
 
-/** The same, as a pattern for next.config.ts's `has` and `missing` conditions, which match a request's host against it. */
-export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
+/** Where a build on fixture data serves March to Freeze AI (FIXTURE_ORIGINS), if this is one that was told. */
+const ALLIANCE_FIXTURE_ORIGIN: string | undefined = FIXTURE_ORIGINS[ALLIANCE_HOSTS[0]];
 
-/** AI Treaty Now's own address, for its links and where its browsers report. */
-export const TREATY_ORIGIN = TREATY_ORGANISATION.origin;
+/**
+ * The same, as a pattern for next.config.ts's `has` and `missing`
+ * conditions, which match a request's host, without its port, against it;
+ * with the host a build on fixture data serves it at, where it's one.
+ */
+export const ALLIANCE_HOST_PATTERN = `(${[
+  ...ALLIANCE_HOSTS,
+  ...(ALLIANCE_FIXTURE_ORIGIN ? [new URL(ALLIANCE_FIXTURE_ORIGIN).hostname] : []),
+]
+  .map((host) => host.replaceAll(".", "\\."))
+  .join("|")})`;
+
+/** March to Freeze AI's own address, for its links and where its browsers report. */
+export const ALLIANCE_ORIGIN = ALLIANCE_ORGANISATION.origin;
 
 /**
  * Where an organisation's pages are in the app, and its files: the path of
@@ -39,27 +52,41 @@ export const folderOf = (organisation: Organisation) => `/${organisation.slug}`;
 /** PauseAI UK's folder. */
 export const PAUSEAI_UK_FILES = folderOf(PAUSEAI_UK_ORGANISATION);
 
-/** AI Treaty Now's folder. */
-export const TREATY_FILES = folderOf(TREATY_ORGANISATION);
+/** March to Freeze AI's folder. */
+export const ALLIANCE_FILES = folderOf(ALLIANCE_ORGANISATION);
 
-/** The folder of every picture and icon AI Treaty Now's page loads. */
-export const TREATY_IMAGES = `${TREATY_FILES}/images`;
+/** The folder of every picture and icon March to Freeze AI's page loads. */
+export const ALLIANCE_IMAGES = `${ALLIANCE_FILES}/images`;
 
 /** The folder of the pictures the staff pages show whatever the organisation, such as a job's icon. */
 export const STAFF_IMAGES = "/shared/images";
 
+const FORWARDED_HOST_HEADER = "x-forwarded-host";
+
+/** The headers requestHost() goes by, for what keeps a request's to ask it later. */
+export const ADDRESS_HEADERS = ["host", FIXTURE_HOST_HEADER, FORWARDED_HOST_HEADER] as const;
+
 /**
  * The address a request was made to, without its port: its Host, which the
  * CDN routes and caches by. Never a header such as X-Forwarded-Host, which
- * anyone can send: a pauseai.uk address answered as the treaty's could be
- * cached as that address's page. Only a build on fixture data (`fixtures`),
- * which has one address of its own and no real organisation's, goes by
- * FIXTURE_HOST_HEADER where a request has it, so the storyboard and a
- * served branch can ask as any organisation's address.
+ * anyone can send: a pauseai.uk address answered as the march's could be
+ * cached as that address's page.
+ *
+ * A build on fixture data (`fixtures`) has no real organisation's address,
+ * and serves each organisation at one of its own (`served`,
+ * FIXTURE_ORIGINS): a request to one, by its Host with its port, is to that
+ * organisation's address, which this gives. There the address asked is
+ * X-Forwarded-Host's where a request has it, as Next's own server sets it
+ * to the Host a browser asked and passes it on when it asks itself, at
+ * localhost, for the page a Server Action redirects to. Behind `npm run
+ * serve`'s proxy, where the Host is always localhost's, FIXTURE_HOST_HEADER
+ * says instead.
  */
-export function requestHost(headers: Headers, fixtures = FIXTURE_BUILD): string {
-  const host = (fixtures && headers.get(FIXTURE_HOST_HEADER)) || (headers.get("host") ?? "");
-  return host.replace(/:\d+$/, "").toLowerCase();
+export function requestHost(headers: Headers, fixtures = FIXTURE_BUILD, served = FIXTURE_ORIGINS): string {
+  const said = fixtures && (headers.get(FIXTURE_HOST_HEADER) || headers.get(FORWARDED_HOST_HEADER));
+  const asked = (said || (headers.get("host") ?? "")).toLowerCase();
+  const own = fixtures ? Object.keys(served).find((host) => new URL(served[host]).host === asked) : undefined;
+  return own ?? asked.replace(/:\d+$/, "");
 }
 
 /** The organisation whose folder `path` is in, or none. */
@@ -115,7 +142,7 @@ const EVERY_ADDRESS = [
 ];
 
 /** Whether `pathname` is one of the API's routes that every address serves, or under one: /api/health/product/sign-ups. */
-function servedAtEveryAddress(pathname: string): boolean {
+export function servedAtEveryAddress(pathname: string): boolean {
   return EVERY_ADDRESS.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 

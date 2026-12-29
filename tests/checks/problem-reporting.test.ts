@@ -21,7 +21,7 @@ const ERROR_NAMES = /^(e|err|error|cause|reason)$/;
 /** The failures that are only noted, as "file  function", with why nobody need be told. */
 const ONLY_NOTED = new Map([
   [
-    "lib/supporters/email-settings.server.ts  offCalendarNow",
+    "lib/supporters/off-calendar.server.ts  offCalendarNow",
     "the Luma import's next pass tries again within the hour, and reports it if that fails too",
   ],
 ]);

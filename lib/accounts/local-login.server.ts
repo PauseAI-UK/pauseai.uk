@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { config } from "@/lib/server/config.server";
 import { note } from "@/lib/server/problems.server";
-import { siteUrl } from "@/lib/site-url.server";
+import type { Site } from "@/lib/site-url.server";
 import { isStaffEmail } from "./permissions";
 import { LOCAL_LOGIN_PATH } from "./session";
 
@@ -38,7 +38,7 @@ export function localLogin(): boolean {
 export function printLoginLink(
   email: string,
   { remember, next, domains }: { remember: boolean; next: string; domains: readonly string[] },
-  request: Request,
+  site: Site,
   now = Date.now(),
 ): void {
   if (!isStaffEmail(email, domains)) {
@@ -47,7 +47,7 @@ export function printLoginLink(
   }
   const token = randomBytes(32).toString("base64url");
   links.set(token, { email, remember, next, expires: now + LINK_MINUTES * 60_000 });
-  note(`Log in as ${email}: ${siteUrl(`${LOCAL_LOGIN_PATH}?token=${token}`, request).href}`);
+  note(`Log in as ${email}: ${site.url(`${LOCAL_LOGIN_PATH}?token=${token}`).href}`);
 }
 
 /** Whom a printed link logs in, if it's current and unused. It then can't be used again. */

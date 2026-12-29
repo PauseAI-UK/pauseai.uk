@@ -22,29 +22,38 @@ import SignupPhotos from "@/app/(sites)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(sites)/pauseai-uk/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(sites)/pauseai-uk/(march)/_components/SignupTurnout";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
-import { treatyHeroPhotos, treatyLaw, treatyPress, treatyStaircasePhotos } from "@/lib/content/ai-treaty-now/march";
-import HeroPhotos from "@/app/(sites)/ai-treaty-now/_components/HeroPhotos";
-import TreatyHeader from "@/app/(sites)/ai-treaty-now/_components/TreatyHeader";
-import TreatyHero from "@/app/(sites)/ai-treaty-now/_components/TreatyHero";
-import TreatyMarching from "@/app/(sites)/ai-treaty-now/_components/TreatyMarching";
-import TreatyProse from "@/app/(sites)/ai-treaty-now/_components/TreatyProse";
+import { freezeHeroPhotos, freezePress, freezeStaircasePhotos, freezeMarch } from "@/lib/content/safeai-us/march";
+import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
+import FreezeFooter from "@/app/(sites)/safeai-us/_components/FreezeFooter";
+import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
+import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
+import FreezeFilm from "@/app/(sites)/safeai-us/_components/FreezeFilm";
+import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
+import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
+import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
 import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
-import treaty from "@/app/(sites)/ai-treaty-now/treaty.module.css";
+import FreezeMarchPage from "@/app/(sites)/safeai-us/_components/FreezeMarchPage";
+import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { Group } from "../_components/types";
 import SignupDone from "@/app/(sites)/_components/SignupDone";
 import {
   ShareCardExample,
   SignupFormExample,
   SignupRegisterExample,
-  TreatyRegisterFormExample,
+  FreezeCityFieldExample,
+  FreezeComboExample,
+  FreezeCountryFieldExample,
+  FreezeRegisterFormExample,
+  FreezeSignupFormExample,
+  FreezeWhereExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
 
-/** In the March for an AI Treaty's site, its red in place of the orange. */
-const inTreaty = (children: ReactNode) => <div className={treaty.colours}>{inFrame(children)}</div>;
+/** In the March to Freeze AI's site, its red in place of the orange. */
+const inAlliance = (children: ReactNode) => <div className={freeze.colours}>{inFrame(children)}</div>;
 
 export const marchSignup: Group = {
   id: "march-signup",
@@ -77,71 +86,97 @@ export const marchSignup: Group = {
       ],
     },
     {
-      name: "TreatyHero",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyHero.tsx",
+      name: "FreezeHero",
+      file: "app/(sites)/safeai-us/_components/FreezeHero.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's first screen, in its red and blue, with its photos",
-          render: () => inTreaty(<TreatyHero />),
+          label:
+            "The March to Freeze AI's first screen, in its red and blue, with its photos, and the choice of where to march in place of a hero's buttons",
+          render: () =>
+            inAlliance(
+              <FreezeChoice>
+                <FreezeHero march={freezeMarch} />
+              </FreezeChoice>,
+            ),
         },
       ],
     },
     {
       name: "HeroPhotos",
-      file: "app/(sites)/ai-treaty-now/_components/HeroPhotos.tsx",
+      file: "app/(sites)/safeai-us/_components/HeroPhotos.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's hero's photos in quarters, the line down the middle slanting",
+          label: "The March to Freeze AI's hero's photos in quarters, the line down the middle slanting",
           render: () =>
-            inTreaty(
+            inAlliance(
               <section className={m("hero")}>
-                <HeroPhotos photos={treatyHeroPhotos} />
+                <HeroPhotos photos={freezeHeroPhotos} />
               </section>,
             ),
         },
       ],
     },
     {
-      name: "TreatyHeader",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyHeader.tsx",
+      name: "FreezeHeader",
+      file: "app/(sites)/safeai-us/_components/FreezeHeader.tsx",
       variants: [
         {
-          label: "The March for an AI Treaty's bar across the top, with its wide logo",
-          render: () => inTreaty(<TreatyHeader />),
+          label: "The March to Freeze AI's bar across the top, with its wide logo",
+          render: () => inAlliance(<FreezeHeader />),
         },
       ],
     },
     {
-      name: "TreatyProse",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyProse.tsx",
+      name: "FreezeFooter",
+      file: "app/(sites)/safeai-us/_components/FreezeFooter.tsx",
       variants: [
         {
-          label: "AI Treaty Now's contact preferences, asking for a link, in its own look",
+          label: "The foot of the March to Freeze AI's pages: its accounts and email addresses",
+          render: () => inAlliance(<FreezeFooter />),
+        },
+      ],
+    },
+    {
+      name: "FreezeProse",
+      file: "app/(sites)/safeai-us/_components/FreezeProse.tsx",
+      variants: [
+        {
+          label: "March to Freeze AI's contact preferences, asking for a link, in its own look",
           render: () =>
-            inTreaty(
-              <TreatyProse>
-                <SettingsStartExample organisation={TREATY_ORGANISATION} />
-              </TreatyProse>,
+            inAlliance(
+              <FreezeProse>
+                <SettingsStartExample organisation={ALLIANCE_ORGANISATION} />
+              </FreezeProse>,
             ),
         },
         {
-          label: "AI Treaty Now's contact preferences: its Updates, and Luma's messages from its calendar",
+          label: "March to Freeze AI's contact preferences: its Updates, and Luma's messages from its calendar",
           render: () =>
-            inTreaty(
-              <TreatyProse>
-                <EmailSettingsExample view={exampleSettings} organisation={TREATY_ORGANISATION} />
-              </TreatyProse>,
+            inAlliance(
+              <FreezeProse>
+                <EmailSettingsExample view={exampleSettings} organisation={ALLIANCE_ORGANISATION} />
+              </FreezeProse>,
             ),
         },
       ],
     },
     {
-      name: "TreatyMarching",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyMarching.tsx",
+      name: "FreezeFilm",
+      file: "app/(sites)/safeai-us/_components/FreezeFilm.tsx",
       variants: [
         {
-          label: "The groups marching, each by its logo on a black band, AI Treaty Now's in the middle",
-          render: () => inTreaty(<TreatyMarching />),
+          label: "The march's film, which plays by itself, without sound, while it's on screen",
+          render: () => inAlliance(<FreezeFilm />),
+        },
+      ],
+    },
+    {
+      name: "FreezeMarching",
+      file: "app/(sites)/safeai-us/_components/FreezeMarching.tsx",
+      variants: [
+        {
+          label: "The groups marching, each by its logo on a black band, under the march's film",
+          render: () => inAlliance(<FreezeMarching />),
         },
       ],
     },
@@ -151,7 +186,7 @@ export const marchSignup: Group = {
       variants: [
         {
           label: "A past march's first screen: what we said of the day, its film, and how many registered",
-          render: () => inFrame(<PastHero march={novemberMarch} registered={1234} />),
+          render: () => inFrame(<PastHero march={novemberMarch} nextMarch={march} registered={1234} />),
         },
       ],
     },
@@ -293,11 +328,11 @@ export const marchSignup: Group = {
       variants: [
         { label: "What we want", render: () => inFrame(<SignupDemand {...DEMAND} />) },
         {
-          label: "The March for an AI Treaty's law and call, on its blue",
+          label: "The March to Freeze AI's, the treaty alone, on its blue",
           render: () =>
-            inTreaty(
-              <div className={treaty["blue-band"]}>
-                <SignupDemand law={treatyLaw} call={null} proposal={false} />
+            inAlliance(
+              <div className={freeze["blue-band"]}>
+                <SignupDemand law={null} call={null} proposal={false} />
               </div>,
             ),
         },
@@ -307,8 +342,14 @@ export const marchSignup: Group = {
       name: "SignupTurnout",
       file: "app/(sites)/pauseai-uk/(march)/_components/SignupTurnout.tsx",
       variants: [
-        { label: "The turnouts, the goal circled", render: () => inFrame(<SignupTurnout />) },
-        { label: "On a past march's page, ending at its own turnout", render: () => inFrame(<SignupTurnout past />) },
+        {
+          label: "The turnouts, the goal circled",
+          render: () => inFrame(<SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />),
+        },
+        {
+          label: "On a past march's page, ending at its own turnout",
+          render: () => inFrame(<SignupTurnout goal={null} />),
+        },
       ],
     },
     {
@@ -317,8 +358,8 @@ export const marchSignup: Group = {
       variants: [
         { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos {...PHOTOS} />) },
         {
-          label: "The March for an AI Treaty's, in its red",
-          render: () => inTreaty(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />),
+          label: "The March to Freeze AI's, in its red",
+          render: () => inAlliance(<SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />),
         },
       ],
     },
@@ -381,13 +422,102 @@ export const marchSignup: Group = {
       variants: [{ label: "A past march's last band, where the form was", render: () => inFrame(<MarchOver />) }],
     },
     {
-      name: "TreatyRegisterForm",
-      file: "app/(sites)/ai-treaty-now/_components/TreatyRegisterForm.tsx",
+      name: "FreezeRegisterForm",
+      file: "app/(sites)/safeai-us/_components/FreezeRegisterForm.tsx",
       variants: [
         {
           label:
-            "The March for an AI Treaty's form, with a ZIP code and a tick for texts, whose action logs what it's sent",
-          render: () => <TreatyRegisterFormExample />,
+            "The March to Freeze AI's form, starting on San Francisco, with what comes after it, whose action logs what it's sent",
+          render: () => <FreezeRegisterFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeSignupForm",
+      file: "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx",
+      variants: [
+        {
+          label:
+            "The March to Freeze AI's own form: where they'll march as lozenges, then what that sign-up asks, whose action logs and fails",
+          render: () => <FreezeSignupFormExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeWhere",
+      file: "app/(sites)/safeai-us/_components/FreezeWhere.tsx",
+      variants: [
+        {
+          label: "The hero's choice of where to march, a march's lozenges filled, over the form it leads to",
+          render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeMarchPage",
+      file: "app/(sites)/safeai-us/_components/FreezeMarchPage.tsx",
+      variants: [
+        {
+          label:
+            "A link from a lozenge to its march's own page on another site, after its name, on a lozenge filled and not",
+          render: () => (
+            <div className={freeze.colours} style={{ display: "flex", gap: 8 }}>
+              <div className={`${freeze.lozenge} ${freeze["lozenge-filled"]}`}>
+                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
+              </div>
+              <div className={freeze.lozenge}>
+                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
+              </div>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      name: "FreezeChoice",
+      file: "app/(sites)/safeai-us/_components/FreezeChoice.tsx",
+      variants: [
+        {
+          label: "The one choice of where to march, for the hero's lozenges and the form's",
+          render: () => <FreezeWhereExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCountryField",
+      file: "app/(sites)/safeai-us/_components/FreezeCountryField.tsx",
+      variants: [
+        {
+          label: "The form's country field, typed to search or picked from its list",
+          render: () => <FreezeCountryFieldExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCityField",
+      file: "app/(sites)/safeai-us/_components/FreezeCityField.tsx",
+      variants: [
+        {
+          label: "The form's city field, in Germany: type “ber” for its list, or “zz” for a city it hasn't",
+          render: () => <FreezeCityFieldExample picked={false} />,
+        },
+        {
+          label: "With a city picked, whose name in English differs, and the button to pick another",
+          render: () => <FreezeCityFieldExample picked />,
+        },
+        {
+          label: "Sent with no city picked, which it says over its box",
+          render: () => <FreezeCityFieldExample picked={false} problem="Please pick your city from the list." />,
+        },
+      ],
+    },
+    {
+      name: "FreezeCombo",
+      file: "app/(sites)/safeai-us/_components/FreezeCombo.tsx",
+      variants: [
+        {
+          label: "The box and list the country and city fields share, with its mark, listing its choices when clicked",
+          render: () => <FreezeComboExample />,
         },
       ],
     },
@@ -397,7 +527,7 @@ export const marchSignup: Group = {
       variants: [
         {
           label: "A march's form, then what comes after it, swapped in its place once someone registers",
-          render: () => <TreatyRegisterFormExample />,
+          render: () => <FreezeRegisterFormExample />,
         },
       ],
     },
@@ -406,9 +536,9 @@ export const marchSignup: Group = {
       file: "app/(sites)/_components/SignupDone.tsx",
       variants: [
         {
-          label: "That someone is registered, alone in a card, as after the March for an AI Treaty's form",
+          label: "That someone is registered, alone in a card, as after the March to Freeze AI's form",
           render: () =>
-            inTreaty(
+            inAlliance(
               <div style={{ maxWidth: 560, padding: 24 }}>
                 <div className={m("share-panel")}>
                   <SignupDone title="You’re registered">We’ll write to testy@example.org.</SignupDone>
@@ -419,7 +549,7 @@ export const marchSignup: Group = {
         {
           label: "Large, where it's all its card says",
           render: () =>
-            inTreaty(
+            inAlliance(
               <div style={{ maxWidth: 560, padding: 24 }}>
                 <div className={m("share-panel")}>
                   <SignupDone title="You’re registered" large>

@@ -34,18 +34,17 @@ export const pressFinds = defineKind({
     href: "/staff/outreach/press",
     extra: finds.flatMap((find) => words.find({ ...find, outlet: find.outlet || hostOf(find.url) })),
   }),
-  sweep: (_open, request) => countPressFinds(request),
+  sweep: () => countPressFinds(),
 });
 
 /**
- * Counts the finds waiting: opening the notification of them, emailed with
- * links to the site `request` came to, or updating how many; or ending it
- * when none waits.
+ * Counts the finds waiting: opening the notification of them, or updating
+ * how many; or ending it when none waits.
  */
-export async function countPressFinds(request: Request | undefined): Promise<void> {
+export async function countPressFinds(): Promise<void> {
   const [{ finds }] = await query<{ finds: number }>(
     "SELECT count(*)::int AS finds FROM press_finds WHERE state = 'waiting'",
   );
-  if (finds > 0) await notify(pressFinds, { job: JOB }, { finds }, request);
+  if (finds > 0) await notify(pressFinds, { job: JOB }, { finds });
   else await ended("press-finds", { job: JOB });
 }

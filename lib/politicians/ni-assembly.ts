@@ -4,7 +4,8 @@
 // PersonId. ./body-imports.server.ts asks for them, through the binding
 // (lib/server/outside-services/devolved-bodies.server.ts).
 
-import { BodyDefinition, type BodyList } from "./body-definition";
+import { z } from "zod";
+import { BodyDefinition } from "./body-definition";
 import { listedEmails, photoAddress, type OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
 import { personalSalutation, READ_TITLE, type TitlePlace } from "./salutation";
@@ -19,38 +20,38 @@ const TITLES = "own-field" satisfies TitlePlace;
 /** A member's page on the Assembly's site, by their PersonId. */
 export const mlaProfile = (id: number) => `https://aims.niassembly.gov.uk/mlas/details.aspx?per=${id}`;
 
-type Member = {
-  PersonId: string;
-  MemberFirstName: string;
-  MemberLastName: string;
-  MemberPrefix?: string | null;
-  PartyName?: string | null;
-  ConstituencyName?: string | null;
-  MemberImgUrl?: string | null;
-};
+/** One of the Assembly's lists, which nest their rows as AllMembersList.Member. */
+const listOf = <T>(row: z.ZodType<T>) => z.object({ AllMembersList: z.object({ Member: z.array(row) }) });
 
-/** The field is spelt so in the Assembly's data. */
-type Contact = { PersonId: string; EmaiAddress?: string | null };
+const MEMBERS = listOf(
+  z.object({
+    PersonId: z.string(),
+    MemberFirstName: z.string(),
+    MemberLastName: z.string(),
+    MemberPrefix: z.string().nullable(),
+    PartyName: z.string(),
+    ConstituencyName: z.string(),
+    MemberImgUrl: z.string().nullable(),
+  }),
+);
 
-/** The rows of one of the Assembly's lists, which nest them as AllMembersList.Member. */
-function membersOf<T>(data: unknown, name: string): T[] {
-  const rows = (data as { AllMembersList?: { Member?: T[] } } | null)?.AllMembersList?.Member;
-  if (!Array.isArray(rows)) throw new Error(`The NI Assembly's ${name} has no members`);
-  return rows;
-}
+/** The email's field is spelt so in the Assembly's data. */
+const CONTACTS = listOf(z.object({ PersonId: z.string(), EmaiAddress: z.string().nullable() }));
+
+type Answers = readonly [z.infer<typeof MEMBERS>, z.infer<typeof CONTACTS>];
 
 /** The sitting members, from the members list and the contacts list. */
-export function niAssemblyMembers(membersData: unknown, contactsData: unknown): OfficialMember[] {
-  const contacts = membersOf<Contact>(contactsData, "contacts");
-  return membersOf<Member>(membersData, "members").map((m) => {
+function niAssemblyMembers([members, contactsList]: Answers): OfficialMember[] {
+  const contacts = contactsList.AllMembersList.Member;
+  return members.AllMembersList.Member.map((m) => {
     const surname = m.MemberLastName.trim();
     const title = READ_TITLE[TITLES](m.MemberPrefix ?? "");
     return {
       officialId: Number(m.PersonId),
       house: "ni-assembly",
       name: `${m.MemberFirstName.trim()} ${surname}`,
-      constituency: m.ConstituencyName?.trim() || null,
-      party: m.PartyName?.trim() ?? "",
+      constituency: m.ConstituencyName.trim() || null,
+      party: m.PartyName.trim(),
       country: "northern-ireland",
       emails: listedEmails(contacts.filter((c) => c.PersonId === m.PersonId).map((c) => c.EmaiAddress)),
       websites: [],
@@ -66,20 +67,20 @@ export function niAssemblyMembers(membersData: unknown, contactsData: unknown): 
 }
 
 /** The Northern Ireland Assembly: its members, read from a list of them and one of their addresses. */
-export class NiAssembly extends BodyDefinition {
+export class NiAssembly extends BodyDefinition<Answers> {
   readonly body = "ni-assembly";
   readonly job = "import-ni-assembly";
-  readonly lists: readonly BodyList[] = [
-    { url: NI_MEMBERS_URL, as: "json" },
-    { url: NI_CONTACTS_URL, as: "json" },
-  ];
+  readonly lists = [
+    { url: NI_MEMBERS_URL, as: "json", shape: MEMBERS },
+    { url: NI_CONTACTS_URL, as: "json", shape: CONTACTS },
+  ] as const;
   /** By the ID the Assembly gives a member (P5870). */
   readonly wikidata = { property: "P5870", theyWorkForYouScheme: null };
   /** Its list records a member's title, in a field of its own, and no gender, for one it records none for. */
   readonly salutations = { titles: TITLES, genders: "wikidata" } as const;
 
-  members([members, contacts]: readonly unknown[]): OfficialMember[] {
-    return niAssemblyMembers(members, contacts);
+  members(answers: Answers): OfficialMember[] {
+    return niAssemblyMembers(answers);
   }
 
   profile({ officialId }: { officialId: number }): string {

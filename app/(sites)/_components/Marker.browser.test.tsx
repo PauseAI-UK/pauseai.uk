@@ -106,6 +106,22 @@ describe("Marker", () => {
     expect(words.previousElementSibling).toBe(document.querySelector("svg.rough-annotation"));
   });
 
+  it("highlights a heading as soon as it's in view, on a site that says so", async () => {
+    await render(
+      <MarchSignupFrame>
+        <Below>
+          <h2 style={{ fontSize: 44, "--mark-below": "0px" } as CSSProperties}>
+            <Marker type="highlight">A heading</Marker>
+          </h2>
+        </Below>
+      </MarchSignupFrame>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(strokes()).toHaveLength(0);
+    document.querySelector("h2")!.scrollIntoView({ block: "end", behavior: "instant" });
+    await expect.poll(() => strokes().length).toBe(1);
+  });
+
   it("turns the words a site's colour on its highlight only as the pen passes over them", async () => {
     await render(
       <MarchSignupFrame>

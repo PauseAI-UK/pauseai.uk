@@ -5,7 +5,7 @@ import ErrorMain from "@/components/layout/ErrorMain";
 import type { reportBrowserError } from "@/lib/browser-errors";
 import { errorPageCopy } from "@/lib/content/error-page";
 import MarchError from "./(sites)/pauseai-uk/(march)/error";
-import TreatyError from "./(sites)/ai-treaty-now/error";
+import FreezeError from "./(sites)/safeai-us/error";
 import SiteError from "./(sites)/pauseai-uk/(site)/error";
 import StaffOuterError from "./(staff)/error";
 import SignedInError from "./(staff)/staff/(signed-in)/error";
@@ -56,8 +56,8 @@ describe("the public error page", () => {
     await expect.element(page.getByRole("main")).toHaveAttribute("id", "main");
   });
 
-  it("is the March for an AI Treaty's, where its layout's skip link leads", async () => {
-    await render(<TreatyError error={fromServer()} retry={() => {}} />);
+  it("is the March to Freeze AI's, where its layout's skip link leads", async () => {
+    await render(<FreezeError error={fromServer()} retry={() => {}} />);
     await expect.element(page.getByRole("main")).toHaveAttribute("id", "main");
   });
 });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query, transaction } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -49,9 +49,9 @@ describeWithDatabase("an organisation's list of postal codes", () => {
   });
 
   it("keeps each organisation's list its own", async () => {
-    await inOrganisation(TREATY_ORGANISATION, () => store([SF]));
+    await inOrganisation(ALLIANCE_ORGANISATION, () => store([SF]));
     // PauseAI UK's is still empty, so it takes anything.
     expect(await inOrganisation(PAUSEAI_UK_ORGANISATION, () => inPostalCodeList("00000"))).toBe(true);
-    expect(await inOrganisation(TREATY_ORGANISATION, () => inPostalCodeList("00000"))).toBe(false);
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, () => inPostalCodeList("00000"))).toBe(false);
   });
 });

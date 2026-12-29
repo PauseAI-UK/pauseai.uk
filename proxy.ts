@@ -10,8 +10,8 @@ import {
 } from "@/lib/accounts/session";
 import { hasStaffPages, organisationOfHost } from "@/lib/organisations";
 import { redirectFor, redirectsOf } from "@/lib/redirects";
-import { isStaffPath, organisationFor, pathInApp, requestHost } from "@/lib/site-hosts";
-import { siteUrl } from "@/lib/site-url.server";
+import { isStaffPath, organisationFor, pathInApp, requestHost, servedAtEveryAddress } from "@/lib/site-hosts";
+import { siteOf } from "@/lib/site-url.server";
 
 // Turns away anyone on /staff without a session cookie: pages go to the
 // login page, staff API routes get a 401. This is only the first, cheap
@@ -36,7 +36,7 @@ function staffRoute(request: NextRequest): NextResponse {
     return response;
   }
   if (pathname.startsWith("/staff/api/")) return NextResponse.json({ error: "Not logged in" }, { status: 401 });
-  return NextResponse.redirect(siteUrl(loginPath(pathname + search), request));
+  return NextResponse.redirect(siteOf(request).url(loginPath(pathname + search)));
 }
 
 /** The request, answered with the page at `pathname`, with its own query, its address unchanged. */
@@ -51,7 +51,10 @@ function rewrite(request: NextRequest, pathname: string) {
 // (organisationFor(), lib/site-hosts.ts):
 //
 // - at an organisation's other address, such as with www, by the same path
-//   at its own;
+//   at its own, but for what every address serves (servedAtEveryAddress()),
+//   which is answered there: an email's one-click unsubscribe and an outside
+//   service's webhook are asked at the address they were given, and may
+//   follow no redirect;
 // - at an address it has a redirect for (lib/redirects.ts), by that, from
 //   the address as it was asked for;
 // - on the staff pages, by the staff check (staffRoute()), where the
@@ -65,12 +68,12 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = requestHost(request.headers);
   const own = organisationOfHost(host);
-  if (own && host !== new URL(own.origin).host) {
+  if (own && host !== new URL(own.origin).host && !servedAtEveryAddress(pathname)) {
     return NextResponse.redirect(`${own.origin}${pathname}${search}`, 308);
   }
   const organisation = organisationFor(host, pathname);
   const redirect = redirectFor(redirectsOf(organisation), pathname, search);
-  if (redirect) return NextResponse.redirect(siteUrl(redirect.location, request), redirect.permanent ? 308 : 307);
+  if (redirect) return NextResponse.redirect(siteOf(request).url(redirect.location), redirect.permanent ? 308 : 307);
   if (isStaffPath(pathname) && hasStaffPages(organisation)) return staffRoute(request);
   const inApp = pathInApp(organisation, pathname, own !== undefined);
   return inApp === pathname ? NextResponse.next() : rewrite(request, inApp);

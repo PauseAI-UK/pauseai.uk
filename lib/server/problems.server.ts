@@ -44,7 +44,8 @@ export function registerProblemKeeper(keep: Keeper | undefined): void {
 /**
  * Reports something that went wrong without stopping the work: one of a
  * feature's declared problems (defineProblems in lib/problems.ts), with the
- * error, if there was one. It's logged, and kept: on the run in progress,
+ * error, if there was one, and its kind, if it was an outside service
+ * failing. It's logged, and kept: on the run in progress,
  * or with no run, as an error. `told` if staff have been emailed about it
  * already, by an alert of its own, which a run's email then leaves out;
  * outside a run, it isn't kept.
@@ -58,6 +59,7 @@ export function problem({ code, values, what, tone }: Reported, error?: unknown,
     what,
     tone,
     ...(said !== undefined && { said }),
+    ...(error instanceof OutsideFailure && { kind: error.kind }),
     ...(told && { told: true as const }),
   };
   const run = findRun();

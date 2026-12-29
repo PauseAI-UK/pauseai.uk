@@ -2,7 +2,7 @@
 
 // The volunteer tools' examples that need callbacks: client components with
 // no props, so the server-rendered gallery can place them.
-import QrScanner from "@/app/(sites)/pauseai-uk/(tools)/tools/qr/_components/QrScanner";
+import QrScanner from "@/components/tools/qr/QrScanner";
 import { Logged } from "../_components/wiring";
 
 /** The scanner as it first shows: its buttons, the camera not yet asked for. A code it reads is logged. */

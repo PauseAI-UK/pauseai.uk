@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import GoingFaces from "@/components/events/GoingFaces";
-import { march as nextMarch } from "@/lib/content/pauseai-uk/march";
-import type { PastMarch } from "@/lib/marches";
+import type { March, PastMarch } from "@/lib/marches";
 import type { FeaturedGuest } from "@/lib/going";
 import { m } from "../../../_components/classes";
 import HeroFacts from "../../../_components/HeroFacts";
@@ -21,10 +20,13 @@ import SignupRegistered from "./SignupRegistered";
  */
 export default function PastHero({
   march,
+  nextMarch,
   registered = null,
   guests = [],
 }: {
   march: PastMarch;
+  /** The next march, as it stands. */
+  nextMarch: March;
   /** How many registered for it: null when Luma can't say. */
   registered?: number | null;
   guests?: FeaturedGuest[];

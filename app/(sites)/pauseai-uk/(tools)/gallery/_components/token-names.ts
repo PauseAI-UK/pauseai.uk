@@ -49,6 +49,7 @@ export const COLOUR_TOKENS = [
   "--chart-teal",
   "--chart-plum",
   "--chart-sky",
+  "--chart-olive",
   "--briefing-headline",
   "--briefing-headline-strong",
   "--briefing-headline-text",
@@ -77,12 +78,8 @@ export const COLOUR_TOKENS = [
   "--march-orange",
   "--fest-orange",
   "--fest-orange-light",
-  "--treaty-red",
-  "--treaty-red-accent",
-  "--treaty-red-light",
-  "--treaty-blue",
-  "--treaty-blue-light",
-  "--treaty-blue-soft",
+  "--freeze-blue",
+  "--freeze-blue-light",
 ];
 
 export const SPACE_TOKENS = [

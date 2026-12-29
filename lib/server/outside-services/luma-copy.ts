@@ -6,7 +6,8 @@
 import { defineProblems } from "@/lib/problems";
 
 export const lumaProblems = defineProblems("server", {
-  // A flyering tracker or the march's sign-up count shows no number.
+  // A flyering tracker or the march's sign-up count shows no number, and a march's page says when it is as written,
+  // not as its Luma event has it.
   lumaGuestsDown: "Luma couldn't be asked about an event's guests",
   // A page that lists events shows none.
   lumaEventsDown: "Luma couldn't be asked for the events, so the page shows none",

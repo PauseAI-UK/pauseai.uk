@@ -5,7 +5,8 @@
 // ./body-imports.server.ts asks for them, through Parliament's binding
 // (lib/server/outside-services/parliament.server.ts).
 
-import { BodyDefinition, type BodyList } from "./body-definition";
+import { z } from "zod";
+import { BodyDefinition } from "./body-definition";
 import { constituencyCountry } from "./constituencies";
 import { listedEmails, photoAddress, type Ending, type OfficialMember } from "./import-changes";
 import { BODY_PHOTO_HOSTS } from "./photo-hosts";
@@ -22,27 +23,33 @@ export function parliamentMembersUrl(house: "Commons" | "Lords"): string {
   return `${MEMBERS_DATA}/house=${house}%7CMembership=current/Addresses/`;
 }
 
-type Address = {
-  "@Type_Id"?: string;
-  IsPreferred?: string;
-  Email?: string | null;
-  Address1?: string | null;
-};
+/** A list, which the platform gives as its item alone when there's one. */
+const listed = <T>(item: z.ZodType<T>) =>
+  z.preprocess((given) => (given === undefined || Array.isArray(given) ? given : [given]), z.array(item));
 
-type Member = {
-  "@Member_Id": string;
-  DisplayAs: string;
-  ListAs: string;
-  Gender?: string | null;
-  Party?: { "#text"?: string } | null;
-  House: string;
-  MemberFrom?: string | null;
-  Addresses?: { Address?: Address | Address[] } | null;
-};
+const ADDRESS = z.object({
+  "@Type_Id": z.string(),
+  IsPreferred: z.string(),
+  Address1: z.string().nullable(),
+  /** None for an address that's a website. */
+  Email: z.string().nullish(),
+});
+type Address = z.infer<typeof ADDRESS>;
 
-/** A one-item list, as the platform gives one, or none, as a list. */
-const list = <T>(items: T | T[] | null | undefined): T[] =>
-  items == null ? [] : Array.isArray(items) ? items : [items];
+const MEMBER = z.object({
+  "@Member_Id": z.string(),
+  DisplayAs: z.string(),
+  ListAs: z.string(),
+  Gender: z.string(),
+  Party: z.object({ "#text": z.string() }),
+  House: z.string(),
+  MemberFrom: z.string(),
+  /** Null for a member with no addresses, as some peers are. */
+  Addresses: z.object({ Address: listed(ADDRESS) }).nullable(),
+});
+
+/** One House's members, as the platform answers (parliamentMembersUrl). */
+const MEMBERS = z.object({ Members: z.object({ Member: listed(MEMBER) }) });
 
 const GENDERS: Record<string, Gender> = { M: "male", F: "female" };
 
@@ -53,14 +60,12 @@ function emailsOf(addresses: Address[]): string[] {
 }
 
 /** One House's members, from the platform's answer (parliamentMembersUrl). */
-export function parliamentMembers(data: unknown): OfficialMember[] {
-  const members = (data as { Members?: { Member?: Member | Member[] } } | null)?.Members?.Member;
-  if (members === undefined) throw new Error("Parliament's members list has no members");
-  return list(members).map((m) => {
+function parliamentMembers({ Members }: z.infer<typeof MEMBERS>): OfficialMember[] {
+  return Members.Member.map((m) => {
     const commons = m.House === "Commons";
-    const addresses = list(m.Addresses?.Address);
-    const constituency = commons ? (m.MemberFrom?.trim() ?? null) : null;
-    const salutation = commons ? mpSalutation(m.ListAs, GENDERS[m.Gender ?? ""]) : peerSalutation(m.DisplayAs);
+    const addresses = m.Addresses?.Address ?? [];
+    const constituency = commons ? m.MemberFrom.trim() : null;
+    const salutation = commons ? mpSalutation(m.ListAs, GENDERS[m.Gender]) : peerSalutation(m.DisplayAs);
     // A peer's displayed name is their title, so the salutation it makes is recorded as an MP's title is.
     const titled = commons ? mpTitled(m.ListAs) : salutation !== null;
     return {
@@ -68,7 +73,7 @@ export function parliamentMembers(data: unknown): OfficialMember[] {
       house: commons ? "commons" : "lords",
       name: m.DisplayAs.trim(),
       constituency,
-      party: m.Party?.["#text"]?.trim() ?? "",
+      party: m.Party["#text"].trim(),
       country: (constituency && constituencyCountry(constituency)) || null,
       emails: emailsOf(addresses),
       websites: addresses.flatMap((a) => (/^https?:\/\//i.test(a.Address1 ?? "") ? [a.Address1!.trim()] : [])),
@@ -85,38 +90,45 @@ export const memberUrl = (id: number) => `${MEMBERS_API}/Members/${id}`;
 /** A member's photo, by their ID: the Members API's, which it has for each of them. */
 const parliamentPhoto = (id: number) => `${memberUrl(id)}/Thumbnail`;
 
+/** What the Members API says of a member (memberUrl): when and why their membership ended, null for one that hasn't. */
+export const MEMBER_ENDING = z.object({
+  value: z.object({
+    latestHouseMembership: z.object({
+      membershipEndDate: z.string().nullable(),
+      membershipEndReason: z.string().nullable(),
+    }),
+  }),
+});
+
 /**
  * Why a membership ended, from the Members API's answer (memberUrl): died,
  * retired or otherwise left, with the day and Parliament's words.
  */
-export function parliamentEnding(data: unknown): Ending {
-  const membership = (
-    data as {
-      value?: { latestHouseMembership?: { membershipEndDate?: string | null; membershipEndReason?: string | null } };
-    } | null
-  )?.value?.latestHouseMembership;
-  const reason = membership?.membershipEndReason ?? null;
+export function parliamentEnding(answer: z.infer<typeof MEMBER_ENDING>): Ending {
+  const { membershipEndDate, membershipEndReason: reason } = answer.value.latestHouseMembership;
   return {
     status: /death|died/i.test(reason ?? "") ? "died" : /retire/i.test(reason ?? "") ? "retired" : "left_office",
-    date: membership?.membershipEndDate?.slice(0, 10) ?? null,
+    date: membershipEndDate?.slice(0, 10) ?? null,
     reason,
   };
 }
 
 /** Parliament: the Commons and the Lords, read from one list each. */
-export class Parliament extends BodyDefinition {
+type HouseAnswer = z.infer<typeof MEMBERS>;
+
+export class Parliament extends BodyDefinition<readonly [HouseAnswer, HouseAnswer]> {
   readonly body = "parliament";
   readonly job = "import-parliament";
-  readonly lists: readonly BodyList[] = [
-    { url: parliamentMembersUrl("Commons"), as: "json" },
-    { url: parliamentMembersUrl("Lords"), as: "json" },
-  ];
+  readonly lists = [
+    { url: parliamentMembersUrl("Commons"), as: "json", shape: MEMBERS },
+    { url: parliamentMembersUrl("Lords"), as: "json", shape: MEMBERS },
+  ] as const;
   /** By the ID Parliament gives a member (P10428). */
   readonly wikidata = { property: "P10428", theyWorkForYouScheme: null };
   /** An MP's title is in Parliament's list name for them, with their gender beside it; a peer's is their displayed name. */
   readonly salutations = { titles: "in-name", genders: "listed" } as const;
 
-  members(answers: readonly unknown[]): OfficialMember[] {
+  members(answers: readonly [HouseAnswer, HouseAnswer]): OfficialMember[] {
     return answers.flatMap(parliamentMembers);
   }
 

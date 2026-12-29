@@ -114,8 +114,19 @@ const PROCESS_ENV_RULE = {
     "Read settings from config (lib/server/config.server.ts), which reads and normalises each environment variable.",
 };
 
+// React's cache() remembers only while React draws a page. In a Server
+// Action or a route handler it does nothing, and each call is the first
+// (https://react.dev/reference/react/cache). So it wraps a read that's safe
+// to ask again, an async function, and never holds what later code depends
+// on, which would be there in a page and missing in an action.
+const REQUEST_STATE_RULE = {
+  selector: "CallExpression[callee.name='cache'] > :matches(ArrowFunctionExpression, FunctionExpression)[async!=true]",
+  message:
+    "React's cache() remembers nothing in a Server Action or a route handler, so nothing kept in it can be depended on: hand the value to what needs it. It's for an async read that's safe to repeat.",
+};
+
 // The site's own address: every absolute URL on it, in an email or a
-// redirect, comes from siteUrl() in lib/site-url.server.ts, which uses the deploy's
+// redirect, comes from a Site (lib/site-url.server.ts), which uses the deploy's
 // address. A request's own URL or Host is the wrong one on Netlify
 // (main--pauseaiuk.netlify.app), and whoever sends the request can set it.
 const SITE_URL_RULE = {
@@ -126,7 +137,7 @@ const SITE_URL_RULE = {
     "CallExpression[callee.property.name='get'][arguments.0.value=/^(host|origin|x-forwarded-host)$/i]",
   ].join(", "),
   message:
-    "Build URLs on this site with siteUrl() from lib/site-url.server.ts. The request's own URL and Host are netlify.app on Netlify, and can be forged.",
+    "Build URLs on this site with a Site, from currentSite() in lib/site-url.server.ts. The request's own URL and Host are netlify.app on Netlify, and can be forged.",
 };
 
 // Outside services are called only from their bindings in
@@ -236,6 +247,36 @@ const NOT_OK_RULES = [
       "A binding doesn't give a value for an answer that isn't ok: ask() throws for it, so the service failing is reported, and a status the caller takes as an answer is named in `answers` (OutsideBinding, outside-binding.server.ts).",
   },
 ];
+
+// Every field a binding reads of an answer is one its shape describes (the
+// class's json(), outside-binding.server.ts), so a service that renames one
+// fails as it's read, naming the field, rather than reading as empty. So
+// nothing in a binding reads JSON past the class, or tells TypeScript what
+// an answer has. The three files a binding asks
+// through are where that's done, once (`trusted`).
+const ANSWER_RULES = [
+  {
+    selector: "CallExpression[callee.property.name='json'][arguments.length=0]",
+    message: "Read an answer's JSON with the binding's json(res, shape), which checks it has the fields we read.",
+  },
+  {
+    selector: "CallExpression[callee.object.name='JSON'][callee.property.name='parse']",
+    message:
+      "Read an answer's JSON with the binding's json(res, shape), which checks it has the fields we read, or, for JSON inside an answer, parseJsonIfAny() and a shape (shaped(), outside-failure.server.ts).",
+  },
+  {
+    selector: "TSAsExpression:not([typeAnnotation.typeName.name='const'])",
+    message:
+      "A binding doesn't say what an answer has with `as`: describe its fields in a shape, which checks they're there (json(), outside-binding.server.ts).",
+  },
+];
+
+// A shape that takes anything as a type of our choosing checks nothing.
+// z.unknown() takes anything too, but as unknown, so the code has to look.
+const SHAPE_RULE = {
+  selector: "MemberExpression[object.name='z'][property.name=/^(any|custom)$/]",
+  message: "Say what the field holds: z.any() and z.custom() check nothing. For one that can be anything, z.unknown().",
+};
 
 // Nothing calls fetch() itself. The server calls an outside service through
 // its binding, so a fixture build can answer instead. The browser asks the
@@ -403,6 +444,7 @@ function siteCodeRules({
   fakes = false,
   env = false,
   siteUrl = false,
+  requestState = false,
   database = false,
   fetch = false,
   outsideFetch = false,
@@ -412,6 +454,7 @@ function siteCodeRules({
   asyncHandlers = false,
   staff = false,
   binding = false,
+  trusted = false,
   undici = false,
 }: Allowances): Rules {
   return {
@@ -420,11 +463,14 @@ function siteCodeRules({
       ...(database ? [] : [DATABASE_URL_RULE]),
       ...(env ? [] : [PROCESS_ENV_RULE]),
       ...(siteUrl ? [] : [SITE_URL_RULE]),
+      ...(requestState ? [] : [REQUEST_STATE_RULE]),
       ...(fakes ? [] : SERVICES.filter((other) => other !== service).map(hostRule)),
       ...(fetch ? [] : [FETCH_RULE]),
       ...(console ? [] : [CONSOLE_RULE]),
       ...(asyncHandlers ? [] : SAVE_RULES),
       ...(binding ? [OUTSIDE_THROW_RULE, ...NOT_OK_RULES] : []),
+      ...(binding && !trusted ? ANSWER_RULES : []),
+      SHAPE_RULE,
       ACTION_RULE,
       ...EXTERNAL_LINK_RULES,
       ...(staff ? [...STAFF_BUTTON_LINK_RULES, ...STAFF_FORM_RULES] : []),
@@ -454,6 +500,7 @@ type Allowances = {
   fakes?: boolean;
   env?: boolean;
   siteUrl?: boolean;
+  requestState?: boolean;
   database?: boolean;
   fetch?: boolean;
   outsideFetch?: boolean;
@@ -463,6 +510,8 @@ type Allowances = {
   asyncHandlers?: boolean;
   staff?: boolean;
   binding?: boolean;
+  /** One of the files a binding asks through, which alone read an answer as it comes (ANSWER_RULES). */
+  trusted?: boolean;
   undici?: boolean;
 };
 export type SiteCodeBlock = Allowances & { files: string[] };
@@ -975,6 +1024,8 @@ const SITE_CODE = [
   { files: ["lib/server/config.server.ts"], env: true, siteUrl: true },
   // Every binding, each service's with its own API below.
   { files: [`${OUTSIDE}/*.ts`], binding: true },
+  // The class every binding asks through, and what it reads an answer with.
+  { files: ["binding", "failure", "fetch"].map((part) => `${OUTSIDE}/outside-${part}.server.ts`), trusted: true },
   // The one way a binding asks, and outsideFetch's own tests.
   { files: [`${OUTSIDE}/outside-binding.server.ts`, `${OUTSIDE}/*.test.ts`], outsideFetch: true },
   ...SERVICES.map((service) => ({ files: service.files, service })),
@@ -986,6 +1037,8 @@ const SITE_CODE = [
   // The Errors page's record of an error, and why a mailbox couldn't be read, in the run's own account of it.
   { files: ["lib/oversight/errors-seen.server.ts", "lib/jobs/gmail-reading.server.ts"], describeError: true },
   { files: ["lib/site-url.server.ts"], siteUrl: true },
+  // A page's timing, which says nothing where React's cache() remembers nothing: logTiming() checks that it does.
+  { files: ["lib/server/request-timing.server.ts"], requestState: true },
   // Which site a request is for, by its Host, which only chooses between the two sites' pages and is never a
   // URL: one the CDN routes and caches by, so a forged one gets only the page that address would.
   { files: ["lib/site-hosts.ts"], siteUrl: true },

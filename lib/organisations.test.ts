@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addressOn,
   broadcastSenderOf,
+  hasParliament,
   isOwnAddress,
+  loadsPostalCodes,
+  lumaCalendarOf,
   isSiteNoreply,
   siteMailbox,
   asksCookieConsent,
@@ -21,8 +24,9 @@ import {
   permissionsAt,
   organisationById,
   organisationOfHost,
+  pageElsewhere,
   PAUSEAI_UK_ORGANISATION,
-  TREATY_ORGANISATION,
+  ALLIANCE_ORGANISATION,
   type Organisation,
 } from "./organisations";
 
@@ -35,46 +39,55 @@ describe("the organisations", () => {
   });
 
   it("are found by an address of theirs, and by id", () => {
-    expect(hostsOf(TREATY_ORGANISATION)).toEqual(["aitreaty.now", "www.aitreaty.now"]);
+    expect(hostsOf(ALLIANCE_ORGANISATION).slice(0, 2)).toEqual(["marchtofreeze.ai", "www.marchtofreeze.ai"]);
+    expect(organisationOfHost("aitreaty.now")).toBe(ALLIANCE_ORGANISATION);
     expect(organisationOfHost("www.pauseai.uk")).toBe(PAUSEAI_UK_ORGANISATION);
     expect(organisationOfHost("localhost")).toBeUndefined();
-    expect(organisationById(TREATY_ORGANISATION.id)).toBe(TREATY_ORGANISATION);
+    expect(organisationById(ALLIANCE_ORGANISATION.id)).toBe(ALLIANCE_ORGANISATION);
     expect(() => organisationById(99)).toThrow("No organisation has the id 99");
   });
 
   it("have a part by having it, its section or every part", () => {
-    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "admin"] };
     expect(hasPart(some, "supporters/people")).toBe(true);
     expect(hasPart(some, "admin/errors")).toBe(true);
     expect(hasPart(some, "supporters/broadcasts")).toBe(false);
     expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
-    expect(hasPart(TREATY_ORGANISATION, "supporters/people")).toBe(true);
-    expect(hasPart(TREATY_ORGANISATION, "supporters/campaigns")).toBe(false);
+    expect(hasPart(ALLIANCE_ORGANISATION, "supporters/people")).toBe(true);
+    expect(hasPart(ALLIANCE_ORGANISATION, "supporters/campaigns")).toBe(false);
   });
 
   it("have a place by having its part, and the dashboard and Your account by having any staff pages", () => {
-    expect(hasPlace(TREATY_ORGANISATION, "admin/keys")).toBe(true);
-    expect(hasPlace(TREATY_ORGANISATION, "admin/sent-emails")).toBe(true);
-    expect(hasPlace(TREATY_ORGANISATION, "supporters/blocked-addresses")).toBe(true);
-    expect(hasPlace(TREATY_ORGANISATION, "supporters/campaigns")).toBe(false);
-    expect(hasPlace(TREATY_ORGANISATION, "me")).toBe(true);
-    expect(hasPlace(TREATY_ORGANISATION, "dashboard")).toBe(true);
-    expect(hasPlace({ ...TREATY_ORGANISATION, parts: [] }, "me")).toBe(false);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "admin/keys")).toBe(true);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "admin/sent-emails")).toBe(true);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "supporters/blocked-addresses")).toBe(true);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "supporters/campaigns")).toBe(false);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "me")).toBe(true);
+    expect(hasPlace(ALLIANCE_ORGANISATION, "dashboard")).toBe(true);
+    expect(hasPlace({ ...ALLIANCE_ORGANISATION, parts: [] }, "me")).toBe(false);
   });
 
   it("have staff pages by having a part", () => {
     expect(hasStaffPages(PAUSEAI_UK_ORGANISATION)).toBe(true);
-    expect(hasStaffPages(TREATY_ORGANISATION)).toBe(true);
-    expect(hasStaffPages({ ...TREATY_ORGANISATION, parts: [] })).toBe(false);
-    // AI Treaty Now's jobs are listed one by one, and not the import from CiviCRM.
-    expect(TREATY_ORGANISATION.jobs).toEqual([
-      "tidy-logs",
-      "import-postal-codes",
-      "import-luma",
-      "send-mailings",
-      "read-gmail",
-    ]);
-    expect(PAUSEAI_UK_ORGANISATION.jobs).toEqual({ allBut: ["import-postal-codes"] });
+    expect(hasStaffPages(ALLIANCE_ORGANISATION)).toBe(true);
+    expect(hasStaffPages({ ...ALLIANCE_ORGANISATION, parts: [] })).toBe(false);
+  });
+
+  it("say whether each is a chapter of PauseAI Global, its country's parliaments, and whether it loads postal codes", () => {
+    expect(PAUSEAI_UK_ORGANISATION.globalChapter).toBe(true);
+    expect(ALLIANCE_ORGANISATION.globalChapter).toBe(false);
+    expect(hasParliament(PAUSEAI_UK_ORGANISATION, "senedd")).toBe(true);
+    expect(hasParliament(ALLIANCE_ORGANISATION, "parliament")).toBe(false);
+    // A UK postcode is looked up at postcodes.io as it's given; the US's ZIP codes are a list the job loads.
+    expect(loadsPostalCodes(PAUSEAI_UK_ORGANISATION)).toBe(false);
+    expect(loadsPostalCodes(ALLIANCE_ORGANISATION)).toBe(true);
+  });
+
+  it("each have a Luma calendar where they have Events, which its pages read, and none read where there isn't", () => {
+    for (const organisation of ORGANISATIONS.filter((each) => hasPart(each, "outreach/events"))) {
+      expect(lumaCalendarOf(organisation), organisation.name).toMatch(/^https:\/\/luma\.com\//);
+    }
+    expect(() => lumaCalendarOf({ ...ALLIANCE_ORGANISATION, lumaCalendar: null })).toThrow("has no Luma calendar");
   });
 
   it("open for a person what they've ticked of the parts it has", () => {
@@ -82,7 +95,7 @@ describe("the organisations", () => {
       "supporters",
       "admin/errors",
     ]);
-    const some: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "admin"] };
     expect(permissionsAt(some, ["supporters", "admin/errors", "outreach"])).toEqual([
       "supporters/people",
       "admin/errors",
@@ -92,50 +105,83 @@ describe("the organisations", () => {
 
   it("write dates their country's way, say a time's zone where it has several, and ask about cookies where its law does", () => {
     expect(localeOf(PAUSEAI_UK_ORGANISATION)).toBe("en-GB");
-    expect(localeOf(TREATY_ORGANISATION)).toBe("en-US");
+    expect(localeOf(ALLIANCE_ORGANISATION)).toBe("en-US");
     // What each calls a postal code, one and many.
     expect(postalCodeNameOf(PAUSEAI_UK_ORGANISATION)).toEqual({ one: "postcode", many: "postcodes" });
-    expect(postalCodeNameOf(TREATY_ORGANISATION)).toEqual({ one: "ZIP code", many: "ZIP codes" });
+    expect(postalCodeNameOf(ALLIANCE_ORGANISATION)).toEqual({ one: "ZIP code", many: "ZIP codes" });
     expect(hasSeveralTimeZones(PAUSEAI_UK_ORGANISATION)).toBe(false);
-    expect(hasSeveralTimeZones(TREATY_ORGANISATION)).toBe(true);
+    expect(hasSeveralTimeZones(ALLIANCE_ORGANISATION)).toBe(true);
     expect(asksCookieConsent(PAUSEAI_UK_ORGANISATION)).toBe(true);
-    expect(asksCookieConsent(TREATY_ORGANISATION)).toBe(false);
+    expect(asksCookieConsent(ALLIANCE_ORGANISATION)).toBe(false);
   });
 
   it("call the regions their places are in their country's way, each named by its code", () => {
     expect(regionsOf(PAUSEAI_UK_ORGANISATION).label).toBe("Nation");
     expect(regionsOf(PAUSEAI_UK_ORGANISATION).names["northern-ireland"]).toBe("Northern Ireland");
-    expect(regionsOf(TREATY_ORGANISATION).label).toBe("State");
-    expect(regionsOf(TREATY_ORGANISATION).names.CA).toBe("California");
+    expect(regionsOf(ALLIANCE_ORGANISATION).label).toBe("State");
+    expect(regionsOf(ALLIANCE_ORGANISATION).names.CA).toBe("California");
   });
 
   it("find their places by their country's place source, which says what the Near filter takes and whether a town needs its region", () => {
     expect(placeSourceOf(PAUSEAI_UK_ORGANISATION)).toBe("postcodes-io");
     expect(nearTakes(PAUSEAI_UK_ORGANISATION)).toBe("code or town");
     expect(townsHaveRegions("GB")).toBe(false);
-    expect(placeSourceOf(TREATY_ORGANISATION)).toBe("postal-code-list");
-    expect(nearTakes(TREATY_ORGANISATION)).toBe("code");
+    expect(placeSourceOf(ALLIANCE_ORGANISATION)).toBe("postal-code-list");
+    expect(nearTakes(ALLIANCE_ORGANISATION)).toBe("code or city");
     expect(townsHaveRegions("US")).toBe(true);
   });
 
-  it("are at the build's own address, but on the live site another organisation's is its own", () => {
+  it("are each at their own address on the live site, and at the build's own on any other build", () => {
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://pauseai.uk", true)).toBe("https://pauseai.uk");
-    expect(addressOn(TREATY_ORGANISATION, "https://pauseai.uk", true)).toBe("https://aitreaty.now");
+    expect(addressOn(ALLIANCE_ORGANISATION, "https://pauseai.uk", true)).toBe("https://marchtofreeze.ai");
+    // Each by its own entry, whatever the deploy says its address is.
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://main--pauseaiuk.netlify.app", true)).toBe("https://pauseai.uk");
     const preview = "https://deploy-preview-1--pauseaiuk.netlify.app";
-    expect(addressOn(TREATY_ORGANISATION, preview, false)).toBe(preview);
+    expect(addressOn(ALLIANCE_ORGANISATION, preview, false)).toBe(preview);
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "http://localhost:4278", false)).toBe("http://localhost:4278");
+  });
+
+  it("are each at an address of their own on a build on fixture data that was told them", async () => {
+    const build = "http://localhost:4278";
+    const served = { "marchtofreeze.ai": "http://127.0.0.2:4278" };
+    expect(addressOn(ALLIANCE_ORGANISATION, build, false, served)).toBe("http://127.0.0.2:4278");
+    // One the build wasn't told of is at the build's own address, as PauseAI UK is.
+    expect(addressOn(PAUSEAI_UK_ORGANISATION, build, false, served)).toBe(build);
+    expect(addressOn(ALLIANCE_ORGANISATION, build, false, {})).toBe(build);
+    // Only a build on fixture data reads what it was told.
+    vi.stubEnv("FIXTURE_ORIGINS", JSON.stringify(served));
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual({});
+    vi.stubEnv("FIXTURE_BUILD", "1");
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual(served);
+    // One that wasn't told has none.
+    vi.stubEnv("FIXTURE_ORIGINS", "");
+    vi.resetModules();
+    expect((await import("./organisations")).FIXTURE_ORIGINS).toEqual({});
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("a page elsewhere", () => {
+  it("is on the other organisation's site, and nowhere when it's the same organisation's", () => {
+    expect(pageElsewhere(ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, "/march")).toBe("https://pauseai.uk/march");
+    expect(pageElsewhere(ALLIANCE_ORGANISATION, ALLIANCE_ORGANISATION, "/")).toBeNull();
   });
 });
 
 describe("the site's own mailboxes", () => {
   it("are at each organisation's address's domain", () => {
     expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
-    expect(siteMailbox(TREATY_ORGANISATION, "hello")).toBe("hello@aitreaty.now");
-    expect(broadcastSenderOf(TREATY_ORGANISATION)).toEqual({ name: "AI Treaty Now", email: "hello@aitreaty.now" });
+    expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@marchtofreeze.ai");
+    expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({
+      name: "March to Freeze AI",
+      email: "hello@marchtofreeze.ai",
+    });
   });
 
   it("are the site's alone where nobody reads them: noreply, never hello or a staff member's", () => {
-    expect(isSiteNoreply(" NoReply@aitreaty.now ")).toBe(true);
+    expect(isSiteNoreply(" NoReply@marchtofreeze.ai ")).toBe(true);
     expect(isSiteNoreply("noreply@pauseai.uk")).toBe(true);
     expect(isSiteNoreply("hello@pauseai.uk")).toBe(false);
     expect(isSiteNoreply("jo@pauseai.uk")).toBe(false);
@@ -143,8 +189,8 @@ describe("the site's own mailboxes", () => {
   });
 
   it("connect at the organisation whose own domain they're at, whatever domains its staff log in from", () => {
-    expect(isOwnAddress(TREATY_ORGANISATION, " Hello@AITreaty.now ")).toBe(true);
-    expect(isOwnAddress(TREATY_ORGANISATION, "jo@pauseai.uk")).toBe(false);
+    expect(isOwnAddress(ALLIANCE_ORGANISATION, " Hello@MarchToFreeze.ai ")).toBe(true);
+    expect(isOwnAddress(ALLIANCE_ORGANISATION, "jo@pauseai.uk")).toBe(false);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@pauseai.uk")).toBe(true);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@sub.pauseai.uk")).toBe(false);
   });

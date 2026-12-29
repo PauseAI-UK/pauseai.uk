@@ -9,7 +9,7 @@ import { defineStaffList } from "@/lib/staff-lists";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 
 /** How far from a place the Near filter reaches, in miles. */
-export const NEAR_MILES = [5, 10, 25, 50] as const;
+export const NEAR_MILES = [5, 10, 25, 50, 100] as const;
 
 /** The date filters' windows, in days. */
 const WINDOWS = DASHBOARD_WINDOWS.map(String);

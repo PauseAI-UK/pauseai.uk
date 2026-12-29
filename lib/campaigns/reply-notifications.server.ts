@@ -1,7 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { campaignOf } from "@/lib/email/notification-lookups.server";
-import { countedReplies, defineKind } from "@/lib/email/notify.server";
+import { countedReplies, defineKind, type OpenNotification } from "@/lib/email/notify.server";
 import { CAMPAIGN_LETTER_STATE } from "@/lib/letters/copy-states";
 import { campaignsCopy } from "./copy";
 
@@ -11,6 +10,14 @@ import { campaignsCopy } from "./copy";
 // for the campaign's watchers. Counted
 // again whenever a reply may have come or been dealt with: after each read
 // of Gmail, Nothing to do and an answer set, and the sweep, which also finds those that came through Postmark.
+
+/** A campaign's slug and title. */
+async function campaignOf({ campaignSlug }: OpenNotification) {
+  const [campaign] = await query<{ slug: string; title: string }>("SELECT slug, title FROM campaigns WHERE slug = $1", [
+    campaignSlug,
+  ]);
+  return campaign;
+}
 
 const words = campaignsCopy.replyNotification;
 
@@ -24,21 +31,20 @@ export const campaignReplies = defineKind({
     action: words.action,
     href: `/staff/supporters/campaigns/${campaign.slug}?tab=look`,
   }),
-  sweep: (_open, request) => countCampaignReplies(request),
+  sweep: () => countCampaignReplies(),
 });
 
 /**
  * Counts each campaign's letters with a reply waiting for staff, by the
  * state its tab counts them by (CAMPAIGN_LETTER_STATE): opening a notification
- * for one with any that has none open, emailed with links to the site
- * `request` came to; updating how many for one open; and ending those of
- * campaigns with none left.
+ * for one with any that has none open; updating how many for one open; and
+ * ending those of campaigns with none left.
  */
-export async function countCampaignReplies(request: Request | undefined): Promise<void> {
+export async function countCampaignReplies(): Promise<void> {
   const waiting = await query<{ campaignSlug: string; replies: number }>(
     `SELECT c.slug AS "campaignSlug", count(*)::int AS replies
      FROM letters_from_supporters s JOIN letters l ON l.id = s.id JOIN campaigns c ON c.slug = s.campaign
      WHERE (${CAMPAIGN_LETTER_STATE}) = 'look' GROUP BY c.org_id, c.slug ORDER BY c.slug`,
   );
-  await countedReplies(campaignReplies, waiting, request);
+  await countedReplies(campaignReplies, waiting);
 }

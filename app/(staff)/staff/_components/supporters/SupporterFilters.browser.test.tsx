@@ -1,5 +1,5 @@
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -185,7 +185,7 @@ describe("SupporterFilters", () => {
       ),
       { list: "volunteering", way: "call" },
     ]);
-    expect(listOrder(TREATY_ORGANISATION.consent)).toEqual([
+    expect(listOrder(ALLIANCE_ORGANISATION.consent)).toEqual([
       { list: "updates-events", way: "email" },
       { list: "updates-events", way: "text" },
     ]);

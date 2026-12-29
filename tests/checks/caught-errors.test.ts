@@ -48,7 +48,7 @@ const EXCEPTIONS = new Map([
   ],
   // Luma failing to take someone off the calendar as they opt out: the next full pass over its contacts retries and reports.
   [
-    "lib/supporters/email-settings.server.ts  offCalendarNow",
+    "lib/supporters/off-calendar.server.ts  offCalendarNow",
     "the Luma import's next pass tries again, and reports it if that fails too",
   ],
   // Postmark refusing a suppressed address is kept as that address blocked, which staff see.
@@ -61,11 +61,6 @@ const EXCEPTIONS = new Map([
   [
     "lib/server/outside-services/link-pages.server.ts  linkCard",
     "a page that can't be reached is an answer: its link has no card",
-  ],
-  // CiviCRM's refusal that isn't JSON is said as it came: the catch is the question.
-  [
-    "lib/server/outside-services/civicrm.server.ts  said",
-    "an answer that isn't JSON is an answer: it's said as it came",
   ],
 ]);
 
@@ -152,8 +147,6 @@ const OWN_CATCHES = [
   "lib/server/import-runs.server.ts",
   // A body that isn't JSON, or isn't a form, is an answer the caller asked for.
   "lib/server/json.server.ts",
-  // CiviCRM's binding: a refusal that isn't JSON is said as it came.
-  "lib/server/outside-services/civicrm.server.ts",
   // The helper for carrying on without an outside service: orFallback() itself.
   "lib/server/outside-services/fallback.server.ts",
   // GeoNames' binding: turns an answer that isn't a ZIP archive into an OutsideFailure.
@@ -178,10 +171,12 @@ const OWN_CATCHES = [
   // A webhook's body that can't be read is reported with the reader's own error, and answered 200, as sending it again
   // would read no better; what a handler throws isn't caught (webhookRoute()).
   "lib/server/webhook-route.server.ts",
-  // Only notes Luma failing as someone opts out; and a bulk notice failing, in our database too, never stops a sign-up.
-  "lib/supporters/email-settings.server.ts",
+  // Only notes Luma failing as someone opts out.
+  "lib/supporters/off-calendar.server.ts",
   // Stops at the first failure, of postcodes.io or of storing what it said, keeping what's stored for the next run.
   "lib/supporters/places.server.ts",
+  // A bulk notice failing, in our database too, never stops a sign-up.
+  "lib/supporters/preference-links.server.ts",
   // A file that isn't UTF-8 is read as Windows-1252: the catch is the question.
   "lib/supporters/signup-csv.ts",
 ];

@@ -76,6 +76,10 @@ describe("supportersSearch", () => {
       wrote: true,
       near: { text: "M1", miles: 10 },
     });
+    // The furthest Near reaches: far enough for a country where the next city is hours away.
+    expect(supportersSearch({ near: "85004", within: "100" }).filter).toMatchObject({
+      near: { text: "85004", miles: 100 },
+    });
   });
 
   it("drops what it doesn't know", () => {

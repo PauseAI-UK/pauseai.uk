@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { partOf } from "@/lib/staff-sections";
 import {
   BY_CAMPAIGN,
@@ -13,10 +13,13 @@ import {
 } from "./dashboard";
 
 describe("the chart of new supporters' parts", () => {
-  it("has every source in exactly one, and few enough parts for the chart's eight colours", () => {
+  it("has every source in exactly one, and few enough parts for the chart's nine colours, the marches' without those who only asked for one nearby", () => {
     const grouped = Object.values(SOURCE_GROUPS).flat();
     expect([...grouped].sort()).toEqual([...SUPPORTER_SOURCES].sort());
-    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(8);
+    expect(Object.keys(SOURCE_GROUPS).length).toBeLessThanOrEqual(9);
+    expect(SOURCE_GROUPS.marches).not.toContain("march-interest");
+    // A part of its own, last, so the others keep their colours.
+    expect(Object.entries(SOURCE_GROUPS).at(-1)).toEqual(["march-interest", ["march-interest", "march-interest-city"]]);
   });
 
   it("adds a bar's sources up into its parts, leaving out a part with none", () => {
@@ -61,7 +64,7 @@ describe("tilesFor", () => {
       "lettersReplied",
       "politiciansAgreed",
     ]);
-    const few = { ...TREATY_ORGANISATION, parts: ["supporters/people", "politicians/people"] as const };
+    const few = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "politicians/people"] as const };
     expect(tilesFor("politicians", { ...few, parts: [...few.parts] })).toEqual(["politiciansAgreed"]);
     // Registrations are counted in outreach, and listed among the supporters.
     expect(tilesFor("outreach", { ...few, parts: [...few.parts] })).toEqual(["eventRegistrations"]);

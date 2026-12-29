@@ -3,13 +3,13 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { logIn, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
-import { addStaffAccountAt, visitAs } from "./organisation-steps";
+import { addStaffAccountAt } from "./organisation-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { addressOf, BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -374,16 +374,16 @@ test("Changing where they signed up", async ({ page, flowDatabase }) => {
   await frame(page, "WhatsApp chosen: the file to choose again");
 });
 
-test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabase }) => {
-  const treaty = TREATY_ORGANISATION;
-  addStaffAccountAt(flowDatabase, treaty, staffEmail(), ["supporters"]);
-  await visitAs(page, treaty);
+test("March to Freeze AI's list, and a longer copy of it", async ({ page, flowDatabase }) => {
+  const alliance = ALLIANCE_ORGANISATION;
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   story(
-    "AI Treaty Now has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, where a bulk upload is the only kind, chosen already, and the file's columns are named as the US names them.",
+    "March to Freeze AI has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, which offers paper forms and a bulk upload, and choose a bulk upload. The file's columns are named as the US names them.",
   );
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/import-sign-ups");
-  await expect(page.getByRole("radio", { name: copy.kind.bulk })).toBeChecked();
-  await frame(page, "A bulk upload, chosen already");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
+  await expect(page.getByRole("radio", { name: copy.kind.whatsapp })).toHaveCount(0);
+  await page.getByRole("radio", { name: copy.kind.bulk }).click();
+  await frame(page, "A bulk upload chosen, of paper forms and a bulk upload");
 
   story("Every column name it understands, a ZIP code's and a state's among them.");
   await page.getByRole("button", { name: copy.help.more }).click();
@@ -432,8 +432,12 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   story(
     "Later the list is longer by two. One of them, Kim, was erased at her request, so she's held back. Uploading the longer copy adds only the new person.",
   );
-  addRowTo(flowDatabase, "email_erased", { email_hash: sql("email_hash('kim.gone@example.com')"), org_id: treaty.id });
-  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
+  addRowTo(flowDatabase, "email_erased", {
+    email_hash: sql("email_hash('kim.gone@example.com')"),
+    org_id: alliance.id,
+  });
+  await page.goto(`${addressOf(alliance)}/staff/supporters/import-sign-ups`);
+  await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await choose("treaty-list-longer.csv");
   await expect(page.getByRole("button", { name: copy.preview.importOnly(1) })).toBeVisible();
   await previewWorkedOut(page);
@@ -442,6 +446,36 @@ test("AI Treaty Now's list, and a longer copy of it", async ({ page, flowDatabas
   await frame(page, "Kim held back, as she asked to be forgotten");
   await atFoot(page);
   await frame(page, "Four already imported, one new");
+});
+
+test("March to Freeze AI's paper forms", async ({ page, flowDatabase }) => {
+  const alliance = ALLIANCE_ORGANISATION;
+  addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
+  story(
+    "March to Freeze AI's volunteers collected sign-ups on paper at a stall in San Francisco. Its staff choose paper forms, and the page asks for a ZIP code and a state, as the US names them.",
+  );
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
+  await page.getByRole("radio", { name: copy.kind.paper }).click();
+  await page.getByRole("button", { name: copy.help.more }).click();
+  await frame(page, "Paper forms: every column name, as the US names them");
+  await page.getByRole("button", { name: copy.help.less }).click();
+
+  story("They drop in the file. Each phone number is read as a US one, however it's written.");
+  await chooseFile(page, "treaty-paper.csv", "Stall at Dolores Park");
+  await expect(page.getByRole("button", { name: copy.preview.importOnly(3) })).toBeVisible();
+  await previewWorkedOut(page);
+  await atFoot(page);
+  await frame(page, "Three to import, with their numbers");
+
+  story("Importing adds all three. Maya's page says she signed a paper form at the stall.");
+  await page.getByRole("button", { name: copy.preview.importOnly(3) }).click();
+  await expect(page.getByRole("heading", { name: copy.result.title("treaty-paper.csv") })).toBeVisible();
+  await page.getByRole("link", { name: "Maya Chen" }).click();
+  await page
+    .locator("summary", { has: page.getByRole("heading", { name: supportersCopy.supporters.detail.activityTitle }) })
+    .click();
+  await expect(page.getByText("Stall at Dolores Park")).toBeVisible();
+  await frame(page, "Maya's page");
 });
 
 test("A big WhatsApp group", async ({ page, flowDatabase, request }) => {

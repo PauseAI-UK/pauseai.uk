@@ -1,10 +1,7 @@
 import { isPostmark } from "@/lib/email/postmark-webhooks.server";
-import { forwardReply, type InboundEmail } from "@/lib/letters/inbound.server";
+import { forwardReply, INBOUND_EMAIL } from "@/lib/letters/inbound.server";
 import { serverProblems } from "@/lib/server/copy";
-import { oneEvent, webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
-
-/** The one type of call the inbound webhook makes, an email that arrived, which nothing in its body names. */
-const INBOUND_TYPES = ["Inbound"] as const;
+import { webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
 
 /**
  * Postmark's inbound webhook: mail to a letter's own address, such as jane.smith.482913@letters.pauseai.uk. Says
@@ -12,6 +9,7 @@ const INBOUND_TYPES = ["Inbound"] as const;
  */
 export const POST = webhookRoute({
   from: "Postmark inbound",
+  service: "postmark",
   // Only the address that serves the API takes replies to letters, which are its organisation's alone, with its
   // webhook's user and password.
   verify: async (request: Request) => ((await isPostmark(request)) ? { organisation: WHOSE_ADDRESS } : undefined),
@@ -19,8 +17,9 @@ export const POST = webhookRoute({
   // sent again is forwarded again.
   id: null,
   body: "json",
-  events: oneEvent<InboundEmail>(() => INBOUND_TYPES[0]),
-  types: INBOUND_TYPES,
+  // It makes one type of call, an email that arrived, which nothing in its body names.
+  events: (body) => [{ type: "Inbound", event: body }],
+  shapes: { Inbound: INBOUND_EMAIL },
   handlers: { Inbound: async (email) => (await forwardReply(email)).length },
   problems: { unreadable: serverProblems.badBody({ from: "Postmark" }) },
   answer: ([forwarded = 0]: number[]) => ({ forwarded }),

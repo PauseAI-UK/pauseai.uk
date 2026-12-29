@@ -1,5 +1,6 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
+import { onLiveSiteAt } from "@/tests/site";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
@@ -20,6 +21,7 @@ import { recordGmail } from "@/tests/gmail-sends";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
   addFollower,
+  addFollowers,
   addTemplate,
   addVariant,
   EVENT_WORDS,
@@ -280,10 +282,10 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await createBroadcastDraft(JO, TEXT_FILTER)).toBeUndefined();
   });
 
-  it("makes AI Treaty Now's email from its own name and hello@, and no text, as it has no text sender", async () => {
-    const at = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
+  it("makes March to Freeze AI's email from its own name and hello@, and no text, as it has no text sender", async () => {
+    const at = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
-    expect(email).toMatchObject({ sentFrom: "hello@aitreaty.now", fromName: "AI Treaty Now" });
+    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "March to Freeze AI" });
     expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 
@@ -1830,8 +1832,10 @@ describeWithDatabase("broadcasts to supporters", () => {
   });
 
   it("sets going again one that stopped as it hadn't all gone in time, to those it didn't reach, and no other", async () => {
-    await addFollower("usr-1", "jane@example.com", "Jane");
-    await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollowers([
+      { id: "usr-1", email: "jane@example.com", name: "Jane" },
+      { id: "usr-2", email: "sam@example.com", name: "Sam" },
+    ]);
     const id = await draftOf(EMAIL_FILTER);
     await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS }), JO);
     // One that isn't stopped, or that staff stopped, has nothing to resume.
@@ -2083,6 +2087,18 @@ describeWithDatabase("broadcasts to supporters", () => {
     vi.stubEnv("DATA_FIXTURES", "");
     vi.stubEnv("WHATSAPP_TOKEN", "");
     expect(await sendBroadcastTest(approved, textTo, "+447700900002")).toBeUndefined();
+  });
+
+  it("links a test copy to the site of the organisation whose staff sent it", async () => {
+    // Send test is a Server Action, here at March to Freeze AI's address.
+    onLiveSiteAt(ALLIANCE_ORGANISATION);
+    const sent = outbox();
+    const draft = (await getWrittenBroadcast(await draftOf(EMAIL_FILTER)))!;
+    const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
+    await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@example.com")).resolves.toMatchObject({
+      sent: true,
+    });
+    expect(sent()[0].TextBody).toContain(" https://marchtofreeze.ai/contact-preferences\n");
   });
 
   it("tests an email by what the broadcast goes by, with an unsubscribe link and headers that change nothing", async () => {

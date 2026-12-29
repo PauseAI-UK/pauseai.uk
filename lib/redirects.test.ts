@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
-import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_IMAGES } from "@/lib/site-hosts";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_FILES, STAFF_IMAGES } from "@/lib/site-hosts";
 import { redirectFor, redirectsOf } from "./redirects";
 
 /** Where `path` goes at PauseAI UK's address, or `organisation`'s: its location, and whether for good. */
@@ -56,7 +56,7 @@ describe("redirectFor", () => {
 });
 
 describe("PauseAI UK's redirects", () => {
-  it("keep old story links, the campaigns-v2 links, PauseCon London 2027's, the Glasgow group's old path and the demonstrations' old /protests paths working", () => {
+  it("keep old story links, the campaigns-v2 links, PauseCon London 2027's, the Glasgow group's old path, the demonstrations' old /protests paths and London's 2027 march's old address working", () => {
     expect(goes("/stories")).toBe("/people");
     expect(goes("/stories/jane-smith")).toBe("/people/jane-smith");
     expect(goes("/campaigns-v2")).toBe(`/campaigns/${campaigns[0].slug}`);
@@ -65,6 +65,10 @@ describe("PauseAI UK's redirects", () => {
     expect(goes("/api/pausecon-london-2027/register")).toBe("/api/pausecon-uk-2027/register");
     expect(goes("/glasgow")).toBe("/scotland");
     expect(goes("/protests/london")).toBe("/demonstrations/london");
+    expect(at("/demonstrations/march-against-ai-extinction-apr-27", "?utm_source=flyer")).toEqual({
+      location: "/demonstrations/march-to-freeze-ai-mar-27?utm_source=flyer",
+      permanent: true,
+    });
   });
 
   it("send some addresses on for now, as where they go can change", () => {
@@ -72,10 +76,10 @@ describe("PauseAI UK's redirects", () => {
     expect(goes("/protests")).toBe("for now: /track-record");
     expect(goes("/campaigns")).toBe(`for now: /campaigns/${campaigns[0].slug}`);
     expect(at("/march", "?utm_source=flyer")).toEqual({
-      location: "/demonstrations/march-against-ai-extinction-apr-27?utm_source=flyer",
+      location: "/demonstrations/march-to-freeze-ai-mar-27?utm_source=flyer",
       permanent: false,
     });
-    expect(goes("/march-against-ai-extinction")).toBe("for now: /demonstrations/march-against-ai-extinction-apr-27");
+    expect(goes("/march-against-ai-extinction")).toBe("for now: /demonstrations/march-to-freeze-ai-mar-27");
   });
 
   it("send the staff pages' folders with no page of their own to the page above", () => {
@@ -114,19 +118,16 @@ describe("PauseAI UK's redirects", () => {
 });
 
 describe("every organisation's redirects", () => {
-  it("send AI Treaty Now's pictures and the staff pages' from their old addresses, at each organisation's address", () => {
-    for (const organisation of [PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION]) {
-      expect(goes("/images/ai-treaty-now/hero/hero-march.jpg", organisation)).toBe(
-        `${TREATY_IMAGES}/hero/hero-march.jpg`,
-      );
+  it("send the staff pages' pictures from their old addresses, at each organisation's address", () => {
+    for (const organisation of [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION]) {
       expect(goes("/images/staff/luma.png", organisation)).toBe(`${STAFF_IMAGES}/luma.png`);
       expect(goes("/staff/supporters/campaigns/letters", organisation)).toBe("/staff/supporters/campaigns");
     }
   });
 
-  it("are all AI Treaty Now has: none of PauseAI UK's own", () => {
+  it("are all March to Freeze AI has: none of PauseAI UK's own", () => {
     for (const path of ["/stories", "/march", "/images/logos/Pause-Symbol.svg", "/pdfs/Donor%20Prospectus.pdf"]) {
-      expect(goes(path, TREATY_ORGANISATION)).toBeUndefined();
+      expect(goes(path, ALLIANCE_ORGANISATION)).toBeUndefined();
     }
   });
 });

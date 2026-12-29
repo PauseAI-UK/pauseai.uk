@@ -3,11 +3,18 @@
 // each job's declaration, and how a run's ending reads. The runs' types are
 // in ./import-run-types.ts.
 import { nextCronRun } from "./cron";
-import { ORGANISATIONS, type Organisation } from "./organisations";
+import {
+  hasParliament,
+  hasPart,
+  hasStaffPages,
+  loadsPostalCodes,
+  ORGANISATIONS,
+  type Organisation,
+} from "./organisations";
+import type { Body } from "./politician-houses";
 import type { AnyImportRun, ImportRunStatus, JobResults } from "./import-run-types";
 import type { KeyService } from "./keys/keys";
 import { problemTone } from "./problems";
-import type { StaffPlace } from "./staff-sections";
 
 /**
  * How often a job runs on its own: every 5 minutes, every 15, hourly,
@@ -65,9 +72,6 @@ export function moreToSend({ broadcasts = {}, ...letters }: SendingCall): boolea
   return left > 0 && done(letters) + done(broadcasts) > 0;
 }
 
-/** Where a link in a job's description leads: a part of the staff pages, a staff page outside the tree, or out of the site. */
-export type LinkPlace = StaffPlace | "outside";
-
 /**
  * What a job declares of itself, `Result` being its account of a run
  * (JobResults). Every field is required, so a job with nothing to say of
@@ -99,6 +103,15 @@ type JobDeclaration<Result> = {
    */
   carriesOn: ((said: Partial<Result>) => boolean) | null;
   /**
+   * Whether a run that went wrong only in ways that pass by themselves, such
+   * as a service that didn't answer in time, is followed a little later by
+   * another, by the background function that runs every job, before staff
+   * are emailed (docs/operations.md, "When a service fails for a while").
+   * False for a job whose next run picks up what this one missed, and whose
+   * run is too long or costly to repeat.
+   */
+  triesAgain: boolean;
+  /**
    * Whether a run that ended left work for a later one, so its line says
    * "Incomplete" in place of done or unchanged. Null for a job whose runs
    * never say so.
@@ -111,8 +124,19 @@ type JobDeclaration<Result> = {
    * run has a row of its own.
    */
   routine: ((result: Result) => boolean) | null;
-  /** The organisation's own keys to outside services it needs (lib/keys/keys.ts), which its Keys page then asks for. */
-  keys: readonly KeyService[];
+  /**
+   * Whether it runs for an organisation, by what the organisation has: a
+   * part of the staff pages, its country's sources, or a line of its entry.
+   * No job names an organisation.
+   */
+  runsFor: (organisation: Organisation) => boolean;
+  /**
+   * The organisation's own keys to outside services it needs (lib/keys/keys.ts),
+   * which its Keys page then asks for: those its `runs` read, which it waits
+   * for (lib/jobs/job-keys.server.ts), and those only the service's
+   * `webhooks` calling the site read, which don't hold its runs up.
+   */
+  keys: { runs: readonly KeyService[]; webhooks: readonly KeyService[] };
   /**
    * Whether a run of it can sweep the notifications: end those no longer
    * true and send again the emails that failed (sweeperOf(), below). The
@@ -120,13 +144,21 @@ type JobDeclaration<Result> = {
    * (lib/server/import-runs.server.ts), which the types hold it to.
    */
   sweeps: boolean;
-  /**
-   * Where each link in its description leads, in the description's order
-   * (ImportJob.tsx has the words and the addresses). One to a part shows
-   * as a link only where the organisation has the part.
-   */
-  links: readonly LinkPlace[];
 };
+
+/** Whether an organisation sends email of the kinds the sending sends and reading Gmail reads the replies to. */
+const sendsEmail = (organisation: Organisation) =>
+  (["politicians/mailings", "supporters/broadcasts", "supporters/campaigns"] as const).some((part) =>
+    hasPart(organisation, part),
+  );
+
+/** Whether an organisation keeps politicians, and `body` is one of its country's parliaments, whose members it imports. */
+const keepsMembersOf = (body: Body) => (organisation: Organisation) =>
+  hasPart(organisation, "politicians/people") && hasParliament(organisation, body);
+
+/** Whether an organisation has asks, and its country's is the parliament whose campaigns ControlAI's and the EDM's are. */
+const asksAtParliament = (organisation: Organisation) =>
+  hasPart(organisation, "politicians/asks") && hasParliament(organisation, "parliament");
 
 /**
  * Every job, by its name in the import log (`import_runs.job`), with its
@@ -144,12 +176,13 @@ export const JOBS = {
     cron: "2-59/5 * * * *",
     budgetMs: 20_000,
     carriesOn: null,
+    triesAgain: true,
     // Cut short by its time, by Luma's rate limit, or by another run.
     leftWork: (result) => result.stoppedBy !== undefined,
     routine: () => true,
-    keys: ["luma", "luma-webhook"],
+    runsFor: (organisation) => organisation.lumaCalendar !== null,
+    keys: { runs: ["luma"], webhooks: ["luma-webhook"] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-civicrm": {
     slug: "civicrm",
@@ -157,11 +190,12 @@ export const JOBS = {
     cron: "49 * * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: (organisation) => organisation.globalChapter,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "read-gmail": {
     slug: "gmail",
@@ -169,12 +203,13 @@ export const JOBS = {
     cron: "*/5 * * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     // One that searched a mailbox again, as Gmail had forgotten its place, has a row of its own.
     routine: (result) => !result.accounts.some((account) => account.restarted),
-    keys: [],
+    runsFor: sendsEmail,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["me"],
   },
   "send-mailings": {
     slug: "sending",
@@ -182,11 +217,12 @@ export const JOBS = {
     cron: "3,18,33,48 * * * *",
     budgetMs: 8_000,
     carriesOn: moreToSend,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: sendsEmail,
+    keys: { runs: [], webhooks: [] },
     sweeps: true,
-    links: ["supporters/campaigns", "politicians/mailings", "supporters/broadcasts"],
   },
   "import-parliament": {
     slug: "parliament",
@@ -194,11 +230,12 @@ export const JOBS = {
     cron: "21 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("parliament"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-scottish-parliament": {
     slug: "scottish-parliament",
@@ -206,11 +243,12 @@ export const JOBS = {
     cron: "22 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("scottish-parliament"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-senedd": {
     slug: "senedd",
@@ -218,11 +256,12 @@ export const JOBS = {
     cron: "23 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("senedd"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-ni-assembly": {
     slug: "ni-assembly",
@@ -230,11 +269,12 @@ export const JOBS = {
     cron: "24 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: keepsMembersOf("ni-assembly"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
   "import-controlai": {
     slug: "controlai",
@@ -242,11 +282,12 @@ export const JOBS = {
     cron: "25 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-controlai-statement": {
     slug: "controlai-statement",
@@ -254,11 +295,12 @@ export const JOBS = {
     cron: "26 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-edm": {
     slug: "edm",
@@ -266,11 +308,12 @@ export const JOBS = {
     cron: "28 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: asksAtParliament,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside", "politicians/asks"],
   },
   "import-press": {
     slug: "press",
@@ -278,11 +321,13 @@ export const JOBS = {
     cron: "29 6 * * *",
     budgetMs: 22_000,
     carriesOn: moreToRead,
+    // Long, and asks Claude of each find: a find it couldn't read is tried again the next night.
+    triesAgain: false,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: (organisation) => hasPart(organisation, "outreach/press"),
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outreach/press"],
   },
   "tidy-logs": {
     slug: "tidying",
@@ -290,12 +335,13 @@ export const JOBS = {
     cron: "27 6 * * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: hasStaffPages,
+    keys: { runs: [], webhooks: [] },
     // So an organisation that doesn't run the sending has a job that sweeps.
     sweeps: true,
-    links: ["admin/audit-log", "politicians/mailings", "admin/errors"],
   },
   "import-postal-codes": {
     slug: "postal-codes",
@@ -303,11 +349,12 @@ export const JOBS = {
     cron: "30 6 1 * *",
     budgetMs: null,
     carriesOn: null,
+    triesAgain: true,
     leftWork: null,
     routine: null,
-    keys: [],
+    runsFor: loadsPostalCodes,
+    keys: { runs: [], webhooks: [] },
     sweeps: false,
-    links: ["outside"],
   },
 } as const satisfies { [Job in keyof JobResults]: JobDeclaration<JobResults[Job]> };
 
@@ -340,12 +387,13 @@ export function minutesAcross(job: ImportJob, times: number): number {
 
 /** The organisation's own keys a job needs. */
 export function keysOf(job: ImportJob): readonly KeyService[] {
-  return JOBS[job].keys;
+  const { runs, webhooks } = declared(job).keys;
+  return [...runs, ...webhooks];
 }
 
-/** Where each link in a job's description leads, in order. */
-export function linksOf(job: ImportJob): readonly LinkPlace[] {
-  return JOBS[job].links;
+/** The keys `job`'s runs read, which it waits for before its schedule runs it. */
+export function runKeysOf(job: ImportJob): readonly KeyService[] {
+  return declared(job).keys.runs;
 }
 
 /**
@@ -356,6 +404,30 @@ export function carriesOn<Job extends ImportJob>(job: Job, said: Partial<JobResu
   const more = declared(job).carriesOn;
   return more !== null && more(said);
 }
+
+/** Whether a run of `job` that went wrong only in ways that pass by themselves is followed by another. */
+export function triesAgain(job: ImportJob): boolean {
+  return JOBS[job].triesAgain;
+}
+
+/**
+ * What a job's route answers for a run kept as tried again
+ * (lib/jobs/job-route.server.ts), which the background function that runs
+ * every job runs again, after a wait (AGAIN_AFTER_MS).
+ */
+export const TRY_AGAIN = { tryAgain: true } as const;
+
+/** Whether a job's route answered TRY_AGAIN. */
+export function askedToTryAgain(said: object): boolean {
+  return "tryAgain" in said && said.tryAgain === true;
+}
+
+/**
+ * How long the background function waits before each try again of a run
+ * that went wrong only in ways that pass by themselves, in milliseconds:
+ * past a service down for a moment, and well within its 12 minutes.
+ */
+export const AGAIN_AFTER_MS = [30_000, 60_000, 120_000, 240_000];
 
 /** When a job next runs on its own, after `now`. */
 export function nextRun(job: ImportJob, now: Date): Date {
@@ -435,9 +507,9 @@ export function runTone(run: AnyImportRun | undefined): "green" | "amber" | "red
   return run.status === "discarded" ? undefined : "green";
 }
 
-/** The organisations a job runs for: those whose entry lists it, or doesn't leave it out (their `jobs`, lib/organisations.ts), of `among`. */
+/** The organisations a job runs for, of `among`: those it says it runs for (`runsFor`). */
 export function organisationsRunning(job: ImportJob, among: readonly Organisation[] = ORGANISATIONS): Organisation[] {
-  return among.filter(({ jobs }) => ("allBut" in jobs ? !jobs.allBut.includes(job) : jobs.includes(job)));
+  return among.filter((organisation) => declared(job).runsFor(organisation));
 }
 
 /** The jobs that run for `organisation`, in IMPORT_JOBS order. */

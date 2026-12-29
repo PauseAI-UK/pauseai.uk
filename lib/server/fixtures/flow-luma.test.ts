@@ -11,6 +11,7 @@ import {
   type FlowLumaEvent,
   type FlowLumaGuest,
 } from "./flow-luma";
+import { MARCHES } from "@/lib/marches";
 import { fixtureResponse } from "./outside-services";
 
 const guest = (id: string, status: FlowLumaGuest["approval_status"] = "approved"): FlowLumaGuest => ({
@@ -55,8 +56,22 @@ describe("a test's part of the Luma calendar", () => {
 
   it("is what a flow gave, in its file, for it alone, and nothing for a flow that gave none", () => {
     giveLuma({ events: [conference] }, { scope: "flow_a", dir });
-    expect(flowLuma("flow_a", dir)).toEqual({ events: [conference], guests: {}, contacts: [], alone: false });
-    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {}, contacts: [], alone: false });
+    expect(flowLuma("flow_a", dir)).toEqual({
+      events: [conference],
+      guests: {},
+      contacts: [],
+      pages: {},
+      webhooks: {},
+      alone: false,
+    });
+    expect(flowLuma("flow_b", dir)).toEqual({
+      events: [],
+      guests: {},
+      contacts: [],
+      pages: {},
+      webhooks: {},
+      alone: false,
+    });
   });
 
   it("is in memory with no folder, and adds to what's there: an event or contact in place of its own, guests after", () => {
@@ -79,6 +94,36 @@ describe("a test's part of the Luma calendar", () => {
     });
     addToLuma({});
     expect(flowLuma().alone).toBe(true);
+  });
+
+  it("gives a march's event's page the name and times the march is written to have, any other event's an evening, and over either what the test says its page says", async () => {
+    const page = async (event: string, scope?: string) =>
+      (await fixtureResponse(`https://api.lu.ma/event/get?event_api_id=${event}`, undefined, scope)!.json()).event;
+    giveLuma({});
+    const london = MARCHES["uk-2027-04"];
+    const written = {
+      name: "March to Freeze AI 2027",
+      start_at: london.startAt,
+      end_at: london.endAt,
+      timezone: london.timeZone,
+    };
+    expect(await page(london.lumaEventId)).toEqual(written);
+    const evening = {
+      name: "",
+      start_at: "2026-11-20T18:00:00.000Z",
+      end_at: "2026-11-20T21:00:00.000Z",
+      timezone: "Europe/London",
+    };
+    expect(await page("evt-any-other")).toEqual(evening);
+    // Its date moved on Luma, then it's renamed: the newer in place of the older, what neither says kept, and another event's kept.
+    const moved = { name: "", start_at: "2027-03-13T12:00:00Z", end_at: "2027-03-13T15:00:00Z" };
+    addToLuma({ pages: { [london.lumaEventId]: moved, "evt-any-other": moved } });
+    expect(await page(london.lumaEventId)).toEqual({ ...written, ...moved });
+    const renamed = { ...moved, name: "March to Freeze AI 2027" };
+    addToLuma({ pages: { [london.lumaEventId]: renamed } });
+    expect(await page(london.lumaEventId)).toEqual({ ...written, ...renamed });
+    expect(await page("evt-any-other")).toEqual({ ...evening, ...moved });
+    giveLuma({});
   });
 
   it("keeps each guest added once, on the test's own event or beside the fixture's guests", () => {
@@ -123,6 +168,7 @@ describe("a test's part of the Luma calendar", () => {
     expect(await ask(`/events/get?event_id=${conference.id}`, "flow_c")).toEqual({
       id: conference.id,
       access: "manage",
+      require_approval: true,
       hosts: [],
       registration_questions: [],
     });
@@ -169,6 +215,40 @@ describe("a test's part of the Luma calendar", () => {
       ["jane@example.com", "pending_approval"],
       ["sam@example.com", "approved"],
     ]);
+  });
+
+  it("makes a calendar a webhook when asked, with a secret of its own, and lists it from then on, after the fixture's on PauseAI UK's", async () => {
+    giveLuma({});
+    const withKey = (key: string, body?: object) => ({
+      headers: { "x-luma-api-key": key },
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+    });
+    const list = async (key: string) => (await ask("/webhooks/list", undefined, withKey(key))).entries;
+    // March to Freeze AI's calendar has none till one is made; PauseAI UK's has the fixture's.
+    expect(await list("key-for-the-alliance")).toEqual([]);
+    expect(await list("fixture")).toMatchObject([{ id: "wh-fixture", secret: "fixture-luma-webhook-secret" }]);
+    const make = (key: string, url: string) =>
+      fixtureResponse(
+        "https://public-api.luma.com/v2/webhooks/create",
+        withKey(key, { url, event_types: ["calendar.person.subscribed"] }),
+        undefined,
+      )!.json();
+    const made = await make("key-for-the-alliance", "https://marchtofreeze.ai/api/luma/webhook");
+    expect(made).toMatchObject({
+      id: "wh-made-alliance-1",
+      url: "https://marchtofreeze.ai/api/luma/webhook",
+      event_types: ["calendar.person.subscribed"],
+      status: "active",
+      secret: "whsec-made-alliance-1",
+    });
+    expect(await make("key-for-the-alliance", "https://example.org/hook")).toMatchObject({ id: "wh-made-alliance-2" });
+    expect(await list("key-for-the-alliance")).toMatchObject([made, { id: "wh-made-alliance-2" }]);
+    await make("uk-key", "https://example.org/hook");
+    expect(await list("uk-key")).toMatchObject([{ id: "wh-fixture" }, { id: "wh-made-uk-1" }]);
+    // A test's own webhooks for a calendar take the place of those it had.
+    addToLuma({ webhooks: { alliance: [] } });
+    expect(await list("key-for-the-alliance")).toEqual([]);
+    expect(await list("uk-key")).toHaveLength(2);
   });
 
   it("gives one guest by ID, of the test's own event or one it gave a fixture event, and not found for anyone else", async () => {

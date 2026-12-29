@@ -17,9 +17,6 @@ import {
 // Luma's own emails go to it; and what holds all of the address's email,
 // which only that can lift, or nobody here can.
 
-/** How long a link to the page asked for, or sent after a sign-up, works. */
-export const LINK_DAYS = 7;
-
 /**
  * What stops every email of ours to the address: "No bulk emails", which the
  * person can lift on the page; "Do not email", which only PauseAI Global
@@ -69,7 +66,7 @@ export type SettingsChoice = { topic: Topic; way: Way; on: boolean };
  * The topics the page has a card of, each with its boxes: one for each of
  * the organisation's lists but one that's another list and more, by the
  * list's first topic: at PauseAI UK, Updates, the newsletter, and
- * Volunteering; at AI Treaty Now, its Updates.
+ * Volunteering; at March to Freeze AI, its Updates.
  */
 export function settingsCards(consent: ConsentSettings): Topic[] {
   return consent.lists.filter((list) => !isAddingList(list)).map((list) => listTopics(list)[0]);
@@ -79,7 +76,7 @@ export function settingsCards(consent: ConsentSettings): Topic[] {
  * Whether the page has a card of Luma's own emails, for someone on its Luma
  * calendar: where the organisation emails about events, as both do. It's
  * Luma's messages from its calendar, which no list of ours stops, even one
- * that has events, as AI Treaty Now's Updates has, so unticking it takes
+ * that has events, as March to Freeze AI's Updates has, so unticking it takes
  * them off the calendar.
  */
 export function hasLumaCard(consent: ConsentSettings): boolean {

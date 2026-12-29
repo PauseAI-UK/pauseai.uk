@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import StaffPage from "../ui/StaffPage";
-import SupporterBadges from "./SupporterBadges";
+import SupporterBadges, { supporterBadgeWords } from "./SupporterBadges";
 import { exampleMemberDetails, exampleSupporter } from "./SupportersTable.examples";
 import { supportersCopy } from "./copy";
 
@@ -25,6 +25,15 @@ describe("SupporterBadges", () => {
     await expect.element(page.getByText(supportersCopy.supporters.badges.march)).toBeVisible();
     await expect.element(page.getByText(supportersCopy.supporters.badges.paper)).toBeVisible();
     await expect.element(page.getByText(supportersCopy.supporters.badges.whatsapp, { exact: true })).toBeVisible();
+  });
+
+  it("marks someone who asked to be told of a march nearby as that, and not as a march sign-up", async () => {
+    await render(<SupporterBadges supporter={{ ...exampleSupporter, sources: ["march-interest"] }} />);
+    await expect.element(page.getByText(supportersCopy.supporters.badges.marchNearby)).toBeVisible();
+    expect(page.getByText(supportersCopy.supporters.badges.march).query()).toBeNull();
+    expect(supporterBadgeWords({ ...exampleSupporter, sources: ["march-interest"] })).toContain(
+      supportersCopy.supporters.badges.marchNearby,
+    );
   });
 
   it("marks a sign-up for the next march as it does the last's", async () => {

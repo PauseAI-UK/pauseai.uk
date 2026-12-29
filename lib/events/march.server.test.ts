@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import { marchGuests, marchSignupCount } from "./march.server";
+import { MARCHES } from "@/lib/marches";
+import {
+  freezeMarchesNow,
+  freezeSignupCount,
+  freezeSignupCounts,
+  marchGuests,
+  marchNow,
+  marchSignupCount,
+} from "./march.server";
 
 // Each organisation's key names it, so a test can see whose key a count was asked with.
 vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => ({
@@ -38,8 +46,50 @@ describe("marchSignupCount", () => {
     expect(await marchSignupCount("uk-2026-11")).toBe(1113);
     expect(asked).toEqual({ event: "evt-1HKCXSHaJqGO3Bg", key: "key-for-pauseai-uk" });
     countOf(310, asked);
-    expect(await marchSignupCount("treaty-2027-02")).toBe(310);
-    expect(asked).toEqual({ event: "evt-bIbpR6iCtyjwORE", key: "key-for-ai-treaty-now" });
+    expect(await marchSignupCount("freeze-2027-02")).toBe(310);
+    expect(asked).toEqual({ event: "evt-bIbpR6iCtyjwORE", key: "key-for-safeai-us" });
+  });
+});
+
+/** Answers Luma's event with each event's guests in `guests`, and a failure for any other, keeping the key each was asked with in `keys`. */
+function countsOf(guests: Record<string, number>, keys: Record<string, string | null> = {}) {
+  server.use(
+    http.get("https://public-api.luma.com/v1/events/get", ({ request }) => {
+      const event = new URL(request.url).searchParams.get("event_id") ?? "";
+      keys[event] = request.headers.get("x-luma-api-key");
+      if (!(event in guests)) return new HttpResponse(null, { status: 500 });
+      return HttpResponse.json({ guest_counts: { approved: { guests: guests[event], tickets: guests[event] } } });
+    }),
+  );
+}
+
+describe("freezeSignupCount", () => {
+  const london = MARCHES["uk-2027-04"].lumaEventId;
+  const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
+
+  it("adds together the guests of each march the form registers people for, each asked with its own organisation's key", async () => {
+    const keys = {};
+    countsOf({ [london]: 1234, [sanFrancisco]: 310 }, keys);
+    expect(await freezeSignupCount()).toBe(1544);
+    expect(keys).toEqual({ [london]: "key-for-pauseai-uk", [sanFrancisco]: "key-for-safeai-us" });
+  });
+
+  it("counts each march on its own, with none for a sign-up for no march, or for a march Luma can't say of", async () => {
+    countsOf({ [sanFrancisco]: 310 });
+    expect(await freezeSignupCounts()).toEqual({
+      "san-francisco": 310,
+      london: null,
+      "elsewhere-us": null,
+      "elsewhere-gb": null,
+      "elsewhere-world": null,
+    });
+  });
+
+  it("leaves out a march Luma can't say of, and is null when it can say of none", async () => {
+    countsOf({ [london]: 1234 });
+    expect(await freezeSignupCount()).toBe(1234);
+    countsOf({});
+    expect(await freezeSignupCount()).toBeNull();
   });
 });
 
@@ -47,13 +97,17 @@ describe("marchGuests", () => {
   it.each([
     ["uk-2027-04", "evt-KUmBRhl5Kha9DKj"],
     ["uk-2026-11", "evt-1HKCXSHaJqGO3Bg"],
-    ["treaty-2027-02", "evt-bIbpR6iCtyjwORE"],
+    ["freeze-2027-02", "evt-bIbpR6iCtyjwORE"],
   ] as const)("gives the guests Luma features for %s's own event", async (id, event) => {
     let asked: string | null = null;
     server.use(
       http.get("https://api.lu.ma/event/get", ({ request }) => {
         asked = new URL(request.url).searchParams.get("event_api_id");
-        return HttpResponse.json({ guest_count: 1, featured_guests: [{ name: "Jane Fixture", avatar_url: null }] });
+        return HttpResponse.json({
+          event: { name: "", start_at: "", end_at: "", timezone: "" },
+          guest_count: 1,
+          featured_guests: [{ name: "Jane Fixture", avatar_url: null }],
+        });
       }),
     );
     expect(await marchGuests(id)).toEqual([{ name: "Jane Fixture", avatar: null }]);
@@ -63,5 +117,132 @@ describe("marchGuests", () => {
   it("gives none when Luma can't say", async () => {
     server.use(http.get("https://api.lu.ma/event/get", () => new HttpResponse(null, { status: 500 })));
     expect(await marchGuests("uk-2027-04")).toEqual([]);
+  });
+});
+
+/** Answers Luma's page for an event with `event`, its name and zone empty unless it gives them, keeping the event it was asked about in `asked`. */
+function pageOf(event: object | undefined, asked: { event?: string | null } = {}) {
+  server.use(
+    http.get("https://api.lu.ma/event/get", ({ request }) => {
+      asked.event = new URL(request.url).searchParams.get("event_api_id");
+      return HttpResponse.json({
+        event: event && { name: "", timezone: "", ...event },
+        guest_count: 1,
+        featured_guests: [],
+      });
+    }),
+  );
+}
+
+describe("marchNow", () => {
+  const london = MARCHES["uk-2027-04"];
+
+  it("is the march when its Luma event says it is, in every way the pages say when, so a date moved on Luma reaches them", async () => {
+    const asked = {};
+    pageOf(
+      { start_at: "2027-04-10T11:00:00.000Z", end_at: "2027-04-10T14:00:00.000Z", timezone: "Europe/London" },
+      asked,
+    );
+    expect(await marchNow("uk-2027-04")).toEqual({
+      ...london,
+      startAt: "2027-04-10T11:00:00.000Z",
+      endAt: "2027-04-10T14:00:00.000Z",
+      dateLong: "Saturday 10th April, 2027",
+      dateShort: "Sat 10 Apr 2027",
+      dateWritten: "10th April 2027",
+      dateIso: "2027-04-10",
+      time: "12:00 PM - 3:00 PM",
+      zone: "BST",
+    });
+    expect(asked).toEqual({ event: london.lumaEventId });
+  });
+
+  it("is called what its Luma event is called, without the year at its end, so a march renamed on Luma is renamed on the pages", async () => {
+    pageOf({
+      name: "March for a Pause 2027",
+      start_at: london.startAt,
+      end_at: london.endAt,
+      timezone: london.timeZone,
+    });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March for a Pause" });
+  });
+
+  it("takes the event's name where its times can't be taken, and is called what's written where Luma gives no name", async () => {
+    pageOf({ name: "March for a Pause 2027", start_at: "soon", end_at: "later" });
+    expect(await marchNow("uk-2027-04")).toEqual({ ...london, name: "March for a Pause" });
+    pageOf({ name: " ", start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" });
+    expect(await marchNow("uk-2027-04")).toMatchObject({ name: london.name, dateShort: "Sat 10 Apr 2027" });
+  });
+
+  it("is in the zone written where Luma names none, or none the clocks know", async () => {
+    pageOf({ start_at: "2027-03-13T20:00:00Z", end_at: "2027-03-13T23:00:00Z", timezone: "Mars/Olympus" });
+    expect(await marchNow("freeze-2027-02")).toMatchObject({ timeZone: "America/Los_Angeles", zone: "PT" });
+    pageOf({ start_at: "2027-03-20T19:00:00Z", end_at: "2027-03-20T22:00:00Z" });
+    expect(await marchNow("freeze-2027-02")).toMatchObject({
+      timeZone: "America/Los_Angeles",
+      dateLong: "Saturday, March 20, 2027",
+    });
+  });
+
+  it("is as written with what the fixture's Luma says, which is the same", async () => {
+    expect(await marchNow("uk-2027-04")).toEqual(london);
+    expect(await marchNow("freeze-2027-02")).toEqual(MARCHES["freeze-2027-02"]);
+  });
+
+  it.each([
+    ["Luma errs", null],
+    ["Luma gives no event", undefined],
+    ["its start is missing", { end_at: "2027-04-10T14:00:00Z" }],
+    ["its end is missing", { start_at: "2027-04-10T11:00:00Z" }],
+    ["its end isn't after its start", { start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T11:00:00Z" }],
+    ["a time isn't a moment", { start_at: "soon", end_at: "2027-04-10T14:00:00Z" }],
+  ])("is as written when %s", async (_what, event) => {
+    if (event === null)
+      server.use(http.get("https://api.lu.ma/event/get", () => new HttpResponse(null, { status: 500 })));
+    else pageOf(event);
+    expect(await marchNow("uk-2027-04")).toEqual(london);
+  });
+
+  it("is as written for a march that's over, without asking Luma", async () => {
+    const asked: { event?: string | null } = {};
+    pageOf({ start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" }, asked);
+    expect(await marchNow("uk-2026-11")).toEqual(MARCHES["uk-2026-11"]);
+    expect(asked).toEqual({});
+  });
+});
+
+describe("freezeMarchesNow", () => {
+  it("says of each march the March to Freeze AI's form signs people up for what its words say, as it stands", async () => {
+    server.use(
+      http.get("https://api.lu.ma/event/get", ({ request }) =>
+        new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
+          ? HttpResponse.json({
+              event: {
+                name: "",
+                start_at: "2027-04-10T11:00:00Z",
+                end_at: "2027-04-10T14:00:00Z",
+                timezone: "Europe/London",
+              },
+              featured_guests: [],
+            })
+          : new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    expect(await freezeMarchesNow()).toEqual({
+      sanFrancisco: {
+        name: "March to Freeze AI",
+        city: "San Francisco",
+        dateLong: "Saturday, March 13, 2027",
+        time: MARCHES["freeze-2027-02"].time,
+        zone: "PT",
+      },
+      london: {
+        name: MARCHES["uk-2027-04"].name,
+        city: "London",
+        dateLong: "Saturday 10th April, 2027",
+        time: "12:00 PM - 3:00 PM",
+        zone: "BST",
+      },
+    });
   });
 });

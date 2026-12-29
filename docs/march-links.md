@@ -1,6 +1,6 @@
 # Links to the march sign-up
 
-The next march's sign-up is at pauseai.uk/demonstrations/march-against-ai-extinction-apr-27. The short link
+The next march's sign-up is at pauseai.uk/demonstrations/march-to-freeze-ai-mar-27. The short link
 pauseai.uk/march redirects there and keeps the tags, so it's the one to give out. pauseai.uk/march-against-ai-extinction
 does the same. Both go to whichever march is next (`MARCH_PATH` in `lib/content/pauseai-uk/redirect-addresses.ts`), so a link
 given out for one march leads to the one after it once it's over. A past march keeps its own page, without the form.

@@ -39,7 +39,6 @@ export async function searchNews(query: string): Promise<string> {
     asked: url,
     headers: { "User-Agent": AGENT },
     cache: "no-store",
-    retries: 2,
   });
   return res.text();
 }
@@ -109,6 +108,8 @@ export async function articleAddress(link: string): Promise<string> {
     headers: { "User-Agent": AGENT, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
     body: `f.req=${encodeURIComponent(JSON.stringify([[request]]))}`,
     cache: "no-store",
+    // It only reads where the article is, though it's a POST.
+    repeat: "reads",
   });
   const address = addressIn(await answer.text());
   if (!address) throw new OutsideFailure("google-news", "not-found", { message: `No address for ${id}` });

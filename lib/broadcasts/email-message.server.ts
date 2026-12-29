@@ -6,17 +6,17 @@ import { emailFor } from "@/lib/mailings/drafts.server";
 import { escapeHtml } from "@/lib/letters/format";
 import { query } from "@/lib/server/db.server";
 import { bodyFor } from "./broadcasts";
-import { siteUrl } from "@/lib/site-url.server";
+import type { Site } from "@/lib/site-url.server";
 import type { ChannelMessage } from "@/lib/letters/channels.server";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 
 /** Where an email's unsubscribe links go: the contact preferences page at its foot, and the one click in its headers. */
 export type UnsubscribeLinks = { settings: string; oneClick: string };
 
-/** A copy's own unsubscribe links, by its token. */
-export const copyLinks = (token: string): UnsubscribeLinks => ({
-  settings: siteUrl(`/contact-preferences/m/${token}`, undefined).toString(),
-  oneClick: siteUrl(`/api/unsubscribe/${token}`, undefined).toString(),
+/** A copy's own unsubscribe links, by its token, at its organisation's `site`. */
+export const copyLinks = (site: Site, token: string): UnsubscribeLinks => ({
+  settings: site.url(`/contact-preferences/m/${token}`).toString(),
+  oneClick: site.url(`/api/unsubscribe/${token}`).toString(),
 });
 
 /**
@@ -24,9 +24,9 @@ export const copyLinks = (token: string): UnsubscribeLinks => ({
  * itself, where anyone asks for a link of their own, and a one click whose
  * token is no copy's, so it unsubscribes no one.
  */
-export const testLinks = (): UnsubscribeLinks => ({
-  settings: siteUrl("/contact-preferences", undefined).toString(),
-  oneClick: siteUrl("/api/unsubscribe/test-copy", undefined).toString(),
+export const testLinks = (site: Site): UnsubscribeLinks => ({
+  settings: site.url("/contact-preferences").toString(),
+  oneClick: site.url("/api/unsubscribe/test-copy").toString(),
 });
 
 /** An event someone is going to, as an event message's foot names it: its name, and its page on Luma. */

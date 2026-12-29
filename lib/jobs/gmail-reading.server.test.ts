@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { NIGHTLY } from "@/lib/import-runs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { footed, notifications } from "@/tests/notifications";
 import {
@@ -36,9 +36,8 @@ import { staffAccount } from "@/lib/problems";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const JO = "jo@pauseai.uk";
-const REQUEST = new Request("https://pauseai.uk/api/cron/read-gmail", { method: "POST" });
 /** What the scheduled job's read of every account found. */
-const read = async () => (await readGmail(NIGHTLY, REQUEST)).accounts;
+const read = async () => (await readGmail(NIGHTLY)).accounts;
 const fixture = (name: string) => readFileSync(join(process.cwd(), "tests/fixtures/gmail", name), "latin1");
 
 /** A message in the fake mailbox: its headers, its whole text, and its thread. */
@@ -770,9 +769,9 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail("policy@pauseai.uk", "8");
     await read();
     expect((await latestRun("read-gmail"))?.problems).toEqual([missing[0]]);
-    // At AI Treaty Now, where the inboxes have staff accounts but can't connect, as they're at pauseai.uk, a run says
+    // At March to Freeze AI, where the inboxes have staff accounts but can't connect, as they're at pauseai.uk, a run says
     // nothing of them.
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addStaff(LETTERS_INBOX);
       await addStaff("policy@pauseai.uk");
       await read();
@@ -789,7 +788,7 @@ describeWithDatabase("reading Gmail", () => {
       history: ["r1"],
       messages: { r1: { headers: { From: "polly@example.org", "In-Reply-To": "<letter-1@pauseai.uk>" }, raw: "x" } },
     });
-    await readGmail(NIGHTLY, REQUEST);
+    await readGmail(NIGHTLY);
     expect(await listRuns("read-gmail")).toMatchObject([
       { status: "ok", startedBy: NIGHTLY, result: { accounts: [{ account: JO, replies: 1 }] } },
       { status: "unchanged", startedBy: JO, result: { accounts: [{ account: JO, replies: 0 }] } },
@@ -819,7 +818,7 @@ describeWithDatabase("reading Gmail", () => {
     });
     // The run that goes waits at Gmail until the other two have been turned away.
     const { held, start } = heldAtOnce(
-      () => runJob("read-gmail", NIGHTLY, REQUEST),
+      () => runJob("read-gmail", NIGHTLY),
       (run) => run === ANOTHER_RUNNING,
     );
     server.use(
@@ -869,7 +868,7 @@ describeWithDatabase("reading Gmail", () => {
     await read();
     // A run started while another is going keeps nothing, and doesn't go.
     await startRunning("read-gmail", NIGHTLY);
-    expect(await runJob("read-gmail", JO, undefined)).toBe(ANOTHER_RUNNING);
+    expect(await runJob("read-gmail", JO)).toBe(ANOTHER_RUNNING);
     await stopRunning("read-gmail");
     expect(await listRuns("read-gmail")).toHaveLength(1);
     await read();

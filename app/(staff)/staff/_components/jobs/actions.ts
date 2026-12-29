@@ -10,7 +10,6 @@ import { readAgain, type ReadAgain } from "@/lib/jobs/inbox-notifications.server
 import { importPath, isImportJob, jobsOf } from "@/lib/import-runs";
 import { startJob } from "@/lib/jobs/start-job.server";
 import { keepCaught } from "@/lib/oversight/errors-seen.server";
-import { actionRequest } from "@/lib/site-url.server";
 import { ownId, typedText } from "@/lib/staff-forms";
 import { decideHeldImport, isPoliticianImport } from "@/lib/politicians/imports.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -30,7 +29,7 @@ export async function runJobNow(job: string): Promise<FormResult<never>> {
   if (!isImportJob(job) || !jobsOf(organisation).includes(job))
     throw new Error("A job's button came with a name that isn't a job's here");
   try {
-    await startJob(job, email, await actionRequest());
+    await startJob(job, email);
   } catch (error) {
     await keepCaught(error, importPath(job));
   }

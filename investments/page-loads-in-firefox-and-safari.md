@@ -20,3 +20,4 @@ Give `npm run measure` an `--engine` option. Its stand-in and its page-watching 
 ## Hits
 
 - 2026-11-19: wrote the proxy, the per-engine loader and its summary in tmp/ to check the home page's loading in Firefox and WebKit, ~2 hours
+- 2026-12-18: Firefox put the March to Freeze AI form's chosen lozenge back on a reload, out of step with the form React drew, which no Chromium test could show; found by a person, then a Firefox script in tmp/, ~20 minutes

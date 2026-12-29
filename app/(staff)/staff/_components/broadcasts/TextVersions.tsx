@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import type { VersionSide } from "@/lib/broadcasts/template-choice";
 import NotIcon from "../ui/NotIcon";
 import PartBox, { partButton, partButtonWords } from "../mailings/PartBox";
 import { mailingsCopy } from "../mailings/copy";
@@ -9,9 +10,6 @@ import styles from "./TextVersions.module.css";
 
 const copy = broadcastsCopy.broadcastPages.textVersions;
 const parts = mailingsCopy.mailingEditor;
-
-/** Which of a text's two versions: for those who meet its condition, or everyone else. */
-export type VersionSide = "only" | "except";
 
 /**
  * A text's two versions, once it has a condition: a tab each, in the look

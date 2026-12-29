@@ -9,7 +9,7 @@ import { listFor, type ConsentSettings } from "@/lib/supporters/contact-permissi
 import { supportersCopy } from "../supporters/copy";
 import BroadcastView, { type BroadcastAction, type RetimeAction } from "./BroadcastView";
 import ChannelWriter from "./ChannelWriter";
-import type { BroadcastWriterActions } from "./BroadcastWriter";
+import type { BroadcastWriterActions } from "./useBroadcastDraft";
 import { othersThanConsent } from "../supporters/SupporterFilters";
 import Pills from "../ui/Pills";
 import { mailingsCopy } from "../mailings/copy";

@@ -79,14 +79,16 @@ function mark(element: HTMLElement, type: Mark): () => void {
     return unmark;
   }
   // The bottom 35% of the page's window doesn't count, so words that have
-  // only just come into view aren't marked until they're further up it.
+  // only just come into view aren't marked until they're further up it, but
+  // for a site that sets how much doesn't (`--mark-below`).
+  const below = style.getPropertyValue("--mark-below").trim() || "35%";
   const seen = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       show();
       seen.disconnect();
     },
-    { root: document, rootMargin: "0px 0px -35% 0px" },
+    { root: document, rootMargin: `0px 0px -${below} 0px` },
   );
   seen.observe(element);
   return () => {
@@ -103,7 +105,7 @@ function mark(element: HTMLElement, type: Mark): () => void {
  * arriving later would move the words and leave the mark behind. An
  * underline is there as soon as the fonts are, so it never moves as someone
  * reads; a circle or a highlight draws in once its words have scrolled a
- * third of the way up the screen, and with reduced motion they're there at
+ * third of the way up the screen, or as far as a site says, and with reduced motion they're there at
  * once too. The pen is the frame's orange, and thickens with the type, so a
  * statement's line is heavier than a sentence's.
  */

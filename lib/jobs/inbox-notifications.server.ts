@@ -65,10 +65,10 @@ export const lettersNotUnderstood = defineKind({
 /**
  * Opens the notification of mail not understood, after a read that found
  * some, counting the messages the newest read found, or, while it's open,
- * updates how many; linking to the site `request` came to.
+ * updates how many.
  */
-export async function notifyNotUnderstood(request: Request | undefined): Promise<void> {
-  await notify(lettersNotUnderstood, { job: JOB }, { messages: (await messages()).length }, request);
+export async function notifyNotUnderstood(): Promise<void> {
+  await notify(lettersNotUnderstood, { job: JOB }, { messages: (await messages()).length });
 }
 
 /**
@@ -99,7 +99,7 @@ export async function readAgain(gmailMessageId: string): Promise<ReadAgain> {
     (problem) => handleDeliveryProblem(problem),
   );
   const left = (await messages()).length;
-  if (left > 0) await notify(lettersNotUnderstood, { job: JOB }, { messages: left }, undefined);
+  if (left > 0) await notify(lettersNotUnderstood, { job: JOB }, { messages: left });
   else await ended(lettersNotUnderstood.kind, { job: JOB });
   if (read.relayed) return "relayed";
   if (read.notUnderstood?.length) return read.notUnderstood[0].reason;

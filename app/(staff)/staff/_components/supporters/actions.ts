@@ -7,7 +7,7 @@ import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { refused, type FormResult, type Refused } from "@/lib/form-result";
 import { ownId, ownText } from "@/lib/staff-forms";
-import { offCalendarAfter } from "@/lib/supporters/email-settings.server";
+import { offCalendarAfter } from "@/lib/supporters/off-calendar.server";
 import { chosen, optOutChoices } from "@/lib/supporters/opt-out-choices";
 import { recordStaffOptOut } from "@/lib/supporters/opt-outs.server";
 import { getSupporter } from "@/lib/supporters/records.server";

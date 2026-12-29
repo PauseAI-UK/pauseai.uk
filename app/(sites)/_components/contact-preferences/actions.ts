@@ -19,7 +19,6 @@ import {
   unsubscribeCopy,
   type SettingsKind,
 } from "@/lib/supporters/email-settings.server";
-import { actionRequest } from "@/lib/site-url.server";
 import { checkNotSpam } from "@/lib/server/outside-services/turnstile.server";
 
 const text = (form: FormData, name: string): string => String(form.get(name) ?? "");
@@ -34,16 +33,14 @@ export async function askForLinkNow(form: FormData): Promise<FormResult<SpamReas
   const address = text(form, "email").trim();
   const spam = await checkNotSpam({ turnstileToken: text(form, "turnstileToken") });
   if (!spam.drop && spam.reason) return refused(spam.reason);
-  const request = await actionRequest();
-  after(() => emailSettingsLink(address, request));
+  after(() => emailSettingsLink(address));
   return { ok: true, sent: address };
 }
 
 /** A page whose link has run out: emails its address a fresh one, after the answer, as askForLinkNow does. */
 export async function resendLinkNow(form: FormData): Promise<FormResult<never>> {
   const [kind, token] = [kindOf(form), text(form, "token")];
-  const request = await actionRequest();
-  after(() => resendLink(kind, token, request));
+  after(() => resendLink(kind, token));
   return { ok: true };
 }
 

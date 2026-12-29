@@ -30,14 +30,13 @@ named `site/…`, as in a comment that turns one off for a line
   JSX. Nothing in the site's code imports `tests/`, as what a fixture
   build needs is in `lib/server/fixtures/`. Tests, the gallery and the
   examples beside components may reach across.
-- **A staff feature imports only the features it's listed with**
-  (`FEATURES` in `oxlint.config.mts`; `docs/code-structure.md`, "Which
-  feature uses which"),
-  and what every feature stands on.
-- **What every feature stands on imports no feature's code**, only its
-  types (`belowFeaturesLayer` in `oxlint.config.mts`;
-  `docs/code-structure.md`, "What every feature stands on"). `tests/checks/feature-imports.test.ts` tests both
-  rules.
+- **A staff feature imports only the features it's listed with** (`FEATURES`
+  in `oxlint.config.mts`; `docs/code-structure.md`, "Which feature uses
+  which"), and what every feature stands on.
+- **What every feature stands on imports no feature's code**, only its types
+  (`belowFeaturesLayer` in `oxlint.config.mts`; `docs/code-structure.md`,
+  "What every feature stands on"). `tests/checks/feature-imports.test.ts`
+  tests both rules.
 - **Only feature folders**: a file at the top of `_components/`, `lib/` or
   `lib/server/` is on `STAYS` (`tests/checks/staff-components.test.ts`).
 - **No import cycles**: no module imports itself, however far round, type
@@ -121,7 +120,7 @@ named `site/…`, as in a comment that turns one off for a line
   problems, with the error. Every way out of a catch reports first. A
   Server Action that catches an error so that its page carries on keeps it
   with `keepCaught()` (`lib/oversight/errors-seen.server.ts`). A thrown
-  error needs no catch to be noticed (`docs/domain-concepts.md`,
+  error needs no catch to be noticed (`docs/concepts/staff-and-jobs.md`,
   "Errors"). `tests/checks/caught-errors.test.ts` holds this, and lists
   the files with a `catch` of their own. A new one uses `orFallback()` or
   `sendWithCare()`, both below, or lets the error be thrown, or its file
@@ -243,6 +242,45 @@ named `site/…`, as in a comment that turns one off for a line
     failing. Its `json()` fails as the service's for a body that isn't
     JSON, as a page of HTML served with a 200 is. Oxlint refuses `if
 (!res.ok) return` in a binding (`NOT_OK_RULES` in `oxlint.config.mts`).
+  - **A binding reads only fields its shape describes.** `json()` takes
+    the answer's shape, in zod: the fields the site reads, each with what
+    it can be. A service that renames a field, or sends a number where
+    text was, has failed as one that answers 500 has, and the failure
+    names the field (`luma.json(res, EVENTS)`: "event.start_at: expected
+    string, received undefined"), never the value there. Its kind is
+    `unreadable`, as a body that isn't JSON is, rather than `refused`:
+    the service said yes, and our code has to change. What a service
+    sends to our webhooks is read the same way (`shapes` in
+    `lib/server/webhook-route.server.ts`), and what isn't JSON, such as
+    the Senedd's XML, by code that throws where it can't find what it
+    reads.
+    - Describe only what's read, as a field nobody reads can go without
+      harm.
+    - Take what a field can be from the service's own docs. One it can
+      leave out is `optional()` or `nullish()` with a comment saying when
+      it does (`tests/checks/answer-shapes.test.ts`). Never make one
+      optional to quiet a failure.
+    - A service's own set of codes, such as a guest's status, is
+      `z.string()` where the code has an answer for one it doesn't know.
+    - Oxlint refuses the ways round it in a binding: `res.json()`,
+      `JSON.parse()` and `as` (`ANSWER_RULES` in `oxlint.config.mts`), and
+      anywhere, `z.any()` and `z.custom()`.
+  - **A binding asks again after a failure that passes by itself.** Each
+    kind of failure says whether it does (`FAILURE_KINDS`): no answer, too
+    many requests and the service's own error (500 and up) do; a key
+    refused, something not there and any other refusal don't. `ask()`
+    asks again after 1, 2, 4 and 8 seconds, or as long as the service
+    says, but never past the deadline of the work it's part of: a job's
+    call sets one (`within()`, `lib/server/outside-services/deadlines.server.ts`),
+    and anything else, such as a page someone is waiting on, has a few
+    seconds. No binding has a retry of its own.
+  - **A request that sends something says what happens if it's sent
+    twice** (`Repeat`), or it doesn't compile, as asking again after no
+    answer can send it twice: `reads` for one that only reads though it
+    isn't a GET, such as a Wikidata query; `same-result` for one done once
+    however often it's sent, such as a label added in Gmail; `once` for one
+    done twice, such as an email, which is asked again only after "too
+    many requests", when the service did nothing. A GET is a read.
   - **Code that carries on without a service** uses `orFallback()`
     (`lib/server/outside-services/fallback.server.ts`), which reports the
     failure as a problem and gives a fallback. It catches only an
@@ -275,21 +313,21 @@ named `site/…`, as in a comment that turns one off for a line
   `OUTSIDE_SERVICES`, the fakes and `SERVICES`.
 - **Email** goes out only through `sendWith()`
   (`lib/email/email.server.ts`), which skips blocked addresses and records
-  each send (`docs/domain-concepts.md`, "Email"). The site's code calls it
+  each send (`docs/concepts/letters.md`, "Email"). The site's code calls it
   as `send()` (`lib/email/sending.server.ts`). Oxlint lets nothing else
   import Postmark's and Gmail's sending.
 - **Reading email** is all in `lib/email-parsing/`. A message is read from
   its HTML when it has any, as that's what its writer and reader saw.
-- **Never jsdom.** Netlify runs the server on AWS Lambda, whose Node
-  refuses `require()` of an ES module
-  ([AWS's docs](https://docs.aws.amazon.com/lambda/latest/dg/lambda-nodejs.html#nodejs-experimental-features)).
-  A package Next keeps out of the server's bundle (`serverExternalPackages`
-  in `next.config.ts`, and Next's own list) that does so fails on Netlify,
-  though it loads on any other Node. jsdom is one. To parse HTML into a
-  document, use linkedom, which is bundled (`lib/press/page.ts`), and to
-  read HTML as text, `htmlparser2`. Oxlint fails on importing jsdom, and
-  `tests/checks/lambda-require.test.ts` loads each of our packages that
-  Next leaves out of the bundle with Lambda's flag on.
+- **Never jsdom.** Netlify runs the server on AWS Lambda, whose Node refuses
+  `require()` of an ES module ([AWS's
+  docs](https://docs.aws.amazon.com/lambda/latest/dg/lambda-nodejs.html#nodejs-experimental-features)).
+  A package Next keeps out of the server's bundle (`serverExternalPackages` in
+  `next.config.ts`, and Next's own list) that does so fails on Netlify, though
+  it loads on any other Node. jsdom is one. To parse HTML into a document, use
+  linkedom, which is bundled (`lib/press/page.ts`), and to read HTML as text,
+  `htmlparser2`. Oxlint fails on importing jsdom, and
+  `tests/checks/lambda-require.test.ts` loads each of our packages that Next
+  leaves out of the bundle with Lambda's flag on.
 - **The database** is reached only through `lib/server/db.server.ts`
   (Oxlint). Queries are plain SQL. One built from parts, such as a list's
   filters, uses the `sql` tagged template (`lib/server/sql.server.ts`),
@@ -317,20 +355,23 @@ named `site/…`, as in a comment that turns one off for a line
 - **Settings** come from `config` (`lib/server/config.server.ts`). Nothing
   else reads `process.env` (`PROCESS_ENV_RULE` in `oxlint.config.mts`),
   but the few files the config allows it.
-- **Links to the site** in emails and redirects are built with
-  `siteUrl(path, request)` (`lib/site-url.server.ts`) on the deploy's own
-  address, never from a request's URL or Host, which on Netlify are
-  another host or anyone's to set (Oxlint). The link is at the address of
-  the organisation the work is for. Links in pages are relative.
+- **Links to the site** in emails and redirects are built by a `Site`
+  (`lib/site-url.server.ts`), an organisation's site as this deploy serves
+  it: `(await currentSite()).url(path)`. It's on the deploy's own address,
+  never a request's URL or Host, which on Netlify are another host or
+  anyone's to set (Oxlint), and at the address of the organisation the work
+  is for (`currentOrganisation()`). Only that module makes one, so code
+  that builds a link without waiting, such as an email's words, takes the
+  `Site` as an argument from what called it, and can't be written without
+  one. Links in pages are relative.
 - **Scheduled jobs** all run in one Netlify background function,
   `netlify/functions/run-job-background/`, which POSTs to `/api/cron/<job>`
   with `CRON_SECRET`, and again while the job has more to do, for up to 12
   minutes (`netlify/scheduled.ts`). Each job's scheduled function, in its
-  folder in `netlify/functions/`, only starts it, and so does the job's
-  button on its page. The work stays in the app, where
-  `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run
-  of the import log, whatever the job does
-  (`tests/checks/cron-runs.test.ts`).
+  folder in `netlify/functions/`, only starts it, and so does the job's button
+  on its page. The work stays in the app, where `lib/jobs/jobs.server.ts` says
+  what runs each job, and runs it as a run of the import log, whatever the job
+  does (`tests/checks/cron-runs.test.ts`).
   - **The function is started at, and calls back to, the address that
     serves the jobs' routes**, never an organisation's own, which may not
     (`apiAddressIfKnown()` in `lib/site-url.server.ts`): whoever starts it
@@ -341,7 +382,7 @@ named `site/…`, as in a comment that turns one off for a line
     `JobResults` (`lib/import-run-types.ts`). No code compares a job with
     a name written out (`tests/checks/job-names.test.ts`): it reads a
     field of the declaration, or a table with an entry for every job
-    (`docs/domain-concepts.md`, "Imports", lists what a new job needs).
+    (`docs/concepts/staff-and-jobs.md`, "Imports", lists what a new job needs).
 - **A webhook's route is a spec handed to `webhookRoute()`**
   (`lib/server/webhook-route.server.ts`), never a handler written out. The
   spec says every part, with `null` or a named choice where it has nothing
@@ -400,25 +441,36 @@ organisation's rows", is how its data is kept apart.
   webhook's call was given with `inOrganisation()`. A `"use client"`
   component asks `useOrganisation()` (`components/layout/Organisation.tsx`).
   Pure code, such as a copy file or a formatter of dates, takes the
-  organisation, or the setting it needs, as an argument.
+  organisation, or the setting it needs, as an argument. Nothing keeps the
+  organisation aside for later code to find, and nothing stands in
+  PauseAI UK where it wasn't told: `currentOrganisation()` throws instead,
+  and `tests/checks/organisations.test.ts` keeps `DEFAULT_ORGANISATION` to
+  the few files that say what an address that's no organisation's is.
+- **React's `cache()` holds nothing that code depends on.** It remembers
+  only while React draws a page: in a Server Action or a route handler
+  each call is the first (https://react.dev/reference/react/cache). It
+  wraps an async read that's safe to repeat, and Oxlint refuses it around
+  anything else (`REQUEST_STATE_RULE`).
 - **Its parts decide what its staff pages have.** `requireStaff(part)`
   answers 404 for a part the organisation hasn't, and a person's ticks
   open only the parts it has. Code that reads `staff_permissions` itself
   passes the ticks through `permissionsAt()` first.
-- **Its jobs are listed in its entry** (`jobs`), one by one, as a job reads
-  an outside service with the organisation's own account there, which
-  having a part of the staff pages doesn't say.
+- **Its jobs come from what it has.** Each job in `lib/import-runs.ts`
+  says what turns it on (`runsFor`): a part of the staff pages, its
+  country's sources, such as its parliaments, or a line of its entry,
+  such as being a chapter of PauseAI Global. No job names an
+  organisation, so giving one a part gives it the jobs the part needs.
 - **Its look on the staff pages is its accent and its logo**
   (`styles/tokens.css`, and `staffTitle` in its entry). The staff pages'
   design is otherwise the same for every organisation. A picture every
   organisation's staff pages show is in `public/shared/images/`.
 - **Its public site is in folders named by its slug**: its pages in
-  `app/(sites)/<slug>/`, its content in `lib/content/<slug>/` and its
-  files in `public/<slug>/` (`tests/checks/site-folders.test.ts`). What
-  two sites share is beside the folders: the marches' sections in
-  `app/(sites)/_components/`, which read no organisation's content
-  (`docs/briefings-and-marches.md`, "The march sign-up"), and the words of components any site or the
-  staff pages use, at the top of `lib/content/`.
+  `app/(sites)/<slug>/`, its content in `lib/content/<slug>/` and its files in
+  `public/<slug>/` (`tests/checks/site-folders.test.ts`). What two sites share
+  is beside the folders: the marches' sections in `app/(sites)/_components/`,
+  which read no organisation's content (`docs/briefings-and-marches.md`, "The
+  march sign-up"), and the words of components any site or the staff pages
+  use, at the top of `lib/content/`.
 - **Its address.** `proxy.ts` answers a request to an organisation's
   address from that organisation's folder, so `pauseai.uk/donate` is
   `app/(sites)/pauseai-uk/(site)/donate/`. The API's routes that are no
@@ -426,14 +478,20 @@ organisation's rows", is how its data is kept apart.
   are at every address (`EVERY_ADDRESS` in `lib/site-hosts.ts`), and the
   rest at PauseAI UK's. An address that is no organisation's, such as a
   deploy preview's or a local server's, serves PauseAI UK's pages at the
-  top, each other organisation's under its folder (`/ai-treaty-now`), and
+  top, each other organisation's under its folder (`/safeai-us`), and
   PauseAI UK's staff pages.
-- **A build on fixture data** has one address, so a request says which
-  organisation's address to answer it as in a header (`FIXTURE_HOST_HEADER`
-  in `lib/server/fixtures/fixture-env.mjs`). No other build reads it. The
-  storyboard's flows set it with `visitAs()`
-  (`tests/storyboard/organisation-steps.ts`), and `npm run serve` gives each
-  organisation a link of its own that adds it.
+- **A build on fixture data** serves each organisation at an address of
+  its own, as the live site does, which whoever starts it tells it
+  (`FIXTURE_ORIGINS` in `lib/server/fixtures/fixture-env.mjs`). Its links
+  and redirects go to the organisation's address (`addressOn()`), and a
+  request to one is that organisation's (`requestHost()` in
+  `lib/site-hosts.ts`), so a link to the wrong organisation opens the wrong
+  site, as it would live. The storyboard's server has each at a loopback
+  address on its one port, `127.0.0.2` for March to Freeze AI, which a
+  flow visits with `addressOf()` (`tests/storyboard/fixtures.ts`). `npm run
+serve` has each at a port, whose proxy names the organisation's address
+  in a header (`FIXTURE_HOST_HEADER`), as `next dev` behind it has to be
+  asked as localhost. No other build reads either.
 - **Its country decides how what people type is read**: a phone number
   with no country code (`lib/phone.ts`) and a postal code
   (`lib/postal-codes.ts`), and how the staff pages write each. The caller
@@ -454,17 +512,18 @@ organisation's rows", is how its data is kept apart.
   `lib/content/pauseai-uk/` in a feature's logic or components marks one
   to look at. A part no other organisation has is left as it is.
 - **Its keys to outside services are its own**, pasted into its Keys page
-  (`admin/keys`) and kept encrypted. Code asks for one with
-  `organisationKey(service)` (`lib/server/organisation-keys.server.ts`),
-  never from `config`; a binding reads it with `key()` (`OutsideBinding`,
-  "Server code" above). Luma's key and webhook secret are kept this way. A
-  public page that reads Luma, such as the events list or a march's count,
-  names its organisation rather than reading it from the request, so it
-  can still be built ahead of time, and leaves Luma out, reporting it, if
-  the key isn't set or can't be read, rather than failing the build.
+  (`admin/keys`), or made or set up there by the site, and kept encrypted.
+  Code asks for one with `organisationKey(service)`
+  (`lib/server/organisation-keys.server.ts`), never from `config`; a binding
+  reads it with `key()` (`OutsideBinding`, "Server code" above). Luma's key
+  and webhook secret are kept this way. A public page that reads Luma, such as
+  the events list or a march's count, names its organisation rather than
+  reading it from the request, so it can still be built ahead of time, and
+  leaves Luma out, reporting it, if the key isn't set or can't be read, rather
+  than failing the build.
 - **Its name is what the site calls itself to a service** that asks each
   client to say, as Wikidata, the devolved bodies and OpenStreetMap's map
-  do: "AI Treaty Now (https://aitreaty.now)" (`introduction()` on
+  do: "March to Freeze AI (https://marchtofreeze.ai)" (`introduction()` on
   `OutsideBinding`).
 - **Its places are found by its country's place source**
   (`PLACE_SOURCES` in `lib/organisations.ts`, with a class of each in
@@ -500,7 +559,10 @@ organisation's rows", is how its data is kept apart.
 - **Personal data changes the privacy record.** A change that adds, copies
   or uses data about a person, or adds a processor, updates
   `docs/data-protection.md` and the privacy policy in the same change, and
-  a plan for one says what it does to both, and to erasure, first.
+  a plan for one says what it does to both, and to erasure, first. A
+  policy's "Last updated" date moves with its words:
+  `tests/checks/privacy-policy-dates.test.ts` fails on a policy changed
+  since the date it gives, and says what to record.
 - **A table that holds something of a supporter is in erasure's register**,
   `PERSONAL_TABLES` (`lib/erasure/personal-tables.ts`): what it holds, how
   erasing them finds their rows, and what becomes of them. Whose a row is
@@ -576,14 +638,13 @@ gets a contract first").
   `netlify/database/consent-views.test.ts` for the topics and ways the
   consent views write out, and `tests/checks/organisations.test.ts` for the
   organisations' table.
-- **A new contract gets a check in the same change**, in `tests/checks/`,
-  that fails on comparing its kind outside its module, where that's
-  practical, as `tests/checks/organisations.test.ts` does for an
-  organisation, `tests/checks/campaign-kinds.test.ts` for a kind of
-  campaign, and `tests/checks/providers.test.ts` for a provider. A kind
-  whose names are distinct enough to find by name alone, such as the
-  purposes of an email, is an entry in
-  `tests/checks/kind-comparisons.test.ts` instead.
+- **A new contract gets a check in the same change**, in `tests/checks/`, that
+  fails on comparing its kind outside its module, where that's practical, as
+  `tests/checks/organisations.test.ts` does for an organisation,
+  `tests/checks/campaign-kinds.test.ts` for a kind of campaign, and
+  `tests/checks/providers.test.ts` for a provider. A kind whose names are
+  distinct enough to find by name alone, such as the purposes of an email, is
+  an entry in `tests/checks/kind-comparisons.test.ts` instead.
 
 ## Comments
 
@@ -609,8 +670,10 @@ what changed, which plan brought it), which is for commit messages.
 - **A reference in the docs has to lead somewhere**
   (`tests/checks/doc-references.test.ts`), in Markdown or a comment. So
   name a file by its whole path from the top of the repo, and cite a
-  heading or bold lead-in in its exact words. Plans and investments may
-  name files they propose.
+  heading or bold lead-in in its exact words. A path that starts with
+  `docs/` is one of our own docs, so another project's doc is cited by its
+  full link. Plans and investments may name files they propose, and
+  migrations aren't checked, as one can't be edited once it's pushed.
 
 Keep comments short, as readers skip a long one whole, including the part
 that mattered. Do give the reason for anything a reader might simplify

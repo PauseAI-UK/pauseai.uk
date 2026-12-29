@@ -18,7 +18,7 @@ import type {
   SupporterRow,
   SupporterSummary,
 } from "./supporters";
-import { MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
+import { MARCH_FORMS, MARCH_INTEREST_FORMS, WHATSAPP_FORMS } from "./forms";
 import { SUPPORTERS_PAGE_SIZE, supporterBadgesOf } from "./supporters";
 import { channelOf, type Channel, type ContactPermission } from "./contact-permissions";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -218,6 +218,7 @@ const BADGE_CONDITIONS: Record<SupporterBadge, string> = {
   registered: "s.events > 0",
   letter: "s.letters > 0",
   march: `s.sources && ARRAY[${MARCH_FORMS.map((source) => `'${source}'`).join(", ")}]`,
+  marchNearby: `s.sources && ARRAY[${MARCH_INTEREST_FORMS.map((source) => `'${source}'`).join(", ")}]`,
   paper: "'paper-signup' = ANY(s.sources)",
   whatsapp: `s.sources && ARRAY[${WHATSAPP_FORMS.map((source) => `'${source}'`).join(", ")}]`,
 };

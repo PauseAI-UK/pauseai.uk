@@ -11,6 +11,7 @@
 // ./official-lists.server.ts asks for them, through the binding
 // (lib/server/outside-services/wikidata.server.ts).
 
+import { z } from "zod";
 import type { Honour } from "./import-changes";
 import type { Gender } from "./salutation";
 
@@ -41,12 +42,26 @@ export function peopleQuery(property: string, ids: string[]): string {
 }`;
 }
 
-type Binding = { id: { value: string }; gender?: { value: string }; surname?: { value: string } };
+/** A value in one of Wikidata's answers. */
+const VALUE = z.object({ value: z.string() });
+
+/** What Wikidata answers to peopleQuery. */
+export const PEOPLE = z.object({
+  results: z.object({
+    bindings: z.array(
+      z.object({
+        id: VALUE,
+        /** None for someone Wikidata has no gender for. */
+        gender: VALUE.optional(),
+        /** None for someone Wikidata has no surname for. */
+        surname: VALUE.optional(),
+      }),
+    ),
+  }),
+});
 
 /** Each person in a query's answer (peopleQuery), by the ID they were found by. */
-export function peopleIn(data: unknown): Map<string, WikidataPerson> {
-  const bindings = (data as { results?: { bindings?: Binding[] } } | null)?.results?.bindings;
-  if (!Array.isArray(bindings)) throw new Error("Wikidata's answer has no results");
+export function peopleIn({ results: { bindings } }: z.infer<typeof PEOPLE>): Map<string, WikidataPerson> {
   const people = new Map<string, WikidataPerson>();
   for (const b of bindings) {
     const known = people.get(b.id.value);
@@ -75,29 +90,41 @@ export function honoursQuery(property: string, ids: string[]): string {
 }`;
 }
 
+/** What Wikidata answers to honoursQuery. */
+export const HONOURED = z.object({
+  results: z.object({ bindings: z.array(z.object({ id: VALUE, honour: VALUE })) }),
+});
+
 /** Each honour in a query's answer (honoursQuery), by the ID its holder was found by. */
-export function honoursIn(data: unknown): Map<string, Honour> {
-  const bindings = (data as { results?: { bindings?: { id: { value: string }; honour?: { value: string } }[] } } | null)
-    ?.results?.bindings;
-  if (!Array.isArray(bindings)) throw new Error("Wikidata's answer has no results");
+export function honoursIn({ results: { bindings } }: z.infer<typeof HONOURED>): Map<string, Honour> {
   return new Map(
     bindings.flatMap((b) => {
-      const honour = HONOURS[b.honour?.value.split("/").pop() ?? ""];
+      const honour = HONOURS[b.honour.value.replace(/^.*\//, "")];
       return honour ? [[b.id.value, honour] as const] : [];
     }),
   );
 }
 
-type TheyWorkForYouPerson = { id: string; identifiers?: { scheme: string; identifier: string }[] };
+/** TheyWorkForYou's people data, as far as we read it. */
+export const THEYWORKFORYOU = z.object({
+  persons: z.array(
+    z.object({
+      id: z.string(),
+      /** None for someone no other source gives an ID. */
+      identifiers: z
+        // Some are numbers, such as those under the Scottish Parliament's scheme, and some are text.
+        .array(z.object({ scheme: z.string(), identifier: z.union([z.string(), z.number()]) }))
+        .optional(),
+    }),
+  ),
+});
 
 /**
  * Each member's TheyWorkForYou ID (the number at the end of theirs), by the
  * ID their body gives them, which TheyWorkForYou keeps under `scheme`:
  * "scotparl_id" for the Scottish Parliament's.
  */
-export function theyWorkForYouIds(data: unknown, scheme: string): Map<number, string> {
-  const persons = (data as { persons?: TheyWorkForYouPerson[] } | null)?.persons;
-  if (!Array.isArray(persons)) throw new Error("TheyWorkForYou's people data has no people");
+export function theyWorkForYouIds({ persons }: z.infer<typeof THEYWORKFORYOU>, scheme: string): Map<number, string> {
   return new Map(
     persons.flatMap((p) => {
       const theirs = p.identifiers?.find((i) => i.scheme === scheme)?.identifier;

@@ -139,4 +139,18 @@ describe("qrSvg", () => {
     expect(withLogo).toContain(`fill="#FF9416"`);
     expect(without).not.toContain(`fill="#FF9416"`);
   });
+
+  it("draws an organisation's own logo in place of the pause symbol, in the middle and within the space cleared", () => {
+    const shape = qrShape(target, 400, true);
+    const logo = { svg: '<path id="own"/>', box: { x: 10, y: 20, width: 200, height: 100 } };
+    const svg = qrSvg(shape, { background: null, logo });
+    expect(svg).not.toContain(`fill="#FF9416"`);
+    const [, x, y, scale] = svg
+      .match(/<g transform="translate\((.+) (.+)\) scale\((.+)\)"><path id="own"\/><\/g>/)!
+      .map(Number);
+    expect(x + 110 * scale).toBeCloseTo(200, 1);
+    expect(y + 70 * scale).toBeCloseTo(200, 1);
+    expect(200 * scale).toBeLessThan(2 * shape.logoRadius!);
+    expect(qrSvg(qrShape(target, 400, false), { background: null, logo })).not.toContain("own");
+  });
 });

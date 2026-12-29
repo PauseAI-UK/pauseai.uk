@@ -16,3 +16,17 @@ export function doorsTo(runs: Run[], context: Context, file: string, named?: str
 export function doorLines(file: string, doors: Doors, total: number, named?: string[]): string[];
 export function importPath(graph: Map<string, string[]>, from: string, to: string): string[] | undefined;
 export function pathLines(from: string, to: string, chain: string[] | undefined): string[];
+type Cut = { from: string; to: string };
+export function parseCuts(cuts: string[]): Cut[] | undefined;
+export function reachWithout(
+  runs: Run[],
+  context: Context,
+  file: string,
+  cuts: Cut[],
+): { now: number; without: number };
+export function withoutLines(
+  file: string,
+  counts: { now: number; without: number },
+  total: number,
+  cuts: Cut[],
+): string[];

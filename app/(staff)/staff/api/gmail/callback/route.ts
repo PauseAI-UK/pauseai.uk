@@ -11,7 +11,7 @@ import { connectGmail } from "@/lib/email/gmail-access.server";
 import { parseJsonIfAny } from "@/lib/server/json.server";
 import { problem } from "@/lib/server/problems.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite, type Site } from "@/lib/site-url.server";
 
 /** The state and the page to go back to, kept by the connect route, if the cookie holds them. */
 function started(cookie: string | undefined): { state: string; back: string } | undefined {
@@ -19,10 +19,10 @@ function started(cookie: string | undefined): { state: string; back: string } | 
   return typeof value?.state === "string" ? { state: value.state, back: backPath(value.back) } : undefined;
 }
 
-/** Connects `email`'s Gmail with `code`, saying how it went. */
-async function connect(email: string, code: string, request: NextRequest): Promise<GmailConnectOutcome> {
+/** Connects `email`'s Gmail with `code`, which Google gave to this callback on `here`, saying how it went. */
+async function connect(email: string, code: string, here: Site): Promise<GmailConnectOutcome> {
   try {
-    const result = await connectGmail(email, code, siteUrl(GMAIL_CALLBACK_PATH, request).href);
+    const result = await connectGmail(email, code, here.url(GMAIL_CALLBACK_PATH).href);
     return result.connected ? "connected" : result.reason;
   } catch (error) {
     problem(emailProblems.gmailNotConnected(), error);
@@ -38,15 +38,13 @@ async function connect(email: string, code: string, request: NextRequest): Promi
  */
 export async function GET(request: NextRequest) {
   const { email } = await requireStaff("me");
+  const here = await currentSite();
   const params = request.nextUrl.searchParams;
   const start = started(request.cookies.get(GMAIL_STATE_COOKIE)?.value);
   const code = params.get("code");
   const outcome: GmailConnectOutcome =
-    start && params.get("state") === start.state ? (code ? await connect(email, code, request) : "refused") : "failed";
-  const response = NextResponse.redirect(
-    siteUrl(backWithOutcome(start?.back ?? backPath(null), outcome), request),
-    303,
-  );
+    start && params.get("state") === start.state ? (code ? await connect(email, code, here) : "refused") : "failed";
+  const response = NextResponse.redirect(here.url(backWithOutcome(start?.back ?? backPath(null), outcome)), 303);
   response.cookies.delete({ name: GMAIL_STATE_COOKIE, path: "/staff/api/gmail" });
   return response;
 }

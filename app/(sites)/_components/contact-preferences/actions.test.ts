@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import { hashOf, newSettingsLink } from "@/lib/supporters/email-settings.server";
+import { hashOf, newSettingsLink } from "@/lib/supporters/preference-links.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { notifications } from "@/tests/notifications";

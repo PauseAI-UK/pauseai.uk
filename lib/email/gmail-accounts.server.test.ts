@@ -17,7 +17,7 @@ import { connectGmail, disconnectGmail, gmailAccess, saveHistoryId } from "./gma
 import { decryptToken } from "./gmail-tokens.server";
 import { emailCopy, emailProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 
 // Google's binding as it is, with revoking a token stood in for, so one test can have it throw what Google never would.
@@ -93,24 +93,24 @@ describeWithDatabase("connected Gmail accounts", () => {
   });
 
   it("connects a mailbox at its own organisation's domain alone, where only that organisation sees it", async () => {
-    const hello = "hello@aitreaty.now";
+    const hello = "hello@marchtofreeze.ai";
     await addStaff(JO);
-    await inOrganisation(TREATY_ORGANISATION, async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addStaff(JO);
       await addStaff(hello);
-      // A pauseai.uk account working at AI Treaty Now can't connect its mailbox there.
-      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://aitreaty.now/cb")).rejects.toThrow(
+      // A pauseai.uk account working at March to Freeze AI can't connect its mailbox there.
+      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://marchtofreeze.ai/cb")).rejects.toThrow(
         "Not a mailbox at this organisation's own domain",
       );
-      expect(await connectGmail(hello, "fixture:hello@aitreaty.now", "https://aitreaty.now/cb")).toEqual({
+      expect(await connectGmail(hello, "fixture:hello@marchtofreeze.ai", "https://marchtofreeze.ai/cb")).toEqual({
         connected: true,
       });
       expect((await gmailAccounts()).map((one) => one.email)).toEqual([hello]);
     });
     expect(await gmailAccounts()).toEqual([]);
-    // Nor an aitreaty.now one at PauseAI UK.
+    // Nor a marchtofreeze.ai one at PauseAI UK.
     await addStaff(hello);
-    await expect(connectGmail(hello, "fixture:hello@aitreaty.now", "https://pauseai.uk/cb")).rejects.toThrow(
+    await expect(connectGmail(hello, "fixture:hello@marchtofreeze.ai", "https://pauseai.uk/cb")).rejects.toThrow(
       "Not a mailbox at this organisation's own domain",
     );
     // And the table holds a mailbox at one organisation, whatever the code does.

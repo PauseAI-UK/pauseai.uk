@@ -44,7 +44,9 @@ describeWithDatabase("POST /api/march/register", () => {
     let body: unknown;
     server.use(
       // The event asks nothing of those who register.
-      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
+      http.get("https://public-api.luma.com/v1/events/get", () =>
+        HttpResponse.json({ require_approval: false, hosts: [], registration_questions: [] }),
+      ),
       http.post(ADD, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ skipped: [] });
@@ -53,6 +55,7 @@ describeWithDatabase("POST /api/march/register", () => {
     const full = {
       ...person,
       phone: "07700 900000",
+      // Left out, as the form asks no city.
       city: "Leeds",
       postcode: "ls1 1aa",
       consent: true,
@@ -69,7 +72,7 @@ describeWithDatabase("POST /api/march/register", () => {
         name: "Testy McTestface",
         email: "testy@example.org",
         phone: "+447700900000",
-        city: "Leeds",
+        city: null,
         postcode: "LS1 1AA",
         consent: true,
         utmSource: "nl",
@@ -88,7 +91,11 @@ describeWithDatabase("POST /api/march/register", () => {
     let body: unknown;
     server.use(
       http.get("https://public-api.luma.com/v1/events/get", () =>
-        HttpResponse.json({ registration_questions: [{ id: "q-postcode", label: "Your postcode" }] }),
+        HttpResponse.json({
+          require_approval: false,
+          hosts: [],
+          registration_questions: [{ id: "q-postcode", label: "Your postcode" }],
+        }),
       ),
       http.post(ADD, async ({ request }) => {
         body = await request.json();

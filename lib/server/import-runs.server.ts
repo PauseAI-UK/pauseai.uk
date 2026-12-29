@@ -1,5 +1,5 @@
 import "server-only";
-import { type ImportJob, type JOBS, sweeperOf } from "@/lib/import-runs";
+import { type ImportJob, type JOBS, sweeperOf, triesAgain } from "@/lib/import-runs";
 import type { AnyImportRun, ImportRunStatus, JobResults } from "@/lib/import-run-types";
 import { query } from "./db.server";
 import { currentOrganisation } from "./organisation.server";
@@ -7,6 +7,8 @@ import { COLUMNS, RUN_LASTS } from "./import-run-lists.server";
 import { type Problem, problemKey, problemSaid } from "@/lib/problems";
 import { keptError } from "./problems.server";
 import { currentRun, inRun } from "./run-store.server";
+import { takeAnotherTry } from "./another-try.server";
+import { OutsideFailure, passes } from "./outside-services/outside-failure.server";
 
 // One log of every run of every job (lib/import-runs.ts, JOBS). Each run is
 // a row: when, who started it, how it ended, why it failed, what went wrong
@@ -18,27 +20,51 @@ import { currentRun, inRun } from "./run-store.server";
 // run of it at a time, is lib/jobs/jobs.server.ts. What reads the log is
 // ./import-run-lists.server.ts.
 
-/** Keeps a run that ended, with the problems it reported, and returns its ID. */
+/** Keeps a run that ended, with the problems it reported, and whether it's tried again, and returns its ID. */
 export async function recordRun(
   job: ImportJob,
   startedBy: string,
   status: Exclude<ImportRunStatus, "failed">,
   result: object,
+  triedAgain = false,
 ): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
-    "INSERT INTO import_runs (job, started_by, status, result, problems) VALUES ($1, $2, $3, $4, $5) RETURNING id::int AS id",
-    [job, startedBy, status, JSON.stringify(result), JSON.stringify(currentRun()?.problems ?? [])],
+    `INSERT INTO import_runs (job, started_by, status, result, problems, tried_again)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::int AS id`,
+    [job, startedBy, status, JSON.stringify(result), JSON.stringify(currentRun()?.problems ?? []), triedAgain],
   );
   return id;
 }
 
-/** Keeps a run that failed, with why, and the problems it reported before it did. */
-export async function recordFailure(job: ImportJob, startedBy: string, error: unknown): Promise<number> {
+/** Keeps a run that failed, with why, the problems it reported before it did, and whether it's tried again. */
+export async function recordFailure(
+  job: ImportJob,
+  startedBy: string,
+  error: unknown,
+  triedAgain = false,
+): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
-    "INSERT INTO import_runs (job, started_by, status, failure, problems) VALUES ($1, $2, 'failed', $3, $4) RETURNING id::int AS id",
-    [job, startedBy, JSON.stringify(keptError(error)), JSON.stringify(currentRun()?.problems ?? [])],
+    `INSERT INTO import_runs (job, started_by, status, failure, problems, tried_again)
+     VALUES ($1, $2, 'failed', $3, $4, $5) RETURNING id::int AS id`,
+    [job, startedBy, JSON.stringify(keptError(error)), JSON.stringify(currentRun()?.problems ?? []), triedAgain],
   );
   return id;
+}
+
+/**
+ * Whether a run of `job` that went wrong as `failed` says, and with
+ * `problems`, those it kept so far, is tried again: it went wrong only in ways that
+ * pass by themselves (FAILURE_KINDS), the job is tried again (triesAgain),
+ * and another try comes after this call, which it takes (takeAnotherTry). A
+ * run that went right isn't.
+ */
+function triedAgainNow(job: ImportJob, kept: Problem[], failed: { error: unknown } | null): boolean {
+  const problems = untold({ problems: kept });
+  if (!failed && problems.length === 0) return false;
+  const passing =
+    (!failed || (failed.error instanceof OutsideFailure && passes(failed.error.kind))) &&
+    problems.every((p) => p.kind !== undefined && passes(p.kind));
+  return passing && triesAgain(job) && takeAnotherTry();
 }
 
 /** How a run that didn't fail ended, and the job's own account of what it found, to keep. A job may add more, for its caller. */
@@ -72,9 +98,11 @@ type SweepOf<Job extends ImportJob> = (typeof JOBS)[Job]["sweeps"] extends true 
  * that sweeps the notifications for the organisation in hand (sweeperOf()),
  * the run sweeps them once its work is done, with the sweep the job handed
  * in. A failure, of the work or the sweep, is kept as a failed run, with
- * those problems, and thrown on, for the caller to log. Once it's kept,
- * `alert` is told how it went, and whether it failed or had problems that
- * the run before didn't (below).
+ * those problems, and thrown on, for the caller to log. A run that went
+ * wrong only in ways that pass by themselves, with another try to come, is
+ * kept as tried again (triedAgainNow). Once it's kept, `alert` is told how
+ * it went, and whether it failed or had problems that the run before
+ * didn't, unless it's tried again (below).
  */
 export async function asRun<Job extends ImportJob, Done extends Ran<JobResults[Job]>>(
   job: Job,
@@ -87,16 +115,16 @@ export async function asRun<Job extends ImportJob, Done extends Ran<JobResults[J
   const sweep = given.at(0);
   let recorded: number | undefined;
   try {
-    return await inRun(async () => {
+    return await inRun(async (run) => {
       let done: Done;
       try {
         done = await work();
         if (sweep && sweeperOf(await currentOrganisation()) === job) await sweep();
       } catch (error) {
-        recorded = await recordFailure(job, startedBy, error);
+        recorded = await recordFailure(job, startedBy, error, triedAgainNow(job, run.problems, { error }));
         throw error;
       }
-      recorded = await recordRun(job, startedBy, done.status, done.result);
+      recorded = await recordRun(job, startedBy, done.status, done.result, triedAgainNow(job, run.problems, null));
       return done;
     });
   } finally {
@@ -105,7 +133,7 @@ export async function asRun<Job extends ImportJob, Done extends Ran<JobResults[J
 }
 
 /** The problems of a run that its alert is about: those without an alert of their own. */
-function untold(run: AnyImportRun): Problem[] {
+function untold(run: Pick<AnyImportRun, "problems">): Problem[] {
   return run.problems.filter((p) => !p.told);
 }
 
@@ -127,15 +155,18 @@ function wentWrong(run: AnyImportRun | undefined): string[] {
  * hour, or stuck on the same problem, says so once; it says so again once a
  * run has gone right, or when something new goes wrong. A run kept, from
  * before one run went at a time, as having stopped because another was
- * going did nothing, so isn't the run before.
+ * going did nothing, so isn't the run before. A run tried again isn't told
+ * of, and isn't the run before either: the last of its tries is told of
+ * as if it were the first.
  */
 async function alertIfNew(job: ImportJob, id: number, alert: RunAlert): Promise<void> {
-  const [run, before] = await query<AnyImportRun>(
-    `SELECT ${COLUMNS} FROM import_runs
-     WHERE job = $1 AND (id = $2 OR (id < $2 AND result->>'stoppedBy' IS DISTINCT FROM 'running'))
+  const [run, before] = await query<AnyImportRun & { triedAgain: boolean }>(
+    `SELECT ${COLUMNS}, tried_again AS "triedAgain" FROM import_runs
+     WHERE job = $1 AND (id = $2 OR (id < $2 AND result->>'stoppedBy' IS DISTINCT FROM 'running' AND NOT tried_again))
      ORDER BY at DESC, id DESC LIMIT 2`,
     [job, id],
   );
+  if (run.triedAgain) return;
   const already = new Set(wentWrong(before));
   const isNew =
     run.status === "failed"
@@ -147,13 +178,14 @@ async function alertIfNew(job: ImportJob, id: number, alert: RunAlert): Promise<
 
 /**
  * How `job`'s newest run went wrong, a run kept as having stopped because
- * another was going left out: it failed, with its error, or it reported
- * problems, each a line of its words and what it said. Null for one that
- * went right.
+ * another was going left out, and one tried again, as its tries are to come:
+ * it failed, with its error, or it reported problems, each a line of its
+ * words and what it said. Null for one that went right.
  */
 export async function runWentWrong(job: ImportJob): Promise<{ error: string } | { problems: string[] } | null> {
   const [run] = await query<AnyImportRun>(
-    `SELECT ${COLUMNS} FROM import_runs WHERE job = $1 AND result->>'stoppedBy' IS DISTINCT FROM 'running'
+    `SELECT ${COLUMNS} FROM import_runs
+     WHERE job = $1 AND result->>'stoppedBy' IS DISTINCT FROM 'running' AND NOT tried_again
      ORDER BY at DESC, id DESC LIMIT 1`,
     [job],
   );

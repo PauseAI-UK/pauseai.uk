@@ -60,7 +60,7 @@ export const config = {
   get pgOptions(): string | undefined {
     return value(process.env.PGOPTIONS);
   },
-  /** This deploy's own address, for siteUrl() alone (lib/site-url.server.ts; SITE_ORIGIN in next.config.ts). */
+  /** This deploy's own address, for a Site alone (lib/site-url.server.ts; SITE_ORIGIN in next.config.ts). */
   get siteOrigin(): string | undefined {
     return value(process.env.SITE_ORIGIN);
   },

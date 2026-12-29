@@ -7,7 +7,8 @@ import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
 import { siteMailbox } from "@/lib/organisations";
-import { replyToAll, staffLink } from "@/lib/email/notifications.server";
+import { replyToAll } from "@/lib/email/notifications.server";
+import { currentSite } from "@/lib/site-url.server";
 import { staffAddressLine } from "@/lib/email/staff-address.server";
 import { eventEmailsCopy } from "./sent-copy";
 
@@ -41,7 +42,7 @@ async function tellOwner(
   const organisation = await currentOrganisation();
   const copy = eventEmailsCopy.ownerEmail;
   const filter = events.length === 1 ? ["q", events[0].name] : ["owner", owner];
-  const link = staffLink(`/staff/outreach/events?${new URLSearchParams([filter])}`, undefined);
+  const link = (await currentSite()).url(`/staff/outreach/events?${new URLSearchParams([filter])}`).href;
   const toLine = await staffAddressLine(to);
   const ccLine = cc && (await staffAddressLine(cc));
   const result = await send(

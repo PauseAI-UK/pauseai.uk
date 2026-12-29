@@ -8,8 +8,7 @@ import type { PressStory } from "../../../_components/SignupPhotos";
 // (app/(sites)/_components/), which have none of their own: each of its
 // marches' pages spreads a section's here into that section.
 
-/** The hero's title, the march's name in two parts, and the line under it. */
-const HERO_TITLE: [string, string] = ["March Against", "AI Extinction"];
+/** The line under the hero's title, which is the march's name (marchTitle(), lib/marches.ts). */
 const HERO_LEDE = "Join us for the biggest ever demonstration for AI safety";
 
 /** The photo behind the hero. The woman with the sign is 56% of the way across it. */
@@ -145,8 +144,8 @@ const INVOLVED = (
 /** Who the big tent is, as the register band's sentence starts. */
 const MOVEMENT = "PauseAI is";
 
-/** The hero's: its title, the line under it and its photo. */
-export const HERO = { title: HERO_TITLE, lede: HERO_LEDE, photo: HERO_PHOTO };
+/** The hero's: the line under its title, and its photo. */
+export const HERO = { lede: HERO_LEDE, photo: HERO_PHOTO };
 
 /** Why we're marching's. */
 export const CASE = { believers: BELIEVERS };

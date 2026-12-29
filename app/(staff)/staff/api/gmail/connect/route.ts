@@ -4,7 +4,7 @@ import { backPath, GMAIL_CALLBACK_PATH, GMAIL_STATE_COOKIE } from "@/lib/email/g
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { gmailConsentUrl } from "@/lib/server/outside-services/gmail.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 
 /**
  * Connect Gmail: goes to Google's consent for the staff member's own
@@ -13,11 +13,12 @@ import { siteUrl } from "@/lib/site-url.server";
  */
 export async function GET(request: NextRequest) {
   const { email } = await requireStaff("me");
+  const here = await currentSite();
   const state = randomBytes(24).toString("base64url");
   const back = backPath(request.nextUrl.searchParams.get("back"));
   const response = NextResponse.redirect(
     // The letters inbox asks to label and trash its mail too (lib/letters/letters-inbox-reading.server.ts, erasure).
-    gmailConsentUrl(email, siteUrl(GMAIL_CALLBACK_PATH, request).href, state, email === lettersInbox()),
+    gmailConsentUrl(email, here.url(GMAIL_CALLBACK_PATH).href, state, email === lettersInbox()),
     303,
   );
   response.cookies.set({

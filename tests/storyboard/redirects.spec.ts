@@ -3,7 +3,7 @@ import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Redirects", part: "Tools and checks", order: 20 };
 
-// Every redirect in next.config.ts exists because a link that other people
+// Every redirect in lib/redirects.ts exists because a link that other people
 // control was already broken once: story permalinks shared before the /stories
 // → /people rename, a backlink with a space in the PDF filename, a crawled URL
 // that concatenated the destination onto itself. Nothing else asserts they
@@ -73,12 +73,7 @@ const REDIRECTS = [
     to: "/pauseai-uk/images/favicon/favicon.svg",
   },
   {
-    name: "one of AI Treaty Now's pictures, from before each organisation had one folder",
-    from: "/images/ai-treaty-now/logo/AI-Treaty-Now-Mark.svg",
-    to: "/ai-treaty-now/images/logo/AI-Treaty-Now-Mark.svg",
-  },
-  {
-    name: "one of the staff pages' pictures, likewise",
+    name: "one of the staff pages' pictures, from before each organisation had one folder",
     from: "/images/staff/luma.png",
     to: "/shared/images/luma.png",
   },
@@ -91,6 +86,11 @@ const REDIRECTS = [
     name: "the November 2026 march's page under its old /protests path",
     from: "/protests/march-against-ai-extinction-nov-26",
     to: "/demonstrations/march-against-ai-extinction-nov-26",
+  },
+  {
+    name: "London's 2027 march's page under its old name and date",
+    from: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
   },
   {
     // Temporary: there's no list of demonstrations yet, so it goes to the track record, which tells of them.
@@ -116,13 +116,13 @@ const REDIRECTS = [
   {
     name: "the march's short link, to its page",
     from: "/march",
-    to: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
     permanent: false,
   },
   {
     name: "the march's name as a link, to its page",
     from: "/march-against-ai-extinction",
-    to: "/demonstrations/march-against-ai-extinction-apr-27",
+    to: "/demonstrations/march-to-freeze-ai-mar-27",
     permanent: false,
   },
 ];
@@ -141,7 +141,7 @@ for (const { name, from, to, permanent = true } of REDIRECTS) {
 test("The march's short link, with a source", async ({ request }) => {
   story("A /march link that says where it was shared still says so when it reaches the march page.");
   const res = await request.get(`${BASE}/march?utm_source=in`, { maxRedirects: 0 });
-  expect(res.headers()["location"]).toBe("/demonstrations/march-against-ai-extinction-apr-27?utm_source=in");
+  expect(res.headers()["location"]).toBe("/demonstrations/march-to-freeze-ai-mar-27?utm_source=in");
 });
 
 test("The march's old link, with a source", async ({ request }) => {

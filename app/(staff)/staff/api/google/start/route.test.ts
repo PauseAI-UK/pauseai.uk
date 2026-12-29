@@ -81,6 +81,8 @@ describe("GET /staff/api/google/start in a fixture build", () => {
   it("comes straight back as the account the browser is signed in to at Google", async () => {
     vi.stubEnv("DATA_FIXTURES", "1");
     vi.stubEnv("DEPLOY_CONTEXT", "local");
+    // A fixture build is told the address it's served at (FIXTURE_ORIGIN, next.config.ts).
+    vi.stubEnv("SITE_ORIGIN", "http://localhost:4840");
     const res = await start("http://localhost:4840", {}, "jo@pauseai.uk");
     const to = new URL(res.headers.get("location")!);
     expect(to.origin + to.pathname).toBe("http://localhost:4840/staff/api/google/callback");

@@ -8,7 +8,7 @@ import styles from "./pausecon.module.css";
 const DAYS: ReactNode[] = [
   <p key="saturday">
     Training in the morning, built on first-hand experience from our street stalls and flyering days, then teams out
-    canvassing in the afternoon for our next march on 10 April.
+    canvassing in the afternoon for our next march on 13 March.
   </p>,
   <p key="sunday">Talks and workshops, with time to meet other members from the UK and abroad.</p>,
   <p key="panel">

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
@@ -41,77 +42,70 @@ export async function signedByPostmark(request: Request): Promise<{ organisation
   return undefined;
 }
 
-/** Postmark's bounce and spam complaint webhooks' payloads, as far as we read them. */
-export type PostmarkProblem = {
-  RecordType?: string;
-  /** The bounce's own ID. */
-  ID?: number;
-  MessageID?: string;
-  Type?: string;
-  Description?: string;
-  Email?: string;
-  /** Whether Postmark suppressed the address because of it. */
-  Inactive?: boolean;
-  /** Whether Postmark would send to it again if asked. */
-  CanActivate?: boolean;
+/** Postmark's bounce and spam complaint webhooks' payloads, as far as we read them (https://postmarkapp.com/developer/webhooks/bounce-webhook). */
+const problemRecord = <Type extends string>(type: Type) =>
+  z.object({
+    RecordType: z.literal(type),
+    /** The bounce's own ID. */
+    ID: z.number(),
+    MessageID: z.string(),
+    Type: z.string(),
+    Description: z.string(),
+    Email: z.string(),
+    /** Whether Postmark suppressed the address because of it. */
+    Inactive: z.boolean(),
+    /** Whether Postmark would send to it again if asked. */
+    CanActivate: z.boolean(),
+  });
+
+/**
+ * The records the bounce and delivery webhooks bring that the site handles,
+ * by their type, as Postmark names each in its RecordType.
+ */
+export const POSTMARK_SHAPES = {
+  Delivery: z.object({ MessageID: z.string(), DeliveredAt: z.string() }),
+  Bounce: problemRecord("Bounce"),
+  SpamComplaint: problemRecord("SpamComplaint"),
 };
+export type PostmarkBounce = z.infer<typeof POSTMARK_SHAPES.Bounce>;
+type PostmarkProblem = PostmarkBounce | z.infer<typeof POSTMARK_SHAPES.SpamComplaint>;
 
 /**
  * Whether a bounce is an automatic reply, such as an out-of-office, sent to
  * the email's bounce address (Return-Path) rather than its From.
  */
-export function isAutoResponder(payload: PostmarkProblem): boolean {
-  return payload.RecordType === "Bounce" && payload.Type === "AutoResponder";
+export function isAutoResponder(payload: PostmarkBounce): boolean {
+  return payload.Type === "AutoResponder";
 }
 
-/**
- * The types of record the bounce and delivery webhooks bring that the site
- * handles, as Postmark names each in its RecordType.
- */
-export const POSTMARK_RECORD_TYPES = ["Delivery", "Bounce", "SpamComplaint"] as const;
-
-/** A record's problem in Postmark's words, as any provider's, of the kind given. Undefined for one that names no address. */
-function problemOf(payload: PostmarkProblem, kind: DeliveryProblem["kind"]): DeliveryProblem | undefined {
-  if (!payload.Email) return undefined;
+/** A record's problem in Postmark's words, as any provider's, of the kind given. */
+function problemOf(payload: PostmarkProblem, kind: DeliveryProblem["kind"]): DeliveryProblem {
   return {
     address: payload.Email,
-    messageId: payload.MessageID ?? null,
+    messageId: payload.MessageID,
     kind,
-    reason: payload.Description ?? "",
-    canReset: payload.CanActivate === true,
+    reason: payload.Description,
+    canReset: payload.CanActivate,
     details: { type: payload.Type },
   };
 }
 
 /**
  * A Bounce record's problem: hard when Postmark suppressed the address,
- * else soft. Undefined for an automatic reply, which Postmark reports as a
- * bounce: the email was delivered.
+ * else soft. An automatic reply, which Postmark reports as a bounce though
+ * the email was delivered (isAutoResponder), isn't one.
  */
-export function bounceProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
-  return isAutoResponder(payload) ? undefined : problemOf(payload, payload.Inactive ? "hard" : "soft");
+export function bounceProblem(payload: PostmarkBounce): DeliveryProblem {
+  return problemOf(payload, payload.Inactive ? "hard" : "soft");
 }
 
 /** A SpamComplaint record's problem. */
-export function complaintProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
+export function complaintProblem(payload: PostmarkProblem): DeliveryProblem {
   return problemOf(payload, "complaint");
 }
 
-/**
- * A record's bounce or complaint, whatever its type, for what's handed one
- * without its type sorted (lib/mailings/channels.server.ts). Undefined for
- * any other record.
- */
-export function deliveryProblem(payload: PostmarkProblem): DeliveryProblem | undefined {
-  if (payload.RecordType === "SpamComplaint") return complaintProblem(payload);
-  return payload.RecordType === "Bounce" ? bounceProblem(payload) : undefined;
-}
-
 /** Postmark's delivery webhook's payload, as far as we read it. */
-export type PostmarkDelivery = { RecordType?: string; MessageID?: string; DeliveredAt?: string };
-
-/** A record either webhook brings, as far as we read it. */
-export type PostmarkRecord = PostmarkProblem & PostmarkDelivery;
+type PostmarkDelivery = z.infer<typeof POSTMARK_SHAPES.Delivery>;
 
 /**
  * Marks a copy of a broadcast delivered, once, from a Delivery record,
@@ -119,11 +113,11 @@ export type PostmarkRecord = PostmarkProblem & PostmarkDelivery;
  * changes nothing.
  */
 export async function recordDelivery(payload: PostmarkDelivery): Promise<void> {
-  const at = payload.DeliveredAt && !Number.isNaN(Date.parse(payload.DeliveredAt)) ? payload.DeliveredAt : now();
+  const at = !Number.isNaN(Date.parse(payload.DeliveredAt)) ? payload.DeliveredAt : now();
   await query(
     `WITH copy AS (
        UPDATE broadcast_messages SET status = 'delivered' WHERE provider_message_id = $1 AND status = 'sent' RETURNING id)
      INSERT INTO broadcast_message_events (message_id, kind, at) SELECT id, 'delivered', $2 FROM copy`,
-    [payload.MessageID ?? null, at],
+    [payload.MessageID, at],
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { tagsForEvent } from "./tags";
 
 const UK = PAUSEAI_UK_ORGANISATION.events;
@@ -71,11 +71,11 @@ describe("tagsForEvent", () => {
   });
 
   it("follows what the organisation's tags mean: with no Online tag of its own, a call isn't clear, and its words for places are its own", () => {
-    const treaty = TREATY_ORGANISATION.events;
-    expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS, treaty)).toBeNull();
-    expect(tagsForEvent(event({ city: "Bristol" }), TAGS, treaty)).toBeNull();
+    const alliance = ALLIANCE_ORGANISATION.events;
+    expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS, alliance)).toBeNull();
+    expect(tagsForEvent(event({ city: "Bristol" }), TAGS, alliance)).toBeNull();
     // Without a tag for big events, "Big events" is a place, which the event's name names.
-    expect(tagsForEvent(event({ name: "Big events", city: "London" }), TAGS, treaty)).toBeNull();
+    expect(tagsForEvent(event({ name: "Big events", city: "London" }), TAGS, alliance)).toBeNull();
   });
 
   it("gives only tags the calendar has", () => {

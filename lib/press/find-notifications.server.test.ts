@@ -25,8 +25,8 @@ describeWithDatabase("press finds waiting", () => {
     const sent = await notifications();
     await addFind("March on Whitehall", "The Example Gazette");
     await addFind("Pause now", null);
-    await countPressFinds(undefined);
-    await countPressFinds(undefined);
+    await countPressFinds();
+    await countPressFinds();
     expect(sent.map((email) => email.Subject)).toEqual([`${pressCopy.waiting.title} (2)`]);
     expect(sent[0].TextBody).toContain("The Example Gazette: March on Whitehall");
     expect(sent[0].TextBody).toContain("example-9.co.uk: Pause now");
@@ -48,7 +48,7 @@ describeWithDatabase("press finds waiting", () => {
         facts: {},
       }),
     ).toBeNull();
-    await sweepNotifications([pressFinds], undefined);
+    await sweepNotifications([pressFinds]);
     expect(await query("SELECT ended_how FROM notifications")).toEqual([{ ended_how: "done" }]);
   });
 });

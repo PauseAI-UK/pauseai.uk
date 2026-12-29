@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -40,7 +40,7 @@ describe("StaffDashboard", () => {
     page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
 
   it("shows only the tiles of the parts the organisation has, and no group with none", async () => {
-    const few: Organisation = { ...TREATY_ORGANISATION, parts: ["supporters/people", "admin"] };
+    const few: Organisation = { ...ALLIANCE_ORGANISATION, parts: ["supporters/people", "admin"] };
     await render(<StaffDashboard organisation={few} dashboard={exampleDashboard} />);
     expect(headings()).toEqual([shellCopy.nav.sections.supporters, shellCopy.nav.sections.outreach]);
     // Registrations are listed among the supporters; events held, on Events, which it hasn't.

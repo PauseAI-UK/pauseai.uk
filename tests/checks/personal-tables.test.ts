@@ -65,6 +65,7 @@ const HOLD_NO_ONE: Record<string, string> = {
   // Places and the press.
   postcode_places: "postcodes and where each is, with no one's name",
   named_places: "towns and where each is",
+  city_places: "cities picked on a form and where each is, with no one's name",
   press_coverage: "press coverage of us",
   press_finds: "news articles the press survey found",
   press_outlets: "news outlets",

@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { lumaCalendarOf, type Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { EVENTS_LIST } from "@/lib/events/list-search";
 import { eventHref } from "@/lib/staff-sections";
@@ -39,7 +39,7 @@ export function EventsIntro({ organisation }: { organisation: Organisation }) {
   return (
     <>
       {copy.intro.before}
-      <ExternalLink href={organisation.lumaCalendar}>{copy.intro.link}</ExternalLink>
+      <ExternalLink href={lumaCalendarOf(organisation)}>{copy.intro.link}</ExternalLink>
     </>
   );
 }

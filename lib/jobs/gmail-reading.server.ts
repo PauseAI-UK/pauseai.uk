@@ -115,12 +115,7 @@ async function isOurs(account: string, message: GmailMessageHeaders): Promise<bo
  * address. Any other address it names is left alone. Returns how many it
  * recorded.
  */
-async function recordBounce(
-  account: string,
-  token: string,
-  message: GmailMessageHeaders,
-  request: Request | undefined,
-): Promise<number> {
+async function recordBounce(account: string, token: string, message: GmailMessageHeaders): Promise<number> {
   const [seen] = await query("SELECT 1 FROM email_problems WHERE gmail_message_id = $1", [message.id]);
   if (seen) return 0;
   const bounce = readBounce((await gmailRawMessage(token, message.id)).toString("latin1"));
@@ -135,19 +130,16 @@ async function recordBounce(
       [bounce.messageId ?? null, account, message.threadId, failed.address],
     );
     if (!sent) continue;
-    await handleDeliveryProblem(
-      {
-        address: failed.address,
-        messageId: sent.messageId,
-        kind: failed.delayed ? "soft" : "hard",
-        reason: failed.reason || failed.status || message.headers.get("subject") || "",
-        canReset: true,
-        details: { status: failed.status, account },
-        gmailMessageId: message.id,
-        gmailAccount: account,
-      },
-      request,
-    );
+    await handleDeliveryProblem({
+      address: failed.address,
+      messageId: sent.messageId,
+      kind: failed.delayed ? "soft" : "hard",
+      reason: failed.reason || failed.status || message.headers.get("subject") || "",
+      canReset: true,
+      details: { status: failed.status, account },
+      gmailMessageId: message.id,
+      gmailAccount: account,
+    });
     recorded++;
   }
   return recorded;
@@ -159,12 +151,12 @@ function addAnswers(read: GmailRead, n: number): void {
 }
 
 /** Reads one message: a bounce, a reply to a letter, or something else, left alone; one gone since, skipped. */
-async function readMessage(account: string, token: string, id: string, read: GmailRead, request: Request | undefined) {
+async function readMessage(account: string, token: string, id: string, read: GmailRead) {
   const message = await gmailMessageHeaders(token, id, HEADERS).catch(unlessGone);
   if (!message) return;
   const from = fromAddress(message.headers.get("from")).address;
   if (isBounceSender(from)) {
-    read.bounces += await recordBounce(account, token, message, request);
+    read.bounces += await recordBounce(account, token, message);
     return;
   }
   const [kept] = await query("SELECT 1 FROM letter_replies WHERE account = $1 AND gmail_message_id = $2", [
@@ -251,7 +243,7 @@ async function caughtUp(account: string): Promise<boolean> {
  * The letters inbox is read as its own (letters-inbox-reading.server.ts): all its
  * mail is ours, and its bounces come to it rather than in a thread.
  */
-async function readAccount(account: string, historyId: string, request: Request | undefined): Promise<GmailRead> {
+async function readAccount(account: string, historyId: string): Promise<GmailRead> {
   let read: GmailRead = { account, replies: 0, autoReplies: 0, bounces: 0 };
   const token = await gmailAccess(account);
   const letters = account === lettersInbox();
@@ -266,11 +258,11 @@ async function readAccount(account: string, historyId: string, request: Request 
   }
   if (letters) {
     read = await readLettersInbox(account, token, history.messageIds, read, (problem) =>
-      handleDeliveryProblem(problem, request),
+      handleDeliveryProblem(problem),
     );
   } else {
     const ids = new Set([...history.messageIds, ...(await searchGmail(token, BOUNCE_SEARCH))]);
-    for (const id of ids) await readMessage(account, token, id, read, request);
+    for (const id of ids) await readMessage(account, token, id, read);
     // Marked caught up only once it looked at a thread, so a mailbox with no replies to broadcasts costs a query.
     if (!(await caughtUp(account))) {
       const { threads, kept } = await catchUpAnswers(account, token);
@@ -301,14 +293,14 @@ const SEARCH_FOR_MS = 5_000;
  * (searchAddedAddresses), then reads every connected account, keeping the
  * run. One that fails is a problem of the run, and the next is read all the
  * same; it's read again from where it got to next time, unless Google
- * refused its access, which disconnects it (gmailAccess). `request` is the job's call, for links in
- * alerts; a staff member's run has none. Two runs would each handle the same
- * messages, so only one goes at a time (lib/jobs/jobs.server.ts).
+ * refused its access, which disconnects it (gmailAccess). Two runs would
+ * each handle the same messages, so only one goes at a time
+ * (lib/jobs/jobs.server.ts).
  */
-export async function readGmail(startedBy: string, request?: Request): Promise<GmailReadResult> {
-  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, () => readAll(request));
+export async function readGmail(startedBy: string): Promise<GmailReadResult> {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, () => readAll());
   // Once the run is kept, so the notification's email can list what it found.
-  if (result.accounts.some((account) => account.notUnderstood?.length)) await notifyNotUnderstood(request);
+  if (result.accounts.some((account) => account.notUnderstood?.length)) await notifyNotUnderstood();
   return result;
 }
 
@@ -326,13 +318,13 @@ async function withoutGmail(emails: string[]): Promise<string[]> {
 }
 
 /** A run of readGmail. */
-async function readAll(request: Request | undefined): Promise<Ran<GmailReadResult>> {
+async function readAll(): Promise<Ran<GmailReadResult>> {
   // First, as reading the mailboxes takes most of a run, and the search is rare and brief.
   const search = await searchAddedAddresses(Date.now() + SEARCH_FOR_MS);
   const accounts: GmailRead[] = [];
   for (const { email, historyId } of await gmailReadingState()) {
     try {
-      accounts.push(await readAccount(email, historyId, request));
+      accounts.push(await readAccount(email, historyId));
     } catch (error) {
       const disconnected = error instanceof GmailError && error.revoked;
       // One Google disconnected has an email of its own (gmail-accounts.server.ts).
@@ -380,9 +372,9 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
   }
   await reportUnmatchedMail();
   // Replies to mailings, campaigns and broadcasts may have come, or been answered in Gmail.
-  await countMailingReplies(request);
-  await countCampaignReplies(request);
-  await countBroadcastReplies(request);
+  await countMailingReplies();
+  await countCampaignReplies();
+  await countBroadcastReplies();
   const searched = search.searched || search.waiting ? { searched: search } : {};
   return { status: found || search.kept ? "ok" : "unchanged", result: { accounts, ...searched } };
 }

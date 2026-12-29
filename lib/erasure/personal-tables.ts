@@ -75,7 +75,7 @@ export const PERSONAL_TABLES = {
   // The forms they filled in, and what hangs from each entry.
   form_entries: {
     holds:
-      "Each form they filled in: their name, email address, number, town, postcode and the first line of their address, and whether they ticked the box to hear from us",
+      "Each form they filled in: their name, email address, number, town, the city they picked from the list of the world's cities, postcode and the first line of their address, and whether they ticked the box to hear from us",
     found: { by: "hand", how: "Its id is the form_entry_id of one of their links (supporter_links)" },
     onErasure: { rows: "deleted" },
     except: null,

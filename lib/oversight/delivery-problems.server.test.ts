@@ -9,8 +9,6 @@ import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
 import type { DeliveryProblem, Purpose } from "@/lib/email/email.server";
 import { emailCopy } from "@/lib/email/copy";
 
-/** Postmark's webhook call, which on Netlify arrives on the netlify.app host. */
-const REQUEST = new Request("https://main--pauseaiuk.netlify.app/api/postmark/bounce", { method: "POST" });
 const BOUNCE: DeliveryProblem = {
   address: "test-mp@parliament.example",
   messageId: "msg-1",
@@ -72,7 +70,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
       sender: "jo@pauseai.uk",
     });
     const sent = postmark();
-    await handleDeliveryProblem(BOUNCE, REQUEST);
+    await handleDeliveryProblem(BOUNCE);
     expect(await letter()).toBe("bounced");
     expect(await events()).toMatchObject([{ status: "bounced" }]);
     expect(sent).toMatchObject([{ Subject: emailCopy.addressBlocked.title("Testy McTestface MP") }]);
@@ -88,10 +86,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
       const gmail = purpose
         ? { gmailMessageId: "g1", gmailAccount: "jo@pauseai.uk", details: { account: "jo@pauseai.uk" } }
         : { gmailMessageId: "g1" };
-      await handleDeliveryProblem(
-        { ...BOUNCE, ...gmail, address: `"Test" <${BOUNCE.address.toUpperCase()}>` },
-        REQUEST,
-      );
+      await handleDeliveryProblem({ ...BOUNCE, ...gmail, address: `"Test" <${BOUNCE.address.toUpperCase()}>` });
       const words = emailCopy.addressBlocked;
       expect(sent).toMatchObject([{ Subject: words.title("Testy McTestface MP") }]);
       expect(sent[0].TextBody).toContain(words.said("Unknown user"));
@@ -131,9 +126,9 @@ describeWithDatabase("handleDeliveryProblem", () => {
   it("says nothing of an address blocked that isn't a politician's in office", async () => {
     await sentEmail("forwarded-reply");
     const sent = postmark();
-    await handleDeliveryProblem({ ...BOUNCE, address: "someone@example.org" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, address: "someone@example.org" });
     await query("UPDATE notable_people SET status = 'left_office'");
-    await handleDeliveryProblem(BOUNCE, REQUEST);
+    await handleDeliveryProblem(BOUNCE);
     expect(sent).toEqual([]);
   });
 
@@ -146,7 +141,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     );
     await watch({ campaign }, "jo@pauseai.uk", "created");
     const sent = postmark();
-    await handleDeliveryProblem(BOUNCE, REQUEST);
+    await handleDeliveryProblem(BOUNCE);
     expect(await letter()).toBe("bounced");
     expect(await events()).toEqual([
       {
@@ -171,7 +166,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
   it("blocks the sender's own address when their copy bounces, but leaves the letter alone and tells nobody", async () => {
     await sentEmail();
     const sent = postmark();
-    await handleDeliveryProblem({ ...BOUNCE, address: "Jane@Example.com" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, address: "Jane@Example.com" });
     expect(await letter()).toBe("sent");
     expect(await events()).toEqual([]);
     expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "jane@example.com" }]);
@@ -181,7 +176,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
   it("marks a spam complaint, and tells staff", async () => {
     await sentEmail();
     const sent = postmark();
-    await handleDeliveryProblem({ ...BOUNCE, kind: "complaint" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, kind: "complaint" });
     expect(await letter()).toBe("spam_complaint");
     expect(sent).toHaveLength(1);
   });
@@ -197,16 +192,16 @@ describeWithDatabase("handleDeliveryProblem", () => {
     );
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     vi.stubEnv("LUMA_API_KEY", "k");
-    await handleDeliveryProblem({ ...BOUNCE, address: "Sam <Sam@Example.com>" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, address: "Sam <Sam@Example.com>" });
     expect(removed).toEqual([]);
-    await handleDeliveryProblem({ ...BOUNCE, address: "Jane <Jane@Example.com>", kind: "complaint" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, address: "Jane <Jane@Example.com>", kind: "complaint" });
     expect(removed).toEqual([{ email: "jane@example.com" }]);
   });
 
   it("marks a soft bounce, without blocking the address or telling staff", async () => {
     await sentEmail();
     const sent = postmark();
-    await handleDeliveryProblem({ ...BOUNCE, kind: "soft", details: undefined }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, kind: "soft", details: undefined });
     expect(await letter()).toBe("bounced");
     expect(await events()).toMatchObject([{ details: { reason: "Unknown user" } }]);
     expect(await query("SELECT address FROM email_blocks")).toEqual([]);
@@ -218,17 +213,17 @@ describeWithDatabase("handleDeliveryProblem", () => {
     for (const purpose of ["forwarded-reply", "staff-login", "staff-alert"] as const) {
       await queryAsOwner("TRUNCATE letters, email_sends, politicians RESTART IDENTITY CASCADE");
       await sentEmail(purpose);
-      await handleDeliveryProblem(BOUNCE, REQUEST);
+      await handleDeliveryProblem(BOUNCE);
       expect(await letter()).toBe("sent");
     }
-    await handleDeliveryProblem({ ...BOUNCE, messageId: null }, REQUEST);
-    await handleDeliveryProblem({ ...BOUNCE, messageId: "unknown" }, REQUEST);
+    await handleDeliveryProblem({ ...BOUNCE, messageId: null });
+    await handleDeliveryProblem({ ...BOUNCE, messageId: "unknown" });
     expect(await letter()).toBe("sent");
 
     await queryAsOwner("TRUNCATE letters, email_sends, politicians RESTART IDENTITY CASCADE");
     const id = await sentEmail();
     await query("DELETE FROM letters WHERE id = $1", [id]);
-    await handleDeliveryProblem(BOUNCE, REQUEST);
+    await handleDeliveryProblem(BOUNCE);
     expect(await query("SELECT * FROM letter_events")).toEqual([]);
     // Every problem is still recorded.
     expect(await query("SELECT count(*)::int AS n FROM email_problems")).toEqual([{ n: 6 }]);

@@ -1,10 +1,10 @@
 import "server-only";
 import type { PlacesLookup } from "@/lib/import-run-types";
-import { placeSourceOf, regionsOf, type Country, type Organisation, type PlaceSource } from "@/lib/organisations";
+import { placeSourceOf, regionsOf, type Organisation, type PlaceSource } from "@/lib/organisations";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { officialConstituency } from "@/lib/politicians/constituencies";
-import { isOutcode } from "./signup-csv";
+import { isOutcode } from "@/lib/postcodes";
 import {
   placeFor,
   placeForOutcode,
@@ -14,6 +14,8 @@ import {
   type FoundPlace,
 } from "@/lib/server/outside-services/postcodes.server";
 import { problem } from "@/lib/server/problems.server";
+import { cityPlace } from "./cities";
+import { cityNamed, countryName } from "./cities.server";
 import { supporterProblems } from "./copy";
 import { placeInPostalCodeList } from "./postal-codes.server";
 
@@ -26,7 +28,9 @@ import { placeInPostalCodeList } from "./postal-codes.server";
 // up: a run looks up a few hundred postcodes and a few dozen towns, so a big
 // import catches up over a few hours rather than holding up one run. In a
 // list of postal codes loaded whole (./postal-codes.server.ts), a postal code
-// is there already, and a town is found in it.
+// is there already, and a town is found in it; its Near filter finds a
+// city anywhere in the world too, by its name, in the list of the world's
+// cities (./cities.server.ts).
 
 /** How many postcodes and towns a run looks up, at most. */
 const POSTCODES_A_RUN = 5 * POSTCODES_AT_ONCE;
@@ -152,11 +156,11 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
 /** Where a place source finds places, and how a run looks up what it has waiting. */
 abstract class SourceOfPlaces {
   /**
-   * Where what's typed in the Near filter is, a postal code as `country`
-   * types one, or a town where the source knows one by its name: null for
-   * nowhere it knows, "failed" when it couldn't say.
+   * Where what's typed in `organisation`'s Near filter is, a postal code as
+   * its country types one, or a town where the source knows one by its
+   * name: null for nowhere it knows, "failed" when it couldn't say.
    */
-  abstract find(typed: string, country: Country): Promise<FoundPlace | null | "failed">;
+  abstract find(typed: string, organisation: Organisation): Promise<FoundPlace | null | "failed">;
 
   /** Looks up, or finds, the places the organisation's supporters gave that aren't known yet, in `db` if given. */
   abstract lookUpPending(organisation: Organisation, db?: Queryable): Promise<PlacesLookup>;
@@ -212,10 +216,28 @@ class PostcodesIo extends SourceOfPlaces {
   }
 }
 
+/**
+ * Where a city called `typed` is (cityNamed()), as `organisation`'s Near
+ * filter finds a place, named as the form that offers it says which city
+ * it is (cityPlace()): "Vancouver, Washington, United States".
+ */
+function placeOfCityNamed(typed: string, organisation: Organisation): FoundPlace | null {
+  const city = cityNamed(typed, organisation.country, regionsOf(organisation).names);
+  return (
+    city && {
+      latitude: city.latitude,
+      longitude: city.longitude,
+      place: `${city.name}, ${cityPlace(city, countryName(city.country))}`,
+      region: null,
+    }
+  );
+}
+
 /** The organisation's list of its country's postal codes, loaded whole, which has every code already. */
 class PostalCodeList extends SourceOfPlaces {
-  find(typed: string, country: Country): Promise<FoundPlace | null> {
-    return placeInPostalCodeList(typed, country);
+  /** One of the list's postal codes, or else a city anywhere in the world, by its name. */
+  async find(typed: string, organisation: Organisation): Promise<FoundPlace | null> {
+    return (await placeInPostalCodeList(typed, organisation.country)) ?? placeOfCityNamed(typed, organisation);
   }
 
   /** Finds the towns not yet looked up in the list. Its postal codes need nothing. */
@@ -245,5 +267,5 @@ export async function lookUpPlaces(db?: Queryable): Promise<PlacesLookup> {
  * couldn't say.
  */
 export function findPlace(typed: string, organisation: Organisation): Promise<FoundPlace | null | "failed"> {
-  return SOURCES[placeSourceOf(organisation)].find(typed, organisation.country);
+  return SOURCES[placeSourceOf(organisation)].find(typed, organisation);
 }

@@ -8,7 +8,7 @@ import { isMachineReply } from "@/lib/email-parsing/subjects";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { messageContent } from "@/lib/letters/threads.server";
-import { offCalendarAfter } from "@/lib/supporters/email-settings.server";
+import { offCalendarAfter } from "@/lib/supporters/off-calendar.server";
 import { recordStaffOptOut, type CalendarOptOut } from "@/lib/supporters/opt-outs.server";
 import type { OptOutList } from "@/lib/supporters/opt-out-lists";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";

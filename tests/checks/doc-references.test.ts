@@ -11,6 +11,11 @@ import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 // heading, or bold lead-in, that the cited doc doesn't have. Code and
 // workflows cite the docs' headings in their comments too, so those are
 // checked as well. Names of functions and columns aren't checked.
+//
+// A path in a comment that starts with docs/ is one of our own docs, so it
+// has to be there. Another project's doc is cited by its full link.
+// Migrations aren't read: one can't be edited once it's pushed, so its
+// comments say how the repo was that day.
 
 const ROOT = join(__dirname, "..", "..");
 
@@ -25,6 +30,9 @@ const GENERATED = new Set(["investments/ranked.txt"]);
 
 /** Files whose comments cite the docs. */
 const CITES = /\.(md|[cm]?[jt]sx?|ya?ml|toml|css|sql)$/;
+
+/** Migrations, whose comments can't be put right once they're pushed. */
+const MIGRATIONS = /^netlify\/database\/migrations\//;
 
 function filesUnder(dir: string, root = dir): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -84,6 +92,20 @@ export function headingsCited(text: string): { doc: string; heading: string; lin
   }));
 }
 
+/** A line that's a comment, or part of one, in any of the languages whose files cite the docs. */
+const COMMENT = /^\s*(\/\/|\{?\/\*|\*|#|--)/;
+
+/** Each of our own docs that a comment in `code` names, a path that starts with docs/, with its line. */
+export function docsInComments(code: string): { doc: string; line: number }[] {
+  return code
+    .split("\n")
+    .flatMap((text, index) =>
+      COMMENT.test(text)
+        ? [...text.matchAll(/(?<![\w./@-])docs\/[\w./-]+\.md\b/g)].map(([doc]) => ({ doc, line: index + 1 }))
+        : [],
+    );
+}
+
 /** Text as it's compared: without Markdown's backticks, a section's number at the start or a full stop on the end. */
 const plain = (text: string) =>
   text
@@ -118,7 +140,7 @@ export function brokenReferences(root: string): string[] {
     return headings.get(doc);
   };
   return filesUnder(root)
-    .filter((file) => CITES.test(file))
+    .filter((file) => CITES.test(file) && !MIGRATIONS.test(file))
     .flatMap((file) => {
       const text = readFileSync(join(root, file), "utf8");
       const paths =
@@ -129,11 +151,19 @@ export function brokenReferences(root: string): string[] {
           : [];
       const cited = headingsCited(text).flatMap(({ doc, heading, line }) => {
         const has = headingsIn(doc);
-        // A doc that isn't one of ours, by a path from the top, is some other project's.
+        // A doc that isn't there is said below, if it's one of ours by its path.
         if (!has || has.has(plain(heading))) return [];
         return [`${file}:${line}  \`${doc}\` has no heading or bold lead-in "${heading}"`];
       });
-      return [...paths, ...cited];
+      const gone = file.endsWith(".md")
+        ? []
+        : docsInComments(text)
+            .filter(({ doc }) => !existsSync(join(root, doc)))
+            .map(
+              ({ doc, line }) =>
+                `${file}:${line}  \`${doc}\` isn't in the repo. If it moved, give its new path. If it's another project's, give its full link.`,
+            );
+      return [...paths, ...cited, ...gone];
     });
 }
 
@@ -152,7 +182,7 @@ describe("the docs' references", () => {
     expect(brokenReferences(ROOT)).toEqual([]);
   });
 
-  // The examples below cite docs the repo doesn't have (docs/guide.md), so this file passes its own check.
+  // The examples below cite docs the repo doesn't have, in strings rather than comments, so this file passes its own check.
 
   it("takes a span in backticks for a path when it starts at the top of the repo", () => {
     const markdown = [
@@ -206,6 +236,28 @@ describe("the docs' references", () => {
     expect([...headings]).toEqual(["Testing", "Tests", "npm run gate", "Ports", "Tables"]);
   });
 
+  it("finds our own docs in comments of every kind, not in strings, links or another project's folders", () => {
+    expect(
+      docsInComments(
+        [
+          "// The rules (docs/guide.md).",
+          " * See `docs/concepts/letters.md`.",
+          "{/* The facts are in docs/setup.md. */}",
+          "# docs/ci.md",
+          "-- docs/sql.md",
+          'const files = { "docs/notes.md": "" };',
+          "// https://github.com/PauseAI/other/blob/main/docs/api.md and node_modules/next/dist/docs/error.md",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      { doc: "docs/guide.md", line: 1 },
+      { doc: "docs/concepts/letters.md", line: 2 },
+      { doc: "docs/setup.md", line: 3 },
+      { doc: "docs/ci.md", line: 4 },
+      { doc: "docs/sql.md", line: 5 },
+    ]);
+  });
+
   it("would spot a path that's gone and a heading that isn't there, but lets a plan name a file it proposes", () => {
     const root = folderOf({
       "lib/db.ts": "",
@@ -219,12 +271,15 @@ describe("the docs' references", () => {
       "plans/next.md": 'Add `lib/proposed.ts` (`docs/guide.md`, "Sharding").',
       "investments/ranked.txt": "",
       "lib/db.test.ts": '// Each file has its own database (docs/guide.md, "Where Postgres is").\n',
+      "lib/moved.ts": '// What an ask is (docs/moved.md, "Asks").\n',
+      "netlify/database/migrations/0001_first.sql": '-- (docs/moved.md, "Asks"; docs/guide.md, "Renamed").\n',
       "node_modules/pkg/README.md": "`lib/nothing.ts`",
     });
     expect(brokenReferences(root).sort()).toEqual([
       "docs/structure.md:2  `lib/gone.ts` isn't in the repo",
       'docs/structure.md:3  `docs/guide.md` has no heading or bold lead-in "The storyboard"',
       'lib/db.test.ts:1  `docs/guide.md` has no heading or bold lead-in "Where Postgres is"',
+      "lib/moved.ts:1  `docs/moved.md` isn't in the repo. If it moved, give its new path. If it's another project's, give its full link.",
       'plans/next.md:1  `docs/guide.md` has no heading or bold lead-in "Sharding"',
     ]);
   });

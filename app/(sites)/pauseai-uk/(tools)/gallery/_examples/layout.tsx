@@ -6,6 +6,7 @@ import FrameOnce from "@/components/layout/FrameOnce";
 import Footer from "@/components/layout/Footer";
 import FooterQr from "@/components/layout/FooterQr";
 import FooterYear from "@/components/layout/FooterYear";
+import SocialIcon from "@/components/ui/SocialIcon";
 import JsonLd from "@/components/layout/JsonLd";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
@@ -15,7 +16,7 @@ import SiteChrome from "@/components/layout/SiteChrome";
 import SiteFrame from "@/components/layout/SiteFrame";
 import StaffShell, { OrganisationPages } from "@/components/layout/StaffShell";
 import { groups } from "@/lib/content/pauseai-uk/groups";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { Group } from "../_components/types";
 import { ErrorMainExample, OrganisationName } from "./layout.client";
 import styles from "../_components/Gallery.module.css";
@@ -135,6 +136,21 @@ export const layout: Group = {
       ],
     },
     {
+      name: "SocialIcon",
+      file: "components/ui/SocialIcon.tsx",
+      variants: [
+        {
+          label: "Instagram's and X's logos, in the colour of the words around them",
+          render: () => (
+            <div className="container" style={{ display: "flex", gap: 16, width: 120 }}>
+              <SocialIcon site="instagram" />
+              <SocialIcon site="x" />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
       name: "FooterQr",
       file: "components/layout/FooterQr.tsx",
       variants: [
@@ -218,9 +234,9 @@ export const layout: Group = {
       file: "components/layout/Organisation.tsx",
       variants: [
         {
-          label: "Renders nothing visible: says whose pages these are, here AI Treaty Now's",
+          label: "Renders nothing visible: says whose pages these are, here March to Freeze AI's",
           render: () => (
-            <OrganisationProvider organisation={TREATY_ORGANISATION}>
+            <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
               <p className={styles.note}>
                 A component inside it is on the pages of <OrganisationName />.
               </p>
@@ -242,9 +258,9 @@ export const layout: Group = {
       file: "components/layout/StaffShell.tsx",
       variants: [
         {
-          label: "AI Treaty Now's staff pages: its accent on a link and a button's ring, and its name",
+          label: "March to Freeze AI's staff pages: its accent on a link and a button's ring, and its name",
           render: () => (
-            <OrganisationPages organisation={TREATY_ORGANISATION}>
+            <OrganisationPages organisation={ALLIANCE_ORGANISATION}>
               <p className={styles.note}>
                 <a href="#accent">A link in the accent</a> on the staff pages of <OrganisationName />.
               </p>
@@ -270,7 +286,7 @@ export const layout: Group = {
         {
           label: "Renders nothing visible of its own: around every staff page of an organisation",
           render: () => (
-            <StaffShell organisation={TREATY_ORGANISATION} analytics={false}>
+            <StaffShell organisation={ALLIANCE_ORGANISATION} analytics={false}>
               <p className={styles.note}>
                 Turns analytics off, and names the organisation around its staff pages, here those of{" "}
                 <OrganisationName />, which has no cookie consent.

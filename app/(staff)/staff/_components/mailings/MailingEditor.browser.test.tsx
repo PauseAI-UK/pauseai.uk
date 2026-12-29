@@ -77,6 +77,21 @@ function last(onChange: Awaited<ReturnType<typeof renderEditor>>): JSONContent {
 }
 
 /**
+ * Where the cursor is in the text `line`, or -1 where it's elsewhere. A
+ * cursor at the start of a line after a break is the same place whether the
+ * browser says it's at the start of the line's text or in its paragraph,
+ * before that text, which it says now and then, as after a key under load.
+ */
+function caretIn(line: string): number {
+  const selection = document.getSelection();
+  let node = selection?.anchorNode;
+  let offset = selection?.anchorOffset ?? 0;
+  const next = node?.nodeType === Node.ELEMENT_NODE ? node.childNodes[offset] : undefined;
+  if (next?.nodeType === Node.TEXT_NODE) [node, offset] = [next, 0];
+  return node?.textContent === line ? offset : -1;
+}
+
+/**
  * Puts the cursor at the start or end of a line of the letter: clicks it,
  * then presses Home or End until the cursor is there. Under load the
  * editor can take the click after a key, putting the cursor back where it
@@ -88,8 +103,7 @@ async function cursorAt(line: string, end: "start" | "end") {
   await expect
     .poll(async () => {
       await userEvent.keyboard(end === "start" ? "{Home}" : "{End}");
-      const selection = document.getSelection();
-      return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
+      return caretIn(line);
     })
     .toBe(end === "start" ? 0 : line.length);
 }
@@ -106,8 +120,7 @@ async function cursorAfter(steps: number, line: string, offset: number) {
   await expect
     .poll(async () => {
       await userEvent.keyboard(`{Control>}{Home}{/Control}${"{ArrowRight}".repeat(steps)}`);
-      const selection = document.getSelection();
-      return selection?.anchorNode?.textContent === line ? selection.anchorOffset : -1;
+      return caretIn(line);
     })
     .toBe(offset);
 }

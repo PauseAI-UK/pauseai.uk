@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { emailPeople, listAllLetters } from "@/lib/letters/all-letters.server";
 import { allLettersSearch } from "@/lib/letters/list-search";
 import { staffDownload } from "@/lib/server/staff-download.server";
-import { siteUrl } from "@/lib/site-url.server";
+import { currentSite } from "@/lib/site-url.server";
 
 /**
  * Every email the correspondence page's filters find, in its order and
@@ -14,6 +14,7 @@ import { siteUrl } from "@/lib/site-url.server";
  */
 export async function GET(request: NextRequest) {
   const staff = await requireStaff("politicians/correspondence");
+  const here = await currentSite();
   const { organisation } = staff;
   return staffDownload(
     request,
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
       return {
         what: lettersCopy.allLetters.title,
         filters: allLetterWords(values, people),
-        columns: allLetterColumns(siteUrl("/", request).origin, organisation),
+        columns: allLetterColumns(here.url("/").origin, organisation),
         rows: found.letters,
       };
     },

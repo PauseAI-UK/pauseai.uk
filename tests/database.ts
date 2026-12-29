@@ -25,6 +25,16 @@ export const describeWithDatabase = describe.skipIf(process.env.NETLIFY === "tru
 export const MAKES_DATABASES = { timeout: 30_000 };
 
 /**
+ * The time each test of a file with its own database is given. Such a test
+ * runs the site's jobs, as an import or a send, for its rows: up to about a
+ * second in a full run, and over five, Vitest's default, with two
+ * checkouts' full runs at once on a machine loaded to three times its
+ * cores. A test that timed out goes on with its queries while the next
+ * begins, which then fails on its rows.
+ */
+const DATABASE_TEST = 30_000;
+
+/**
  * The time a hook that makes or drops a test file's database is given. Over
  * 30s has been seen dropping one with several storyboards' builds and test
  * runs alongside, on a machine loaded to four times its cores.
@@ -69,6 +79,7 @@ const MAILINGS_REFER_TO = ["text_pictures"];
  * is loaded.
  */
 export function useTestDatabase(): { url: string } {
+  vi.setConfig({ testTimeout: DATABASE_TEST });
   const name = `test_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
   const original = process.env.NETLIFY_DB_URL;
   const db = { url: "" };

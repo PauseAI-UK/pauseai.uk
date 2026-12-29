@@ -4,7 +4,7 @@
 // change to any of its words a change to every page.
 
 /** The next march's page, the sign-up (march, ./march.ts). */
-export const MARCH_PATH = "/demonstrations/march-against-ai-extinction-apr-27";
+export const MARCH_PATH = "/demonstrations/march-to-freeze-ai-mar-27";
 
 /** The next march's short link, which redirects to MARCH_PATH. */
 export const MARCH_SHORT_PATH = "/march";

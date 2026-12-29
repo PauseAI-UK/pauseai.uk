@@ -94,9 +94,9 @@ describe("PauseConSignUp", () => {
       `Special Guest Panel7pm to 9pm${copy.done.status.pending}`,
       `Talks and Poster Competition10am to 5pm${copy.done.status.retrying}`,
       `Parliament Lobby11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
-      `March Against AI Extinction12pm to 3pm${copy.done.status.registered}`,
+      `March to Freeze AI12pm to 3pm${copy.done.status.registered}`,
     ]);
-    expect(page.getByRole("group", { name: "Saturday 10 April" }).element().textContent).toMatch(/^Sat10Apr/);
+    expect(page.getByRole("group", { name: "Saturday 13 March" }).element().textContent).toMatch(/^Sat13Mar/);
     expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
     // Under them, what each of the four means, once.
     for (const note of Object.values(copy.done.day)) await expect.element(page.getByText(note)).toBeVisible();

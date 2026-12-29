@@ -61,11 +61,11 @@ describeWithDatabase("mailing replies", () => {
     // One we answered waits no more.
     await reply(edinburgh.letter, "g1", "3 hours");
     await reply(edinburgh.letter, "g2", "2 hours", true);
-    await countMailingReplies(undefined);
+    await countMailingReplies();
     expect(await open()).toEqual([]);
     await reply(edinburgh.letter, "g3", "1 hour");
     await reply(debate.letter, "g4", "2 hours");
-    await countMailingReplies(undefined);
+    await countMailingReplies();
     expect(await open()).toEqual([
       { mailing: edinburgh.mailing, replies: 1 },
       { mailing: debate.mailing, replies: 1 },
@@ -84,7 +84,7 @@ describeWithDatabase("mailing replies", () => {
     // A second reply on the same letter is still one letter to check, as its tab counts; another letter makes two,
     // with no second email. The sidebar counts each letter.
     await reply(debate.letter, "g5", "1 hour");
-    await countMailingReplies(undefined);
+    await countMailingReplies();
     expect(await open()).toEqual([
       { mailing: edinburgh.mailing, replies: 1 },
       { mailing: debate.mailing, replies: 1 },
@@ -97,7 +97,7 @@ describeWithDatabase("mailing replies", () => {
     });
     await addRow("letters_from_pauseai", { id: second, mailing_id: debate.mailing });
     await reply(second, "g7", "1 hour");
-    await countMailingReplies(undefined);
+    await countMailingReplies();
     expect(await open()).toEqual([
       { mailing: edinburgh.mailing, replies: 1 },
       { mailing: debate.mailing, replies: 2 },
@@ -119,7 +119,7 @@ describeWithDatabase("mailing replies", () => {
     ]);
     // Answering Edinburgh's ends it, at the sweep.
     await reply(edinburgh.letter, "g6", "0 hours", true);
-    await sweepNotifications([mailingReplies], undefined);
+    await sweepNotifications([mailingReplies]);
     expect(await open()).toEqual([{ mailing: debate.mailing, replies: 2 }]);
   });
 });

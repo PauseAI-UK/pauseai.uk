@@ -1,4 +1,4 @@
-import { TREATY_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -56,10 +56,10 @@ it("uses the fake's keys in a fixture build where none are set, as the dev serve
 
 it("has no WhatsApp keys at an organisation that doesn't read its keys from the environment", async () => {
   keysSet();
-  const atTreaty = <T>(work: () => Promise<T>) => inOrganisation(TREATY_ORGANISATION, work);
-  expect(await atTreaty(() => whatsAppKeys())).toBeUndefined();
-  expect(await atTreaty(() => channelSends("text"))).toBe(false);
-  expect(await atTreaty(() => channelSends("email"))).toBe(true);
+  const atAlliance = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
+  expect(await atAlliance(() => whatsAppKeys())).toBeUndefined();
+  expect(await atAlliance(() => channelSends("text"))).toBe(false);
+  expect(await atAlliance(() => channelSends("email"))).toBe(true);
 });
 
 it("sends texts by WhatsApp from our number there, where its keys are set", async () => {
@@ -104,13 +104,13 @@ it("asks Meta for our number once in a while, those asking at once sharing the q
   vi.advanceTimersByTime(NUMBER_KEPT_MS - 1);
   expect(await textSenderNumber()).toBe("+447700900000");
   expect(asked).toBe(1);
-  // Then asked again, and Meta doesn't answer: none kept, so the next asks once more.
+  // Then asked again, and Meta fails each time the binding asks, here at once: none kept, so the next asks once more.
   vi.advanceTimersByTime(1);
   down = true;
   expect(await textSenderNumber()).toBeNull();
   down = false;
   expect(await textSenderNumber()).toBe("+447700900000");
-  expect(asked).toBe(3);
+  expect(asked).toBe(5);
 });
 
 it("sends an email by Postmark or Gmail anywhere", async () => {

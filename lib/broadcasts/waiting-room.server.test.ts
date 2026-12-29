@@ -44,7 +44,7 @@ const open = () =>
 let sent: Notification[];
 /** What WhatsApp was asked to send: to whom, and the words. */
 let said: { to: string; words: string }[];
-/** Whether WhatsApp refuses what we send, as it does outside a person's day to hear from us. */
+/** Whether WhatsApp refuses what we send as we send it, as it does a number it can't reach. */
 let refusing: boolean;
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ beforeEach(() => {
   server.use(
     http.post(/graph\.facebook\.com\/.*\/messages$/, async ({ request }) => {
       const body = (await request.json()) as { to: string; text: { body: string } };
-      if (refusing) return HttpResponse.json({ error: { code: 131047, message: "Too late" } }, { status: 400 });
+      if (refusing) return HttpResponse.json({ error: { code: 131030, message: "Not allowed" } }, { status: 400 });
       said.push({ to: `+${body.to}`, words: body.text.body });
       return HttpResponse.json({ messages: [{ id: `wamid.ours-${said.length}` }] });
     }),
@@ -69,11 +69,13 @@ afterEach(() => {
 });
 
 let ids = 0;
+/** An hour ago: each message comes a second after the last, in WhatsApp's day to hear from us. */
+const START = Date.now() - 60 * 60_000;
 /** A message from Jane, unless it says another number: words, a photo, or quoting a message of ours. */
 const from = (words: string | null, more: Partial<Incoming> = {}): Incoming => ({
   number: JANE,
   messageId: `wamid.in-${++ids}`,
-  at: new Date(Date.UTC(2026, 10, 2, 10, ids)),
+  at: new Date(START + ids * 1000),
   kept: words === null ? { kind: "image", body: null } : { kind: null, body: words },
   profileName: "Jane",
   ...more,
@@ -286,7 +288,8 @@ describeWithDatabase("the waiting room", () => {
 
   it("holds someone held whose replies are only a postcode and email, without asking why", async () => {
     server.use(
-      http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 500 }), { once: true }),
+      // Refused, as a failure that passes by itself would be asked again.
+      http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 400 }), { once: true }),
     );
     await asksAndReplies("E15");
     expect(await jane()).toMatchObject({ state: "held", heldWhy: null });
@@ -308,7 +311,7 @@ describeWithDatabase("the waiting room", () => {
     refusing = true;
     await receiveWaitingRoomMessage(from(REASON));
     expect(await jane()).toMatchObject({ state: "let-in", linkSent: false });
-    expect(console.error).toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 131047 }).what);
+    expect(console.error).toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 131030 }).what);
     refusing = false;
     await receiveWaitingRoomMessage(from("thanks!"));
     expect(await jane()).toMatchObject({ linkSent: false });
@@ -436,6 +439,17 @@ describeWithDatabase("staff in the waiting room", () => {
     // Let in already: nothing more.
     expect(await letInByStaff(id, "sam@pauseai.uk")).toEqual({ ok: true });
     expect(said.filter((message) => message.words === texts.link(LINK))).toHaveLength(1);
+  });
+
+  it("let someone in over a day after they last wrote without sending the link, as WhatsApp would fail it", async () => {
+    // Held, as no link was set when she replied.
+    await asksAndReplies(REASON);
+    await setLink();
+    await query("UPDATE waiting_room_messages SET at = at - interval '2 days' WHERE NOT ours");
+    expect(await letInByStaff(await janeId(), "jo@pauseai.uk")).toEqual({ ok: true });
+    expect(await jane()).toMatchObject({ state: "let-in", decidedBy: "jo@pauseai.uk", linkSent: false });
+    expect(said.filter((message) => message.words === texts.link(LINK))).toEqual([]);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("let in someone who hasn't replied, with nothing to read", async () => {
@@ -612,7 +626,7 @@ describeWithDatabase("staff in the waiting room", () => {
   });
 
   it("are told by one notification when someone first waits, counting them, again every REMIND_HOURS while anyone does, ended once nobody does", async () => {
-    await countWaitingRoom(undefined);
+    await countWaitingRoom();
     expect(await open()).toEqual([]);
     await asksAndReplies("hi");
     expect(await open()).toEqual([{ people: 1 }]);
@@ -624,10 +638,10 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(sent).toHaveLength(1);
     // Once REMIND_HOURS have passed since it was emailed, the sweep emails it again.
     await query(`UPDATE notification_sends SET sent_at = sent_at - interval '${REMIND_HOURS - 1} hours'`);
-    await sweepNotifications([waitingRoomWaits], undefined);
+    await sweepNotifications([waitingRoomWaits]);
     expect(sent).toHaveLength(1);
     await query("UPDATE notification_sends SET sent_at = sent_at - interval '1 hour'");
-    await sweepNotifications([waitingRoomWaits], undefined);
+    await sweepNotifications([waitingRoomWaits]);
     expect(sent.map((message) => message.Subject)).toEqual([
       emailCopy.notificationCount(notified.title, 1),
       emailCopy.notificationCount(notified.title, 2),

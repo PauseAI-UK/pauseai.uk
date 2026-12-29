@@ -4,8 +4,7 @@ import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import { now } from "@/lib/now";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
-import { conferenceOf } from "@/lib/email/notification-lookups.server";
+import { defineKind, ended, notify, type OpenNotification } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -31,6 +30,15 @@ import {
 // itself (./beds.server.ts). A notification for each conference with any
 // waiting counts them, for those watching it, counted again after each
 // decision and in each sweep, which finds those the Luma import brought.
+
+/** A conference's slug and name. */
+async function conferenceOf({ conferenceId }: OpenNotification) {
+  const [conference] = await query<{ id: number; slug: string; name: string }>(
+    "SELECT id::int, slug, name FROM conferences WHERE id = $1",
+    [conferenceId],
+  );
+  return conference;
+}
 
 /** A registration waiting, as the query gives it: when its form was sent, null for a Luma user. */
 type WaitingRow = Pick<WaitingPerson, "key" | "supporter" | "signup" | "name" | "email" | "bed" | "answers"> & {
@@ -193,21 +201,20 @@ export const conferenceWaiting = defineKind({
     action: conferenceCopy.waitingNotification.action,
     href: reviewHref(conference.id),
   }),
-  sweep: (_open, request) => countConferenceWaiting(request),
+  sweep: () => countConferenceWaiting(),
 });
 
 /**
  * Counts each conference's registrations waiting for a place or a bed
- * (waitingCountAt): opening a notification for one with any, emailed with
- * links to the site `request` came to; updating how many for one open; and
- * ending those of conferences with none left.
+ * (waitingCountAt): opening a notification for one with any; updating how
+ * many for one open; and ending those of conferences with none left.
  */
-export async function countConferenceWaiting(request: Request | undefined): Promise<void> {
+export async function countConferenceWaiting(): Promise<void> {
   // There are only ever a few conferences, so each is counted alone.
   const conferences = await query<{ id: number }>("SELECT id::int AS id FROM conferences ORDER BY id");
   for (const { id } of conferences) {
     const [{ people }] = await query<{ people: number }>(`SELECT ${waitingCountAt("$1")} AS people`, [id]);
-    if (people > 0) await notify(conferenceWaiting, { conference: id }, { people }, request);
+    if (people > 0) await notify(conferenceWaiting, { conference: id }, { people });
     else await ended("conference-waiting", { conference: id });
   }
 }
@@ -242,6 +249,6 @@ export async function decidePlace(
   await query("UPDATE luma_guests SET approval_status = $2, changed_at = now() WHERE id = $1", [guest, decision]);
   await logChange(by, "decide conference place", { slug, guest, event, decision });
   await watch({ conference: waiting.conference }, by, "decided");
-  await countConferenceWaiting(undefined);
+  await countConferenceWaiting();
   return { ok: true };
 }

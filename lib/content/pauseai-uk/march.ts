@@ -1,4 +1,4 @@
-// PauseAI UK's Marches Against AI Extinction, as its marches' pages
+// PauseAI UK's marches, as its marches' pages
 // (app/(sites)/pauseai-uk/(march)/) name them: `march` is the next one,
 // whose page is the sign-up, and `novemberMarch` the one before, whose page
 // is a record of it. Their facts are in MARCHES (lib/marches.ts).
@@ -8,7 +8,7 @@ import { site } from "./site";
 /** The march of 21 November 2026, a record of it now it's over. */
 export const novemberMarch = MARCHES["uk-2026-11"];
 
-/** The next march, 10 April 2027 in London. Its route isn't settled. */
+/** The next march, 13 March 2027 in London. Its route isn't settled. */
 export const march = MARCHES["uk-2027-04"];
 
 /**

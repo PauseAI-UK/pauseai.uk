@@ -92,7 +92,7 @@ describe("the scheduled functions", () => {
     for (const job of IMPORT_JOBS) {
       started.length = 0;
       expect(await (await functions[job].default(new Request("https://pauseai.uk/")))!.text(), job).toBe("Started");
-      // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, AI Treaty Now
+      // Each for the organisations that run it: PauseAI UK every job but the list of postal codes, March to Freeze AI
       // that, Luma's import, reading Gmail, the sending and the tidying.
       expect(started, job).toEqual(
         organisationsRunning(job).map(({ id }) => ({ job, org: id, startedBy: NIGHTLY, site: "https://pauseai.uk" })),
@@ -103,20 +103,22 @@ describe("the scheduled functions", () => {
     }
   });
 
-  it("start a job for each organisation whose entry lists it, all at once, failing loudly for any that won't", async () => {
-    const organisation = (id: number, jobs: Organisation["jobs"]): Organisation => ({
+  it("start a job for each organisation it runs for, all at once, failing loudly for any that won't", async () => {
+    const organisation = (id: number, parts: Organisation["parts"]): Organisation => ({
       ...PAUSEAI_UK_ORGANISATION,
       id,
       name: `Organisation ${id}`,
       origin: `https://${id}.example.org`,
       otherHosts: [],
-      jobs,
+      parts,
     });
+    // Every part; Politicians and Mailings, so the parliaments' imports and the sending; Broadcasts, so the
+    // sending alone; and Events, so Luma's import.
     const among = [
-      organisation(1, { allBut: [] }),
-      organisation(2, ["import-parliament", "send-mailings"]),
-      organisation(3, ["send-mailings"]),
-      organisation(4, ["import-luma"]),
+      organisation(1, "all"),
+      organisation(2, ["politicians/people", "politicians/mailings"]),
+      organisation(3, ["supporters/broadcasts"]),
+      organisation(4, ["outreach/events"]),
     ];
     const started: unknown[] = [];
     server.use(
@@ -164,10 +166,10 @@ describe("callSite", () => {
     expect(JSON.parse(await callSite({ job: "tidy-logs", org: UK, startedBy: NIGHTLY, site }))).toEqual({
       importRuns: 0,
     });
-    await callSite({ job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true, site });
+    await callSite({ job: "tidy-logs", org: 2, startedBy: "jo@pauseai.uk", marked: true, again: true, site });
     expect(asked).toEqual([
-      { org: UK, startedBy: NIGHTLY, marked: false },
-      { org: 2, startedBy: "jo@pauseai.uk", marked: true },
+      { org: UK, startedBy: NIGHTLY, marked: false, again: false },
+      { org: 2, startedBy: "jo@pauseai.uk", marked: true, again: true },
     ]);
   });
 

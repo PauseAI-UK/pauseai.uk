@@ -40,7 +40,7 @@ describeWithDatabase("erasing's Server Action", () => {
     const erase = () => eraseSupporterNow(form({ id: "1", reference: "ICO-1", confirm: "on" }));
     await expectForbidden(erase);
     await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
-    await runJob("import-luma", "jo@pauseai.uk", undefined);
+    await runJob("import-luma", "jo@pauseai.uk");
     expect(await expectRedirect(erase)).toBe("/staff/supporters/people?erased=1");
     expect(await query("SELECT 1 FROM supporters WHERE id = 1")).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
@@ -49,7 +49,7 @@ describeWithDatabase("erasing's Server Action", () => {
   it("eraseSupporterNow refuses a reference that's blank, and says a supporter has gone, showing the pages without them", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
-    await runJob("import-luma", "jo@pauseai.uk", undefined);
+    await runJob("import-luma", "jo@pauseai.uk");
     const supporters = async () => (await query<{ n: number }>("SELECT count(*)::int AS n FROM supporters"))[0].n;
     const before = await supporters();
     expect(await eraseSupporterNow(form({ id: "2", reference: "  ", confirm: "on" }))).toEqual({

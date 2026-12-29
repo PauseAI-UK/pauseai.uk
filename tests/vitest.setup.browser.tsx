@@ -1,9 +1,22 @@
 // Setup for the "browser" Vitest project.
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import "../styles/tokens.css";
 import "../styles/base.css";
+import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { navigation } from "./browser/navigation";
 import { takeReported } from "./browser/reported";
+
+// Every test starts at the storyboard's moment, so what a component works
+// out from today, such as the week a date picker opens on, is the same on
+// whatever day the test runs. The clock still moves on, for code that
+// measures how long something took. A test that needs another moment fakes
+// its own, and one that fakes other timers fakes Date too if it reads today.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(FIXTURE_NOW), toFake: ["Date"], shouldAdvanceTime: true });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // next/navigation needs Next's app router, which isn't there in a component
 // test. usePathname, useSearchParams and useRouter use tests/browser/navigation.ts instead.

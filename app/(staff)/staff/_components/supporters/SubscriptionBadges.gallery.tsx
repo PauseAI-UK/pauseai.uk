@@ -1,7 +1,7 @@
 // SubscriptionBadges in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff supporters group
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-supporters.tsx).
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import StaffPage from "../ui/StaffPage";
 import SubscriptionBadges from "./SubscriptionBadges";
 import { exampleSupporterRows } from "./SupportersTable.examples";
@@ -35,7 +35,7 @@ export const subscriptionBadgesGallery: Example[] = [
           <StaffPage as="div">
             <SubscriptionBadges
               permissions={exampleSupporterRows[1].permissions}
-              consent={TREATY_ORGANISATION.consent}
+              consent={ALLIANCE_ORGANISATION.consent}
             />
           </StaffPage>
         ),

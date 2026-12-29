@@ -23,6 +23,7 @@ export function ImportJobPageExample({
       {(log) =>
         never ? (
           <ImportJobPage
+            waiting={false}
             organisation={DEFAULT_ORGANISATION}
             job="import-controlai"
             runs={[]}
@@ -32,6 +33,7 @@ export function ImportJobPageExample({
           />
         ) : (
           <ImportJobPage
+            waiting={false}
             organisation={DEFAULT_ORGANISATION}
             now={NOW}
             job="import-parliament"

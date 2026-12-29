@@ -4,7 +4,8 @@
 // Luma (fakes/luma.ts) lists them to the import, so they reach the database
 // as production's do: through the import, which links each guest to a
 // supporter. And whom the fake is asked to add as a guest, as a form does, is
-// kept there too, so the next import finds them, as it would on Luma.
+// kept there too, so the next import finds them, as it would on Luma. So is
+// a webhook the fake is asked to make, which it then lists.
 //
 // A storyboard flow's is a file, LUMA_DIR/<scope>.json, its database's name,
 // as flows run at once against one server and each sees only its own; a
@@ -24,7 +25,7 @@ export type FlowLumaGuest = {
   registered_at: string;
   phone_number?: string;
   /** Their answers to the event's questions, such as a postcode. */
-  registration_answers?: { label: string; answer: string }[];
+  registration_answers?: { label: string; value: string }[];
   /** Where they came from, by the link they registered through. */
   utm_source?: string;
 };
@@ -61,15 +62,33 @@ export type FlowLumaEvent = {
   guests: FlowLumaGuest[];
 };
 
+/** A webhook of a calendar's, as Luma's API gives one made through it, with the secret Luma made for it. */
+export type FlowLumaWebhook = {
+  id: string;
+  url: string;
+  event_types: string[];
+  status: "active" | "paused";
+  secret: string;
+  created_at: string;
+};
+
+/** What an event's page on luma.com says of it, as far as a test changes it: its name, its start and end, and its time zone. */
+export type FlowLumaPage = { name?: string; start_at?: string; end_at?: string; timezone?: string };
+
 /**
  * A test's part of the calendar: its own events, guests of the fixture's
- * events beyond the fixture's own, by event, and its own contacts; with
- * `alone`, its events and contacts are the whole calendar's.
+ * events beyond the fixture's own, by event, its own contacts, and what an
+ * event's page on luma.com says of it, by event, for one renamed or moved
+ * there, over what the fixture's page says; the webhooks made through the
+ * API, by calendar, beyond the fixture's; with `alone`, its events and
+ * contacts are the whole calendar's.
  */
 export type FlowLuma = {
   events?: FlowLumaEvent[];
   guests?: Record<string, FlowLumaGuest[]>;
   contacts?: FlowLumaContact[];
+  pages?: Record<string, FlowLumaPage>;
+  webhooks?: Record<string, FlowLumaWebhook[]>;
   alone?: boolean;
 };
 
@@ -98,7 +117,9 @@ export function giveLuma(luma: FlowLuma, { scope = "default", dir = process.env.
 /**
  * Adds `more` to the test's part of the calendar: its events, in place of
  * any of the same ID, its guests of the fixture's events, after those
- * there, and its contacts, in place of any of the same user; alone if
+ * there, its contacts, in place of any of the same user, and what an
+ * event's page says of it, in place of what the test had it say, and a
+ * calendar's webhooks, in place of those the test had it have; alone if
  * either is.
  */
 export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env.LUMA_DIR } = {}): void {
@@ -115,6 +136,8 @@ export function addToLuma(more: FlowLuma, { scope = "default", dir = process.env
         ...luma.contacts.filter((contact) => !contacts.some((other) => other.user_id === contact.user_id)),
         ...contacts,
       ],
+      pages: { ...luma.pages, ...more.pages },
+      webhooks: { ...luma.webhooks, ...more.webhooks },
       alone: luma.alone || !!more.alone,
     },
     { scope, dir },
@@ -132,8 +155,8 @@ export function flowLuma(scope = "default", dir = process.env.LUMA_DIR): Require
       ? (JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as FlowLuma)
       : {};
   }
-  const { events = [], guests = {}, contacts = [], alone = false } = given;
-  return { events, guests, contacts, alone };
+  const { events = [], guests = {}, contacts = [], pages = {}, webhooks = {}, alone = false } = given;
+  return { events, guests, contacts, pages, webhooks, alone };
 }
 
 /**
@@ -166,6 +189,34 @@ export function addGuests(
     });
   }
   giveLuma(luma, { scope, dir });
+}
+
+/**
+ * Keeps a webhook the fake was asked to make for `calendar`, to `url`,
+ * sending `types`, made now: the webhook, sending, with an ID and a secret
+ * of its own, each the same in every run.
+ */
+export function addWebhook(
+  scope: string | undefined,
+  calendar: string,
+  { url, types }: { url: string; types: string[] },
+  at: string,
+  dir = process.env.LUMA_DIR,
+): FlowLumaWebhook {
+  const luma = flowLuma(scope, dir);
+  const webhooks = (luma.webhooks[calendar] ??= []);
+  const nth = webhooks.length + 1;
+  const webhook: FlowLumaWebhook = {
+    id: `wh-made-${calendar}-${nth}`,
+    url,
+    event_types: types,
+    status: "active",
+    secret: `whsec-made-${calendar}-${nth}`,
+    created_at: at,
+  };
+  webhooks.push(webhook);
+  giveLuma(luma, { scope, dir });
+  return webhook;
 }
 
 /** Forgets every Vitest test's part of the calendar, for a test that starts afresh. */

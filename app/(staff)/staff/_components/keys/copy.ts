@@ -6,7 +6,10 @@ import type { SetupCheck, SetupProblem } from "@/lib/keys/checks.server";
 import type { FailureKind } from "@/lib/server/outside-services/outside-failure.server";
 
 /** How a service stands, in the strip at the top of its card, by what asking it with its main key came to. */
-type Stands = Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "none" | "other", string> & {
+type Stands = Record<
+  Extract<FailureKind, "unauthorised" | "rate-limited" | "unreadable"> | "none" | "other",
+  string
+> & {
   /** Before and after what the service named, a link to its page there. */
   works: { before: string; after: string };
 };
@@ -15,14 +18,16 @@ type Stands = Record<Extract<FailureKind, "unauthorised" | "rate-limited"> | "no
  * An outside service's card: its name, as its title; what the site uses
  * its keys for, under the title, around a link to the job that does where
  * one does (`job`); where to go on the service to get its keys, in the
- * bubble the "i" beside a key's name opens, around a link there; and how
- * it stands.
+ * bubble the "i" beside a key's name opens, around a link there; how it
+ * stands; and, where every part of its setup is as the site needs it, that
+ * it's set up, after what the service named, in place of `stands.works.after`.
  */
 type OutsideWords = {
   name: string;
   usedBy: { before: string; job: string; after: string };
   find: { before: string; link: string; after: string };
   stands: Stands;
+  allSet: string;
 };
 
 export const keysCopy = {
@@ -47,8 +52,10 @@ export const keysCopy = {
         none: "No key yet, so can't reach Luma",
         unauthorised: "Luma refuses this key",
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
+        unreadable: "Luma answered, but the site couldn't understand the response",
         other: "Luma couldn't be reached to check the key",
       },
+      allSet: ", and its webhook is set up",
     },
     postmark: {
       name: "Postmark",
@@ -68,8 +75,10 @@ export const keysCopy = {
         none: "No Server API token yet, so nothing can be emailed",
         unauthorised: "Postmark refused this token",
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
+        unreadable: "Postmark answered, but the site couldn't understand the response",
         other: "Postmark couldn't be reached to check the token",
       },
+      allSet: ", and its streams and webhooks are set up",
     },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
@@ -82,12 +91,8 @@ export const keysCopy = {
     keys: {
       luma: { name: "How to get Luma's API key", steps: ["Under **API keys**, add a key, and set it here."] },
       "luma-webhook": {
-        name: "How to get Luma's webhook secret",
-        steps: [
-          "Under **Webhooks**, add a webhook with the copied URL.",
-          "Tick **Calendar Person Subscribed** and **Calendar Person Unsubscribed**, and save it.",
-          "Copy its **Signing secret**, and set it here.",
-        ],
+        name: "How Luma's webhook is set up",
+        steps: ["Under **Webhooks** you'll be able to see the webhook that **Set up webhook** made."],
       },
       postmark: {
         name: "How to get Postmark's Server API token",
@@ -107,6 +112,8 @@ export const keysCopy = {
     copyAddress: "Copy webhook URL",
     // In place of Set key, on the row of a key the site made, to give the service.
     copyPassword: "Copy password",
+    // In place of Set key, on the row of a key the service gives, where its webhook isn't set up: the site sets it up.
+    setUp: "Set up webhook",
     copied: "Copied",
     // In place of a copy button's label for a few seconds, where the browser wouldn't copy.
     failed: "Couldn’t copy",
@@ -123,6 +130,7 @@ export const keysCopy = {
   source: {
     pasted: (who: string, when: string) => `Pasted by ${who}, ${when}`,
     made: (who: string, when: string) => `Made by the site when ${who} opened this page, ${when}`,
+    given: (who: string, when: string) => `Set up by ${who}, ${when}`,
     // Where it's read from the environment, as on a developer's machine.
     environment: (variable: string) => `From the environment variable ${variable}`,
     none: "No key yet",
@@ -133,6 +141,13 @@ export const keysCopy = {
    */
   setup: {
     lines: {
+      "luma-webhook": {
+        none: "The calendar has no webhook to this site yet",
+        secret: "Webhook not set up correctly with signing secret",
+        paused: "The calendar's webhook is paused. Turn it back on under **Webhooks**",
+        // Before the types it doesn't send, in a list.
+        records: "On the calendar's webhook, tick",
+      },
       outbound: {
         none: "No transactional stream with the ID `outbound`. Every Postmark server has one, so check the token is this organisation's",
       },
@@ -156,13 +171,14 @@ export const keysCopy = {
         records: "On the broadcast stream's webhook, tick",
       },
     } satisfies { [Check in SetupCheck]: Record<SetupProblem<Check>, string> },
-    // In place of the lines, where every part is as the site needs it.
-    allSet: "Streams and webhooks set up",
-    /** The records a webhook doesn't send, as Postmark's settings name them, in a list: "Delivery and Bounce". */
-    records: { Bounce: "Bounce", SpamComplaint: "Spam Complaint", Delivery: "Delivery" } satisfies Record<
-      string,
-      string
-    >,
+    /** The records a webhook doesn't send, as the service's settings name them, in a list: "Delivery and Bounce". */
+    records: {
+      "calendar.person.subscribed": "Calendar Person Subscribed",
+      "calendar.person.unsubscribed": "Calendar Person Unsubscribed",
+      Bounce: "Bounce",
+      SpamComplaint: "Spam Complaint",
+      Delivery: "Delivery",
+    } satisfies Record<string, string>,
     and: "and",
   },
   paste: {

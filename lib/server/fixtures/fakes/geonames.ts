@@ -3,7 +3,7 @@ import type { Fake } from "../fake";
 
 // GeoNames' postal codes: the US's file, with a few ZIP codes in San
 // Francisco and New York, one of them twice, as the real file has a few,
-// those of AI Treaty Now's fixture supporters (tests/fixtures/staff-data.sql),
+// those of March to Freeze AI's fixture supporters (tests/fixtures/staff-data.sql),
 // and a forces' post office's, which has no state.
 
 const line = (...fields: (string | number)[]) => fields.join("\t");
@@ -30,7 +30,9 @@ function archive(name: string, text: string): ReadableStream<Uint8Array> {
   });
 }
 
-export const geonamesFake: Fake = ({ hostname, pathname }) =>
-  hostname === "download.geonames.org" && pathname === "/export/zip/US.zip"
-    ? new Response(archive("US.txt", US), { headers: { "Content-Type": "application/zip" } })
-    : undefined;
+export const geonamesFake: Fake = ({ hostname, pathname }) => {
+  if (hostname !== "download.geonames.org") return undefined;
+  // No other country's file is there, as GeoNames answers for a country it has none for.
+  if (pathname !== "/export/zip/US.zip") return new Response("Not found", { status: 404 });
+  return new Response(archive("US.txt", US), { headers: { "Content-Type": "application/zip" } });
+};

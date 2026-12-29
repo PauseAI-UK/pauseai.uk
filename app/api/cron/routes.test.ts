@@ -2,12 +2,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query, queryAsOwner } from "@/lib/server/db.server";
-import { PAUSEAI_UK_ORGANISATION, TREATY_ORGANISATION } from "@/lib/organisations";
+import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { JOBS } from "@/lib/import-runs";
+import { JOBS, TRY_AGAIN } from "@/lib/import-runs";
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "s3cret");
@@ -42,14 +42,14 @@ describeWithDatabase("POST /api/cron/<job>", () => {
 
   it("runs a job for the organisation the call names, or its address's when it names none, and refuses one there isn't, or one the job doesn't run for", async () => {
     expect((await tidy(JSON.stringify({ org: 99 }))).status).toBe(400);
-    const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
+    const forAlliance = JSON.stringify({ org: ALLIANCE_ORGANISATION.id });
     // The Senedd's members are PauseAI UK's alone.
-    expect((await call("import-senedd", undefined, forTreaty)).status).toBe(400);
+    expect((await call("import-senedd", undefined, forAlliance)).status).toBe(400);
     expect(await queryAsOwner("SELECT 1 FROM import_runs")).toEqual([]);
-    expect((await tidy(forTreaty)).status).toBe(200);
+    expect((await tidy(forAlliance)).status).toBe(200);
     expect((await tidy("")).status).toBe(200);
     expect(await queryAsOwner("SELECT org_id AS org, job FROM import_runs ORDER BY id")).toEqual([
-      { org: TREATY_ORGANISATION.id, job: "tidy-logs" },
+      { org: ALLIANCE_ORGANISATION.id, job: "tidy-logs" },
       { org: PAUSEAI_UK_ORGANISATION.id, job: "tidy-logs" },
     ]);
   });
@@ -62,6 +62,37 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     ]);
     // It's no longer going, so the next run goes.
     expect(await runningNow("import-senedd")).toBeUndefined();
+  });
+
+  it("asks to be tried again when a run with another try to come fails only as a service down would, keeping it as tried again", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    server.use(http.get("https://business.senedd.wales/*", () => new HttpResponse(null, { status: 500 })));
+    const again = JSON.stringify({ again: true });
+    const res = await call("import-senedd", undefined, again);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(TRY_AGAIN);
+    // With no try to come, it fails, as any run does.
+    await expect(call("import-senedd")).rejects.toThrow();
+    expect(await query("SELECT status, tried_again AS tried FROM import_runs ORDER BY id")).toEqual([
+      { status: "failed", tried: true },
+      { status: "failed", tried: false },
+    ]);
+  });
+
+  it("asks to be tried again for a run that finished with only problems that pass by themselves", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(
+      http.get("https://public-api.luma.com/v1/events/guests/list", () => new HttpResponse(null, { status: 503 })),
+    );
+    expect(await (await call("import-luma", undefined, JSON.stringify({ again: true }))).json()).toEqual(TRY_AGAIN);
+    expect(await query("SELECT status, tried_again AS tried FROM import_runs")).toEqual([
+      { status: "ok", tried: true },
+    ]);
+  });
+
+  it("answers as the run did when it went right, whether or not another try comes", async () => {
+    expect(await (await tidy(JSON.stringify({ again: true }))).json()).not.toEqual(TRY_AGAIN);
+    expect(await query("SELECT tried_again AS tried FROM import_runs")).toEqual([{ tried: false }]);
   });
 
   it("doesn't run a job while a staff member's run of it is going, and says so", async () => {
@@ -103,6 +134,14 @@ describeWithDatabase("POST /api/cron/<job>", () => {
       people: 6,
       contacts: 3,
     });
+  });
+
+  it("waits for Luma's key on the schedule's run, rather than failing, though a staff member's runs all the same", async () => {
+    vi.stubEnv("LUMA_API_KEY", "");
+    expect(await answer("import-luma")).toEqual({ waitingForKey: true });
+    expect(await queryAsOwner("SELECT 1 FROM import_runs")).toEqual([]);
+    await expect(call("import-luma", undefined, JSON.stringify({ startedBy: "jo@pauseai.uk" }))).rejects.toThrow();
+    expect(await query("SELECT job, status FROM import_runs")).toEqual([{ job: "import-luma", status: "failed" }]);
   });
 
   it("copies the fixture's UK chapter contacts from CiviCRM and says what it did", async () => {
@@ -157,12 +196,12 @@ describeWithDatabase("POST /api/cron/<job>", () => {
   });
 
   it("loads the postal codes of the country of an organisation that keeps a list, and not PauseAI UK's", async () => {
-    const forTreaty = JSON.stringify({ org: TREATY_ORGANISATION.id });
-    const res = await call("import-postal-codes", undefined, forTreaty);
+    const forAlliance = JSON.stringify({ org: ALLIANCE_ORGANISATION.id });
+    const res = await call("import-postal-codes", undefined, forAlliance);
     // The fixture's file of the US's: five ZIP codes, one of them twice.
     expect(await res.json()).toEqual({ codes: 8, added: 8, changed: 0 });
     expect(await queryAsOwner("SELECT DISTINCT org_id AS org FROM postcode_places")).toEqual([
-      { org: TREATY_ORGANISATION.id },
+      { org: ALLIANCE_ORGANISATION.id },
     ]);
     // PauseAI UK looks its postcodes up one at a time, so the job doesn't run for it.
     expect((await call("import-postal-codes")).status).toBe(400);
@@ -202,6 +241,7 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     expect((await tidy("7")).status).toBe(400);
     expect((await tidy(JSON.stringify({ startedBy: 7 }))).status).toBe(400);
     expect((await tidy(JSON.stringify({ marked: "yes" }))).status).toBe(400);
+    expect((await tidy(JSON.stringify({ again: "yes" }))).status).toBe(400);
     expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
   });
 

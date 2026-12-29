@@ -158,7 +158,7 @@ describe("getThankedDonors", () => {
       session("cs_2", 200, "  ", "b@example.org", "yes"),
       session("cs_3", 300, "No Answer", "c@example.org", null),
       session("cs_4", 400, "Before The Question", "d@example.org"),
-      { id: "cs_5", created: 500, customer_details: null, custom_fields: [] },
+      { ...session("cs_5", 500, null, null, "yes"), customer_details: null },
     );
     expect(await getThankedDonors()).toEqual([]);
   });

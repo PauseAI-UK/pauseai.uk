@@ -1,6 +1,6 @@
 // Every word the march sign-up's cards show (app/(sites)/_components/): the share card's,
 // and the form's, from ./march-form. The page's own text is in its components.
-import { march } from "./march";
+import type { MarchSaid } from "@/lib/marches";
 import { marchFormCopy, marchFormErrors } from "../march-form";
 import { MARCH_SHORT_PATH } from "./redirect-addresses";
 import { site } from "./site";
@@ -33,12 +33,14 @@ export type ShareSource =
 /** The sign-up's address as every share option gives it out, tagged as a share. */
 const shareUrl = `${signupUrl}?utm_source=sh`;
 
-const emailSubject = `The biggest ever demonstration for AI safety - ${march.city}, ${march.dateLong}`;
+/** A shared email's subject, and a post's title, with when and where `march`, the next march as it stands, is. */
+const emailSubject = (march: MarchSaid) =>
+  `The biggest ever demonstration for AI safety - ${march.city}, ${march.dateLong}`;
 
 /** The end of the share message, and the whole of it where posts are short. */
 const shortMessage =
   `PauseAI UK is organising a march through London, expected to be the biggest ever demonstration for AI safety.\n\n` +
-  `Saturday 10 April 2027, 12–3pm\n\n` +
+  `Saturday 13 March 2027, 12–3pm\n\n` +
   `Register now: ${shareUrl}`;
 
 /**
@@ -59,8 +61,8 @@ export const marchSignupCopy = {
     /** Under it: what will arrive, at the address they gave, so they can spot a typo. */
     inTouch: (email: string) =>
       `You should receive an email at ${email} shortly with a calendar invite. We’ll send an update with more information closer to the date.`,
-    /** Then, in bold, when and where. */
-    seeYou: `See you on ${march.dateLong} in ${march.city}!`,
+    /** Then, in bold, when and where `march`, the march as it stands, is. */
+    seeYou: (march: MarchSaid) => `See you on ${march.dateLong} in ${march.city}!`,
     title: "Double your impact",
     /** "The average AI researcher puts an [18% chance] on …", the link to the survey that found it. */
     impact: {

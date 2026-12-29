@@ -63,7 +63,7 @@ describeWithDatabase("broadcast replies", () => {
     const march = await broadcast("March", "text");
     await reply(news.copy, "g1", true, null);
     await reply(news.copy, "g2", false, "nothing");
-    await countBroadcastReplies(undefined);
+    await countBroadcastReplies();
     expect(await open()).toEqual([]);
     await reply(news.copy, "g3", false, null);
     // Two replies from one person are one person to check, as the broadcast's tab counts them; someone else is another.
@@ -71,7 +71,7 @@ describeWithDatabase("broadcast replies", () => {
     await reply(march.copy, "g5", false, null);
     const { id: other } = await addRow("broadcast_messages", { mailing_id: march.mailing });
     await reply(other, "g6", false, null);
-    await countBroadcastReplies(undefined);
+    await countBroadcastReplies();
     expect(await open()).toEqual([
       { mailing: news.mailing, replies: 1 },
       { mailing: march.mailing, replies: 2 },
@@ -96,7 +96,7 @@ describeWithDatabase("broadcast replies", () => {
       "UPDATE broadcast_replies SET outcome = 'nothing', dealt_by = $1, dealt_at = now() WHERE gmail_message_id = 'g3'",
       [JO],
     );
-    await sweepNotifications([broadcastReplies], undefined);
+    await sweepNotifications([broadcastReplies]);
     expect(await open()).toEqual([{ mailing: march.mailing, replies: 2 }]);
     expect(sent).toHaveLength(2);
   });

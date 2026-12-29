@@ -28,7 +28,7 @@ describeWithDatabase("the seed data's notifications", () => {
       ).map(({ kind, about }) => `${kind}: ${about}`);
     const seeded = await open();
     expect([...new Set(seeded.map((line) => line.split(":")[0]))]).toEqual(Object.keys(NOTIFICATION_KINDS).sort());
-    await sweepNotifications(Object.values(OPEN_KINDS), undefined);
+    await sweepNotifications(Object.values(OPEN_KINDS));
     expect(await open()).toEqual(seeded);
   });
 });

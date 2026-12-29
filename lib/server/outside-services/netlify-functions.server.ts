@@ -41,6 +41,8 @@ export async function startJobFunction(start: Omit<JobStart, "site">): Promise<v
   if (!site) throw notSet("netlify", "SITE_ORIGIN");
   const res = await netlify.ask(new URL(`/.netlify/functions/${RUN_JOB}`, site).toString(), {
     method: "POST",
+    // A second start would run the job a second time, as the first is marked running for it.
+    repeat: "once",
     headers: { Authorization: `Bearer ${await netlify.key()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ ...start, site } satisfies JobStart),
   });

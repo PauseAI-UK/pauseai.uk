@@ -27,6 +27,22 @@ export const supporterBadgesGallery: Example[] = [
         ),
       },
       {
+        label: "Someone who asked to be told of a march near them, and has signed up for none",
+        render: () => (
+          <StaffPage as="div">
+            <SupporterBadges
+              supporter={{
+                ...exampleSupporter,
+                lumaContact: false,
+                events: 0,
+                letters: 0,
+                sources: ["march-interest"],
+              }}
+            />
+          </StaffPage>
+        ),
+      },
+      {
         label: "A member",
         render: () => (
           <StaffPage as="div">

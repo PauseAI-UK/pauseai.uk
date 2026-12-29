@@ -1,6 +1,7 @@
 import { test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { LOCAL_URL } from "../checkout.mjs";
+import { loopbackOrigins } from "@/lib/server/fixtures/fixture-env.mjs";
 import type { PlaceholderText } from "./report/frames";
 import { iconsLevelWithWords } from "./icons-level";
 import { tableDatesOnOneLine } from "./table-dates";
@@ -95,6 +96,7 @@ async function picture(
   // ready to be drawn is only what's pictured, the element `of` when there is
   // one, so a frame of one example costs the same however big its page.
   const root = of ? await of.elementHandle() : null;
+  await filmsAtStart(page);
   const inWindow = await page
     .evaluate(async (root) => {
       const pictured = root ?? document.body;
@@ -121,11 +123,45 @@ async function picture(
       await Promise.all(images.map((img) => img.decode().catch(() => {})));
       // An image shown small and also, elsewhere, large (the gallery's post
       // cards) can show either file: Chromium takes a larger candidate of a
-      // srcset in place of the one it would pick if it has loaded it
-      // already, so which it shows turns on which loaded first. Chosen
-      // again now, with every image loaded, it takes the larger every time.
-      const chosen = images.filter((img) => img.hasAttribute("srcset"));
-      for (const img of chosen) img.setAttribute("srcset", img.getAttribute("srcset")!);
+      // srcset in place of the one it would pick if it has the larger in its
+      // cache, so which it shows turns on what loaded first. So each is left
+      // only the one Chromium picks with nothing cached: the first at least
+      // as dense as the screen, at the width its `sizes` gives.
+      const pick = (el: HTMLImageElement | HTMLSourceElement) => {
+        const candidates = el.srcset.split(/,\s+/).map((candidate) => {
+          const [address, size = "1x"] = candidate.trim().split(/\s+/);
+          return { address, size };
+        });
+        if (candidates.length < 2) return;
+        // How wide `sizes` says it's shown: the length after the first condition that holds, or the one with none.
+        const lengths = (el.sizes || "100vw").split(/,(?![^(]*\))/).map((entry) => {
+          const text = entry.trim();
+          // The length starts at the last space outside brackets, as a condition and a calc() have spaces in theirs.
+          let [depth, start] = [0, 0];
+          for (const [at, letter] of [...text].entries()) {
+            if (letter === "(") depth++;
+            else if (letter === ")") depth--;
+            else if (letter === " " && depth === 0) start = at;
+          }
+          return { condition: text.slice(0, start), length: text.slice(start).trim() };
+        });
+        const ruler = document.createElement("div");
+        ruler.style.cssText = `position: fixed; visibility: hidden; width: ${lengths.find(({ condition }) => !condition || matchMedia(condition).matches)!.length}`;
+        document.body.append(ruler);
+        const width = ruler.getBoundingClientRect().width;
+        ruler.remove();
+        const dense = candidates
+          .map(({ address, size }) => ({
+            only: `${address} ${size}`,
+            density: size.endsWith("w") ? parseFloat(size) / width : parseFloat(size),
+          }))
+          .sort((a, b) => a.density - b.density);
+        el.srcset = (dense.find(({ density }) => density >= devicePixelRatio) ?? dense.at(-1)!).only;
+      };
+      const chosen = images.filter((img) => img.srcset || img.closest("picture"));
+      for (const img of chosen) {
+        for (const el of [img, ...(img.closest("picture")?.querySelectorAll("source") ?? [])]) pick(el);
+      }
       // The choice is made a moment after the attribute is set.
       await new Promise((done) => setTimeout(done, 0));
       await Promise.all(
@@ -245,6 +281,26 @@ async function repaint(page: Page, hovered: boolean): Promise<void> {
       }
       await tick();
     }, hovered)
+    // A page that navigated away: take the picture anyway.
+    .catch(() => {});
+}
+
+/**
+ * Puts each film that plays by itself (FreezeFilm) back to how it was before
+ * it played, and keeps it there, so its picture is always of its still. A
+ * page pictured whole is made as tall as it is, which would bring the film
+ * on screen and set it going. A flow checks it plays before its frame.
+ */
+async function filmsAtStart(page: Page): Promise<void> {
+  await page
+    .evaluate(() => {
+      for (const film of document.querySelectorAll<HTMLVideoElement>("video[data-plays-itself]")) {
+        film.play = () => Promise.reject(new DOMException("Held still for a picture", "NotAllowedError"));
+        // Not load(), which starts fetching a film whatever its preload says, so its controls would show how
+        // much had come by the time of the picture. Its address set again puts it back without fetching.
+        film.src = film.currentSrc;
+      }
+    })
     // A page that navigated away: take the picture anyway.
     .catch(() => {});
 }
@@ -505,33 +561,45 @@ async function wholePage(page: Page): Promise<Buffer> {
 const SHOWN_ORIGIN = "https://pauseai.example.org";
 
 /**
- * Puts SHOWN_ORIGIN in place of the server's origin wherever the page's text
- * shows it, and gives back what puts the text back as it was, so the flow
- * goes on with the page it had. A link the site writes out in full (in an
- * email, a text, a staff page's copy of a text) has the address of the
- * server that wrote it, and each checkout serves its build on its own port,
- * so the same frame was pictured differently on main and on a branch. Only
- * what's shown changes: a link's target is never pictured.
+ * Each address of the build's, and what a frame shows in its place: the
+ * build's own as SHOWN_ORIGIN, and each other organisation's
+ * (loopbackOrigins()) by the first word of its own address there, as
+ * marchtofreeze.ai's is https://marchtofreeze.example.org.
+ */
+const SHOWN_ORIGINS = [
+  { from: new URL(LOCAL_URL).origin, to: SHOWN_ORIGIN },
+  ...Object.entries(loopbackOrigins(LOCAL_URL)).map(([host, origin]) => ({
+    from: origin,
+    to: `https://${host.split(".")[0]}.example.org`,
+  })),
+];
+
+/**
+ * Puts what SHOWN_ORIGINS shows in place of each of the server's addresses
+ * wherever the page's text shows one, and gives back what puts the text
+ * back as it was, so the flow goes on with the page it had. A link the site
+ * writes out in full (in an email, a text, a staff page's copy of a text)
+ * has the address of the server that wrote it, and each checkout serves its
+ * build on its own port, so the same frame was pictured differently on main
+ * and on a branch. Only what's shown changes: a link's target is never
+ * pictured.
  */
 async function showOrigin(page: Page): Promise<() => Promise<void>> {
   const swaps = await page
-    .evaluateHandle(
-      ({ from, to }) => {
-        const undo: (() => void)[] = [];
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-          if (!node.data.includes(from)) continue;
-          const text = node;
-          const data = text.data;
-          text.data = data.replaceAll(from, to);
-          undo.push(() => {
-            text.data = data;
-          });
-        }
-        return undo;
-      },
-      { from: new URL(LOCAL_URL).origin, to: SHOWN_ORIGIN },
-    )
+    .evaluateHandle((shown) => {
+      const undo: (() => void)[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        if (!shown.some(({ from }) => node!.data.includes(from))) continue;
+        const text = node;
+        const data = text.data;
+        text.data = shown.reduce((words, { from, to }) => words.replaceAll(from, to), data);
+        undo.push(() => {
+          text.data = data;
+        });
+      }
+      return undo;
+    }, SHOWN_ORIGINS)
     // A page that navigated away: take the picture anyway.
     .catch(() => undefined);
   return async () => {

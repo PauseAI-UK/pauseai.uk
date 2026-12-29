@@ -1,4 +1,4 @@
-// The WhatsApp waiting room's words (docs/domain-concepts.md, "The waiting room"):
+// The WhatsApp waiting room's words (docs/concepts/broadcasts.md, "The waiting room"):
 // what our number says in the chat, the staff page's, the notification of
 // who's to check, and the problems it reports. The /whatsapp page's are
 // with the site's (lib/content/pauseai-uk/whatsapp.ts).

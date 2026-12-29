@@ -6,7 +6,7 @@
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import type { Organisation } from "@/lib/organisations";
-import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_IMAGES } from "@/lib/site-hosts";
+import { PAUSEAI_UK_FILES, STAFF_IMAGES } from "@/lib/site-hosts";
 
 /**
  * A redirect, written as next.config.ts's are: `source` is a path whose
@@ -17,13 +17,10 @@ import { PAUSEAI_UK_FILES, STAFF_IMAGES, TREATY_IMAGES } from "@/lib/site-hosts"
 export type Redirect = { source: string; destination: string; permanent: boolean };
 
 // Files were in public/ by kind before each organisation had one folder
-// there: AI Treaty Now's pictures at /images/ai-treaty-now/…, which its
-// live page and its link previews gave out, and the staff pages' at
-// /images/staff/…. Each keeps working, at the same file where it is now, at
+// there: the staff pages' pictures at /images/staff/…. They keep working, at the same file where it is now, at
 // every organisation's address. So do the staff pages' folders with no page
 // of their own, which every organisation's staff pages have.
 const EVERY_SITE: Redirect[] = [
-  { source: "/images/ai-treaty-now/:path*", destination: `${TREATY_IMAGES}/:path*`, permanent: true },
   { source: "/images/staff/:path*", destination: `${STAFF_IMAGES}/:path*`, permanent: true },
   { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
   {
@@ -57,6 +54,13 @@ const PAUSEAI_UK: Redirect[] = [
   // keeps working, at the same page under /demonstrations.
   { source: "/protests", destination: "/track-record", permanent: false },
   { source: "/protests/:path+", destination: "/demonstrations/:path+", permanent: true },
+  // London's 2027 march was the March Against AI Extinction on 10 April
+  // 2027, at this address, which was shared and printed.
+  {
+    source: "/demonstrations/march-against-ai-extinction-apr-27",
+    destination: "/demonstrations/march-to-freeze-ai-mar-27",
+    permanent: true,
+  },
   // /campaigns goes to the first campaign in priority order, which can
   // change, so temporary. Here rather than a page's redirect(): a page
   // that redirects while rendering leaves the site's header and footer

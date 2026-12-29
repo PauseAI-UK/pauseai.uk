@@ -3,7 +3,7 @@ import { captionLayout, type CaptionMeasure } from "./qrCaption";
 import { qrShape, qrSvg } from "./qrShape";
 
 /** Every character is 0.6em wide. */
-const measure: CaptionMeasure = (_kind, text, fontSize) => text.length * fontSize * 0.6;
+const measure: CaptionMeasure = (text, fontSize) => text.length * fontSize * 0.6;
 
 describe("captionLayout", () => {
   it("leaves the image square when there is no caption", () => {
@@ -24,6 +24,11 @@ describe("captionLayout", () => {
     expect(layout.lines[1].baseline).toBeGreaterThan(layout.lines[0].baseline);
     expect(layout.height).toBeGreaterThan(layout.lines[1].baseline);
     expect(layout.overflow).toBe(false);
+  });
+
+  it("sets the link as big as the label when it fits", () => {
+    const layout = captionLayout(1000, { label: "Join us", link: "pauseai.uk" }, measure);
+    expect(layout.lines[1].fontSize).toBe(layout.lines[0].fontSize);
   });
 
   it("wraps a long label onto a second line", () => {

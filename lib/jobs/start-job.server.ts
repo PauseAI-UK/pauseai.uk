@@ -17,11 +17,10 @@ import { runJob } from "./jobs.server";
  * says whether it started. On Netlify it's the background function's, as a
  * scheduled run is (netlify/scheduled.ts), which goes on for 15 minutes. A
  * build without Netlify's functions, such as a local or fixture one, runs
- * it itself once it has answered; `request` is for the links that run
- * emails (runJob). Throws if the background function won't start, leaving
+ * it itself once it has answered. Throws if the background function won't start, leaving
  * the job free to run.
  */
-export async function startJob(job: ImportJob, startedBy: string, request: Request | undefined): Promise<boolean> {
+export async function startJob(job: ImportJob, startedBy: string): Promise<boolean> {
   if (!(await startRunning(job, startedBy))) return false;
   const organisation = await currentOrganisation();
   if (!hasJobFunction()) {
@@ -29,7 +28,7 @@ export async function startJob(job: ImportJob, startedBy: string, request: Reque
     after(() =>
       inOrganisation(organisation, async () => {
         try {
-          await runJob(job, startedBy, request, { marked: true });
+          await runJob(job, startedBy, { marked: true });
         } catch (error) {
           // The run is kept as failed already; this keeps the error, as a scheduled run's is when it's thrown.
           await keepCaught(error, importPath(job));

@@ -3,8 +3,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { sql } from "@/tests/build";
+import { testSite } from "@/tests/site";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { hashOf } from "@/lib/supporters/email-settings.server";
+import { hashOf } from "@/lib/supporters/preference-links.server";
 import { GET } from "@/app/(sites)/pauseai-uk/(site)/write/[token]/[slug]/route";
 import { HAS_MP } from "./broadcasts";
 import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
@@ -51,10 +52,11 @@ async function copyTo(
   return `tok-${id}`;
 }
 
-it("gives someone with an MP a link to write to them in each campaign the words link to, by their copy's token", () => {
+it("gives someone with an MP a link to write to them in each campaign the words link to, by their copy's token", async () => {
+  const site = await testSite();
   const merge = { name: "Jane Smith", values: { mpName: "Lucy Powell" }, meets: [HAS_MP] };
   const fields = ["firstName", "mpName", "mpLink:support-sobel-bill", "mpLink:made-by-staff"];
-  expect(withWriteLinks(merge, "tok-1", fields)).toEqual({
+  expect(withWriteLinks(site, merge, "tok-1", fields)).toEqual({
     name: "Jane Smith",
     values: {
       mpName: "Lucy Powell",
@@ -65,7 +67,7 @@ it("gives someone with an MP a link to write to them in each campaign the words 
   });
   // Someone with no MP is never sent one.
   const without = { values: {}, meets: [] };
-  expect(withWriteLinks(without, "tok-1", fields)).toBe(without);
+  expect(withWriteLinks(site, without, "tok-1", fields)).toBe(without);
 });
 
 describeWithDatabase("where a link to write to their MP goes", () => {
@@ -140,7 +142,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     await importFromLuma({
       events: [
         lumaEvent("evt-2", "evt-2", "2026-10-08T18:00:00Z", null, {
-          guests: [{ ...later, registration_answers: [{ label: "What's your postcode?", answer: "LS1 1AA" }] }],
+          guests: [{ ...later, registration_answers: [{ label: "What's your postcode?", value: "LS1 1AA" }] }],
         }),
       ],
     });

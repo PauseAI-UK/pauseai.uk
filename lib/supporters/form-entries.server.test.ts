@@ -482,6 +482,65 @@ describeWithDatabase("addFormEntry", () => {
     ]);
   });
 
+  it("keeps the city someone picked from the list, by its id and its name, with where it is kept once, and none for a form that asks for none", async () => {
+    const entry = {
+      name: "Lena Meyer",
+      email: "lena.meyer@example.com",
+      phone: null,
+      city: "Berlin",
+      postcode: null,
+      consent: true,
+      utmSource: null,
+    };
+    const berlin = {
+      id: 2950159,
+      name: "Berlin",
+      plain: null,
+      english: null,
+      region: "State of Berlin",
+      country: "DE",
+      latitude: 52.52437,
+      longitude: 13.41053,
+      population: 3426354,
+    };
+    const picked = await addFormEntry("march-2026-11", { ...entry, picked: berlin });
+    // Someone else picks it too, and one types a town, which is no city of the list's.
+    const again = await addFormEntry("march-2026-11", { ...entry, email: "max.braun@example.com", picked: berlin });
+    const typed = await addFormEntry("march-2026-11", { ...entry, email: "sam@example.com" });
+    expect(await query("SELECT id::int AS id, city, geonames_id FROM form_entries ORDER BY id")).toEqual([
+      { id: picked, city: "Berlin", geonames_id: 2950159 },
+      { id: again, city: "Berlin", geonames_id: 2950159 },
+      { id: typed, city: "Berlin", geonames_id: null },
+    ]);
+    expect(await query("SELECT geonames_id, name, country, latitude, longitude FROM city_places")).toEqual([
+      { geonames_id: 2950159, name: "Berlin", country: "DE", latitude: 52.52437, longitude: 13.41053 },
+    ]);
+    // Each who picked it is placed by it, and the one who typed its name isn't, as a name alone is looked up.
+    expect(
+      await query(
+        `SELECT l.matched_value AS email, p.place, p.region, p.basis, p.given, p.latitude FROM supporter_place p
+         JOIN supporter_links l ON l.supporter_id = p.supporter_id ORDER BY 1`,
+      ),
+    ).toEqual([
+      {
+        email: "lena.meyer@example.com",
+        place: "Berlin",
+        region: null,
+        basis: "city",
+        given: "Berlin",
+        latitude: 52.52437,
+      },
+      {
+        email: "max.braun@example.com",
+        place: "Berlin",
+        region: null,
+        basis: "city",
+        given: "Berlin",
+        latitude: 52.52437,
+      },
+    ]);
+  });
+
   it("keeps what Luma said for each event an entry registered them on, as one line of their history", async () => {
     await addRows(
       "luma_events",

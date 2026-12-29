@@ -101,8 +101,8 @@ describe("PauseCon's page", () => {
       .toHaveAttribute("href", "https://pauseai.info/code-of-conduct");
     // The march is our own sign-up page for it.
     await expect
-      .element(page.getByRole("link", { name: "PauseAI march on Saturday 10 April 2027" }))
-      .toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
+      .element(page.getByRole("link", { name: "PauseAI march on Saturday 13 March 2027" }))
+      .toHaveAttribute("href", "/demonstrations/march-to-freeze-ai-mar-27");
     await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
   });
 

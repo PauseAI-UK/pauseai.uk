@@ -3,7 +3,8 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { mailingsCopy } from "../mailings/copy";
-import TextVersions, { type VersionSide } from "./TextVersions";
+import type { VersionSide } from "@/lib/broadcasts/template-choice";
+import TextVersions from "./TextVersions";
 import { TextVersionsExample } from "./TextVersions.gallery.client";
 
 const copy = broadcastsCopy.broadcastPages.textVersions;
