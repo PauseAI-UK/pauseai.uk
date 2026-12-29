@@ -54,7 +54,15 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
  * our number, letting them in opens a chat to send it from the staff
  * member's own, or, while no link is set, waits for one.
  */
-function Buttons({ person, link, actions }: { person: WaitingPerson; link?: string; actions: WaitingRoomActions }) {
+function Buttons({
+  person,
+  link,
+  actions,
+}: {
+  person: WaitingPerson;
+  link?: CommunityLink;
+  actions: WaitingRoomActions;
+}) {
   return (
     <>
       {person.answerable ? (
@@ -66,7 +74,7 @@ function Buttons({ person, link, actions }: { person: WaitingPerson; link?: stri
           <Refusal />
         </ResultForm>
       ) : (
-        link && <SendLinkInWhatsApp id={person.id} number={person.number} link={link} approve={actions.letIn} />
+        link && <SendLinkInWhatsApp id={person.id} number={person.number} link={link.link} approve={actions.letIn} />
       )}
       <ResultForm action={actions.dismiss} says={{ gone: copy.refused.gone }} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
@@ -122,7 +130,7 @@ function Person({
   opened,
 }: {
   person: WaitingPerson;
-  link?: string;
+  link?: CommunityLink;
   actions: WaitingRoomActions;
   organisation: Organisation;
   viewer: string;
@@ -160,7 +168,7 @@ function Person({
             deciding ? (
               <Buttons person={person} link={link} actions={actions} />
             ) : (
-              link && needsLink(person) && <SendLinkInWhatsApp id={person.id} number={person.number} link={link} />
+              link && needsLink(person) && <SendLinkInWhatsApp id={person.id} number={person.number} link={link.link} />
             )
           }
         >
@@ -254,7 +262,7 @@ export default function WaitingRoom({
   state: WaitingState;
   people: WaitingPerson[];
   /** The community's link, or none while it isn't set. */
-  link?: string;
+  link?: CommunityLink;
   counts: Record<WaitingState, number>;
   /**
    * How many wait on the waiting room for the viewer and for others, as the

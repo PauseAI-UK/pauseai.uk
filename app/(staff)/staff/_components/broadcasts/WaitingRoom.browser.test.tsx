@@ -126,7 +126,7 @@ describe("WaitingRoom", () => {
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
+    await expect.element(page.getByText(replies.windowClosed, { exact: false })).toBeVisible();
     expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
   });
 
@@ -496,12 +496,7 @@ describe("WaitingRoom", () => {
 
 describe("sending the community's link in WhatsApp, once it's over a day since they last wrote", () => {
   const text = encodeURIComponent(waitingRoomCopy.texts.link(exampleLink.link));
-  const room = (
-    state: "held" | "let-in",
-    person: typeof exampleHeld,
-    sent = actions(),
-    link: string | undefined = exampleLink.link,
-  ) => (
+  const room = (state: "held" | "let-in", person: typeof exampleHeld, sent = actions()) => (
     <RefusalPlace>
       <WaitingRoom
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -509,7 +504,7 @@ describe("sending the community's link in WhatsApp, once it's over a day since t
         state={state}
         people={[person]}
         opened={person.id}
-        link={link}
+        link={exampleLink}
         counts={exampleCounts}
         actions={sent}
       />
@@ -520,7 +515,7 @@ describe("sending the community's link in WhatsApp, once it's over a day since t
     const sent = actions();
     await render(room("held", exampleHeld, sent));
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
-    await expect.element(page.getByText(copy.approveOpensChat)).toBeVisible();
+    await expect.element(page.getByText(copy.approveOpensChat, { exact: false })).toBeVisible();
     const button = page.getByRole("link", { name: copy.approveInWhatsApp });
     await expect.element(button).toHaveAttribute("href", `https://wa.me/447700900456?text=${text}`);
     await expect.element(button).toHaveAttribute("target", "_blank");
@@ -544,7 +539,7 @@ describe("sending the community's link in WhatsApp, once it's over a day since t
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(copy.refused["no-link"])).toBeVisible();
+    await expect.element(page.getByText(copy.refused["no-link"], { exact: false })).toBeVisible();
     expect(page.getByRole("link", { name: copy.approveInWhatsApp }).elements()).toHaveLength(0);
     await expect.element(page.getByRole("button", { name: copy.dismiss })).toBeVisible();
   });

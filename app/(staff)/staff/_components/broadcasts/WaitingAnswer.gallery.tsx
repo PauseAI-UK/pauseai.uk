@@ -3,7 +3,7 @@
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { WaitingRoomExample } from "./WaitingRoom.gallery.client";
-import { exampleHeld, exampleLetInByStaff, exampleLink, exampleQuestion } from "./WaitingRoom.examples";
+import { exampleHeld, exampleLink, exampleQuestion } from "./WaitingRoom.examples";
 
 export const waitingAnswerGallery: Example[] = [
   {
@@ -28,28 +28,6 @@ export const waitingAnswerGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <WaitingRoomExample state="held" people={[exampleHeld]} link={exampleLink} />
-          </StaffPage>
-        ),
-      },
-    ],
-  },
-  {
-    name: "SendLinkInWhatsApp",
-    file: "app/(staff)/staff/_components/broadcasts/SendLinkInWhatsApp.tsx",
-    variants: [
-      {
-        label: "In Approve's place, for someone held who last wrote over a day ago",
-        render: () => (
-          <StaffPage as="div">
-            <WaitingRoomExample state="held" people={[exampleHeld]} link={exampleLink} />
-          </StaffPage>
-        ),
-      },
-      {
-        label: "For someone approved, once their row is opened, whom the site couldn't send the link",
-        render: () => (
-          <StaffPage as="div">
-            <WaitingRoomExample state="let-in" people={[exampleLetInByStaff]} link={exampleLink} />
           </StaffPage>
         ),
       },

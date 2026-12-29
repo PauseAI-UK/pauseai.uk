@@ -54,7 +54,7 @@ export default function SendLinkInWhatsApp({
 }: To & { id: number; approve?: (form: FormData) => Promise<FormResult<DecisionRefusal>> }) {
   if (!approve) {
     return (
-      <ButtonAnchor {...chat(to)} variant="ghost" size="small">
+      <ButtonAnchor {...chat(to)} variant="ghost" size="small" fit>
         {copy.sendInWhatsApp}
       </ButtonAnchor>
     );
