@@ -46,6 +46,7 @@
     "data:hero-photos": "node scripts/hero-photos-avif.mjs",
     "data:freeze-photos": "node scripts/freeze-photos.mjs",
     "data:cities": "node scripts/geonames-cities.mjs",
+    "data:german-postcodes": "node scripts/german-postcodes.mjs",
     "march:preview": "node scripts/march-preview.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:own": "node scripts/own-postgres.mjs",

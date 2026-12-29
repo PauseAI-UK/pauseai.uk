@@ -20,3 +20,4 @@ Find which tests take over a second alone (`vitest --reporter=verbose` prints ea
 
 - 2026-12-15: `scripts/fresh-database.test.ts` and `tests/checks/feature-imports.test.ts` timed out in one `npm run test:changed` while another checkout worked, and passed in the next, ~5 min
 - 2026-12-15: `pausecon.browser.test.tsx` failed `npm run gate -- --only test` at a load of about 44, waiting on an IntersectionObserver; passed three times alone, ~5 min
+- 2026-12-28: `tests/checks/outside-bindings.test.ts` timed out at 5 seconds in a gate run with `backup/`'s tests running beside it, and passed alone, ~5 min
