@@ -33,6 +33,7 @@ export function WaitingRoomExample({
             viewer="jo@pauseai.uk"
             state={state}
             people={people}
+            link={link?.link}
             counts={exampleCounts}
             actions={{
               letIn: (form) => (log("letIn")(form), Promise.resolve({ ok: true })),

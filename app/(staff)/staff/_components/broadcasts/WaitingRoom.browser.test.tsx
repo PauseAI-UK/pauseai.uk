@@ -55,7 +55,7 @@ describe("WaitingRoom", () => {
           organisation={PAUSEAI_UK_ORGANISATION}
           viewer="jo@pauseai.uk"
           state="held"
-          people={[exampleHeld]}
+          people={[{ ...exampleHeld, answerable: true }]}
           counts={exampleCounts}
           actions={sent}
         />
@@ -402,7 +402,7 @@ describe("WaitingRoom", () => {
           organisation={PAUSEAI_UK_ORGANISATION}
           viewer="jo@pauseai.uk"
           state="asked"
-          people={[exampleAsked]}
+          people={[{ ...exampleAsked, answerable: true }]}
           counts={{ ...exampleCounts, held: 0 }}
           actions={sent}
         />
@@ -491,6 +491,70 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText("Crypto Gains")).toBeVisible();
     await render(<WaitingRoomExample state="held" people={[]} />);
     await expect.element(page.getByText(copy.none.held)).toBeVisible();
+  });
+});
+
+describe("sending the community's link in WhatsApp, once it's over a day since they last wrote", () => {
+  const text = encodeURIComponent(waitingRoomCopy.texts.link(exampleLink.link));
+  const room = (
+    state: "held" | "let-in",
+    person: typeof exampleHeld,
+    sent = actions(),
+    link: string | undefined = exampleLink.link,
+  ) => (
+    <RefusalPlace>
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
+        state={state}
+        people={[person]}
+        opened={person.id}
+        link={link}
+        counts={exampleCounts}
+        actions={sent}
+      />
+    </RefusalPlace>
+  );
+
+  it("takes Approve's place with a link to a chat with them, the link typed, that approves them as it's pressed", async () => {
+    const sent = actions();
+    await render(room("held", exampleHeld, sent));
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    await expect.element(page.getByText(copy.approveOpensChat)).toBeVisible();
+    const button = page.getByRole("link", { name: copy.approveInWhatsApp });
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/447700900456?text=${text}`);
+    await expect.element(button).toHaveAttribute("target", "_blank");
+    // The browser is kept from leaving for WhatsApp.
+    const stay = (event: Event) => event.preventDefault();
+    window.addEventListener("click", stay);
+    await button.click();
+    window.removeEventListener("click", stay);
+    await expect.poll(() => sent.letIn.mock.calls.length).toBe(1);
+    expect(sent.letIn.mock.calls[0][0].get("id")).toBe("1");
+  });
+
+  it("asks for the community's link first while none is set, and still offers Reject", async () => {
+    await render(
+      <WaitingRoom
+        organisation={PAUSEAI_UK_ORGANISATION}
+        viewer="jo@pauseai.uk"
+        state="held"
+        people={[exampleHeld]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    await expect.element(page.getByText(copy.refused["no-link"])).toBeVisible();
+    expect(page.getByRole("link", { name: copy.approveInWhatsApp }).elements()).toHaveLength(0);
+    await expect.element(page.getByRole("button", { name: copy.dismiss })).toBeVisible();
+  });
+
+  it("offers the chat alone for someone approved whom the link didn't reach, and not for one it did", async () => {
+    const { rerender } = await render(room("let-in", exampleLetInByStaff));
+    const button = page.getByRole("link", { name: copy.sendInWhatsApp });
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/33612345678?text=${text}`);
+    await rerender(room("let-in", { ...exampleLetInByStaff, linkSentAt: exampleLetInByStaff.decidedAt }));
+    expect(button.elements()).toHaveLength(0);
   });
 });
 

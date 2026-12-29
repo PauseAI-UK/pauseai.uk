@@ -171,6 +171,54 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   await frame(browser, "Let in by staff");
 });
 
+test("Let in over a day later, by a staff member's own WhatsApp", async ({ page: browser, context, flowDatabase }) => {
+  linkSet(flowDatabase);
+  const robin = addRowTo(flowDatabase, "waiting_room", {
+    number: "+447700900329",
+    profile_name: "Robin",
+    came_from: "footer",
+    asked_at: sql("now() - interval '2 days'"),
+    state: "held",
+    held_why: "It gives no reason for joining.",
+  });
+  for (const [ours, body] of [
+    [false, "Hi PauseAI UK, I'd like to join (footer)"],
+    [true, texts.welcome],
+    [false, "hi"],
+  ] as const) {
+    addRowTo(flowDatabase, "waiting_room_messages", {
+      person_id: robin.id,
+      at: sql("now() - interval '2 days'"),
+      ours,
+      body,
+    });
+  }
+  story(
+    "Robin was held two days ago, and WhatsApp lets our number write only within a day. So approving Robin sends the link from the staff member's own WhatsApp.",
+  );
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
+  await openWaitingRoom(browser);
+  const row = browser.getByRole("listitem", { name: "Robin" });
+  const approve = row.getByRole("link", { name: page.approveInWhatsApp });
+  await expect(approve).toBeVisible();
+  await expect(row.getByRole("button", { name: page.letIn })).toHaveCount(0);
+  await frame(browser, "Held over a day, approved by WhatsApp");
+  await context.route("https://wa.me/**", (route) => route.fulfill({ contentType: "text/html", body: "WhatsApp" }));
+  const opens = context.waitForEvent("page");
+  await approve.click();
+  const chat = await opens;
+  await chat.waitForURL(/wa\.me\/447700900329\?text=.*FixtureInvite/);
+  await chat.close();
+  await expect(browser.getByRole("listitem", { name: "Robin" })).toHaveCount(0);
+  story(
+    "WhatsApp opens on a chat with Robin, the link typed. Robin's now approved, where the chat can be opened again.",
+  );
+  await openWaitingRoom(browser, "let-in");
+  await row.getByText("hi", { exact: true }).first().click();
+  await expect(row.getByRole("link", { name: page.sendInWhatsApp })).toBeVisible();
+  await frame(browser, "Approved, with the link to send again");
+});
+
 test("Asked why, after only a postcode", async ({ page: browser, request, flowDatabase }) => {
   linkSet(flowDatabase);
   story("Becky asks to join, and answers with her postcode and email alone. Our number asks her why she's interested.");

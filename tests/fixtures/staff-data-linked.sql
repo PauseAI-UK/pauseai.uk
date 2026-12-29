@@ -760,12 +760,12 @@ VALUES
 -- ---------------------------------------------------- the WhatsApp waiting room
 
 -- The community's link, and three people who asked to join by messaging our
--- number: Sam replied "hi", so is held; an advert from an investment club was
+-- number: Sam replied "hi", so is held, over a day ago, so WhatsApp takes nothing more from our number; an advert from an investment club was
 -- dismissed; Priya hasn't replied. None was let in, so none is a supporter.
 INSERT INTO waiting_room_links (link, set_by, set_at)
 VALUES ('https://chat.whatsapp.com/FixtureInvite', 'jo@pauseai.uk', now() - interval '20 days');
 INSERT INTO waiting_room (number, profile_name, came_from, asked_at, state, held_why, decided_by, decided_at) VALUES
-  ('+447700900911', 'Sam', 'footer', now() - interval '3 hours', 'held', 'It gives no reason for joining.', NULL, NULL),
+  ('+447700900911', 'Sam', 'footer', now() - interval '27 hours', 'held', 'It gives no reason for joining.', NULL, NULL),
   ('+447700900912', 'Crypto Gains', 'site', now() - interval '2 days', 'dismissed', NULL, 'jo@pauseai.uk',
     now() - interval '1 day'),
   ('+447700900913', 'Priya', 'parents', now() - interval '30 minutes', 'asked', NULL, NULL, NULL);

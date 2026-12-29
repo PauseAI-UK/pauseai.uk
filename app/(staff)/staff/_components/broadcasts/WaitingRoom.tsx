@@ -12,6 +12,7 @@ import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
+import SendLinkInWhatsApp from "./SendLinkInWhatsApp";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
@@ -47,17 +48,26 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
   );
 }
 
-/** Let in and Dismiss, for someone held or who hasn't replied; not a stray number, which hasn't asked to join. */
-function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
+/**
+ * Let in and Dismiss, for someone held or who hasn't replied; not a stray
+ * number, which hasn't asked to join. Once WhatsApp won't take the link from
+ * our number, letting them in opens a chat to send it from the staff
+ * member's own, or, while no link is set, waits for one.
+ */
+function Buttons({ person, link, actions }: { person: WaitingPerson; link?: string; actions: WaitingRoomActions }) {
   return (
     <>
-      <ResultForm action={actions.letIn} says={copy.refused} atTop={["gone"]}>
-        <input type="hidden" name="id" value={person.id} />
-        <SubmitButton variant="primary" size="small">
-          {copy.letIn}
-        </SubmitButton>
-        <Refusal />
-      </ResultForm>
+      {person.answerable ? (
+        <ResultForm action={actions.letIn} says={copy.refused} atTop={["gone"]}>
+          <input type="hidden" name="id" value={person.id} />
+          <SubmitButton variant="primary" size="small">
+            {copy.letIn}
+          </SubmitButton>
+          <Refusal />
+        </ResultForm>
+      ) : (
+        link && <SendLinkInWhatsApp id={person.id} number={person.number} link={link} approve={actions.letIn} />
+      )}
       <ResultForm action={actions.dismiss} says={{ gone: copy.refused.gone }} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
         <SubmitButton variant="ghost" size="small">
@@ -68,6 +78,9 @@ function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingR
     </>
   );
 }
+
+/** Whether someone let in is still without the link, and WhatsApp won't take it from our number. */
+const needsLink = (person: WaitingPerson) => person.state === "let-in" && !person.linkSentAt && !person.answerable;
 
 /**
  * What they've said since the message that asked to join, or for someone
@@ -102,17 +115,20 @@ const REPLY_LINE = 140;
  */
 function Person({
   person,
+  link,
   actions,
   organisation,
   viewer,
   opened,
 }: {
   person: WaitingPerson;
+  link?: string;
   actions: WaitingRoomActions;
   organisation: Organisation;
   viewer: string;
   opened: boolean;
 }) {
+  const deciding = person.state === "held" || person.state === "asked";
   const facts = [
     phoneWords(person.number, organisation.country),
     person.cameFrom && cameFromWords(person.cameFrom),
@@ -140,7 +156,11 @@ function Person({
           actions={actions}
           viewer={viewer}
           decide={
-            (person.state === "held" || person.state === "asked") && <Buttons person={person} actions={actions} />
+            deciding ? (
+              <Buttons person={person} link={link} actions={actions} />
+            ) : (
+              link && needsLink(person) && <SendLinkInWhatsApp id={person.id} number={person.number} link={link} />
+            )
           }
         >
           {person.state === "held" && (
@@ -151,6 +171,9 @@ function Person({
           {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided organisation={organisation} person={person} />}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+          {deciding && !person.answerable && (
+            <p className={styles.quiet}>{link ? copy.approveOpensChat : copy.refused["no-link"]}</p>
+          )}
         </WaitingAnswer>
       </Card>
     </FoldRow>
@@ -218,6 +241,7 @@ export function CommunityLinkButton({
 export default function WaitingRoom({
   state,
   people,
+  link,
   counts,
   waiting,
   actions,
@@ -231,6 +255,8 @@ export default function WaitingRoom({
   opened?: number;
   state: WaitingState;
   people: WaitingPerson[];
+  /** The community's link, or none while it isn't set. */
+  link?: string;
   counts: Record<WaitingState, number>;
   /**
    * How many wait on the waiting room for the viewer and for others, as the
@@ -263,6 +289,7 @@ export default function WaitingRoom({
                   organisation={organisation}
                   key={person.id}
                   person={person}
+                  link={link}
                   actions={actions}
                   viewer={viewer}
                   opened={person.id === opened}
