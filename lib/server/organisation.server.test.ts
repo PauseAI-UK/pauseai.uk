@@ -57,6 +57,14 @@ describe("the organisation the work in hand is for", () => {
     await expect(transaction(() => Promise.resolve())).rejects.toThrow("No organisation");
   });
 
+  it("is the one it was given in every copy of the module, as the server's start and its pages are bundled apart", async () => {
+    vi.resetModules();
+    const another = await import("./organisation.server");
+    expect(another.inOrganisation).not.toBe(inOrganisation);
+    const seen = await inOrganisation(ALLIANCE_ORGANISATION, async () => another.givenOrganisation()?.slug);
+    expect(seen).toBe(ALLIANCE_ORGANISATION.slug);
+  });
+
   it("lets Next's own error through, which says a page being built ahead of time needs a request", async () => {
     const needsRequest = Object.assign(new Error("Dynamic server usage: headers"), { digest: "DYNAMIC_SERVER_USAGE" });
     request.error = needsRequest;

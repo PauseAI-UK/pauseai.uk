@@ -16,6 +16,7 @@ import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
 import { describeError, problem } from "@/lib/server/problems.server";
+import { apartFromBuiltPage } from "./built-page.server";
 import { serverProblems } from "@/lib/server/copy";
 
 // What goes wrong on the site outside a job's run, kept so that it reaches
@@ -251,11 +252,13 @@ export async function keepCaught(thrown: unknown, route: string): Promise<void> 
  * Keeps a problem reported outside a run, with the error's words if it came
  * with one: one row for each code, whatever its values and so its sentence.
  * Started at once, and where there's a request, the platform waits for it
- * after the response has gone.
+ * after the response has gone. On a page being built ahead of time, there's
+ * no address to say whose it is: it's the organisation's the work was given
+ * (inOrganisation()), else none's.
  */
 export function keepProblem(problem: ReportedProblem): void {
   if (keeping.getStore()) return;
-  const kept = keep({
+  const happening: Happening = {
     kind: "problem",
     route: "",
     name: "",
@@ -265,7 +268,8 @@ export function keepProblem(problem: ReportedProblem): void {
     latestWords: [problem.what, problem.said].filter(Boolean).join(": ").slice(0, LATEST_WORDS_KEPT),
     stack: null,
     browser: null,
-  });
+  };
+  const kept = apartFromBuiltPage(() => keep(happening));
   heldOpen(kept);
   started.add(kept);
   void kept.finally(() => started.delete(kept));

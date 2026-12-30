@@ -10,7 +10,15 @@ import { organisationFor, requestHost } from "@/lib/site-hosts";
 // given its own with inOrganisation(), which follows it across awaits. Its
 // own module, so code can ask without importing the database.
 
-const pinned = new AsyncLocalStorage<Organisation>();
+/**
+ * Where the organisation given to work is held: on the global object, not
+ * in this module. Next bundles instrumentation.ts, whose keeper of problems
+ * asks whose one is (lib/oversight/errors-seen.server.ts), apart from the
+ * pages and routes that give it, and each has a copy of this module.
+ */
+const PINNED = Symbol.for("pauseai.uk organisation given");
+const held = globalThis as { [PINNED]?: AsyncLocalStorage<Organisation> };
+const pinned = (held[PINNED] ??= new AsyncLocalStorage<Organisation>());
 
 /** Does `work` for `organisation`, whatever request it's in or outside of. */
 export function inOrganisation<T>(organisation: Organisation, work: () => Promise<T>): Promise<T> {

@@ -1,5 +1,8 @@
 // Setup for the "node" Vitest project: fixture responses for outside
 // services, and an error for any request without one.
+// First, as Next's server does: the AsyncLocalStorage its own modules keep the request or page in hand in, which
+// they take from the global as they load.
+import "next/dist/server/node-environment-baseline";
 import { afterAll, afterEach, beforeAll, inject, vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
