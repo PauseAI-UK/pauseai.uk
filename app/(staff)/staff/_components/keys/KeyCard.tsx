@@ -21,7 +21,7 @@ import ImportIcon from "../jobs/ImportIcon";
 import { RunState } from "../jobs/RunBox";
 import CopyButton from "../ui/CopyButton";
 import ExternalLink from "../ui/ExternalLink";
-import HelpButton from "../ui/HelpButton";
+import HelpButton from "@/components/ui/HelpButton";
 import { Card } from "../ui/Grid";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import Rows, { Row } from "../ui/Rows";

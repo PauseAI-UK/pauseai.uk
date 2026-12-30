@@ -55,7 +55,7 @@ import Grid, { Card } from "../ui/Grid";
 import Bubble from "@/components/ui/Bubble";
 import Strip from "../ui/Strip";
 import Numbered from "@/components/ui/Numbered";
-import { helpButtonClass } from "../ui/HelpButton";
+import { helpButtonClass } from "@/components/ui/HelpButton";
 import { useTellPage } from "../ui/ResultForm";
 import styles from "./MailingWriter.module.css";
 import { mailingsCopy } from "./copy";

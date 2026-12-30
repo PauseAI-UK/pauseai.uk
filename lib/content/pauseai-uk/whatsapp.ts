@@ -1,6 +1,8 @@
 // The WhatsApp page's words (app/(sites)/pauseai-uk/(site)/whatsapp), which every button for
 // the community leads to, for joining it by a chat with our number.
 
+import { privacyLine } from "@/lib/content/privacy-line";
+
 export const waitingRoomJoinCopy = {
   title: "Join us on WhatsApp",
   description: "Message PauseAI UK on WhatsApp to join our community.",
@@ -11,6 +13,5 @@ export const waitingRoomJoinCopy = {
   message: "Hi PauseAI UK, I'd like to join",
   closed: "Joining is closed for now. Please try again later.",
   failed: "Something went wrong. Please try again in a moment.",
-  privacy: "We only use your data to organise and improve our campaigns. See our",
-  privacyLink: "privacy policy",
+  ...privacyLine,
 };

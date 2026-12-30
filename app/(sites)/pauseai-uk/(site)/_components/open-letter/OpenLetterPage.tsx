@@ -31,7 +31,7 @@ export default function OpenLetterPage({
   ask: (name: OpenLetterName, input: SigningInput) => Promise<SigningAsked>;
 }) {
   const letter: OpenLetter = OPEN_LETTERS[name];
-  const { university, spells, emailExample, colleges, contact } = letter;
+  const { university, spells, domains, emailExample, colleges, contact } = letter;
   return (
     <>
       <section className={styles.hero}>
@@ -56,7 +56,7 @@ export default function OpenLetterPage({
           <div id="sign" className={styles.sign}>
             <SignForm
               name={name}
-              letter={{ university, emailExample, colleges, contact }}
+              letter={{ university, domains, emailExample, colleges }}
               turnstileSiteKey={turnstileSiteKey}
               ask={ask}
             />

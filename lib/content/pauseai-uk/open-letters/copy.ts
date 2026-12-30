@@ -1,3 +1,4 @@
+import { privacyLine } from "@/lib/content/privacy-line";
 import type { SignerRole, SigningFaults } from "@/lib/open-letters/open-letters";
 import { plural } from "@/lib/content/plural";
 
@@ -22,6 +23,9 @@ export const openLetterCopy = {
     title: "Sign it",
     name: "Full name",
     email: (university: string) => `${university} email`,
+    domainsHelp: "⁂ Which email addresses count",
+    domains: (domains: readonly string[]) =>
+      `You can sign with an email address ending in ${new Intl.ListFormat("en-GB", { type: "disjunction" }).format(domains)}.`,
     emailHint: "We'll email you a link to confirm your signature. Your address is never shown.",
     college: "College",
     chooseCollege: "Choose your college",
@@ -34,25 +38,20 @@ export const openLetterCopy = {
       staff: "Member of staff",
       alumni: "Former student",
     } satisfies Record<SignerRole, string>,
-    showName: "⁂ Show my name and college publicly on this page",
-    consent: "⁂ Email me PauseAI UK Updates",
+    showName: "Show my name and college publicly on this page",
+    consent: "Email me PauseAI UK Updates",
     submit: "Sign the letter",
-    privacy: (contact: string) => ({
-      before: "⁂ We keep these details to count and check your signature. To be removed, email ",
-      contact,
-      after: ".",
-    }),
-    privacyLink: "Privacy policy",
+    ...privacyLine,
     faults: {
       name: { missing: "Please enter your full name.", "too-long": "⁂ Please enter a shorter name." },
       email: {
-        missing: "⁂ Please enter your university email.",
+        missing: "Please enter your university email.",
         "not-email": "⁂ Please check this email address.",
         "not-university":
           "⁂ Please use an email address from the University, as a student, member of staff or alumnus.",
       },
       college: { missing: "Please choose your college." },
-      role: { missing: "⁂ Please say what you are at the University." },
+      role: { missing: "Please choose your role at the University." },
     } satisfies Faults,
     failed: "Sorry, that didn't go through, so you have not signed yet. Please try again in a minute.",
   },

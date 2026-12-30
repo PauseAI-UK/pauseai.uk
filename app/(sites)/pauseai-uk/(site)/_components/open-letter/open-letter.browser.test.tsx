@@ -207,6 +207,13 @@ it("sends what's filled in, then says to look for the email", async () => {
   });
 });
 
+it("says which addresses count, beside the email's label", async () => {
+  await render(form(vi.fn()));
+  await page.getByRole("button", { name: copy.form.domainsHelp }).click();
+  await expect.element(page.getByText(copy.form.domains(cambridgeLetter.domains))).toBeVisible();
+  expect(copy.form.domains(cambridgeLetter.domains)).toContain("cam.ac.uk, cantab.net or cantab.ac.uk");
+});
+
 it("says what's wrong under each field", async () => {
   const { faults } = copy.form;
   await render(

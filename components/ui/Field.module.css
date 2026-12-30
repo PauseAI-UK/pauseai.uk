@@ -38,6 +38,18 @@
   margin: 0 0 var(--field-gap);
 }
 
+/* A label with its HelpButton, which keeps the gap to the control itself. */
+.helped {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--field-gap);
+}
+
+.helped > .standalone {
+  margin: 0;
+}
+
 .note {
   margin-left: var(--space-1);
   font-weight: 400;

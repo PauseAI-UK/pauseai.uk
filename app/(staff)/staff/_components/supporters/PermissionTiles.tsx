@@ -2,7 +2,7 @@ import type { Country, Organisation } from "@/lib/organisations";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
-import HelpButton from "../ui/HelpButton";
+import HelpButton from "@/components/ui/HelpButton";
 import {
   isAddingList,
   listAnswers,

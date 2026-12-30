@@ -9,7 +9,7 @@ import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./lo
 import { newestEmailTo } from "./outbox-steps";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
-import { hydrated, inView } from "./settle";
+import { hydrated, inView, openBubble } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
 import { flowId } from "./flow-id";
 
@@ -72,6 +72,12 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   story("Tapping a student, or pointing at them, says whose signature they are.");
   await tapSomeone(page);
   await frame(page, "Whose signature it is", { window: true });
+
+  story("The i beside the email says which addresses count.");
+  const bubble = await openBubble(page.getByRole("button", { name: copy.form.domainsHelp }));
+  await frame(page, "Which addresses count", { window: true });
+  await page.keyboard.press("Escape");
+  await expect(bubble).toHaveCount(0);
 
   story("Jane signs, but gives her own email address, and the form asks for her university one.");
   const email = `js${flowId(6).toLowerCase()}@cam.ac.uk`;

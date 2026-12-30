@@ -16,7 +16,7 @@ import { numberedGallery } from "@/components/ui/Numbered.gallery";
 import { staffLinkGallery } from "@/app/(staff)/staff/_components/ui/StaffLink.gallery";
 import { externalLinkGallery } from "@/app/(staff)/staff/_components/ui/ExternalLink.gallery";
 import { openInGmailGallery } from "@/app/(staff)/staff/_components/ui/OpenInGmail.gallery";
-import { helpButtonGallery } from "@/app/(staff)/staff/_components/ui/HelpButton.gallery";
+import { helpButtonGallery } from "@/components/ui/HelpButton.gallery";
 import { testTagGallery } from "@/app/(staff)/staff/_components/ui/TestTag.gallery";
 import { badgeGallery } from "@/app/(staff)/staff/_components/ui/Badge.gallery";
 import { staffMemberGallery } from "@/app/(staff)/staff/_components/ui/StaffMember.gallery";

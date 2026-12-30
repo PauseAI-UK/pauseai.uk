@@ -2,12 +2,12 @@
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { BubbleBox } from "@/components/ui/Bubble";
 import HelpButton from "./HelpButton";
-import StaffPage from "./StaffPage";
+import StaffPage from "@/app/(staff)/staff/_components/ui/StaffPage";
 
 export const helpButtonGallery: Example[] = [
   {
     name: "HelpButton",
-    file: "app/(staff)/staff/_components/ui/HelpButton.tsx",
+    file: "components/ui/HelpButton.tsx",
     variants: [
       {
         label: 'A "?" and an "i" beside words, each opening a bubble of a few words on them',
