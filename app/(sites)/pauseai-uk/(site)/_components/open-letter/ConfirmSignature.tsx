@@ -7,6 +7,7 @@ import { useSave } from "@/components/ui/useSave";
 import type { OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
 import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
 import type { OpenLetter, SigningDone } from "@/lib/open-letters/open-letters";
+import styles from "./OpenLetter.module.css";
 
 /**
  * The page the emailed link opens, which confirms their signature as it
@@ -38,9 +39,11 @@ export default function ConfirmSignature({
     return (
       <>
         <h1>{copy.expired}</h1>
-        <ButtonLink variant="primary" size="large" href={`${path}#sign`}>
-          {copy.signLink}
-        </ButtonLink>
+        <div className={styles.next}>
+          <ButtonLink variant="primary" size="large" href={`${path}#sign`}>
+            {copy.signLink}
+          </ButtonLink>
+        </div>
       </>
     );
   }
@@ -57,9 +60,11 @@ export default function ConfirmSignature({
       <div role="status">
         <h1>{copy.done.title}</h1>
       </div>
-      <ButtonLink variant="primary" size="large" href={path}>
-        {copy.done.back}
-      </ButtonLink>
+      <div className={styles.next}>
+        <ButtonLink variant="primary" size="large" href={path}>
+          {copy.done.back}
+        </ButtonLink>
+      </div>
     </>
   );
 }

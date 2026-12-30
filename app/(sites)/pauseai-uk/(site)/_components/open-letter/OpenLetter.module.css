@@ -162,3 +162,8 @@
     padding-inline: var(--space-4);
   }
 }
+
+/* The button under the title of the page an emailed link opens. */
+.next {
+  margin-top: var(--space-5);
+}
