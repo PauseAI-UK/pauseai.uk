@@ -603,7 +603,7 @@ function prune(dir, keep, current) {
 /** Whether a server at `url` answers. */
 async function answers(url) {
   try {
-    const res = await fetch(url, { redirect: "manual" });
+    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
     return res.status < 500;
   } catch {
     return false;
@@ -658,6 +658,9 @@ async function runMainSuite(workDir, lines) {
     ["--input-type=module", "-e", "import('./tests/checkout.mjs').then((checkout) => console.log(checkout.OWN_URL))"],
     { cwd: MAIN_WORKTREE, env: mainEnv(), encoding: "utf8" },
   ).trim();
+  // This run has main's checkout to itself (lockMain), so a server of its there was left by a review that was
+  // stopped, whatever code it's of. One like that can hang rather than answer.
+  await stopStaleServer({ url, dir: MAIN_WORKTREE, tree: "" });
   if (await answers(url))
     throw new Error(
       `Something is already serving on ${url}, where main's checkout (${MAIN_WORKTREE}) serves. Stop it.`,
