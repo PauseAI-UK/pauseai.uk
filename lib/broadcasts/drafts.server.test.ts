@@ -3,7 +3,7 @@ import { inOrganisation } from "@/lib/server/organisation.server";
 import { onLiveSiteAt } from "@/tests/site";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./providers.server";

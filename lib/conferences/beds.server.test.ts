@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http } from "msw";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/preference-links.server";
 import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";

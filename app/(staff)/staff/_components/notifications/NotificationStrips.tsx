@@ -3,8 +3,8 @@ import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
-import type { NotificationMessage, NotificationStrip, StripWatched } from "@/lib/email/notify.server";
+import { gmailMessageLink } from "@/lib/gmail-links";
+import type { NotificationMessage, NotificationStrip, StripWatched } from "@/lib/notifications/records.server";
 import { staffMemberText } from "@/lib/staff-member";
 import ExternalLink from "../ui/ExternalLink";
 import OpenInGmail from "../ui/OpenInGmail";
@@ -16,9 +16,9 @@ import styles from "./NotificationStrips.module.css";
 import watchingStyles from "./Watching.module.css";
 import { WatchForm, type WatchAction } from "./Watching";
 import WatcherList from "./WatcherList";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 
-const copy = emailCopy.notificationStrips;
+const copy = notificationsCopy.strips;
 
 /** What follows the link in Gmail of an email its strip offers to read again: the page's own button for it. */
 export type ReadAgainButton = (message: NotificationMessage) => ReactNode;
@@ -66,7 +66,7 @@ function Whose({
       hover
     >
       <div className={watchingStyles.box}>
-        <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
+        <WatcherList watchers={people} heading={notificationsCopy.watching.heading} none={copy.whose.anyone} />
         {watch && action && (
           <WatchForm name={field.name} value={field.value} watching={watch.watching} action={action} />
         )}

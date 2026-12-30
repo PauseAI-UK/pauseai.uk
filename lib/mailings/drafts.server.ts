@@ -34,7 +34,7 @@ import { sql } from "@/lib/server/sql.server";
 import { checkStoredFilter } from "@/lib/server/stored-filters.server";
 import { mailingsCopy } from "./copy";
 import type { MailingAudience } from "./audiences";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 
 // A mailing written on the site: a draft from the first change worth
 // keeping, saved with a version number so that a second person editing it

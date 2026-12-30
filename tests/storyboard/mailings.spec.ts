@@ -17,6 +17,7 @@ import { inView, openBubble, openGroup, reload, press } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -643,7 +644,7 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   );
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
-  const strips = emailCopy.notificationStrips;
+  const strips = notificationsCopy.strips;
   await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(2), includeHidden: true }).first(),
@@ -950,7 +951,7 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff/politicians/mailings");
   const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
-  await expect(page.getByText(emailCopy.notificationStrips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
+  await expect(page.getByText(notificationsCopy.strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
   ).toBeAttached();

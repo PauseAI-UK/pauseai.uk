@@ -27,7 +27,7 @@ import { politicianAudience } from "@/lib/mailings/recipients.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
 import { looksLikeEmail } from "@/lib/email-address";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { changeWatching } from "@/lib/email/watchers.server";
+import { changeWatching } from "@/lib/notifications/watchers.server";
 import { now } from "@/lib/now";
 import { sendsAt } from "@/lib/staff-time";
 import { pageOf, toPoliticians } from "./action-checks.server";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { mailingsPage } from "@/lib/mailings/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { newMailing } from "../../../_components/mailings/pick-actions";
 import PageStrips from "../../../_components/oversight/PageStrips";

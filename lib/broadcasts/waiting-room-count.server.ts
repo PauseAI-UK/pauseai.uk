@@ -1,5 +1,6 @@
 import "server-only";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/notifications/records.server";
 import { now } from "@/lib/now";
 import { query } from "@/lib/server/db.server";
 import { waitingRoomCopy } from "./waiting-room-copy";

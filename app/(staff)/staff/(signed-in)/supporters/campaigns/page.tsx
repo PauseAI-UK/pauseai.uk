@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { now } from "@/lib/now";
 import { listCampaignSummaries } from "@/lib/campaigns/campaigns.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { campaignReplies } from "@/lib/campaigns/reply-notifications.server";
 import PageStrips from "../../../_components/oversight/PageStrips";
 import { watchCampaignNow } from "../../../_components/campaigns/actions";

@@ -10,7 +10,7 @@ import { byChannel, FIRST_PROVIDER } from "@/lib/providers";
 import type { Params } from "@/lib/list-params";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";

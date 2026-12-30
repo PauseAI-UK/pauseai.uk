@@ -9,7 +9,7 @@ import {
   templateSubmitted,
 } from "./broadcast-notifications.server";
 import { fieldsIn, isBlankMailing } from "@/lib/mailings/doc";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import {
   approvalProblems,

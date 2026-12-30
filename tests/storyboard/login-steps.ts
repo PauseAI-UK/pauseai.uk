@@ -3,7 +3,7 @@
 // section logs in with Google itself.
 import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
-import type { NotificationPartId } from "@/lib/email/notification-kinds";
+import type { NotificationPartId } from "@/lib/notifications/kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
 import { BASE, expect, expectConsole } from "./fixtures";

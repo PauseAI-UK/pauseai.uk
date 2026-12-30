@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import type { FormResult } from "@/lib/form-result";
 import type { ImportJob, PoliticianImportJob } from "@/lib/import-runs";
 import type { AnyImportRun, ImportRunStatus, JobResults, PoliticianImportResult } from "@/lib/import-run-types";

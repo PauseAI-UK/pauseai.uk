@@ -8,7 +8,7 @@ import type {
 import type { ConferenceSignup, SignupCounts, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
 import { conferenceCopy } from "@/lib/conferences/copy";
 import { reviewHref, type PlaceReview, type WaitingPerson } from "@/lib/conferences/waiting";
-import type { NotificationStrip } from "@/lib/email/notify.server";
+import type { NotificationStrip } from "@/lib/notifications/records.server";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose

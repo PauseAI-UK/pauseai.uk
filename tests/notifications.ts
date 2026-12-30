@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { addNewRows } from "./database";
-import { NOTIFICATION_PARTS } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS } from "@/lib/notifications/kinds";
 import { emailCopy } from "@/lib/email/copy";
 
 /**

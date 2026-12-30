@@ -10,8 +10,9 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
-import { watch } from "@/lib/email/watchers.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf, waitingByPart } from "@/lib/notifications/records.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { query } from "@/lib/server/db.server";
 import { campaignReplies, countCampaignReplies } from "./reply-notifications.server";

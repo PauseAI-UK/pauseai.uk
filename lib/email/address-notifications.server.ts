@@ -1,8 +1,9 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import type { SendHooks } from "./email.server";
-import { gmailMessageLink } from "./gmail-links";
-import { defineKind, ended, notify, type OpenNotification } from "./notify.server";
+import { gmailMessageLink } from "@/lib/gmail-links";
+import { notify } from "./notify.server";
+import { defineKind, ended, type OpenNotification } from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 // A politician in office whose address is blocked, as a notification: open

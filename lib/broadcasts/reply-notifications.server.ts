@@ -1,7 +1,8 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { mailingOf } from "@/lib/email/notification-lookups.server";
-import { countedReplies, defineKind } from "@/lib/email/notify.server";
+import { mailingOf } from "@/lib/notifications/lookups.server";
+import { countedReplies } from "@/lib/email/notify.server";
+import { defineKind } from "@/lib/notifications/records.server";
 import { broadcastsCopy } from "./copy";
 import { TO_LOOK_AT } from "./copy-states.server";
 

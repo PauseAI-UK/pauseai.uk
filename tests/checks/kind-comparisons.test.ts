@@ -4,7 +4,7 @@ import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { PURPOSES } from "@/lib/email/purposes";
-import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_KINDS } from "@/lib/notifications/kinds";
 import { TILES } from "@/lib/dashboard/dashboard";
 import { FREEZE_LOZENGES, FREEZE_SIGNUP_IDS } from "@/lib/events/freeze-signups";
 import { KEY_COMES } from "@/lib/keys/keys";
@@ -48,10 +48,10 @@ const KINDS: Record<string, Kind> = {
     instead: "Ask the purpose's entry in PURPOSES (lib/email/purposes.ts), or a list made from it.",
   },
   "a kind of notification": {
-    module: "lib/email/notification-kinds.ts",
+    module: "lib/notifications/kinds.ts",
     names: Object.keys(NOTIFICATION_KINDS),
     named: /kind/i,
-    instead: "Ask the kind's entry in NOTIFICATION_KINDS (lib/email/notification-kinds.ts), or OPEN_KINDS.",
+    instead: "Ask the kind's entry in NOTIFICATION_KINDS (lib/notifications/kinds.ts), or OPEN_KINDS.",
   },
   "a tile of the dashboard": {
     module: "lib/dashboard/dashboard.ts",

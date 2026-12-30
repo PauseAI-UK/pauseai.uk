@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { eventsPage } from "@/lib/events/list-page.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
 import type { EventsSearch } from "@/lib/events/list-search";
 import { type ParamValue } from "@/lib/list-params";

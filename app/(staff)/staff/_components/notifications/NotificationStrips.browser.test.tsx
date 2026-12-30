@@ -4,11 +4,11 @@ import { page } from "vitest/browser";
 import type { FormResult } from "@/lib/form-result";
 import NotificationStrips from "./NotificationStrips";
 import { exampleStrips } from "./NotificationStrips.examples";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 import { shellCopy } from "../shell/copy";
 import { lettersCopy } from "@/lib/letters/copy";
 
-const copy = emailCopy.notificationStrips;
+const copy = notificationsCopy.strips;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
 
 /** The examples' replies, yours, and their failed job as one that's nobody's. */
@@ -52,11 +52,11 @@ describe("NotificationStrips", () => {
   it("opens who a strip is for from its pill: each address with why, or that nobody watches it", async () => {
     await render(<NotificationStrips strips={yoursAndNobodys} dismiss={async () => ({ ok: true })} />);
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
-    const yours = page.getByRole("heading", { name: emailCopy.watching.heading });
+    const yours = page.getByRole("heading", { name: notificationsCopy.watching.heading });
     await expect.element(yours).toBeVisible();
     const list = yours.element().nextElementSibling!;
     expect(list.textContent).toBe(
-      `jo@pauseai.uk${emailCopy.watching.why.created}sam@pauseai.uk${emailCopy.watching.why.scheduled}`,
+      `jo@pauseai.uk${notificationsCopy.watching.why.created}sam@pauseai.uk${notificationsCopy.watching.why.scheduled}`,
     );
     await page
       .getByRole("button", { name: copy.whose.name(1, false) })
@@ -73,14 +73,14 @@ describe("NotificationStrips", () => {
       <NotificationStrips strips={[exampleStrips[0]]} dismiss={async () => ({ ok: true })} watch={{ mailing }} />,
     );
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
-    await page.getByRole("button", { name: emailCopy.watching.stop }).click();
+    await page.getByRole("button", { name: notificationsCopy.watching.stop }).click();
     await vi.waitFor(() => expect(mailing).toHaveBeenCalledOnce());
     expect(Object.fromEntries(mailing.mock.calls[0][0])).toEqual({ id: "1", watch: "off" });
     await rerender(
       <NotificationStrips strips={[onCampaign]} dismiss={async () => ({ ok: true })} watch={{ campaign }} />,
     );
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
-    await page.getByRole("button", { name: emailCopy.watching.start }).click();
+    await page.getByRole("button", { name: notificationsCopy.watching.start }).click();
     await vi.waitFor(() => expect(campaign).toHaveBeenCalledOnce());
     expect(Object.fromEntries(campaign.mock.calls[0][0])).toEqual({ slug: "back-the-bill", watch: "on" });
     // A conference's, by its ID.
@@ -90,14 +90,14 @@ describe("NotificationStrips", () => {
       <NotificationStrips strips={[onConference]} dismiss={async () => ({ ok: true })} watch={{ conference }} />,
     );
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
-    await page.getByRole("button", { name: emailCopy.watching.start }).click();
+    await page.getByRole("button", { name: notificationsCopy.watching.start }).click();
     await vi.waitFor(() => expect(conference).toHaveBeenCalledOnce());
     expect(Object.fromEntries(conference.mock.calls[0][0])).toEqual({ id: "3", watch: "on" });
     // With no action for what it's about, as on a page that isn't its own, no form.
     await rerender(
       <NotificationStrips strips={[onCampaign]} dismiss={async () => ({ ok: true })} watch={{ mailing }} />,
     );
-    expect(page.getByRole("button", { name: emailCopy.watching.start }).query()).toBeNull();
+    expect(page.getByRole("button", { name: notificationsCopy.watching.start }).query()).toBeNull();
   });
 
   it("folds others' under a strip of whose they are and how many, which Show opens, with Dismiss on news", async () => {

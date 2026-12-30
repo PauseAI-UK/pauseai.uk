@@ -8,9 +8,9 @@ import { Refusal, ResultForm } from "../ui/ResultForm";
 import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import styles from "./Watching.module.css";
 import WatcherList, { type WatcherRow } from "./WatcherList";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 
-const copy = emailCopy.watching;
+const copy = notificationsCopy.watching;
 
 /** What starts or stops someone watching a thing: sent `name` as `value`, the thing's ID or slug, and `watch`. */
 export type WatchAction = (form: FormData) => Promise<FormResult<"gone">>;

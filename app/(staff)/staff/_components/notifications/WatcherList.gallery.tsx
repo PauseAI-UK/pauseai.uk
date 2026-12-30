@@ -2,12 +2,12 @@
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import WatcherList from "./WatcherList";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 
 export const watcherListGallery: Example[] = [
   {
     name: "WatcherList",
-    file: "app/(staff)/staff/_components/email/WatcherList.tsx",
+    file: "app/(staff)/staff/_components/notifications/WatcherList.tsx",
     variants: [
       {
         label: "Two watching, each with why, and someone's own Gmail; then nobody",
@@ -19,13 +19,13 @@ export const watcherListGallery: Example[] = [
                 { email: "sam@pauseai.uk", why: "scheduled" },
                 { email: "ali@pauseai.uk", why: null },
               ]}
-              heading={emailCopy.watching.heading}
-              none={emailCopy.notificationStrips.whose.anyone}
+              heading={notificationsCopy.watching.heading}
+              none={notificationsCopy.strips.whose.anyone}
             />
             <WatcherList
               watchers={[]}
-              heading={emailCopy.watching.heading}
-              none={emailCopy.notificationStrips.whose.anyone}
+              heading={notificationsCopy.watching.heading}
+              none={notificationsCopy.strips.whose.anyone}
             />
           </StaffPage>
         ),

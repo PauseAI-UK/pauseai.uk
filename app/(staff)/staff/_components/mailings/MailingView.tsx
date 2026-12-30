@@ -1,7 +1,7 @@
 import type { Organisation } from "@/lib/organisations";
 import { PROVIDERS } from "@/lib/providers";
 import StaffLink from "../ui/StaffLink";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Tag, { type TagTone } from "@/components/ui/Tag";

@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
-import { sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { waitingByPart } from "@/lib/notifications/records.server";
 import { query } from "@/lib/server/db.server";
 import { countPressFinds, pressFinds } from "./find-notifications.server";
 import { pressCopy } from "./copy";

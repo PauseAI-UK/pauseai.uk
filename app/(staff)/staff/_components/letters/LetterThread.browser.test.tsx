@@ -10,7 +10,7 @@ import {
 } from "./LettersTable.examples";
 import { lettersCopy } from "./copy";
 import type { LetterDoc } from "@/lib/letters/format";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import { MailingLetter } from "../mailings/MailingLetter";
 import { exampleImportedThread, exampleThread } from "./LetterThread.examples";
 

@@ -4,7 +4,7 @@ import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.
 import { listLetters } from "@/lib/letters/records.server";
 import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { discardCampaignLetter, watchCampaignNow } from "../../../../_components/campaigns/actions";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";

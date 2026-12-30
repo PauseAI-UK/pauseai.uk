@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/notifications/records.server";
 import { addressOf } from "@/lib/organisation-names";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type ErrorKind, isBrowserKind } from "./error-key";

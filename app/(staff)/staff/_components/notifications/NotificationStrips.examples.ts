@@ -1,4 +1,4 @@
-import type { NotificationStrip } from "@/lib/email/notify.server";
+import type { NotificationStrip } from "@/lib/notifications/records.server";
 
 /**
  * Replies on a mailing you and Sam watch, which you can stop watching; a

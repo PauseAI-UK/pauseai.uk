@@ -5,9 +5,9 @@ import { refused, type FormResult } from "@/lib/form-result";
 import { RefusalPlace } from "../ui/ResultForm";
 import Watching, { type Watch } from "./Watching";
 import { exampleWatchers, WatchingExample } from "./Watching.gallery.client";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 
-const copy = emailCopy.watching;
+const copy = notificationsCopy.watching;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
 
 /** Watching of what Jo and Sam watch, as `you` sees it. */

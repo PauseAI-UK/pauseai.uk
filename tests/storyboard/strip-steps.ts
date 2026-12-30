@@ -2,9 +2,9 @@
 // as a flow reads them.
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
-import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 
-const copy = emailCopy.notificationStrips;
+const copy = notificationsCopy.strips;
 
 /**
  * Every strip on the page, others' opened with Show first: what's someone

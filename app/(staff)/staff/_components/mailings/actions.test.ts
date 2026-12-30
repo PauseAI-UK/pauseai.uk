@@ -12,7 +12,7 @@ import {
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import {
   addRow,
   addStaff,

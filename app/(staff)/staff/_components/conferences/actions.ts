@@ -12,7 +12,7 @@ import { conferenceFrom, conferenceSlugFrom } from "@/lib/conferences/forms";
 import { createConference, editConference } from "@/lib/conferences/records.server";
 import { decideBed } from "@/lib/conferences/beds.server";
 import { decidePlace } from "@/lib/conferences/waiting.server";
-import { changeWatching } from "@/lib/email/watchers.server";
+import { changeWatching } from "@/lib/notifications/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownText, ownWatch } from "@/lib/staff-forms";
 import { refreshStaff } from "../ui/refresh-staff";

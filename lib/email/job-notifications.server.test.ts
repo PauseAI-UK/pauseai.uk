@@ -7,7 +7,8 @@ import { asRun } from "@/lib/server/import-runs.server";
 import { problem } from "@/lib/server/problems.server";
 import { defineProblems } from "@/lib/problems";
 import { alertStaffOfRun, jobFailed, jobProblems } from "./job-notifications.server";
-import { dismiss, notify, stripsOf, sweepNotifications } from "./notify.server";
+import { notify, sweepNotifications } from "./notify.server";
+import { dismiss, stripsOf } from "@/lib/notifications/records.server";
 import { exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 
 afterEach(() => vi.unstubAllEnvs());

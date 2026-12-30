@@ -1,6 +1,6 @@
 import { staffViewing } from "@/lib/accounts/auth.server";
 import { newPartsFor } from "@/lib/accounts/nav-seen.server";
-import { waitingByPart } from "@/lib/email/notify.server";
+import { waitingByPart } from "@/lib/notifications/records.server";
 import SiteUpdated from "../_components/shell/SiteUpdated";
 import StaffNav from "../_components/shell/StaffNav";
 import { RefusalPlace } from "../_components/ui/ResultForm";

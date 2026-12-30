@@ -3,7 +3,8 @@ import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/databas
 import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
-import { stripsOf, sweepNotifications, waitingByPart } from "./notify.server";
+import { sweepNotifications } from "./notify.server";
+import { stripsOf, waitingByPart } from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 afterEach(() => vi.unstubAllEnvs());

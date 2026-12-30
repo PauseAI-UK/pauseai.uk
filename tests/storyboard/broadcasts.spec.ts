@@ -45,7 +45,7 @@ import { asksCopy } from "@/lib/asks/copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { emailCopy } from "@/lib/email/copy";
-import { emailCopy as emailPages } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { everyStrip } from "./strip-steps";
 import { ADMIN } from "./staff-inboxes";
@@ -61,7 +61,7 @@ export const section: Section = { name: "Broadcasts to supporters", part: "Staff
 // fake WhatsApp, with what its webhook then brings: delivery, a reply, a stop.
 
 const copy = broadcastsCopy.broadcastPages;
-const watching = emailPages.watching;
+const watching = notificationsCopy.watching;
 
 /** A text's versions' tabs, in Write: When has tabs of its own. */
 const versionTabs = (page: Page) => page.getByRole("region", { name: copy.sections.write }).getByRole("tab");
@@ -834,7 +834,7 @@ test("WhatsApp lowers our number's limit", async ({ page, request, flowDatabase 
   await expect(strip).toBeVisible();
   await frame(page, "The news on the list");
   story("Someone has read it, and dismisses it. It's gone for everyone.");
-  await strip.getByRole("button", { name: emailPages.notificationStrips.dismiss }).click();
+  await strip.getByRole("button", { name: notificationsCopy.strips.dismiss }).click();
   await expect(strip).toBeHidden();
   await frame(page, "Dismissed");
 });
@@ -1632,9 +1632,9 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
     "On Broadcasts, a strip at the top says a reply waits on the text, its pill saying it's Sam's, and the sidebar counts it beside Broadcasts, both orange, as Sam watches it.",
   );
   await page.goto(`${BASE}/staff/supporters/broadcasts`);
-  const strip = page.getByRole("list", { name: emailPages.notificationStrips.label }).getByRole("listitem");
+  const strip = page.getByRole("list", { name: notificationsCopy.strips.label }).getByRole("listitem");
   await expect(strip).toContainText(words.title("PauseCon doors"));
-  await expect(strip.getByText(emailPages.notificationStrips.whose.yours(1))).toBeVisible();
+  await expect(strip.getByText(notificationsCopy.strips.whose.yours(1))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
   ).toBeAttached();
@@ -2628,7 +2628,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/broadcasts`);
-  const strips = emailPages.notificationStrips;
+  const strips = notificationsCopy.strips;
   await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(2), includeHidden: true }).first(),

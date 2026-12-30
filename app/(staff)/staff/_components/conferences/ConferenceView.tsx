@@ -16,7 +16,7 @@ import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate } from "@/lib/staff-time";
 import { cornerActionClass } from "../ui/CornerActions";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import Actions from "@/components/ui/Actions";
 import Band, { BandFact } from "../ui/Band";
 import DownloadMenu from "../ui/DownloadMenu";

@@ -2,7 +2,7 @@ import type { Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { mailboxes, named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import type { OneOffMessage, OneOffThread } from "@/lib/letters/one-off-emails.server";
 import { MessageText, Thread } from "./LetterThread";
 import ThreadEmail from "./ThreadEmail";

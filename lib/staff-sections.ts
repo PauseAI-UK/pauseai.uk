@@ -5,7 +5,7 @@
 // every page, download and button names its part when it checks who is
 // logged in (requireStaff()); an admin ticks sections and parts for each
 // person, and a tick opens what it names (canOpen()); and each kind of
-// notification belongs to a part (lib/email/notification-kinds.ts). The
+// notification belongs to a part (lib/notifications/kinds.ts). The
 // dashboard and Your account are outside the tree.
 // tests/checks/staff-auth.test.ts checks every page names its folder's part.
 

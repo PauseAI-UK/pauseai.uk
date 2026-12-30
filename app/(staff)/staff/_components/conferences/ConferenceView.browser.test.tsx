@@ -9,8 +9,8 @@ import {
   exampleSignupCounts,
   exampleSignupsPage,
 } from "./Conference.examples";
-import { emailCopy } from "../email/copy";
-import { exampleWatchers } from "../email/Watching.gallery.client";
+import { notificationsCopy } from "../notifications/copy";
+import { exampleWatchers } from "../notifications/Watching.gallery.client";
 import { eventsCopy } from "../events/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { conferencesCopy } from "./copy";
@@ -92,7 +92,7 @@ describe("ConferenceView", () => {
       .toHaveAttribute("href", "/staff/outreach/conferences/1/review");
     // At its top right, who's watching, then Edit, as a campaign's page has them.
     await expect
-      .element(page.getByRole("button", { name: emailCopy.watching.name(true, exampleWatchers.length) }))
+      .element(page.getByRole("button", { name: notificationsCopy.watching.name(true, exampleWatchers.length) }))
       .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))

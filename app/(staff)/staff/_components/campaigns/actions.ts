@@ -10,7 +10,7 @@
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { changeWatching } from "@/lib/email/watchers.server";
+import { changeWatching } from "@/lib/notifications/watchers.server";
 import {
   campaignLetterChangesFrom,
   discardCampaignDraft,

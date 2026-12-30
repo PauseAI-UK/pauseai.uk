@@ -13,7 +13,7 @@ import { gmailMessageHeaders } from "@/lib/server/outside-services/gmail.server"
 import { replyToCheck } from "@/lib/letters/copy-states";
 import type { AnswerResult } from "./answers";
 import { mailingProblems } from "./copy";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { countMailingReplies } from "./reply-notifications.server";
 
 // What staff do with a politician's reply to a mailing's letter, on the

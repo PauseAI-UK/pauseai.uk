@@ -21,12 +21,13 @@ import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
 export const section: Section = { name: "Letters and bounces", part: "Staff pages", order: 100 };
 
-const watching = emailCopy.watching;
+const watching = notificationsCopy.watching;
 
 // Supporters' letters to MPs: the list filtered, by status and by what came
 // back to a letter, and a letter that bounces,
@@ -285,9 +286,9 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   const blocked = page.getByRole("table").first().getByRole("row").filter({ hasText: BOUNCY_ADDRESS });
   await expect(blocked.getByRole("link", { name: bouncy.name, exact: true })).toBeVisible();
   await expect(blocked).toContainText(emailCopy.emails.kinds.hard);
-  const strip = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
+  const strip = page.getByRole("list", { name: notificationsCopy.strips.label }).getByRole("listitem");
   await expect(strip).toContainText(emailCopy.addressBlocked.title(bouncy.name));
-  await expect(strip.getByText(emailCopy.notificationStrips.whose.yours(1))).toBeVisible();
+  await expect(strip.getByText(notificationsCopy.strips.whose.yours(1))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
   ).toBeAttached();

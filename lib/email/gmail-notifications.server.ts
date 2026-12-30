@@ -1,7 +1,8 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify, type OpenKind, type OpenNotification } from "./notify.server";
+import { notify } from "./notify.server";
+import { defineKind, ended, type OpenKind, type OpenNotification } from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 // A staff account's Gmail that Google disconnected, as a notification about

@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/notifications/records.server";
 import { pressCopy } from "./copy";
 import { hostOf } from "./urls";
 

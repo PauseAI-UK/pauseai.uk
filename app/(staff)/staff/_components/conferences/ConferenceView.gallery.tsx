@@ -14,7 +14,7 @@ import {
   exampleSignupsPage,
   exampleWaitingStrip,
 } from "./Conference.examples";
-import { NotificationStripsExample } from "../email/NotificationStrips.gallery.client";
+import { NotificationStripsExample } from "../notifications/NotificationStrips.gallery.client";
 
 type Props = Parameters<typeof ConferenceBand>[0] & Parameters<typeof ConferenceView>[0];
 

@@ -5,7 +5,7 @@ import { jobsOf } from "@/lib/import-runs";
 import { waitingForKeys } from "@/lib/jobs/job-keys.server";
 import { jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { inboxDisconnected } from "@/lib/email/gmail-notifications.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { now } from "@/lib/now";
 import { ImportOverview } from "../../../_components/jobs/ImportJob";

@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
-import { notify, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
+import { notify, sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf } from "@/lib/notifications/records.server";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { errorSeenKind } from "./error-notifications.server";

@@ -2,7 +2,7 @@
 // postal codes and Luma key in the flow's database. A flow visits it at its
 // own address on the build (addressOf(), ./fixtures.ts).
 import { execFileSync } from "node:child_process";
-import type { NotificationPartId } from "@/lib/email/notification-kinds";
+import type { NotificationPartId } from "@/lib/notifications/kinds";
 import type { Organisation } from "@/lib/organisations";
 import { freezeMarch } from "@/lib/content/safeai-us/march";
 import { databaseUrl, runSql } from "@/scripts/fresh-database.mjs";

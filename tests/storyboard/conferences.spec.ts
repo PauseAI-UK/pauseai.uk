@@ -7,7 +7,7 @@ import { openBubble, press } from "./settle";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
-import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 export const section: Section = { name: "Conferences", part: "Staff pages", order: 122 };
@@ -99,9 +99,9 @@ test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
   await frame(page, "PauseCon UK 2027's page");
 
   story("Whoever makes a conference starts watching it. Anyone else can press Watch, here at its top right.");
-  const watching = await openBubble(page.getByRole("button", { name: emailCopy.watching.name(true, 1) }));
+  const watching = await openBubble(page.getByRole("button", { name: notificationsCopy.watching.name(true, 1) }));
   await expect(watching).toContainText(staffEmail());
-  await expect(watching).toContainText(emailCopy.watching.why.created);
+  await expect(watching).toContainText(notificationsCopy.watching.why.created);
   await frame(page, "Who's watching PauseCon UK 2027", { window: true });
   await page.keyboard.press("Escape");
 

@@ -1,7 +1,8 @@
 import "server-only";
 import { staffStart } from "@/lib/staff-time";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify, type OpenNotification } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, ended, type OpenNotification } from "@/lib/notifications/records.server";
 import type { UnclearEvent } from "./tagging.server";
 import { eventsCopy } from "./copy";
 import { eventEmailsCopy } from "./sent-copy";

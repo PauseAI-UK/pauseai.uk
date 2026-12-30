@@ -5,7 +5,7 @@ import type { LetterDoc } from "@/lib/letters/format";
 import type { SupporterLetterDetails } from "@/lib/letters/records.server";
 import type { LetterThread as ThreadData, ThreadMessage } from "@/lib/letters/threads.server";
 import { named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import LetterChanges from "./LetterChanges";
 import MailFold from "./MailFold";
 import ThreadEmail from "./ThreadEmail";

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { broadcastsPage } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffNameOf } from "@/lib/organisation-names";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
 import BroadcastsOverview from "../../../_components/broadcasts/BroadcastsOverview";

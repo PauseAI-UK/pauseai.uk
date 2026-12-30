@@ -3,7 +3,7 @@ import { isChat, PROVIDERS } from "@/lib/providers";
 import { letterFor } from "@/lib/mailings/doc";
 import { staffMemberText } from "@/lib/staff-member";
 import { named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import type { MessageCopy } from "@/lib/broadcasts/pages.server";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import { phoneWords } from "@/lib/phone";

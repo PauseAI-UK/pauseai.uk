@@ -1,18 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/notifications/kinds";
 import { partOf, type StaffPartId } from "@/lib/staff-sections";
 
 // A notification's strip shows only through the staff page's frame: the
 // page names its kinds (stripsOnPage, stripsOnRecord in
-// lib/email/notify.server.ts), and Page puts PageStrips under its head, in
+// lib/notifications/records.server.ts), and Page puts PageStrips under its head, in
 // the kind's own words. So no page can leave a kind out, nor show something
 // a notification covers in words of its own (docs/code-rules.md,
 // "Pages").
 const ROOT = join(__dirname, "..", "..");
 const PAGE_STRIPS = "app/(staff)/staff/_components/oversight/PageStrips.tsx";
-const NOTIFICATION_STRIPS = "app/(staff)/staff/_components/email/NotificationStrips.tsx";
+const NOTIFICATION_STRIPS = "app/(staff)/staff/_components/notifications/NotificationStrips.tsx";
 
 /** Every .ts and .tsx file under `dir` that isn't a test, by its path from the repo's root. */
 function codeFiles(dir: string): string[] {
@@ -56,7 +56,7 @@ const pageFile = (id: StaffPartId) => `app/(staff)/staff/(signed-in)${partOf(id)
 
 describe("notification strips", () => {
   it("are loaded and drawn by PageStrips alone", () => {
-    expect(importing(APP, "stripsOf", "email/notify.server")).toEqual([PAGE_STRIPS]);
+    expect(importing(APP, "stripsOf", "notifications/records.server")).toEqual([PAGE_STRIPS]);
     const drawing = importing(APP, "NotificationStrips", "/NotificationStrips").filter(
       (file) => !/\.gallery(\.client)?\.tsx$/.test(file),
     );
@@ -98,12 +98,12 @@ describe("notification strips", () => {
 
   it("finds the files that import a name, and only from where it's said", () => {
     const files = [
-      ["a.tsx", 'import { stripsOf, type X } from "@/lib/email/notify.server";'],
-      ["b.tsx", 'import { stripsOfAll } from "@/lib/email/notify.server";'],
+      ["a.tsx", 'import { stripsOf, type X } from "@/lib/notifications/records.server";'],
+      ["b.tsx", 'import { stripsOfAll } from "@/lib/notifications/records.server";'],
       ["c.tsx", 'import { stripsOf } from "./elsewhere";'],
-      ["d.tsx", 'import NotificationStrips from "../email/NotificationStrips";'],
+      ["d.tsx", 'import NotificationStrips from "../notifications/NotificationStrips";'],
     ] as const;
-    expect(importing(files, "stripsOf", "email/notify.server")).toEqual(["a.tsx"]);
+    expect(importing(files, "stripsOf", "notifications/records.server")).toEqual(["a.tsx"]);
     expect(importing(files, "NotificationStrips", "/NotificationStrips")).toEqual(["d.tsx"]);
     expect(relative(ROOT, join(ROOT, pageFile("politicians/mailings")))).toBe(
       "app/(staff)/staff/(signed-in)/politicians/mailings/page.tsx",

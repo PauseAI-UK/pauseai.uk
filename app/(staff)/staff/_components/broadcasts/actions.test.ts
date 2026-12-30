@@ -7,7 +7,7 @@ import { scheduleBroadcast, sendBroadcastTest, submitTemplate } from "@/lib/broa
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { addFollower, addTemplate, EVENT_WORDS } from "@/tests/broadcast-fixtures";

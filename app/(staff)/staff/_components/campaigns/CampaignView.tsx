@@ -1,6 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import { cornerActionClass } from "../ui/CornerActions";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";

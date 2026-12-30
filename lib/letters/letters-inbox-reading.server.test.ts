@@ -40,7 +40,7 @@ import { RELAY_CAP } from "./relays.server";
 import { lettersCopy } from "./copy";
 import { jobProblems } from "@/lib/jobs/copy";
 import { lettersNotUnderstood, notifyNotUnderstood, readAgain } from "@/lib/jobs/inbox-notifications.server";
-import { stripsOf } from "@/lib/email/notify.server";
+import { stripsOf } from "@/lib/notifications/records.server";
 import { recordRun } from "@/lib/server/import-runs.server";
 
 const MP = '"Testy McTestface MP" <test-mp@parliament.example>';

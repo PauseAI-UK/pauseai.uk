@@ -4,7 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import { ADMIN, addAdmin, toStaff } from "@/tests/notifications";
 import { addRow, addStaff, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query, queryAsOwner } from "@/lib/server/db.server";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
 import type { DeliveryProblem, Purpose } from "@/lib/email/email.server";
 import { emailCopy } from "@/lib/email/copy";

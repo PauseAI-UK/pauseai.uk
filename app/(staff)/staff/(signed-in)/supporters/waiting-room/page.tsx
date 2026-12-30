@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { waitingByPart } from "@/lib/email/notify.server";
+import { waitingByPart } from "@/lib/notifications/records.server";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { communityLink, waitingRoomAt } from "@/lib/broadcasts/waiting-room.server";
 import {

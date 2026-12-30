@@ -1,7 +1,8 @@
 import "server-only";
 import { fromAddress, headerText } from "@/lib/email-parsing/mime.server";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
-import { defineKind, notify, type OpenNotification } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, type OpenNotification } from "@/lib/notifications/records.server";
 import { query } from "@/lib/server/db.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { gmailMessageHeaders, unlessGone } from "@/lib/server/outside-services/gmail.server";

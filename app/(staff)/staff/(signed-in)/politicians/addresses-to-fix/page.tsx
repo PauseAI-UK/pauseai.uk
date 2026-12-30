@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { listBlocks } from "@/lib/oversight/blocks.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { emailsSearch } from "@/lib/email/list-search";
 import { ADDRESSES_TO_FIX_LIST } from "@/lib/email/list-search";
 import { type GivenParams } from "@/lib/list-params";

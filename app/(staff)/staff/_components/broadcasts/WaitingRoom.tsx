@@ -8,7 +8,7 @@ import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
-import type { Waiting } from "@/lib/email/notification-kinds";
+import type { Waiting } from "@/lib/notifications/kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import MessageFromOwnWhatsApp from "./MessageFromOwnWhatsApp";

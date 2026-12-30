@@ -1,6 +1,6 @@
 import { localeOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";

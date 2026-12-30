@@ -29,6 +29,7 @@ import { erasureCopy } from "@/lib/erasure/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { notificationsCopy } from "@/app/(staff)/staff/_components/notifications/copy";
 
 /** As much of Tiptap's editor as a flow drives directly. */
 type EditorHandle = {
@@ -318,7 +319,7 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   await expect(strip).toBeVisible();
   await expect(strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "Correspondence, with the news");
-  await strip.getByRole("button", { name: emailCopy.notificationStrips.dismiss }).click();
+  await strip.getByRole("button", { name: notificationsCopy.strips.dismiss }).click();
   await expect(strip).toHaveCount(0);
   await frame(page, "Correspondence, dismissed");
 });

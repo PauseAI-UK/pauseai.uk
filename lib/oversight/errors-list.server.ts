@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { ended, notify } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { ended } from "@/lib/notifications/records.server";
 import type { ErrorKind } from "./error-key";
 import { errorSeenKind } from "./error-notifications.server";
 

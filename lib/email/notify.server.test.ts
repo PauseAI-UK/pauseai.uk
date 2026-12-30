@@ -16,23 +16,21 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
-import { watch } from "./watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
+import { notify, notifyAfresh, sweepNotifications } from "./notify.server";
 import {
   ABOUTS,
   defineKind,
   endWhenGone,
   ended,
-  notify,
-  notifyAfresh,
   stripsOf,
   stripsOnPage,
   stripsOnRecord,
-  sweepNotifications,
   waitingByPart,
   type OpenNotification,
-} from "./notify.server";
+} from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 const ADDRESS = "test-mp@parliament.example";

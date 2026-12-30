@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listConferences } from "@/lib/conferences/records.server";
 import { conferenceWaiting } from "@/lib/conferences/waiting.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { now } from "@/lib/now";
 import { watchConferenceNow } from "../../../_components/conferences/actions";
 import ConferencesList from "../../../_components/conferences/ConferencesList";

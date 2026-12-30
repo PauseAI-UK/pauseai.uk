@@ -2,7 +2,7 @@ import "server-only";
 import type { Permission } from "./permissions";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/notifications/kinds";
 import { permissionsAt } from "@/lib/organisations";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { type StaffSectionId } from "@/lib/staff-sections";

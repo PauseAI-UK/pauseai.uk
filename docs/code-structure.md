@@ -78,27 +78,28 @@ name: its components in `app/(staff)/staff/_components/<feature>/` and its
 logic in `lib/<feature>/`. So everything about one thing is found
 together, and which feature depends on which can be seen and held.
 
-| Feature        | What it is                                                                                                                                                                        |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `email`        | The sending layer: sending, the connected Gmail accounts, blocked addresses, Postmark's bounce and delivery webhooks, the notifications to staff, kept messages                   |
-| `accounts`     | Staff accounts: login, sessions, permissions, your own page                                                                                                                       |
-| `asks`         | What we ask politicians: the asks, their kinds and the answers each allows                                                                                                        |
-| `notes`        | The notes on a supporter's or a politician's page                                                                                                                                 |
-| `letters`      | Letters to politicians and their lifecycle: sending, the letters inbox, replies, relays, threads, the one-off emails, and how a copy of something sent to many went               |
-| `politicians`  | Politicians: their records, staff's edits, addresses and aliases, correspondence, the imports of each body's members, finding an MP by postcode                                   |
-| `supporters`   | Supporters and the records linked into them: places, sources, contact permissions, opt-outs, form entries, sign-up uploads                                                        |
-| `mailings`     | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending                                                                              |
-| `campaigns`    | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
-| `events`       | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
-| `conferences`  | Conferences: named groups of our events that people sign up for together, their list, pages and form, and the sign-ups each conference's public form keeps                        |
-| `open-letters` | Open letters to universities: checking a signature's form, the link that signs, who has signed, and the signatures on a supporter's page                                          |
-| `erasure`      | Erasing a supporter from every table that holds them                                                                                                                              |
-| `dashboard`    | The staff home: the tiles, each loading its own numbers                                                                                                                           |
-| `broadcasts`   | Broadcasts to supporters, by email and WhatsApp: the writer, who they're for, sending, replies and our answers                                                                    |
-| `oversight`    | What staff check the site by: the audit log's page, the emails sent, the errors seen, what each feature's emails do about a bounce, and the health checks an outside monitor asks |
-| `jobs`         | The scheduled jobs: what runs each, the schedule's calls, reading Gmail, sending, the CiviCRM and ControlAI imports, tidying the logs                                             |
-| `press`        | Press coverage: what `/press` shows, the nightly press survey that finds new coverage in Google News and asks an LLM about it, and the staff Press page's finds and pieces        |
-| `keys`         | Each organisation's keys to outside services: its Keys page, and whether each key works                                                                                           |
+| Feature         | What it is                                                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `email`         | The sending layer: sending, the connected Gmail accounts, blocked addresses, Postmark's bounce and delivery webhooks, sending the notifications to staff, kept messages           |
+| `notifications` | What waits for staff: each kind of notification, the strips and counts it shows as, how it ends, and who watches what                                                             |
+| `accounts`      | Staff accounts: login, sessions, permissions, your own page                                                                                                                       |
+| `asks`          | What we ask politicians: the asks, their kinds and the answers each allows                                                                                                        |
+| `notes`         | The notes on a supporter's or a politician's page                                                                                                                                 |
+| `letters`       | Letters to politicians and their lifecycle: sending, the letters inbox, replies, relays, threads, the one-off emails, and how a copy of something sent to many went               |
+| `politicians`   | Politicians: their records, staff's edits, addresses and aliases, correspondence, the imports of each body's members, finding an MP by postcode                                   |
+| `supporters`    | Supporters and the records linked into them: places, sources, contact permissions, opt-outs, form entries, sign-up uploads                                                        |
+| `mailings`      | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending                                                                              |
+| `campaigns`     | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
+| `events`        | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
+| `conferences`   | Conferences: named groups of our events that people sign up for together, their list, pages and form, and the sign-ups each conference's public form keeps                        |
+| `open-letters`  | Open letters to universities: checking a signature's form, the link that signs, who has signed, and the signatures on a supporter's page                                          |
+| `erasure`       | Erasing a supporter from every table that holds them                                                                                                                              |
+| `dashboard`     | The staff home: the tiles, each loading its own numbers                                                                                                                           |
+| `broadcasts`    | Broadcasts to supporters, by email and WhatsApp: the writer, who they're for, sending, replies and our answers                                                                    |
+| `oversight`     | What staff check the site by: the audit log's page, the emails sent, the errors seen, what each feature's emails do about a bounce, and the health checks an outside monitor asks |
+| `jobs`          | The scheduled jobs: what runs each, the schedule's calls, reading Gmail, sending, the CiviCRM and ControlAI imports, tidying the logs                                             |
+| `press`         | Press coverage: what `/press` shows, the nightly press survey that finds new coverage in Google News and asks an LLM about it, and the staff Press page's finds and pieces        |
+| `keys`          | Each organisation's keys to outside services: its Keys page, and whether each key works                                                                                           |
 
 Beside the features, `_components/` has `ui/`, the staff kit, and
 `shell/`, the frame every staff page sits in. `_components/email/` has the
@@ -108,9 +109,9 @@ Gmail's.
 ### Which feature uses which
 
 `FEATURES` in `oxlint.config.mts` lists each feature with the features it
-may use. Every feature but `email` uses `accounts` (for `requireStaff()`
-and `Permission`), and most use `email`. Leaving those two out, each row
-uses only rows below it, but for `events`, which is listed with `keys`:
+may use. Every feature but `email` and `notifications` uses `accounts` (for
+`requireStaff()` and `Permission`), and most use `email` and
+`notifications`. Leaving those three out, each row uses only rows below it, but for `events`, which is listed with `keys`:
 
 ```
 keys          jobs
@@ -129,8 +130,9 @@ politicians   asks, notes, letters
 letters       asks
 asks, notes   no others
 press         no others
-accounts      email
-email         nothing
+accounts      email, notifications
+email         notifications
+notifications nothing
 ```
 
 So a feature is a layer, and a change low down (`letters`) can reach
@@ -151,6 +153,11 @@ it.
   handed in as the feature's hooks (`DeliveryHooks`), which
   `lib/oversight/delivery-problems.server.ts`, above them all, puts
   together.
+- **Notifications are below the sending layer.** Sending opens one, when a
+  politician's address is blocked or Google disconnects a Gmail, and
+  opening one emails it. So what a notification is, its strips and its
+  counts are `notifications`, and `notify()`, which opens one and emails
+  it, is the sending layer's (`lib/email/notify.server.ts`).
 - **The connected Gmail accounts are the sending layer's**, as sending is
   built on their access, though each is kept on a staff account's row. The
   Gmail card on your own page is the sending layer's too, and the page,

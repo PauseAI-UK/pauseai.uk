@@ -6,7 +6,7 @@ import { useRef, type ReactNode } from "react";
 import { useOrganisation } from "@/components/layout/Organisation";
 import { useFormLeaving } from "@/components/ui/useLeaving";
 import type { Permission } from "@/lib/accounts/permissions";
-import type { NotificationPart, Waiting } from "@/lib/email/notification-kinds";
+import type { NotificationPart, Waiting } from "@/lib/notifications/kinds";
 import { sectionsFor, staffPartAt, type StaffPartId } from "@/lib/staff-sections";
 import NavIcon from "./NavIcon";
 import Badge from "../ui/Badge";

@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { conferenceToEdit } from "@/lib/conferences/records.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { addStaff, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";

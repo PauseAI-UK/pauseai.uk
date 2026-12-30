@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { SITE_ACTOR } from "@/lib/broadcasts/broadcasts";
 import { staffTime } from "@/lib/staff-time";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import { broadcastCounts } from "./BroadcastView";
 import { CopyStatus } from "../letters/CopyStatus";
 import {

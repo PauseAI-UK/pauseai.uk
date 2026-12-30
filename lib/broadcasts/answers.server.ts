@@ -19,7 +19,7 @@ import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.s
 import { REACTION_DAYS, REACTIONS } from "./broadcasts";
 import type { AnswerEventKind } from "./statuses";
 import type { AnswerResult } from "@/lib/mailings/answers";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 
 // Staff's answers to replies to broadcasts, written on the copy's Thread
 // page (broadcast_answers). An answer to an email goes by Gmail from the

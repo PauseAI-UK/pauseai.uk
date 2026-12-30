@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { exampleCampaigns } from "@/app/(sites)/pauseai-uk/(site)/campaigns/_components/campaigns.examples";
 import { query } from "@/lib/server/db.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
 import { slugOf } from "@/lib/slugs";
 import {

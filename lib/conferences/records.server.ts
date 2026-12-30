@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { listEvents, withoutEmails, type StaffEvent } from "@/lib/events/staff-events-list.server";
 import { now } from "@/lib/now";
 import { rowId } from "@/lib/list-params";
