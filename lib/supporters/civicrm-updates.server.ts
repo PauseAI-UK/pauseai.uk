@@ -1,6 +1,8 @@
 import "server-only";
 import type { CivicrmUpdatesResult } from "@/lib/import-run-types";
+import { withGlobal } from "@/lib/import-runs";
 import { query, type Queryable } from "@/lib/server/db.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
 import {
   updateSubscriptions,
   UPDATE_BATCH,
@@ -22,7 +24,9 @@ import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
 // opt-in goes after the opt-out it undoes, and the pull sees both. A stop by
 // text or call stays ours, as a stop of email never goes as "Do not email":
 // CiviCRM's "Do not SMS" and "Do not phone" are a person's word to Global,
-// which we honour (contact_permission()) and never set.
+// which we honour (contact_permission()) and never set. Nothing is queued at
+// an organisation whose people's answers don't include Global's
+// (withGlobal()): what they tell it is no business of Global's.
 
 /** What an opt-out of ours is to CiviCRM, if it's anything: its list's, by email (OPT_OUT_LISTS). */
 export function civicrmChange(list: OptOutList, way: Way): Pick<SubscriptionEvent, "change" | "list"> | undefined {
@@ -34,6 +38,9 @@ export function civicrmResubscribe(topic: Topic, way: Way): Pick<SubscriptionEve
   const list = civicrmChange(topic, way)?.list;
   return list && { change: "resubscribe", list };
 }
+
+/** Whether Global is told what a person says to the current organisation. */
+const tellsGlobal = async (): Promise<boolean> => withGlobal(await currentOrganisation());
 
 /** Where a person did it, as CiviCRM is told: our name for the source, as from pauseai.uk. */
 const sourceName = (source: string): string => `pauseai.uk:${source}`;
@@ -52,7 +59,7 @@ type Queued = { id: number; address: string; list: OptOutList; way: Way; source:
 export async function queueOptOut(optOut: Queued, db?: Queryable): Promise<boolean> {
   if (optOut.source === "civicrm" || optOut.source === "civicrm-check") return false;
   const change = civicrmChange(optOut.list, optOut.way);
-  if (!change) return false;
+  if (!change || !(await tellsGlobal())) return false;
   const queued = await query(
     `INSERT INTO civicrm_updates (opt_out_id, change, list, email, contact_id, occurred_at, source)
      SELECT $1, $2, $3, $4,
@@ -73,6 +80,7 @@ export async function queueBulkLift(
   choice: { id: number; address: string; at: Date; wording: string },
   db?: Queryable,
 ): Promise<void> {
+  if (!(await tellsGlobal())) return;
   await query(
     `INSERT INTO civicrm_updates (choice_id, change, email, occurred_at, source, wording)
      VALUES ($1, 'allow_bulk_email', $2, $3, $4, $5)`,
@@ -91,7 +99,7 @@ export async function queueResubscribe(
   db?: Queryable,
 ): Promise<boolean> {
   const change = civicrmResubscribe(choice.topic, choice.way);
-  if (!change) return false;
+  if (!change || !(await tellsGlobal())) return false;
   await query(
     `INSERT INTO civicrm_updates (choice_id, change, list, email, occurred_at, source, wording)
      VALUES ($1, 'resubscribe', $2, $3, $4, $5, $6)`,

@@ -166,7 +166,8 @@ its `updateSubscriptions` too, so Global's records and mail honour it, and
 so do the opt-ins a person makes on the contact preferences page
 (`lib/supporters/civicrm-updates.server.ts`, whose comments say which go
 and why the rest don't). We never set "Do not email", "Do not SMS" or "Do
-not phone", which are a person's word to Global.
+not phone", which are a person's word to Global. Nothing a person tells
+March to Freeze AI goes to Global.
 
 ## The contact preferences page
 
