@@ -295,7 +295,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           'SELECT s FROM (SELECT DISTINCT sources::text AS s FROM supporters_summary) d ORDER BY s COLLATE "C"',
         ),
       ).toEqual([
-        "{civicrm,email-your-mp,luma,pausecon-london-2027}",
+        "{cambridge-open-letter,civicrm,email-your-mp,luma,pausecon-london-2027}",
         "{civicrm,email-your-mp}",
         "{civicrm,luma}",
         "{civicrm}",
