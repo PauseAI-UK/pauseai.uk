@@ -49,7 +49,8 @@ export const waitingRoomCopy = {
     // reach: it opens a chat with them in the staff member's own WhatsApp, the link typed, and approves them.
     message: "Message from your WhatsApp",
     // Beside that button in Approve's place, after the line saying WhatsApp won't let us reply.
-    messageInstead: "You can message them from your personal WhatsApp instead, which approves them.",
+    messageInstead:
+      "Send them the community link from your personal WhatsApp instead. This also adds them as a supporter.",
     dismiss: "Reject",
     letInBy: (who: string, when: string) => `Approved by ${who}, ${when}`,
     letInByCheck: (when: string) => `Approved automatically, ${when}`,
