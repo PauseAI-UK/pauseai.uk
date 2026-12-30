@@ -27,12 +27,12 @@ describe("MarchBanner", () => {
     }
   });
 
-  it("isn't on the contact preferences pages, but is on others", async () => {
+  it.each(["/contact-preferences/abc", "/donate"])("isn't on %s, but is on the page after it", async (quiet) => {
     onDate("2027-01-15T09:00:00Z");
-    at.path = "/contact-preferences/abc";
+    at.path = quiet;
     const { container, rerender } = await render(<MarchBanner {...marchBanner} />);
     expect(container.querySelector("aside")).toBeNull();
-    at.path = "/donate";
+    at.path = "/events";
     await rerender(<MarchBanner {...marchBanner} />);
     expect(container.querySelector("aside")).not.toBeNull();
   });

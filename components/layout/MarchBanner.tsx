@@ -7,7 +7,7 @@ import type { MarchBannerSays } from "@/lib/content/pauseai-uk/march";
 import styles from "./MarchBanner.module.css";
 
 /** Where it doesn't show: pages someone comes to for one thing, which it would only push down. */
-const QUIET = ["/contact-preferences"];
+const QUIET = ["/contact-preferences", "/donate"];
 
 /** The date only matters once per page load, so there's nothing to subscribe to. */
 function noSubscription() {
