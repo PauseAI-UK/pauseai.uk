@@ -118,15 +118,6 @@
   margin: 0 0 1.4em;
 }
 
-.paper .addressee {
-  margin-bottom: 2.4em;
-}
-
-.addressee span {
-  display: block;
-  color: var(--text-secondary);
-}
-
 .paper p:last-child {
   margin: 0;
 }

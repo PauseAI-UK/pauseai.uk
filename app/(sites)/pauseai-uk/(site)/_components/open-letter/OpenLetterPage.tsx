@@ -62,10 +62,6 @@ export default function OpenLetterPage({
                 height={446}
               />
             </div>
-            <p className={styles.addressee}>
-              {letter.addressee.name}
-              <span>{letter.addressee.address}</span>
-            </p>
             {letter.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}

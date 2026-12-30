@@ -33,8 +33,6 @@ export type OpenLetter = {
   /** An address as the university gives them, shown in the empty box. */
   emailExample: string;
   colleges: readonly string[];
-  /** Who the letter is to, over it: their name, then their address. */
-  addressee: { name: string; address: string };
   /** The letter, a paragraph each. */
   paragraphs: readonly string[];
   /** Who sent the letter, a paragraph each. */

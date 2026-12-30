@@ -45,12 +45,8 @@ export const cambridgeLetter: OpenLetter = {
     "Trinity Hall",
     "Wolfson",
   ],
-  addressee: {
-    name: "⁂ The Vice-Chancellor and the University Council",
-    address: "⁂ The Old Schools, Trinity Lane, Cambridge CB2 1TN",
-  },
   paragraphs: [
-    "⁂ Dear Vice-Chancellor,",
+    "Dear Vice-Chancellor and members of the University Council,",
     "We call on the University of Cambridge to issue a public statement recognising that advanced artificial intelligence poses an existential risk to humanity and that mitigating that risk should be a global priority, and to urge governments to act on it.",
     "In October 2020, the University Council recognised climate change as “the most pressing problem facing humanity” and announced plans to divest from fossil fuels by 2030. In doing so, it acted on its “responsibility to use its position as one of the world’s foremost academic institutions to take a leading role” in shaping the global response to the climate crisis.",
     "We believe that this responsibility extends to the risks posed by advanced AI. The last year has seen unprecedented advancement in AI capabilities, which are already causing real-world harm. In November 2026, the UK’s National Cyber Security Centre warned of a “marked rise” in AI-assisted cyberattacks since September. Two days later, an AI-enabled cyberattack on the British Government led the Department for Work and Pensions to take essential public services offline.",
