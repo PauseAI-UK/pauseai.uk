@@ -62,6 +62,7 @@ export function flowsToRun<R extends CarriedRun>(args: {
   context: Context;
   setup?: string;
   changedSince: (tree: string) => Changed | undefined;
+  anySetUp?: boolean;
 }): {
   run: Set<string>;
   carried: Map<string, NonNullable<R["frames"]>>;
@@ -72,4 +73,7 @@ export function flowsToRun<R extends CarriedRun>(args: {
   unknown: string[];
   changed: string[];
 };
+export function olderFlows<R extends CarriedRun>(
+  args: Omit<Parameters<typeof flowsToRun<R>>[0], "suite"> & { tree: string },
+): Set<string>;
 export function spotCheckKeys(keys: Iterable<string>, seed: string): string[];

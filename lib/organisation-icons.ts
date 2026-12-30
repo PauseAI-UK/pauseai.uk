@@ -5,7 +5,8 @@ import { folderOf } from "./site-hosts";
 // An organisation's own icons, for a browser's tab and a phone's home
 // screen: the same four files in each one's pictures, in favicon/. Its staff
 // pages name them, and so does a public site whose pages aren't under the
-// root layout's, which are PauseAI UK's.
+// root layout's, which are PauseAI UK's. `npm run icons` makes them from a
+// logo.
 
 /** An organisation's icons, as a page's metadata names them. */
 export function iconsOf(organisation: Organisation): NonNullable<Metadata["icons"]> {

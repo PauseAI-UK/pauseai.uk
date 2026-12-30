@@ -1,19 +1,12 @@
 // Supporters and events in a flow's database, as the hourly imports bring
 // them, through their own routes, from the fake Luma calendar and CiviCRM.
-import type { APIRequestContext, Page } from "@playwright/test";
-import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
+import type { APIRequestContext } from "@playwright/test";
 import { addToLuma, type FlowLuma, type FlowLumaEvent } from "@/lib/server/fixtures/flow-luma";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { LUMA_DIR } from "../checkout.mjs";
 import { BASE } from "./fixtures";
 
 export { lumaEvent, lumaGuest } from "../luma-calendar";
-
-/** Opens a supporter's history, folded at the foot of their page. */
-export async function openHistory(page: Page) {
-  const title = supportersCopy.supporters.detail.activityTitle;
-  await page.locator("summary", { has: page.getByRole("heading", { name: title }) }).click();
-}
 
 /** Copies the fixture's UK chapter contacts from the fake CiviCRM into the flow's database through the hourly import's own route. */
 export async function importCivicrm(request: APIRequestContext, base: string) {

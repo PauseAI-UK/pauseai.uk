@@ -122,6 +122,8 @@ export type FlowRun = {
   seen?: string;
   /** The dependencies installed when it ran, which the tree doesn't hold (scripts/storyboard.mjs, setupOf). */
   setup?: string;
+  /** Carried by a run narrowed by hand, though its code may have changed since it was shot (scripts/storyboard.mjs, markOlder). */
+  older?: boolean;
   /** What it opened, by path (fixtures.ts), for working out which flows a change reaches (scripts/storyboard-reach.mjs). */
   opened?: string[];
   /** Run only as one of the review's spot checks: the change doesn't reach it (scripts/storyboard.mjs, spotKeys). */
@@ -177,6 +179,8 @@ export type Flow = {
   end?: string[];
   /** When the run that shot it started (FlowRun's). */
   shotAt?: string;
+  /** Its code may have changed since it was shot (FlowRun's). */
+  older?: true;
   /** One of the review's spot checks (FlowRun's). */
   spot?: true;
 };
@@ -301,6 +305,7 @@ export async function pairRuns(
         changed: 0,
         ...(run.end ? { end: run.end } : {}),
         shotAt: run.shotAt,
+        ...(run.older ? { older: true as const } : {}),
         ...(run.spot ? { spot: true as const } : {}),
       },
       frames: flowFrames,

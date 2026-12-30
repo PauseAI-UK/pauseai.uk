@@ -15,7 +15,7 @@ import { ANOTHER_RUNNING } from "@/lib/jobs/job-run.server";
 import { importLuma } from "./luma-import.server";
 import { eventProblems } from "./sent-copy";
 import { outsideId } from "@/lib/problems";
-import { supporterProblems } from "@/lib/supporters/copy";
+import { supporterProblems } from "@/lib/supporters/problems-copy";
 import { GUEST_STATUSES } from "./guests";
 
 const API = "https://public-api.luma.com/v1";

@@ -9,6 +9,7 @@ import {
   flowReach,
   flowsReached,
   flowsToRun,
+  olderFlows,
   folderPattern,
   handOvers,
   importGraph,
@@ -79,7 +80,7 @@ const FILES: Record<string, string> = {
   "components/box.module.css": `.box { margin: 0; }`,
   "components/Letters.tsx": `import { type Letter, sortLetters } from "@/lib/letters";\nexport const Letters = sortLetters;`,
   "lib/letters.ts": `export type Letter = string;\nexport const sortLetters = () => require("./sort");`,
-  "lib/sort.ts": `export default 1;`,
+  "lib/sort.ts": `import "pg/lib/client";\nexport default 1;`,
   "lib/posts.ts": `import "@/lib/server/problems.server";\nexport default 1;`,
   "lib/feed.ts": `export default 1;`,
   "lib/redirects.ts": `export default [];`,
@@ -775,6 +776,19 @@ describe("flowsToRun", () => {
       changedSince,
     });
 
+  it("runs the flows on pages that import a package the build starts or stops bundling", () => {
+    const from = (before: string) =>
+      reachedFlows({
+        files: ["next.config.ts"],
+        before: () => before,
+        runs: [home, letters, events],
+        context: reachContext(root),
+      }).keys;
+    expect(from(`export default { serverExternalPackages: ["sharp", 'pg'] };`)).toEqual(new Set([letters.key]));
+    expect(from(`export default { serverExternalPackages: ["sharp"] };`)).toEqual(new Set());
+    expect(from(`export default {};`)).toEqual(new Set());
+  });
+
   it("runs the flows new to the suite, and those a change since their tree reaches", () => {
     const chosen = choose(() => since(["components/Letters.tsx"]));
     expect(chosen.run).toEqual(new Set([fresh, letters.key]));
@@ -828,6 +842,13 @@ describe("flowsToRun", () => {
     const chosen = choose(() => since(["postcss.config.mjs"]));
     expect(chosen.run).toEqual(new Set([fresh]));
     expect(chosen.unknown).toEqual(["postcss.config.mjs"]);
+  });
+
+  it("runs every flow it would carry from other set-up, such as other fixture data, but not for a new package.json", () => {
+    const chosen = choose(() => since(["tests/fixtures/staff-data.sql"]));
+    expect(chosen.run).toEqual(suite);
+    expect(chosen).toMatchObject({ fresh: 5, reached: 0, changed: ["tests/fixtures/staff-data.sql"] });
+    expect(choose(() => since(["package.json", "package-lock.json"])).run).toEqual(new Set([fresh]));
   });
 
   it("works out each tree's changes once, for the flows that ran on it, and leaves out flows gone from the suite", () => {
@@ -938,12 +959,39 @@ describe("flowsReached", () => {
     expect(chosen.run).toEqual(new Set([fresh, letters.key]));
   });
 
+  it("pictures none for a change to the set-up alone", () => {
+    const records = [recorded(home), recorded(letters), recorded(events), recorded(run(fresh, ["/pauseai-uk"]))];
+    expect(reach(records, ["tests/fixtures/staff-data.sql"]).run).toEqual(new Set());
+  });
+
   it("pictures none when the branch changes nothing", () => {
     const chosen = reach(
       [recorded(home), recorded(letters), recorded(events), recorded(run(fresh, ["/pauseai-uk"]))],
       [],
     );
     expect(chosen.run).toEqual(new Set());
+  });
+});
+
+describe("olderFlows", () => {
+  it("finds the carried flows whose code or set-up has changed since they ran, not one that failed on this code", () => {
+    const ran = (r: ReturnType<typeof run>, tree: string, status = "passed") => ({
+      ...r,
+      status,
+      tree,
+      recording: RECORDING,
+    });
+    const older = (files: string[]) =>
+      olderFlows({
+        carried: [ran(home, "t1"), ran(letters, "t1"), ran(events, "now", "failed")],
+        tree: "now",
+        phoneTagged: new Set(),
+        context: reachContext(root),
+        changedSince: (tree) => ({ files: tree === "now" ? [] : files, addedOrDeleted: [] }),
+      });
+    expect(older(["components/Letters.tsx"])).toEqual(new Set([letters.key]));
+    expect(older(["tests/fixtures/staff-data.sql"])).toEqual(new Set([home.key, letters.key]));
+    expect(older([])).toEqual(new Set());
   });
 });
 

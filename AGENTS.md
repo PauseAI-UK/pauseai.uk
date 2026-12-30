@@ -70,7 +70,7 @@ A title, then what the change does and why, in plain words, as short paragraphs.
 
 ## A bug is reproduced before it's fixed
 
-- A bug found by reading the code, such as in a review, gets a test first: see it fail on the code as it is, then fix the code and see it pass. Say in the PR that each fix has a test that failed without it.
+- A bug found by reading the code, such as in a review, gets a test first: see it fail on the code as it is, then fix the code and see it pass. `npm run fails-first -- <test file>` runs a test on the code from before the fix, without touching your working tree. Say in the PR that each fix has a test that failed without it.
 - When something misbehaves in production, reproduce it before shipping a fix, rather than opening a PR for each guess. Use fake data first: a test, or a script in `tmp/`, running the site's code on fixtures shaped like production's (its sizes, duplicates and slow services). Read-only queries of production can show what shape that needs. A copy of production's database is a last resort: ask first, and delete it, and anything else downloaded, once production is working ("The repo is public", below).
 
 ## Errors

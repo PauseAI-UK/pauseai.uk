@@ -64,6 +64,31 @@ const SET_UP = [
   /^scripts\/(fresh-database|serve-fixture|record-requests)\.mjs$/,
 ];
 
+/** Of SET_UP, what a flow's record of the packages and the Node it ran on tells of already (`setup`, flowsToRun's). */
+const TOLD_BY_SETUP = /^(package(-lock)?\.json|\.nvmrc)$/;
+
+/**
+ * The packages next.config.ts's `text` leaves out of the build
+ * (`serverExternalPackages`), for the server to load as it runs.
+ */
+function externalPackages(text) {
+  const [, list = ""] = /\bserverExternalPackages:\s*\[([^\]]*)\]/.exec(text) ?? [];
+  return new Set([...list.matchAll(/["'`]([^"'`]+)["'`]/g)].map(([, name]) => name));
+}
+
+/**
+ * The files that import a package the change to next.config.ts bundles, or
+ * stops bundling: it can break the pages they're on, and no others.
+ */
+function externalImporters(context, before) {
+  const was = externalPackages(before);
+  const now = externalPackages(textOf(context, "next.config.ts"));
+  const moved = [...was.symmetricDifference(now)].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (moved.length === 0) return [];
+  const imports = new RegExp(`["'](${moved.join("|")})(/[^"']*)?["']`);
+  return [...context.graph.keys()].filter((file) => file !== "next.config.ts" && imports.test(textOf(context, file)));
+}
+
 /** How many of the flows a change doesn't reach a review, or CI on a pull request, runs anyway (spotCheckKeys). */
 const SPOT_CHECKS = 6;
 
@@ -97,6 +122,8 @@ const NOTHING = [
   /^vitest\.config\.mts$/,
   /^\.(gitignore|prettierignore|prettierrc\.json|stylelintignore|git-blame-ignore-revs|pre-commit-config\.yaml|env\.example)$/,
   /^docker-compose\.yml$/,
+  // The served branch's (scripts/serve.mjs), which no storyboard builds with.
+  /^tsconfig\.serve\.json$/,
   /^netlify\.toml$/,
 ];
 
@@ -787,6 +814,8 @@ export function reachedFlows({ files, addedOrDeleted = [], before, runs, context
       add(runs.filter((run) => run.section === section && flows.has(run.flow)).map((run) => run.key));
       continue;
     }
+    if (path === "next.config.ts" && before && !addedOrDeleted.includes(path))
+      reachThrough(externalImporters(context, before(path)));
     // Set-up reaches no flow, though a spec imports it, as one imports the database's helpers.
     if (SET_UP.some((re) => re.test(path))) continue;
     // Imported, whatever kind of file it is: the flows whose reach has it.
@@ -849,6 +878,9 @@ export function reachedFlows({ files, addedOrDeleted = [], before, runs, context
  *   the tree doesn't hold (`fresh` too);
  * - a flow whose tree git no longer has, so `changedSince(tree)` is
  *   undefined (`fresh` too);
+ * - a flow whose tree has other set-up (SET_UP), such as the fixture data
+ *   or the migrations, as its frames may show it (`fresh` too), unless
+ *   `anySetUp`;
  * - a flow that the files changed since its tree reach (`reached`);
  * - when one of those files reaches everything (the proxy, the
  *   instrumentation): every desktop flow, and the phone's flows of
@@ -867,7 +899,7 @@ export function reachedFlows({ files, addedOrDeleted = [], before, runs, context
  * change reaches only some frames of, each with the frames of its run that
  * it needn't picture again (reachedFlows).
  */
-export function flowsToRun({ suite, carried, phoneTagged, context, setup, changedSince }) {
+export function flowsToRun({ suite, carried, phoneTagged, context, setup, changedSince, anySetUp = false }) {
   const byKey = new Map(carried.map((run) => [run.key, run]));
   const run = new Set();
   for (const key of suite) {
@@ -891,11 +923,12 @@ export function flowsToRun({ suite, carried, phoneTagged, context, setup, change
   const inPart = new Map();
   for (const [tree, runs] of trees) {
     const since = changedSince(tree);
-    if (!since) {
+    for (const file of since?.files ?? []) changed.add(file);
+    const otherSetUp = since?.files.some((file) => !TOLD_BY_SETUP.test(file) && SET_UP.some((re) => re.test(file)));
+    if (!since || (otherSetUp && !anySetUp)) {
       for (const { key } of runs) run.add(key);
       continue;
     }
-    for (const file of since.files) changed.add(file);
     if (since.files.length === 0) continue;
     const found = reachedFlows({ ...since, runs, context });
     for (const file of found.everything) everything.add(file);
@@ -930,7 +963,8 @@ export function flowsToRun({ suite, carried, phoneTagged, context, setup, change
  * tells: `records` are flows' runs, wherever they're kept, and the first of
  * a flow's that passed and recorded what it opened this way (RECORDING) is
  * the one read. A flow with none is pictured, as nothing says what it
- * reaches: one new on this branch, say.
+ * reaches: one new on this branch, say. A change to the set-up pictures no
+ * flow by itself, as it would picture every one.
  */
 export function flowsReached({ suite, records, phoneTagged, context, changed }) {
   const byKey = new Map();
@@ -939,5 +973,25 @@ export function flowsReached({ suite, records, phoneTagged, context, changed }) 
     // As if run on main, on these dependencies: only what it opened is asked of it.
     byKey.set(run.key, { ...run, tree: "main", seen: undefined, setup: undefined });
   }
-  return flowsToRun({ suite, carried: [...byKey.values()], phoneTagged, context, changedSince: () => changed });
+  return flowsToRun({
+    suite,
+    carried: [...byKey.values()],
+    phoneTagged,
+    context,
+    changedSince: () => changed,
+    anySetUp: true,
+  });
+}
+
+/**
+ * Of `carried`, the flows a run narrowed by hand carries, the keys of those
+ * whose pictures may be out of date on `tree`, the code as it is: a review
+ * would run them again (flowsToRun, whose other arguments these are), and
+ * they didn't run on that code.
+ */
+export function olderFlows({ carried, tree, ...rest }) {
+  const { run } = flowsToRun({ ...rest, carried, suite: new Set(carried.map(({ key }) => key)) });
+  return new Set(
+    carried.filter((last) => run.has(last.key) && (last.seen ?? last.tree) !== tree).map(({ key }) => key),
+  );
 }

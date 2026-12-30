@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
+import { refused } from "@/lib/form-result";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { OrganisationProvider } from "@/components/layout/Organisation";
 import { ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
@@ -160,6 +161,11 @@ describe("AddStaff", () => {
     await userEvent.fill(field, "sam@pauseai.uk");
     await addButton.click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(staffVocabulary.notDone);
+
+    // One the server refuses says why there too.
+    save.fn.mockResolvedValueOnce(refused("not-pauseai") as never);
+    await addButton.click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Only addresses @pauseai.uk can have an account.");
   });
 });
 

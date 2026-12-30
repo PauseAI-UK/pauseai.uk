@@ -25,7 +25,7 @@ import styles from "./StaffDashboard.module.css";
 import { Muted } from "@/components/ui/Text";
 import StaffLink from "../ui/StaffLink";
 import { shellCopy } from "../shell/copy";
-import { supportersCopy } from "../supporters/copy";
+import { SOURCE_NAMES } from "@/lib/supporters/shared-copy";
 import { dashboardCopy } from "./copy";
 
 const copy = dashboardCopy.home.dashboard;
@@ -91,7 +91,7 @@ function SourceBars({
   label: string;
   organisation: Organisation;
 }) {
-  const sources = supportersCopy.supporters.sources;
+  const sources = SOURCE_NAMES;
   const labels: Record<SourceGroup, string> = {
     luma: sources.luma,
     civicrm: sources.civicrm,

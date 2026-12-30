@@ -20,6 +20,8 @@ const config: KnipConfig = {
         "scripts/record-requests.mjs",
         "scripts/briefing-images.mjs",
         "scripts/link-supporters.mjs",
+        // For a script in tmp/ to import (docs/development.md, "Trying a form as several people").
+        "scripts/form-page.mjs",
         "!app/[(]sites[)]/pauseai-uk/[(]tools[)]/gallery/**",
         "!**/*.gallery{,.client}.tsx",
       ],

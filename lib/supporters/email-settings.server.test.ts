@@ -28,7 +28,7 @@ import { phoneNumber } from "@/lib/phone";
 import { recordOptOut } from "./opt-outs.server";
 import { inRun } from "@/lib/server/run-store.server";
 import { LUMA_CHOICE, LUMA_OFFERED, settingsTopics } from "./settings-view";
-import { supporterProblems } from "./copy";
+import { supporterProblems } from "./problems-copy";
 import { emailProblems } from "@/lib/email/copy";
 
 // Luma's binding as it is, with taking a contact off the calendar stood in for, so one test can have it throw what Luma never would.

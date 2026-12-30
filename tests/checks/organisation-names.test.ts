@@ -30,9 +30,8 @@ const ITS_OWN: Record<string, string> = {
   "lib/broadcasts/waiting-room-copy.ts": "the WhatsApp waiting room's texts to people",
   "lib/conferences/sent-copy.ts": "the emails to people who signed up for a conference",
   "lib/email/copy.ts": "the name the policy inbox goes by on emails to it",
-  "lib/supporters/copy.ts": "the consent topics and membership, which are PauseAI UK's rules",
-  // An example in a field of the sign-up import, which is of the UK's local groups.
-  "app/(staff)/staff/_components/supporters/copy.ts": "the example of a local WhatsApp group's name",
+  "app/(staff)/staff/_components/supporters/copy.ts":
+    "the consent topics and membership, which are PauseAI UK's rules, and the example of a local WhatsApp group's name",
 };
 
 /** Whether a file holds the staff pages' words: a copy file, the shared vocabulary, or a staff component. */

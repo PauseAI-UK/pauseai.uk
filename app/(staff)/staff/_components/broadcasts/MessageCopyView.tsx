@@ -24,7 +24,7 @@ import Grid, { Card, Column } from "../ui/Grid";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import Strip from "../ui/Strip";
-import { supportersCopy } from "../supporters/copy";
+import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { receiptOf } from "@/lib/broadcasts/receipts";
@@ -292,7 +292,7 @@ export default function MessageCopyView({
   signer?: string;
   organisation: Organisation;
 }) {
-  const name = one.name ?? (one.supporterId ? supportersCopy.supporters.noName : copy.erased);
+  const name = one.name ?? (one.supporterId ? NO_NAME : copy.erased);
   return (
     <>
       <PageHead

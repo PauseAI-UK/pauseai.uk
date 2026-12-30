@@ -8,7 +8,8 @@
 // (wherever it's run from), makes its tmp/, installs the dependencies with `npm ci`, and
 // prints the ports the worktree's storyboard will serve on
 // (tests/checkout.mjs), warning if another worktree has the same, and the
-// number its first migration would take.
+// number its first migration would take. It says what the checkout lacks to
+// run its checks, if anything (scripts/checkout-ready.mjs).
 //
 // The branch tracks nothing, so a plain `git push` can't push to main;
 // push it with `git push -u origin <branch>`.
@@ -17,6 +18,7 @@ import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkoutPorts, CHECKOUT_DIR } from "../tests/checkout.mjs";
+import { lacking } from "./checkout-ready.mjs";
 import { migrationsAt, nextFree, openPrs } from "./migration-order.mjs";
 
 /** Where the worktree for `branch` goes, under the main checkout at `root`. */
@@ -82,6 +84,7 @@ function main(args) {
   // After main's and every open pull request's (scripts/migration-order.mjs).
   const main = migrationsAt("origin/main", real);
   console.log(`A migration it adds is numbered ${nextFree(main, main, openPrs(real) ?? [])} or after.`);
+  for (const missing of lacking(real)) console.log(`\n${missing}\n`);
   console.log(`cd ${real}`);
 }
 

@@ -128,6 +128,24 @@ describe("describeChanged", () => {
     );
   });
 
+  it("marks what a run narrowed by hand carried from code that may have changed since", () => {
+    const flows = [
+      flow({ older: true }),
+      flow({ flow: "Her answer", mainMissing: "not-run", older: true }),
+      flow({ flow: "His answer" }),
+    ];
+    const his = frame({ flow: "His answer", caption: "His page", branch: "branch/m-1.png", changed: true });
+    const lines = describeChanged(board([gone, his], flows), "/runs/r");
+    expect(lines[1]).toBe(
+      'Carried from an earlier run, 2 flows may be out of date, as code they reach has changed since. They\'re marked "older" below.',
+    );
+    expect(lines.filter((line) => /^(gone|new|Main missing)/.test(line))).toEqual([
+      "gone (older): desktop › letters › The letter bounces › 3. The old notice",
+      "new: desktop › letters › His answer › 1. His page",
+      "Main missing (main hasn't run it) (older): desktop › letters › Her answer",
+    ]);
+  });
+
   it("says there's nothing to compare without a run of main", () => {
     expect(describeChanged(board([added], [flow({})], false), "/runs/r")).toEqual([
       "Storyboard r: no run of main to compare with, so nothing changed. --paths lists every frame.",

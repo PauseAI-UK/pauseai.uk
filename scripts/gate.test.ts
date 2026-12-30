@@ -71,7 +71,7 @@ describe("onlyGroups", () => {
     expect(ids(onlyGroups(plan, ["flows"]))).toEqual([[["storyboard"]]]);
     expect(ids(onlyGroups(plan, ["checks"]))).toEqual([
       [["prettier"]],
-      [["tsc"], ["oxlint"], ["stylelint"], ["migration-order"], ["packages"]],
+      [["tsc"], ["oxlint"], ["stylelint"], ["migration-order"], ["checkout"]],
       [
         ["typecheck"],
         ["lint", "lint-css", "lint-unused", "format-check", "placeholders"],
@@ -129,11 +129,11 @@ describe("fastPlan", () => {
       ["oxlint", ["oxlint", "--type-aware", "--max-warnings", "0", "lib/a.ts", "scripts/b.mjs"], undefined],
       ["stylelint", ["stylelint", "--allow-empty-input", "styles/c.css"], undefined],
       ["migration-order", ["scripts/migration-order.mjs", "--open-prs"], undefined],
-      ["packages", ["scripts/packages-installed.mjs"], undefined],
+      ["checkout", ["scripts/checkout-ready.mjs"], undefined],
     ]);
   });
 
-  it("skips the checks that have no files to look at, but not the types, the migrations' order or the packages", () => {
+  it("skips the checks that have no files to look at, but not the types, the migrations' order or the checkout", () => {
     const [[[prettier]], lanes] = fastPlan([]);
     expect(prettier.skip).toBe("no changed files");
     expect(lanes.map(([step]) => step.skip)).toEqual([

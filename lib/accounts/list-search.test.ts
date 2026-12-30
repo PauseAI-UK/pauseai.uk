@@ -3,9 +3,6 @@ import { ACCOUNTS_LIST, accountFromPath, accountHref, accountsSearch } from "./l
 
 describe("accountsSearch", () => {
   it("keeps only the notice it knows", () => {
-    expect(accountsSearch({ notice: "last-admin" }).notice).toBe("last-admin");
-    expect(accountsSearch({ notice: "last" }).notice).toBe("last");
-    expect(accountsSearch({ notice: "not-pauseai" }).notice).toBe("not-pauseai");
     expect(accountsSearch({ notice: "removed" }).notice).toBe("removed");
     expect(accountsSearch({ notice: "x" }).notice).toBe("");
     expect(accountsSearch({}).notice).toBe("");

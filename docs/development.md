@@ -50,7 +50,8 @@ npm run worktree -- fix-footer
 ```
 
 That adds `tmp/worktrees/fix-footer` under the main checkout, as a new branch
-from `origin/main`, with its dependencies installed. Each checkout has its own
+from `origin/main`, with its dependencies installed, and says what else it
+lacks to run its checks, if anything. Each checkout has its own
 databases, outboxes and ports for the storyboard (`tests/checkout.mjs`), so
 worktrees can run it at the same time. They share main's frames, in the main
 checkout's `test-results/storyboard-frames/` (`docs/storyboard.md`, "They're
@@ -512,6 +513,18 @@ link has the march as its home page, and its staff pages at `/staff`, and
 a link in an email the served site sends goes to the link of the
 organisation it's from. The links share their cookies, as they differ
 only by port, so a login at one is a login at the other.
+
+### Trying a form as several people
+
+The served site's database is its own, and `npm run serve` prints its
+address, to see with `psql` what a form saved, and the ZIP codes a US form
+that must have one takes. To fill a form in as one made-up person after another, write a
+script in `tmp/` with `scripts/form-page.mjs`, whose header has an
+example. It opens each a browser session of their own, with a stand-in for
+Turnstile, and gives the site's answer to each form, so one that was
+refused is seen to be.
+
+### Two `next dev`s in one checkout
 
 Don't run two plain `next dev`s in one checkout, such as a second beside
 the one you're using. Both write `.next/dev`, each overwriting the other's

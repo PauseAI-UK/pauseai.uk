@@ -86,11 +86,9 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-    // The last admin can't lose Staff accounts, and their page says so.
-    expect(await expectRedirect(() => setPermissionsNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts/jo%40pauseai.uk?notice=last-admin",
-    );
-    // Removed, the list says what that leaves them; one that isn't there, the same; the last admin, their page why not.
+    // The last admin can't lose Staff accounts.
+    expect(await setPermissionsNow(form({ email: "jo@pauseai.uk" }))).toEqual(refused("last-admin"));
+    // Removed, the list says what that leaves them; one that isn't there, the same; the last admin isn't removed.
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
       "/staff/admin/accounts?notice=removed",
     );
@@ -103,13 +101,11 @@ describeWithDatabase("staff accounts' Server Actions", () => {
         setPermissionsNow(form({ email: "samuel.whitlock@pauseai.uk", "permission:supporters": "on" })),
       ),
     ).toBe("/staff/admin/accounts?notice=removed");
-    expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts/jo%40pauseai.uk?notice=last-admin",
-    );
+    expect(await removeStaffAccountNow(form({ email: "jo@pauseai.uk" }))).toEqual(refused("last-admin"));
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
-    // An address not at pauseai.uk is refused, and the list says so; so is one that's no address at all, or nothing.
+    // An address not at pauseai.uk is refused; so is one that's no address at all, or nothing.
     for (const typed of [form({ email: "sam@example.com" }), form({ email: "nobody" }), new FormData()]) {
-      expect(await expectRedirect(() => addStaffAccountNow(typed))).toBe("/staff/admin/accounts?notice=not-pauseai");
+      expect(await addStaffAccountNow(typed)).toEqual(refused("not-pauseai"));
     }
     // A page's own address is the form's to fill in: without one, it's a bug in the form.
     await expect(removeStaffAccountNow(form({ email: "nobody" }))).rejects.toThrow(`"email" isn't an address`);
@@ -117,16 +113,12 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
   });
 
-  it("setPermissionsNow and removeStaffAccountNow say on the page when they'd leave a part with nobody on All", async () => {
+  it("setPermissionsNow and removeStaffAccountNow are refused when they'd leave a part with nobody on All", async () => {
     await ticks("jo@pauseai.uk", ["admin"]);
     await ticks("sam@pauseai.uk", ["supporters"]);
     await setDealsWith("sam@pauseai.uk", ["supporters/waiting-room"], "a");
-    expect(await expectRedirect(() => setPermissionsNow(form({ email: "sam@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts/sam%40pauseai.uk?notice=last",
-    );
-    expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "sam@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts/sam%40pauseai.uk?notice=last",
-    );
+    expect(await setPermissionsNow(form({ email: "sam@pauseai.uk" }))).toEqual(refused("last"));
+    expect(await removeStaffAccountNow(form({ email: "sam@pauseai.uk" }))).toEqual(refused("last"));
     expect(await query("SELECT email FROM deals_with")).toEqual([{ email: "sam@pauseai.uk" }]);
   });
 

@@ -167,7 +167,12 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // CI's storyboard builds skip the types, which its own job checks beside
   // them (.github/workflows/ci.yml); every other build checks them.
-  typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1",
+    // A served branch's build has a tsconfig of its own, with the route types it writes, so they're in no other
+    // build's type check, which would fail on them once a route has moved.
+    ...(process.env.NEXT_DIST_DIR && { tsconfigPath: "tsconfig.serve.json" }),
+  },
   env: {
     // Whether this is a build on fixture data, for code that runs in the
     // browser as well as on the server (lib/organisations.ts).

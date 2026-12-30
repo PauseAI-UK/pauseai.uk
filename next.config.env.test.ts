@@ -26,6 +26,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("a build in a folder of its own", () => {
+  it("has a tsconfig of its own too, and any other build the site's", async () => {
+    vi.stubEnv("NEXT_DIST_DIR", "");
+    const config = await loadConfig({});
+    expect([config.distDir, config.typescript?.tsconfigPath]).toEqual([".next", undefined]);
+    vi.stubEnv("NEXT_DIST_DIR", ".next-serve");
+    const served = await loadConfig({});
+    expect([served.distDir, served.typescript?.tsconfigPath]).toEqual([".next-serve", "tsconfig.serve.json"]);
+  });
+});
+
 describe("CSP reporting endpoint", () => {
   it("uses Netlify's URL for the absolute report-to endpoint", async () => {
     const headers = await headersFor({ URL: "https://deploy-preview-1--pauseai.netlify.app" });

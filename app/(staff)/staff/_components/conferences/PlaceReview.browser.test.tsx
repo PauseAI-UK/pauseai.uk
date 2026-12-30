@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
-import { supportersCopy } from "@/lib/supporters/copy";
+import { supportersCopy } from "../supporters/copy";
 import { eventsCopy } from "../events/copy";
 import { exampleReview, exampleWaiting } from "./Conference.examples";
 import { conferencesCopy } from "./copy";

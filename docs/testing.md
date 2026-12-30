@@ -446,7 +446,9 @@ the background", below).
 **The fast checks** take seconds. Prettier writes the files changed since
 the branch left `origin/main`, committed or not, and nothing is fetched.
 Then the types and the linters check them, with the migrations' order and
-that `node_modules` is what the lockfile says. If one fails, the gate
+that the checkout has what the rest needs: the packages the lockfile says,
+Postgres's commands and Playwright's browsers, with all that's missing
+said at once (`scripts/checkout-ready.mjs`). If one fails, the gate
 stops: the slow part would only wait on the same mistake. `--fast` stops
 after them anyway.
 

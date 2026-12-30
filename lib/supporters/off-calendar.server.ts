@@ -4,7 +4,7 @@ import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { removeCalendarContact } from "@/lib/server/outside-services/luma-calendar.server";
 import { note } from "@/lib/server/problems.server";
 import { normaliseAddress, offCalendarFor, type CalendarOptOut } from "./opt-outs.server";
-import { supporterProblems } from "./copy";
+import { supporterProblems } from "./problems-copy";
 
 // Taking someone off our Luma calendar when they opt out of what it sends:
 // from the contact preferences page, a reply, staff's opt-out or a bounce,

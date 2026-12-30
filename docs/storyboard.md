@@ -149,8 +149,9 @@ with every picture its page shows, so a page you have open is never changed by
 the next run. `test-results/storyboard/index.html` opens the newest run's
 page. A run narrowed by hand, to a section, `-g`, `--desktop` or `--phone`,
 starts from the latest run's frames and replaces only the flows it runs, so
-the review it adds to stays as it was. That makes the review the way to get a
-screenshot while working (AGENTS.md, "Screenshots"):
+the review it adds to stays as it was. A flow it carries says on the page, and
+in `npm run storyboard:changed`, if its code may have changed since it was
+shot. That makes the review the way to get a screenshot while working (AGENTS.md, "Screenshots"):
 
 ```bash
 npm run storyboard -- --no-main --no-open --paths public-pages -g '/donate$'
@@ -213,8 +214,8 @@ changed file reaches the flows whose reach has it. The map is
 file is placed.
 
 Of the flows it pictures, the review runs those with nothing to carry:
-never run here, failed last time, or reached by a file changed since they
-last ran. It carries the rest from the latest run here, so a second review
+never run here, failed last time, reached by a file changed since they
+last ran, or run on other set-up, such as other migrations or fixture data. It carries the rest from the latest run here, so a second review
 of a branch runs only what the change since the first can reach.
 
 A flow that main's own merges changed isn't pictured, unless this branch's
@@ -237,6 +238,11 @@ and new flows do the same:
 
 What the map can't know:
 
+- **What a change to the set-up alone shows.** The migrations, the fixture
+  data and the build's settings are under every flow, so counting them as
+  reaching flows would picture every one. When a branch changes the fixture
+  data, and that should show on a page its code doesn't reach, run that
+  section by hand, or `--full`.
 - **What isn't in the tree:** an environment file, or the machine's fonts
   and browser.
 - **A record that's out of date.** What a flow opened is read from

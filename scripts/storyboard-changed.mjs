@@ -61,10 +61,18 @@ export function describeChanged(storyboard, runDir) {
       `${missing.length ? `; ${count(missing.length, "flow")} with main missing, every frame listed after` : ""}.`,
   ];
   for (const flow of failed) lines.push(`Failed: ${where(flow)}${flow.error ? `: ${flow.error}` : ""}`);
+  const older = new Set(storyboard.flows.filter((flow) => flow.older).map(where));
+  if (older.size > 0)
+    lines.push(
+      `Carried from an earlier run, ${count(older.size, "flow")} may be out of date, as code they reach has changed since. They're marked "older" below.`,
+    );
   const path = (png) => resolve(runDir, png);
   for (const { kind, frame } of frames) {
     const mismatch = frame.mismatch ? ` (${(frame.mismatch * 100).toFixed(1)}% of pixels)` : "";
-    lines.push("", `${kind}: ${where(frame)} › ${frame.index}. ${frame.caption}${mismatch}`);
+    lines.push(
+      "",
+      `${kind}${older.has(where(frame)) ? " (older)" : ""}: ${where(frame)} › ${frame.index}. ${frame.caption}${mismatch}`,
+    );
     if (frame.path) lines.push(`  page:   ${frame.path}`);
     if (frame.branch) lines.push(`  branch: ${path(frame.branch)}`);
     if (frame.main) lines.push(`  main:   ${path(frame.main)}`);
@@ -72,7 +80,7 @@ export function describeChanged(storyboard, runDir) {
   }
   for (const { flow, frames: shot } of missing) {
     const why = flow.mainMissing === "failed" ? `main ${flow.mainStatus}` : "main hasn't run it";
-    lines.push("", `Main missing (${why}): ${where(flow)}`);
+    lines.push("", `Main missing (${why})${flow.older ? " (older)" : ""}: ${where(flow)}`);
     for (const frame of shot) lines.push(`  ${frame.index}. ${frame.caption}: ${path(frame.branch)}`);
   }
   return lines;

@@ -5,7 +5,7 @@ import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { reviewHref, type PlaceReview as Review, type WaitingPerson } from "@/lib/conferences/waiting";
-import { supportersCopy } from "@/lib/supporters/copy";
+import { supportersCopy } from "../supporters/copy";
 import Band, { BandFact } from "../ui/Band";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";

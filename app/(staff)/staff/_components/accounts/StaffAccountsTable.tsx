@@ -24,8 +24,8 @@ import styles from "./StaffAccountsTable.module.css";
 import { accountsCopy } from "./copy";
 import { inSidebarOrder, permissionName } from "./permission-names";
 
-/** Add staff's form: it goes on to the new account's page, or back to say why it was refused, so it answers no refusal. */
-type Action = (form: FormData) => Promise<FormResult<never>>;
+/** Add staff's form: it goes on to the new account's page, or says why it was refused. */
+type Action = (form: FormData) => Promise<FormResult<"not-pauseai">>;
 
 /** The form an account is added with: its address. */
 function accountForm(email: string): FormData {
@@ -71,7 +71,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
     >
       <ResultForm
         action={submit}
-        says={{}}
+        says={{ "not-pauseai": copy.notPauseai(staffDomains) }}
         onSubmit={check}
         aria-label={copy.addTitle(staffDomains)}
         className={styles.add}
