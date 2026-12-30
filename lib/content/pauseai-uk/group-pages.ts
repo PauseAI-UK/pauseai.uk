@@ -195,7 +195,7 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
     hero: {
       lede: "Conversations on AI risk in Cambridge, grounded in collaboration between students, researchers, and local residents.",
       actions: [
-        { label: "⁂ Sign our open letter", href: OPEN_LETTERS.cambridge.path, variant: "primary", internal: true },
+        { label: "Sign our open letter", href: OPEN_LETTERS.cambridge.path, variant: "primary", internal: true },
         { ...whatsapp("cambridge"), variant: "ghost" },
         { label: `Email ${CAMBRIDGE_EMAIL}`, href: `mailto:${CAMBRIDGE_EMAIL}`, variant: "ghost" },
       ],
