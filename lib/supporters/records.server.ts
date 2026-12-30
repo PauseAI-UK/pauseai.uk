@@ -629,19 +629,12 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
              JOIN supporter_links k ON k.form_entry_id = s.entry_id
            WHERE k.supporter_id = a.supporter_id AND s.campaign = a.title AND '/staff/politicians/people/' || l.notable_person_id = a.href
            ORDER BY abs(extract(epoch FROM l.created_at - a.at)) LIMIT 1
-         ) END AS "letterId",
-         -- The event a sign-up was for: a march's sign-up has one alone.
-         CASE WHEN a.kind = 'form-entry' THEN (
-           SELECT g.event_id FROM supporter_links k JOIN form_entries f ON f.id = k.form_entry_id
-             JOIN form_entry_luma g ON g.entry_id = f.id
-           WHERE k.supporter_id = a.supporter_id AND f.form = a.title AND f.created_at = a.at
-           ORDER BY g.event_id LIMIT 1
-         ) END AS "signupEventId"
+         ) END AS "letterId"
        FROM supporter_activity a LEFT JOIN campaigns c ON a.kind IN ('letter', 'letter-replied') AND c.slug = a.title
          LEFT JOIN luma_events e ON a.kind IN ('luma-registered', 'luma-hosted') AND a.href = 'https://luma.com/' || e.url
          LEFT JOIN LATERAL (${OPT_OUT_RECORDED}) o ON true
-       -- At the same time and of a kind, by link then title, so the page is the same each time it's opened.
-       WHERE a.supporter_id = $1 ORDER BY a.at DESC, a.kind, a.href, a.title`,
+       -- At the same time and of a kind, by link, title, then what Luma said, so the page is the same each time it's opened.
+       WHERE a.supporter_id = $1 ORDER BY a.at DESC, a.kind, a.href, a.title, a.luma`,
       [id],
     ),
     permissionsFor(summary.emails, summary.phones),

@@ -750,7 +750,7 @@ describe("SupporterDetails, a march sign-up", () => {
     detail: "nl",
     href: null,
     status: null,
-    luma: [{ event: "March Against AI Extinction", status: "skipped" as const }],
+    luma: [{ eventId: "evt-march", event: "March Against AI Extinction", status: "skipped" as const }],
   };
 
   it("says the form in the history, the link they came by and what Luma said, where there's either", async () => {
@@ -770,8 +770,8 @@ describe("SupporterDetails, a march sign-up", () => {
               ...entry,
               detail: null,
               luma: [
-                { event: "PauseCon Saturday", status: "added" },
-                { event: "PauseCon Sunday", status: "failed" },
+                { eventId: "evt-saturday", event: "PauseCon Saturday", status: "added" },
+                { eventId: "evt-sunday", event: "PauseCon Sunday", status: "failed" },
               ],
             },
           ],
@@ -811,15 +811,15 @@ describe("SupporterDetails, which march a sign-up was for", () => {
       detail: null,
       href: null,
       status: null,
-      luma: [{ event: "March to Freeze AI: NYC", status: "added" as const }],
-      signupEventId: newYork.lumaEventId,
+      luma: [{ eventId: newYork.lumaEventId, event: "March to Freeze AI: NYC", status: "added" as const }],
     };
+    const social = [{ eventId: "evt-pub-social", event: "Pub social", status: "added" as const }];
     await render(
       <SupporterDetails
         organisation={PAUSEAI_UK_ORGANISATION}
         supporter={{
           ...exampleMemberDetails,
-          activity: [entry, { ...entry, signupEventId: "evt-pub-social" }, { ...entry, title: "paper-signup" }],
+          activity: [entry, { ...entry, luma: social }, { ...entry, title: "paper-signup" }],
         }}
       />,
     );

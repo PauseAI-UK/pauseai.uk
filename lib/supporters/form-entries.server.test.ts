@@ -331,7 +331,7 @@ describeWithDatabase("migration 0044_form_entry_luma", MAKES_DATABASES, () => {
         title: "march-2026-11",
         detail: "nl",
         status: null,
-        luma: [{ event: "evt-march", status: "skipped" }],
+        luma: [{ eventId: "evt-march", event: "evt-march", status: "skipped" }],
       },
       { source: "march-2026-11", kind: "form-entry", title: "march-2026-11", detail: null, status: null, luma: null },
     ]);
@@ -565,15 +565,15 @@ describeWithDatabase("addFormEntry", () => {
       {
         kind: "form-entry",
         luma: [
-          { event: "PauseCon Saturday", status: "skipped" },
-          { event: "PauseCon Sunday", status: "added" },
-          { event: "evt-not-copied-yet", status: "failed" },
+          { eventId: "evt-saturday", event: "PauseCon Saturday", status: "skipped" },
+          { eventId: "evt-sunday", event: "PauseCon Sunday", status: "added" },
+          { eventId: "evt-not-copied-yet", event: "evt-not-copied-yet", status: "failed" },
         ],
       },
     ]);
   });
 
-  it("says on their page which event each march sign-up was for, and none for one with no event", async () => {
+  it("says on their page which event each march sign-up was for, even two at the same moment, and none for one with no event", async () => {
     const entry = {
       name: "Jane Smith",
       email: "jane.smith@example.com",
@@ -586,9 +586,14 @@ describeWithDatabase("addFormEntry", () => {
     await addFormEntry("march-2026-11", entry, [{ eventId: "evt-first-city", status: "added" }]);
     await addFormEntry("march-2026-11", entry, [{ eventId: "evt-second-city", status: "failed" }]);
     await addFormEntry("web-form", entry);
+    await query("UPDATE form_entries SET created_at = '2026-12-30T10:26:00Z'");
     await linkSupporters();
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
     const { activity } = (await getSupporter(id))!;
-    expect(activity.map((a) => a.signupEventId)).toEqual([null, "evt-second-city", "evt-first-city"]);
+    expect(activity.map((a) => a.luma?.map((l) => l.eventId) ?? null)).toEqual([
+      ["evt-first-city"],
+      ["evt-second-city"],
+      null,
+    ]);
   });
 });

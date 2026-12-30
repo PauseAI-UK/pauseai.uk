@@ -208,12 +208,12 @@ function Subject({ item }: { item: SupporterActivity }) {
     // march's city is, as the marches in one country can share a form, whose name doesn't say which it was.
     // An uploaded entry's detail is its upload's note, in staff's own words.
     const form = formOf(item.title);
-    const march = form?.march && item.signupEventId ? marchOfEvent(item.signupEventId) : undefined;
     const uploaded = SIGNUP_KINDS.some((kind) => SIGNUP_KIND[kind].form === item.title);
     const detail = item.detail && (uploaded ? item.detail : copy.detail.cameFrom(item.detail));
-    const lumaSaid = (item.luma ?? []).map(({ status }) =>
-      march ? copy.detail.lumaFor(copy.detail.luma[status], march.city) : copy.detail.luma[status],
-    );
+    const lumaSaid = (item.luma ?? []).map(({ eventId, status }) => {
+      const march = form?.march && marchOfEvent(eventId);
+      return march ? copy.detail.lumaFor(copy.detail.luma[status], march.city) : copy.detail.luma[status];
+    });
     const said = [detail, ...lumaSaid].filter(Boolean).join(" · ");
     return (
       <>
