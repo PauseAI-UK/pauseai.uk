@@ -85,7 +85,9 @@ export function showCrowd(
   const c = canvas.getContext("2d")!;
   const drawing = drawings();
   let frame = 0;
-  let started: number | undefined;
+  /** How long the crowd has walked, kept when the canvas changes size, and when it was last drawn walking. */
+  let ms = still ? ARRIVED : 0;
+  let last: number | undefined;
 
   function layOut() {
     cancelAnimationFrame(frame);
@@ -98,9 +100,7 @@ export function showCrowd(
     const plan = planCrowd(count, set, { width, height, looks: LOOKS.length, poses: POSES.length });
     const { scale } = plan;
     arrived(null);
-    const paint = (now: number) => {
-      started ??= now;
-      const ms = still ? ARRIVED : now - started;
+    const paint = () => {
       c.clearRect(0, 0, canvas.width, canvas.height);
       set.outline(c, dots);
       // Those further back are drawn first.
@@ -117,11 +117,16 @@ export function showCrowd(
         c.drawImage(drawing(look, step, pose), x - (wide / 2) * scale, y - FEET * scale, wide * scale, high * scale);
       }
       c.setTransform(1, 0, 0, 1, 0, 0);
-      if (ms < ARRIVED) frame = requestAnimationFrame(paint);
+      if (ms < ARRIVED) frame = requestAnimationFrame(walk);
       else arrived(plan);
     };
+    const walk = (now: number) => {
+      ms += now - (last ?? now);
+      last = now;
+      paint();
+    };
     // At once, as giving a canvas its size has just cleared it.
-    paint(performance.now());
+    paint();
   }
 
   // Told of the canvas's size as it starts watching, and so once the words' font has loaded.

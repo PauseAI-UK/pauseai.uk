@@ -47,6 +47,12 @@ it("tidies what it keeps", () => {
   });
 });
 
+it("takes a tag off an address, so one inbox signs once", () => {
+  expect(checkSigning(letter, { ...jane, email: "js123+two@cam.ac.uk" })).toMatchObject({
+    request: { email: "js123@cam.ac.uk" },
+  });
+});
+
 it("says what's wrong with each field", () => {
   expect(checkSigning(letter, { ...jane, name: " ", email: "", college: "", role: "" })).toEqual({
     faults: { name: "missing", email: "missing", college: "missing", role: "missing" },

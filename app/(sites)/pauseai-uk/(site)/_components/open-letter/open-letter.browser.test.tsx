@@ -112,6 +112,23 @@ it("walks the crowd in, saying whose they are only once they've arrived", async 
   await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull(), 10_000);
 });
 
+it("leaves the crowd in place when the window changes size", async () => {
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "display: block; width: 400px; height: 200px";
+  document.body.append(canvas);
+  const arrived = vi.fn<(plan: CrowdPlan | null) => void>();
+  const stop = showCrowd(canvas, { words: ["HI"], count: 1, still: false, arrived });
+  await vi.waitFor(() => expect(arrived).toHaveBeenLastCalledWith(expect.anything()), 10_000);
+  arrived.mockClear();
+  // A clock that says no time has passed can't send them walking again.
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  canvas.style.width = "300px";
+  await vi.waitFor(() => expect(arrived).toHaveBeenCalledTimes(2));
+  expect(arrived.mock.calls.map(([plan]) => plan !== null)).toEqual([false, true]);
+  stop();
+  canvas.remove();
+});
+
 it("draws nothing on a canvas with no size, nor once it's stopped", async () => {
   const canvas = document.createElement("canvas");
   document.body.append(canvas);
@@ -149,7 +166,7 @@ it("lists the prominent with their words, and everyone named", async () => {
   const [first] = exampleSignatures.named;
   await rerender(<Signatories signatures={{ count: 1, named: [first] }} contact="a@example.com" prominent={[]} />);
   await expect.element(page.getByText(/^Jane Smith/)).toBeVisible();
-  await expect.element(page.getByText(/⁂ and/)).not.toBeInTheDocument();
+  await expect.element(page.getByText(copy.signatories.others(0))).not.toBeInTheDocument();
   await rerender(<Signatories signatures={{ count: 2, named: [] }} contact="a@example.com" prominent={[]} />);
   await expect.element(page.getByRole("list")).not.toBeInTheDocument();
 });

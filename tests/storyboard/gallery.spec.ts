@@ -33,6 +33,7 @@ const GROUPS = [
   "pages",
   "march-signup",
   "pausecon",
+  "open-letter",
   "email-settings",
   "track-record",
   "sentiment",
@@ -111,6 +112,8 @@ for (const group of GROUPS) {
       if (!carried) {
         await page.evaluate((only) => history.replaceState(null, "", `?only=${only}`), id);
         await expect(sections).toHaveCount(1);
+        // An open letter's crowd walks in when it's shown, so it's pictured once everyone is in place.
+        await expect(page.locator('[data-arrived="false"]')).toHaveCount(0);
       }
       await frame(page, caption, { of: page.locator(`[id="${id}"]`), file, carried });
     }

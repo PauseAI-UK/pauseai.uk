@@ -125,7 +125,11 @@ export function checkSigning(
 ): { request: SigningRequest } | { faults: SigningFaults } {
   // Any run of white space is one space, so a name can't be spread over lines.
   const name = input.name.trim().replace(/\s+/g, " ");
-  const email = input.email.trim().toLowerCase();
+  // Without a tag: js123+anything@ reaches js123@'s inbox, which would otherwise sign once for each.
+  const email = input.email
+    .trim()
+    .toLowerCase()
+    .replace(/\+[^@]*@/, "@");
   const faults: SigningFaults = {};
   const wrongName = nameFault(name);
   if (wrongName) faults.name = wrongName;
